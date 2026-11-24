@@ -1,0 +1,71 @@
+import { h } from './dom';
+
+export interface SheetAction {
+  label: string;
+  primary?: boolean;
+  /** シートを閉じてから呼ばれる。 */
+  onClick(): void;
+}
+
+export interface SheetOptions {
+  title: string;
+  body: Node[];
+  actions: SheetAction[];
+  /** 外側のタップ・Esc で閉じたときに呼ばれる(ボタンで閉じたときは呼ばれない)。 */
+  onDismiss?(): void;
+}
+
+export interface Sheet {
+  el: HTMLElement;
+  close(): void;
+}
+
+/** host の上に重ねる下端のシート。ヒントと結果で使う。 */
+export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
+  const buttons = opts.actions.map((a) => {
+    const b = h('button', { class: a.primary ? 'btn btn-primary' : 'btn', type: 'button' }, a.label);
+    b.addEventListener('click', () => {
+      close();
+      a.onClick();
+    });
+    return b;
+  });
+  const box = h(
+    'div',
+    { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title },
+    h('h2', { class: 'sheet-title' }, opts.title),
+    ...opts.body,
+    h('div', { class: 'sheet-actions' }, ...buttons),
+  );
+  const overlay = h('div', { class: 'sheet-overlay' }, box);
+
+  let closed = false;
+  const close = (): void => {
+    if (closed) return;
+    closed = true;
+    window.removeEventListener('keydown', onKey, true);
+    overlay.remove();
+  };
+  const dismiss = (): void => {
+    if (closed) return;
+    close();
+    opts.onDismiss?.();
+  };
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      dismiss();
+    } else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') {
+      e.stopPropagation(); // 後ろの盤面のキー操作(Delete など)に渡さない
+    }
+  };
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) dismiss();
+  });
+  window.addEventListener('keydown', onKey, true);
+  host.append(overlay);
+  (buttons.find((_, i) => opts.actions[i].primary) ?? buttons[0])?.focus();
+
+  return { el: overlay, close };
+}

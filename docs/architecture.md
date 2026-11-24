@@ -407,6 +407,14 @@ export interface SaveData {
 - `play.ts`: `draw`(盤面を描くたびに呼ばれる。移動中の仮の盤面も含む)が `scheduleEvaluate` を呼び、requestAnimationFrame で 1 フレーム 1 回に `evaluateBoard` → グラフ描画・誤差表示(`.graph-error`、`judge.passed` なら「(クリア圏内)」)・ショート警告(`.short-warning`、`judge.short` で表示、揺れは `prefers-reduced-motion` で無効)。同じ盤面の参照は再評価しない。グラフの大きさが変わったら ResizeObserver で描き直す。開発時は評価時間を console に出す(`[eval] 面 N: x ms`)。
 - 色: `--out-2`(2 本目のプローブ)`--ok` `--danger`。
 
+### 8.6 値の変更とクリア(T14 で実装済み)
+
+- `valueSlider.ts`: 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。`.valuebar` は `.board-area` の中で操作バーの上に重なる。
+- `board/interaction.ts`: スライダの `preview` は仮の盤面(`override`)で `draw` だけ、`commit`(`change` と −/+)で `pushBoard` を 1 回。操作バーの名前は部品名だけにして、値はスライダの行に出す。
+- `sheet.ts`: `openSheet(host, { title, body, actions, onDismiss? }): Sheet { el; close() }`。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。
+- `screens/result.ts`: `showResult(host, { stage, result, isLast, onNext })`、`starItems(stars)`。星は ★/☆ と「獲得/まだ」の文字でも区別。次の面がなければ「次の面へ」が「一覧へ」になる。
+- `play.ts`: ヘッダーの「式を見る」で `stage.hint` のシート。**確定した盤面**(`history.present`)の評価で `judge.passed` が false → true になった瞬間に結果シート(スライダ・移動の途中の仮の盤面では出さない)。外れてから再び通るとまた出る。画面を離れるときシートを閉じる。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |

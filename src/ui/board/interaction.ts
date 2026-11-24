@@ -1,7 +1,8 @@
-import { EMPTY_BOARD, removePart, removeWire } from '../../board/model';
+import { EMPTY_BOARD, removePart, removeWire, setPartValue } from '../../board/model';
 import type { BoardState, GridPoint, PartType, PlacedPart, Rot } from '../../board/model';
 import type { StageDef } from '../../stages/types';
 import { h } from '../dom';
+import { createValueSlider } from '../valueSlider';
 import { hitPart, snapPlacement, tryMove, tryPlace, tryRotate } from '../placement';
 import { connectionPoints, hitConnection, hitWire, snapConnection, tryWire } from '../wiring';
 import { pushBoard } from '../state';
@@ -105,7 +106,19 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
 
   const hint = h('div', { class: 'board-hint', hidden: '' }, '盤面をタップして置く');
   const bar = createOpBar({ onRotate: () => rotateSelected(), onDelete: () => deleteSelected() });
-  host.append(hint, bar.el);
+  // 値のスライダ。動かしている間は仮の盤面(override)で盤面とグラフだけ更新し、確定時に履歴へ 1 件積む
+  const slider = createValueSlider(stage, {
+    preview: (id, value) => {
+      override = setPartValue(present(), id, value);
+      render();
+    },
+    commit: (id, value) => {
+      override = null;
+      pushBoard(store, setPartValue(present(), id, value));
+      render();
+    },
+  });
+  host.append(hint, slider.el, bar.el);
 
   // ---- 描画 ----
   const render = (): void => {
@@ -127,6 +140,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     if (key !== barKey) {
       barKey = key;
       bar.show(base ? { kind: 'part', part: base } : selWire ? { kind: 'wire' } : null);
+      slider.show(base ?? null);
     }
     hint.hidden = armed === null;
   };
@@ -371,6 +385,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       window.removeEventListener('pointercancel', onWindowEnd, true);
       window.removeEventListener('keydown', onKey);
       bar.destroy();
+      slider.destroy();
       hint.remove();
       bar.el.remove();
     },

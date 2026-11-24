@@ -1,7 +1,7 @@
 import { canRedo, canUndo } from '../../board/history';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState } from '../../board/model';
-import { getStage } from '../../stages';
+import { allStages, getStage } from '../../stages';
 import { evaluateBoard } from '../../stages/evaluate';
 import type { Evaluation } from '../../stages/evaluate';
 import { getTarget } from '../../stages/target';
@@ -13,9 +13,12 @@ import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
 import { confirmDialog } from '../dialog';
 import { renderGraph } from '../graph';
-import { clearAll, gotoStageSelect, redoBoard, undoBoard } from '../state';
+import { openSheet } from '../sheet';
+import type { Sheet } from '../sheet';
+import { clearAll, gotoStage, gotoStageSelect, redoBoard, undoBoard } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
+import { showResult } from './result';
 
 export const mountPlay: MountScreen = (root, store) => {
   const play = store.getState().play;
@@ -28,6 +31,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す' }, '↶');
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す' }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
+  const hintButton = h('button', { class: 'btn', type: 'button' }, '式を見る');
 
   const header = h(
     'header',
@@ -37,6 +41,7 @@ export const mountPlay: MountScreen = (root, store) => {
     undo,
     redo,
     clear,
+    hintButton,
   );
 
   const goal = h('p', { class: 'goal' }, stage.goal);
@@ -63,6 +68,43 @@ export const mountPlay: MountScreen = (root, store) => {
 
   const screen = h('div', { class: 'screen play' }, header, goal, board, graph, trayEl);
   root.append(screen);
+
+  // 重ねて出しているシート(ヒント・結果)。画面を離れるときに閉じる
+  let sheet: Sheet | null = null;
+  const openOverlay = (make: () => Sheet): void => {
+    sheet?.close();
+    const made = make();
+    sheet = made;
+  };
+  hintButton.addEventListener('click', () =>
+    openOverlay(() =>
+      openSheet(screen, {
+        title: 'ヒント',
+        body: [h('p', { class: 'sheet-text' }, stage.hint)],
+        actions: [{ label: '閉じる', primary: true, onClick: () => {} }],
+      }),
+    ),
+  );
+
+  // クリア: 確定した盤面で通った瞬間に結果を出す(スライダ・移動の途中の仮の盤面では出さない)
+  const isLast = stage.id === Math.max(...allStages().map((x) => x.id));
+  let wasPassed = false;
+  const checkPassed = (b: BoardState, ev: Evaluation): void => {
+    if (b !== store.getState().play?.history.present) return;
+    const passed = ev.judge?.passed === true;
+    const result = ev.judge;
+    if (passed && !wasPassed && result) {
+      openOverlay(() =>
+        showResult(screen, {
+          stage,
+          result,
+          isLast,
+          onNext: () => (isLast ? gotoStageSelect(store) : gotoStage(store, stage.id + 1)),
+        }),
+      );
+    }
+    wasPassed = passed;
+  };
 
   // 再計算: 盤面が変わるたびに評価し直す。連続操作中は 1 フレーム 1 回にまとめる
   let lastEvaluation: Evaluation | null = null;
@@ -98,6 +140,7 @@ export const mountPlay: MountScreen = (root, store) => {
     lastEvaluation = evaluateBoard(stage, b);
     if (import.meta.env.DEV) console.log(`[eval] 面 ${stage.id}: ${(performance.now() - t0).toFixed(1)} ms`);
     showEvaluation(lastEvaluation);
+    checkPassed(b, lastEvaluation);
   };
 
   function scheduleEvaluate(b: BoardState): void {
@@ -189,6 +232,7 @@ export const mountPlay: MountScreen = (root, store) => {
 
   return () => {
     window.removeEventListener('keydown', onKey);
+    sheet?.close();
     if (frame) cancelAnimationFrame(frame);
     graphObserver.disconnect();
     unsubscribe();

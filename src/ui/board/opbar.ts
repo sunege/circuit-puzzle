@@ -1,7 +1,6 @@
 import { CATALOG } from '../../board/catalog';
 import type { PlacedPart } from '../../board/model';
 import { h } from '../dom';
-import { formatValue } from '../format';
 
 /** 操作バーに出す選択中のもの。部品か配線(配線は回せない)。 */
 export type OpBarTarget = { kind: 'part'; part: PlacedPart } | { kind: 'wire' };
@@ -42,8 +41,7 @@ export function createOpBar(handlers: { onRotate(): void; onDelete(): void }): O
         base = '配線';
       } else {
         const { part } = target;
-        const value = formatValue(part.type, part.value);
-        base = value ? `${CATALOG[part.type].label} ${value}` : CATALOG[part.type].label;
+        base = CATALOG[part.type].label; // 値はスライダの行(valueSlider)に出す
       }
       name.textContent = base;
       name.classList.remove('warn');

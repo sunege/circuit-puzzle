@@ -732,3 +732,167 @@ button:focus-visible {
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+/* ---- 値のスライダ ---- */
+.valuebar {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: 70px; /* 操作バーの上 */
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+
+.valuebar[hidden],
+.valuebar [hidden] {
+  display: none;
+}
+
+.valuebar-value {
+  flex: none;
+  min-width: 64px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.valuebar-range {
+  flex: 1;
+  min-width: 0;
+  height: var(--tap);
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.valuebar .btn {
+  flex: none;
+}
+
+/* ---- シート(ヒント・結果) ---- */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.sheet {
+  width: 100%;
+  max-width: var(--col-width);
+  padding: var(--space-4);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.3);
+}
+
+.sheet-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-l);
+}
+
+.sheet-text {
+  margin: 0 0 var(--space-4);
+  line-height: 1.6;
+}
+
+.sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.result-error {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.stars {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.star {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.star-mark {
+  flex: none;
+  font-size: var(--font-l);
+  line-height: 1;
+}
+
+.star-label {
+  flex: 1;
+}
+
+.star-state {
+  font-size: var(--font-s);
+  font-weight: 700;
+}
+
+.star.earned {
+  border-color: var(--ok);
+}
+
+.star.earned .star-mark,
+.star.earned .star-state {
+  color: var(--ok);
+}
+
+.star.missed {
+  color: var(--text-dim);
+  border-style: dashed;
+}
+
+.result-name {
+  margin: 0 0 var(--space-4);
+}
+
+/* ヘッダーはボタンが多いので、余白と文字を詰めて面の名前に幅を残す */
+.header .btn {
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+}
+
+.header .btn-icon {
+  min-width: 40px;
+  padding: 0;
+  font-size: var(--font-l);
+}
+
+.header-title {
+  white-space: normal;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--font-s);
+}
