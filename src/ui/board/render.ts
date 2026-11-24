@@ -1,4 +1,4 @@
-import { terminalJunctions } from '../../board/layout';
+import { floatingEnds, junctionPoints } from '../../board/layout';
 import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { CELL, rotatePx } from './geometry';
@@ -104,18 +104,24 @@ export function renderBoard(svg: SVGSVGElement, board: BoardState, markers: Mark
     }
   }
 
+  // 配線の端点は小さな丸。どこにもつながっていない端点は白抜きにして、浮いていると分かるようにする
+  const floating = new Set(floatingEnds(board, markers).map((p) => `${p.x},${p.y}`));
+  const endDot = (p: { x: number; y: number }): SVGElement =>
+    floating.has(`${p.x},${p.y}`)
+      ? s('circle', { cx: px(p.x), cy: px(p.y), r: 4, class: 'wire-end floating' })
+      : s('circle', { cx: px(p.x), cy: px(p.y), r: 3.5, class: 'wire-end' });
   const wires: SVGElement[] = [];
   for (const w of board.wires) {
     wires.push(
       s('line', { x1: px(w.from.x), y1: px(w.from.y), x2: px(w.to.x), y2: px(w.to.y), class: 'wire', 'data-wire': w.id }),
-      s('circle', { cx: px(w.from.x), cy: px(w.from.y), r: 3.5, class: 'wire-end' }),
-      s('circle', { cx: px(w.to.x), cy: px(w.to.y), r: 3.5, class: 'wire-end' }),
+      endDot(w.from),
+      endDot(w.to),
     );
   }
 
   const notes = layoutAnnotations(board, markers);
   const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id)));
-  const dots = terminalJunctions(board).map(junctionDot);
+  const dots = junctionPoints(board, markers).map(junctionDot);
   const marks = markers.flatMap(renderMarker);
   svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...wires, ...parts, ...dots, ...marks);
 }

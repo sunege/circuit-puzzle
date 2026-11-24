@@ -322,6 +322,12 @@ button:focus-visible {
   fill: var(--wire);
 }
 
+.board-svg .wire-end.floating {
+  fill: var(--board-fill);
+  stroke: var(--wire);
+  stroke-width: 1.5;
+}
+
 .board-svg .junction {
   fill: var(--wire);
   pointer-events: none;
@@ -766,12 +772,21 @@ button:focus-visible {
   pointer-events: none;
 }
 
+.board-svg .wire-preview.invalid {
+  stroke: var(--danger);
+}
+
 .board-svg .conn-point {
   fill: none;
   stroke: var(--accent);
   stroke-width: 1.5;
   stroke-opacity: 0.45;
   pointer-events: none;
+}
+
+.board-svg .conn-target.invalid {
+  fill: var(--danger);
+  stroke: var(--danger);
 }
 
 .board-svg .conn-target {

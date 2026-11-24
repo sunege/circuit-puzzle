@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { placementConflict, terminalJunctions, wireGridPoints } from './layout';
+import {
+  floatingEnds,
+  junctionPoints,
+  placementConflict,
+  pointInfo,
+  terminalJunctions,
+  wireBlocked,
+  wireGridPoints,
+  wireInteriorPoints,
+} from './layout';
 import { addPart, addWire, EMPTY_BOARD } from './model';
 import type { BoardState } from './model';
 
@@ -60,5 +69,54 @@ describe('terminalJunctions', () => {
   it('2 つ以上の端子が集まる点だけ', () => {
     const b = board({ type: 'resistor', x: 0, y: 0 }, { type: 'resistor', x: 2, y: 0 }, { type: 'resistor', x: 5, y: 5 });
     expect(terminalJunctions(b)).toEqual([{ x: 2, y: 0 }]);
+  });
+});
+
+describe('wireInteriorPoints / wireBlocked', () => {
+  it('途中の格子点だけ返す', () => {
+    expect(wireInteriorPoints({ from: { x: 0, y: 0 }, to: { x: 3, y: 0 } })).toEqual([
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+    ]);
+    expect(wireInteriorPoints({ from: { x: 0, y: 0 }, to: { x: 1, y: 0 } })).toEqual([]);
+  });
+  it('部品の本体の点を通る・終わる線は作れない。端子は通ってよい', () => {
+    const b = board({ type: 'resistor', x: 5, y: 5 }); // 端子 (5,5)(7,5)、本体 (6,5)
+    expect(wireBlocked(b, { x: 4, y: 5 }, { x: 8, y: 5 })).toBe(true);
+    expect(wireBlocked(b, { x: 6, y: 3 }, { x: 6, y: 5 })).toBe(true);
+    expect(wireBlocked(b, { x: 5, y: 3 }, { x: 5, y: 5 })).toBe(false);
+    expect(wireBlocked(b, { x: 4, y: 4 }, { x: 8, y: 4 })).toBe(false);
+  });
+});
+
+describe('接続の●と浮いた端点', () => {
+  const noMarkers: never[] = [];
+  it('次数 = 端点の数 + 途中を通る数 × 2 + 端子の数 + マーカーの数', () => {
+    let b = board({ type: 'resistor', x: 2, y: 2 }); // 端子 (2,2)(4,2)
+    b = addWire(b, { x: 0, y: 2 }, { x: 4, y: 2 }); // (2,2) は途中、(4,2) は端点
+    const info = pointInfo(b, [{ label: 'GND', x: 4, y: 2 }]);
+    expect(info.get('2,2')?.degree).toBe(3); // 端子 1 + 途中 2
+    expect(info.get('4,2')?.degree).toBe(3); // 端子 1 + 端点 1 + マーカー 1
+    expect(info.get('0,2')?.degree).toBe(1);
+  });
+  it('配線の端が他の配線の途中に来ると●(次数 3)。2 本の配線の端点どうしだけなら●なし', () => {
+    let b = addWire(board(), { x: 0, y: 0 }, { x: 4, y: 0 });
+    b = addWire(b, { x: 2, y: 0 }, { x: 2, y: 2 });
+    expect(junctionPoints(b, noMarkers)).toEqual([{ x: 2, y: 0 }]);
+    const corner = addWire(addWire(board(), { x: 0, y: 0 }, { x: 2, y: 0 }), { x: 2, y: 0 }, { x: 2, y: 2 });
+    expect(junctionPoints(corner, noMarkers)).toEqual([]);
+  });
+  it('配線が途中どうしで十字に交わる点は●を出さない', () => {
+    const b = addWire(addWire(board(), { x: 0, y: 2 }, { x: 4, y: 2 }), { x: 2, y: 0 }, { x: 2, y: 4 });
+    expect(pointInfo(b, noMarkers).get('2,2')?.degree).toBe(4);
+    expect(junctionPoints(b, noMarkers)).toEqual([]);
+  });
+  it('端子どうしが重なる点は●', () => {
+    const b = board({ type: 'resistor', x: 0, y: 0 }, { type: 'resistor', x: 2, y: 0 });
+    expect(junctionPoints(b, noMarkers)).toEqual([{ x: 2, y: 0 }]);
+  });
+  it('どこにもつながらない端点は浮いている', () => {
+    const b = addWire(board({ type: 'resistor', x: 0, y: 0 }), { x: 2, y: 0 }, { x: 2, y: 3 });
+    expect(floatingEnds(b, noMarkers)).toEqual([{ x: 2, y: 3 }]);
   });
 });

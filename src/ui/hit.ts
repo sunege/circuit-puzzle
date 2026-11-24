@@ -1,7 +1,7 @@
 import type { BoardState, GridPoint, Marker } from '../board/model';
 import { CELL } from './board/geometry';
 import { hitPart } from './placement';
-import { connectionPoints, hitConnection, hitWire } from './wiring';
+import { branchPoints, connectionPoints, hitConnection, hitWire } from './wiring';
 
 // 盤面を押したときに「何を押したか」を決める純粋な計算。DOM には触れない。
 
@@ -13,14 +13,15 @@ export const DOUBLE_TAP_MS = 300;
 export type HitTarget =
   | { kind: 'point'; point: GridPoint }
   | { kind: 'part'; id: string }
-  | { kind: 'wire'; id: string }
+  /** branch は、押した位置の近くにある、その配線の途中の格子点(ここからドラッグすると分岐を引ける)。 */
+  | { kind: 'wire'; id: string; branch: GridPoint | null }
   | { kind: 'none' };
 
 /**
  * 押した位置の対象。優先順位:
  * - 選択中の部品の本体の上 → 部品(接続点より優先)
  * - 接続点と部品の本体の両方 → 接続点まで 0.35 マス以内なら接続点、そうでなければ部品
- * - 接続点 → 部品の本体 → 配線
+ * - 接続点 → 部品の本体 → 配線(配線の途中の格子点の近くなら、分岐の始点 `branch` も返す)
  * 部品を置くために選んでいる間(armed)は接続点を扱わない。
  */
 export function pickTarget(
@@ -41,7 +42,9 @@ export function pickTarget(
     return { kind: 'point', point };
   }
   const wireId = hitWire(board, wx, wy, scale);
-  return wireId ? { kind: 'wire', id: wireId } : { kind: 'none' };
+  if (!wireId) return { kind: 'none' };
+  const branch = opts.armed ? null : hitConnection(branchPoints(board), wx, wy, scale);
+  return { kind: 'wire', id: wireId, branch };
 }
 
 /** 直前のタップ(同じ部品・300 ms 以内)に続く 2 回目なら true。 */

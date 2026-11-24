@@ -5,7 +5,8 @@ import { h } from '../dom';
 import { createValueSlider } from '../valueSlider';
 import { isDoubleTap, pickTarget } from '../hit';
 import { moveCheck, placeCheck, rotateCheck, snapPlacement } from '../placement';
-import { connectionPoints, snapConnection, tryWire } from '../wiring';
+import { connectionPoints, leadAxis, planBlocked, planWire, tryWirePath, wireTarget } from '../wiring';
+import type { WireAxis } from '../wiring';
 import { pushBoard } from '../state';
 import type { AppStore } from '../state';
 import type { TraySink } from '../tray';
@@ -59,7 +60,16 @@ type Gesture =
       /** 押した位置の接続点(部品本体より優先。ここからドラッグすると配線が始まる)。 */
       point: GridPoint | null;
     }
-  | { kind: 'wire'; pointerId: number; from: GridPoint; world: { x: number; y: number } }
+  | {
+      kind: 'wire';
+      pointerId: number;
+      from: GridPoint;
+      /** 押した位置(ワールド座標)。曲がり角の向きを決める基準。 */
+      start: { x: number; y: number };
+      world: { x: number; y: number };
+      /** 最初に 0.5 マス動いた向き。まだ動いていなければ null(プレビューは横が先)。 */
+      axis: WireAxis | null;
+    }
   | { kind: 'pan'; pointerId: number; last: { x: number; y: number } }
   | {
       kind: 'drag';
@@ -71,6 +81,7 @@ type Gesture =
 
 const wireLine = (a: GridPoint, b: { x: number; y: number }, cls: string): SVGElement =>
   s('line', { x1: a.x * CELL, y1: a.y * CELL, x2: b.x, y2: b.y, class: cls });
+const gridLine = (a: GridPoint, b: GridPoint, cls: string): SVGElement => wireLine(a, { x: b.x * CELL, y: b.y * CELL }, cls);
 
 /** 指を動かしたとみなす距離(画面 px)。これ未満ならタップ。 */
 const DRAG_START_PX = 6;
@@ -190,14 +201,24 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     render();
   }
 
-  /** 配線中の重ね描き: すべての接続点の印、吸着先の強調、指に追従するプレビュー線。 */
-  const wiringShapes = (g: Extract<Gesture, { kind: 'wire' }>, board: BoardState): SVGElement[] => {
+  /** 配線中の指の位置から、終点(格子点。盤の外なら null)と L 字の線分を決める。 */
+  const wirePlan = (g: Extract<Gesture, { kind: 'wire' }>, board: BoardState) => {
     const points = connectionPoints(board, stage.markers);
-    const target = snapConnection(points, g.world.x, g.world.y);
+    const end = wireTarget(points, g.world.x, g.world.y, stage.board.cols, stage.board.rows);
+    const segments = end ? planWire(g.from, end, g.axis ?? 'h') : [];
+    return { points, end, segments, blocked: end !== null && planBlocked(board, segments) };
+  };
+
+  /** 配線中の重ね描き: すべての接続点の印、終点の強調、指に追従する L 字のプレビュー線(置けないときは赤)。 */
+  const wiringShapes = (g: Extract<Gesture, { kind: 'wire' }>, board: BoardState): SVGElement[] => {
+    const { points, end, segments, blocked } = wirePlan(g, board);
     const out: SVGElement[] = points.map((p) => s('circle', { cx: p.x * CELL, cy: p.y * CELL, r: 11, class: 'conn-point' }));
-    if (target) out.push(s('circle', { cx: target.x * CELL, cy: target.y * CELL, r: 13, class: 'conn-target' }));
-    const end = target ? { x: target.x * CELL, y: target.y * CELL } : g.world;
-    out.push(wireLine(g.from, end, 'wire-preview'));
+    if (end) {
+      out.push(s('circle', { cx: end.x * CELL, cy: end.y * CELL, r: 13, class: blocked ? 'conn-target invalid' : 'conn-target' }));
+      for (const seg of segments) out.push(gridLine(seg.from, seg.to, blocked ? 'wire-preview invalid' : 'wire-preview'));
+    } else {
+      out.push(wireLine(g.from, g.world, 'wire-preview invalid')); // 盤の外
+    }
     return out;
   };
 
@@ -287,7 +308,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     const board = present();
     const scale = viewport.getView().scale;
     const hit = pickTarget(board, stage.markers, w.x, w.y, scale, { selectedId: selected, armed: armed !== null });
-    const point = hit.kind === 'point' ? hit.point : null;
+    // 接続点、または既存の配線の途中の格子点(分岐)からのドラッグで配線が始まる
+    const point = hit.kind === 'point' ? hit.point : hit.kind === 'wire' ? hit.branch : null;
     const partId = hit.kind === 'part' ? hit.id : null;
     const wireId = hit.kind === 'wire' ? hit.id : null;
     gesture = {
@@ -305,6 +327,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   const updateDrag = (clientX: number, clientY: number): void => {
     if (gesture?.kind === 'wire') {
       gesture.world = toWorld(clientX, clientY);
+      gesture.axis ??= leadAxis(gesture.start.x, gesture.start.y, gesture.world.x, gesture.world.y);
       render();
       return;
     }
@@ -359,7 +382,14 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
         // 接続点からのドラッグ = 配線の開始
         selected = null;
         selectedWire = null;
-        gesture = { kind: 'wire', pointerId: e.pointerId, from: point, world: toWorld(e.clientX, e.clientY) };
+        gesture = {
+          kind: 'wire',
+          pointerId: e.pointerId,
+          from: point,
+          start: toWorld(gesture.startClient.x, gesture.startClient.y),
+          world: toWorld(e.clientX, e.clientY),
+          axis: null,
+        };
         render();
         startAutoPan();
         return;
@@ -398,10 +428,12 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     endPan();
     if (g.kind === 'pan') return;
     if (g.kind === 'wire') {
-      const w = toWorld(e.clientX, e.clientY);
       const board = present();
-      const target = snapConnection(connectionPoints(board, stage.markers), w.x, w.y);
-      const next = target ? tryWire(board, stage, g.from, target) : null;
+      g.world = toWorld(e.clientX, e.clientY);
+      g.axis ??= leadAxis(g.start.x, g.start.y, g.world.x, g.world.y);
+      const { end } = wirePlan(g, board);
+      // L 字の 2 本も 1 回の操作(履歴 1 件)。部品の本体を通る線・盤の外・重複だけなら何もしない
+      const next = end ? tryWirePath(board, stage, g.from, end, g.axis ?? 'h') : null;
       if (next) pushBoard(store, next);
     } else if (g.kind === 'drag') {
       const next = override;

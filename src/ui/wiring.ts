@@ -1,3 +1,4 @@
+import { wireBlocked, wireInteriorPoints } from '../board/layout';
 import { addWire, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, Marker } from '../board/model';
 import type { StageDef } from '../stages/types';
@@ -63,6 +64,94 @@ export function tryWire(board: BoardState, stage: StageLike, from: GridPoint, to
   );
   if (dup) return null;
   return addWire(board, from, to);
+}
+
+/** 既存の配線の途中の格子点(分岐を引き出せる点)。重複なし。 */
+export function branchPoints(board: BoardState): GridPoint[] {
+  const out: GridPoint[] = [];
+  for (const w of board.wires) {
+    for (const p of wireInteriorPoints(w)) if (!out.some((q) => samePoint(q, p))) out.push(p);
+  }
+  return out;
+}
+
+/** 配線を引く向き。横が先なら 'h'(曲がり角は (終点x, 始点y))、縦が先なら 'v'(曲がり角は (始点x, 終点y))。 */
+export type WireAxis = 'h' | 'v';
+/** ドラッグを始めて、この距離(マス)動いた向きを「最初の向き」とする。 */
+export const AXIS_LEAD_CELLS = 0.5;
+
+/** 押した位置 (sx, sy) から指が (wx, wy) まで動いたとき、最初に 0.5 マス動いた向き。まだなら null。 */
+export function leadAxis(sx: number, sy: number, wx: number, wy: number): WireAxis | null {
+  const dx = Math.abs(wx - sx);
+  const dy = Math.abs(wy - sy);
+  if (Math.max(dx, dy) < CELL * AXIS_LEAD_CELLS) return null;
+  return dx >= dy ? 'h' : 'v';
+}
+
+/**
+ * 配線の終点。指の位置から 0.6 マス以内に接続点があればそれ、なければ最も近い格子点。
+ * 盤の外なら null。
+ */
+export function wireTarget(
+  points: readonly GridPoint[],
+  wx: number,
+  wy: number,
+  cols: number,
+  rows: number,
+): GridPoint | null {
+  const snapped = snapConnection(points, wx, wy);
+  if (snapped) return snapped;
+  const p = { x: Math.round(wx / CELL), y: Math.round(wy / CELL) };
+  return p.x >= 0 && p.x < cols && p.y >= 0 && p.y < rows ? p : null;
+}
+
+export interface Segment {
+  from: GridPoint;
+  to: GridPoint;
+}
+
+/** from から to への縦横の線分。x も y も違うときは L 字の 2 本(曲がり角は axis で決める)。同じ点なら空。 */
+export function planWire(from: GridPoint, to: GridPoint, axis: WireAxis): Segment[] {
+  if (samePoint(from, to)) return [];
+  if (from.x === to.x || from.y === to.y) return [{ from, to }];
+  const corner = axis === 'h' ? { x: to.x, y: from.y } : { x: from.x, y: to.y };
+  return [
+    { from, to: corner },
+    { from: corner, to },
+  ];
+}
+
+/** 部品の本体の点を通る・終わる線分が 1 本でもあれば true(プレビューを赤にして、作らない)。 */
+export function planBlocked(board: BoardState, plan: readonly Segment[]): boolean {
+  return plan.some((seg) => wireBlocked(board, seg.from, seg.to));
+}
+
+/**
+ * from から to へ縦横の配線を足す。L 字は 2 本を 1 回の操作で足す。
+ * すでに同じ 2 点を結ぶ配線がある区間は足さない(片方だけ重複ならもう片方だけ足す)。
+ * 足すものがない・盤面の外・部品の本体の点を通る/終わるときは null。
+ */
+export function tryWirePath(board: BoardState, stage: StageLike, from: GridPoint, to: GridPoint, axis: WireAxis): BoardState | null {
+  const plan = planWire(from, to, axis);
+  if (plan.length === 0 || planBlocked(board, plan)) return null;
+  let next = board;
+  let added = false;
+  for (const seg of plan) {
+    const r = tryWire(next, stage, seg.from, seg.to);
+    if (r) {
+      next = r;
+      added = true;
+    } else if (!isDuplicate(next, seg.from, seg.to)) {
+      return null; // 盤面の外
+    }
+  }
+  return added ? next : null;
+}
+
+function isDuplicate(board: BoardState, from: GridPoint, to: GridPoint): boolean {
+  return board.wires.some(
+    (w) => (samePoint(w.from, from) && samePoint(w.to, to)) || (samePoint(w.from, to) && samePoint(w.to, from)),
+  );
 }
 
 /** 点 (px, py) から線分 (ax, ay)-(bx, by) までの距離。 */

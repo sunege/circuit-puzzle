@@ -34,7 +34,7 @@ describe('pickTarget', () => {
   it('部品を置く選択中(armed)は接続点を扱わない。配線は最後', () => {
     expect(pickTarget(board, [], 1 * CELL, 1 * CELL, 1, { selectedId: null, armed: true }).kind).toBe('none');
     const w = addWire(EMPTY_BOARD, { x: 1, y: 5 }, { x: 5, y: 5 });
-    expect(pickTarget(w, [], 3 * CELL, 5 * CELL, 1, none)).toEqual({ kind: 'wire', id: 'w1' });
+    expect(pickTarget(w, [], 3 * CELL, 5 * CELL, 1, none)).toEqual({ kind: 'wire', id: 'w1', branch: { x: 3, y: 5 } });
   });
 });
 

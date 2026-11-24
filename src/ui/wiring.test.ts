@@ -8,13 +8,19 @@ import { simulate } from '../sim/transient';
 import { CELL } from './board/geometry';
 import { createAppStore, clearAll, gotoStage, pushBoard, redoBoard, undoBoard } from './state';
 import {
+  branchPoints,
   connectionPoints,
   distanceToSegment,
   hitConnection,
   hitWire,
+  leadAxis,
+  planWire,
   snapConnection,
   tryWire,
+  tryWirePath,
+  wireTarget,
 } from './wiring';
+import { pickTarget } from './hit';
 import { tryPlace } from './placement';
 
 const stage2 = getStage(2);
@@ -137,5 +143,116 @@ describe('元に戻す・やり直す・全消去', () => {
     expect(store.getState().play?.history.present.wires).toHaveLength(2);
     redoBoard(store);
     expect(store.getState().play?.history.present.wires).toHaveLength(0);
+  });
+});
+
+describe('配線の終点と L 字', () => {
+  const pts = [{ x: 2, y: 2 }];
+  it('0.6 マス以内の接続点を優先し、なければ最も近い格子点。盤の外は null', () => {
+    expect(wireTarget(pts, 2.5 * CELL, 2 * CELL, 13, 13)).toEqual({ x: 2, y: 2 });
+    expect(wireTarget(pts, 3.45 * CELL, 5.4 * CELL, 13, 13)).toEqual({ x: 3, y: 5 });
+    expect(wireTarget(pts, -0.6 * CELL, 3 * CELL, 13, 13)).toBeNull();
+    expect(wireTarget(pts, 12.4 * CELL, 3 * CELL, 13, 13)).toEqual({ x: 12, y: 3 });
+    expect(wireTarget(pts, 12.6 * CELL, 3 * CELL, 13, 13)).toBeNull();
+  });
+
+  it('最初に 0.5 マス動いた向きで曲がり角が決まる', () => {
+    expect(leadAxis(100, 100, 110, 105)).toBeNull();
+    expect(leadAxis(100, 100, 125, 105)).toBe('h');
+    expect(leadAxis(100, 100, 105, 125)).toBe('v');
+    const from = { x: 1, y: 1 };
+    const to = { x: 4, y: 3 };
+    expect(planWire(from, to, 'h')).toEqual([
+      { from, to: { x: 4, y: 1 } },
+      { from: { x: 4, y: 1 }, to },
+    ]);
+    expect(planWire(from, to, 'v')).toEqual([
+      { from, to: { x: 1, y: 3 } },
+      { from: { x: 1, y: 3 }, to },
+    ]);
+    expect(planWire(from, { x: 4, y: 1 }, 'v')).toHaveLength(1); // 縦横どちらかが同じなら 1 本
+    expect(planWire(from, from, 'h')).toEqual([]);
+  });
+
+  it('L 字の 2 本を足す。片方だけ重複ならもう片方だけ足す。両方重複・盤の外は null', () => {
+    const from = { x: 1, y: 1 };
+    const to = { x: 4, y: 3 };
+    const l = tryWirePath(EMPTY_BOARD, stage2, from, to, 'h') as BoardState;
+    expect(l.wires).toHaveLength(2);
+    expect(tryWirePath(l, stage2, from, to, 'h')).toBeNull();
+    const first = tryWirePath(EMPTY_BOARD, stage2, from, { x: 4, y: 1 }, 'h') as BoardState;
+    const rest = tryWirePath(first, stage2, from, to, 'h') as BoardState;
+    expect(rest.wires).toHaveLength(2); // 横の区間は重複なので縦だけ足した
+    expect(tryWirePath(EMPTY_BOARD, stage2, from, { x: 99, y: 3 }, 'h')).toBeNull();
+  });
+
+  it('部品の本体の点を通る・終わる線は作れない', () => {
+    const b = addPart(EMPTY_BOARD, { type: 'resistor', x: 5, y: 5 }); // 本体 (6,5)
+    expect(tryWirePath(b, stage2, { x: 3, y: 5 }, { x: 9, y: 5 }, 'h')).toBeNull();
+    expect(tryWirePath(b, stage2, { x: 6, y: 2 }, { x: 6, y: 5 }, 'h')).toBeNull();
+    // L 字の 2 本目だけが本体にぶつかる場合も、1 本も作らない
+    expect(tryWirePath(b, stage2, { x: 3, y: 2 }, { x: 6, y: 6 }, 'v')).not.toBeNull();
+    expect(tryWirePath(b, stage2, { x: 3, y: 2 }, { x: 6, y: 6 }, 'h')).toBeNull(); // 2 本目 (6,2)-(6,6) が (6,5) を通る
+    expect(tryWirePath(b, stage2, { x: 3, y: 5 }, { x: 6, y: 8 }, 'h')).toBeNull();
+    expect(tryWirePath(b, stage2, { x: 3, y: 5 }, { x: 6, y: 8 }, 'v')).not.toBeNull();
+  });
+
+  it('抵抗の端子から右上へ斜めにドラッグすると L 字の 2 本になり、1 回で元に戻る', () => {
+    const store = createAppStore();
+    gotoStage(store, 2);
+    const start = store.getState().play?.history.present as BoardState;
+    const withR = addPart(start, { type: 'resistor', x: 4, y: 6, value: 1000 }); // 端子 (4,6) (6,6)
+    pushBoard(store, withR);
+    const next = tryWirePath(withR, stage2, { x: 6, y: 6 }, { x: 8, y: 4 }, 'h') as BoardState;
+    expect(next.wires).toHaveLength(2);
+    pushBoard(store, next);
+    expect(store.getState().play?.history.present.wires).toHaveLength(2);
+    undoBoard(store);
+    expect(store.getState().play?.history.present.wires).toHaveLength(0);
+  });
+});
+
+describe('配線の途中からの分岐', () => {
+  it('途中の格子点を、分岐の始点として拾える', () => {
+    const b = addWire(EMPTY_BOARD, { x: 1, y: 1 }, { x: 5, y: 1 });
+    expect(branchPoints(b)).toEqual([
+      { x: 2, y: 1 },
+      { x: 3, y: 1 },
+      { x: 4, y: 1 },
+    ]);
+    const hit = pickTarget(b, [], 3 * CELL + 4, 1 * CELL + 6, 1, { selectedId: null, armed: false });
+    expect(hit).toEqual({ kind: 'wire', id: 'w1', branch: { x: 3, y: 1 } });
+    // 何もない格子点は始点にならない(パン)
+    expect(pickTarget(b, [], 3 * CELL, 3 * CELL, 1, { selectedId: null, armed: false })).toEqual({ kind: 'none' });
+  });
+
+  it('分岐の配線は元の配線とつながる', () => {
+    // 抵抗 R(a (2,2) b (4,2))。横線 (0,2)-(2,2)、その途中 (1,2) から下へ分岐して GND (1,4)
+    let b = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
+    b = tryWirePath(b, stage2, { x: 0, y: 2 }, { x: 2, y: 2 }, 'h') as BoardState;
+    b = tryWirePath(b, stage2, { x: 1, y: 2 }, { x: 1, y: 4 }, 'v') as BoardState;
+    const ctx = { markers: [{ label: 'GND', x: 1, y: 4 }], probes: [] };
+    const r = boardToNetlist(b, ctx).netlist.elements[0];
+    if (r.kind !== 'resistor') throw new Error('unexpected');
+    expect(r.a).toBe(0); // 分岐の先の GND と、(2,2) の端子がつながっている
+  });
+});
+
+describe('面 7 の想定解を斜めの線なしで組む', () => {
+  it('空いた角を経由する L 字で、想定解と同じ回路になりクリアする', () => {
+    const stage7 = getStage(7);
+    let b: BoardState = withFixedParts(stage7.fixedParts, { parts: stage7.reference.parts.map((p) => ({ ...p })), wires: [] });
+    const go = (from: { x: number; y: number }, to: { x: number; y: number }, axis: 'h' | 'v'): void => {
+      const next = tryWirePath(b, stage7, from, to, axis);
+      if (!next) throw new Error(`配線できない ${from.x},${from.y} → ${to.x},${to.y}`);
+      b = next;
+    };
+    go({ x: 4, y: 3 }, { x: 5, y: 3 }, 'h');
+    go({ x: 4, y: 5 }, { x: 6, y: 9 }, 'v'); // 角 (4,9)
+    go({ x: 7, y: 3 }, { x: 9, y: 3 }, 'h');
+    go({ x: 9, y: 3 }, { x: 6, y: 9 }, 'v'); // 角 (9,9)
+    expect(b.wires.every((w) => w.from.x === w.to.x || w.from.y === w.to.y)).toBe(true);
+    expect(b.wires).toHaveLength(stage7.reference.wires.length);
+    expect(evaluateBoard(stage7, b).judge?.passed).toBe(true);
   });
 });

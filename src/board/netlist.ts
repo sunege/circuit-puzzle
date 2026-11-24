@@ -1,5 +1,6 @@
 import type { ElementSpec, Netlist, NodeId, SpdtEvent, SwitchEvent } from '../sim/types';
 import type { Probe } from '../sim/probe';
+import { wireGridPoints } from './layout';
 import { terminalPositions } from './model';
 import type { BoardState, Marker, PlacedPart, StageProbe } from './model';
 
@@ -84,7 +85,23 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
   const gnds = ctx.markers.filter((m) => m.label === 'GND');
   if (gnds.length === 0) throw new Error('boardToNetlist: GND マーカーがありません');
 
-  for (const w of board.wires) uf.union(key(w.from.x, w.from.y), key(w.to.x, w.to.y));
+  // 配線は、線分上のすべての格子点で、その点にある端子・マーカー・他の配線の端点とつながる。
+  // どちらにとっても途中の点で交わるだけの 2 本はつながらない(その点は誰の端点でもないので節点にならない)。
+  const attach = new Set<string>();
+  for (const part of board.parts) for (const t of terminalPositions(part)) attach.add(key(t.x, t.y));
+  for (const m of ctx.markers) attach.add(key(m.x, m.y));
+  for (const w of board.wires) {
+    attach.add(key(w.from.x, w.from.y));
+    attach.add(key(w.to.x, w.to.y));
+  }
+  for (const w of board.wires) {
+    const head = key(w.from.x, w.from.y);
+    uf.union(head, key(w.to.x, w.to.y));
+    for (const p of wireGridPoints(w)) {
+      const k = key(p.x, p.y);
+      if (attach.has(k)) uf.union(head, k);
+    }
+  }
   for (let i = 1; i < gnds.length; i++) uf.union(key(gnds[0].x, gnds[0].y), key(gnds[i].x, gnds[i].y));
 
   // 節点番号: GND の成分が 0。端子かマーカーを含む成分だけに、出てきた順で 1 から振る。

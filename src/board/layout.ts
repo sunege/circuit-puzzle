@@ -1,5 +1,5 @@
 import { bodyPositions, terminalPositions } from './model';
-import type { BoardState, GridPoint, PlacedPart, Wire } from './model';
+import type { BoardState, GridPoint, Marker, PlacedPart, Wire } from './model';
 
 // 部品の重なりの判定など、盤面の幾何の純粋な計算。
 
@@ -60,4 +60,72 @@ export function terminalJunctions(board: BoardState): GridPoint[] {
     }
   }
   return [...count.values()].filter((e) => e.n >= 2).map((e) => e.p);
+}
+
+/** 配線の途中の格子点(両端を除く)。 */
+export function wireInteriorPoints(wire: Pick<Wire, 'from' | 'to'>): GridPoint[] {
+  return wireGridPoints(wire).slice(1, -1);
+}
+
+/** 線分 from-to が、どれかの部品の本体の点を通る・本体の点で終わるなら true(その線は作れない)。 */
+export function wireBlocked(board: BoardState, from: GridPoint, to: GridPoint): boolean {
+  const bodies = new Set<string>();
+  for (const part of board.parts) for (const b of bodyPositions(part)) bodies.add(key(b));
+  return wireGridPoints({ from, to }).some((p) => bodies.has(key(p)));
+}
+
+interface PointInfo {
+  /** 次数 = その点を端点とする配線の数 + その点を途中で通る配線の数 × 2 + 端子の数 + マーカーの数。 */
+  degree: number;
+  /** 端点・端子・マーカーの数(途中を通る配線は数えない)。0 なら、そこは配線が通り過ぎるだけで何ともつながらない。 */
+  attached: number;
+}
+
+/** 各格子点の次数など。キーは `x,y`。何もない点は入らない。 */
+export function pointInfo(board: BoardState, markers: readonly Marker[]): Map<string, PointInfo> {
+  const info = new Map<string, PointInfo>();
+  const add = (p: GridPoint, attached: number, through: number): void => {
+    const k = key(p);
+    const e = info.get(k) ?? { degree: 0, attached: 0 };
+    e.degree += attached + through * 2;
+    e.attached += attached;
+    info.set(k, e);
+  };
+  for (const part of board.parts) for (const t of terminalPositions(part)) add(t, 1, 0);
+  for (const m of markers) add(m, 1, 0);
+  for (const w of board.wires) {
+    const same = w.from.x === w.to.x && w.from.y === w.to.y;
+    add(w.from, 1, 0);
+    if (!same) add(w.to, 1, 0);
+    for (const p of wireInteriorPoints(w)) add(p, 0, 1);
+  }
+  return info;
+}
+
+/**
+ * 接続の●を描く点: 次数が 3 以上で何かが接続している点と、端子どうしが重なっている点。
+ * 配線が途中どうしで交わるだけの点(次数 4)は、何ともつながらないので●にしない。
+ */
+export function junctionPoints(board: BoardState, markers: readonly Marker[]): GridPoint[] {
+  const out = new Map<string, GridPoint>();
+  for (const [k, e] of pointInfo(board, markers)) {
+    if (e.degree >= 3 && e.attached >= 1) {
+      const [x, y] = k.split(',').map(Number);
+      out.set(k, { x, y });
+    }
+  }
+  for (const p of terminalJunctions(board)) out.set(key(p), p);
+  return [...out.values()];
+}
+
+/** どこにもつながっていない配線の端点(次数 1)。重複なし。 */
+export function floatingEnds(board: BoardState, markers: readonly Marker[]): GridPoint[] {
+  const info = pointInfo(board, markers);
+  const out = new Map<string, GridPoint>();
+  for (const w of board.wires) {
+    for (const p of [w.from, w.to]) {
+      if (info.get(key(p))?.degree === 1) out.set(key(p), { x: p.x, y: p.y });
+    }
+  }
+  return [...out.values()];
 }

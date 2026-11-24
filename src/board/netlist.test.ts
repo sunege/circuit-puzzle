@@ -57,8 +57,8 @@ describe('boardToNetlist', () => {
     expect(netlist.nodeCount).toBe(3);
   });
 
-  it('配線の端点どうしはつながり、途中の格子点とはつながらない', () => {
-    // 配線 (0,0)-(4,0) の途中 (2,0) に抵抗の端子が来ても接続されない
+  it('端子が配線の途中に乗るとつながる', () => {
+    // 配線 (0,0)-(4,0) の途中 (2,0) に抵抗の端子が来ると接続される
     let b = addWire(EMPTY, { x: 0, y: 0 }, { x: 4, y: 0 });
     b = addPart(b, { type: 'resistor', x: 2, y: 0, value: 100 }); // a (2,0) b (4,0)
     b = addPart(b, { type: 'resistor', x: 0, y: 2, value: 100 }); // a (0,2) b (2,2)
@@ -66,9 +66,38 @@ describe('boardToNetlist', () => {
     const { netlist } = boardToNetlist(b, { markers: [{ label: 'GND', x: 9, y: 9 }], probes: [] });
     const [r1, r2] = netlist.elements;
     if (r1.kind !== 'resistor' || r2.kind !== 'resistor') throw new Error('unexpected');
-    expect(r1.a).not.toBe(r1.b); // (2,0) は途中なので (4,0) と別
-    expect(r1.a).not.toBe(r2.a);
-    expect(r2.a).toBe(r1.b); // (0,2)-(0,0)-(4,0)-r1.b(4,0) はつながる
+    expect(r1.a).toBe(r1.b); // (2,0) も (4,0) もこの配線の上
+    expect(r2.a).toBe(r1.a); // (0,2)-(0,0)-(4,0)-(2,0) はすべてつながる
+  });
+
+  it('配線の端点が別の配線の途中に来るとつながる(分岐)', () => {
+    let b = addWire(EMPTY, { x: 0, y: 0 }, { x: 4, y: 0 });
+    b = addWire(b, { x: 2, y: 0 }, { x: 2, y: 2 });
+    b = addPart(b, { type: 'resistor', x: 2, y: 2, rot: 0, value: 100 }); // a (2,2) b (4,2)
+    b = addPart(b, { type: 'resistor', x: 4, y: 0, rot: 90, value: 100 }); // a (4,0) b (4,2)
+    const { netlist } = boardToNetlist(b, { markers: [{ label: 'GND', x: 4, y: 2 }], probes: [] });
+    const [r1, r2] = netlist.elements;
+    if (r1.kind !== 'resistor' || r2.kind !== 'resistor') throw new Error('unexpected');
+    expect(r1.a).toBe(r2.a); // (2,2) と (4,0) は分岐でつながる
+    expect(r1.b).toBe(0);
+  });
+
+  it('途中どうしの交差はつながらない', () => {
+    // 横線 (0,2)-(4,2) と縦線 (2,0)-(2,4) が (2,2) で十字に交わる
+    let b = addWire(EMPTY, { x: 0, y: 2 }, { x: 4, y: 2 });
+    b = addWire(b, { x: 2, y: 0 }, { x: 2, y: 4 });
+    b = addPart(b, { type: 'resistor', x: 0, y: 2, rot: 270, value: 100 }); // a (0,2) b (0,0)  ← 横線の端点
+    b = addPart(b, { type: 'resistor', x: 2, y: 0, rot: 0, value: 100 }); // a (2,0) b (4,0)   ← 縦線の端点
+    const { netlist } = boardToNetlist(b, { markers: [{ label: 'GND', x: 9, y: 9 }], probes: [] });
+    const [rh, rv] = netlist.elements;
+    if (rh.kind !== 'resistor' || rv.kind !== 'resistor') throw new Error('unexpected');
+    expect(rh.a).not.toBe(rv.a); // 横線と縦線は別の節点
+  });
+
+  it('マーカーが配線の途中に乗るとつながる', () => {
+    const b = addPart(addWire(EMPTY, { x: 0, y: 0 }, { x: 4, y: 0 }), { type: 'resistor', x: 0, y: 0, value: 100 });
+    const r = boardToNetlist(b, { markers: [{ label: 'GND', x: 4, y: 0 }, { label: 'OUT', x: 2, y: 0 }], probes: [] });
+    expect(r.markerNodes.OUT).toBe(0);
   });
 
   it('端子もマーカーもない成分には番号を振らない', () => {
