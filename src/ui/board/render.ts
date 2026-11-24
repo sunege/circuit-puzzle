@@ -85,7 +85,17 @@ function renderMarker(m: Marker): SVGElement[] {
 
 /** 盤面を svg に描き直す。svg の中身は毎回作り直す(viewBox は触らない)。 */
 export function renderBoard(svg: SVGSVGElement, board: BoardState, markers: Marker[], view: BoardView): void {
-  const grid: SVGElement[] = [];
+  // 盤の範囲(格子点の外側に 0.6 マス)。内側を少し明るく塗り、外周に薄い枠を描く
+  const margin = CELL * 0.6;
+  const frame = s('rect', {
+    x: -margin,
+    y: -margin,
+    width: (view.cols - 1) * CELL + margin * 2,
+    height: (view.rows - 1) * CELL + margin * 2,
+    rx: 10,
+    class: 'board-frame',
+  });
+  const grid: SVGElement[] = [frame];
   for (let gy = 0; gy < view.rows; gy++) {
     for (let gx = 0; gx < view.cols; gx++) {
       grid.push(s('circle', { cx: px(gx), cy: px(gy), r: 1.8, class: 'grid-dot' }));

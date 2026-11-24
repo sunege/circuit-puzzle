@@ -342,7 +342,7 @@ export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor:
 
 ```ts
 export interface SaveData {
-  version: 1;
+  version: 2;
   coins: number;
   inventory: Partial<Record<PartType, number>>;
   stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
@@ -350,7 +350,7 @@ export interface SaveData {
 }
 ```
 
-- 保存キー: `circuit-puzzle:save:v1`。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
+- 保存キー: `circuit-puzzle:save:v1`(version 2 になっても変えない)。version 1 のデータも読める(7.1 を参照)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
 - 書き出し: SaveData を JSON 文字列にする。読み込み: 検証して不正なら拒否。
 
 ### 7.1 進行ロジックとセーブ(T15 で実装済み)
@@ -376,7 +376,7 @@ SAVE_KEY = 'circuit-puzzle:save:v1'
 loadSave(storage): SaveData        // ない・壊れ・形違い・getItem の例外は createInitialSave()
 writeSave(storage, save): void
 exportSave(save): string / importSave(text): SaveData   // 不正なら Error
-parseSave(raw: unknown): SaveData | null
+parseSave(raw: unknown): SaveData | null           // version 1 も受け付け、各面の lastBoard を捨てて version 2 で返す(盤の座標が変わったため)。返り値は常に version 2
 ```
 
 ## 8. UI(src/ui)
@@ -402,13 +402,13 @@ parseSave(raw: unknown): SaveData | null
 ### 8.2 盤面の描画とズーム(T10 で実装済み)
 
 - `format.ts`: `formatValue(type, value)`(「9 V」「10 kΩ」「100 µF」。値のない素子は空文字)。
-- `board/geometry.ts`: `CELL = 40`(1 マスの px。描画は「ワールド座標」= 拡大率 1 の px で行う)、`boardBounds(cols, rows)`(格子点の外側に 0.75 マスの余白を付けた `Rect`)、`rotatePx`。
-- `board/render.ts`: `renderBoard(svg, board, markers, view: BoardView{cols, rows})`。svg の中身を毎回作り直す(viewBox は触らない)。要素に `data-part` / `data-wire` / `data-marker` を付けてある。
+- `board/geometry.ts`: `CELL = 40`(1 マスの px。描画は「ワールド座標」= 拡大率 1 の px で行う)、`boardBounds(cols, rows)`(格子点の外側に 0.75 マスの余白を付けた `Rect`)、`rotatePx`、`contentBounds(board, markers, cols, rows)`(**回路の範囲**。マーカー・端子・配線の端点を囲む長方形 + 余白 `FIT_PAD_CELLS` = 1.5 マス。最小 `FIT_MIN_CELLS` = 7 マス四方で、`boardBounds` の内側に収める。何もなければ盤全体)。
+- `board/render.ts`: `renderBoard(svg, board, markers, view: BoardView{cols, rows})`。svg の中身を毎回作り直す(viewBox は触らない)。盤の範囲(格子点の外側 0.6 マス)に `.board-frame`(`--board-fill` で薄く塗り、`--board-edge` の枠)を最初に描く。要素に `data-part` / `data-wire` / `data-marker` を付けてある。
 - `board/labels.ts`: `layoutAnnotations(board, markers)`。値の文字と固定部品の鍵の印を、配線・端子・他の部品を避けて記号の両側のどちらかに置く。
 - `board/symbols.ts`: 回路図記号(rot 0 の局所座標、端子 a が原点・b が (80, 0)。spdt は common が原点)。文字は回さず、render がワールド座標で置く。
-- `board/viewState.ts`(純粋): `ViewState { scale, x, y }`(x, y は表示領域の左上のワールド座標)、`fitView` `zoomAt` `panBy` `clampView`。拡大率は 0.5〜3 倍。
-- `board/viewport.ts`: `createViewport(svg, bounds): Viewport { fit(); getView(); destroy() }`。svg の `viewBox` を管理し、ResizeObserver でサイズ変化に追従する(ユーザーが触るまでは全体表示のまま)。2 本指のピンチ/ドラッグ、ホイール(ctrlKey 付きのピンチも)、中ボタン/スペース + ドラッグ。**1 本指の操作は扱わない**。2 本指・中ボタン・スペース + ドラッグの `pointerdown` では `stopImmediatePropagation` するので、T11 以降の編集用ハンドラは `createViewport` の後に登録する。
-- 色は `styles.css` の `--part` `--part-fixed` `--wire` `--grid-dot` `--out`。盤面の svg は `.board-svg`(`touch-action: none`)、全体表示ボタンは `.board-fit`。
+- `board/viewState.ts`(純粋): `ViewState { scale, x, y }`(x, y は表示領域の左上のワールド座標)、`fitView` `zoomAt` `panBy` `clampView`、`autoPanDelta(pointer, size)`(ドラッグ中の指が表示領域の端から `AUTO_PAN_EDGE_PX` = 32 px 以内のとき、`AUTO_PAN_STEP_PX` = 6 px の自動パン量を `panBy` に渡す向きで返す)。拡大率は 0.5〜3 倍。
+- `board/viewport.ts`: `createViewport(svg, bounds, fitBounds = () => bounds): Viewport { fit(); panBy(dxPx, dyPx); zoomBy(factor); getView(); destroy() }`。`bounds` は動かせる範囲(盤全体。`clampView` に渡す)、`fitBounds()` は `fit()` と「ユーザーが触るまで」の初期表示が合わせる範囲(play.ts は `contentBounds`)。svg の `viewBox` を管理し、ResizeObserver でサイズ変化に追従する。`panBy` は画面 px だけ内容を動かす(ドラッグした向きに内容がついてくる)、`zoomBy` は表示領域の中央を基準にする。2 本指のピンチ/ドラッグ、ホイール(**ctrl / ⌘ なしはパン**、ctrl / ⌘ 付きとトラックパッドのピンチは拡大縮小)、中ボタン/スペース + ドラッグ。**1 本指のドラッグは扱わない**(何もない所のパンは interaction が `panBy` で行う)。2 本指・中ボタン・スペース + ドラッグの `pointerdown` では `stopImmediatePropagation` するので、T11 以降の編集用ハンドラは `createViewport` の後に登録する。
+- 色は `styles.css` の `--part` `--part-fixed` `--wire` `--grid-dot` `--out` `--board-fill` `--board-edge`。盤面の svg は `.board-svg`(`touch-action: none`)。`.board-area` の上に高さ `--tools-h` の帯があり、そこに `.board-tools`(縮小 −・拡大 ＋(1.25 倍ずつ)・「回路に合わせる」`.board-fit`)を置く。svg はその下(`inset: var(--tools-h) 0 0 0`)なので、ボタンは回路に重ならない。
 - `state.ts` の `loadReference(store, stageId)` が想定解(固定部品込み)を盤面に読み込む。`window.__cp.loadReference` から呼ぶ。
 
 ### 8.3 部品の配置と編集(T11 で実装済み)
@@ -417,6 +417,7 @@ parseSave(raw: unknown): SaveData | null
 - `state.ts` の `pushBoard(store, board)`: 編集を履歴に 1 件積む。T12 以降の編集もこれを使う。
 - `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink): Tray { update(); destroy() }`。`TraySink` は `getArmed` / `setArmed` / `trayDrag`(盤面側の interaction が実装)。トレイをタップすると「選択中」になり、次に盤面をタップした位置へ置く。トレイからのドラッグは指を離した位置へ置く。
 - `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡して配線も追従して見せ、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指(`host` の capture で検出)で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
+  - **パン(T19)**: 接続点・部品の本体の外から 6 px 以上ドラッグすると `Gesture.kind = 'pan'` で `viewport.panBy`(トレイで部品を選択中も同じ。6 px 未満のタップは今まで通り置く・選択)。部品の移動中・配線中は、指が svg の端から 32 px 以内に入ると、1 フレーム(requestAnimationFrame)6 px ずつ `viewport.panBy` で自動パンし、パンのたびに仮の盤面・プレビュー線を更新する(`updateDrag`)。
 - `board/opbar.ts`: 選択中の部品の操作バー(回転・削除)。`.board-area` の左下に重ねる。回せないときは名前欄に一時的に理由を出す。
 - `play.ts` の `draw` は `(board) => void` で、interaction が選択の枠・置く位置の影(`.selection` `.ghost`)を `draw` の後に svg へ重ねる。
 
@@ -483,7 +484,7 @@ parseSave(raw: unknown): SaveData | null
 
 初期版のプレイテスト(2026-11-24)を受けて決めたこと。各チケットが実装したら、上の各節も書き換える。
 
-- **盤の大きさ**: 全面 13×13。既存のステージデータの座標は x + 3、y + 2 ずらす。表示の初期位置と「回路に合わせる」は、盤全体ではなく回路の範囲に合わせる(T19)。
+- **盤の大きさ**: 全面 13×13。既存のステージデータの座標は x + 3、y + 2 ずらす。表示の初期位置と「回路に合わせる」は、盤全体ではなく回路の範囲に合わせる(T19。実装済み)。
 - **セーブ**: SaveData を version 2 にする。version 1 は読み込めるが、座標が合わない `lastBoard` は捨てる。保存キーは変えない(T19)。
 - **パン**: 何もない所からの 1 本指・マウスのドラッグはパン。ctrl なしのホイールもパン(T19)。
 - **回転**: 部品の中心(rot 0 のオフセット (1,0))を軸に回す。外に出る・重なるときは近くへずらして回す(T20)。

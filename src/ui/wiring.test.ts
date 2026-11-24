@@ -21,11 +21,11 @@ const stage2 = getStage(2);
 
 describe('connectionPoints', () => {
   it('端子・マーカー・配線の端点を重複なく集める', () => {
-    let b = addPart(EMPTY_BOARD, { type: 'resistor', x: 3, y: 1, rot: 90 });
-    b = addWire(b, { x: 3, y: 3 }, { x: 5, y: 3 }); // (3,3) は抵抗の端子と重なる
+    let b = addPart(EMPTY_BOARD, { type: 'resistor', x: 6, y: 3, rot: 90 });
+    b = addWire(b, { x: 6, y: 5 }, { x: 8, y: 5 }); // (6,5) は抵抗の端子と重なる
     const pts = connectionPoints(b, stage2.markers);
     const keys = pts.map((p) => `${p.x},${p.y}`).sort();
-    expect(keys).toEqual(['3,1', '3,3', '3,5', '5,3']); // OUT(3,3) も重なる。GND(3,5)
+    expect(keys).toEqual(['6,3', '6,5', '6,7', '8,5']); // OUT(6,5) も重なる。GND(6,7)
   });
 
   it('固定部品の端子も接続点になる', () => {
@@ -94,16 +94,16 @@ describe('面 2 を部品の配置と配線だけで組む', () => {
         parts: placed.parts.map((p) => (p.id === last.id ? { ...p, rot: 90 as const, value } : p)),
       };
     };
-    place('battery', 1, 1, 9);
-    place('resistor', 3, 1, 20000);
-    place('resistor', 3, 3, 10000);
+    place('battery', 4, 3, 9);
+    place('resistor', 6, 3, 20000);
+    place('resistor', 6, 5, 10000);
     const wire = (from: { x: number; y: number }, to: { x: number; y: number }): void => {
       const next = tryWire(b, stage2, from, to);
       if (!next) throw new Error('配線できない');
       b = next;
     };
-    wire({ x: 1, y: 1 }, { x: 3, y: 1 }); // 電池の + → 上の抵抗
-    wire({ x: 1, y: 3 }, { x: 3, y: 5 }); // 電池の − → GND(斜め)
+    wire({ x: 4, y: 3 }, { x: 6, y: 3 }); // 電池の + → 上の抵抗
+    wire({ x: 4, y: 5 }, { x: 6, y: 7 }); // 電池の − → GND(斜め)
     const { netlist, markerNodes, probes } = boardToNetlist(b, stage2);
     const sim = simulate(netlist, { duration: stage2.durationS });
     const out = markerNodes.OUT;

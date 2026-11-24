@@ -3,8 +3,12 @@ import type { ViewState } from './viewState';
 import type { Rect } from './geometry';
 
 export interface Viewport {
-  /** 盤面全体が収まる表示に戻す。 */
+  /** 回路の範囲(createViewport の fitBounds)が収まる表示に戻す。 */
   fit(): void;
+  /** 画面 px の分だけ内容を動かす(ドラッグした向きに内容がついてくる)。 */
+  panBy(dxPx: number, dyPx: number): void;
+  /** 表示領域の中央を基準に factor 倍に拡大縮小する。 */
+  zoomBy(factor: number): void;
   getView(): ViewState;
   destroy(): void;
 }
@@ -17,11 +21,12 @@ interface Pt {
 /**
  * svg の表示範囲(viewBox)を管理する。
  * - 2 本指のピンチで拡大縮小、2 本指のドラッグでスクロール
- * - ホイールで拡大縮小。スペースキー + ドラッグかマウス中ボタンのドラッグでスクロール
- * 1 本指の操作は扱わない(T11 以降の編集に使う)。ただし 2 本指・中ボタン・スペース + ドラッグの
+ * - ホイール(ctrl / ⌘ なし。トラックパッドの 2 本指スクロール)でパン、ctrl / ⌘ 付き(ピンチ)で拡大縮小
+ * - スペースキー + ドラッグかマウス中ボタンのドラッグでスクロール
+ * 1 本指のドラッグは扱わない(何もない所のパンは interaction が `panBy` で行う)。ただし 2 本指・中ボタン・スペース + ドラッグの
  * pointerdown では stopImmediatePropagation するので、編集用のハンドラはこの後に登録すること。
  */
-export function createViewport(svg: SVGSVGElement, bounds: Rect): Viewport {
+export function createViewport(svg: SVGSVGElement, bounds: Rect, fitBounds: () => Rect = () => bounds): Viewport {
   let view: ViewState = { scale: 1, x: bounds.x, y: bounds.y };
   let fitted = true; // ユーザーが触るまでは、サイズが変わるたびに全体表示にする
   let size = { w: 0, h: 0 };
@@ -35,13 +40,13 @@ export function createViewport(svg: SVGSVGElement, bounds: Rect): Viewport {
   const measure = (): void => {
     const r = svg.getBoundingClientRect();
     size = { w: r.width, h: r.height };
-    if (fitted && size.w > 0 && size.h > 0) view = fitView(bounds, size);
+    if (fitted && size.w > 0 && size.h > 0) view = fitView(fitBounds(), size);
     apply();
   };
 
   const fit = (): void => {
     fitted = true;
-    if (size.w > 0 && size.h > 0) view = fitView(bounds, size);
+    if (size.w > 0 && size.h > 0) view = fitView(fitBounds(), size);
     apply();
   };
 
@@ -60,9 +65,13 @@ export function createViewport(svg: SVGSVGElement, bounds: Rect): Viewport {
   const onWheel = (e: WheelEvent): void => {
     e.preventDefault();
     const unit = e.deltaMode === 1 ? 16 : 1; // 行単位のホイールは px に直す
-    const dy = Math.max(-200, Math.min(200, e.deltaY * unit));
-    const k = e.ctrlKey ? 0.01 : 0.0015; // トラックパッドのピンチは ctrlKey 付きで来る
-    touch(zoomAt(view, Math.exp(-dy * k), local(e)));
+    if (e.ctrlKey || e.metaKey) {
+      const dy = Math.max(-200, Math.min(200, e.deltaY * unit));
+      const k = e.ctrlKey ? 0.01 : 0.0015; // トラックパッドのピンチは ctrlKey 付きで来る
+      touch(zoomAt(view, Math.exp(-dy * k), local(e)));
+    } else {
+      touch(panBy(view, -e.deltaX * unit, -e.deltaY * unit)); // 2 本指スクロール = パン
+    }
   };
 
   // ---- ポインタ ----
@@ -154,6 +163,12 @@ export function createViewport(svg: SVGSVGElement, bounds: Rect): Viewport {
 
   return {
     fit,
+    panBy(dxPx, dyPx) {
+      touch(panBy(view, dxPx, dyPx));
+    },
+    zoomBy(factor) {
+      if (size.w > 0 && size.h > 0) touch(zoomAt(view, factor, { x: size.w / 2, y: size.h / 2 }));
+    },
     getView: () => view,
     destroy() {
       ro.disconnect();

@@ -8,7 +8,7 @@ import { evaluateBoard } from '../../stages/evaluate';
 import type { Evaluation } from '../../stages/evaluate';
 import { getTarget } from '../../stages/target';
 import { h } from '../dom';
-import { boardBounds } from '../board/geometry';
+import { boardBounds, contentBounds } from '../board/geometry';
 import { createBoardInteraction } from '../board/interaction';
 import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
@@ -25,6 +25,8 @@ import { showResult } from './result';
 
 const TOAST_MS = 3000;
 const BOARD_SAVE_MS = 500;
+/** ＋ / − ボタン 1 回の拡大率。 */
+const ZOOM_STEP = 1.25;
 
 /** 「コンデンサを 1 個もらった」のような支給の知らせ。 */
 export function grantedMessage(granted: Partial<Record<PartType, number>>): string {
@@ -62,9 +64,12 @@ export const mountPlay: MountScreen = (root, store) => {
 
   const goal = h('p', { class: 'goal' }, stage.goal);
   const svg = s('svg', { class: 'board-svg', role: 'img', 'aria-label': '回路の盤面' });
-  const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '盤面全体を表示' }, '全体表示');
+  const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる' }, '回路に合わせる');
+  const zoomOut = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '縮小' }, '−');
+  const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大' }, '＋');
+  const tools = h('div', { class: 'board-tools' }, zoomOut, zoomIn, fit);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
-  const board = h('div', { class: 'board-area' }, svg, fit, shortWarning);
+  const board = h('div', { class: 'board-area' }, svg, tools, shortWarning);
 
   // グラフ(折りたたみ可)。誤差の表示は上の 1 行、グラフ本体は svg
   const errorEl = h('span', { class: 'graph-error' }, stage.judge.type === 'ripple' ? '平均・リップル —' : '誤差 —');
@@ -215,8 +220,13 @@ export const mountPlay: MountScreen = (root, store) => {
     scheduleEvaluate(b);
   };
   draw(store.getState().play?.history.present ?? EMPTY_BOARD);
-  const viewport = createViewport(svg, boardBounds(view.cols, view.rows));
+  // 表示は盤全体ではなく回路の範囲に合わせる(動かせる範囲は盤全体)
+  const viewport = createViewport(svg, boardBounds(view.cols, view.rows), () =>
+    contentBounds(store.getState().play?.history.present ?? EMPTY_BOARD, stage.markers, view.cols, view.rows),
+  );
   fit.addEventListener('click', () => viewport.fit());
+  zoomIn.addEventListener('click', () => viewport.zoomBy(ZOOM_STEP));
+  zoomOut.addEventListener('click', () => viewport.zoomBy(1 / ZOOM_STEP));
 
   // 編集用のハンドラは viewport より後に登録する(2 本指の操作を先に viewport が受けるため)
   let tray: ReturnType<typeof mountTray> | null = null;

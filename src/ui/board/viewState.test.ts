@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardBounds } from './geometry';
-import { MAX_SCALE, MIN_SCALE, clampView, fitView, panBy, zoomAt } from './viewState';
+import { AUTO_PAN_EDGE_PX, AUTO_PAN_STEP_PX, MAX_SCALE, MIN_SCALE, autoPanDelta, clampView, fitView, panBy, zoomAt } from './viewState';
 
 const bounds = boardBounds(7, 9);
 
@@ -56,5 +56,28 @@ describe('panBy / clampView', () => {
     const size = { w: 375, h: 340 };
     const v = fitView(bounds, size);
     expect(clampView(v, bounds, size)).toBe(v);
+  });
+});
+
+describe('autoPanDelta', () => {
+  const size = { w: 375, h: 340 };
+
+  it('端から離れていれば動かさない', () => {
+    expect(autoPanDelta({ x: 187, y: 170 }, size)).toEqual({ dx: 0, dy: 0 });
+    expect(autoPanDelta({ x: AUTO_PAN_EDGE_PX, y: size.h - AUTO_PAN_EDGE_PX }, size)).toEqual({ dx: 0, dy: 0 });
+  });
+
+  it('右の端 32 px 以内では表示が右へ動く(内容は左へ)', () => {
+    const d = autoPanDelta({ x: 360, y: 170 }, size);
+    expect(d).toEqual({ dx: -AUTO_PAN_STEP_PX, dy: 0 });
+    const next = panBy({ scale: 1, x: 0, y: 0 }, d.dx, d.dy);
+    expect(next.x).toBeCloseTo(AUTO_PAN_STEP_PX);
+  });
+
+  it('左・上・下、領域の外でも同じ向き', () => {
+    expect(autoPanDelta({ x: 10, y: 170 }, size).dx).toBe(AUTO_PAN_STEP_PX);
+    expect(autoPanDelta({ x: 187, y: 5 }, size).dy).toBe(AUTO_PAN_STEP_PX);
+    expect(autoPanDelta({ x: 187, y: 400 }, size).dy).toBe(-AUTO_PAN_STEP_PX);
+    expect(autoPanDelta({ x: 500, y: -50 }, size)).toEqual({ dx: -AUTO_PAN_STEP_PX, dy: AUTO_PAN_STEP_PX });
   });
 });

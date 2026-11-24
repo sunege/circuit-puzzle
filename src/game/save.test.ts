@@ -61,6 +61,44 @@ describe('セーブ', () => {
   });
 });
 
+describe('version 1 のセーブ', () => {
+  const v1 = (): Record<string, unknown> => {
+    const base = JSON.parse(exportSave(playedSave())) as Record<string, unknown>;
+    return { ...base, version: 1 };
+  };
+
+  it('コイン・手持ち・星・支給済みは残し、lastBoard を捨てて version 2 で返す', () => {
+    const old = v1();
+    const parsed = parseSave(old);
+    const cur = playedSave();
+    expect(parsed).not.toBeNull();
+    expect(parsed?.version).toBe(2);
+    expect(parsed?.coins).toBe(cur.coins);
+    expect(parsed?.inventory).toEqual(cur.inventory);
+    expect(parsed?.debutsGranted).toEqual(cur.debutsGranted);
+    expect(parsed?.stages[1].cleared).toBe(true);
+    expect(parsed?.stages[1].stars).toEqual({ clear: true, precision: true, cost: false });
+    expect(parsed?.stages[1].lastBoard).toBeUndefined();
+    expect(cur.stages[1].lastBoard).toBeDefined();
+  });
+
+  it('loadSave でも同じ(保存キーは v1 のまま)', () => {
+    const storage = memoryStorage({ [SAVE_KEY]: JSON.stringify(v1()) });
+    const loaded = loadSave(storage);
+    expect(loaded.version).toBe(2);
+    expect(loaded.stages[1].lastBoard).toBeUndefined();
+    expect(loaded.stages[1].cleared).toBe(true);
+  });
+
+  it('createInitialSave は version 2', () => {
+    expect(createInitialSave().version).toBe(2);
+  });
+
+  it('version 1 でも中身が壊れていれば拒否する', () => {
+    expect(parseSave({ ...v1(), coins: -1 })).toBeNull();
+  });
+});
+
 describe('parseSave', () => {
   it('中身の型が違うものを拒否する', () => {
     const base = JSON.parse(exportSave(playedSave())) as Record<string, unknown>;

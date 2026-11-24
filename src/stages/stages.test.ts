@@ -33,7 +33,7 @@ describe('ステージ定義の検証', () => {
 
   it('盤面の外のマーカーは拒否する', () => {
     const bad = clone(stage02);
-    bad.markers[0].x = 7;
+    bad.markers[0].x = 13;
     expect(() => validateStage(bad)).toThrow(/盤面の外/);
   });
 
@@ -170,7 +170,7 @@ describe('抜け道と上限', () => {
   it('面 5: スイッチを使わず直結すると passed でない', () => {
     const stage = getStage(5);
     const board = removePart(solution(stage), 'p2');
-    const direct: BoardState = { ...board, wires: [...board.wires, { id: 'w9', from: { x: 3, y: 1 }, to: { x: 3, y: 3 } }] };
+    const direct: BoardState = { ...board, wires: [...board.wires, { id: 'w9', from: { x: 6, y: 3 }, to: { x: 6, y: 5 } }] };
     const ev = evaluateBoard(stage, direct);
     expect(ev.issues).toEqual([]);
     expect(ev.judge?.passed).toBe(false);
@@ -178,7 +178,7 @@ describe('抜け道と上限', () => {
 
   it('面 2: 抵抗 3 本は上限超えで issues が出る', () => {
     const stage = getStage(2);
-    const board = addPart(solution(stage), { type: 'resistor', x: 4, y: 7, value: 1000 });
+    const board = addPart(solution(stage), { type: 'resistor', x: 7, y: 9, value: 1000 });
     const ev = evaluateBoard(stage, board);
     expect(ev.issues.some((m) => m.includes('抵抗'))).toBe(true);
     expect(ev.judge).toBeNull();
@@ -245,7 +245,7 @@ describe('面 6〜10 の抜け道', () => {
   it('面 6: スイッチなしの直結は passed でない', () => {
     const stage = getStage(6);
     const board = removePart(solution(stage), 'p2');
-    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 3, y: 1 }, to: { x: 3, y: 3 } }] });
+    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 6, y: 3 }, to: { x: 6, y: 5 } }] });
   });
 
   it('面 7: 抵抗を 4.7 kΩ にすると passed でない', () => {
@@ -256,7 +256,7 @@ describe('面 6〜10 の抜け道', () => {
   it('面 8: ダイオードの代わりに配線すると passed でない', () => {
     const stage = getStage(8);
     const board = removePart(solution(stage), 'p1');
-    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 5, y: 7 }, to: { x: 5, y: 5 } }] });
+    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 8, y: 9 }, to: { x: 8, y: 7 } }] });
   });
 
   it('面 9: 680 µF では passed でない', () => {
@@ -274,7 +274,7 @@ describe('面 6〜10 の抜け道', () => {
     let board = solution(stage);
     for (const id of ['p1', 'p3', 'p4']) board = removePart(board, id);
     // p2(ac 正側 → OUT)だけ残し、ac の負側を GND につなぐ。正の半周期だけ通る半波整流
-    board = { ...board, wires: [...board.wires, { id: 'w11', from: { x: 5, y: 5 }, to: { x: 5, y: 7 } }] };
+    board = { ...board, wires: [...board.wires, { id: 'w11', from: { x: 8, y: 7 }, to: { x: 8, y: 9 } }] };
     notPassed(stage, board);
   });
 
@@ -289,7 +289,7 @@ describe('面 6〜10 の抜け道', () => {
 
   it('面 8: 電池を置くと issues が出る', () => {
     const stage = getStage(8);
-    const ev = evaluateBoard(stage, addPart(solution(stage), { type: 'battery', x: 0, y: 1, value: 5 }));
+    const ev = evaluateBoard(stage, addPart(solution(stage), { type: 'battery', x: 3, y: 3, value: 5 }));
     expect(ev.issues.length).toBeGreaterThan(0);
     expect(ev.judge).toBeNull();
   });

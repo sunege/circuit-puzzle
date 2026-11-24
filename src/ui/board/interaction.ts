@@ -9,6 +9,7 @@ import { pushBoard } from '../state';
 import type { AppStore } from '../state';
 import type { TraySink } from '../tray';
 import { CELL } from './geometry';
+import { autoPanDelta } from './viewState';
 import { createOpBar } from './opbar';
 import { symbolShapes } from './symbols';
 import { s } from './svg';
@@ -52,6 +53,7 @@ type Gesture =
       point: GridPoint | null;
     }
   | { kind: 'wire'; pointerId: number; from: GridPoint; world: { x: number; y: number } }
+  | { kind: 'pan'; pointerId: number; last: { x: number; y: number } }
   | {
       kind: 'drag';
       pointerId: number;
@@ -88,6 +90,8 @@ function ghostShape(g: Ghost): SVGElement {
 /**
  * 盤面のポインタ操作(部品の配置・選択・移動・回転・削除)。
  * - 1 本指/マウス: 部品の本体をタップで選択、ドラッグで移動(格子点にスナップ)。
+ *   何もない所からのドラッグは盤面のパン(トレイで選択中も同じ。6 px 未満はタップ)。
+ *   部品・配線のドラッグ中は、指が表示領域の端から 32 px 以内に入ると、その向きへ自動でパンする。
  * - トレイからのドラッグ、またはトレイをタップして盤面をタップで置く。
  * - 2 本目の指が触れたら 1 本指の操作を取り消す(ピンチ・スクロールは viewport が扱う)。
  * 編集は 1 操作ごとに履歴へ 1 回積む。createViewport より後に作ること(登録順に依存する)。
@@ -103,6 +107,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   let override: BoardState | null = null; // 移動中の仮の盤面(履歴には積まない)
   let ghost: Ghost | null = null;
   let barKey = '';
+  let lastClient = { x: 0, y: 0 }; // ドラッグ中の指の最新位置(自動パン用)
+  let autoPanFrame = 0;
 
   const hint = h('div', { class: 'board-hint', hidden: '' }, '盤面をタップして置く');
   const bar = createOpBar({ onRotate: () => rotateSelected(), onDelete: () => deleteSelected() });
@@ -217,6 +223,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   const abort = (): void => {
     if (!gesture && !override && !ghost) return;
     gesture = null;
+    stopAutoPan();
+    endPan();
     override = null;
     ghost = null;
     render();
@@ -249,43 +257,15 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     svg.setPointerCapture(e.pointerId);
   };
 
-  const onMove = (e: PointerEvent): void => {
-    if (!gesture || e.pointerId !== gesture.pointerId) return;
-    if (gesture.kind === 'press') {
-      const moved = Math.hypot(e.clientX - gesture.startClient.x, e.clientY - gesture.startClient.y);
-      if (moved <= DRAG_START_PX) return;
-      const board = present();
-      const { partId, point } = gesture;
-      if (point) {
-        // 接続点からのドラッグ = 配線の開始
-        selected = null;
-        selectedWire = null;
-        gesture = { kind: 'wire', pointerId: e.pointerId, from: point, world: toWorld(e.clientX, e.clientY) };
-        render();
-        return;
-      }
-      const part = !armed && partId ? board.parts.find((p) => p.id === partId) : undefined;
-      if (!part) {
-        gesture = null; // 何もない所のドラッグは何もしない
-        return;
-      }
-      selected = part.id;
-      selectedWire = null;
-      gesture = {
-        kind: 'drag',
-        pointerId: e.pointerId,
-        part,
-        startWorld: toWorld(gesture.startClient.x, gesture.startClient.y),
-        base: board,
-      };
-    }
-    if (gesture.kind === 'wire') {
-      gesture.world = toWorld(e.clientX, e.clientY);
+  /** 部品の移動中・配線中に、指の位置(client 座標)に合わせて仮の盤面や線を更新する。 */
+  const updateDrag = (clientX: number, clientY: number): void => {
+    if (gesture?.kind === 'wire') {
+      gesture.world = toWorld(clientX, clientY);
       render();
       return;
     }
-    if (gesture.kind !== 'drag') return;
-    const w = toWorld(e.clientX, e.clientY);
+    if (gesture?.kind !== 'drag') return;
+    const w = toWorld(clientX, clientY);
     const x = gesture.part.x + Math.round((w.x - gesture.startWorld.x) / CELL);
     const y = gesture.part.y + Math.round((w.y - gesture.startWorld.y) / CELL);
     const next = tryMove(gesture.base, stage, gesture.part.id, x, y);
@@ -299,10 +279,80 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     render();
   };
 
+  /** 指が端に近い間、1 フレームごとに表示を動かす(部品の移動中・配線中だけ)。 */
+  const autoPanTick = (): void => {
+    autoPanFrame = 0;
+    if (gesture?.kind !== 'drag' && gesture?.kind !== 'wire') return;
+    const r = svg.getBoundingClientRect();
+    const d = autoPanDelta({ x: lastClient.x - r.left, y: lastClient.y - r.top }, { w: r.width, h: r.height });
+    if (d.dx !== 0 || d.dy !== 0) {
+      const before = viewport.getView();
+      viewport.panBy(d.dx, d.dy);
+      const after = viewport.getView();
+      if (after.x !== before.x || after.y !== before.y) updateDrag(lastClient.x, lastClient.y);
+    }
+    autoPanFrame = requestAnimationFrame(autoPanTick);
+  };
+  const startAutoPan = (): void => {
+    if (!autoPanFrame) autoPanFrame = requestAnimationFrame(autoPanTick);
+  };
+  const stopAutoPan = (): void => {
+    if (autoPanFrame) cancelAnimationFrame(autoPanFrame);
+    autoPanFrame = 0;
+  };
+
+  const endPan = (): void => svg.classList.remove('panning');
+
+  const onMove = (e: PointerEvent): void => {
+    if (!gesture || e.pointerId !== gesture.pointerId) return;
+    lastClient = { x: e.clientX, y: e.clientY };
+    if (gesture.kind === 'press') {
+      const moved = Math.hypot(e.clientX - gesture.startClient.x, e.clientY - gesture.startClient.y);
+      if (moved <= DRAG_START_PX) return;
+      const board = present();
+      const { partId, point } = gesture;
+      if (point) {
+        // 接続点からのドラッグ = 配線の開始
+        selected = null;
+        selectedWire = null;
+        gesture = { kind: 'wire', pointerId: e.pointerId, from: point, world: toWorld(e.clientX, e.clientY) };
+        render();
+        startAutoPan();
+        return;
+      }
+      const part = !armed && partId ? board.parts.find((p) => p.id === partId) : undefined;
+      if (!part) {
+        // 何もない所(部品・接続点の外。選択中のトレイの部品があっても同じ)のドラッグ = パン
+        gesture = { kind: 'pan', pointerId: e.pointerId, last: gesture.startClient };
+        svg.classList.add('panning');
+      } else {
+        selected = part.id;
+        selectedWire = null;
+        gesture = {
+          kind: 'drag',
+          pointerId: e.pointerId,
+          part,
+          startWorld: toWorld(gesture.startClient.x, gesture.startClient.y),
+          base: board,
+        };
+        startAutoPan();
+      }
+    }
+    if (gesture.kind === 'pan') {
+      viewport.panBy(e.clientX - gesture.last.x, e.clientY - gesture.last.y);
+      gesture.last = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    updateDrag(e.clientX, e.clientY);
+  };
+
   const onUp = (e: PointerEvent): void => {
     const g = gesture;
     if (!g || e.pointerId !== g.pointerId) return;
     gesture = null;
+    stopAutoPan();
+    endPan();
+    if (g.kind === 'pan') return;
     if (g.kind === 'wire') {
       const w = toWorld(e.clientX, e.clientY);
       const board = present();
@@ -380,6 +430,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       render();
     },
     destroy() {
+      stopAutoPan();
       host.removeEventListener('pointerdown', onHostDown, true);
       window.removeEventListener('pointerup', onWindowEnd, true);
       window.removeEventListener('pointercancel', onWindowEnd, true);

@@ -12,6 +12,8 @@
   --part-fixed: #8a93a3;
   --wire: #1f6feb;
   --grid-dot: #b9c0cc;
+  --board-fill: #fbfbfd;
+  --board-edge: #cfd5df;
   --out: #d9480f;
   --out-text: #ffffff;
   --out-2: #0b7a75;
@@ -44,6 +46,8 @@
     --part-fixed: #7d8798;
     --wire: #5b9bff;
     --grid-dot: #4a5365;
+    --board-fill: #151a23;
+    --board-edge: #353d4d;
     --out: #ff8a4c;
     --out-text: #1a1008;
     --out-2: #4fd1c5;
@@ -204,26 +208,32 @@ button:focus-visible {
 }
 
 .board-area {
+  --tools-h: calc(var(--tap) + var(--space-1) * 2); /* 盤の上のズームボタンの帯 */
   flex: 1;
   min-height: 0;
   position: relative;
   background: var(--bg);
 }
 
-.board-fit {
+.board-tools {
   position: absolute;
   right: var(--space-2);
-  bottom: var(--space-2);
-  font-size: var(--font-s);
+  top: var(--space-1); /* 盤(svg)の上の帯に置き、回路に重ねない */
+  display: flex;
+  gap: var(--space-2);
   opacity: 0.92;
+}
+
+.board-fit {
+  font-size: var(--font-s);
 }
 
 /* ---- 盤面の SVG ---- */
 .board-svg {
   position: absolute;
-  inset: 0;
+  inset: var(--tools-h) 0 0 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% - var(--tools-h));
   touch-action: none; /* ブラウザ自体のピンチズーム・スクロールと競合させない */
   user-select: none;
   -webkit-user-select: none;
@@ -235,6 +245,13 @@ button:focus-visible {
 
 .board-svg.panning {
   cursor: grabbing;
+}
+
+.board-svg .board-frame {
+  fill: var(--board-fill);
+  stroke: var(--board-edge);
+  stroke-width: 1.5;
+  pointer-events: none;
 }
 
 .board-svg .grid-dot {
@@ -496,7 +513,7 @@ button:focus-visible {
 
 .short-warning {
   position: absolute;
-  top: var(--space-2);
+  top: calc(var(--tools-h) + var(--space-2)); /* ズームボタンの帯の下 */
   left: 50%;
   transform: translateX(-50%);
   padding: var(--space-2) var(--space-4);
@@ -658,7 +675,7 @@ button:focus-visible {
 
 .board-hint {
   position: absolute;
-  top: var(--space-2);
+  top: calc(var(--tools-h) + var(--space-2)); /* ズームボタンの帯の下 */
   left: 50%;
   transform: translateX(-50%);
   padding: var(--space-1) var(--space-3);

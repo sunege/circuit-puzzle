@@ -16,7 +16,7 @@ export interface StageProgress {
 }
 
 export interface SaveData {
-  version: 1;
+  version: 2;
   coins: number;
   inventory: Partial<Record<PartType, number>>;
   stages: Record<number, StageProgress>;
@@ -34,7 +34,7 @@ function debutStageOf(type: PartType): number | undefined {
 }
 
 export function createInitialSave(): SaveData {
-  return { version: 1, coins: 0, inventory: { ...INITIAL_INVENTORY }, stages: {}, debutsGranted: [] };
+  return { version: 2, coins: 0, inventory: { ...INITIAL_INVENTORY }, stages: {}, debutsGranted: [] };
 }
 
 export function isCleared(save: SaveData, stageId: number): boolean {

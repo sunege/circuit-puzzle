@@ -50,3 +50,20 @@ export function clampView(view: ViewState, bounds: Rect, size: Size): ViewState 
   const y = Math.min(bounds.y + bounds.h - keepY, Math.max(bounds.y - vh + keepY, view.y));
   return x === view.x && y === view.y ? view : { ...view, x, y };
 }
+
+/** 端から何 px 以内に入ると自動でパンするか、1 フレームに何 px 動かすか。 */
+export const AUTO_PAN_EDGE_PX = 32;
+export const AUTO_PAN_STEP_PX = 6;
+
+/**
+ * ドラッグ中の指(表示領域の左上からの px)が端に近いときの、自動パンの量(画面 px。panBy に渡す向き)。
+ * 右の端に近ければ表示が右へ動く = 内容は左へ動くので dx は負。端から離れていれば 0。
+ */
+export function autoPanDelta(pointer: { x: number; y: number }, size: Size): { dx: number; dy: number } {
+  const axis = (p: number, len: number): number => {
+    if (p < AUTO_PAN_EDGE_PX) return AUTO_PAN_STEP_PX;
+    if (p > len - AUTO_PAN_EDGE_PX) return -AUTO_PAN_STEP_PX;
+    return 0;
+  };
+  return { dx: axis(pointer.x, size.w), dy: axis(pointer.y, size.h) };
+}
