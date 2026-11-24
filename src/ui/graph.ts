@@ -1,0 +1,194 @@
+import type { Evaluation } from '../stages/evaluate';
+import type { Target } from '../judge/judge';
+import { readProbe, sampleUniform } from '../sim/probe';
+import type { StageDef } from '../stages/types';
+import { s } from './board/svg';
+
+export interface GraphInput {
+  stage: StageDef;
+  target: Target;
+  evaluation: Evaluation;
+}
+
+/** 縦軸の単位。電流プローブ(面 3)は mA、電圧は V。 */
+export interface Unit {
+  scale: number; // 内部値(V か A)にかけて表示値にする
+  label: string;
+}
+
+export function unitOf(stage: StageDef): Unit {
+  return stage.probes[0]?.kind === 'current' ? { scale: 1000, label: 'mA' } : { scale: 1, label: 'V' };
+}
+
+/** lo〜hi を 1・2・5 刻みの「きりのよい」目盛りで覆う。 */
+export function niceTicks(lo: number, hi: number, maxCount = 5): number[] {
+  const span = hi - lo;
+  if (!(span > 0) || !Number.isFinite(span)) return [lo];
+  const rough = span / Math.max(1, maxCount - 1);
+  const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+  const f = rough / pow;
+  const step = (f <= 1.5 ? 1 : f <= 3 ? 2 : f <= 7 ? 5 : 10) * pow;
+  const ticks: number[] = [];
+  const first = Math.ceil(lo / step - 1e-9) * step;
+  for (let v = first; v <= hi + step * 1e-9; v += step) ticks.push(Number(v.toPrecision(10)));
+  return ticks;
+}
+
+/** 許容幅の帯の半分の幅(目標の単位)。judge の誤差の分母と同じ決め方: 振り幅、なければ |平均|。 */
+export function bandHalfWidth(target: ArrayLike<number>, tolerance: number): number {
+  const n = target.length;
+  if (n === 0) return 0;
+  let min = Infinity;
+  let max = -Infinity;
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const v = target[i];
+    if (v < min) min = v;
+    if (v > max) max = v;
+    sum += v;
+  }
+  const mean = sum / n;
+  let denom = max - min;
+  if (!(denom >= 1e-6 * Math.max(1, Math.abs(mean)))) denom = Math.abs(mean);
+  if (denom === 0 || !Number.isFinite(denom)) denom = 1;
+  return tolerance * denom;
+}
+
+const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
+
+function fmtTick(v: number): string {
+  return String(Number(v.toPrecision(3)));
+}
+
+/** 目標・許容幅・出力を重ねたグラフを svg に描く。中身は毎回作り直す。 */
+export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
+  const { stage, target, evaluation } = input;
+  const W = svg.clientWidth || 360;
+  const H = svg.clientHeight || 200;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.replaceChildren();
+
+  const unit = unitOf(stage);
+  const k = unit.scale;
+  const probeCount = target.samples.length;
+  const hasIssue = evaluation.issues.length > 0;
+  const tolerance = stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
+  const N = target.samples[0]?.length ?? 200;
+
+  // 出力(あれば 200 点に間引く)
+  const outputs: Float64Array[] = [];
+  if (!hasIssue && evaluation.sim) {
+    evaluation.probes.forEach((p) => outputs.push(sampleUniform(evaluation.sim!.times, readProbe(evaluation.sim!, p), N)));
+  }
+
+  // 縦軸の範囲: 目標・帯・出力が収まり、0 を含む
+  let lo = 0;
+  let hi = 0;
+  const grow = (v: number): void => {
+    if (!Number.isFinite(v)) return;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  };
+  const halves = target.samples.map((t) => (tolerance === null ? 0 : bandHalfWidth(t, tolerance)));
+  target.samples.forEach((t, i) => {
+    for (const v of t) {
+      grow((v - halves[i]) * k);
+      grow((v + halves[i]) * k);
+    }
+  });
+  for (const o of outputs) for (const v of o) grow(v * k);
+  if (hi === lo) hi = lo + 1;
+  const pad = (hi - lo) * 0.06;
+  if (hi > 0) hi += pad;
+  if (lo < 0) lo -= pad;
+  const yTicks = niceTicks(lo, hi, 5);
+  if (yTicks.length > 1) {
+    // 目盛りの端まで軸を伸ばして、一番上・下の目盛りが枠内に収まるようにする
+    hi = Math.max(hi, yTicks[yTicks.length - 1]);
+    lo = Math.min(lo, yTicks[0]);
+  }
+
+  const x0 = MARGIN.left;
+  const x1 = W - MARGIN.right;
+  const y0 = H - MARGIN.bottom; // 下端
+  const y1 = MARGIN.top; // 上端
+  const X = (i: number): number => x0 + ((x1 - x0) * i) / Math.max(1, N - 1);
+  const Y = (v: number): number => y0 - ((y0 - y1) * (v * k - lo)) / (hi - lo);
+
+  // 目盛り・格子
+  const grid = s('g', { class: 'g-grid' });
+  for (const t of yTicks) {
+    const y = y0 - ((y0 - y1) * (t - lo)) / (hi - lo);
+    grid.append(
+      s('line', { class: t === 0 ? 'g-zero' : 'g-line', x1: x0, x2: x1, y1: y, y2: y }),
+      s('text', { class: 'g-tick', x: x0 - 5, y, 'text-anchor': 'end', 'dominant-baseline': 'central' }, fmtTick(t)),
+    );
+  }
+  const xTicks = niceTicks(0, stage.durationS, 5);
+  for (const t of xTicks) {
+    const x = x0 + ((x1 - x0) * t) / stage.durationS;
+    grid.append(
+      s('line', { class: 'g-line v', x1: x, x2: x, y1, y2: y0 }),
+      s('text', { class: 'g-tick', x, y: y0 + 12, 'text-anchor': 'middle' }, fmtTick(t)),
+    );
+  }
+  grid.append(
+    s('text', { class: 'g-unit', x: x0 - 5, y: y1 - 8, 'text-anchor': 'end' }, unit.label),
+    s('text', { class: 'g-unit', x: x1, y: H - 2, 'text-anchor': 'end' }, 's'),
+  );
+  svg.append(grid);
+
+  // 許容幅の帯 → 目標(破線) → 出力(実線)
+  const pts = (series: ArrayLike<number>, offset: number): string[] =>
+    Array.from({ length: series.length }, (_, i) => `${X(i).toFixed(1)},${Y(series[i] + offset).toFixed(1)}`);
+  target.samples.forEach((t, p) => {
+    if (tolerance !== null) {
+      const upper = pts(t, halves[p]);
+      const lower = pts(t, -halves[p]).reverse();
+      svg.append(s('polygon', { class: `g-band probe-${p}`, points: [...upper, ...lower].join(' ') }));
+    }
+  });
+  target.samples.forEach((t, p) => {
+    svg.append(s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0).join(' ') }));
+  });
+  outputs.forEach((o, p) => {
+    svg.append(s('polyline', { class: `g-out probe-${p}`, points: pts(o, 0).join(' ') }));
+  });
+
+  // プローブが複数のときは線の近くにラベル(目標の右端の少し左、出力があればその線の近く)
+  if (probeCount > 1) {
+    target.samples.forEach((t, p) => {
+      const series = outputs[p] ?? t;
+      const i = Math.round(N * 0.82);
+      const y = Y(series[i]) - 7;
+      svg.append(
+        s(
+          'text',
+          { class: `g-label probe-${p}`, x: X(i), y: Math.max(y1 + 8, Math.min(y0 - 4, y)), 'text-anchor': 'middle' },
+          stage.probes[p]?.label ?? `OUT${p + 1}`,
+        ),
+      );
+    });
+  }
+
+  // 枠
+  svg.append(s('rect', { class: 'g-frame', x: x0, y: y1, width: x1 - x0, height: y0 - y1 }));
+
+  // 検証エラーの文
+  if (hasIssue) {
+    svg.append(s('text', { class: 'g-issue', x: (x0 + x1) / 2, y: (y0 + y1) / 2, 'text-anchor': 'middle' }, evaluation.issues[0]));
+  }
+
+  // 凡例(左上の小さな見本線 + 文字)
+  const legend = s('g', { class: 'g-legend' });
+  let lx = x0;
+  const ly = 8;
+  const item = (sample: SVGElement, text: string, width: number): void => {
+    legend.append(sample, s('text', { x: lx + 22, y: ly, 'dominant-baseline': 'central' }, text));
+    lx += 22 + width;
+  };
+  item(s('line', { class: 'g-target', x1: lx, x2: lx + 18, y1: ly, y2: ly }), '目標', 34);
+  if (tolerance !== null) item(s('rect', { class: 'g-band', x: lx, y: ly - 5, width: 18, height: 10 }), '許容幅', 46);
+  item(s('line', { class: 'g-out', x1: lx, x2: lx + 18, y1: ly, y2: ly }), 'あなたの出力', 80);
+  svg.append(legend);
+}

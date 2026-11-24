@@ -14,6 +14,9 @@
   --grid-dot: #b9c0cc;
   --out: #d9480f;
   --out-text: #ffffff;
+  --out-2: #0b7a75;
+  --ok: #1a7f37;
+  --danger: #c62828;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -43,6 +46,9 @@
     --grid-dot: #4a5365;
     --out: #ff8a4c;
     --out-text: #1a1008;
+    --out-2: #4fd1c5;
+    --ok: #56d364;
+    --danger: #ef5350;
   }
 }
 
@@ -347,8 +353,139 @@ button:focus-visible {
 
 .graph-body {
   height: 30dvh;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+}
+
+.graph-info {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-1) var(--space-3) 0;
+  font-size: var(--font-s);
+}
+
+.graph-error {
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.graph-error.ok {
+  color: var(--ok);
+}
+
+.graph-svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: block;
+}
+
+.graph-svg .g-line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.graph-svg .g-zero {
+  stroke: var(--text-dim);
+  stroke-width: 1;
+}
+
+.graph-svg .g-frame {
+  fill: none;
+  stroke: var(--border);
+}
+
+.graph-svg .g-tick,
+.graph-svg .g-unit,
+.graph-svg .g-legend text {
+  fill: var(--text-dim);
+  font-size: 10px;
+}
+
+.graph-svg .g-target {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.graph-svg .g-band {
+  fill: var(--accent);
+  fill-opacity: 0.18;
+  stroke: none;
+}
+
+.graph-svg .g-out {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+/* 2 本目のプローブは色と太さを変えて区別する */
+.graph-svg .g-out.probe-1 {
+  stroke: var(--out-2);
+  stroke-width: 1.8;
+}
+
+.graph-svg .g-band.probe-1 {
+  fill: var(--out-2);
+  fill-opacity: 0.14;
+}
+
+.graph-svg .g-label {
+  fill: var(--out);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.graph-svg .g-label.probe-1 {
+  fill: var(--out-2);
+}
+
+.graph-svg .g-issue {
+  fill: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.short-warning {
+  position: absolute;
+  top: var(--space-2);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--danger);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--font-m);
+  pointer-events: none;
+  animation: short-shake 0.4s ease-in-out 2;
+}
+
+.short-warning[hidden] {
+  display: none;
+}
+
+@keyframes short-shake {
+  0%,
+  100% {
+    transform: translateX(-50%);
+  }
+  25% {
+    transform: translateX(calc(-50% - 6px));
+  }
+  75% {
+    transform: translateX(calc(-50% + 6px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .short-warning {
+    animation: none;
+  }
 }
 
 .graph-area.collapsed .graph-body {

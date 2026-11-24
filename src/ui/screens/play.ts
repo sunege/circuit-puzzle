@@ -2,6 +2,9 @@ import { canRedo, canUndo } from '../../board/history';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState } from '../../board/model';
 import { getStage } from '../../stages';
+import { evaluateBoard } from '../../stages/evaluate';
+import type { Evaluation } from '../../stages/evaluate';
+import { getTarget } from '../../stages/target';
 import { h } from '../dom';
 import { boardBounds } from '../board/geometry';
 import { createBoardInteraction } from '../board/interaction';
@@ -9,6 +12,7 @@ import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
 import { confirmDialog } from '../dialog';
+import { renderGraph } from '../graph';
 import { clearAll, gotoStageSelect, redoBoard, undoBoard } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
@@ -38,10 +42,13 @@ export const mountPlay: MountScreen = (root, store) => {
   const goal = h('p', { class: 'goal' }, stage.goal);
   const svg = s('svg', { class: 'board-svg', role: 'img', 'aria-label': '回路の盤面' });
   const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '盤面全体を表示' }, '全体表示');
-  const board = h('div', { class: 'board-area' }, svg, fit);
+  const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
+  const board = h('div', { class: 'board-area' }, svg, fit, shortWarning);
 
-  // グラフは T13 で描く。ここでは折りたたみの枠だけ
-  const graphBody = h('div', { class: 'graph-body' }, h('span', { class: 'placeholder' }, 'グラフ'));
+  // グラフ(折りたたみ可)。誤差の表示は上の 1 行、グラフ本体は svg
+  const errorEl = h('span', { class: 'graph-error' }, '誤差 —');
+  const graphSvg = s('svg', { class: 'graph-svg', role: 'img', 'aria-label': '目標と出力の波形' });
+  const graphBody = h('div', { class: 'graph-body' }, h('div', { class: 'graph-info' }, errorEl), graphSvg);
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true' }, 'グラフを隠す');
   const graph = h('section', { class: 'graph-area' }, toggle, graphBody);
   let open = true;
@@ -57,9 +64,66 @@ export const mountPlay: MountScreen = (root, store) => {
   const screen = h('div', { class: 'screen play' }, header, goal, board, graph, trayEl);
   root.append(screen);
 
+  // 再計算: 盤面が変わるたびに評価し直す。連続操作中は 1 フレーム 1 回にまとめる
+  let lastEvaluation: Evaluation | null = null;
+  let evaluatedBoard: BoardState | null = null;
+  let pendingBoard: BoardState | null = null;
+  let frame = 0;
+
+  const showEvaluation = (ev: Evaluation): void => {
+    renderGraph(graphSvg, { stage, target: getTarget(stage), evaluation: ev });
+    const result = ev.judge;
+    errorEl.className = 'graph-error';
+    if (!result) {
+      errorEl.textContent = '誤差 —';
+    } else {
+      errorEl.textContent = `誤差 ${(result.error * 100).toFixed(1)}%`;
+      if (result.passed) {
+        errorEl.classList.add('ok');
+        errorEl.textContent += '(クリア圏内)';
+      }
+    }
+    const short = result?.short === true;
+    if (short && shortWarning.hidden) {
+      // 表示し直すたびに揺れが最初から始まるようにする
+      shortWarning.hidden = false;
+    } else if (!short) {
+      shortWarning.hidden = true;
+    }
+  };
+
+  const runEvaluation = (b: BoardState): void => {
+    evaluatedBoard = b;
+    const t0 = performance.now();
+    lastEvaluation = evaluateBoard(stage, b);
+    if (import.meta.env.DEV) console.log(`[eval] 面 ${stage.id}: ${(performance.now() - t0).toFixed(1)} ms`);
+    showEvaluation(lastEvaluation);
+  };
+
+  function scheduleEvaluate(b: BoardState): void {
+    if (b === evaluatedBoard || b === pendingBoard) return;
+    pendingBoard = b;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const next = pendingBoard;
+      pendingBoard = null;
+      if (next) runEvaluation(next);
+    });
+  }
+
+  // グラフの大きさが変わったら(開閉・回転)描き直す
+  const graphObserver = new ResizeObserver(() => {
+    if (lastEvaluation && graphSvg.clientWidth > 0) renderGraph(graphSvg, { stage, target: getTarget(stage), evaluation: lastEvaluation });
+  });
+  graphObserver.observe(graphSvg);
+
   // 盤面の描画。サイズが決まってから(DOM に載せてから)ビューポートを作る
   const view = { cols: stage.board.cols, rows: stage.board.rows };
-  const draw = (b: BoardState): void => renderBoard(svg, b, stage.markers, view);
+  const draw = (b: BoardState): void => {
+    renderBoard(svg, b, stage.markers, view);
+    scheduleEvaluate(b);
+  };
   draw(store.getState().play?.history.present ?? EMPTY_BOARD);
   const viewport = createViewport(svg, boardBounds(view.cols, view.rows));
   fit.addEventListener('click', () => viewport.fit());
@@ -125,6 +189,8 @@ export const mountPlay: MountScreen = (root, store) => {
 
   return () => {
     window.removeEventListener('keydown', onKey);
+    if (frame) cancelAnimationFrame(frame);
+    graphObserver.disconnect();
     unsubscribe();
     interaction.destroy();
     tray?.destroy();

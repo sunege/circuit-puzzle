@@ -401,6 +401,12 @@ export interface SaveData {
 - `board/opbar.ts`: `show(target: OpBarTarget | null)`(`{kind:'part', part}` か `{kind:'wire'}`)。
 - `play.ts`: 元に戻す・やり直すは履歴の有無で `disabled`。Ctrl/⌘+Z、Ctrl/⌘+Shift+Z(Ctrl+Y も)。確認ダイアログの間はキー操作を盤面に渡さない。
 
+### 8.5 グラフと即時再計算(T13 で実装済み)
+
+- `graph.ts`: `renderGraph(svg, { stage, target, evaluation })`。svg の中身を毎回作り直し、`viewBox` を svg の実寸(`clientWidth/Height`)に合わせる。横軸 0〜`durationS`、縦軸は目標・帯・出力と 0 を含む範囲。目標 = 破線(`.g-target`)、許容幅 = 半透明の帯(`.g-band`、waveform の面だけ)、出力 = 実線(`.g-out`)。プローブが複数なら `.probe-N` クラスで色・太さを変え、`StageProbe.label` を線の近くに出す。`issues` があれば出力は描かず `.g-issue` に 1 行出す。純粋なヘルパ `niceTicks` `bandHalfWidth`(judge の分母と同じ決め方)`unitOf`(電流プローブは mA)も export。
+- `play.ts`: `draw`(盤面を描くたびに呼ばれる。移動中の仮の盤面も含む)が `scheduleEvaluate` を呼び、requestAnimationFrame で 1 フレーム 1 回に `evaluateBoard` → グラフ描画・誤差表示(`.graph-error`、`judge.passed` なら「(クリア圏内)」)・ショート警告(`.short-warning`、`judge.short` で表示、揺れは `prefers-reduced-motion` で無効)。同じ盤面の参照は再評価しない。グラフの大きさが変わったら ResizeObserver で描き直す。開発時は評価時間を console に出す(`[eval] 面 N: x ms`)。
+- 色: `--out-2`(2 本目のプローブ)`--ok` `--danger`。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |
