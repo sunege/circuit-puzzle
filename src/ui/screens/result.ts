@@ -14,6 +14,8 @@ export interface ResultOptions {
   /** このクリアで増えたコイン(0 なら受け取り済み)。 */
   coinsEarned: number;
   onShop(): void;
+  /** 「想定解を見る」。結果シートを閉じてから呼ばれる。 */
+  onReference(): void;
 }
 
 /** 結果シートの数値の行。ripple の面は誤差の代わりに平均とリップルを出す。 */
@@ -43,6 +45,18 @@ export function starItems(stars: JudgeResult['stars']): StarItem[] {
     { key: 'precision', label: '精度 1% 以内', earned: stars.precision },
     { key: 'cost', label: 'コスト 想定解以下', earned: stars.cost },
   ];
+}
+
+const STAR_NAME: Record<StarItem['key'], string> = { clear: 'クリア', precision: '精度', cost: 'コスト' };
+
+/**
+ * 面の一覧に出す「あと: 精度・コスト」。クリア済みで星が 3 つそろっていない面だけ。
+ * 取っていない星の名前を、星の並び順に「・」でつなぐ。それ以外は null。
+ */
+export function remainingStarsText(cleared: boolean, stars: JudgeResult['stars'] | undefined): string | null {
+  if (!cleared || !stars) return null;
+  const rest = starItems(stars).filter((i) => !i.earned);
+  return rest.length === 0 ? null : `あと: ${rest.map((i) => STAR_NAME[i.key]).join('・')}`;
 }
 
 /** クリア時の結果シート。星・誤差・回路の名前を見せる。 */
@@ -76,6 +90,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
     ],
     actions: [
       { label: '続ける', onClick: () => {} },
+      { label: '想定解を見る', onClick: opts.onReference },
       { label: 'ショップへ', onClick: opts.onShop },
       { label: isLast ? '一覧へ' : '次の面へ', primary: true, onClick: opts.onNext },
     ],

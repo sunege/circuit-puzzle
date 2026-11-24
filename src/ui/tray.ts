@@ -6,7 +6,8 @@ import type { StageDef } from '../stages/types';
 import { symbolShapes } from './board/symbols';
 import { s } from './board/svg';
 import { h } from './dom';
-import { availableCount, trayTypes } from './placement';
+import { availabilityReason, availableCount, trayTypes } from './placement';
+import type { AvailabilityReason } from './placement';
 
 /** トレイが盤面の操作側へ知らせる窓口(盤面の interaction が実装する)。 */
 export interface TraySink {
@@ -35,7 +36,15 @@ interface Item {
   type: PartType;
   button: HTMLButtonElement;
   count: HTMLElement;
+  reason: HTMLElement;
 }
+
+/** 置けないときに 1 語で添える理由。 */
+export const REASON_LABEL: Record<AvailabilityReason, string> = {
+  ok: '',
+  stageLimit: 'この面の上限',
+  inventory: '手持ち不足',
+};
 
 export function symbolIcon(type: PartType): SVGSVGElement {
   const tall = type === 'spdt';
@@ -56,14 +65,16 @@ export function mountTray(
 ): Tray {
   const items: Item[] = trayTypes(stage).map((type) => {
     const count = h('span', { class: 'tray-count' });
+    const reason = h('span', { class: 'tray-reason' });
     const button = h(
       'button',
       { class: 'tray-item', type: 'button', 'data-type': type },
       symbolIcon(type),
       h('span', { class: 'tray-name' }, CATALOG[type].label),
       count,
+      reason,
     );
-    return { type, button, count };
+    return { type, button, count, reason };
   });
   const row = h('div', { class: 'tray-row' }, ...items.map((i) => i.button));
   const note = h('button', { class: 'tray-note', type: 'button', hidden: '' });
@@ -75,15 +86,20 @@ export function mountTray(
     const save = ctx.getSave();
     const armed = sink.getArmed();
     const short: PartType[] = [];
-    for (const { type, button, count } of items) {
+    for (const { type, button, count, reason } of items) {
       const left = availableCount(stage, board, type, save);
       // 面の上限に対して手持ちが足りず、ショップで買える種類
       if ((save.inventory[type] ?? 0) < (stage.limits[type] ?? 0) && isPurchasable(save, type)) short.push(type);
-      count.textContent = `残り ${left}`;
+      const why = availabilityReason(save, stage, board, type);
+      count.textContent = `残り ${left} / 上限 ${stage.limits[type] ?? 0}`;
+      reason.textContent = REASON_LABEL[why];
+      reason.hidden = why === 'ok';
+      button.dataset.reason = why;
       button.disabled = left <= 0;
       button.classList.toggle('empty', left <= 0);
       button.setAttribute('aria-pressed', String(armed === type));
-      button.setAttribute('aria-label', `${CATALOG[type].label} 残り ${left} 個`);
+      const suffix = why === 'ok' ? '' : `(${REASON_LABEL[why]})`;
+      button.setAttribute('aria-label', `${CATALOG[type].label} 残り ${left} 個、上限 ${stage.limits[type] ?? 0} 個${suffix}`);
     }
     note.hidden = short.length === 0;
     note.textContent = short.length === 0 ? '' : `${short.map((t) => CATALOG[t].label).join('・')}はショップで買えます ›`;

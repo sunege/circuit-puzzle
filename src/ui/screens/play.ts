@@ -21,6 +21,7 @@ import { clearAll, gotoShop, gotoStage, gotoStageSelect, redoBoard, saveBoardNow
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { createMeasureController } from './measureController';
+import { showReference } from './reference';
 import { showResult } from './result';
 
 const TOAST_MS = 3000;
@@ -175,16 +176,20 @@ export const mountPlay: MountScreen = (root, store) => {
         coinsEarned = applied.coinsEarned;
         return applied.save;
       });
-      openOverlay(() =>
-        showResult(screen, {
-          stage,
-          result,
-          isLast,
-          coinsEarned,
-          onNext: () => (isLast ? gotoStageSelect(store) : gotoStage(store, stage.id + 1)),
-          onShop: () => gotoShop(store, stage.id),
-        }),
-      );
+      const openResult = (): void =>
+        openOverlay(() =>
+          showResult(screen, {
+            stage,
+            result,
+            isLast,
+            coinsEarned,
+            onNext: () => (isLast ? gotoStageSelect(store) : gotoStage(store, stage.id + 1)),
+            onShop: () => gotoShop(store, stage.id),
+            onReference: () =>
+              openOverlay(() => showReference(screen, { stage, board: measured, onBack: openResult })),
+          }),
+        );
+      openResult();
     },
   });
   setMeasureHook(() => measure.start(false));

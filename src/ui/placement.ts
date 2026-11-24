@@ -32,6 +32,18 @@ export function availableCount(stage: StageLike, board: BoardState, type: PartTy
   return Math.max(0, (stage.limits[type] ?? 0) - used);
 }
 
+/** 置けるか(ok)、面の上限で置けない(stageLimit)、手持ち不足で置けない(inventory)。 */
+export type AvailabilityReason = 'ok' | 'stageLimit' | 'inventory';
+
+/**
+ * その種類をあと置けるか、置けないなら理由は何か。
+ * 置いた数が面の上限に達していれば「面の上限」(買い足しても増えない)、そうでなく手持ちが足りなければ「手持ち不足」。
+ */
+export function availabilityReason(save: SaveData, stage: StageLike, board: BoardState, type: PartType): AvailabilityReason {
+  if (availableCount(stage, board, type, save) > 0) return 'ok';
+  return placedCount(board, type) >= (stage.limits[type] ?? 0) ? 'stageLimit' : 'inventory';
+}
+
 /** トレイに並べる部品の種類(面の limits にあり、プレイヤーが置けるもの)。 */
 export function trayTypes(stage: StageLike): PartType[] {
   return PART_TYPES.filter((t) => CATALOG[t].placeable && (stage.limits[t] ?? 0) > 0);

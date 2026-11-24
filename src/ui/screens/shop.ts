@@ -57,6 +57,7 @@ export const mountShop: MountScreen = (root, store) => {
     'div',
     { class: 'screen shop' },
     h('header', { class: 'header' }, back, h('h1', { class: 'header-title' }, 'ショップ'), coins.el),
+    h('p', { class: 'shop-intro' }, '買った素子はすべての面で使えます。ただし面ごとに置ける数の上限があります。'),
     h('ul', { class: 'shop-list' }, ...rows.map((r) => r.li)),
     h('p', { class: 'shop-foot' }, '買った素子は同じ値段で売り戻せます。'),
   );

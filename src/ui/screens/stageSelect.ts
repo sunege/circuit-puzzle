@@ -1,4 +1,4 @@
-import { canPlay } from '../../game/progress';
+import { canPlay, isCleared } from '../../game/progress';
 import { exportSave, importSave } from '../../game/save';
 import { allStages } from '../../stages';
 import { createCoinChip } from '../coins';
@@ -6,6 +6,7 @@ import { confirmDialog } from '../dialog';
 import { h } from '../dom';
 import { gotoShop, gotoStage, updateSave } from '../state';
 import type { MountScreen } from '../state';
+import { remainingStarsText } from './result';
 
 const STAR_KEYS = ['clear', 'precision', 'cost'] as const;
 
@@ -24,6 +25,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
           { class: 'stage-stars', role: 'img', 'aria-label': `星 ${got} / 3` },
           ...STAR_KEYS.map((k) => h('span', { class: stars?.[k] ? 'on' : 'off' }, stars?.[k] ? '★' : '☆')),
         );
+        const rest = remainingStarsText(isCleared(save, stage.id), stars);
         const button = h(
           'button',
           { class: playable ? 'stage-item' : 'stage-item locked', type: 'button' },
@@ -34,7 +36,9 @@ export const mountStageSelect: MountScreen = (root, store) => {
             h('span', { class: 'stage-name' }, stage.title),
             playable ? null : h('span', { class: 'stage-lock-note' }, `面 ${stage.id - 1} をクリアすると解放`),
           ),
-          playable ? star : null,
+          playable
+            ? h('span', { class: 'stage-progress' }, star, rest ? h('span', { class: 'stage-rest' }, rest) : null)
+            : null,
         );
         if (playable) button.addEventListener('click', () => gotoStage(store, stage.id));
         else button.disabled = true;

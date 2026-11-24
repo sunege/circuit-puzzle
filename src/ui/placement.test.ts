@@ -4,7 +4,9 @@ import { EMPTY_BOARD, addPart, addWire, bodyPositions, terminalPositions, withFi
 import type { BoardState } from '../board/model';
 import { getStage } from '../stages';
 import { CELL } from './board/geometry';
+import { buy, createInitialSave } from '../game/progress';
 import {
+  availabilityReason,
   availableCount,
   defaultValueFor,
   hitPart,
@@ -35,6 +37,33 @@ describe('availableCount / trayTypes', () => {
   it('トレイには limits にある置ける部品だけが並ぶ', () => {
     expect(trayTypes(stage2)).toEqual(['battery', 'resistor']);
     expect(trayTypes(stage8)).toEqual(['diode']); // 交流電源は固定部品なので並ばない
+  });
+});
+
+describe('availabilityReason', () => {
+  const save = createInitialSave();
+  const twoResistors = addPart(addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1 }), { type: 'resistor', x: 1, y: 4 });
+
+  it('置けるうちは ok', () => {
+    expect(availabilityReason(save, stage2, EMPTY_BOARD, 'resistor')).toBe('ok');
+  });
+
+  it('面 2: 抵抗を上限(2)まで置くと「この面の上限」。手持ちを買い足しても変わらない', () => {
+    expect(availabilityReason(save, stage2, twoResistors, 'resistor')).toBe('stageLimit');
+    const rich = buy({ ...save, coins: 100, stages: { 2: { cleared: true, stars: { clear: true, precision: false, cost: false } } } }, 'resistor');
+    expect(rich.inventory.resistor).toBe(3);
+    expect(availabilityReason(rich, stage2, twoResistors, 'resistor')).toBe('stageLimit');
+  });
+
+  it('面 4: 上限(4)に届く前に手持ち(2)が尽きると「手持ち不足」。買うと ok に戻る', () => {
+    const stage4 = getStage(4);
+    expect(availabilityReason(save, stage4, twoResistors, 'resistor')).toBe('inventory');
+    const bought = buy({ ...save, coins: 100, stages: { 2: { cleared: true, stars: { clear: true, precision: false, cost: false } } } }, 'resistor');
+    expect(availabilityReason(bought, stage4, twoResistors, 'resistor')).toBe('ok');
+  });
+
+  it('その面で使わない種類は「この面の上限」(上限 0)', () => {
+    expect(availabilityReason(save, stage2, EMPTY_BOARD, 'capacitor')).toBe('stageLimit');
   });
 });
 

@@ -839,7 +839,20 @@ button:focus-visible {
 
 .tray-count {
   color: var(--text-dim);
+  font-size: 10px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.tray-reason {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--danger);
   white-space: nowrap;
+}
+
+.tray-reason[hidden] {
+  display: none;
 }
 
 /* ---- 操作パネル(選択中の部品・配線。トレイの場所に出る) ---- */
@@ -1211,6 +1224,19 @@ button:focus-visible {
   font-size: var(--font-m);
 }
 
+.stage-progress {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.stage-rest {
+  font-size: 10px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
 .stage-stars .on {
   color: #d99a00;
 }
@@ -1294,6 +1320,14 @@ button:focus-visible {
 /* ---- ショップ ---- */
 .shop {
   overflow-y: auto;
+}
+
+.shop-intro {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  line-height: 1.5;
 }
 
 .shop-list {
@@ -1510,4 +1544,34 @@ button:focus-visible {
   fill: var(--text);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* ---- 想定解のシート ---- */
+.reference-figure {
+  margin: 0 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.board-svg.reference-svg {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 40vh;
+  pointer-events: none;
+}
+
+.reference-cost {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.reference-verdict,
+.reference-name {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-s);
+  color: var(--text-dim);
 }

@@ -504,6 +504,14 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - `board/interaction.ts`: `setTester(on)` / `isTester()`。`InteractionOptions` に `evaluate(board)`(play.ts が、まだ評価していない盤面ならその場で評価して返す。同じ参照は再評価しない。ピンがあるときだけ呼ぶ)と `onTesterDiff(text | null)` を追加。テスター中は、部品の本体以外の格子点のタップでピンを立てる(`.tester-pin`。赤い輪と吹き出し `.tester-callout`、2 本目の吹き出しは破線)。配線を引く・部品を動かすドラッグはせず、どこからのドラッグもパン。部品の本体のタップは今まで通り選択(値のパネルが使え、値を変えるとピンの値がすぐ変わる)。オフにするとピンは消える。吹き出しは描くときに位置を決めるので、パンしても選び直さない。
 - `play.ts`: `.board-tools` に「テスター」ボタン(`.board-tester`、`aria-pressed`、オンの間は `.on` で赤く強調)。「2 点の差」(`.tester-diff`)は `.graph-area` の見出し行の下に出す(盤の外)。テスターがオンの間は行を出しっぱなしにして(ピンが 2 本未満のときは薄い案内文)、ピンを立てるたびに盤の高さが変わらないようにしている。375×812 でも `.board-area` は 330 px 以上(実測 366 px)。クリアの判定には使わない。
 
+### 8.11 上限の見せ方と想定解(T26 で実装済み)
+
+- `placement.ts`: `availabilityReason(save, stage, board, type)` → `'ok' | 'stageLimit' | 'inventory'`(型 `AvailabilityReason`)。置けるなら ok、置いた数が面の上限に達していれば stageLimit、そうでなく手持ちが足りなければ inventory。
+- `tray.ts`: 各部品に「残り N / 上限 M」を出し、置けないときは `REASON_LABEL`(「この面の上限」「手持ち不足」)を 1 語添える(`.tray-reason`、ボタンの `data-reason`)。ショップへの案内は従来どおり。
+- `screens/shop.ts`: 画面の上に「買った素子はすべての面で使えます。ただし面ごとに置ける数の上限があります。」(`.shop-intro`)。手持ちは各素子に「手持ち N 個」。
+- `screens/result.ts`: `ResultOptions.onReference`(結果シートの「想定解を見る」)と、一覧用の `remainingStarsText(cleared, stars)`(「あと: 精度・コスト」。クリア済みで星が欠けている面だけ。それ以外は null)。`screens/stageSelect.ts` が星の下に `.stage-rest` で出す。
+- `screens/reference.ts`: `showReference(host, { stage, board, onBack })`。`createReferenceSvg(stage)` が想定解(固定部品込み)を `renderBoard` で読み取り専用の svg に描き、viewBox は `contentBounds`。`costComparison` / `costVerdict` は「想定解 65 コイン / あなた 65 コイン」と一言。`play.ts` は結果シートから開き、「結果にもどる」で結果シートを開き直す。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |
@@ -536,4 +544,4 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - **クリアの流れ**: 回路が目標を満たした瞬間ではなく、プレイヤーが「出力」ボタンを押して測定した結果でクリアにする。測定前のグラフに出力の線は出さない。測定後に盤を変えたら、前回の線を薄く残す(T23。実装済み)。
 - **手がかり**: 外れた測定には「平均 1.5 V 高い」「変化が遅い」「リップルが上限の 1.4 倍」のような向きの分かる文を最大 2 行、誤差が許容の 2 倍以内なら「おしい!」を出す(T24。実装済み)。
 - **テスター**: 盤上の点をタップして、GND に対する電圧をその場で見られる。クリアの判定には使わない(T25。実装済み。8.10)。
-- **面の上限**: 今のまま残す(上限を緩める案は採らない)。代わりに、トレイで「この面の上限」と「手持ち不足」を区別して見せる(T26)。
+- **面の上限**: 今のまま残す(上限を緩める案は採らない)。代わりに、トレイで「この面の上限」と「手持ち不足」を区別して見せる(T26。実装済み。8.11)。
