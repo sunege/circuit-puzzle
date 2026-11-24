@@ -14,8 +14,8 @@ const close = (a: number, b: number, rel = 0.01): boolean => Math.abs(a - b) <= 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 describe('ステージ定義の検証', () => {
-  it('面 1〜5 がすべて validateStage を通り、id が 1..5 になる', () => {
-    expect(allStages().map((s) => s.id)).toEqual([1, 2, 3, 4, 5]);
+  it('10 面すべて validateStage を通り、id 順に 10 面を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   it('存在しない面は例外', () => {
@@ -118,7 +118,7 @@ describe('目標波形の仕様値', () => {
 });
 
 describe('想定解の評価', () => {
-  for (const id of [1, 2, 3, 4, 5]) {
+  for (const id of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     it(`面 ${id}: 想定解は issues なし・passed・星 3 つ`, () => {
       const stage = getStage(id);
       const ev = evaluateBoard(stage, solution(stage));
@@ -189,5 +189,108 @@ describe('抜け道と上限', () => {
     const ev = evaluateBoard(stage, { parts: [], wires: [] });
     expect(ev.issues).toEqual([]);
     expect(ev.judge?.passed).toBe(false);
+  });
+});
+
+/** 目標波形の t 秒の値(200 点を線形補間) */
+function targetAt(stage: StageDef, t: number): number {
+  const s = getTarget(stage).samples[0];
+  const pos = (t / stage.durationS) * (s.length - 1);
+  const i = Math.min(Math.floor(pos), s.length - 2);
+  return s[i] + (s[i + 1] - s[i]) * (pos - i);
+}
+
+describe('面 6〜10 の仕様値', () => {
+  it('ゲート 1: 面 6 は t = 1.5 s で 5(1 − e⁻¹) ≈ 3.161 V、t = 0.4 s で 0.01 V 未満', () => {
+    const stage = getStage(6);
+    expect(close(targetAt(stage, 1.5), 5 * (1 - Math.exp(-1)), 0.01)).toBe(true);
+    expect(Math.abs(targetAt(stage, 0.4))).toBeLessThan(0.01);
+  });
+
+  it('面 7: t = 2.0 s で 4.323 V、t = 3.0 s で 1.590 V', () => {
+    const stage = getStage(7);
+    expect(close(targetAt(stage, 2.0), 5 * (1 - Math.exp(-2)), 0.01)).toBe(true);
+    expect(close(targetAt(stage, 3.0), 5 * (1 - Math.exp(-2)) * Math.exp(-1), 0.01)).toBe(true);
+  });
+
+  it('面 8: 最大が 4.257 V(±0.03 V)', () => {
+    const s = getTarget(getStage(8)).samples[0];
+    expect(Math.abs(Math.max(...s) - 4.257)).toBeLessThanOrEqual(0.03);
+  });
+
+  it('面 9: 目標の average が 3.7〜4.0 V、想定解の ripple が 0.4 V 以下', () => {
+    const stage = getStage(9);
+    const avg = getTarget(stage).average ?? NaN;
+    expect(avg).toBeGreaterThanOrEqual(3.7);
+    expect(avg).toBeLessThanOrEqual(4.0);
+    expect(evaluateBoard(stage, solution(stage)).judge?.ripple ?? Infinity).toBeLessThanOrEqual(0.4);
+  });
+
+  it('面 10: 目標の average が 4.4〜4.7 V、想定解の ripple が 0.15 V 以下', () => {
+    const stage = getStage(10);
+    const avg = getTarget(stage).average ?? NaN;
+    expect(avg).toBeGreaterThanOrEqual(4.4);
+    expect(avg).toBeLessThanOrEqual(4.7);
+    expect(evaluateBoard(stage, solution(stage)).judge?.ripple ?? Infinity).toBeLessThanOrEqual(0.15);
+  });
+});
+
+describe('面 6〜10 の抜け道', () => {
+  const notPassed = (stage: StageDef, board: BoardState): void => {
+    const ev = evaluateBoard(stage, board);
+    expect(ev.issues).toEqual([]);
+    expect(ev.judge?.passed).toBe(false);
+  };
+
+  it('面 6: スイッチなしの直結は passed でない', () => {
+    const stage = getStage(6);
+    const board = removePart(solution(stage), 'p2');
+    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 3, y: 1 }, to: { x: 3, y: 3 } }] });
+  });
+
+  it('面 7: 抵抗を 4.7 kΩ にすると passed でない', () => {
+    const stage = getStage(7);
+    notPassed(stage, setPartValue(solution(stage), 'p3', 4700));
+  });
+
+  it('面 8: ダイオードの代わりに配線すると passed でない', () => {
+    const stage = getStage(8);
+    const board = removePart(solution(stage), 'p1');
+    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 5, y: 7 }, to: { x: 5, y: 5 } }] });
+  });
+
+  it('面 9: 680 µF では passed でない', () => {
+    const stage = getStage(9);
+    notPassed(stage, setPartValue(solution(stage), 'p2', 0.00068));
+  });
+
+  it('面 10: 330 µF を外すと passed でない', () => {
+    const stage = getStage(10);
+    notPassed(stage, removePart(solution(stage), 'p6'));
+  });
+
+  it('面 10: ダイオード 1 本の半波整流 + 1000 µF と 330 µF は passed でない', () => {
+    const stage = getStage(10);
+    let board = solution(stage);
+    for (const id of ['p1', 'p3', 'p4']) board = removePart(board, id);
+    // p2(ac 正側 → OUT)だけ残し、ac の負側を GND につなぐ。正の半周期だけ通る半波整流
+    board = { ...board, wires: [...board.wires, { id: 'w11', from: { x: 5, y: 5 }, to: { x: 5, y: 7 } }] };
+    notPassed(stage, board);
+  });
+
+  it('面 6・7: 9 V の電池は issues が出る', () => {
+    for (const id of [6, 7]) {
+      const stage = getStage(id);
+      const ev = evaluateBoard(stage, setPartValue(solution(stage), 'p1', 9));
+      expect(ev.issues.length).toBeGreaterThan(0);
+      expect(ev.judge).toBeNull();
+    }
+  });
+
+  it('面 8: 電池を置くと issues が出る', () => {
+    const stage = getStage(8);
+    const ev = evaluateBoard(stage, addPart(solution(stage), { type: 'battery', x: 0, y: 1, value: 5 }));
+    expect(ev.issues.length).toBeGreaterThan(0);
+    expect(ev.judge).toBeNull();
   });
 });

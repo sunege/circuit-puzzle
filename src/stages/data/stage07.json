@@ -1,0 +1,161 @@
+{
+  "id": 7,
+  "title": "山を作る",
+  "goal": "2 秒で電源を切り離し、充電した山が放電で下がっていく波形を OUT に出す",
+  "durationS": 5,
+  "board": {
+    "cols": 7,
+    "rows": 9
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 3,
+      "y": 5
+    },
+    {
+      "label": "GND",
+      "x": 3,
+      "y": 7
+    }
+  ],
+  "fixedParts": [],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "battery": 1,
+    "resistor": 2,
+    "capacitor": 1,
+    "spdt": 1
+  },
+  "allowedValues": {
+    "battery": [
+      5
+    ]
+  },
+  "switchEvents": {
+    "spdt": [
+      {
+        "t": 2,
+        "to": "b"
+      }
+    ]
+  },
+  "debut": {
+    "spdt": 1
+  },
+  "hint": "切り替えると、コンデンサは同じ抵抗を通って放電する",
+  "circuitName": "RC 充放電回路",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "battery",
+        "x": 1,
+        "y": 1,
+        "rot": 90,
+        "value": 5
+      },
+      {
+        "id": "p2",
+        "type": "spdt",
+        "x": 3,
+        "y": 3,
+        "rot": 270
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 3,
+        "y": 3,
+        "rot": 90,
+        "value": 10000
+      },
+      {
+        "id": "p4",
+        "type": "capacitor",
+        "x": 3,
+        "y": 5,
+        "rot": 90,
+        "value": 0.0001
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 1,
+          "y": 1
+        },
+        "to": {
+          "x": 2,
+          "y": 1
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 1,
+          "y": 3
+        },
+        "to": {
+          "x": 1,
+          "y": 7
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 1,
+          "y": 7
+        },
+        "to": {
+          "x": 3,
+          "y": 7
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 4,
+          "y": 1
+        },
+        "to": {
+          "x": 6,
+          "y": 1
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 6,
+          "y": 1
+        },
+        "to": {
+          "x": 6,
+          "y": 7
+        }
+      },
+      {
+        "id": "w6",
+        "from": {
+          "x": 6,
+          "y": 7
+        },
+        "to": {
+          "x": 3,
+          "y": 7
+        }
+      }
+    ]
+  }
+}

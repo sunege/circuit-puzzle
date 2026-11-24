@@ -1,0 +1,224 @@
+{
+  "id": 10,
+  "title": "ボス: きれいな直流",
+  "goal": "振幅 6.5 V・10 Hz の交流から、約 4.6 V でリップル 0.15 V 以内の直流を OUT に出す",
+  "durationS": 1,
+  "board": {
+    "cols": 7,
+    "rows": 9
+  },
+  "judge": {
+    "type": "ripple",
+    "fromS": 0.5,
+    "tolerance": 0.05,
+    "rippleMaxV": 0.15
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 1,
+      "y": 3
+    },
+    {
+      "label": "GND",
+      "x": 1,
+      "y": 5
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 1,
+      "y": 3,
+      "rot": 90,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 3,
+      "y": 5,
+      "rot": 0,
+      "params": {
+        "amplitude": 6.5,
+        "hz": 10
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "diode": 4,
+    "capacitor": 2
+  },
+  "hint": "4 本のダイオードで、負の半分も正に折り返せる",
+  "circuitName": "ブリッジ全波整流 + 平滑回路",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "diode",
+        "x": 3,
+        "y": 7,
+        "rot": 270
+      },
+      {
+        "id": "p2",
+        "type": "diode",
+        "x": 3,
+        "y": 5,
+        "rot": 270
+      },
+      {
+        "id": "p3",
+        "type": "diode",
+        "x": 5,
+        "y": 7,
+        "rot": 270
+      },
+      {
+        "id": "p4",
+        "type": "diode",
+        "x": 5,
+        "y": 5,
+        "rot": 270
+      },
+      {
+        "id": "p5",
+        "type": "capacitor",
+        "x": 0,
+        "y": 3,
+        "rot": 90,
+        "value": 0.001
+      },
+      {
+        "id": "p6",
+        "type": "capacitor",
+        "x": 6,
+        "y": 3,
+        "rot": 90,
+        "value": 0.00033
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 3,
+          "y": 3
+        },
+        "to": {
+          "x": 5,
+          "y": 3
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 1,
+          "y": 3
+        },
+        "to": {
+          "x": 3,
+          "y": 3
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 0,
+          "y": 3
+        },
+        "to": {
+          "x": 1,
+          "y": 3
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 5,
+          "y": 3
+        },
+        "to": {
+          "x": 6,
+          "y": 3
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 3,
+          "y": 7
+        },
+        "to": {
+          "x": 5,
+          "y": 7
+        }
+      },
+      {
+        "id": "w6",
+        "from": {
+          "x": 1,
+          "y": 5
+        },
+        "to": {
+          "x": 1,
+          "y": 7
+        }
+      },
+      {
+        "id": "w7",
+        "from": {
+          "x": 1,
+          "y": 7
+        },
+        "to": {
+          "x": 3,
+          "y": 7
+        }
+      },
+      {
+        "id": "w8",
+        "from": {
+          "x": 0,
+          "y": 5
+        },
+        "to": {
+          "x": 1,
+          "y": 5
+        }
+      },
+      {
+        "id": "w9",
+        "from": {
+          "x": 6,
+          "y": 5
+        },
+        "to": {
+          "x": 6,
+          "y": 7
+        }
+      },
+      {
+        "id": "w10",
+        "from": {
+          "x": 6,
+          "y": 7
+        },
+        "to": {
+          "x": 5,
+          "y": 7
+        }
+      }
+    ]
+  }
+}
