@@ -361,6 +361,16 @@ export interface SaveData {
 - 開発時だけ `window.__cp` にデバッグ用の関数を出す(`import.meta.env.DEV` で囲む): `loadReference(stageId)`、`getState()`、`goto(stageId)`。ブラウザでの動作確認に使う。
 - UI の文言は日本語。
 
+### 8.1 骨格(T09 で実装済み)
+
+- `store.ts`: `createStore<T>(initial)` → `Store<T> { getState; setState(updater); subscribe(listener(state, prev)) → unsubscribe }`。updater が同じ参照を返したら通知しない。
+- `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop'; play: PlayState | null }`、`PlayState { stageId; history: History<BoardState> }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。遷移は `gotoStage(store, id)`(固定部品だけの盤面から始める)・`gotoStageSelect`・`gotoShop`。
+- `app.ts`: `startApp(root): AppStore`。`screen` か `play.stageId` が変わるたびに現在の画面を unmount して新しい画面を mount する(同じ面の中の `play.history` の変化では作り直さない。盤面などの再描画は各画面が `subscribe` で行う)。
+- `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
+- `screens/play.ts` のクラス名: `.header` `.goal` `.board-area`(残りの高さを使う)`.graph-area`(`.graph-toggle` と `.graph-body`、`.collapsed` で畳む)`.tray`。T10 以降はこれらの中身(`.board-area` `.graph-body` `.tray`)を差し替える。グラフの開閉状態は play 画面のローカル変数。
+- ヘッダーの元に戻す/やり直す/全消去ボタンは枠だけ(T12 でつなぐ)。
+- `styles.css`: 色・余白・角丸・文字サイズは `:root` の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |

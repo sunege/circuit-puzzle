@@ -1,0 +1,44 @@
+import { EMPTY_BOARD, withFixedParts } from '../board/model';
+import type { BoardState } from '../board/model';
+import { createHistory } from '../board/history';
+import type { History } from '../board/history';
+import { getStage } from '../stages';
+import { createStore } from './store';
+import type { Store } from './store';
+
+export type ScreenId = 'stageSelect' | 'play' | 'shop';
+
+/** プレイ中の状態。history.present は固定部品込みの盤面。 */
+export interface PlayState {
+  stageId: number;
+  history: History<BoardState>;
+}
+
+export interface AppState {
+  screen: ScreenId;
+  play: PlayState | null;
+}
+
+export type AppStore = Store<AppState>;
+
+/** 画面モジュールの形。戻り値の関数で後片付けする。 */
+export type MountScreen = (root: HTMLElement, store: AppStore) => () => void;
+
+export const createAppStore = (): AppStore => createStore<AppState>({ screen: 'stageSelect', play: null });
+
+export function gotoStageSelect(store: AppStore): void {
+  store.setState(() => ({ screen: 'stageSelect', play: null }));
+}
+
+export function gotoShop(store: AppStore): void {
+  store.setState(() => ({ screen: 'shop', play: null }));
+}
+
+/** 面を最初からやり直す形で開く(固定部品だけの盤面)。 */
+export function gotoStage(store: AppStore, stageId: number): void {
+  const stage = getStage(stageId);
+  store.setState(() => ({
+    screen: 'play',
+    play: { stageId, history: createHistory(withFixedParts(stage.fixedParts, EMPTY_BOARD)) },
+  }));
+}
