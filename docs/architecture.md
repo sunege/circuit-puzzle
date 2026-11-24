@@ -383,6 +383,15 @@ export interface SaveData {
 - 色は `styles.css` の `--part` `--part-fixed` `--wire` `--grid-dot` `--out`。盤面の svg は `.board-svg`(`touch-action: none`)、全体表示ボタンは `.board-fit`。
 - `state.ts` の `loadReference(store, stageId)` が想定解(固定部品込み)を盤面に読み込む。`window.__cp.loadReference` から呼ぶ。
 
+### 8.3 部品の配置と編集(T11 で実装済み)
+
+- `placement.ts`(純粋): `availableCount(stage, board, type)`(残り個数 = 面の上限 − 盤面上の数。**T16 で手持ちとつなぐときはこの関数だけ差し替える**)、`trayTypes(stage)`、`defaultValueFor(stage, type)`(電池・抵抗は allowedValues の最初、なければ 9 V / 1 kΩ。コンデンサは 100 µF)、`snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace` / `tryMove` / `tryRotate`(盤面の外・上限超え・固定部品なら null)、`hitPart(board, wx, wy, scale)`(部品の本体だけの当たり判定。端子の上は当たらない。固定部品は当たらない)。
+- `state.ts` の `pushBoard(store, board)`: 編集を履歴に 1 件積む。T12 以降の編集もこれを使う。
+- `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink): Tray { update(); destroy() }`。`TraySink` は `getArmed` / `setArmed` / `trayDrag`(盤面側の interaction が実装)。トレイをタップすると「選択中」になり、次に盤面をタップした位置へ置く。トレイからのドラッグは指を離した位置へ置く。
+- `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡して配線も追従して見せ、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指(`host` の capture で検出)で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
+- `board/opbar.ts`: 選択中の部品の操作バー(回転・削除)。`.board-area` の左下に重ねる。回せないときは名前欄に一時的に理由を出す。
+- `play.ts` の `draw` は `(board) => void` で、interaction が選択の枠・置く位置の影(`.selection` `.ghost`)を `draw` の後に svg へ重ねる。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |

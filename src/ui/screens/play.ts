@@ -1,12 +1,15 @@
 import { EMPTY_BOARD } from '../../board/model';
+import type { BoardState } from '../../board/model';
 import { getStage } from '../../stages';
 import { h } from '../dom';
 import { boardBounds } from '../board/geometry';
+import { createBoardInteraction } from '../board/interaction';
 import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
 import { gotoStageSelect } from '../state';
 import type { MountScreen } from '../state';
+import { mountTray } from '../tray';
 
 export const mountPlay: MountScreen = (root, store) => {
   const play = store.getState().play;
@@ -48,25 +51,41 @@ export const mountPlay: MountScreen = (root, store) => {
     toggle.textContent = open ? 'グラフを隠す' : 'グラフを見る';
   });
 
-  // 部品は T11 で並べる
-  const tray = h('footer', { class: 'tray' }, h('span', { class: 'placeholder' }, '部品トレイ'));
+  const trayEl = h('footer', { class: 'tray' });
 
-  const screen = h('div', { class: 'screen play' }, header, goal, board, graph, tray);
+  const screen = h('div', { class: 'screen play' }, header, goal, board, graph, trayEl);
   root.append(screen);
 
   // 盤面の描画。サイズが決まってから(DOM に載せてから)ビューポートを作る
   const view = { cols: stage.board.cols, rows: stage.board.rows };
-  const draw = (): void =>
-    renderBoard(svg, store.getState().play?.history.present ?? EMPTY_BOARD, stage.markers, view);
-  draw();
+  const draw = (b: BoardState): void => renderBoard(svg, b, stage.markers, view);
+  draw(store.getState().play?.history.present ?? EMPTY_BOARD);
   const viewport = createViewport(svg, boardBounds(view.cols, view.rows));
   fit.addEventListener('click', () => viewport.fit());
+
+  // 編集用のハンドラは viewport より後に登録する(2 本指の操作を先に viewport が受けるため)
+  let tray: ReturnType<typeof mountTray> | null = null;
+  const interaction = createBoardInteraction({
+    svg,
+    host: board,
+    store,
+    stage,
+    viewport,
+    draw,
+    onArmedChange: () => tray?.update(),
+  });
+  tray = mountTray(trayEl, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction);
+
   const unsubscribe = store.subscribe((state, prev) => {
-    if (state.play?.history.present !== prev.play?.history.present) draw();
+    if (state.play?.history.present === prev.play?.history.present) return;
+    interaction.render();
+    tray?.update();
   });
 
   return () => {
     unsubscribe();
+    interaction.destroy();
+    tray?.destroy();
     viewport.destroy();
     screen.remove();
   };

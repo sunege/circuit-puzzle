@@ -370,3 +370,153 @@ button:focus-visible {
   padding: var(--space-4);
   font-size: var(--font-m);
 }
+
+/* ---- 部品トレイ ---- */
+.tray {
+  gap: var(--space-2);
+}
+
+.tray-item {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 96px;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--space-1);
+  font: inherit;
+  font-size: 11px;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: grab;
+  touch-action: none; /* 指でドラッグして盤面へ運べるように */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tray-item[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.tray-item.empty {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tray-symbol {
+  width: 100%;
+  max-width: 64px;
+  height: 24px;
+}
+
+.tray-symbol .part {
+  fill: none;
+  stroke: var(--part);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tray-symbol .part .fill {
+  fill: var(--part);
+}
+
+.tray-symbol .part .thin {
+  stroke-width: 2;
+}
+
+.tray-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tray-count {
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+/* ---- 盤面の編集 ---- */
+.opbar {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  max-width: calc(100% - 120px);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+
+.opbar[hidden],
+.board-hint[hidden] {
+  display: none;
+}
+
+.opbar .btn {
+  flex: none;
+}
+
+.opbar-name {
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.opbar-name.warn {
+  color: var(--out);
+}
+
+.board-hint {
+  position: absolute;
+  top: var(--space-2);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-s);
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.board-svg .selection rect {
+  fill: var(--accent);
+  fill-opacity: 0.12;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+
+.board-svg .ghost {
+  stroke: var(--accent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.board-svg .ghost .fill {
+  fill: var(--accent);
+}
+
+.board-svg .ghost.invalid {
+  stroke: var(--out);
+}
+
+.board-svg .ghost.invalid .fill {
+  fill: var(--out);
+}
