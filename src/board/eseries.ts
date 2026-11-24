@@ -1,0 +1,22 @@
+/** 10ⁿ を掛けたあと有効数字 3 桁へ丸めて、浮動小数の誤差(4.7000000000000004e-5 など)を消す。 */
+function scaled(base: number, exp: number): number {
+  return Number((base * 10 ** exp).toPrecision(3));
+}
+
+const E24 = [10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91];
+const E6 = [10, 15, 22, 33, 47, 68];
+
+/** 抵抗: E24 × 10ⁿ、10 Ω〜1 MΩ(両端含む)。121 個。 */
+export const RESISTOR_VALUES: readonly number[] = [
+  ...[0, 1, 2, 3, 4].flatMap((n) => E24.map((b) => scaled(b, n))),
+  1e6,
+];
+
+/** コンデンサ: E6 × 10ⁿ、0.1 µF〜1000 µF(両端含む)。単位 F。25 個。 */
+export const CAPACITOR_VALUES: readonly number[] = [
+  ...[-8, -7, -6, -5].flatMap((n) => E6.map((b) => scaled(b, n))),
+  1e-3,
+];
+
+/** 電池: 1.5 / 3 / 5 / 9 V。 */
+export const BATTERY_VALUES: readonly number[] = [1.5, 3, 5, 9];

@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { simulate } from '../sim/transient';
+import { readProbe } from '../sim/probe';
+import { addPart, addWire, type BoardState } from './model';
+import { boardToNetlist, type NetlistContext } from './netlist';
+
+const EMPTY: BoardState = { parts: [], wires: [] };
+const ctx: NetlistContext = {
+  markers: [
+    { label: 'GND', x: 0, y: 4 },
+    { label: 'OUT', x: 4, y: 2 },
+  ],
+  probes: [{ kind: 'voltage', marker: 'OUT', label: 'OUT' }],
+};
+
+/**
+ * 分圧回路:
+ *   電池(rot 90): pos (0,0) neg (0,2)
+ *   R1 (rot 0) 20k: a (0,0) b (2,0)    ← pos から OUT へ
+ *   R2 (rot 90) 10k: a (2,0) b (2,2)   ← OUT から GND へ
+ */
+function divider(): BoardState {
+  let b = addPart(EMPTY, { type: 'battery', x: 0, y: 0, rot: 90, value: 9 }); // pos (0,0) neg (0,2)
+  b = addPart(b, { type: 'resistor', x: 0, y: 0, rot: 0, value: 20000 }); // a (0,0) b (2,0)
+  b = addPart(b, { type: 'resistor', x: 2, y: 0, rot: 90, value: 10000 }); // a (2,0) b (2,2)
+  b = addWire(b, { x: 0, y: 2 }, { x: 0, y: 4 }); // neg → GND
+  b = addWire(b, { x: 2, y: 2 }, { x: 2, y: 4 });
+  b = addWire(b, { x: 2, y: 4 }, { x: 0, y: 4 });
+  b = addWire(b, { x: 2, y: 0 }, { x: 4, y: 2 }); // OUT マーカーへ
+  return b;
+}
+
+describe('boardToNetlist', () => {
+  it('分圧回路をシミュレートすると OUT が 3.0 V', () => {
+    const { netlist, markerNodes, probes } = boardToNetlist(divider(), ctx);
+    expect(markerNodes.GND).toBe(0);
+    expect(markerNodes.OUT).toBeGreaterThan(0);
+    const result = simulate(netlist, { duration: 0.01 });
+    const out = readProbe(result, probes[0]);
+    // 電池の内部抵抗 0.1 Ω のぶん 10 µV ほど下がる
+    expect(out[out.length - 1]).toBeCloseTo(3.0, 3);
+  });
+
+  it('同じ格子点の端子どうしが同じ節点になる', () => {
+    const b = addPart(addPart(EMPTY, { type: 'resistor', x: 0, y: 0, value: 100 }), {
+      type: 'resistor',
+      x: 2,
+      y: 0,
+      value: 200,
+    });
+    const { netlist } = boardToNetlist(b, { markers: [{ label: 'GND', x: 0, y: 0 }], probes: [] });
+    const [r1, r2] = netlist.elements;
+    if (r1.kind !== 'resistor' || r2.kind !== 'resistor') throw new Error('unexpected');
+    expect(r1.b).toBe(r2.a);
+    expect(r1.a).toBe(0);
+    expect(r2.b).not.toBe(r1.b);
+    expect(netlist.nodeCount).toBe(3);
+  });
+
+  it('配線の端点どうしはつながり、途中の格子点とはつながらない', () => {
+    // 配線 (0,0)-(4,0) の途中 (2,0) に抵抗の端子が来ても接続されない
+    let b = addWire(EMPTY, { x: 0, y: 0 }, { x: 4, y: 0 });
+    b = addPart(b, { type: 'resistor', x: 2, y: 0, value: 100 }); // a (2,0) b (4,0)
+    b = addPart(b, { type: 'resistor', x: 0, y: 2, value: 100 }); // a (0,2) b (2,2)
+    b = addWire(b, { x: 0, y: 0 }, { x: 0, y: 2 });
+    const { netlist } = boardToNetlist(b, { markers: [{ label: 'GND', x: 9, y: 9 }], probes: [] });
+    const [r1, r2] = netlist.elements;
+    if (r1.kind !== 'resistor' || r2.kind !== 'resistor') throw new Error('unexpected');
+    expect(r1.a).not.toBe(r1.b); // (2,0) は途中なので (4,0) と別
+    expect(r1.a).not.toBe(r2.a);
+    expect(r2.a).toBe(r1.b); // (0,2)-(0,0)-(4,0)-r1.b(4,0) はつながる
+  });
+
+  it('端子もマーカーもない成分には番号を振らない', () => {
+    const b = addWire(EMPTY, { x: 5, y: 5 }, { x: 6, y: 6 });
+    const { netlist } = boardToNetlist(b, { markers: [{ label: 'GND', x: 0, y: 0 }], probes: [] });
+    expect(netlist.nodeCount).toBe(1);
+  });
+
+  it('スイッチのイベントと電流プローブ', () => {
+    let b = addPart(EMPTY, { type: 'switch', x: 0, y: 0 });
+    b = addPart(b, { type: 'ammeter', x: 2, y: 0, fixed: true });
+    const events = [{ t: 0.5, closed: true }];
+    const r = boardToNetlist(b, {
+      markers: [{ label: 'GND', x: 0, y: 0 }],
+      probes: [{ kind: 'current', fixedPartId: 'p2', label: 'I' }],
+      switchEvents: { switch: events },
+    });
+    const sw = r.netlist.elements[0];
+    expect(sw.kind === 'switch' && sw.events).toEqual(events);
+    expect(r.probes).toEqual([{ kind: 'current', elementId: 'p2' }]);
+  });
+
+  it('GND マーカーがなければ例外', () => {
+    expect(() => boardToNetlist(EMPTY, { markers: [], probes: [] })).toThrow();
+  });
+});

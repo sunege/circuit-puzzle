@@ -1,0 +1,127 @@
+import type { ElementSpec, Netlist, NodeId, SpdtEvent, SwitchEvent } from '../sim/types';
+import type { Probe } from '../sim/probe';
+import { terminalPositions } from './model';
+import type { BoardState, Marker, PlacedPart, StageProbe } from './model';
+
+export interface NetlistContext {
+  markers: Marker[];
+  probes: StageProbe[];
+  switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
+}
+
+export interface NetlistResult {
+  netlist: Netlist;
+  markerNodes: Record<string, NodeId>;
+  probes: Probe[];
+}
+
+const key = (x: number, y: number): string => `${x},${y}`;
+
+class UnionFind {
+  private parent = new Map<string, string>();
+  find(k: string): string {
+    let root = this.parent.get(k);
+    if (root === undefined) {
+      this.parent.set(k, k);
+      return k;
+    }
+    while (root !== this.parent.get(root)) root = this.parent.get(root) as string;
+    // 経路圧縮
+    let cur = k;
+    while (cur !== root) {
+      const next = this.parent.get(cur) as string;
+      this.parent.set(cur, root);
+      cur = next;
+    }
+    return root;
+  }
+  union(a: string, b: string): void {
+    const ra = this.find(a);
+    const rb = this.find(b);
+    if (ra !== rb) this.parent.set(ra, rb);
+  }
+}
+
+function toElement(part: PlacedPart, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec {
+  const id = part.id;
+  const need = (v: number | undefined, what: string): number => {
+    if (v === undefined) throw new Error(`boardToNetlist: ${id} に ${what} がありません`);
+    return v;
+  };
+  switch (part.type) {
+    case 'resistor':
+      return { kind: 'resistor', id, a: node('a'), b: node('b'), ohms: need(part.value, 'value') };
+    case 'battery':
+      return { kind: 'battery', id, pos: node('pos'), neg: node('neg'), volts: need(part.value, 'value') };
+    case 'capacitor':
+      return { kind: 'capacitor', id, a: node('a'), b: node('b'), farads: need(part.value, 'value') };
+    case 'acSource': {
+      const p = part.params;
+      if (!p) throw new Error(`boardToNetlist: ${id} に params がありません`);
+      return { kind: 'acSource', id, pos: node('pos'), neg: node('neg'), amplitude: p.amplitude, hz: p.hz };
+    }
+    case 'switch':
+      return { kind: 'switch', id, a: node('a'), b: node('b'), events: ctx.switchEvents?.switch ?? [] };
+    case 'spdt':
+      return {
+        kind: 'spdt',
+        id,
+        common: node('common'),
+        a: node('a'),
+        b: node('b'),
+        events: ctx.switchEvents?.spdt ?? [],
+      };
+    case 'diode':
+      return { kind: 'diode', id, anode: node('anode'), cathode: node('cathode') };
+    case 'ammeter':
+      return { kind: 'ammeter', id, a: node('a'), b: node('b') };
+  }
+}
+
+/** 盤面(固定部品込み)をシミュレータ用ネットリストに変換する。GND マーカーの点が節点 0。 */
+export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistResult {
+  const uf = new UnionFind();
+  const gnds = ctx.markers.filter((m) => m.label === 'GND');
+  if (gnds.length === 0) throw new Error('boardToNetlist: GND マーカーがありません');
+
+  for (const w of board.wires) uf.union(key(w.from.x, w.from.y), key(w.to.x, w.to.y));
+  for (let i = 1; i < gnds.length; i++) uf.union(key(gnds[0].x, gnds[0].y), key(gnds[i].x, gnds[i].y));
+
+  // 節点番号: GND の成分が 0。端子かマーカーを含む成分だけに、出てきた順で 1 から振る。
+  const nodeOf = new Map<string, NodeId>();
+  nodeOf.set(uf.find(key(gnds[0].x, gnds[0].y)), 0);
+  let next = 1;
+  const assign = (x: number, y: number): NodeId => {
+    const root = uf.find(key(x, y));
+    let n = nodeOf.get(root);
+    if (n === undefined) {
+      n = next++;
+      nodeOf.set(root, n);
+    }
+    return n;
+  };
+
+  const elements: ElementSpec[] = board.parts.map((part) => {
+    const terms = terminalPositions(part);
+    const node = (name: string): NodeId => {
+      const t = terms.find((q) => q.name === name);
+      if (!t) throw new Error(`boardToNetlist: ${part.type} に端子 ${name} がありません`);
+      return assign(t.x, t.y);
+    };
+    return toElement(part, node, ctx);
+  });
+
+  const markerNodes: Record<string, NodeId> = {};
+  for (const m of ctx.markers) markerNodes[m.label] = assign(m.x, m.y);
+
+  const probes: Probe[] = ctx.probes.map((p) => {
+    if (p.kind === 'voltage') {
+      const node = markerNodes[p.marker];
+      if (node === undefined) throw new Error(`boardToNetlist: マーカー ${p.marker} がありません`);
+      return { kind: 'voltage', node };
+    }
+    return { kind: 'current', elementId: p.fixedPartId };
+  });
+
+  return { netlist: { nodeCount: next, elements }, markerNodes, probes };
+}

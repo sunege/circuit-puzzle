@@ -43,4 +43,8 @@ UI に依存しない盤面のデータモデル(部品の配置・配線・検�
 - ステージ定義(T07)
 
 ## 実装メモ
-(完了時に記入)
+- `movePart` は基準点の絶対座標 (x, y) を受け取る(差分ではない)。固定部品は `rotatePart` `setPartValue` も無視する。
+- `addPart` は `value` 省略時にカタログの既定値(電池 9 V・抵抗 1 kΩ・コンデンサ 10 µF)を入れる。値の許容判定は相対誤差 1e-9。
+- 分圧回路の OUT は電池の内部抵抗 0.1 Ω により 3.0 V より約 10 µV 低い(`toBeCloseTo(3.0, 3)` で比較)。仕様どおりの挙動。
+- `validateBoard` は盤面外の配線端点も検出する。GND マーカーなしの `boardToNetlist` は例外。
+- 価格は `src/board/catalog.ts` に入れていない(T15 以降の `src/game/economy.ts` で扱う)。

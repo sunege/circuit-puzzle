@@ -250,6 +250,14 @@ export interface Marker { label: string; x: number; y: number } // 'GND', 'OUT',
 - `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ、GND マーカーの点を節点 0 にする。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[] }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。
 - ElementSpec の id は PlacedPart の id をそのまま使う。
 
+### 5.4 公開関数(T06 で実装済み)
+
+- `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`defaultValue`、`candidates`)、`PART_TYPES`。
+- `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`BATTERY_VALUES`。
+- `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`addPart(board, {type,x,y,rot?,value?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart`、`removePart`、`setPartValue`、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
+- `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`(StageDef がこの形を満たす)。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
+- `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 100 件(= 100 回戻れる)。
+
 ### 5.3 値の候補
 
 - 抵抗: E24(10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91)× 10ⁿ、10 Ω〜1 MΩ(両端含む)。
