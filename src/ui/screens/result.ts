@@ -1,5 +1,6 @@
 import type { JudgeResult } from '../../judge/judge';
 import type { StageDef } from '../../stages/types';
+import { getTarget } from '../../stages/target';
 import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
@@ -13,6 +14,20 @@ export interface ResultOptions {
   /** このクリアで増えたコイン(0 なら受け取り済み)。 */
   coinsEarned: number;
   onShop(): void;
+}
+
+/** 結果シートの数値の行。ripple の面は誤差の代わりに平均とリップルを出す。 */
+export function resultMetrics(stage: StageDef, result: JudgeResult): string[] {
+  if (stage.judge.type !== 'ripple') return [`誤差 ${(result.error * 100).toFixed(1)}%`];
+  const average = getTarget(stage).average;
+  if (result.average === undefined || result.ripple === undefined || average === undefined) {
+    return [`誤差 ${(result.error * 100).toFixed(1)}%`];
+  }
+  const v = (x: number): string => `${Number(x.toPrecision(3))} V`;
+  return [
+    `平均 ${v(result.average)}(目標 ${v(average)}、誤差 ${(result.error * 100).toFixed(1)}%)`,
+    `リップル ${v(result.ripple)}(上限 ${v(stage.judge.rippleMaxV)})`,
+  ];
 }
 
 export interface StarItem {
@@ -50,7 +65,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   return openSheet(host, {
     title: 'クリア!',
     body: [
-      h('p', { class: 'result-error' }, `誤差 ${(result.error * 100).toFixed(1)}%`),
+      ...resultMetrics(stage, result).map((line) => h('p', { class: 'result-error' }, line)),
       stars,
       opts.coinsEarned > 0
         ? h('p', { class: 'result-coins' }, `+${opts.coinsEarned} コイン`)

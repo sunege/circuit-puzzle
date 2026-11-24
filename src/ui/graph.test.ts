@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { bandHalfWidth, niceTicks, unitOf } from './graph';
+import { bandHalfWidth, formatRippleSummary, niceTicks, rippleSummary, switchMarks, unitOf } from './graph';
+import { evaluateBoard } from '../stages/evaluate';
+import { getTarget } from '../stages/target';
+import { EMPTY_BOARD } from '../board/model';
+import type { BoardState } from '../board/model';
 import { getStage } from '../stages';
 
 describe('niceTicks', () => {
@@ -35,5 +39,44 @@ describe('unitOf', () => {
   it('面 3 は mA、面 1 は V', () => {
     expect(unitOf(getStage(3)).label).toBe('mA');
     expect(unitOf(getStage(1)).label).toBe('V');
+  });
+});
+
+describe('switchMarks', () => {
+  it('面 5・6 は ON、面 7 は切替、スイッチのない面は空', () => {
+    expect(switchMarks(getStage(5))).toEqual([{ t: 1, label: 'スイッチ ON' }]);
+    expect(switchMarks(getStage(6))).toEqual([{ t: 0.5, label: 'スイッチ ON' }]);
+    expect(switchMarks(getStage(7))).toEqual([{ t: 2, label: '切替' }]);
+    expect(switchMarks(getStage(8))).toEqual([]);
+  });
+});
+
+function withCapacitor(stageId: number, microFarad: number): BoardState {
+  const stage = getStage(stageId);
+  const ref = stage.reference;
+  const parts = ref.parts.map((p) => (p.type === 'capacitor' ? { ...p, value: microFarad * 1e-6 } : p));
+  return { ...EMPTY_BOARD, parts: [...stage.fixedParts, ...parts], wires: ref.wires };
+}
+
+describe('rippleSummary(面 9)', () => {
+  const stage = getStage(9);
+  const target = getTarget(stage);
+  it('ripple でない面では null', () => {
+    const s8 = getStage(8);
+    const ev = evaluateBoard(s8, { ...EMPTY_BOARD, parts: s8.fixedParts });
+    expect(rippleSummary(s8, getTarget(s8), ev)).toBeNull();
+  });
+  it('1000 µF は平均もリップルも条件を満たす', () => {
+    const r = rippleSummary(stage, target, evaluateBoard(stage, withCapacitor(9, 1000)));
+    expect(r).not.toBeNull();
+    expect(r!.rippleOk).toBe(true);
+    expect(r!.averageOk).toBe(true);
+    expect(formatRippleSummary(r!)).toContain('リップル');
+  });
+  it('680 µF はリップルが条件を満たさない', () => {
+    const r = rippleSummary(stage, target, evaluateBoard(stage, withCapacitor(9, 680)));
+    expect(r!.ripple).toBeGreaterThan(0.4);
+    expect(r!.rippleOk).toBe(false);
+    expect(formatRippleSummary(r!)).toContain('✗');
   });
 });

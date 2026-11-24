@@ -453,6 +453,12 @@ parseSave(raw: unknown): SaveData | null
 - `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。
 - 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
 
+### 8.8 面 6〜10 のプレイ対応(T17 で実装済み)
+
+- `graph.ts`: `switchMarks(stage)`(`switchEvents` の時刻と「スイッチ ON/OFF」「切替」のラベル)を縦の点線(`.g-switch`)で描く。ripple の面は fromS より前を薄く塗り(`.g-skip`、「判定しない区間」)、fromS 以降に「目標の平均 ± tolerance×|平均|」の帯(`.g-band`)と「平均 ± rippleMaxV/2」の点線(`.g-ripple-limit`)を描く。縦軸の範囲にもこれらを含める。純粋なヘルパ `rippleSummary(stage, target, evaluation)`(ripple でない面・判定なしは null)と `rippleParts(summary)`(「平均 … ✓/✗」「リップル … ✓/✗」の 2 項目)も export。
+- `play.ts`: ripple の面は `.graph-error` に誤差の代わりに `rippleParts` の 2 項目(`.graph-metric.ok/.ng`)を出す。
+- `screens/result.ts`: `resultMetrics(stage, result)`。ripple の面は「平均(目標・誤差)」と「リップル(上限)」の 2 行、それ以外は「誤差 N%」。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |

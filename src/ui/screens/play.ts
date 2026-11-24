@@ -15,7 +15,7 @@ import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
 import { createCoinChip } from '../coins';
 import { confirmDialog } from '../dialog';
-import { renderGraph } from '../graph';
+import { renderGraph, rippleParts, rippleSummary } from '../graph';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 import { clearAll, gotoShop, gotoStage, gotoStageSelect, redoBoard, saveBoardNow, undoBoard, updateSave } from '../state';
@@ -67,7 +67,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const board = h('div', { class: 'board-area' }, svg, fit, shortWarning);
 
   // グラフ(折りたたみ可)。誤差の表示は上の 1 行、グラフ本体は svg
-  const errorEl = h('span', { class: 'graph-error' }, '誤差 —');
+  const errorEl = h('span', { class: 'graph-error' }, stage.judge.type === 'ripple' ? '平均・リップル —' : '誤差 —');
   const graphSvg = s('svg', { class: 'graph-svg', role: 'img', 'aria-label': '目標と出力の波形' });
   const graphBody = h('div', { class: 'graph-body' }, h('div', { class: 'graph-info' }, errorEl), graphSvg);
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true' }, 'グラフを隠す');
@@ -149,10 +149,21 @@ export const mountPlay: MountScreen = (root, store) => {
   let frame = 0;
 
   const showEvaluation = (ev: Evaluation): void => {
-    renderGraph(graphSvg, { stage, target: getTarget(stage), evaluation: ev });
+    const target = getTarget(stage);
+    renderGraph(graphSvg, { stage, target, evaluation: ev });
     const result = ev.judge;
     errorEl.className = 'graph-error';
-    if (!result) {
+    const ripple = rippleSummary(stage, target, ev);
+    if (stage.judge.type === 'ripple') {
+      // ripple の面は誤差の代わりに平均とリップルを出し、条件を満たした項目に ✓ を付ける
+      if (ripple) {
+        errorEl.replaceChildren(
+          ...rippleParts(ripple).map((p) => h('span', { class: p.ok ? 'graph-metric ok' : 'graph-metric ng' }, p.text)),
+        );
+      } else {
+        errorEl.textContent = '平均・リップル —';
+      }
+    } else if (!result) {
       errorEl.textContent = '誤差 —';
     } else {
       errorEl.textContent = `誤差 ${(result.error * 100).toFixed(1)}%`;

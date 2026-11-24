@@ -54,6 +54,59 @@ export function bandHalfWidth(target: ArrayLike<number>, tolerance: number): num
   return tolerance * denom;
 }
 
+export interface RippleSummary {
+  average: number;
+  targetAverage: number;
+  ripple: number;
+  rippleMax: number;
+  averageOk: boolean;
+  rippleOk: boolean;
+}
+
+/** ripple の面の「平均」と「リップル」の表示用の値。ripple でない面・判定がない(検証エラー)ときは null。 */
+export function rippleSummary(stage: StageDef, target: Target, evaluation: Evaluation): RippleSummary | null {
+  const spec = stage.judge;
+  const result = evaluation.judge;
+  if (spec.type !== 'ripple' || !result || target.average === undefined) return null;
+  if (result.average === undefined || result.ripple === undefined) return null;
+  return {
+    average: result.average,
+    targetAverage: target.average,
+    ripple: result.ripple,
+    rippleMax: spec.rippleMaxV,
+    averageOk: result.error <= spec.tolerance,
+    rippleOk: result.ripple <= spec.rippleMaxV,
+  };
+}
+
+/** 「平均 4.05 V(目標 4.06 V)✓」「リップル 0.33 V(上限 0.4 V)✓」の 2 項目。条件を満たした項目に ✓、満たさない項目に ✗。 */
+export function rippleParts(r: RippleSummary): { text: string; ok: boolean }[] {
+  const v = (x: number): string => `${Number(x.toPrecision(3))} V`;
+  return [
+    { text: `平均 ${v(r.average)}(目標 ${v(r.targetAverage)})${r.averageOk ? '✓' : '✗'}`, ok: r.averageOk },
+    { text: `リップル ${v(r.ripple)}(上限 ${v(r.rippleMax)})${r.rippleOk ? '✓' : '✗'}`, ok: r.rippleOk },
+  ];
+}
+
+export function formatRippleSummary(r: RippleSummary): string {
+  return rippleParts(r)
+    .map((p) => p.text)
+    .join('・');
+}
+
+export interface SwitchMark {
+  t: number;
+  label: string;
+}
+
+/** グラフに縦線を引くスイッチの時刻。同じ時刻は 1 本にまとめる。 */
+export function switchMarks(stage: StageDef): SwitchMark[] {
+  const marks: SwitchMark[] = [];
+  for (const e of stage.switchEvents?.switch ?? []) marks.push({ t: e.t, label: e.closed ? 'スイッチ ON' : 'スイッチ OFF' });
+  for (const e of stage.switchEvents?.spdt ?? []) marks.push({ t: e.t, label: '切替' });
+  return marks.sort((a, b) => a.t - b.t);
+}
+
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
 
 function fmtTick(v: number): string {
@@ -96,6 +149,14 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
       grow((v + halves[i]) * k);
     }
   });
+  const ripple = stage.judge.type === 'ripple' ? stage.judge : null;
+  const avg = target.average;
+  const rippleHalf = ripple ? ripple.rippleMaxV / 2 : 0;
+  const rippleBand = ripple && avg !== undefined ? ripple.tolerance * Math.abs(avg) : 0;
+  if (ripple && avg !== undefined) {
+    grow((avg + Math.max(rippleHalf, rippleBand)) * k);
+    grow((avg - Math.max(rippleHalf, rippleBand)) * k);
+  }
   for (const o of outputs) for (const v of o) grow(v * k);
   if (hi === lo) hi = lo + 1;
   const pad = (hi - lo) * 0.06;
@@ -138,6 +199,28 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
   );
   svg.append(grid);
 
+  const XT = (sec: number): number => x0 + ((x1 - x0) * sec) / stage.durationS;
+
+  // ripple の面: 判定しない区間(fromS より前)を薄く塗り、判定区間に「平均 ± 許容」の帯とリップルの上限線を描く
+  if (ripple && avg !== undefined) {
+    const xf = Math.min(x1, Math.max(x0, XT(ripple.fromS)));
+    svg.append(
+      s('rect', { class: 'g-skip', x: x0, y: y1, width: xf - x0, height: y0 - y1 }),
+      s('text', { class: 'g-skip-text', x: (x0 + xf) / 2, y: y0 - 6, 'text-anchor': 'middle' }, '判定しない区間'),
+      s('rect', {
+        class: 'g-band probe-0',
+        x: xf,
+        y: Y(avg + rippleBand),
+        width: x1 - xf,
+        height: Math.max(1, Y(avg - rippleBand) - Y(avg + rippleBand)),
+      }),
+    );
+    for (const sign of [1, -1]) {
+      const y = Y(avg + sign * rippleHalf);
+      svg.append(s('line', { class: 'g-ripple-limit', x1: xf, x2: x1, y1: y, y2: y }));
+    }
+  }
+
   // 許容幅の帯 → 目標(破線) → 出力(実線)
   const pts = (series: ArrayLike<number>, offset: number): string[] =>
     Array.from({ length: series.length }, (_, i) => `${X(i).toFixed(1)},${Y(series[i] + offset).toFixed(1)}`);
@@ -154,6 +237,17 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
   outputs.forEach((o, p) => {
     svg.append(s('polyline', { class: `g-out probe-${p}`, points: pts(o, 0).join(' ') }));
   });
+
+  // スイッチの時刻(縦の点線とラベル)
+  for (const m of switchMarks(stage)) {
+    const x = XT(m.t);
+    if (x < x0 || x > x1) continue;
+    const nearRight = x > x1 - 60;
+    svg.append(
+      s('line', { class: 'g-switch', x1: x, x2: x, y1, y2: y0 }),
+      s('text', { class: 'g-switch-text', x: nearRight ? x - 3 : x + 3, y: y0 - 4, 'text-anchor': nearRight ? 'end' : 'start' }, m.label),
+    );
+  }
 
   // プローブが複数のときは線の近くにラベル(目標の右端の少し左、出力があればその線の近く)
   if (probeCount > 1) {
@@ -188,7 +282,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
     lx += 22 + width;
   };
   item(s('line', { class: 'g-target', x1: lx, x2: lx + 18, y1: ly, y2: ly }), '目標', 34);
-  if (tolerance !== null) item(s('rect', { class: 'g-band', x: lx, y: ly - 5, width: 18, height: 10 }), '許容幅', 46);
+  if (tolerance !== null || ripple) item(s('rect', { class: 'g-band', x: lx, y: ly - 5, width: 18, height: 10 }), '許容幅', 46);
+  if (ripple) item(s('line', { class: 'g-ripple-limit', x1: lx, x2: lx + 18, y1: ly, y2: ly }), 'リップル上限', 66);
   item(s('line', { class: 'g-out', x1: lx, x2: lx + 18, y1: ly, y2: ly }), 'あなたの出力', 80);
   svg.append(legend);
 }
