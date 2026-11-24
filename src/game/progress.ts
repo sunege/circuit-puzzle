@@ -127,8 +127,25 @@ export function sell(save: SaveData, type: PartType): SaveData {
 }
 
 /** 盤面にあと何個置けるか: min(面の上限, 手持ち) − 置いた数(0 未満にしない)。 */
-export function placeableCount(save: SaveData, stage: StageDef, type: PartType, placedCount: number): number {
+export function placeableCount(save: SaveData, stage: Pick<StageDef, 'limits'>, type: PartType, placedCount: number): number {
   const limit = stage.limits[type] ?? 0;
   const have = save.inventory[type] ?? 0;
   return Math.max(0, Math.min(limit, have) - placedCount);
+}
+
+/**
+ * 前回の盤面を手持ちに合わせる。売って減った分や上限を超える分の部品は、後ろのものから外す
+ * (固定部品は触らない。配線はそのまま残す)。
+ */
+export function fitBoardToInventory(save: SaveData, stage: StageDef, board: BoardState): BoardState {
+  const kept: Partial<Record<PartType, number>> = {};
+  const parts = board.parts.filter((p) => {
+    if (p.fixed) return true;
+    const allowed = Math.min(stage.limits[p.type] ?? 0, save.inventory[p.type] ?? 0);
+    const n = kept[p.type] ?? 0;
+    if (n >= allowed) return false;
+    kept[p.type] = n + 1;
+    return true;
+  });
+  return parts.length === board.parts.length ? board : { ...board, parts };
 }

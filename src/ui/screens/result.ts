@@ -10,6 +10,9 @@ export interface ResultOptions {
   /** 面 10 のように次がないとき true(「次の面へ」が「一覧へ」になる)。 */
   isLast: boolean;
   onNext(): void;
+  /** このクリアで増えたコイン(0 なら受け取り済み)。 */
+  coinsEarned: number;
+  onShop(): void;
 }
 
 export interface StarItem {
@@ -49,10 +52,14 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
     body: [
       h('p', { class: 'result-error' }, `誤差 ${(result.error * 100).toFixed(1)}%`),
       stars,
+      opts.coinsEarned > 0
+        ? h('p', { class: 'result-coins' }, `+${opts.coinsEarned} コイン`)
+        : h('p', { class: 'result-coins none' }, '新しいコインはありません(星を増やすともらえます)'),
       h('p', { class: 'result-name' }, '実はこれは『', h('strong', {}, stage.circuitName), '』です'),
     ],
     actions: [
       { label: 'この面を続ける', onClick: () => {} },
+      { label: 'ショップへ', onClick: opts.onShop },
       { label: isLast ? '一覧へ' : '次の面へ', primary: true, onClick: opts.onNext },
     ],
   });

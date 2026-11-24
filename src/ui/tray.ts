@@ -1,5 +1,7 @@
 import { CATALOG } from '../board/catalog';
 import type { BoardState, PartType } from '../board/model';
+import { isPurchasable } from '../game/progress';
+import type { SaveData } from '../game/progress';
 import type { StageDef } from '../stages/types';
 import { symbolShapes } from './board/symbols';
 import { s } from './board/svg';
@@ -21,6 +23,12 @@ export interface Tray {
   destroy(): void;
 }
 
+/** 手持ちの参照とショップへの導線。 */
+export interface TrayContext {
+  getSave(): SaveData;
+  onShop(): void;
+}
+
 const DRAG_START_PX = 8;
 
 interface Item {
@@ -29,7 +37,7 @@ interface Item {
   count: HTMLElement;
 }
 
-function symbolIcon(type: PartType): SVGSVGElement {
+export function symbolIcon(type: PartType): SVGSVGElement {
   const tall = type === 'spdt';
   return s(
     'svg',
@@ -44,6 +52,7 @@ export function mountTray(
   stage: StageDef,
   getBoard: () => BoardState,
   sink: TraySink,
+  ctx: TrayContext,
 ): Tray {
   const items: Item[] = trayTypes(stage).map((type) => {
     const count = h('span', { class: 'tray-count' });
@@ -56,20 +65,29 @@ export function mountTray(
     );
     return { type, button, count };
   });
-  el.replaceChildren(...items.map((i) => i.button));
+  const row = h('div', { class: 'tray-row' }, ...items.map((i) => i.button));
+  const note = h('button', { class: 'tray-note', type: 'button', hidden: '' });
+  note.addEventListener('click', () => ctx.onShop());
+  el.replaceChildren(row, note);
 
   const update = (): void => {
     const board = getBoard();
+    const save = ctx.getSave();
     const armed = sink.getArmed();
+    const short: PartType[] = [];
     for (const { type, button, count } of items) {
-      const left = availableCount(stage, board, type);
+      const left = availableCount(stage, board, type, save);
+      // 面の上限に対して手持ちが足りず、ショップで買える種類
+      if ((save.inventory[type] ?? 0) < (stage.limits[type] ?? 0) && isPurchasable(save, type)) short.push(type);
       count.textContent = `残り ${left}`;
       button.disabled = left <= 0;
       button.classList.toggle('empty', left <= 0);
       button.setAttribute('aria-pressed', String(armed === type));
       button.setAttribute('aria-label', `${CATALOG[type].label} 残り ${left} 個`);
     }
-    if (armed && availableCount(stage, board, armed) <= 0) sink.setArmed(null);
+    note.hidden = short.length === 0;
+    note.textContent = short.length === 0 ? '' : `${short.map((t) => CATALOG[t].label).join('・')}はショップで買えます ›`;
+    if (armed && availableCount(stage, board, armed, save) <= 0) sink.setArmed(null);
   };
 
   // ---- ポインタ: タップで選択、動かしたらドラッグ ----

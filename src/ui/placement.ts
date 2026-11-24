@@ -1,6 +1,8 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import { addPart, movePart, rotatePart, terminalPositions } from '../board/model';
 import type { BoardState, PartType, PlacedPart, Rot } from '../board/model';
+import { placeableCount } from '../game/progress';
+import type { SaveData } from '../game/progress';
 import type { StageDef } from '../stages/types';
 import { CELL, rotatePx } from './board/geometry';
 
@@ -14,12 +16,18 @@ const BODY_HALF_LENGTH = 24;
 const BODY_MIN_HALF_WIDTH = 16;
 const TAP_HALF_SCREEN_PX = 22;
 
+/** 盤面に置いてある数(固定部品は数えない)。 */
+export function placedCount(board: BoardState, type: PartType): number {
+  return board.parts.filter((p) => p.type === type && !p.fixed).length;
+}
+
 /**
- * 手持ちの個数(残り個数)。フェーズ 2 の間は「面の上限 − 盤面上の数(固定部品は数えない)」。
- * T16 で手持ち(ショップ・報酬)とつなぐときは、この関数だけ差し替える。
+ * あと何個置けるか。save があれば「min(面の上限, 手持ち) − 置いた数」(placeableCount)、
+ * なければ「面の上限 − 置いた数」。
  */
-export function availableCount(stage: StageLike, board: BoardState, type: PartType): number {
-  const used = board.parts.filter((p) => p.type === type && !p.fixed).length;
+export function availableCount(stage: StageLike, board: BoardState, type: PartType, save?: SaveData): number {
+  const used = placedCount(board, type);
+  if (save) return placeableCount(save, stage, type, used);
   return Math.max(0, (stage.limits[type] ?? 0) - used);
 }
 
@@ -59,8 +67,9 @@ export function tryPlace(
   type: PartType,
   x: number,
   y: number,
+  save?: SaveData,
 ): BoardState | null {
-  if (!CATALOG[type].placeable || availableCount(stage, board, type) <= 0) return null;
+  if (!CATALOG[type].placeable || availableCount(stage, board, type, save) <= 0) return null;
   if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return null;
   const value = defaultValueFor(stage, type);
   return addPart(board, value === undefined ? { type, x, y } : { type, x, y, value });

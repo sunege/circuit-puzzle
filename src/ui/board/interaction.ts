@@ -176,7 +176,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   };
 
   const place = (type: PartType, x: number, y: number): boolean => {
-    const next = tryPlace(present(), stage, type, x, y);
+    const next = tryPlace(present(), stage, type, x, y, store.getState().save);
     if (!next) return false;
     selected = next.parts[next.parts.length - 1].id;
     selectedWire = null;
@@ -371,7 +371,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       const at = snapPlacement(w.x, w.y);
       if (phase === 'move') {
         ghost = inside
-          ? { type, x: at.x, y: at.y, rot: 0, valid: tryPlace(present(), stage, type, at.x, at.y) !== null }
+          ? { type, x: at.x, y: at.y, rot: 0, valid: tryPlace(present(), stage, type, at.x, at.y, store.getState().save) !== null }
           : null;
       } else {
         ghost = null;

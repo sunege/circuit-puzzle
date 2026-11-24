@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_BOARD } from '../board/model';
+import { EMPTY_BOARD, addPart, addWire, withFixedParts } from '../board/model';
 import { allStages, getStage } from '../stages';
 import { PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
 import {
@@ -8,6 +8,7 @@ import {
   canPlay,
   createInitialSave,
   enterStage,
+  fitBoardToInventory,
   isPurchasable,
   placeableCount,
   saveStageBoard,
@@ -143,5 +144,28 @@ describe('詰み防止', () => {
 
   it('全ステージが定義されている', () => {
     expect(allStages()).toHaveLength(10);
+  });
+});
+
+describe('fitBoardToInventory', () => {
+  const stage = getStage(4);
+  const three = (): ReturnType<typeof addPart> => {
+    let b = withFixedParts(stage.fixedParts, EMPTY_BOARD);
+    for (let i = 0; i < 3; i++) b = addPart(b, { type: 'resistor', x: 1, y: i, value: 1000 });
+    return addWire(b, { x: 0, y: 0 }, { x: 1, y: 0 });
+  };
+
+  it('手持ちが足りない分の部品を外し、固定部品と配線は残す', () => {
+    const board = three();
+    const fitted = fitBoardToInventory(createInitialSave(), stage, board); // 抵抗は 2 個
+    expect(fitted.parts.filter((p) => p.type === 'resistor' && !p.fixed)).toHaveLength(2);
+    expect(fitted.parts.filter((p) => p.fixed)).toHaveLength(stage.fixedParts.length);
+    expect(fitted.wires).toHaveLength(1);
+  });
+
+  it('手持ちが十分なら同じ盤面を返す', () => {
+    const board = three();
+    const save = { ...createInitialSave(), inventory: { battery: 1, resistor: 3 } };
+    expect(fitBoardToInventory(save, stage, board)).toBe(board);
   });
 });

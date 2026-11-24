@@ -1,5 +1,7 @@
 import { EMPTY_BOARD, clearBoard, withFixedParts } from '../board/model';
-import type { BoardState } from '../board/model';
+import type { BoardState, PartType } from '../board/model';
+import { createInitialSave, enterStage, fitBoardToInventory, saveStageBoard } from '../game/progress';
+import type { SaveData } from '../game/progress';
 import { createHistory, push, redo, undo } from '../board/history';
 import type { History } from '../board/history';
 import { getStage } from '../stages';
@@ -12,11 +14,19 @@ export type ScreenId = 'stageSelect' | 'play' | 'shop';
 export interface PlayState {
   stageId: number;
   history: History<BoardState>;
+  /** 面に入ったときにもらった素子(トースト用。なければ {})。 */
+  granted: Partial<Record<PartType, number>>;
+  /** 前回の盤面を復元して始めたか(復元した盤面がクリア圏内でも結果シートは出さない)。 */
+  restored: boolean;
 }
 
 export interface AppState {
   screen: ScreenId;
   play: PlayState | null;
+  /** 進行データ。変わるたびに app.ts が保存する。 */
+  save: SaveData;
+  /** ショップに来る前にいた面(戻るボタンで戻る先)。一覧から来たなら null。 */
+  shopFrom: number | null;
 }
 
 export type AppStore = Store<AppState>;
@@ -24,32 +34,86 @@ export type AppStore = Store<AppState>;
 /** 画面モジュールの形。戻り値の関数で後片付けする。 */
 export type MountScreen = (root: HTMLElement, store: AppStore) => () => void;
 
-export const createAppStore = (): AppStore => createStore<AppState>({ screen: 'stageSelect', play: null });
+export const createAppStore = (save: SaveData = createInitialSave()): AppStore =>
+  createStore<AppState>({ screen: 'stageSelect', play: null, save, shopFrom: null });
 
 export function gotoStageSelect(store: AppStore): void {
-  store.setState(() => ({ screen: 'stageSelect', play: null }));
+  store.setState((s) => ({ ...s, screen: 'stageSelect', play: null, shopFrom: null }));
 }
 
-export function gotoShop(store: AppStore): void {
-  store.setState(() => ({ screen: 'shop', play: null }));
+/** ショップを開く。面の中から来たときは from にその面の id を渡す(戻るボタンでその面へ戻る)。 */
+export function gotoShop(store: AppStore, from: number | null = null): void {
+  store.setState((s) => ({ ...s, screen: 'shop', play: null, shopFrom: from }));
 }
 
-/** 面を最初からやり直す形で開く(固定部品だけの盤面)。 */
+/** ショップの戻るボタン: 来た面か、一覧へ。 */
+export function leaveShop(store: AppStore): void {
+  const from = store.getState().shopFrom;
+  if (from === null) gotoStageSelect(store);
+  else gotoStage(store, from);
+}
+
+/**
+ * 面に入る。初登場の素子があれば支給し、前回の盤面があれば(手持ちに収まる範囲で)復元する。
+ * なければ固定部品だけの盤面から始める。
+ */
 export function gotoStage(store: AppStore, stageId: number): void {
   const stage = getStage(stageId);
-  store.setState(() => ({
-    screen: 'play',
-    play: { stageId, history: createHistory(withFixedParts(stage.fixedParts, EMPTY_BOARD)) },
-  }));
+  store.setState((s) => {
+    const { save, granted } = enterStage(s.save, stage);
+    const last = save.stages[stageId]?.lastBoard;
+    const base = last ? fitBoardToInventory(save, stage, last) : EMPTY_BOARD;
+    return {
+      screen: 'play',
+      shopFrom: null,
+      save,
+      play: {
+        stageId,
+        history: createHistory(withFixedParts(stage.fixedParts, base)),
+        granted,
+        restored: last !== undefined,
+      },
+    };
+  });
 }
 
 /** 開発用: その面の想定解(固定部品込み)を盤面に読み込む。 */
 export function loadReference(store: AppStore, stageId: number): void {
   const stage = getStage(stageId);
-  store.setState(() => ({
+  store.setState((s) => ({
+    ...s,
     screen: 'play',
-    play: { stageId, history: createHistory(withFixedParts(stage.fixedParts, stage.reference)) },
+    shopFrom: null,
+    play: {
+      stageId,
+      history: createHistory(withFixedParts(stage.fixedParts, stage.reference)),
+      granted: {},
+      restored: false,
+    },
   }));
+}
+
+/** 進行データを差し替える(買う・売る・読み込みなど)。 */
+export function updateSave(store: AppStore, update: (save: SaveData) => SaveData): void {
+  store.setState((s) => {
+    const save = update(s.save);
+    return save === s.save ? s : { ...s, save };
+  });
+}
+
+/** 盤面を進行データの lastBoard に保存する(未クリアでも)。 */
+export function saveBoardNow(store: AppStore, stageId: number, board: BoardState): void {
+  updateSave(store, (save) => saveStageBoard(save, stageId, board));
+}
+
+/** 開発用: コインを足す。 */
+export function addCoins(store: AppStore, n: number): void {
+  updateSave(store, (save) => ({ ...save, coins: Math.max(0, save.coins + n) }));
+}
+
+/** 開発用: 進行データを初期状態に戻して一覧へ。 */
+export function resetSave(store: AppStore): void {
+  store.setState(() => ({ screen: 'stageSelect', play: null, shopFrom: null, save: createInitialSave() }));
 }
 
 /** 盤面の編集を履歴に積む(1 操作 = 1 回)。同じ盤面なら何もしない。 */

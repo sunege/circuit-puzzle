@@ -367,6 +367,7 @@ saveStageBoard(save, stageId, board): SaveData        // 未クリアでも途�
 isPurchasable(save, type): boolean                    // PART_DEBUT_STAGE の面がクリア済み、かつ PRICES にある
 buy(save, type) / sell(save, type): SaveData          // 不可なら Error
 placeableCount(save, stage, type, placedCount): number // min(面の上限, 手持ち) − placedCount、下限 0
+fitBoardToInventory(save, stage, board): BoardState   // 前回の盤面を手持ちに合わせる(超えた部品を後ろから外す。固定部品・配線は残す)
 
 // src/game/save.ts
 interface KeyValueStorage { getItem(key): string | null; setItem(key, value): void }
@@ -390,7 +391,7 @@ parseSave(raw: unknown): SaveData | null
 ### 8.1 骨格(T09 で実装済み)
 
 - `store.ts`: `createStore<T>(initial)` → `Store<T> { getState; setState(updater); subscribe(listener(state, prev)) → unsubscribe }`。updater が同じ参照を返したら通知しない。
-- `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop'; play: PlayState | null }`、`PlayState { stageId; history: History<BoardState> }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。遷移は `gotoStage(store, id)`(固定部品だけの盤面から始める)・`gotoStageSelect`・`gotoShop`。
+- `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop'; play: PlayState | null; save: SaveData; shopFrom: number | null }`、`PlayState { stageId; history: History<BoardState>; granted; restored }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。遷移は `gotoStage(store, id)`(固定部品だけの盤面から始める)・`gotoStageSelect`・`gotoShop`。
 - `app.ts`: `startApp(root): AppStore`。`screen` か `play.stageId` が変わるたびに現在の画面を unmount して新しい画面を mount する(同じ面の中の `play.history` の変化では作り直さない。盤面などの再描画は各画面が `subscribe` で行う)。
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
 - `screens/play.ts` のクラス名: `.header` `.goal` `.board-area`(残りの高さを使う)`.graph-area`(`.graph-toggle` と `.graph-body`、`.collapsed` で畳む)`.tray`。T10 以降はこれらの中身(`.board-area` `.graph-body` `.tray`)を差し替える。グラフの開閉状態は play 画面のローカル変数。
@@ -411,7 +412,7 @@ parseSave(raw: unknown): SaveData | null
 
 ### 8.3 部品の配置と編集(T11 で実装済み)
 
-- `placement.ts`(純粋): `availableCount(stage, board, type)`(残り個数 = 面の上限 − 盤面上の数。**T16 で手持ちとつなぐときはこの関数だけ差し替える**)、`trayTypes(stage)`、`defaultValueFor(stage, type)`(電池・抵抗は allowedValues の最初、なければ 9 V / 1 kΩ。コンデンサは 100 µF)、`snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace` / `tryMove` / `tryRotate`(盤面の外・上限超え・固定部品なら null)、`hitPart(board, wx, wy, scale)`(部品の本体だけの当たり判定。端子の上は当たらない。固定部品は当たらない)。
+- `placement.ts`(純粋): `availableCount(stage, board, type, save?)`(残り個数。save があれば `placeableCount`、なければ面の上限 − 盤面上の数。T16 で `tryPlace` と tray は save を渡す)、`trayTypes(stage)`、`defaultValueFor(stage, type)`(電池・抵抗は allowedValues の最初、なければ 9 V / 1 kΩ。コンデンサは 100 µF)、`snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace` / `tryMove` / `tryRotate`(盤面の外・上限超え・固定部品なら null)、`hitPart(board, wx, wy, scale)`(部品の本体だけの当たり判定。端子の上は当たらない。固定部品は当たらない)。
 - `state.ts` の `pushBoard(store, board)`: 編集を履歴に 1 件積む。T12 以降の編集もこれを使う。
 - `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink): Tray { update(); destroy() }`。`TraySink` は `getArmed` / `setArmed` / `trayDrag`(盤面側の interaction が実装)。トレイをタップすると「選択中」になり、次に盤面をタップした位置へ置く。トレイからのドラッグは指を離した位置へ置く。
 - `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡して配線も追従して見せ、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指(`host` の capture で検出)で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
@@ -440,6 +441,17 @@ parseSave(raw: unknown): SaveData | null
 - `sheet.ts`: `openSheet(host, { title, body, actions, onDismiss? }): Sheet { el; close() }`。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。
 - `screens/result.ts`: `showResult(host, { stage, result, isLast, onNext })`、`starItems(stars)`。星は ★/☆ と「獲得/まだ」の文字でも区別。次の面がなければ「次の面へ」が「一覧へ」になる。
 - `play.ts`: ヘッダーの「式を見る」で `stage.hint` のシート。**確定した盤面**(`history.present`)の評価で `judge.passed` が false → true になった瞬間に結果シート(スライダ・移動の途中の仮の盤面では出さない)。外れてから再び通るとまた出る。画面を離れるときシートを閉じる。
+
+### 8.7 ショップと手持ちの連携(T16 で実装済み)
+
+- `state.ts`: `AppState.save` が進行データ、`shopFrom` がショップに来る前の面(一覧から来たなら null)。`createAppStore(save?)`、`gotoShop(store, from?)`、`leaveShop(store)`(来た面か一覧へ)、`updateSave(store, fn)`、`saveBoardNow(store, stageId, board)`、開発用の `addCoins` `resetSave`。`gotoStage` は `enterStage` で支給し、`lastBoard` があれば `fitBoardToInventory` を通して復元する(`PlayState.granted` = 支給の内訳、`restored` = 復元したか)。
+- `app.ts`: `startApp(root, storage)`。起動時に `loadSave`、`save` が変わるたびに `writeSave`(例外は握りつぶして続行)。`browserStorage()` は localStorage が使えなければ null。
+- `play.ts`: ヘッダーにコイン(`coins.ts` の `createCoinChip`)。面に入ると支給のトースト(`grantedMessage`、3 秒)。盤面が変わって 500 ms 後に `saveBoardNow`(画面を離れる・`pagehide` では即座)。クリアの瞬間に `applyClear`(結果シートに `+N コイン`)。復元した盤面が最初からクリア圏内でも結果シートは出さない。
+- `tray.ts`: `mountTray(..., sink, { getSave, onShop })`。残り個数は手持ち込み。上限に対して手持ちが足りず `isPurchasable` な種類があると「抵抗はショップで買えます ›」を出し、タップでショップへ。`symbolIcon` は export(ショップでも使う)。
+- `screens/stageSelect.ts`: 星 3 つ・ロック(`canPlay`)・コイン・ショップ。下の `<details>` に書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)。
+- `screens/shop.ts`: `PRICES` にある種類を並べ、買える種類は 買う/売る(コイン不足・手持ち 0 は無効)。まだなら「面 N をクリアすると解放」。
+- `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。
+- 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
 
 ## 9. 開発コマンド
 

@@ -1,3 +1,5 @@
+import { loadSave, writeSave } from '../game/save';
+import type { KeyValueStorage } from '../game/save';
 import { mountPlay } from './screens/play';
 import { mountShop } from './screens/shop';
 import { mountStageSelect } from './screens/stageSelect';
@@ -16,9 +18,29 @@ function mountFor(s: AppState): MountScreen {
   return mountStageSelect;
 }
 
-/** root にアプリを描き、ストアを返す。 */
-export function startApp(root: HTMLElement): AppStore {
-  const store = createAppStore();
+/** ブラウザの localStorage。使えない環境(プライベートモードなど)では null。 */
+export function browserStorage(): KeyValueStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** root にアプリを描き、ストアを返す。storage があれば進行データを読み込み、変わるたびに保存する。 */
+export function startApp(root: HTMLElement, storage: KeyValueStorage | null = null): AppStore {
+  const store = createAppStore(storage ? loadSave(storage) : undefined);
+  if (storage) {
+    // 保存に失敗しても(容量超過・無効化)遊びは続ける
+    store.subscribe((state, prev) => {
+      if (state.save === prev.save) return;
+      try {
+        writeSave(storage, state.save);
+      } catch {
+        /* 保存せずに続ける */
+      }
+    });
+  }
   let key = '';
   let unmount: (() => void) | null = null;
 

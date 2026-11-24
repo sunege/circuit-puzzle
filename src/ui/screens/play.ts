@@ -1,6 +1,8 @@
 import { canRedo, canUndo } from '../../board/history';
+import { CATALOG } from '../../board/catalog';
 import { EMPTY_BOARD } from '../../board/model';
-import type { BoardState } from '../../board/model';
+import type { BoardState, PartType } from '../../board/model';
+import { applyClear } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
 import { evaluateBoard } from '../../stages/evaluate';
 import type { Evaluation } from '../../stages/evaluate';
@@ -11,14 +13,26 @@ import { createBoardInteraction } from '../board/interaction';
 import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
+import { createCoinChip } from '../coins';
 import { confirmDialog } from '../dialog';
 import { renderGraph } from '../graph';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { clearAll, gotoStage, gotoStageSelect, redoBoard, undoBoard } from '../state';
+import { clearAll, gotoShop, gotoStage, gotoStageSelect, redoBoard, saveBoardNow, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { showResult } from './result';
+
+const TOAST_MS = 3000;
+const BOARD_SAVE_MS = 500;
+
+/** 「コンデンサを 1 個もらった」のような支給の知らせ。 */
+export function grantedMessage(granted: Partial<Record<PartType, number>>): string {
+  const parts = (Object.entries(granted) as [PartType, number][])
+    .filter(([, n]) => n > 0)
+    .map(([type, n]) => `${CATALOG[type].label}を ${n} 個`);
+  return parts.length === 0 ? '' : `${parts.join('、')}もらった`;
+}
 
 export const mountPlay: MountScreen = (root, store) => {
   const play = store.getState().play;
@@ -33,11 +47,13 @@ export const mountPlay: MountScreen = (root, store) => {
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, '式を見る');
 
+  const coins = createCoinChip(store.getState().save.coins);
   const header = h(
     'header',
     { class: 'header' },
     back,
     h('h1', { class: 'header-title' }, `面 ${stage.id} ${stage.title}`),
+    coins.el,
     undo,
     redo,
     clear,
@@ -69,6 +85,14 @@ export const mountPlay: MountScreen = (root, store) => {
   const screen = h('div', { class: 'screen play' }, header, goal, board, graph, trayEl);
   root.append(screen);
 
+  // 初登場の素子をもらったときの知らせ(3 秒で消える)
+  let toastTimer = 0;
+  const grantedText = grantedMessage(play.granted);
+  if (grantedText) {
+    screen.append(h('div', { class: 'toast', role: 'status' }, grantedText));
+    toastTimer = window.setTimeout(() => screen.querySelector('.toast')?.remove(), TOAST_MS);
+  }
+
   // 重ねて出しているシート(ヒント・結果)。画面を離れるときに閉じる
   let sheet: Sheet | null = null;
   const openOverlay = (make: () => Sheet): void => {
@@ -89,17 +113,29 @@ export const mountPlay: MountScreen = (root, store) => {
   // クリア: 確定した盤面で通った瞬間に結果を出す(スライダ・移動の途中の仮の盤面では出さない)
   const isLast = stage.id === Math.max(...allStages().map((x) => x.id));
   let wasPassed = false;
+  let firstCheck = true;
   const checkPassed = (b: BoardState, ev: Evaluation): void => {
     if (b !== store.getState().play?.history.present) return;
     const passed = ev.judge?.passed === true;
     const result = ev.judge;
-    if (passed && !wasPassed && result) {
+    // 前回の盤面を復元して入ったときは、最初からクリア圏内でも結果シートを出さない
+    const silent = firstCheck && play.restored;
+    firstCheck = false;
+    if (passed && !wasPassed && result && !silent) {
+      let coinsEarned = 0;
+      updateSave(store, (save) => {
+        const applied = applyClear(save, stage.id, result.stars, b);
+        coinsEarned = applied.coinsEarned;
+        return applied.save;
+      });
       openOverlay(() =>
         showResult(screen, {
           stage,
           result,
           isLast,
+          coinsEarned,
           onNext: () => (isLast ? gotoStageSelect(store) : gotoStage(store, stage.id + 1)),
+          onShop: () => gotoShop(store, stage.id),
         }),
       );
     }
@@ -182,7 +218,28 @@ export const mountPlay: MountScreen = (root, store) => {
     draw,
     onArmedChange: () => tray?.update(),
   });
-  tray = mountTray(trayEl, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction);
+  tray = mountTray(trayEl, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
+    getSave: () => store.getState().save,
+    onShop: () => gotoShop(store, stage.id),
+  });
+
+  // 盤面の保存: 変わってから 500 ms まとめて書く。画面を離れるときとページを閉じるときは即座に書く
+  let boardTimer = 0;
+  let pendingSave: BoardState | null = null;
+  const flushBoard = (): void => {
+    if (boardTimer) window.clearTimeout(boardTimer);
+    boardTimer = 0;
+    if (!pendingSave) return;
+    const b = pendingSave;
+    pendingSave = null;
+    saveBoardNow(store, stage.id, b);
+  };
+  const scheduleBoardSave = (b: BoardState): void => {
+    pendingSave = b;
+    if (boardTimer) window.clearTimeout(boardTimer);
+    boardTimer = window.setTimeout(flushBoard, BOARD_SAVE_MS);
+  };
+  window.addEventListener('pagehide', flushBoard);
 
   // 元に戻す・やり直す・全消去
   const syncHistoryButtons = (): void => {
@@ -223,19 +280,28 @@ export const mountPlay: MountScreen = (root, store) => {
   window.addEventListener('keydown', onKey);
 
   const unsubscribe = store.subscribe((state, prev) => {
+    if (state.save !== prev.save) {
+      coins.set(state.save.coins);
+      tray?.update();
+    }
     if (state.play?.history === prev.play?.history) return;
     syncHistoryButtons();
-    if (state.play?.history.present === prev.play?.history.present) return;
+    const present = state.play?.history.present;
+    if (!present || present === prev.play?.history.present) return;
     interaction.render();
     tray?.update();
+    scheduleBoardSave(present);
   });
 
   return () => {
     window.removeEventListener('keydown', onKey);
+    window.removeEventListener('pagehide', flushBoard);
+    window.clearTimeout(toastTimer);
+    unsubscribe();
+    flushBoard();
     sheet?.close();
     if (frame) cancelAnimationFrame(frame);
     graphObserver.disconnect();
-    unsubscribe();
     interaction.destroy();
     tray?.destroy();
     viewport.destroy();
