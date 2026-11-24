@@ -210,7 +210,8 @@ export function judge(input: JudgeInput): JudgeResult;
 
 - 盤面はグリッドの**格子点**で表す。x = 0..cols−1、y = 0..rows−1。y は下向き。
 - 素子は基準点 (x, y) と回転 rot(0/90/180/270、時計回り)を持つ。端子位置 = 基準点 + 回転後のオフセット。
-- 回転: オフセット (dx, dy) を 90° 回すと (−dy, dx)。
+- 回転: オフセット (dx, dy) を 90° 回すと (−dy, dx)。部品を回すときは、中心(rot 0 のオフセット (1,0) の点)を動かさずに回す(T20)。
+- 各部品は端子のほかに**本体の点**(`PartDef.body`、rot 0 のオフセット)を持つ。2 端子の部品は (1,0)、切替スイッチは (1,0) と (2,0)。本体の点は、他の部品の本体・端子・配線と重ねられない(T20)。
 - 同じ格子点にある端子どうしは接続される。配線は 2 つの格子点を結ぶ直線で、**端点だけ**で接続する(途中の点とは接続しない)。
 
 | PartType | 端子(rot 0 のオフセット) | value の意味 |
@@ -250,6 +251,7 @@ export interface Marker { label: string; x: number; y: number } // 'GND', 'OUT',
 - 編集操作は `BoardState` を受け取り新しい `BoardState` を返す純粋関数(不変更新)。
 - プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
 - 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。
+- `layout.ts`(T20): `placementConflict(board, part, ignoreId?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点。●を描く場所)。
 - `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ、GND マーカーの点を節点 0 にする。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[] }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。
 - ElementSpec の id は PlacedPart の id をそのまま使う。
 
@@ -257,7 +259,7 @@ export interface Marker { label: string; x: number; y: number } // 'GND', 'OUT',
 
 - `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`defaultValue`、`candidates`)、`PART_TYPES`。
 - `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`BATTERY_VALUES`。
-- `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`addPart(board, {type,x,y,rot?,value?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart`、`removePart`、`setPartValue`、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
+- `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
 - `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`(StageDef がこの形を満たす)。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
 - `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 100 件(= 100 回戻れる)。
 
@@ -413,11 +415,14 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 
 ### 8.3 部品の配置と編集(T11 で実装済み)
 
-- `placement.ts`(純粋): `availableCount(stage, board, type, save?)`(残り個数。save があれば `placeableCount`、なければ面の上限 − 盤面上の数。T16 で `tryPlace` と tray は save を渡す)、`trayTypes(stage)`、`defaultValueFor(stage, type)`(電池・抵抗は allowedValues の最初、なければ 9 V / 1 kΩ。コンデンサは 100 µF)、`snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace` / `tryMove` / `tryRotate`(盤面の外・上限超え・固定部品なら null)、`hitPart(board, wx, wy, scale)`(部品の本体だけの当たり判定。端子の上は当たらない。固定部品は当たらない)。
+- `placement.ts`(純粋): `availableCount(stage, board, type, save?)`(残り個数。save があれば `placeableCount`、なければ面の上限 − 盤面上の数。T16 で `tryPlace` と tray は save を渡す)、`trayTypes(stage)`、`defaultValueFor(stage, type)`(電池・抵抗は allowedValues の最初、なければ 9 V / 1 kΩ。コンデンサは 100 µF)、`snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace` / `tryMove` / `tryRotate`(盤面の外・上限超え・固定部品・重なりなら null)と、理由を返す `placeCheck` / `moveCheck` / `rotateCheck`(`EditResult = {ok: true, board} | {ok: false, reason}`)。`rotateCheck` は回した位置が外・重なりなら、基準点を `ROTATE_SHIFTS`(ずらさない → 距離 1(上・右・下・左)→ 距離 2(真上から時計回り))の順にずらして置ける最初の位置で回す、`hitPart(board, wx, wy, scale)`(部品の本体だけの当たり判定。端子の上は当たらない。固定部品は当たらない)。
 - `state.ts` の `pushBoard(store, board)`: 編集を履歴に 1 件積む。T12 以降の編集もこれを使う。
 - `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink): Tray { update(); destroy() }`。`TraySink` は `getArmed` / `setArmed` / `trayDrag`(盤面側の interaction が実装)。トレイをタップすると「選択中」になり、次に盤面をタップした位置へ置く。トレイからのドラッグは指を離した位置へ置く。
 - `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡して配線も追従して見せ、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指(`host` の capture で検出)で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
   - **パン(T19)**: 接続点・部品の本体の外から 6 px 以上ドラッグすると `Gesture.kind = 'pan'` で `viewport.panBy`(トレイで部品を選択中も同じ。6 px 未満のタップは今まで通り置く・選択)。部品の移動中・配線中は、指が svg の端から 32 px 以内に入ると、1 フレーム(requestAnimationFrame)6 px ずつ `viewport.panBy` で自動パンし、パンのたびに仮の盤面・プレビュー線を更新する(`updateDrag`)。
+  - **重なり・ダブルタップ(T20)**: 置く位置・移動中の影は、置けない位置で赤(`--danger`)。移動は指を離すと元の位置へ戻る。タップで置けなかった理由は `.board-hint` に一時表示(`.warn`)、回せない理由は操作バーの名前欄。部品の本体のダブルタップ(300 ms 以内、同じ部品)で回す(`hit.ts` の `isDoubleTap`)。
+  - **押した対象(T20)**: `hit.ts` の `pickTarget(board, markers, wx, wy, scale, {selectedId, armed})` → `{kind: 'point'|'part'|'wire'|'none'}`。選択中の部品の本体の上は部品優先。それ以外で接続点と本体の両方に当たるときは、接続点まで 0.35 マス以内なら接続点、そうでなければ部品。
+  - **接続の●**: `board/junction.ts` の `junctionDot(p)`(クラス `.junction`)。`render.ts` が `terminalJunctions` の点に描く。T22 の配線の分岐も同じ関数を使う。
 - `board/opbar.ts`: 選択中の部品の操作バー(回転・削除)。`.board-area` の左下に重ねる。回せないときは名前欄に一時的に理由を出す。
 - `play.ts` の `draw` は `(board) => void` で、interaction が選択の枠・置く位置の影(`.selection` `.ghost`)を `draw` の後に svg へ重ねる。
 
@@ -487,8 +492,8 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - **盤の大きさ**: 全面 13×13。既存のステージデータの座標は x + 3、y + 2 ずらす。表示の初期位置と「回路に合わせる」は、盤全体ではなく回路の範囲に合わせる(T19。実装済み)。
 - **セーブ**: SaveData を version 2 にする。version 1 は読み込めるが、座標が合わない `lastBoard` は捨てる。保存キーは変えない(T19)。
 - **パン**: 何もない所からの 1 本指・マウスのドラッグはパン。ctrl なしのホイールもパン(T19)。
-- **回転**: 部品の中心(rot 0 のオフセット (1,0))を軸に回す。外に出る・重なるときは近くへずらして回す(T20)。
-- **重なり**: 部品の本体の点(`PartDef.body`)は、他の部品の本体・端子・配線と重ねられない。端子どうしの重なりは接続として許し、●を描く(T20)。
+- **回転**: 部品の中心(rot 0 のオフセット (1,0))を軸に回す。外に出る・重なるときは近くへずらして回す(T20。実装済み)。
+- **重なり**: 部品の本体の点(`PartDef.body`)は、他の部品の本体・端子・配線と重ねられない。端子どうしの重なりは接続として許し、●を描く(T20。実装済み)。
 - **配線**: 縦横の線分で、空いた格子点にも端点を置ける。配線は線分上の**すべての格子点**で、その点の端子・マーカー・他の配線の端点とつながる。途中どうしの交差はつながらない。`Wire` の形は変えない(T22)。
 - **クリアの流れ**: 回路が目標を満たした瞬間ではなく、プレイヤーが「出力」ボタンを押して測定した結果でクリアにする。測定前のグラフに出力の線は出さない。測定後に盤を変えたら、前回の線を薄く残す(T23)。
 - **テスター**: 盤上の点をタップして、GND に対する電圧をその場で見られる。クリアの判定には使わない(T25)。

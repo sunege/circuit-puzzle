@@ -302,6 +302,11 @@ button:focus-visible {
   fill: var(--wire);
 }
 
+.board-svg .junction {
+  fill: var(--wire);
+  pointer-events: none;
+}
+
 .board-svg .label {
   fill: var(--text);
   font-size: 13px;
@@ -687,6 +692,11 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+.board-hint.warn {
+  background: var(--danger);
+  color: #fff;
+}
+
 .board-svg .selection rect {
   fill: var(--accent);
   fill-opacity: 0.12;
@@ -707,11 +717,11 @@ button:focus-visible {
 }
 
 .board-svg .ghost.invalid {
-  stroke: var(--out);
+  stroke: var(--danger);
 }
 
 .board-svg .ghost.invalid .fill {
-  fill: var(--out);
+  fill: var(--danger);
 }
 
 /* ---- 配線 ---- */

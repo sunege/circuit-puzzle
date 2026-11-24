@@ -3,8 +3,9 @@ import type { BoardState, GridPoint, PartType, PlacedPart, Rot } from '../../boa
 import type { StageDef } from '../../stages/types';
 import { h } from '../dom';
 import { createValueSlider } from '../valueSlider';
-import { hitPart, snapPlacement, tryMove, tryPlace, tryRotate } from '../placement';
-import { connectionPoints, hitConnection, hitWire, snapConnection, tryWire } from '../wiring';
+import { isDoubleTap, pickTarget } from '../hit';
+import { moveCheck, placeCheck, rotateCheck, snapPlacement } from '../placement';
+import { connectionPoints, snapConnection, tryWire } from '../wiring';
 import { pushBoard } from '../state';
 import type { AppStore } from '../state';
 import type { TraySink } from '../tray';
@@ -110,7 +111,21 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   let lastClient = { x: 0, y: 0 }; // ドラッグ中の指の最新位置(自動パン用)
   let autoPanFrame = 0;
 
-  const hint = h('div', { class: 'board-hint', hidden: '' }, '盤面をタップして置く');
+  const HINT_TEXT = '盤面をタップして置く';
+  const hint = h('div', { class: 'board-hint', hidden: '' }, HINT_TEXT);
+  let hintTimer: ReturnType<typeof setTimeout> | undefined;
+  /** 置けなかった理由をヒントの欄に一時的に出す。 */
+  const flashHint = (message: string): void => {
+    if (hintTimer !== undefined) clearTimeout(hintTimer);
+    hint.textContent = message;
+    hint.classList.add('warn');
+    hintTimer = setTimeout(() => {
+      hint.textContent = HINT_TEXT;
+      hint.classList.remove('warn');
+      hintTimer = undefined;
+    }, 1600);
+  };
+  let lastTap: { id: string; time: number } | null = null; // ダブルタップ(回転)の検出用
   const bar = createOpBar({ onRotate: () => rotateSelected(), onDelete: () => deleteSelected() });
   // 値のスライダ。動かしている間は仮の盤面(override)で盤面とグラフだけ更新し、確定時に履歴へ 1 件積む
   const slider = createValueSlider(stage, {
@@ -182,8 +197,12 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   };
 
   const place = (type: PartType, x: number, y: number): boolean => {
-    const next = tryPlace(present(), stage, type, x, y, store.getState().save);
-    if (!next) return false;
+    const r = placeCheck(present(), stage, type, x, y, store.getState().save);
+    if (!r.ok) {
+      flashHint(r.reason);
+      return false;
+    }
+    const next = r.board;
     selected = next.parts[next.parts.length - 1].id;
     selectedWire = null;
     armed = null;
@@ -195,12 +214,12 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
 
   function rotateSelected(): void {
     if (!selected) return;
-    const next = tryRotate(present(), stage, selected);
-    if (!next) {
-      bar.notice('回せません(盤面の外)');
+    const r = rotateCheck(present(), stage, selected);
+    if (!r.ok) {
+      bar.notice(r.reason);
       return;
     }
-    pushBoard(store, next);
+    pushBoard(store, r.board);
   }
 
   function deleteSelected(): void {
@@ -243,9 +262,10 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     const w = toWorld(e.clientX, e.clientY);
     const board = present();
     const scale = viewport.getView().scale;
-    const point = armed ? null : hitConnection(connectionPoints(board, stage.markers), w.x, w.y, scale);
-    const partId = point ? null : hitPart(board, w.x, w.y, scale);
-    const wireId = point || partId ? null : hitWire(board, w.x, w.y, scale);
+    const hit = pickTarget(board, stage.markers, w.x, w.y, scale, { selectedId: selected, armed: armed !== null });
+    const point = hit.kind === 'point' ? hit.point : null;
+    const partId = hit.kind === 'part' ? hit.id : null;
+    const wireId = hit.kind === 'wire' ? hit.id : null;
     gesture = {
       kind: 'press',
       pointerId: e.pointerId,
@@ -268,12 +288,12 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     const w = toWorld(clientX, clientY);
     const x = gesture.part.x + Math.round((w.x - gesture.startWorld.x) / CELL);
     const y = gesture.part.y + Math.round((w.y - gesture.startWorld.y) / CELL);
-    const next = tryMove(gesture.base, stage, gesture.part.id, x, y);
-    if (next) {
-      override = next;
+    const r = moveCheck(gesture.base, stage, gesture.part.id, x, y);
+    if (r.ok) {
+      override = r.board;
       ghost = null;
     } else {
-      override = null; // 外に出る位置では元のまま。置けない位置に赤い影を出す
+      override = null; // 外に出る・重なる位置では元のまま。置けない位置に赤い影を出す
       ghost = { type: gesture.part.type, x, y, rot: gesture.part.rot, valid: false };
     }
     render();
@@ -371,6 +391,17 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     } else {
       selected = g.partId;
       selectedWire = g.wireId;
+      if (g.partId) {
+        // 部品の本体のダブルタップ(300 ms 以内)で回す
+        if (isDoubleTap(lastTap, g.partId, e.timeStamp)) {
+          lastTap = null;
+          rotateSelected();
+        } else {
+          lastTap = { id: g.partId, time: e.timeStamp };
+        }
+      } else {
+        lastTap = null;
+      }
     }
     render();
   };
@@ -421,7 +452,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       const at = snapPlacement(w.x, w.y);
       if (phase === 'move') {
         ghost = inside
-          ? { type, x: at.x, y: at.y, rot: 0, valid: tryPlace(present(), stage, type, at.x, at.y, store.getState().save) !== null }
+          ? { type, x: at.x, y: at.y, rot: 0, valid: placeCheck(present(), stage, type, at.x, at.y, store.getState().save).ok }
           : null;
       } else {
         ghost = null;
@@ -437,6 +468,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       window.removeEventListener('keydown', onKey);
       bar.destroy();
       slider.destroy();
+      if (hintTimer !== undefined) clearTimeout(hintTimer);
       hint.remove();
       bar.el.remove();
     },

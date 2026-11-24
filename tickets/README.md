@@ -50,7 +50,7 @@
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
 | T19 | [盤を広げて、1 本指でパンする](T19-wide-board-and-pan.md) | T18 | 完了 |
-| T20 | [中心で回し、部品を重ねない](T20-rotate-and-overlap.md) | T19 | 未着手 |
+| T20 | [中心で回し、部品を重ねない](T20-rotate-and-overlap.md) | T19 | 完了 |
 | T21 | [操作パネルを盤の外に出す](T21-edit-panel-layout.md) | T19 | 未着手 |
 | T22 | [格子点への配線](T22-grid-wiring.md) | T20 | 未着手 |
 | T23 | [「出力」ボタンとオシロスコープの演出](T23-output-and-scope.md) | T21 | 未着手 |

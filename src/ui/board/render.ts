@@ -1,6 +1,8 @@
+import { terminalJunctions } from '../../board/layout';
 import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { CELL, rotatePx } from './geometry';
+import { junctionDot } from './junction';
 import { layoutAnnotations } from './labels';
 import type { Annotation } from './labels';
 import { SYMBOL_LETTER, lockShape, symbolShapes } from './symbols';
@@ -113,6 +115,7 @@ export function renderBoard(svg: SVGSVGElement, board: BoardState, markers: Mark
 
   const notes = layoutAnnotations(board, markers);
   const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id)));
+  const dots = terminalJunctions(board).map(junctionDot);
   const marks = markers.flatMap(renderMarker);
-  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...wires, ...parts, ...marks);
+  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...wires, ...parts, ...dots, ...marks);
 }

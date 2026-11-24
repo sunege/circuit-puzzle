@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { placementConflict } from '../board/layout';
 import { addPart, removePart, removeWire, setPartValue, withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
 import { allStages, getStage } from './index';
@@ -12,6 +13,17 @@ import stage03 from './data/stage03.json';
 const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference);
 const close = (a: number, b: number, rel = 0.01): boolean => Math.abs(a - b) <= rel * Math.abs(b);
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+describe('想定解の重なり', () => {
+  it('全 10 面の想定解(固定部品込み)は、部品どうし・配線との重なりがない', () => {
+    for (const stage of allStages()) {
+      const board = solution(stage);
+      for (const part of board.parts) {
+        expect(placementConflict(board, part, part.id), `面 ${stage.id} の ${part.id}`).toBeNull();
+      }
+    }
+  });
+});
 
 describe('ステージ定義の検証', () => {
   it('10 面すべて validateStage を通り、id 順に 10 面を返す', () => {

@@ -1,6 +1,7 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
+import { placementConflict } from '../board/layout';
 import { addPart, movePart, rotatePart, terminalPositions } from '../board/model';
-import type { BoardState, PartType, PlacedPart, Rot } from '../board/model';
+import type { BoardState, PartType, PlacedPart } from '../board/model';
 import { placeableCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import type { StageDef } from '../stages/types';
@@ -60,7 +61,33 @@ export function snapPlacement(wx: number, wy: number): { x: number; y: number } 
   return { x: Math.round(wx / CELL - 1), y: Math.round(wy / CELL) };
 }
 
-/** 置けなければ null。置けたら部品を足した盤面。 */
+/** 置く・動かす・回す操作の結果。できなければ理由(UI に出す日本語)。 */
+export type EditResult = { ok: true; board: BoardState } | { ok: false; reason: string };
+
+const fail = (reason: string): EditResult => ({ ok: false, reason });
+const REASON_OUTSIDE = '盤面の外には置けません';
+const REASON_ROTATE_OUTSIDE = '回せません(盤面の外)';
+const REASON_LIMIT = 'これ以上は置けません';
+
+/** 置けるか調べて、置けたら部品を足した盤面を返す。 */
+export function placeCheck(
+  board: BoardState,
+  stage: StageLike,
+  type: PartType,
+  x: number,
+  y: number,
+  save?: SaveData,
+): EditResult {
+  if (!CATALOG[type].placeable) return fail('この部品は置けません');
+  if (availableCount(stage, board, type, save) <= 0) return fail(REASON_LIMIT);
+  if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
+  const conflict = placementConflict(board, { type, x, y, rot: 0 });
+  if (conflict) return fail(conflict);
+  const value = defaultValueFor(stage, type);
+  return { ok: true, board: addPart(board, value === undefined ? { type, x, y } : { type, x, y, value }) };
+}
+
+/** 置けなければ(盤面の外・上限超え・重なり)null。置けたら部品を足した盤面。 */
 export function tryPlace(
   board: BoardState,
   stage: StageLike,
@@ -69,27 +96,71 @@ export function tryPlace(
   y: number,
   save?: SaveData,
 ): BoardState | null {
-  if (!CATALOG[type].placeable || availableCount(stage, board, type, save) <= 0) return null;
-  if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return null;
-  const value = defaultValueFor(stage, type);
-  return addPart(board, value === undefined ? { type, x, y } : { type, x, y, value });
+  const r = placeCheck(board, stage, type, x, y, save);
+  return r.ok ? r.board : null;
 }
 
-/** 動かせなければ(盤面の外・固定部品・部品なし)null。同じ位置なら同じ盤面を返す。 */
+/** 動かせるか調べる。同じ位置なら同じ盤面を返す。 */
+export function moveCheck(board: BoardState, stage: StageLike, id: string, x: number, y: number): EditResult {
+  const part = board.parts.find((p) => p.id === id);
+  if (!part || part.fixed) return fail('動かせません');
+  if (!insideBoard({ ...part, x, y }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
+  const next = movePart(board, id, x, y);
+  if (next === board) return { ok: true, board };
+  const conflict = placementConflict(next, { ...part, x, y }, id);
+  return conflict ? fail(conflict) : { ok: true, board: next };
+}
+
+/** 動かせなければ(盤面の外・固定部品・部品なし・重なり)null。同じ位置なら同じ盤面を返す。 */
 export function tryMove(board: BoardState, stage: StageLike, id: string, x: number, y: number): BoardState | null {
-  const part = board.parts.find((p) => p.id === id);
-  if (!part || part.fixed) return null;
-  if (!insideBoard({ ...part, x, y }, stage.board.cols, stage.board.rows)) return null;
-  return movePart(board, id, x, y);
+  const r = moveCheck(board, stage, id, x, y);
+  return r.ok ? r.board : null;
 }
 
-/** 90° 回す。盤面の外に出る・固定部品・部品なしなら null。 */
-export function tryRotate(board: BoardState, stage: StageLike, id: string): BoardState | null {
+/**
+ * 回し直すときに基準点をずらす候補。ずらさない (0,0) が最初で、あとはマンハッタン距離 1 → 2 の順。
+ * 同じ距離では 上・右・下・左 の順(距離 2 は 真上から時計回り)。
+ */
+export const ROTATE_SHIFTS: readonly { dx: number; dy: number }[] = [
+  { dx: 0, dy: 0 },
+  { dx: 0, dy: -1 },
+  { dx: 1, dy: 0 },
+  { dx: 0, dy: 1 },
+  { dx: -1, dy: 0 },
+  { dx: 0, dy: -2 },
+  { dx: 1, dy: -1 },
+  { dx: 2, dy: 0 },
+  { dx: 1, dy: 1 },
+  { dx: 0, dy: 2 },
+  { dx: -1, dy: 1 },
+  { dx: -2, dy: 0 },
+  { dx: -1, dy: -1 },
+];
+
+/**
+ * 中心を軸に 90° 回せるか調べる。回した位置が盤の外に出る・ほかと重なるときは、
+ * 基準点を `ROTATE_SHIFTS` の順にずらして、置ける最初の位置で回す。どれもだめなら理由を返す。
+ */
+export function rotateCheck(board: BoardState, stage: StageLike, id: string): EditResult {
   const part = board.parts.find((p) => p.id === id);
-  if (!part || part.fixed) return null;
-  const rot = ((part.rot + 90) % 360) as Rot;
-  if (!insideBoard({ ...part, rot }, stage.board.cols, stage.board.rows)) return null;
-  return rotatePart(board, id);
+  if (!part || part.fixed) return fail('回せません');
+  let reason = REASON_ROTATE_OUTSIDE;
+  for (const shift of ROTATE_SHIFTS) {
+    const next = rotatePart(board, id, shift);
+    const turned = next.parts.find((p) => p.id === id);
+    if (!turned) continue;
+    if (!insideBoard(turned, stage.board.cols, stage.board.rows)) continue;
+    const conflict = placementConflict(next, turned, id);
+    if (!conflict) return { ok: true, board: next };
+    reason = conflict; // 盤の中に収まる候補があるのに重なるときは、重なりを理由にする
+  }
+  return fail(reason);
+}
+
+/** 90° 回す。固定部品・部品なし、どこへずらしても置けないなら null。 */
+export function tryRotate(board: BoardState, stage: StageLike, id: string): BoardState | null {
+  const r = rotateCheck(board, stage, id);
+  return r.ok ? r.board : null;
 }
 
 /**

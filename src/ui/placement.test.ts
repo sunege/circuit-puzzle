@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_BOARD, addPart, withFixedParts } from '../board/model';
+import { placementConflict } from '../board/layout';
+import { EMPTY_BOARD, addPart, addWire, bodyPositions, terminalPositions, withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
 import { getStage } from '../stages';
 import { CELL } from './board/geometry';
@@ -8,6 +9,9 @@ import {
   defaultValueFor,
   hitPart,
   insideBoard,
+  moveCheck,
+  placeCheck,
+  rotateCheck,
   snapPlacement,
   trayTypes,
   tryMove,
@@ -83,21 +87,86 @@ describe('tryMove / tryRotate', () => {
     expect(tryMove(placed, stage2, id, 2, 2)).toBe(placed); // 同じ位置は同じ盤面
   });
 
-  it('回せる。回すと外に出るなら回らない(null)', () => {
-    expect(tryRotate(placed, stage2, id)?.parts[0].rot).toBe(90);
-    const edge = tryPlace(EMPTY_BOARD, stage2, 'resistor', 0, 2) ?? EMPTY_BOARD;
-    const e1 = tryRotate(edge, stage2, edge.parts[0].id) ?? edge; // 90°: (0,2)-(0,4)
-    expect(e1.parts[0].rot).toBe(90);
-    const e2 = tryRotate(e1, stage2, edge.parts[0].id) ?? e1; // 180°: (0,2)-(-2,2) は外
-    expect(tryRotate(e1, stage2, edge.parts[0].id)).toBeNull();
-    expect(e2).toBe(e1);
+  it('中心を軸に回せる', () => {
+    const r = tryRotate(placed, stage2, id)?.parts[0]; // (2,2)-(4,2) の中心 (3,2)
+    expect(r).toMatchObject({ rot: 90, x: 3, y: 1 });
   });
 
+  it('右端の列に縦向きで置いた抵抗は、回すと盤の中へずれて横向きになる', () => {
+    const { cols } = stage2.board;
+    const b = addPart(EMPTY_BOARD, { type: 'resistor', x: cols - 1, y: 4, rot: 90 }); // (cols-1,4)-(cols-1,6)
+    const r = tryRotate(b, stage2, b.parts[0].id)?.parts[0]; // 180° は x = cols-2..cols が外 → 左へずれる
+    expect(r?.rot).toBe(180);
+    expect(terminalPositions(r ?? b.parts[0]).map((t) => t.x).sort((a, c) => a - c)).toEqual([cols - 3, cols - 1]);
+    expect(r && insideBoard(r, cols, stage2.board.rows)).toBe(true);
+  });
+
+  it('どこへずらしても置けなければ回らない(null)。理由は外か重なり', () => {
+    const fixed = withFixedParts(stage8.fixedParts, EMPTY_BOARD);
+    expect(rotateCheck(fixed, stage8, fixed.parts[0].id).ok).toBe(false); // 固定部品
+    const tiny = { ...stage2, board: { ...stage2.board, cols: 3, rows: 1 } };
+    const flat = addPart(EMPTY_BOARD, { type: 'resistor', x: 0, y: 0 });
+    const out = rotateCheck(flat, tiny, 'p1');
+    expect(out.ok ? '' : out.reason).toContain('盤面の外');
+    const small = { ...stage2, board: { ...stage2.board, cols: 3, rows: 3 } };
+    let a = addPart(EMPTY_BOARD, { type: 'resistor', x: 0, y: 1 });
+    for (let x = 0; x < 3; x++) a = addWire(a, { x, y: 0 }, { x, y: 2 }); // 盤の全列に縦線
+    expect(tryRotate(a, small, 'p1')).toBeNull(); // 回しても、ずらしても、本体が配線に乗るか外に出る
+    const blocked = rotateCheck(a, small, 'p1');
+    expect(blocked.ok ? '' : blocked.reason).toContain('重なり');
+  });
+
+  it('回した先がほかの部品と重なるときは、ずらして回す', () => {
+    let b = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2 }); // 本体 (3,2)
+    b = addPart(b, { type: 'resistor', x: 3, y: 0 }); // 端子 (3,0)(5,0)、本体 (4,0)。回すと端子 (3,1)(3,3)
+    const r = tryRotate(b, stage2, 'p1');
+    expect(r?.parts[0]).toMatchObject({ rot: 90 });
+    expect(placementConflict(r ?? b, r?.parts[0] ?? b.parts[0], 'p1')).toBeNull();
+  });
   it('固定部品は動かない・回らない', () => {
     const fixed = withFixedParts(stage8.fixedParts, EMPTY_BOARD);
     const fid = fixed.parts[0].id;
     expect(tryMove(fixed, stage8, fid, 1, 1)).toBeNull();
     expect(tryRotate(fixed, stage8, fid)).toBeNull();
+  });
+});
+
+describe('重なり', () => {
+  const base = addPart(EMPTY_BOARD, { type: 'resistor', x: 5, y: 5 }); // 端子 (5,5)(7,5)、本体 (6,5)
+
+  it('本体の上に別の部品を置けない。理由を返す', () => {
+    expect(tryPlace(base, stage2, 'resistor', 5, 5)).toBeNull();
+    expect(tryPlace(base, stage2, 'resistor', 6, 5)).toBeNull(); // 端子 (6,5) が本体と同じ
+    expect(tryPlace(base, stage2, 'resistor', 4, 5)).toBeNull(); // 本体 (5,5) が端子と同じ
+    const r = placeCheck(base, stage2, 'resistor', 5, 5);
+    expect(r.ok).toBe(false);
+    expect(r.ok ? '' : r.reason).toContain('重なり');
+  });
+
+  it('端子どうしが同じ点に来る置き方は許す(つながる)', () => {
+    expect(tryPlace(base, stage2, 'resistor', 7, 5)).not.toBeNull(); // 端子 (7,5) が共通
+    expect(tryPlace(base, stage2, 'resistor', 7, 6, undefined)).not.toBeNull();
+  });
+
+  it('動かす・回すときも重なりは許されない', () => {
+    const two = tryPlace(base, stage2, 'resistor', 5, 8) ?? base;
+    const id = two.parts[1].id;
+    expect(moveCheck(two, stage2, id, 5, 5).ok).toBe(false);
+    expect(tryMove(two, stage2, id, 5, 7)).not.toBeNull();
+    expect(tryMove(two, stage2, id, 9, 5)).not.toBeNull();
+  });
+
+  it('固定部品も重なりの相手に含める', () => {
+    const f = withFixedParts(stage8.fixedParts, EMPTY_BOARD);
+    const body = bodyPositions(f.parts[0])[0]; // 固定の交流電源の本体
+    expect(tryPlace(f, stage8, 'diode', body.x - 1, body.y)).toBeNull(); // 置く部品の本体が重なる
+    expect(tryPlace(f, stage8, 'diode', body.x - 2, body.y)).toBeNull(); // 端子が相手の本体に乗る
+  });
+
+  it('配線が本体の上を通る位置には置けない', () => {
+    const w = addWire(EMPTY_BOARD, { x: 4, y: 3 }, { x: 4, y: 7 }); // x = 4 の縦線
+    expect(tryPlace(w, stage2, 'resistor', 3, 5)).toBeNull(); // 本体 (4,5)
+    expect(tryPlace(w, stage2, 'resistor', 2, 5)).not.toBeNull(); // 端子 (4,5) は配線の上でもよい
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addPart,
+  bodyPositions,
   addWire,
   clearBoard,
   movePart,
@@ -41,6 +42,15 @@ describe('terminalPositions', () => {
   });
 });
 
+describe('bodyPositions', () => {
+  it('2 端子は中央の 1 点、切替スイッチは 2 点。回転についてくる', () => {
+    expect(bodyPositions({ type: 'resistor', x: 5, y: 5, rot: 0 })).toEqual([{ x: 6, y: 5 }]);
+    expect(bodyPositions({ type: 'resistor', x: 5, y: 5, rot: 90 })).toEqual([{ x: 5, y: 6 }]);
+    expect(bodyPositions({ type: 'spdt', x: 5, y: 5, rot: 0 })).toEqual([{ x: 6, y: 5 }, { x: 7, y: 5 }]);
+    expect(bodyPositions({ type: 'spdt', x: 5, y: 5, rot: 270 })).toEqual([{ x: 5, y: 4 }, { x: 5, y: 3 }]);
+  });
+});
+
 describe('編集操作', () => {
   it('addPart は id を連番で振り、既定値を入れる', () => {
     let b = addPart(EMPTY, { type: 'resistor', x: 1, y: 1 });
@@ -73,17 +83,36 @@ describe('編集操作', () => {
     expect(moved.wires[2]).toEqual(b.wires[2]);
     expect(b.parts[0]).toMatchObject({ x: 2, y: 2 }); // 元は変わらない
   });
-  it('回すと端子の配線の端点も動く', () => {
-    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 });
+  it('回すと部品の中心を軸に回り、端子の配線の端点も動く', () => {
+    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 }); // a(2,2) b(4,2)、中心 (3,2)
     b = addWire(b, { x: 4, y: 2 }, { x: 4, y: 0 }); // b 端子から
     const r = rotatePart(b, 'p1');
-    expect(r.parts[0].rot).toBe(90);
-    expect(r.wires[0].from).toEqual({ x: 2, y: 4 });
+    expect(r.parts[0]).toMatchObject({ rot: 90, x: 3, y: 1 }); // a(3,1) b(3,3)
+    expect(terminalPositions(r.parts[0])).toEqual([{ name: 'a', x: 3, y: 1 }, { name: 'b', x: 3, y: 3 }]);
+    expect(r.wires[0].from).toEqual({ x: 3, y: 3 });
     expect(r.wires[0].to).toEqual({ x: 4, y: 0 });
     let again = r;
     for (let i = 0; i < 3; i++) again = rotatePart(again, 'p1');
-    expect(again.parts[0].rot).toBe(0);
+    expect(again.parts[0]).toMatchObject({ rot: 0, x: 2, y: 2 }); // 4 回で元に戻る
     expect(again.wires[0].from).toEqual({ x: 4, y: 2 });
+  });
+  it('回しても中心(本体の点)は動かない。切替スイッチも同じ', () => {
+    for (const type of ['resistor', 'spdt'] as const) {
+      let b = addPart(EMPTY, { type, x: 5, y: 6 });
+      const center = bodyPositions(b.parts[0])[0];
+      for (let i = 0; i < 4; i++) {
+        b = rotatePart(b, 'p1');
+        expect(bodyPositions(b.parts[0])[0]).toEqual(center);
+      }
+      expect(b.parts[0]).toMatchObject({ x: 5, y: 6, rot: 0 });
+    }
+  });
+  it('rotatePart に shift を渡すと、回した後の基準点がずれ、配線もついてくる', () => {
+    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 });
+    b = addWire(b, { x: 4, y: 2 }, { x: 4, y: 0 });
+    const r = rotatePart(b, 'p1', { dx: -1, dy: 0 });
+    expect(r.parts[0]).toMatchObject({ rot: 90, x: 2, y: 1 });
+    expect(r.wires[0].from).toEqual({ x: 2, y: 3 });
   });
   it('removePart は配線を残す', () => {
     let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 });

@@ -66,6 +66,14 @@ export function terminalPositions(
   });
 }
 
+/** 部品の本体が占める格子点(端子は含まない)。 */
+export function bodyPositions(part: Pick<PlacedPart, 'type' | 'x' | 'y' | 'rot'>): GridPoint[] {
+  return CATALOG[part.type].body.map((b) => {
+    const [dx, dy] = rotateOffset(b.dx, b.dy, part.rot);
+    return { x: part.x + dx, y: part.y + dy };
+  });
+}
+
 // ---- id ----
 
 function nextId(ids: string[], prefix: string): string {
@@ -145,11 +153,18 @@ export function movePart(board: BoardState, id: string, x: number, y: number): B
   };
 }
 
-/** 基準点を中心に時計回りへ 90° 回す。 */
-export function rotatePart(board: BoardState, id: string): BoardState {
+/**
+ * 部品の中心(rot 0 のオフセット (1,0) の点)を動かさずに、時計回りへ 90° 回す。
+ * shift を渡すと、回したあとの基準点をさらにその分だけずらす(盤の端や重なりを避けるとき)。
+ * 端子についていた配線の端点も一緒に動く。
+ */
+export function rotatePart(board: BoardState, id: string, shift: { dx: number; dy: number } = { dx: 0, dy: 0 }): BoardState {
   const part = findPart(board, id);
   if (!part || part.fixed) return board;
-  const rotated: PlacedPart = { ...part, rot: ((part.rot + 90) % 360) as Rot };
+  const [cx, cy] = rotateOffset(1, 0, part.rot);
+  const rot = ((part.rot + 90) % 360) as Rot;
+  const [nx, ny] = rotateOffset(1, 0, rot);
+  const rotated: PlacedPart = { ...part, rot, x: part.x + cx - nx + shift.dx, y: part.y + cy - ny + shift.dy };
   return {
     parts: board.parts.map((p) => (p.id === id ? rotated : p)),
     wires: followTerminals(board.wires, terminalPositions(part), terminalPositions(rotated)),

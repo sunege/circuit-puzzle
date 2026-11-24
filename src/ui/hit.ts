@@ -1,0 +1,50 @@
+import type { BoardState, GridPoint, Marker } from '../board/model';
+import { CELL } from './board/geometry';
+import { hitPart } from './placement';
+import { connectionPoints, hitConnection, hitWire } from './wiring';
+
+// 盤面を押したときに「何を押したか」を決める純粋な計算。DOM には触れない。
+
+/** 接続点と部品の本体の両方に当たるとき、接続点を選ぶ距離(マス)。 */
+export const POINT_PRIORITY_CELLS = 0.35;
+/** ダブルタップとみなす間隔(ms)。 */
+export const DOUBLE_TAP_MS = 300;
+
+export type HitTarget =
+  | { kind: 'point'; point: GridPoint }
+  | { kind: 'part'; id: string }
+  | { kind: 'wire'; id: string }
+  | { kind: 'none' };
+
+/**
+ * 押した位置の対象。優先順位:
+ * - 選択中の部品の本体の上 → 部品(接続点より優先)
+ * - 接続点と部品の本体の両方 → 接続点まで 0.35 マス以内なら接続点、そうでなければ部品
+ * - 接続点 → 部品の本体 → 配線
+ * 部品を置くために選んでいる間(armed)は接続点を扱わない。
+ */
+export function pickTarget(
+  board: BoardState,
+  markers: readonly Marker[],
+  wx: number,
+  wy: number,
+  scale: number,
+  opts: { selectedId: string | null; armed: boolean },
+): HitTarget {
+  const point = opts.armed ? null : hitConnection(connectionPoints(board, markers), wx, wy, scale);
+  const partId = hitPart(board, wx, wy, scale);
+  if (partId && (partId === opts.selectedId || !point)) return { kind: 'part', id: partId };
+  if (point) {
+    if (partId && Math.hypot(wx - point.x * CELL, wy - point.y * CELL) > CELL * POINT_PRIORITY_CELLS) {
+      return { kind: 'part', id: partId };
+    }
+    return { kind: 'point', point };
+  }
+  const wireId = hitWire(board, wx, wy, scale);
+  return wireId ? { kind: 'wire', id: wireId } : { kind: 'none' };
+}
+
+/** 直前のタップ(同じ部品・300 ms 以内)に続く 2 回目なら true。 */
+export function isDoubleTap(prev: { id: string; time: number } | null, id: string, now: number): boolean {
+  return prev !== null && prev.id === id && now - prev.time <= DOUBLE_TAP_MS;
+}

@@ -1,0 +1,63 @@
+import { bodyPositions, terminalPositions } from './model';
+import type { BoardState, GridPoint, PlacedPart, Wire } from './model';
+
+// 部品の重なりの判定など、盤面の幾何の純粋な計算。
+
+type PartShape = Pick<PlacedPart, 'type' | 'x' | 'y' | 'rot'>;
+
+const key = (p: GridPoint): string => `${p.x},${p.y}`;
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/** 配線が通る格子点(両端を含む)。斜めの配線は、線分上にある格子点だけ。 */
+export function wireGridPoints(wire: Pick<Wire, 'from' | 'to'>): GridPoint[] {
+  const dx = wire.to.x - wire.from.x;
+  const dy = wire.to.y - wire.from.y;
+  const n = gcd(Math.abs(dx), Math.abs(dy));
+  if (n === 0) return [{ x: wire.from.x, y: wire.from.y }];
+  const out: GridPoint[] = [];
+  for (let i = 0; i <= n; i++) out.push({ x: wire.from.x + (dx / n) * i, y: wire.from.y + (dy / n) * i });
+  return out;
+}
+
+export const CONFLICT_PART = 'ほかの部品と重なります';
+export const CONFLICT_WIRE = '配線と重なります';
+
+/**
+ * 部品 `part` を board に置いたとき(または動かしたり回したりした結果の位置にあるとき)の重なりの理由。
+ * なければ null。board に同じ id の部品が入っていても `ignoreId` で外せる。
+ * - 本体の点が、他の部品の本体の点か端子と同じ → 部品どうし
+ * - 端子が、他の部品の本体の点と同じ → 部品どうし
+ * - 本体の点が、配線の通る格子点(端点を含む)にある → 配線
+ * 固定部品も相手に含める。端子どうしが同じ点になるのは接続なので許す。
+ */
+export function placementConflict(board: BoardState, part: PartShape, ignoreId?: string): string | null {
+  const body = bodyPositions(part).map(key);
+  const terms = terminalPositions(part).map(key);
+  for (const other of board.parts) {
+    if (other.id === ignoreId) continue;
+    const otherBody = new Set(bodyPositions(other).map(key));
+    const otherTerms = terminalPositions(other).map(key);
+    if (body.some((k) => otherBody.has(k) || otherTerms.includes(k))) return CONFLICT_PART;
+    if (terms.some((k) => otherBody.has(k))) return CONFLICT_PART;
+  }
+  const bodySet = new Set(body);
+  for (const w of board.wires) {
+    if (wireGridPoints(w).some((p) => bodySet.has(key(p)))) return CONFLICT_WIRE;
+  }
+  return null;
+}
+
+/** 2 つ以上の部品の端子が同じ点に集まっている点(接続の●を描く場所)。 */
+export function terminalJunctions(board: BoardState): GridPoint[] {
+  const count = new Map<string, { p: GridPoint; n: number }>();
+  for (const part of board.parts) {
+    for (const t of terminalPositions(part)) {
+      const k = key(t);
+      const e = count.get(k);
+      if (e) e.n++;
+      else count.set(k, { p: { x: t.x, y: t.y }, n: 1 });
+    }
+  }
+  return [...count.values()].filter((e) => e.n >= 2).map((e) => e.p);
+}
