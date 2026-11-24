@@ -14,6 +14,8 @@ export interface NetlistResult {
   netlist: Netlist;
   markerNodes: Record<string, NodeId>;
   probes: Probe[];
+  /** 格子点 `"x,y"` → 節点。端子・マーカー・配線の線分上の格子点のうち、回路(端子かマーカーのある成分)につながる点だけ。 */
+  pointNodes: Record<string, NodeId>;
 }
 
 const key = (x: number, y: number): string => `${x},${y}`;
@@ -140,5 +142,30 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
     return { kind: 'current', elementId: p.fixedPartId };
   });
 
-  return { netlist: { nodeCount: next, elements }, markerNodes, probes };
+  // 格子点 → 節点。新しい節点は作らない(端子もマーカーもない孤立した配線の点は対象外)。
+  // 2 本の配線が途中で交わるだけの点は、どちらの節点にも属すとは言えないので除く。
+  const pointNodes: Record<string, NodeId> = {};
+  const ambiguous = new Set<string>();
+  const note = (k: string, node: NodeId | undefined): void => {
+    if (node === undefined || ambiguous.has(k)) return;
+    if (pointNodes[k] !== undefined && pointNodes[k] !== node) {
+      delete pointNodes[k];
+      ambiguous.add(k);
+      return;
+    }
+    pointNodes[k] = node;
+  };
+  const nodeAt = (k: string): NodeId | undefined => nodeOf.get(uf.find(k));
+  for (const part of board.parts) for (const t of terminalPositions(part)) note(key(t.x, t.y), nodeAt(key(t.x, t.y)));
+  for (const m of ctx.markers) note(key(m.x, m.y), nodeAt(key(m.x, m.y)));
+  for (const w of board.wires) {
+    const node = nodeAt(key(w.from.x, w.from.y));
+    for (const p of wireGridPoints(w)) {
+      const k = key(p.x, p.y);
+      // 端子・マーカー・端点の点は自分の成分、途中の点はこの配線の成分
+      note(k, attach.has(k) ? nodeAt(k) : node);
+    }
+  }
+
+  return { netlist: { nodeCount: next, elements }, markerNodes, probes, pointNodes };
 }

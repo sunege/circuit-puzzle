@@ -15,7 +15,7 @@ export interface Annotation {
   lock?: { x: number; y: number };
 }
 
-interface Rect {
+export interface Rect {
   x0: number;
   y0: number;
   x1: number;
@@ -155,4 +155,68 @@ export function layoutAnnotations(board: BoardState, markers: Marker[]): Map<str
     result.set(part.id, ann);
   }
   return result;
+}
+
+export const CALLOUT_H = 22;
+const CALLOUT_CHAR_W = 8;
+const CALLOUT_PAD_X = 10;
+
+/** 吹き出しの幅(文字数から)。 */
+export const calloutWidth = (text: string): number => text.length * CALLOUT_CHAR_W + CALLOUT_PAD_X * 2;
+
+/**
+ * テスターのピン (px, py)(ワールド座標)の吹き出しの位置。右・左・上・下の候補から、
+ * 配線・端子・部品・マーカー・すでに置いた吹き出し(taken)に最も重ならない側を選ぶ。
+ * visible(今の表示範囲。ワールド座標)があれば、はみ出さない側を優先する。
+ */
+export function placeCallout(
+  board: BoardState,
+  markers: Marker[],
+  pin: { x: number; y: number },
+  width: number,
+  taken: Rect[] = [],
+  visible?: Rect,
+): Rect {
+  const obstacles = obstaclesOf(board, markers);
+  // 値の文字も避ける(文字の置き場は layoutAnnotations と同じ)
+  for (const ann of layoutAnnotations(board, markers).values()) {
+    const l = ann.label;
+    if (!l) continue;
+    const w = l.text.length * CHAR_W;
+    const x0 = l.anchor === 'start' ? l.x : l.anchor === 'end' ? l.x - w : l.x - w / 2;
+    obstacles.push({ owner: '', kind: 'rect', r: { x0, y0: l.y - LABEL_H / 2, x1: x0 + w, y1: l.y + LABEL_H / 2 } });
+  }
+  for (const r of taken) obstacles.push({ owner: '', kind: 'rect', r });
+  if (visible) {
+    // 表示の外にはみ出す候補は避ける(外側に帯状の障害物を置く)
+    const { x0, y0, x1, y1 } = visible;
+    const far = 1e4;
+    for (const r of [
+      { x0: x0 - far, y0: y0 - far, x1: x0, y1: y1 + far },
+      { x0: x1, y0: y0 - far, x1: x1 + far, y1: y1 + far },
+      { x0: x0 - far, y0: y0 - far, x1: x1 + far, y1: y0 },
+      { x0: x0 - far, y0: y1, x1: x1 + far, y1: y1 + far },
+    ]) {
+      obstacles.push({ owner: '', kind: 'rect', r });
+    }
+  }
+  const h = CALLOUT_H;
+  const box = (x0: number, y0: number): Rect => ({ x0, y0, x1: x0 + width, y1: y0 + h });
+  // 右・左・上・下、続いて斜め(上と下の候補が配線や記号に重なる狭い所の逃げ場)の順に試す
+  const cands: Rect[] = [
+    box(pin.x + 14, pin.y - h / 2),
+    box(pin.x - 14 - width, pin.y - h / 2),
+    box(pin.x - width / 2, pin.y - 16 - h),
+    box(pin.x - width / 2, pin.y + 16),
+    box(pin.x + 14, pin.y + 10),
+    box(pin.x - 14 - width, pin.y + 10),
+    box(pin.x + 14, pin.y - 10 - h),
+    box(pin.x - 14 - width, pin.y - 10 - h),
+    // 値の文字やマーカーのタグが近くにあるときは、その外側(ピンから離れるので引き出し線でつなぐ)
+    box(pin.x + 64, pin.y - h / 2),
+    box(pin.x - 64 - width, pin.y - h / 2),
+    box(pin.x - width / 2, pin.y - 52 - h),
+    box(pin.x - width / 2, pin.y + 52),
+  ];
+  return pick(cands, (c) => c, obstacles, '\0pin').rect; // どの障害物の owner とも一致しない名前
 }

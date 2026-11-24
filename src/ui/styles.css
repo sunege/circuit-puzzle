@@ -244,8 +244,35 @@ button:focus-visible {
   pointer-events: auto;
 }
 
-.board-fit {
+.board-fit,
+.board-tester {
   font-size: var(--font-s);
+}
+
+/* テスターがオンの間はボタンを強調する */
+.board-tester.on {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ピンが 2 本のときの「2 点の差」。盤の外(グラフの見出し行の下)に出す */
+.tester-diff {
+  flex: none;
+  padding: 2px var(--space-3);
+  font-size: var(--font-s);
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.tester-diff.dim {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.tester-diff[hidden] {
+  display: none;
 }
 
 /* ---- 盤面の SVG ---- */
@@ -1447,4 +1474,40 @@ button:focus-visible {
   .sheet.result .star {
     animation: none;
   }
+}
+
+/* ---- テスターのピンと吹き出し ---- */
+.board-svg .tester-pin {
+  pointer-events: none;
+}
+
+.board-svg .tester-ring {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 2.5;
+}
+
+.board-svg .tester-dot {
+  fill: var(--danger);
+}
+
+.board-svg .tester-leader {
+  stroke: var(--danger);
+  stroke-width: 1.5;
+}
+
+.board-svg .tester-callout {
+  fill: var(--surface);
+  stroke: var(--danger);
+  stroke-width: 1.5;
+}
+
+.board-svg .tester-pin.second .tester-callout {
+  stroke-dasharray: 4 2;
+}
+
+.board-svg .tester-text {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 700;
 }

@@ -1,16 +1,20 @@
 import { EMPTY_BOARD, removePart, removeWire, setPartValue } from '../../board/model';
 import type { BoardState, GridPoint, PartType, PlacedPart, Rot } from '../../board/model';
+import type { Evaluation } from '../../stages/evaluate';
 import type { StageDef } from '../../stages/types';
 import { h } from '../dom';
 import { createValueSlider } from '../valueSlider';
 import { isDoubleTap, pickTarget } from '../hit';
 import { moveCheck, placeCheck, rotateCheck, snapPlacement } from '../placement';
-import { connectionPoints, leadAxis, planBlocked, planWire, tryWirePath, wireTarget } from '../wiring';
+import { connectionPoints, hitConnection, leadAxis, planBlocked, planWire, tryWirePath, wireTarget } from '../wiring';
 import type { WireAxis } from '../wiring';
 import { pushBoard } from '../state';
+import { formatDifference, formatReading, pointKey, testerPoints, testerReading, togglePin } from '../tester';
 import type { AppStore } from '../state';
 import type { TraySink } from '../tray';
 import { CELL } from './geometry';
+import { CALLOUT_H, calloutWidth, placeCallout } from './labels';
+import type { Rect } from './labels';
 import { autoPanDelta } from './viewState';
 import { createOpBar } from './opbar';
 import { symbolShapes } from './symbols';
@@ -36,11 +40,18 @@ export interface InteractionOptions {
   onHint(message: string | null, warn: boolean): void;
   /** true の間は盤面のキー操作(Delete・R)を受け付けない(測定の演出中)。 */
   isLocked?(): boolean;
+  /** テスター用: 盤面(固定部品込み)の評価。同じ盤面の参照なら再計算しない実装を渡す。 */
+  evaluate(board: BoardState): Evaluation;
+  /** テスターのピンが 2 本のときの「2 点の差」の文字(それ以外は null)。変わったときだけ呼ばれる。 */
+  onTesterDiff(text: string | null): void;
 }
 
 export interface BoardInteraction extends TraySink {
   /** 盤面と重ね描き(選択・置く位置の影)を描き直す。履歴が変わったときに呼ぶ。 */
   render(): void;
+  /** テスターの入り切り。切るとピンは消える。 */
+  setTester(on: boolean): void;
+  isTester(): boolean;
   destroy(): void;
 }
 
@@ -61,6 +72,8 @@ type Gesture =
       wireId: string | null;
       /** 押した位置の接続点(部品本体より優先。ここからドラッグすると配線が始まる)。 */
       point: GridPoint | null;
+      /** テスター中に押した位置のピンを立てられる点。 */
+      pin: GridPoint | null;
     }
   | {
       kind: 'wire';
@@ -129,6 +142,9 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   let barKey = '';
   let lastClient = { x: 0, y: 0 }; // ドラッグ中の指の最新位置(自動パン用)
   let autoPanFrame = 0;
+  let testerOn = false;
+  let pins: GridPoint[] = []; // テスターのピン(古い順)
+  let lastDiff: string | null = null;
 
   const HINT_TEXT = '盤面をタップして置く';
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
@@ -181,6 +197,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     }
     if (gesture?.kind === 'wire') svg.append(...wiringShapes(gesture, board));
     if (ghost) svg.append(ghostShape(ghost));
+    drawTester(shown);
     const base = selected ? board.parts.find((p) => p.id === selected) : undefined;
     const key = base ? `p|${base.id}|${base.value ?? ''}` : selWire ? `w|${selWire.id}` : '';
     if (key !== barKey) {
@@ -195,6 +212,57 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     }
     syncHint();
   };
+
+  /** テスターのピンと吹き出し。値は今の(移動中・スライダ操作中は仮の)盤面の評価から読む。 */
+  function drawTester(shown: BoardState): void {
+    let diff: string | null = null;
+    if (testerOn && pins.length > 0) {
+      const view = viewport.getView();
+      const box = svg.getBoundingClientRect();
+      const visible: Rect = { x0: view.x + 4, y0: view.y + 4, x1: view.x + box.width / view.scale - 4, y1: view.y + box.height / view.scale - 4 };
+      const ev = opts.evaluate(shown);
+      const readings = pins.map((p) => testerReading(ev, p));
+      const taken: Rect[] = pins.map((p) => ({ x0: p.x * CELL - 8, y0: p.y * CELL - 8, x1: p.x * CELL + 8, y1: p.y * CELL + 8 }));
+      pins.forEach((p, i) => {
+        const text = formatReading(readings[i]);
+        const w = calloutWidth(text);
+        const at = { x: p.x * CELL, y: p.y * CELL };
+        const r = placeCallout(shown, stage.markers, at, w, taken, visible);
+        taken.push(r);
+        svg.append(
+          s(
+            'g',
+            { class: i === 0 ? 'tester-pin' : 'tester-pin second', 'data-pin': pointKey(p) },
+            // 吹き出しがピンから離れたときのために、ピンから吹き出しの一番近い点へ引き出し線を引く
+            s('line', {
+              x1: at.x,
+              y1: at.y,
+              x2: Math.min(Math.max(at.x, r.x0), r.x1),
+              y2: Math.min(Math.max(at.y, r.y0), r.y1),
+              class: 'tester-leader',
+            }),
+            s('rect', { x: r.x0, y: r.y0, width: w, height: CALLOUT_H, rx: 6, class: 'tester-callout' }),
+            s('text', { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 + 4.5, 'text-anchor': 'middle', class: 'tester-text' }, text),
+            s('circle', { cx: at.x, cy: at.y, r: 9, class: 'tester-ring' }),
+            s('circle', { cx: at.x, cy: at.y, r: 4, class: 'tester-dot' }),
+          ),
+        );
+      });
+      if (pins.length === 2) diff = formatDifference(readings[0], readings[1]);
+    }
+    if (diff !== lastDiff) {
+      lastDiff = diff;
+      opts.onTesterDiff(diff);
+    }
+  }
+
+  function setTester(on: boolean): void {
+    if (testerOn === on) return;
+    testerOn = on;
+    if (!on) pins = [];
+    if (on) setArmed(null);
+    render();
+  }
 
   /** 選択(部品・配線)を外す。トレイに戻る。 */
   function clearSelection(): void {
@@ -311,7 +379,12 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     const scale = viewport.getView().scale;
     const hit = pickTarget(board, stage.markers, w.x, w.y, scale, { selectedId: selected, armed: armed !== null });
     // 接続点、または既存の配線の途中の格子点(分岐)からのドラッグで配線が始まる
-    const point = hit.kind === 'point' ? hit.point : hit.kind === 'wire' ? hit.branch : null;
+    // テスター中は配線も部品の移動も始めない(ドラッグはパン)。部品の本体以外の格子点はピンを立てる対象
+    const point = testerOn ? null : hit.kind === 'point' ? hit.point : hit.kind === 'wire' ? hit.branch : null;
+    const pin =
+      testerOn && !armed && hit.kind !== 'part'
+        ? hitConnection(testerPoints(board, stage.markers), w.x, w.y, scale)
+        : null;
     const partId = hit.kind === 'part' ? hit.id : null;
     const wireId = hit.kind === 'wire' ? hit.id : null;
     gesture = {
@@ -321,6 +394,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       partId,
       wireId,
       point,
+      pin,
     };
     svg.setPointerCapture(e.pointerId);
   };
@@ -396,7 +470,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
         startAutoPan();
         return;
       }
-      const part = !armed && partId ? board.parts.find((p) => p.id === partId) : undefined;
+      const part = !armed && !testerOn && partId ? board.parts.find((p) => p.id === partId) : undefined;
       if (!part) {
         // 何もない所(部品・接続点の外。選択中のトレイの部品があっても同じ)のドラッグ = パン
         gesture = { kind: 'pan', pointerId: e.pointerId, last: gesture.startClient };
@@ -442,6 +516,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       override = null;
       ghost = null;
       if (next && next !== g.base) pushBoard(store, next);
+    } else if (g.pin) {
+      pins = togglePin(pins, g.pin);
     } else if (armed) {
       const w = toWorld(e.clientX, e.clientY);
       const at = snapPlacement(w.x, w.y);
@@ -496,6 +572,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
 
   return {
     render,
+    setTester,
+    isTester: () => testerOn,
     getArmed: () => armed,
     setArmed,
     trayDrag(type, phase, clientX, clientY) {

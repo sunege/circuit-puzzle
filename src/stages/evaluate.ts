@@ -5,7 +5,7 @@ import { judge } from '../judge/judge';
 import type { JudgeResult } from '../judge/judge';
 import type { Probe } from '../sim/probe';
 import { simulate } from '../sim/transient';
-import type { SimResult } from '../sim/types';
+import type { NodeId, SimResult } from '../sim/types';
 import { boardCost } from './cost';
 import { getTarget } from './target';
 import { constraintsOf } from './types';
@@ -16,6 +16,7 @@ export interface Evaluation {
   sim: SimResult | null;
   judge: JudgeResult | null;
   probes: Probe[];
+  pointNodes: Record<string, NodeId> | null; // 格子点 "x,y" → 節点(テスター用)。issues があれば null
   playerCost: number;
 }
 
@@ -24,10 +25,10 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   const full = withFixedParts(stage.fixedParts, board); // 固定部品が欠けていても評価できるようにする
   const playerCost = boardCost(full);
   const issues = validateBoard(full, constraintsOf(stage));
-  if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], playerCost };
+  if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], pointNodes: null, playerCost };
 
-  const { netlist, probes } = boardToNetlist(full, stage);
+  const { netlist, probes, pointNodes } = boardToNetlist(full, stage);
   const sim = simulate(netlist, { duration: stage.durationS });
   const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes, playerCost });
-  return { issues, sim, judge: result, probes, playerCost };
+  return { issues, sim, judge: result, probes, pointNodes, playerCost };
 }

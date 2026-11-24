@@ -67,7 +67,8 @@ export const mountPlay: MountScreen = (root, store) => {
   const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる' }, '回路に合わせる');
   const zoomOut = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '縮小' }, '−');
   const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大' }, '＋');
-  const tools = h('div', { class: 'board-tools' }, zoomOut, zoomIn, fit);
+  const testerButton = h('button', { class: 'btn board-tester', type: 'button', 'aria-pressed': 'false', 'aria-label': 'テスター(点の電圧を測る)' }, 'テスター');
+  const tools = h('div', { class: 'board-tools' }, zoomOut, zoomIn, fit, testerButton);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
   // 盤の上に残すのは右下の隅の警告とボタンだけ(操作パネルや知らせは盤の外に出す)
   const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
@@ -79,9 +80,11 @@ export const mountPlay: MountScreen = (root, store) => {
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
   const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '' });
   const graphHead = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), toggle);
+  // テスターのピンが 2 本のときの「2 点の差」(盤の外に出す)
+  const testerDiffEl = h('div', { class: 'tester-diff', hidden: '', 'aria-live': 'polite' });
   const hintsEl = h('div', { class: 'graph-hints', hidden: '', 'aria-live': 'polite' });
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
-  const graph = h('section', { class: 'graph-area' }, graphHead, hintsEl, graphBody);
+  const graph = h('section', { class: 'graph-area' }, graphHead, testerDiffEl, hintsEl, graphBody);
   let open = true;
   toggle.addEventListener('click', () => {
     open = !open;
@@ -214,7 +217,7 @@ export const mountPlay: MountScreen = (root, store) => {
       frame = 0;
       const next = pendingBoard;
       pendingBoard = null;
-      if (next) runEvaluation(next);
+      if (next && next !== evaluatedBoard) runEvaluation(next);
     });
   }
 
@@ -239,6 +242,15 @@ export const mountPlay: MountScreen = (root, store) => {
   zoomIn.addEventListener('click', () => viewport.zoomBy(ZOOM_STEP));
   zoomOut.addEventListener('click', () => viewport.zoomBy(1 / ZOOM_STEP));
 
+  // テスターがオンの間は行を出しておく(ピンを立てるたびに盤の高さが変わらないように)
+  let testerOn = false;
+  let testerDiff: string | null = null;
+  const syncTesterRow = (): void => {
+    testerDiffEl.hidden = !testerOn;
+    testerDiffEl.textContent = testerDiff ?? 'ピンを 2 本立てると 2 点の差が出ます';
+    testerDiffEl.classList.toggle('dim', testerDiff === null);
+  };
+
   // 編集用のハンドラは viewport より後に登録する(2 本指の操作を先に viewport が受けるため)
   let tray: ReturnType<typeof mountTray> | null = null;
   const interaction = createBoardInteraction({
@@ -256,6 +268,23 @@ export const mountPlay: MountScreen = (root, store) => {
       syncGoal();
     },
     isLocked: measure.busy,
+    // テスターの読み取りは、盤面が変わった直後でも合うように、まだ評価していなければその場で評価する
+    evaluate: (b) => {
+      if (b !== evaluatedBoard || !lastEvaluation) runEvaluation(b);
+      return lastEvaluation ?? evaluateBoard(stage, b);
+    },
+    onTesterDiff: (text) => {
+      testerDiff = text;
+      syncTesterRow();
+    },
+  });
+  testerButton.addEventListener('click', () => {
+    const on = !interaction.isTester();
+    testerOn = on;
+    interaction.setTester(on);
+    syncTesterRow();
+    testerButton.classList.toggle('on', on);
+    testerButton.setAttribute('aria-pressed', String(on));
   });
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,

@@ -74,7 +74,7 @@ describe('diagnose: waveform', () => {
 
   it('検証エラーがあると空', () => {
     const stage = getStage(2);
-    const ev = { issues: ['x'], sim: null, judge: null, probes: [], playerCost: 0 };
+    const ev = { issues: ['x'], sim: null, judge: null, probes: [], pointNodes: null, playerCost: 0 };
     expect(diagnose(stage, getTarget(stage), ev)).toEqual({ messages: [], close: false });
   });
 });

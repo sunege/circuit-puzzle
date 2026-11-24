@@ -252,7 +252,7 @@ export interface Marker { label: string; x: number; y: number } // 'GND', 'OUT',
 - プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
 - 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。
 - `layout.ts`(T20): `placementConflict(board, part, ignoreId?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。
-- `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[] }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。
+- `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
 - ElementSpec の id は PlacedPart の id をそのまま使う。
 
 ### 5.4 公開関数(T06 で実装済み)
@@ -316,6 +316,7 @@ export interface Evaluation {
   sim: SimResult | null;
   judge: JudgeResult | null;
   probes: Probe[];
+  pointNodes: Record<string, NodeId> | null; // 格子点 "x,y" → 節点(5.4。テスター用)。issues があれば null
   playerCost: number;
 }
 export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation; // board は固定部品込み
@@ -496,6 +497,13 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - `board/interaction.ts`: `InteractionOptions` に `panelHost`(`.tray`。パネルの `el` をここへ入れる)・`onEditingChange(editing)`(選択の有無が変わったときだけ)・`onHint(message | null, warn)`(「盤面をタップして置く」と置けなかった理由。1.6 秒で元に戻る)を追加。`.board-hint` はなくした。✕ と Esc は選択だけを外す(`clearSelection`)。
 - `play.ts`: `.tray` に `.editing` を付け外し、CSS で `.tray-body` と `.edit-panel` を同じグリッドのセルに重ねて `visibility` で切り替える(高さは高いほう)。`.goal` の行は 知らせ(`.toast` の代わり。支給の知らせ、3 秒)> 盤面の案内(`onHint`)> 目標文 の優先順で置き換わる(`.goal.notice`、warn で赤)。
 
+### 8.10 テスター(T25 で実装済み)
+
+- `tester.ts`(純粋): `testerReading(evaluation, point)` → `{ final, min, max } | null`(GND に対する電圧。`evaluation.pointNodes` から節点を引き、`sim.voltages` の全ステップから求める。節点がない点・`issues` がある盤・評価なしは null)、`formatReading(r)`(変化の小さい点 = max − min ≤ 0.02 V または ≤ 2% × max(|max|, |min|) は「3.00 V」、それ以外は「最後 3.00 V(0.00〜4.32 V)」、null は「—」)、`formatDifference(a, b)`(「2 点の差 1.50 V」。最後の時刻の差の絶対値。どちらかが null なら「2 点の差 —」)、`togglePin(pins, p)`(同じ点なら外す。立てて `MAX_PINS` = 2 を超えたら古いほうを消す)、`testerPoints(board, markers)`(ピンを立てられる点 = 接続点 + 配線の線分上のすべての格子点)。
+- `board/labels.ts` の `placeCallout(board, markers, pin, width, taken, visible?)`: 吹き出しの位置。右・左・上・下・斜め・ピンから離した位置の候補から、配線・端子・部品・マーカー・値の文字・先の吹き出し・表示範囲の外に最も重ならないものを選ぶ(離れたときはピンから引き出し線 `.tester-leader` を引く)。
+- `board/interaction.ts`: `setTester(on)` / `isTester()`。`InteractionOptions` に `evaluate(board)`(play.ts が、まだ評価していない盤面ならその場で評価して返す。同じ参照は再評価しない。ピンがあるときだけ呼ぶ)と `onTesterDiff(text | null)` を追加。テスター中は、部品の本体以外の格子点のタップでピンを立てる(`.tester-pin`。赤い輪と吹き出し `.tester-callout`、2 本目の吹き出しは破線)。配線を引く・部品を動かすドラッグはせず、どこからのドラッグもパン。部品の本体のタップは今まで通り選択(値のパネルが使え、値を変えるとピンの値がすぐ変わる)。オフにするとピンは消える。吹き出しは描くときに位置を決めるので、パンしても選び直さない。
+- `play.ts`: `.board-tools` に「テスター」ボタン(`.board-tester`、`aria-pressed`、オンの間は `.on` で赤く強調)。「2 点の差」(`.tester-diff`)は `.graph-area` の見出し行の下に出す(盤の外)。テスターがオンの間は行を出しっぱなしにして(ピンが 2 本未満のときは薄い案内文)、ピンを立てるたびに盤の高さが変わらないようにしている。375×812 でも `.board-area` は 330 px 以上(実測 366 px)。クリアの判定には使わない。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |
@@ -527,5 +535,5 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - **配線**: 縦横の線分で、空いた格子点にも端点を置ける。配線は線分上の**すべての格子点**で、その点の端子・マーカー・他の配線の端点とつながる。途中どうしの交差はつながらない。`Wire` の形は変えない(T22。実装済み)。
 - **クリアの流れ**: 回路が目標を満たした瞬間ではなく、プレイヤーが「出力」ボタンを押して測定した結果でクリアにする。測定前のグラフに出力の線は出さない。測定後に盤を変えたら、前回の線を薄く残す(T23。実装済み)。
 - **手がかり**: 外れた測定には「平均 1.5 V 高い」「変化が遅い」「リップルが上限の 1.4 倍」のような向きの分かる文を最大 2 行、誤差が許容の 2 倍以内なら「おしい!」を出す(T24。実装済み)。
-- **テスター**: 盤上の点をタップして、GND に対する電圧をその場で見られる。クリアの判定には使わない(T25)。
+- **テスター**: 盤上の点をタップして、GND に対する電圧をその場で見られる。クリアの判定には使わない(T25。実装済み。8.10)。
 - **面の上限**: 今のまま残す(上限を緩める案は採らない)。代わりに、トレイで「この面の上限」と「手持ち不足」を区別して見せる(T26)。
