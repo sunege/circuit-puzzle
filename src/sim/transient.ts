@@ -4,13 +4,20 @@ import {
   SOURCE_RESISTANCE,
   createSystem,
   stampAmmeter,
+  stampCapacitor,
   stampGmin,
   stampResistor,
   stampSource,
+  stampSpdt,
+  stampSwitch,
 } from './stamps';
-import type { ElementSpec, Netlist, NodeId, SimOptions, SimResult } from './types';
+import type { ElementSpec, Netlist, NodeId, SimOptions, SimResult, SpdtEvent, SwitchEvent } from './types';
 
 const DEFAULT_DT = 1e-3;
+/** イベント時刻の判定の許容幅 [s] */
+const EVENT_EPS = 1e-9;
+/** ショートとみなす電源電流の絶対値 [A] */
+const SHORT_AMPS = 1;
 
 function terminals(el: ElementSpec): NodeId[] {
   switch (el.kind) {
@@ -39,12 +46,38 @@ function validate(netlist: Netlist): void {
     switch (el.kind) {
       case 'resistor':
       case 'battery':
+      case 'acSource':
+      case 'capacitor':
+      case 'switch':
+      case 'spdt':
       case 'ammeter':
         break;
       default:
         throw new Error(`not implemented: ${el.kind}`);
     }
   }
+}
+
+/** 時刻 t までに適用されるイベントを時刻順に当てはめた最終状態。なければ initial。 */
+function stateAt<E extends { t: number }, S>(events: E[], t: number, initial: S, pick: (e: E) => S): S {
+  let state = initial;
+  let last = -Infinity;
+  for (const e of events) {
+    if (e.t <= t + EVENT_EPS && e.t >= last) {
+      state = pick(e);
+      last = e.t;
+    }
+  }
+  return state;
+}
+
+const switchClosed = (events: SwitchEvent[], t: number): boolean => stateAt(events, t, false, (e) => e.closed);
+const spdtTo = (events: SpdtEvent[], t: number): 'a' | 'b' => stateAt<SpdtEvent, 'a' | 'b'>(events, t, 'a', (e) => e.to);
+
+function emf(el: ElementSpec, t: number): number {
+  if (el.kind === 'battery') return el.volts;
+  if (el.kind === 'acSource') return el.amplitude * Math.sin(2 * Math.PI * el.hz * t);
+  return 0;
 }
 
 export function simulate(netlist: Netlist, options: SimOptions): SimResult {
@@ -61,28 +94,54 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
       currents[el.id] = new Float64Array(steps + 1);
     }
   }
+  // コンデンサの直前の両端電圧(a − b)。n = 0 の直前は 0 V
+  const capVoltage = new Map<string, number>();
+  let short: SimResult['short'] = null;
 
   for (let n = 0; n <= steps; n++) {
-    times[n] = n * dt;
+    const t = n * dt;
+    times[n] = t;
     const sys = createSystem(nodeCount);
     stampGmin(sys);
     for (const el of elements) {
-      if (el.kind === 'resistor') stampResistor(sys, el.a, el.b, el.ohms);
-      else if (el.kind === 'battery') stampSource(sys, el.pos, el.neg, el.volts);
-      else if (el.kind === 'ammeter') stampAmmeter(sys, el.a, el.b);
+      switch (el.kind) {
+        case 'resistor':
+          stampResistor(sys, el.a, el.b, el.ohms);
+          break;
+        case 'battery':
+        case 'acSource':
+          stampSource(sys, el.pos, el.neg, emf(el, t));
+          break;
+        case 'capacitor':
+          stampCapacitor(sys, el.a, el.b, el.farads, dt, capVoltage.get(el.id) ?? 0);
+          break;
+        case 'switch':
+          stampSwitch(sys, el.a, el.b, switchClosed(el.events, t));
+          break;
+        case 'spdt':
+          stampSpdt(sys, el.common, el.a, el.b, spdtTo(el.events, t));
+          break;
+        case 'ammeter':
+          stampAmmeter(sys, el.a, el.b);
+          break;
+      }
     }
     const x = sys.b.length > 0 ? solveLinear(sys.G, sys.b) : new Float64Array(0);
     const v = (node: NodeId): number => (node === 0 ? 0 : x[node - 1]);
     for (let k = 1; k < nodeCount; k++) voltages[k][n] = x[k - 1];
 
     for (const el of elements) {
-      if (el.kind === 'battery') {
-        currents[el.id][n] = (el.volts - (v(el.pos) - v(el.neg))) / SOURCE_RESISTANCE;
+      if (el.kind === 'battery' || el.kind === 'acSource') {
+        const amps = (emf(el, t) - (v(el.pos) - v(el.neg))) / SOURCE_RESISTANCE;
+        currents[el.id][n] = amps;
+        if (short === null && Math.abs(amps) > SHORT_AMPS) short = { t, elementId: el.id, amps: Math.abs(amps) };
       } else if (el.kind === 'ammeter') {
         currents[el.id][n] = (v(el.a) - v(el.b)) / AMMETER_RESISTANCE;
+      } else if (el.kind === 'capacitor') {
+        capVoltage.set(el.id, v(el.a) - v(el.b));
       }
     }
   }
 
-  return { times, voltages, currents, short: null, warnings: [] };
+  return { times, voltages, currents, short, warnings: [] };
 }

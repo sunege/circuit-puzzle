@@ -86,8 +86,126 @@ describe('simulate(直流)', () => {
   it('未実装の素子は not implemented を投げる', () => {
     const net: Netlist = {
       nodeCount: 2,
-      elements: [{ kind: 'capacitor', id: 'C', a: 1, b: 0, farads: 1e-6 }],
+      elements: [{ kind: 'diode', id: 'D', anode: 1, cathode: 0 }],
     };
-    expect(() => simulate(net, { duration: 0.01 })).toThrow('not implemented: capacitor');
+    expect(() => simulate(net, { duration: 0.01 })).toThrow('not implemented: diode');
+  });
+});
+
+describe('simulate(過渡)', () => {
+  const at = (r: ReturnType<typeof simulate>, node: number, t: number): number => r.voltages[node][Math.round(t / 1e-3)];
+
+  it('RC 充電: t = 1.5 s で 5(1 − e⁻¹)、t = 0.4 s ではほぼ 0', () => {
+    const net: Netlist = {
+      nodeCount: 4,
+      elements: [
+        { kind: 'battery', id: 'B', pos: 1, neg: 0, volts: 5 },
+        { kind: 'switch', id: 'S', a: 1, b: 2, events: [{ t: 0.5, closed: true }] },
+        { kind: 'resistor', id: 'R', a: 2, b: 3, ohms: 10_000 },
+        { kind: 'capacitor', id: 'C', a: 3, b: 0, farads: 100e-6 },
+      ],
+    };
+    const r = simulate(net, { duration: 3 });
+    expect(at(r, 3, 0.4)).toBeLessThan(0.01);
+    expect(rel(at(r, 3, 1.5), 5 * (1 - Math.exp(-1)))).toBeLessThan(0.01);
+    expect(r.short).toBeNull();
+  });
+
+  const rcSwitch: Netlist = {
+    nodeCount: 4,
+    elements: [
+      { kind: 'battery', id: 'B', pos: 1, neg: 0, volts: 5 },
+      { kind: 'spdt', id: 'W', common: 2, a: 1, b: 0, events: [{ t: 2, to: 'b' }] },
+      { kind: 'resistor', id: 'R', a: 2, b: 3, ohms: 10_000 },
+      { kind: 'capacitor', id: 'C', a: 3, b: 0, farads: 100e-6 },
+    ],
+  };
+
+  it('RC 充放電: t = 2 s で 4.323 V、t = 3 s で 1.590 V', () => {
+    const r = simulate(rcSwitch, { duration: 5 });
+    expect(rel(at(r, 3, 2.0), 4.323)).toBeLessThan(0.01);
+    expect(rel(at(r, 3, 3.0), 1.59)).toBeLessThan(0.01);
+    expect(r.short).toBeNull();
+  });
+
+  it('階段: 9 V → スイッチ(1 s)→ 20 kΩ → OUT → 10 kΩ → 接地', () => {
+    const net: Netlist = {
+      nodeCount: 4,
+      elements: [
+        { kind: 'battery', id: 'B', pos: 1, neg: 0, volts: 9 },
+        { kind: 'switch', id: 'S', a: 1, b: 2, events: [{ t: 1, closed: true }] },
+        { kind: 'resistor', id: 'R1', a: 2, b: 3, ohms: 20_000 },
+        { kind: 'resistor', id: 'R2', a: 3, b: 0, ohms: 10_000 },
+      ],
+    };
+    const r = simulate(net, { duration: 2 });
+    expect(at(r, 3, 0.5)).toBeLessThan(0.01);
+    expect(rel(at(r, 3, 1.5), 3)).toBeLessThan(0.005);
+    expect(r.short).toBeNull();
+  });
+
+  it('スイッチのイベントは tₙ + 1e-9 以下を適用し、時刻順でなくてもよい', () => {
+    const net: Netlist = {
+      nodeCount: 3,
+      elements: [
+        { kind: 'battery', id: 'B', pos: 1, neg: 0, volts: 5 },
+        {
+          kind: 'switch',
+          id: 'S',
+          a: 1,
+          b: 2,
+          events: [
+            { t: 0.02, closed: false },
+            { t: 0.01, closed: true },
+          ],
+        },
+        { kind: 'resistor', id: 'R', a: 2, b: 0, ohms: 1000 },
+      ],
+    };
+    const r = simulate(net, { duration: 0.03 });
+    expect(r.voltages[2][9]).toBeLessThan(0.01); // 開(初期)
+    expect(r.voltages[2][10]).toBeGreaterThan(4.9); // t = 0.01 で閉
+    expect(r.voltages[2][19]).toBeGreaterThan(4.9);
+    expect(r.voltages[2][20]).toBeLessThan(0.01); // t = 0.02 で開
+  });
+
+  it('交流: 5 V・10 Hz、1 kΩ。t = 0.025 s で +5 V、0.075 s で −5 V', () => {
+    const net: Netlist = {
+      nodeCount: 2,
+      elements: [
+        { kind: 'acSource', id: 'AC', pos: 1, neg: 0, amplitude: 5, hz: 10 },
+        { kind: 'resistor', id: 'R', a: 1, b: 0, ohms: 1000 },
+      ],
+    };
+    const r = simulate(net, { duration: 0.1 });
+    expect(rel(at(r, 1, 0.025), 5)).toBeLessThan(0.01);
+    expect(rel(at(r, 1, 0.075), -5)).toBeLessThan(0.01);
+    expect(r.currents['AC'][25]).toBeGreaterThan(0);
+    expect(r.short).toBeNull();
+  });
+
+  it('ショート: 9 V の両端を 1 mΩ でつなぐと t = 0 で記録され、計算は続く', () => {
+    const net: Netlist = {
+      nodeCount: 2,
+      elements: [
+        { kind: 'battery', id: 'B', pos: 1, neg: 0, volts: 9 },
+        { kind: 'resistor', id: 'R', a: 1, b: 0, ohms: 1e-3 },
+      ],
+    };
+    const r = simulate(net, { duration: 0.01 });
+    expect(r.short).not.toBeNull();
+    expect(r.short?.t).toBe(0);
+    expect(r.short?.elementId).toBe('B');
+    expect(rel(r.short?.amps ?? 0, 9 / 0.101)).toBeLessThan(0.01);
+    expect(r.times.length).toBe(11);
+  });
+
+  it('性能: RC 充放電を 5 秒(5001 ステップ)解くのが 200 ms 未満', () => {
+    simulate(rcSwitch, { duration: 0.1 }); // ウォームアップ
+    const t0 = performance.now();
+    const r = simulate(rcSwitch, { duration: 5 });
+    const elapsed = performance.now() - t0;
+    expect(r.times.length).toBe(5001);
+    expect(elapsed).toBeLessThan(200);
   });
 });

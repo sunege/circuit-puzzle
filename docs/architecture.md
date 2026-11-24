@@ -151,9 +151,14 @@ export function stampGmin(sys): void;
 export function stampResistor(sys, a, b, ohms): void;
 export function stampSource(sys, pos, neg, volts): void; // 電池・交流電源のノートン等価
 export function stampAmmeter(sys, a, b): void;
+// T03 で追加
+export const SWITCH_CLOSED_OHMS = 1e-3, SWITCH_OPEN_OHMS = 1e9;
+export function stampCapacitor(sys, a, b, farads, dt, vPrev): void; // C/Δt と b→a の電流源 (C/Δt)·v_prev
+export function stampSwitch(sys, a, b, closed): void;
+export function stampSpdt(sys, common, a, b, to: 'a' | 'b'): void;
 ```
 
-`simulate` は最初に全素子を検証し(節点の範囲外は `Error`、未実装の kind は `Error('not implemented: <kind>')`)、ステップごとに `createSystem` → スタンプ → `solveLinear` で解く。`short` は T03 まで常に `null`。
+`simulate` は最初に全素子を検証し(節点の範囲外は `Error`、未実装の kind は `Error('not implemented: <kind>')`)、ステップごとに `createSystem` → スタンプ → `solveLinear` で解く。`short` は電池・交流電源の電流が初めて 1 A を超えたステップで記録する(`amps` は絶対値)。スイッチのイベントは配列の順序によらず、時刻の昇順に適用する。ダイオードは T04 まで `not implemented: diode`。
 
 ## 4. 判定(src/judge)
 

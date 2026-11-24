@@ -55,3 +55,24 @@ export function stampSource(sys: System, pos: NodeId, neg: NodeId, volts: number
 export function stampAmmeter(sys: System, a: NodeId, b: NodeId): void {
   stampConductance(sys, a, b, 1 / AMMETER_RESISTANCE);
 }
+
+/** スイッチの抵抗 [Ω] */
+export const SWITCH_CLOSED_OHMS = 1e-3;
+export const SWITCH_OPEN_OHMS = 1e9;
+
+/** 後退オイラーのコンデンサ: コンダクタンス C/Δt と、b→a へ流し込む電流源 (C/Δt)·v_prev。 */
+export function stampCapacitor(sys: System, a: NodeId, b: NodeId, farads: number, dt: number, vPrev: number): void {
+  const g = farads / dt;
+  stampConductance(sys, a, b, g);
+  stampCurrent(sys, b, a, g * vPrev);
+}
+
+export function stampSwitch(sys: System, a: NodeId, b: NodeId, closed: boolean): void {
+  stampResistor(sys, a, b, closed ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS);
+}
+
+/** 切替スイッチ: common–a と common–b の 2 つのスイッチ。to の側が閉。 */
+export function stampSpdt(sys: System, common: NodeId, a: NodeId, b: NodeId, to: 'a' | 'b'): void {
+  stampSwitch(sys, common, a, to === 'a');
+  stampSwitch(sys, common, b, to === 'b');
+}
