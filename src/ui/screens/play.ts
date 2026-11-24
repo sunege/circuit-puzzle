@@ -69,33 +69,56 @@ export const mountPlay: MountScreen = (root, store) => {
   const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大' }, '＋');
   const tools = h('div', { class: 'board-tools' }, zoomOut, zoomIn, fit);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
-  const board = h('div', { class: 'board-area' }, svg, tools, shortWarning);
+  // 盤の上に残すのは右下の隅の警告とボタンだけ(操作パネルや知らせは盤の外に出す)
+  const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
+  const board = h('div', { class: 'board-area' }, svg, corner);
 
-  // グラフ(折りたたみ可)。誤差の表示は上の 1 行、グラフ本体は svg
+  // グラフ(折りたたみ可)。見出し行に誤差の表示と開閉ボタン(右端)、その下にグラフ本体の svg
   const errorEl = h('span', { class: 'graph-error' }, stage.judge.type === 'ripple' ? '平均・リップル —' : '誤差 —');
   const graphSvg = s('svg', { class: 'graph-svg', role: 'img', 'aria-label': '目標と出力の波形' });
-  const graphBody = h('div', { class: 'graph-body' }, h('div', { class: 'graph-info' }, errorEl), graphSvg);
-  const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true' }, 'グラフを隠す');
-  const graph = h('section', { class: 'graph-area' }, toggle, graphBody);
+  const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
+  // 左端の空き(.graph-slot)は「出力」ボタン(T23)の置き場所
+  const graphHead = h('div', { class: 'graph-head' }, h('span', { class: 'graph-slot' }), h('div', { class: 'graph-info' }, errorEl), toggle);
+  const graphBody = h('div', { class: 'graph-body' }, graphSvg);
+  const graph = h('section', { class: 'graph-area' }, graphHead, graphBody);
   let open = true;
   toggle.addEventListener('click', () => {
     open = !open;
     graph.classList.toggle('collapsed', !open);
     toggle.setAttribute('aria-expanded', String(open));
-    toggle.textContent = open ? 'グラフを隠す' : 'グラフを見る';
+    toggle.setAttribute('aria-label', open ? 'グラフを隠す' : 'グラフを見る');
+    toggle.textContent = open ? '▾' : '▸';
   });
 
+  // トレイの場所: 通常は部品トレイ、部品か配線を選んでいる間は操作パネル(高さは高いほうに固定)
   const trayEl = h('footer', { class: 'tray' });
+  const trayBody = h('div', { class: 'tray-body' });
+  trayEl.append(trayBody);
 
   const screen = h('div', { class: 'screen play' }, header, goal, board, graph, trayEl);
   root.append(screen);
 
   // 初登場の素子をもらったときの知らせ(3 秒で消える)
   let toastTimer = 0;
+  // 盤の上には重ねず、目標文の行を一時的に知らせの文に置き換える(知らせ > 盤面の案内 > 目標文)
+  let toastText = '';
+  let hintText: { message: string; warn: boolean } | null = null;
+  const syncGoal = (): void => {
+    const notice = toastText ? { message: toastText, warn: false } : hintText;
+    goal.textContent = notice ? notice.message : stage.goal;
+    goal.classList.toggle('notice', notice !== null);
+    goal.classList.toggle('warn', notice?.warn === true);
+    if (notice) goal.setAttribute('role', 'status');
+    else goal.removeAttribute('role');
+  };
   const grantedText = grantedMessage(play.granted);
   if (grantedText) {
-    screen.append(h('div', { class: 'toast', role: 'status' }, grantedText));
-    toastTimer = window.setTimeout(() => screen.querySelector('.toast')?.remove(), TOAST_MS);
+    toastText = grantedText;
+    syncGoal();
+    toastTimer = window.setTimeout(() => {
+      toastText = '';
+      syncGoal();
+    }, TOAST_MS);
   }
 
   // 重ねて出しているシート(ヒント・結果)。画面を離れるときに閉じる
@@ -233,13 +256,19 @@ export const mountPlay: MountScreen = (root, store) => {
   const interaction = createBoardInteraction({
     svg,
     host: board,
+    panelHost: trayEl,
     store,
     stage,
     viewport,
     draw,
     onArmedChange: () => tray?.update(),
+    onEditingChange: (editing) => trayEl.classList.toggle('editing', editing),
+    onHint: (message, warn) => {
+      hintText = message === null ? null : { message, warn };
+      syncGoal();
+    },
   });
-  tray = mountTray(trayEl, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
+  tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
     onShop: () => gotoShop(store, stage.id),
   });

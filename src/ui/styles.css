@@ -207,21 +207,41 @@ button:focus-visible {
   text-overflow: ellipsis;
 }
 
+.goal.notice {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.goal.notice.warn {
+  background: var(--danger);
+  color: #fff;
+}
+
 .board-area {
-  --tools-h: calc(var(--tap) + var(--space-1) * 2); /* 盤の上のズームボタンの帯 */
   flex: 1;
   min-height: 0;
   position: relative;
   background: var(--bg);
 }
 
-.board-tools {
+/* 盤の上に残すもの(ショートの警告・ズームと「回路に合わせる」)は右下の隅にまとめる */
+.board-corner {
   position: absolute;
   right: var(--space-2);
-  top: var(--space-1); /* 盤(svg)の上の帯に置き、回路に重ねない */
+  bottom: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.board-tools {
   display: flex;
   gap: var(--space-2);
   opacity: 0.92;
+  pointer-events: auto;
 }
 
 .board-fit {
@@ -231,9 +251,9 @@ button:focus-visible {
 /* ---- 盤面の SVG ---- */
 .board-svg {
   position: absolute;
-  inset: var(--tools-h) 0 0 0;
+  inset: 0;
   width: 100%;
-  height: calc(100% - var(--tools-h));
+  height: 100%;
   touch-action: none; /* ブラウザ自体のピンチズーム・スクロールと競合させない */
   user-select: none;
   -webkit-user-select: none;
@@ -365,25 +385,40 @@ button:focus-visible {
   border-top: 1px solid var(--border);
 }
 
+/* 見出し行: 左に「出力」ボタンの置き場所(T23)、誤差の表示、右端に開閉ボタン */
+.graph-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+}
+
+.graph-slot {
+  flex: none;
+}
+
 .graph-toggle {
-  width: 100%;
+  flex: none;
+  width: var(--tap);
+  min-width: var(--tap);
+  padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--surface-2);
-  font-size: var(--font-s);
+  background: none;
+  font-size: var(--font-l);
 }
 
 .graph-body {
-  height: 30dvh;
+  height: clamp(110px, 22dvh, 190px);
   display: flex;
   flex-direction: column;
 }
 
 .graph-info {
-  flex: none;
+  flex: 1;
   display: flex;
   justify-content: flex-end;
-  padding: var(--space-1) var(--space-3) 0;
   font-size: var(--font-s);
   min-width: 0;
 }
@@ -517,10 +552,6 @@ button:focus-visible {
 }
 
 .short-warning {
-  position: absolute;
-  top: calc(var(--tools-h) + var(--space-2)); /* ズームボタンの帯の下 */
-  left: 50%;
-  transform: translateX(-50%);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius);
   background: var(--danger);
@@ -538,13 +569,13 @@ button:focus-visible {
 @keyframes short-shake {
   0%,
   100% {
-    transform: translateX(-50%);
+    transform: translateX(0);
   }
   25% {
-    transform: translateX(calc(-50% - 6px));
+    transform: translateX(-6px);
   }
   75% {
-    transform: translateX(calc(-50% + 6px));
+    transform: translateX(6px);
   }
 }
 
@@ -561,18 +592,26 @@ button:focus-visible {
 .tray {
   flex: none;
   min-height: 64px;
-  display: flex;
+  /* トレイ(.tray-body)と操作パネル(.edit-panel)を同じ場所に重ね、高さは高いほうに固定する */
+  display: grid;
   align-items: center;
-  justify-content: center;
   padding: var(--space-2) var(--space-3);
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
 
-/* ---- 部品トレイ ---- */
-.tray {
-  gap: var(--space-2);
+.tray > .tray-body,
+.tray > .edit-panel {
+  grid-area: 1 / 1;
+  min-width: 0;
 }
+
+.tray.editing > .tray-body,
+.tray:not(.editing) > .edit-panel {
+  visibility: hidden;
+}
+
+/* ---- 部品トレイ ---- */
 
 .tray-item {
   flex: 1 1 0;
@@ -639,62 +678,49 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-/* ---- 盤面の編集 ---- */
-.opbar {
-  position: absolute;
-  left: var(--space-2);
-  bottom: var(--space-2);
-  max-width: calc(100% - 120px);
+/* ---- 操作パネル(選択中の部品・配線。トレイの場所に出る) ---- */
+.edit-panel {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-1);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }
 
-.opbar[hidden],
-.board-hint[hidden] {
+.edit-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  min-width: 0;
+}
+
+.edit-actions .btn {
+  flex: 1 1 0;
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+}
+
+.edit-actions .btn[hidden] {
   display: none;
 }
 
-.opbar .btn {
-  flex: none;
-}
-
 .opbar-name {
-  padding: 0 var(--space-2);
+  flex: none;
+  max-width: 6em;
   font-size: var(--font-s);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  min-width: 0;
 }
 
 .opbar-name.warn {
-  color: var(--out);
+  flex: 1;
+  max-width: none;
+  color: var(--danger);
 }
 
-.board-hint {
-  position: absolute;
-  top: calc(var(--tools-h) + var(--space-2)); /* ズームボタンの帯の下 */
-  left: 50%;
-  transform: translateX(-50%);
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--font-s);
-  background: var(--accent);
-  color: var(--accent-text);
-  border-radius: 999px;
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-.board-hint.warn {
-  background: var(--danger);
-  color: #fff;
+.edit-panel.noticing .valuebar {
+  display: none;
 }
 
 .board-svg .selection rect {
@@ -801,18 +827,11 @@ button:focus-visible {
 
 /* ---- 値のスライダ ---- */
 .valuebar {
-  position: absolute;
-  left: var(--space-2);
-  right: var(--space-2);
-  bottom: 70px; /* 操作バーの上 */
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  gap: var(--space-1);
 }
 
 .valuebar[hidden],
@@ -822,7 +841,7 @@ button:focus-visible {
 
 .valuebar-value {
   flex: none;
-  min-width: 64px;
+  min-width: 56px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -984,27 +1003,10 @@ button:focus-visible {
   position: relative;
 }
 
-.toast {
-  position: absolute;
-  top: 120px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 15;
-  max-width: calc(100% - 2 * var(--space-4));
-  padding: var(--space-2) var(--space-4);
-  background: var(--text);
-  color: var(--bg);
-  border-radius: var(--radius);
-  font-size: var(--font-s);
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
-  pointer-events: none;
-}
-
 /* ---- トレイのショップ導線 ---- */
-.tray {
+.tray-body {
+  display: flex;
   flex-direction: column;
-  align-items: stretch;
   justify-content: center;
 }
 

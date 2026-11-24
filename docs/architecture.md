@@ -397,7 +397,7 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop'; play: PlayState | null; save: SaveData; shopFrom: number | null }`、`PlayState { stageId; history: History<BoardState>; granted; restored }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。遷移は `gotoStage(store, id)`(固定部品だけの盤面から始める)・`gotoStageSelect`・`gotoShop`。
 - `app.ts`: `startApp(root): AppStore`。`screen` か `play.stageId` が変わるたびに現在の画面を unmount して新しい画面を mount する(同じ面の中の `play.history` の変化では作り直さない。盤面などの再描画は各画面が `subscribe` で行う)。
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
-- `screens/play.ts` のクラス名: `.header` `.goal` `.board-area`(残りの高さを使う)`.graph-area`(`.graph-toggle` と `.graph-body`、`.collapsed` で畳む)`.tray`。T10 以降はこれらの中身(`.board-area` `.graph-body` `.tray`)を差し替える。グラフの開閉状態は play 画面のローカル変数。
+- `screens/play.ts` のクラス名: `.header` `.goal` `.board-area`(残りの高さを使う)`.graph-area`(見出し行 `.graph-head` = 左に空き `.graph-slot`・誤差 `.graph-info`・右端に 44 px 角の開閉ボタン `.graph-toggle`(▾/▸)と、`.graph-body`。`.collapsed` で本体だけ畳む)`.tray`(T21 から `.tray-body`(部品トレイ)と `.edit-panel`(操作パネル)を同じ場所に重ねる)。グラフの開閉状態は play 画面のローカル変数。グラフ本体の高さは `clamp(110px, 22dvh, 190px)`(375×812 でグラフを開いて部品を選んでも `.board-area` が 330 px 以上)。
 - ヘッダーの元に戻す/やり直す/全消去ボタン(T12 でつないだ。8.4 を参照)。
 - `styles.css`: 色・余白・角丸・文字サイズは `:root` の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
 
@@ -423,7 +423,7 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
   - **重なり・ダブルタップ(T20)**: 置く位置・移動中の影は、置けない位置で赤(`--danger`)。移動は指を離すと元の位置へ戻る。タップで置けなかった理由は `.board-hint` に一時表示(`.warn`)、回せない理由は操作バーの名前欄。部品の本体のダブルタップ(300 ms 以内、同じ部品)で回す(`hit.ts` の `isDoubleTap`)。
   - **押した対象(T20)**: `hit.ts` の `pickTarget(board, markers, wx, wy, scale, {selectedId, armed})` → `{kind: 'point'|'part'|'wire'|'none'}`。選択中の部品の本体の上は部品優先。それ以外で接続点と本体の両方に当たるときは、接続点まで 0.35 マス以内なら接続点、そうでなければ部品。
   - **接続の●**: `board/junction.ts` の `junctionDot(p)`(クラス `.junction`)。`render.ts` が `terminalJunctions` の点に描く。T22 の配線の分岐も同じ関数を使う。
-- `board/opbar.ts`: 選択中の部品の操作バー(回転・削除)。`.board-area` の左下に重ねる。回せないときは名前欄に一時的に理由を出す。
+- `board/opbar.ts`: 選択中の部品の操作パネル(T21 で盤の上からトレイの場所へ移した。8.9 を参照)。回せないときは名前欄に一時的に理由を出す。
 - `play.ts` の `draw` は `(board) => void` で、interaction が選択の枠・置く位置の影(`.selection` `.ghost`)を `draw` の後に svg へ重ねる。
 
 ### 8.4 配線と元に戻す(T12 で実装済み)
@@ -443,7 +443,7 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 
 ### 8.6 値の変更とクリア(T14 で実装済み)
 
-- `valueSlider.ts`: 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。`.valuebar` は `.board-area` の中で操作バーの上に重なる。
+- `valueSlider.ts`: 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。`.valuebar` は操作パネルの 1 行目(部品名の右)に入る。
 - `board/interaction.ts`: スライダの `preview` は仮の盤面(`override`)で `draw` だけ、`commit`(`change` と −/+)で `pushBoard` を 1 回。操作バーの名前は部品名だけにして、値はスライダの行に出す。
 - `sheet.ts`: `openSheet(host, { title, body, actions, onDismiss? }): Sheet { el; close() }`。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。
 - `screens/result.ts`: `showResult(host, { stage, result, isLast, onNext })`、`starItems(stars)`。星は ★/☆ と「獲得/まだ」の文字でも区別。次の面がなければ「次の面へ」が「一覧へ」になる。
@@ -465,6 +465,13 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - `graph.ts`: `switchMarks(stage)`(`switchEvents` の時刻と「スイッチ ON/OFF」「切替」のラベル)を縦の点線(`.g-switch`)で描く。ripple の面は fromS より前を薄く塗り(`.g-skip`、「判定しない区間」)、fromS 以降に「目標の平均 ± tolerance×|平均|」の帯(`.g-band`)と「平均 ± rippleMaxV/2」の点線(`.g-ripple-limit`)を描く。縦軸の範囲にもこれらを含める。純粋なヘルパ `rippleSummary(stage, target, evaluation)`(ripple でない面・判定なしは null)と `rippleParts(summary)`(「平均 … ✓/✗」「リップル … ✓/✗」の 2 項目)も export。
 - `play.ts`: ripple の面は `.graph-error` に誤差の代わりに `rippleParts` の 2 項目(`.graph-metric.ok/.ng`)を出す。
 - `screens/result.ts`: `resultMetrics(stage, result)`。ripple の面は「平均(目標・誤差)」と「リップル(上限)」の 2 行、それ以外は「誤差 N%」。
+
+### 8.9 操作パネルと画面の配分(T21 で実装済み)
+
+- **盤の上には重ねない**。`.board-area` の中は `svg` と右下の隅 `.board-corner`(ショートの警告 `.short-warning` の下に `.board-tools`)だけ。`svg` は `.board-area` いっぱい(`--tools-h` の帯はやめた)。
+- `board/opbar.ts`: `createOpBar({onRotate, onDelete, onClose}, valueEl): OpBar { el; show; notice; destroy }`。`el` は `.edit-panel`(1 行目 = 部品名 `.opbar-name` + 値のスライダ `valueEl`、2 行目 = 「↻ 回転」「削除」「✕ 選択をやめる」。配線は名前が「配線」で回転なし)。回せない理由は名前欄に出し、その間スライダを隠す(`.noticing`)。
+- `board/interaction.ts`: `InteractionOptions` に `panelHost`(`.tray`。パネルの `el` をここへ入れる)・`onEditingChange(editing)`(選択の有無が変わったときだけ)・`onHint(message | null, warn)`(「盤面をタップして置く」と置けなかった理由。1.6 秒で元に戻る)を追加。`.board-hint` はなくした。✕ と Esc は選択だけを外す(`clearSelection`)。
+- `play.ts`: `.tray` に `.editing` を付け外し、CSS で `.tray-body` と `.edit-panel` を同じグリッドのセルに重ねて `visibility` で切り替える(高さは高いほう)。`.goal` の行は 知らせ(`.toast` の代わり。支給の知らせ、3 秒)> 盤面の案内(`onHint`)> 目標文 の優先順で置き換わる(`.goal.notice`、warn で赤)。
 
 ## 9. 開発コマンド
 

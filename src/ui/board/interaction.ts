@@ -18,8 +18,10 @@ import type { Viewport } from './viewport';
 
 export interface InteractionOptions {
   svg: SVGSVGElement;
-  /** 盤面を載せている要素(.board-area)。操作バーと、2 本指の検出に使う。 */
+  /** 盤面を載せている要素(.board-area)。2 本指の検出に使う。盤の上には何も重ねない。 */
   host: HTMLElement;
+  /** 操作パネルを入れる要素(.tray)。パネルは常に入れておき、表示の切り替えは `onEditingChange` で行う。 */
+  panelHost: HTMLElement;
   store: AppStore;
   stage: StageDef;
   viewport: Viewport;
@@ -27,6 +29,10 @@ export interface InteractionOptions {
   draw(board: BoardState): void;
   /** 「トレイで選んだ部品」が変わったとき(トレイの見た目を直すために)呼ばれる。 */
   onArmedChange(): void;
+  /** 部品か配線を選んでいる間 true(トレイを操作パネルに入れ替える合図)。変わったときだけ呼ばれる。 */
+  onEditingChange(editing: boolean): void;
+  /** 盤面の操作の案内(「盤面をタップして置く」・置けなかった理由)。null で消す。目標文の行に出す。 */
+  onHint(message: string | null, warn: boolean): void;
 }
 
 export interface BoardInteraction extends TraySink {
@@ -112,21 +118,23 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   let autoPanFrame = 0;
 
   const HINT_TEXT = '盤面をタップして置く';
-  const hint = h('div', { class: 'board-hint', hidden: '' }, HINT_TEXT);
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
-  /** 置けなかった理由をヒントの欄に一時的に出す。 */
+  let editing = false;
+  /** トレイで選択中ならその案内、置けなかった理由の表示中ならそれを、目標文の行へ出す。 */
+  const syncHint = (): void => {
+    if (hintTimer !== undefined) return;
+    opts.onHint(armed === null ? null : HINT_TEXT, false);
+  };
+  /** 置けなかった理由を一時的に出す。 */
   const flashHint = (message: string): void => {
     if (hintTimer !== undefined) clearTimeout(hintTimer);
-    hint.textContent = message;
-    hint.classList.add('warn');
+    opts.onHint(message, true);
     hintTimer = setTimeout(() => {
-      hint.textContent = HINT_TEXT;
-      hint.classList.remove('warn');
       hintTimer = undefined;
+      syncHint();
     }, 1600);
   };
   let lastTap: { id: string; time: number } | null = null; // ダブルタップ(回転)の検出用
-  const bar = createOpBar({ onRotate: () => rotateSelected(), onDelete: () => deleteSelected() });
   // 値のスライダ。動かしている間は仮の盤面(override)で盤面とグラフだけ更新し、確定時に履歴へ 1 件積む
   const slider = createValueSlider(stage, {
     preview: (id, value) => {
@@ -139,7 +147,11 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       render();
     },
   });
-  host.append(hint, slider.el, bar.el);
+  const bar = createOpBar(
+    { onRotate: () => rotateSelected(), onDelete: () => deleteSelected(), onClose: () => clearSelection() },
+    slider.el,
+  );
+  opts.panelHost.append(bar.el);
 
   // ---- 描画 ----
   const render = (): void => {
@@ -163,8 +175,20 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       bar.show(base ? { kind: 'part', part: base } : selWire ? { kind: 'wire' } : null);
       slider.show(base ?? null);
     }
-    hint.hidden = armed === null;
+    const nowEditing = key !== '';
+    if (nowEditing !== editing) {
+      editing = nowEditing;
+      opts.onEditingChange(editing);
+    }
+    syncHint();
   };
+
+  /** 選択(部品・配線)を外す。トレイに戻る。 */
+  function clearSelection(): void {
+    selected = null;
+    selectedWire = null;
+    render();
+  }
 
   /** 配線中の重ね描き: すべての接続点の印、吸着先の強調、指に追従するプレビュー線。 */
   const wiringShapes = (g: Extract<Gesture, { kind: 'wire' }>, board: BoardState): SVGElement[] => {
@@ -414,10 +438,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   const onKey = (e: KeyboardEvent): void => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === 'Escape') {
-      selected = null;
-      selectedWire = null;
       setArmed(null);
-      render();
+      clearSelection();
     } else if ((selected || selectedWire) && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault();
       deleteSelected();
@@ -469,7 +491,6 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       bar.destroy();
       slider.destroy();
       if (hintTimer !== undefined) clearTimeout(hintTimer);
-      hint.remove();
       bar.el.remove();
     },
   };
