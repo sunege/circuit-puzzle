@@ -1,0 +1,334 @@
+# アーキテクチャ
+
+docs/spec.md(設計書)を実装に落とすための共通の決めごとです。各チケットはこの文書の型と規約に従います。
+**インターフェースを追加・変更したチケットは、この文書も同じコミットで更新してください。** 後続のセッションはこの文書だけを頼りに既存コードとつなぎます。
+
+## 1. 技術スタック
+
+| 項目 | 採用 | 理由 |
+| --- | --- | --- |
+| 言語 | TypeScript(`strict: true`) | 設計書の「ブラウザ(JavaScript)」をそのまま満たし、セッションをまたいでも型で整合を保てる |
+| ビルド | Vite | 静的ファイルを出力するだけで静的ホスティングに載る |
+| テスト | Vitest(node 環境) | ロジックはすべて DOM なしでテストする |
+| UI | フレームワークなし。DOM + SVG を素の TS で描く | 画面が少なく、依存を増やさない |
+| 状態 | 自作の小さなストア(`src/ui/store.ts`) | 購読と再描画だけで足りる |
+| 保存 | localStorage(書き出し・読み込み付き) | 設計書の推奨に従う |
+
+ランタイム依存は入れません。devDependencies は `vite` `typescript` `vitest` のみ。追加が必要ならチケットに明記されている場合に限ります。
+
+## 2. ディレクトリ構成
+
+```
+src/
+  sim/              回路シミュレータ(DOM 禁止・純粋関数)
+    types.ts        Netlist / ElementSpec / SimOptions / SimResult
+    linalg.ts       密行列の LU 分解(部分ピボット)
+    stamps.ts       素子ごとの行列への書き込み
+    transient.ts    simulate(): 後退オイラー法の時間発展
+    probe.ts        readProbe() / sampleUniform()
+  judge/            判定と星(DOM 禁止)
+    judge.ts
+  board/            盤面モデル(DOM 禁止)
+    catalog.ts      素子の種類・端子位置・値の候補・価格
+    eseries.ts      E24 / E6 の値リスト
+    model.ts        BoardState と編集操作・検証
+    netlist.ts      boardToNetlist()
+    history.ts      元に戻す/やり直す
+  stages/           ステージ定義(DOM 禁止)
+    types.ts        StageDef
+    data/stage01.json … stage10.json
+    index.ts        getStage() / allStages()
+    validate.ts     StageDef の実行時検証
+    target.ts       想定解から目標波形を作る
+  game/             進行と経済(DOM 禁止)
+    economy.ts      価格・報酬などの定数
+    progress.ts     SaveData とその更新関数
+    save.ts         localStorage・書き出し・読み込み
+  ui/               画面(DOM を触ってよいのはここだけ)
+    store.ts  app.ts  screens/  board/  graph.ts  tray.ts  styles.css
+  main.ts
+```
+
+テストは対象ファイルの隣に `*.test.ts` で置きます。
+
+## 3. シミュレータ(src/sim)
+
+### 3.1 方式
+
+- 設計書の MNA を、**電源をノートン等価に置き換えた節点解析**として実装する。未知数は節点電圧だけ(接地 = 節点 0 は未知数に含めない)。
+  - 電池・交流電源は「起電力 V と内部抵抗 r = 0.1 Ω の直列」= 「電流源 V/r と コンダクタンス 1/r の並列」。電圧源の枝がないので行列は特異になりにくい。
+  - 電源の電流(正極から外へ流れ出る向き) = (V − (v₊ − v₋)) / r。
+- 時間発展は後退オイラー法。Δt = 1 ms 固定。
+- 行列は密行列。節点数は最大でも 30 程度なので、毎ステップ組み立てて LU 分解してよい(最適化は不要)。
+- すべての節点に 1e-12 S を接地へ付ける(gmin)。
+
+### 3.2 時刻の約束
+
+- ステップ n = 0, 1, …, S。S = round(duration / Δt)。tₙ = n·Δt。
+- n = 0 から後退オイラーで解く。コンデンサの「直前の電圧」は n = 0 のとき 0 V(全コンデンサ未充電で開始)。
+- スイッチの状態は、時刻 tₙ + 1e-9 以下のイベントをすべて適用した状態。
+- 交流電源の起電力は A·sin(2π f tₙ)。
+
+### 3.3 素子モデル
+
+| kind | 端子 | モデル |
+| --- | --- | --- |
+| `resistor` | a, b | コンダクタンス 1/R |
+| `battery` | pos, neg | ノートン等価、r = 0.1 Ω |
+| `acSource` | pos, neg | ノートン等価、r = 0.1 Ω、起電力 A·sin(2πft) |
+| `capacitor` | a, b | コンダクタンス C/Δt と電流源 (C/Δt)·v_prev |
+| `switch` | a, b | 閉 = 1 mΩ、開 = 1 GΩ。初期は開 |
+| `spdt` | common, a, b | common–a と common–b の 2 つのスイッチ。初期は common–a が閉 |
+| `diode` | anode, cathode | 区分線形。オン: 0.7 V の起電力 + 10 Ω(ノートン等価)。オフ: 開放 |
+| `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
+
+ダイオードの反復: 前ステップの状態から始め、解いたあと「オンなのに電流 < 0 → オフ」「オフなのに電圧 > 0.7 V → オン」と切り替えて解き直す。最大 10 回。収束しなければ最後の状態で進め、`warnings` に 1 件記録する。各ダイオードの初期状態はオフ。
+
+ショート検出: 電池・交流電源の電流の絶対値が 1 A を超えた最初の時刻を `short` に記録する。計算は止めない。
+
+### 3.4 型
+
+```ts
+// src/sim/types.ts
+export type NodeId = number; // 0 = 接地
+
+export type SwitchEvent = { t: number; closed: boolean };
+export type SpdtEvent = { t: number; to: 'a' | 'b' };
+
+export type ElementSpec =
+  | { kind: 'resistor'; id: string; a: NodeId; b: NodeId; ohms: number }
+  | { kind: 'battery'; id: string; pos: NodeId; neg: NodeId; volts: number }
+  | { kind: 'acSource'; id: string; pos: NodeId; neg: NodeId; amplitude: number; hz: number }
+  | { kind: 'capacitor'; id: string; a: NodeId; b: NodeId; farads: number }
+  | { kind: 'switch'; id: string; a: NodeId; b: NodeId; events: SwitchEvent[] }
+  | { kind: 'spdt'; id: string; common: NodeId; a: NodeId; b: NodeId; events: SpdtEvent[] }
+  | { kind: 'diode'; id: string; anode: NodeId; cathode: NodeId }
+  | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
+
+export interface Netlist {
+  nodeCount: number; // 接地を含む節点の数。節点は 0 .. nodeCount-1
+  elements: ElementSpec[];
+}
+
+export interface SimOptions {
+  duration: number; // 秒
+  dt?: number;      // 既定 1e-3
+}
+
+export interface SimResult {
+  times: Float64Array;               // 長さ S+1
+  voltages: Float64Array[];          // voltages[node][n]。node 0 は常に 0
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計の電流(要素 id → 時系列)
+  short: { t: number; elementId: string; amps: number } | null;
+  warnings: string[];
+}
+
+export function simulate(netlist: Netlist, options: SimOptions): SimResult;
+```
+
+```ts
+// src/sim/probe.ts
+export type Probe = { kind: 'voltage'; node: NodeId } | { kind: 'current'; elementId: string };
+export function readProbe(result: SimResult, probe: Probe): Float64Array; // 全ステップ
+export function sampleUniform(times: Float64Array, values: Float64Array, n?: number): Float64Array;
+// n 既定 200。tᵢ = i·T/(n−1)(i = 0..n−1, T = 最後の時刻)に最も近いステップの値
+```
+
+## 4. 判定(src/judge)
+
+```ts
+export type JudgeSpec =
+  | { type: 'waveform'; tolerance: number }                                  // 面 1〜8
+  | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number }; // 面 9・10
+
+export interface Target {
+  samples: Float64Array[];   // プローブごとの 200 点(グラフと waveform 判定用)
+  average?: number;          // ripple 判定用: 想定解の判定区間の平均値
+  referenceCost: number;     // 想定解の合計コイン(固定部品を除く)
+}
+
+export interface JudgeInput {
+  spec: JudgeSpec;
+  target: Target;
+  result: SimResult;         // プレイヤー回路の結果
+  probes: Probe[];
+  playerCost: number;
+}
+
+export interface JudgeResult {
+  passed: boolean;
+  error: number;             // waveform: プローブごとの E の最大 / ripple: |平均 − 目標| / 目標
+  perProbe: number[];        // waveform のみ。ripple では [error]
+  ripple?: number;           // ripple のみ(V)
+  average?: number;          // ripple のみ(V)
+  short: boolean;
+  stars: { clear: boolean; precision: boolean; cost: boolean };
+}
+
+export function judge(input: JudgeInput): JudgeResult;
+```
+
+- waveform の E: 200 点で計算。分母は目標 200 点の (max − min)。それが 1e-6·max(1, |平均|) 未満なら |目標の平均| を分母にする。
+- ripple: プレイヤーの**全ステップ**のうち fromS 以降を使い、平均と (max − min) を求める。
+- passed = 誤差 ≤ tolerance(ripple は加えて ripple ≤ rippleMaxV)かつ short でない。
+- stars.clear = passed。stars.precision = passed かつ 誤差 ≤ 0.01。stars.cost = passed かつ playerCost ≤ referenceCost。
+
+## 5. 盤面モデル(src/board)
+
+### 5.1 座標と素子
+
+- 盤面はグリッドの**格子点**で表す。x = 0..cols−1、y = 0..rows−1。y は下向き。
+- 素子は基準点 (x, y) と回転 rot(0/90/180/270、時計回り)を持つ。端子位置 = 基準点 + 回転後のオフセット。
+- 回転: オフセット (dx, dy) を 90° 回すと (−dy, dx)。
+- 同じ格子点にある端子どうしは接続される。配線は 2 つの格子点を結ぶ直線で、**端点だけ**で接続する(途中の点とは接続しない)。
+
+| PartType | 端子(rot 0 のオフセット) | value の意味 |
+| --- | --- | --- |
+| `battery` | pos (0,0)、neg (2,0) | 電圧 V |
+| `resistor` | a (0,0)、b (2,0) | 抵抗 Ω |
+| `capacitor` | a (0,0)、b (2,0) | 容量 F |
+| `switch` | a (0,0)、b (2,0) | なし |
+| `spdt` | common (0,0)、a (2,−1)、b (2,1) | なし |
+| `diode` | anode (0,0)、cathode (2,0) | なし |
+| `acSource` | pos (0,0)、neg (2,0) | なし(params に amplitude, hz) |
+| `ammeter` | a (0,0)、b (2,0) | なし |
+
+`acSource` と `ammeter` は固定部品専用で、プレイヤーは置けない(MVP)。
+
+### 5.2 型
+
+```ts
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'switch' | 'spdt' | 'diode' | 'acSource' | 'ammeter';
+export type Rot = 0 | 90 | 180 | 270;
+export interface GridPoint { x: number; y: number }
+
+export interface PlacedPart {
+  id: string;
+  type: PartType;
+  x: number; y: number; rot: Rot;
+  value?: number;                                // battery / resistor / capacitor
+  params?: { amplitude: number; hz: number };    // acSource
+  fixed?: boolean;                               // ステージが置いた固定部品
+}
+export interface Wire { id: string; from: GridPoint; to: GridPoint }
+export interface BoardState { parts: PlacedPart[]; wires: Wire[] }
+
+export interface Marker { label: string; x: number; y: number } // 'GND', 'OUT', 'OUT1', 'OUT2' など
+```
+
+- 編集操作は `BoardState` を受け取り新しい `BoardState` を返す純粋関数(不変更新)。
+- プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
+- 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。
+- `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ、GND マーカーの点を節点 0 にする。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[] }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。
+- ElementSpec の id は PlacedPart の id をそのまま使う。
+
+### 5.3 値の候補
+
+- 抵抗: E24(10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91)× 10ⁿ、10 Ω〜1 MΩ(両端含む)。
+- コンデンサ: E6(10, 15, 22, 33, 47, 68)× 10ⁿ、0.1 µF〜1000 µF(両端含む)。
+- 電池: 1.5 / 3 / 5 / 9 V。
+- ステージの `allowedValues` があれば、その値だけに絞る。
+- 浮動小数の誤差を避けるため、値は候補リストの要素そのもの(同じ number)を使う。
+
+## 6. ステージ定義(src/stages)
+
+```ts
+export interface StageDef {
+  id: number;                       // 1..10
+  title: string;                    // 例: "電池をつなぐ"
+  goal: string;                     // プレイヤーに見せる目標文
+  durationS: number;
+  judge: JudgeSpec;
+  board: { cols: number; rows: number };
+  markers: Marker[];                // GND は必ず 1 つ
+  fixedParts: PlacedPart[];         // fixed: true
+  probes: StageProbe[];
+  limits: Partial<Record<PartType, number>>;           // 書いていない種類は 0 個
+  allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
+  switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
+  debut?: Partial<Record<PartType, number>>;           // 初登場で無料支給する素子と個数
+  hint: string;                     // 「式を見る」の中身
+  circuitName: string;              // クリア後に明かす回路の名前
+  reference: BoardState;            // 想定解(固定部品は含めない)
+}
+
+export type StageProbe =
+  | { kind: 'voltage'; marker: string; label: string }      // V(marker) − V(GND)
+  | { kind: 'current'; fixedPartId: string; label: string }; // 固定の電流計
+```
+
+- `StageProbe` は T06 で `src/board/model.ts` に置き、`src/stages/types.ts` から再エクスポートする(board が stages に依存しないように)。
+- JSON は `src/stages/data/stageNN.json`。`index.ts` で import し、`validate.ts` で検証してから返す。
+- 目標波形は `target.ts` が**実行時に**想定解をシミュレートして作り、ステージごとにメモ化する(手計算の値は使わない)。想定解がバンドルに含まれるのは MVP では許容する。
+- 盤面の評価は 1 つの関数にまとめ、UI もテストもこれを使う:
+
+```ts
+// src/stages/evaluate.ts
+export interface Evaluation {
+  issues: string[];          // 検証エラー(範囲外・上限超え・許されない値など)。空でなければ sim/judge は null
+  sim: SimResult | null;
+  judge: JudgeResult | null;
+  probes: Probe[];
+  playerCost: number;
+}
+export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation; // board は固定部品込み
+```
+
+## 7. 進行と経済(src/game)
+
+```ts
+// economy.ts(初期案。プレイテストで調整)
+export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40 } as const;
+export const REWARD_FIRST_CLEAR = 20;
+export const REWARD_PER_STAR = 5;          // 新しく取った星 1 つごと(クリアの星も含む)
+export const INITIAL_INVENTORY = { battery: 1, resistor: 2 } as const;
+export const SELL_RATE = 1.0;              // 買値と同額で売り戻せる
+```
+
+- 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
+- 面 n は「n = 1」または「面 n−1 をクリア済み」で遊べる。
+- 素子は、その素子が初登場する面をクリアするとショップで買える(電池・抵抗は面 1・2)。
+- 初登場の面に初めて入ったとき、`debut` の個数を手持ちに加える(1 回だけ)。
+- 盤面に置ける数 = min(面の上限, 手持ち)。
+- 報酬: 初回クリアで REWARD_FIRST_CLEAR。さらに、その面でこれまで持っていなかった星 1 つごとに REWARD_PER_STAR。
+
+```ts
+export interface SaveData {
+  version: 1;
+  coins: number;
+  inventory: Partial<Record<PartType, number>>;
+  stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
+  debutsGranted: number[];   // debut を支給済みの面 id
+}
+```
+
+- 保存キー: `circuit-puzzle:save:v1`。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
+- 書き出し: SaveData を JSON 文字列にする。読み込み: 検証して不正なら拒否。
+
+## 8. UI(src/ui)
+
+- 画面: `stageSelect`(面の一覧と星)、`play`(盤面・グラフ・トレイ)、`shop`、`result`(play の上に重ねる)。
+- スマホ縦画面が基準。上から ヘッダー(面の名前・コイン・元に戻す/やり直す/全消去)、盤面、グラフ(折りたたみ可)、部品トレイ。幅 520 px を上限に中央寄せ。
+- 盤面とグラフは SVG。タップ領域は 44 px 以上。
+- 色は CSS 変数で定義し、`prefers-color-scheme: dark` に対応する。グラフは色だけでなく線種で区別する(目標 = 破線、許容幅 = 帯、出力 = 実線)。
+- 回路を変えるたびに `boardToNetlist → simulate → judge` を実行する。連続操作中は requestAnimationFrame で 1 フレーム 1 回にまとめる。
+- 開発時だけ `window.__cp` にデバッグ用の関数を出す(`import.meta.env.DEV` で囲む): `loadReference(stageId)`、`getState()`、`goto(stageId)`。ブラウザでの動作確認に使う。
+- UI の文言は日本語。
+
+## 9. 開発コマンド
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm run dev` | 開発サーバ(http://localhost:5173) |
+| `npm run build` | 本番ビルド(`dist/`) |
+| `npm test` | Vitest を 1 回実行 |
+| `npm run check` | 型チェック + テスト。**各チケットの完了条件** |
+
+## 10. 決定事項の記録
+
+設計書に書かれておらず、計画段階で決めたこと。
+
+- 面 6 のスイッチは t = 0.5 s で閉じる(設計書に時刻の記載がないため。目標は t = 1.5 s で約 3.16 V)。
+- 面 3 の電流は、盤面に固定した電流計で測る。
+- ショートした回路はクリアにしない。
+- 電流のアニメーションと音はフェーズ 4(公開)で扱い、このMVP計画には含めない。
