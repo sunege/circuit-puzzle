@@ -1,0 +1,189 @@
+import type { BoardState } from '../../board/model';
+import type { Evaluation } from '../../stages/evaluate';
+import type { StageDef } from '../../stages/types';
+import { getTarget } from '../../stages/target';
+import { h } from '../dom';
+import { renderGraph } from '../graph';
+import { canMeasure, headParts, measureOutcome, measureStatus } from '../measure';
+import type { MeasureStatus, Measurement } from '../measure';
+import { playScope } from '../scope';
+import type { Scope } from '../scope';
+
+/** 合格したとき、帯を光らせる時間(この間に結果シートは出さない)。 */
+export const GLOW_MS = 600;
+
+export interface MeasureControllerOptions {
+  stage: StageDef;
+  /** 「▶ 出力」ボタン。中身(文字と印)はここで作る。 */
+  runButton: HTMLButtonElement;
+  /** 見出し行の測定結果の欄。 */
+  infoEl: HTMLElement;
+  graphSvg: SVGSVGElement;
+  /** グラフ本体。演出中にタップすると飛ばす。 */
+  graphBody: HTMLElement;
+  /** 盤の svg。演出中は配線に電源が入った印(.powered)を付ける。 */
+  boardSvg: SVGSVGElement;
+  /** 演出中に編集を受け付けない要素(inert にする)。 */
+  lockEls: HTMLElement[];
+  /** 確定した盤面(履歴の現在値)。 */
+  getPresent(): BoardState;
+  /** 盤面の評価(同じ盤面ならキャッシュを返してよい)。 */
+  evaluate(board: BoardState): Evaluation;
+  /** グラフを畳んでいたら開く。 */
+  ensureGraphOpen(): void;
+  /** 合格した(帯を光らせたあと)。クリアの記録と結果シートを出す。 */
+  onPass(measurement: Measurement): void;
+}
+
+export interface MeasureController {
+  /** 「出力」を押したときと同じ。animate = false なら演出なしで結果まで進む。 */
+  start(animate?: boolean): void;
+  /** 演出中なら飛ばして結果へ進む。 */
+  skip(): void;
+  /** 演出中か(盤の編集・元に戻すなどを止める)。 */
+  busy(): boolean;
+  /** 盤面の評価が変わった・確定した盤面が変わった・グラフの大きさが変わったときに呼ぶ。ev を渡すと今の盤面の評価を更新する。 */
+  refresh(ev?: Evaluation | null): void;
+  destroy(): void;
+}
+
+const reducedMotion = (): boolean =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** 「出力」で測定し、結果を見せる流れ(測定前のグラフ・演出・合格の光・前回の線)を受け持つ。 */
+export function createMeasureController(opts: MeasureControllerOptions): MeasureController {
+  const { stage, runButton, infoEl, graphSvg } = opts;
+  const target = getTarget(stage);
+
+  const dot = h('span', { class: 'run-dot', hidden: '', 'aria-hidden': 'true' });
+  runButton.replaceChildren('▶ 出力', dot);
+
+  let measurement: Measurement | null = null;
+  let version = 0;
+  let live: Evaluation | null = null;
+  let scope: Scope | null = null;
+  let glowTimer = 0;
+  let skipping = false;
+  let lastKey = '';
+
+  const busy = (): boolean => scope !== null || glowTimer !== 0;
+
+  const setHead = (text: string | null, status: MeasureStatus): void => {
+    if (text !== null) {
+      infoEl.replaceChildren(h('span', { class: 'graph-metric' }, text));
+      return;
+    }
+    infoEl.replaceChildren(
+      ...headParts(stage, measurement, status).map((p) =>
+        h('span', { class: p.ok === null ? 'graph-metric' : p.ok ? 'graph-metric ok' : 'graph-metric ng' }, p.text),
+      ),
+    );
+  };
+
+  const syncButton = (status: MeasureStatus): void => {
+    const blocked = busy() || live === null || live.issues.length > 0;
+    runButton.disabled = blocked;
+    dot.hidden = status !== 'stale';
+    runButton.setAttribute('aria-label', status === 'stale' ? '出力(回路が変わりました)' : '出力');
+  };
+
+  const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus) => {
+    const issues = live?.issues ?? [];
+    return renderGraph(graphSvg, {
+      stage,
+      target,
+      issues,
+      measured: status === 'none' ? null : (measurement?.evaluation ?? null),
+      trace,
+    });
+  };
+
+  const refresh = (ev?: Evaluation | null, force = false): void => {
+    if (ev !== undefined) live = ev;
+    const status = measureStatus(measurement, opts.getPresent());
+    if (busy()) {
+      syncButton(status);
+      return;
+    }
+    const key = [status, version, (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight].join(':');
+    if (force || key !== lastKey) {
+      lastKey = key;
+      draw(status === 'fresh' ? 'solid' : 'ghost', status);
+    }
+    setHead(null, status);
+    syncButton(status);
+  };
+
+  const lock = (on: boolean): void => {
+    for (const el of opts.lockEls) el.inert = on;
+    opts.boardSvg.classList.toggle('powered', on);
+  };
+
+  /** 演出が終わったあと(または演出なしで)結果へ進む。 */
+  const conclude = (): void => {
+    glowTimer = 0;
+    graphSvg.classList.remove('glow');
+    lock(false);
+    refresh(undefined, true);
+    if (measurement && measureOutcome(measurement.evaluation) === 'pass') opts.onPass(measurement);
+  };
+
+  const onSweepDone = (): void => {
+    scope = null;
+    refresh(undefined, true);
+    if (!measurement) return;
+    if (skipping || measureOutcome(measurement.evaluation) !== 'pass') {
+      skipping = false;
+      conclude();
+      return;
+    }
+    graphSvg.classList.add('glow');
+    glowTimer = window.setTimeout(conclude, GLOW_MS);
+    syncButton('fresh');
+  };
+
+  const start = (animate = true): void => {
+    if (busy()) return;
+    const present = opts.getPresent();
+    const ev = opts.evaluate(present);
+    if (!canMeasure(ev)) return;
+    measurement = { board: present, evaluation: ev };
+    version++;
+    if (!animate || reducedMotion()) {
+      conclude();
+      return;
+    }
+    opts.ensureGraphOpen();
+    lock(true);
+    setHead('測定中…', 'fresh');
+    const geometry = draw('reserve', 'fresh');
+    scope = playScope(graphSvg, geometry, { onDone: onSweepDone });
+    syncButton('fresh');
+  };
+
+  const skip = (): void => {
+    if (glowTimer) {
+      window.clearTimeout(glowTimer);
+      conclude();
+    } else if (scope) {
+      skipping = true;
+      scope.skip();
+    }
+  };
+
+  runButton.addEventListener('click', () => start(true));
+  opts.graphBody.addEventListener('click', skip);
+
+  return {
+    start,
+    skip,
+    busy,
+    refresh: (ev) => refresh(ev),
+    destroy: () => {
+      scope?.cancel();
+      scope = null;
+      window.clearTimeout(glowTimer);
+      glowTimer = 0;
+    },
+  };
+}

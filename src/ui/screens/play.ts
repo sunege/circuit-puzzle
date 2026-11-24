@@ -6,7 +6,6 @@ import { applyClear } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
 import { evaluateBoard } from '../../stages/evaluate';
 import type { Evaluation } from '../../stages/evaluate';
-import { getTarget } from '../../stages/target';
 import { h } from '../dom';
 import { boardBounds, contentBounds } from '../board/geometry';
 import { createBoardInteraction } from '../board/interaction';
@@ -15,12 +14,13 @@ import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
 import { createCoinChip } from '../coins';
 import { confirmDialog } from '../dialog';
-import { renderGraph, rippleParts, rippleSummary } from '../graph';
+import { setMeasureHook } from '../devHooks';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 import { clearAll, gotoShop, gotoStage, gotoStageSelect, redoBoard, saveBoardNow, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
+import { createMeasureController } from './measureController';
 import { showResult } from './result';
 
 const TOAST_MS = 3000;
@@ -73,12 +73,12 @@ export const mountPlay: MountScreen = (root, store) => {
   const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
   const board = h('div', { class: 'board-area' }, svg, corner);
 
-  // グラフ(折りたたみ可)。見出し行に誤差の表示と開閉ボタン(右端)、その下にグラフ本体の svg
-  const errorEl = h('span', { class: 'graph-error' }, stage.judge.type === 'ripple' ? '平均・リップル —' : '誤差 —');
+  // グラフ(折りたたみ可)。見出し行に「出力」ボタン(左)・測定の結果・開閉ボタン(右端)、その下にグラフ本体の svg
+  const errorEl = h('span', { class: 'graph-error' });
   const graphSvg = s('svg', { class: 'graph-svg', role: 'img', 'aria-label': '目標と出力の波形' });
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
-  // 左端の空き(.graph-slot)は「出力」ボタン(T23)の置き場所
-  const graphHead = h('div', { class: 'graph-head' }, h('span', { class: 'graph-slot' }), h('div', { class: 'graph-info' }, errorEl), toggle);
+  const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '' });
+  const graphHead = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), toggle);
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
   const graph = h('section', { class: 'graph-area' }, graphHead, graphBody);
   let open = true;
@@ -138,21 +138,35 @@ export const mountPlay: MountScreen = (root, store) => {
     ),
   );
 
-  // クリア: 確定した盤面で通った瞬間に結果を出す(スライダ・移動の途中の仮の盤面では出さない)
+  // 再計算: 盤面が変わるたびに評価し直す(検証エラーとショートの警告のため)。連続操作中は 1 フレーム 1 回にまとめる。
+  // 出力の線とクリアは「出力」で測定したときだけ(measureController)
+  let lastEvaluation: Evaluation | null = null;
+  let evaluatedBoard: BoardState | null = null;
+  let pendingBoard: BoardState | null = null;
+  let frame = 0;
+  const presentBoard = (): BoardState => store.getState().play?.history.present ?? EMPTY_BOARD;
+
+  // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
   const isLast = stage.id === Math.max(...allStages().map((x) => x.id));
-  let wasPassed = false;
-  let firstCheck = true;
-  const checkPassed = (b: BoardState, ev: Evaluation): void => {
-    if (b !== store.getState().play?.history.present) return;
-    const passed = ev.judge?.passed === true;
-    const result = ev.judge;
-    // 前回の盤面を復元して入ったときは、最初からクリア圏内でも結果シートを出さない
-    const silent = firstCheck && play.restored;
-    firstCheck = false;
-    if (passed && !wasPassed && result && !silent) {
+  const measure = createMeasureController({
+    stage,
+    runButton,
+    infoEl: errorEl,
+    graphSvg,
+    graphBody,
+    boardSvg: svg,
+    lockEls: [header, board, trayEl],
+    getPresent: presentBoard,
+    evaluate: (b) => (b === evaluatedBoard && lastEvaluation ? lastEvaluation : evaluateBoard(stage, b)),
+    ensureGraphOpen: () => {
+      if (!open) toggle.click();
+    },
+    onPass: ({ board: measured, evaluation }) => {
+      const result = evaluation.judge;
+      if (!result) return;
       let coinsEarned = 0;
       updateSave(store, (save) => {
-        const applied = applyClear(save, stage.id, result.stars, b);
+        const applied = applyClear(save, stage.id, result.stars, measured);
         coinsEarned = applied.coinsEarned;
         return applied.save;
       });
@@ -166,41 +180,14 @@ export const mountPlay: MountScreen = (root, store) => {
           onShop: () => gotoShop(store, stage.id),
         }),
       );
-    }
-    wasPassed = passed;
-  };
-
-  // 再計算: 盤面が変わるたびに評価し直す。連続操作中は 1 フレーム 1 回にまとめる
-  let lastEvaluation: Evaluation | null = null;
-  let evaluatedBoard: BoardState | null = null;
-  let pendingBoard: BoardState | null = null;
-  let frame = 0;
+    },
+  });
+  setMeasureHook(() => measure.start(false));
+  measure.refresh();
 
   const showEvaluation = (ev: Evaluation): void => {
-    const target = getTarget(stage);
-    renderGraph(graphSvg, { stage, target, evaluation: ev });
-    const result = ev.judge;
-    errorEl.className = 'graph-error';
-    const ripple = rippleSummary(stage, target, ev);
-    if (stage.judge.type === 'ripple') {
-      // ripple の面は誤差の代わりに平均とリップルを出し、条件を満たした項目に ✓ を付ける
-      if (ripple) {
-        errorEl.replaceChildren(
-          ...rippleParts(ripple).map((p) => h('span', { class: p.ok ? 'graph-metric ok' : 'graph-metric ng' }, p.text)),
-        );
-      } else {
-        errorEl.textContent = '平均・リップル —';
-      }
-    } else if (!result) {
-      errorEl.textContent = '誤差 —';
-    } else {
-      errorEl.textContent = `誤差 ${(result.error * 100).toFixed(1)}%`;
-      if (result.passed) {
-        errorEl.classList.add('ok');
-        errorEl.textContent += '(クリア圏内)';
-      }
-    }
-    const short = result?.short === true;
+    measure.refresh(ev);
+    const short = ev.judge?.short === true;
     if (short && shortWarning.hidden) {
       // 表示し直すたびに揺れが最初から始まるようにする
       shortWarning.hidden = false;
@@ -215,7 +202,6 @@ export const mountPlay: MountScreen = (root, store) => {
     lastEvaluation = evaluateBoard(stage, b);
     if (import.meta.env.DEV) console.log(`[eval] 面 ${stage.id}: ${(performance.now() - t0).toFixed(1)} ms`);
     showEvaluation(lastEvaluation);
-    checkPassed(b, lastEvaluation);
   };
 
   function scheduleEvaluate(b: BoardState): void {
@@ -232,7 +218,7 @@ export const mountPlay: MountScreen = (root, store) => {
 
   // グラフの大きさが変わったら(開閉・回転)描き直す
   const graphObserver = new ResizeObserver(() => {
-    if (lastEvaluation && graphSvg.clientWidth > 0) renderGraph(graphSvg, { stage, target: getTarget(stage), evaluation: lastEvaluation });
+    if (graphSvg.clientWidth > 0) measure.refresh();
   });
   graphObserver.observe(graphSvg);
 
@@ -267,6 +253,7 @@ export const mountPlay: MountScreen = (root, store) => {
       hintText = message === null ? null : { message, warn };
       syncGoal();
     },
+    isLocked: measure.busy,
   });
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
@@ -315,7 +302,7 @@ export const mountPlay: MountScreen = (root, store) => {
 
   // Ctrl/⌘+Z で元に戻す、Ctrl/⌘+Shift+Z(または Ctrl+Y)でやり直す
   const onKey = (e: KeyboardEvent): void => {
-    if (confirming || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (confirming || measure.busy() || !(e.ctrlKey || e.metaKey) || e.altKey) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const key = e.key.toLowerCase();
     if (key === 'z') {
@@ -340,6 +327,7 @@ export const mountPlay: MountScreen = (root, store) => {
     if (!present || present === prev.play?.history.present) return;
     interaction.render();
     tray?.update();
+    measure.refresh();
     scheduleBoardSave(present);
   });
 
@@ -351,6 +339,8 @@ export const mountPlay: MountScreen = (root, store) => {
     flushBoard();
     sheet?.close();
     if (frame) cancelAnimationFrame(frame);
+    setMeasureHook(null);
+    measure.destroy();
     graphObserver.disconnect();
     interaction.destroy();
     tray?.destroy();

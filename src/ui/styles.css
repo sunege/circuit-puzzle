@@ -391,7 +391,7 @@ button:focus-visible {
   border-top: 1px solid var(--border);
 }
 
-/* 見出し行: 左に「出力」ボタンの置き場所(T23)、誤差の表示、右端に開閉ボタン */
+/* 見出し行: 左に「出力」ボタン、測定の結果、右端に開閉ボタン */
 .graph-head {
   flex: none;
   display: flex;
@@ -400,8 +400,32 @@ button:focus-visible {
   padding-left: var(--space-3);
 }
 
-.graph-slot {
+.graph-run {
   flex: none;
+  position: relative;
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.graph-run:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 測ったあとで回路が変わったことを示す小さな印 */
+.run-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f5b301;
+  border: 1.5px solid var(--surface);
+}
+
+.run-dot[hidden] {
+  display: none;
 }
 
 .graph-toggle {
@@ -528,6 +552,84 @@ button:focus-visible {
   stroke: var(--out);
   stroke-width: 2.5;
   stroke-linejoin: round;
+}
+
+/* 前回の測定(盤を変えたあと)は薄く残す */
+.graph-svg .g-out.ghost {
+  opacity: 0.35;
+}
+
+/* オシロスコープの輝点と、直近の明るい部分 */
+.graph-svg .g-out-hot {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graph-svg .g-out-hot.probe-1 {
+  stroke: var(--out-2);
+}
+
+.graph-svg .g-spot {
+  fill: #fff;
+  stroke: var(--out);
+  stroke-width: 2;
+}
+
+.graph-svg .g-spot.probe-1 {
+  stroke: var(--out-2);
+}
+
+.graph-svg .g-spot-halo {
+  fill: var(--out);
+  opacity: 0.8;
+}
+
+.graph-svg .g-spot-halo.probe-1 {
+  fill: var(--out-2);
+}
+
+/* 合格: 許容幅の帯を緑に光らせる */
+.graph-svg.glow .g-band {
+  animation: band-glow 0.6s ease-out;
+}
+
+@keyframes band-glow {
+  0% {
+    fill: var(--accent);
+    fill-opacity: 0.18;
+  }
+  45% {
+    fill: var(--ok);
+    fill-opacity: 0.6;
+  }
+  100% {
+    fill: var(--accent);
+    fill-opacity: 0.18;
+  }
+}
+
+/* 測定の間、配線に電源が入った印(流れる破線。電流の向き・大きさは表さない) */
+.board-svg.powered .wire {
+  stroke-dasharray: 8 7;
+  animation: wire-flow 0.5s linear infinite;
+}
+
+@keyframes wire-flow {
+  to {
+    stroke-dashoffset: -15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-svg.powered .wire {
+    animation: none;
+  }
+  .graph-svg.glow .g-band {
+    animation: none;
+  }
 }
 
 /* 2 本目のプローブは色と太さを変えて区別する */
@@ -1246,4 +1348,74 @@ button:focus-visible {
 
 .screen.play .header .coins {
   padding: 0 2px;
+}
+
+/* ---- 結果シート(盤に重ねすぎない: 星は横 1 列、ボタンは 1 行) ---- */
+.sheet.result .sheet-title {
+  margin-bottom: var(--space-2);
+}
+
+.sheet.result .result-error,
+.sheet.result .result-coins {
+  margin-bottom: var(--space-1);
+}
+
+.sheet.result .result-name {
+  margin-bottom: var(--space-3);
+}
+
+.sheet.result .stars {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.sheet.result .star {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: var(--space-1);
+  text-align: center;
+  animation: star-on 0.3s ease-out both;
+  animation-delay: calc(var(--i, 0) * 0.25s);
+}
+
+.sheet.result .star-label {
+  flex: none;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.sheet.result .star-state {
+  font-size: 11px;
+}
+
+.sheet.result .sheet-actions {
+  flex-wrap: nowrap;
+}
+
+.sheet.result .sheet-actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+  white-space: nowrap;
+}
+
+@keyframes star-on {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet.result .star {
+    animation: none;
+  }
 }

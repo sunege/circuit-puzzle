@@ -9,6 +9,8 @@ export interface SheetAction {
 
 export interface SheetOptions {
   title: string;
+  /** シートの箱に足すクラス(見た目の出し分け用)。 */
+  className?: string;
   body: Node[];
   actions: SheetAction[];
   /** 外側のタップ・Esc で閉じたときに呼ばれる(ボタンで閉じたときは呼ばれない)。 */
@@ -32,7 +34,7 @@ export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
   });
   const box = h(
     'div',
-    { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title },
+    { class: opts.className ? `sheet ${opts.className}` : 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title },
     h('h2', { class: 'sheet-title' }, opts.title),
     ...opts.body,
     h('div', { class: 'sheet-actions' }, ...buttons),

@@ -34,6 +34,8 @@ export interface InteractionOptions {
   onEditingChange(editing: boolean): void;
   /** 盤面の操作の案内(「盤面をタップして置く」・置けなかった理由)。null で消す。目標文の行に出す。 */
   onHint(message: string | null, warn: boolean): void;
+  /** true の間は盤面のキー操作(Delete・R)を受け付けない(測定の演出中)。 */
+  isLocked?(): boolean;
 }
 
 export interface BoardInteraction extends TraySink {
@@ -468,6 +470,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
 
   // ---- キーボード(デスクトップ) ----
   const onKey = (e: KeyboardEvent): void => {
+    if (opts.isLocked?.()) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === 'Escape') {
       setArmed(null);

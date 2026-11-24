@@ -59,3 +59,7 @@
 - 音(フェーズ 4)
 
 ## 実装メモ
+- `play.ts` は 350 行に収め、測定の流れは `screens/measureController.ts`(DOM)、`measure.ts`(純粋)、`scope.ts`(輝点の演出)に分けた。`renderGraph` の入力は `{ stage, target, issues, measured, trace }` に変え、`GraphGeometry` を返す。architecture.md の 8.5・8.6 を書き換えた。
+- 演出中の編集禁止は、ヘッダー・盤・トレイを `inert` にし、interaction のキー操作を `isLocked` で止める。グラフをタップすると演出も光も飛ばして結果へ進む。合格のたびに結果シートが出る(2 回目以降は +0 コイン)。
+- 結果シートの「この面を続ける」は、ボタンを 1 行に収めるため「続ける」にした。星の横 1 列化で 375×812 の高さは 33〜36%。`PlayState.restored` は使わなくなったが、残してある。
+- 手動で確かめたこと(375×812): 面 2 の想定解は出力を押すまでクリアにならない / 演出途中と結果 / 外れた回路の誤差と、盤を変えたあとの薄い前回の線と印 / 面 4 の 2 本同時 / 面 9 の平均・リップル / 演出中のタップで飛ばす / reduced-motion(`matchMedia` を差し替えて)で演出なし。

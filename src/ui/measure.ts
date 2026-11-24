@@ -1,0 +1,67 @@
+import type { BoardState } from '../board/model';
+import type { Evaluation } from '../stages/evaluate';
+import type { StageDef } from '../stages/types';
+import { getTarget } from '../stages/target';
+import { rippleParts, rippleSummary } from './graph';
+
+/** 「出力」で測定した結果。測定した盤面(固定部品込み)と、その評価。 */
+export interface Measurement {
+  board: BoardState;
+  evaluation: Evaluation;
+}
+
+/** 測定の状態。none = まだ測っていない、fresh = 今の盤面で測った、stale = 測ったあとで盤が変わった。 */
+export type MeasureStatus = 'none' | 'fresh' | 'stale';
+
+export function measureStatus(measurement: Measurement | null, present: BoardState): MeasureStatus {
+  if (!measurement) return 'none';
+  return measurement.board === present ? 'fresh' : 'stale';
+}
+
+/** 測れる評価か(検証エラーがなく、シミュレーションと判定がある)。 */
+export function canMeasure(ev: Evaluation | null): boolean {
+  return ev !== null && ev.issues.length === 0 && ev.sim !== null && ev.judge !== null;
+}
+
+export type MeasureOutcome = 'pass' | 'fail' | 'short';
+
+/** 測定の結果。ショートは合格にしない。 */
+export function measureOutcome(ev: Evaluation): MeasureOutcome {
+  const result = ev.judge;
+  if (!result) return 'fail';
+  if (result.short) return 'short';
+  return result.passed ? 'pass' : 'fail';
+}
+
+/** 見出し行に出す項目。ok は条件を満たしたか(色と ✓/✗ の出し分けに使う)、null は中立。 */
+export interface HeadPart {
+  text: string;
+  ok: boolean | null;
+}
+
+export const HEAD_BEFORE = '▶ 出力 で測定';
+
+/** 測定結果の見出し行の項目。ripple の面は 平均・リップル の 2 項目、ショートは「ショート」。 */
+export function measureHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
+  const outcome = measureOutcome(m.evaluation);
+  if (outcome === 'short') return [{ text: 'ショート', ok: false }];
+  const result = m.evaluation.judge;
+  if (!result) return [];
+  const ripple = rippleSummary(stage, getTarget(stage), m.evaluation);
+  if (ripple) return rippleParts(ripple);
+  return [{ text: `誤差 ${(result.error * 100).toFixed(1)}%`, ok: result.passed }];
+}
+
+/** 見出し行の項目全体。測定前は案内、盤が変わったあとは先頭に「前回:」を付ける。 */
+export function headParts(stage: StageDef, measurement: Measurement | null, status: MeasureStatus): HeadPart[] {
+  if (!measurement || status === 'none') return [{ text: HEAD_BEFORE, ok: null }];
+  const parts = measureHeadParts(stage, measurement);
+  if (status === 'stale') return [{ text: '前回:', ok: null }, ...parts.map((p) => ({ ...p, ok: null }))];
+  return parts;
+}
+
+/** 掃引の進み具合(0〜1)。経過時間 / 全体の時間。 */
+export function sweepProgress(elapsedMs: number, durationMs: number): number {
+  if (!(durationMs > 0)) return 1;
+  return Math.min(1, Math.max(0, elapsedMs / durationMs));
+}

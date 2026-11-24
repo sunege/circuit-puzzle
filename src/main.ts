@@ -1,5 +1,6 @@
 import './ui/styles.css';
 import { browserStorage, startApp } from './ui/app';
+import { runMeasureHook } from './ui/devHooks';
 import { addCoins, gotoStage, loadReference, resetSave } from './ui/state';
 import type { AppState } from './ui/state';
 
@@ -12,6 +13,8 @@ declare global {
       getState(): AppState;
       addCoins(n: number): void;
       resetSave(): void;
+      /** 演出なしで「出力」を押して、結果まで進める。 */
+      measure(): void;
     };
   }
 }
@@ -26,6 +29,7 @@ if (root) {
       getState: () => store.getState(),
       addCoins: (n) => addCoins(store, n),
       resetSave: () => resetSave(store),
+      measure: () => runMeasureHook(),
     };
   }
 }

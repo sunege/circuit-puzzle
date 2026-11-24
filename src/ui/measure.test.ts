@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { getStage } from '../stages';
+import { evaluateBoard } from '../stages/evaluate';
+import { EMPTY_BOARD, withFixedParts } from '../board/model';
+import { HEAD_BEFORE, canMeasure, headParts, measureHeadParts, measureOutcome, measureStatus, sweepProgress } from './measure';
+import type { Measurement } from './measure';
+
+const refMeasurement = (id: number): Measurement => {
+  const stage = getStage(id);
+  const board = withFixedParts(stage.fixedParts, stage.reference);
+  return { board, evaluation: evaluateBoard(stage, board) };
+};
+
+describe('measureStatus', () => {
+  it('測っていなければ none、同じ盤面なら fresh、別の盤面なら stale', () => {
+    const m = refMeasurement(2);
+    expect(measureStatus(null, m.board)).toBe('none');
+    expect(measureStatus(m, m.board)).toBe('fresh');
+    expect(measureStatus(m, { ...m.board })).toBe('stale');
+  });
+});
+
+describe('canMeasure / measureOutcome', () => {
+  it('想定解は測れて合格', () => {
+    for (const id of [2, 4, 9]) {
+      const m = refMeasurement(id);
+      expect(canMeasure(m.evaluation)).toBe(true);
+      expect(measureOutcome(m.evaluation)).toBe('pass');
+    }
+  });
+  it('検証エラー(固定部品だけで上限超え等)や評価なしは測れない', () => {
+    expect(canMeasure(null)).toBe(false);
+    const stage = getStage(2);
+    const over = { ...EMPTY_BOARD, parts: [...Array(30)].map((_, i) => ({ id: `r${i}`, type: 'resistor' as const, x: i, y: 0, rot: 0 as const, value: 1000 })) };
+    expect(canMeasure(evaluateBoard(stage, withFixedParts(stage.fixedParts, over)))).toBe(false);
+  });
+  it('何も組んでいない盤面は合格にならない', () => {
+    const stage = getStage(2);
+    const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, EMPTY_BOARD));
+    if (canMeasure(ev)) expect(measureOutcome(ev)).not.toBe('pass');
+  });
+});
+
+describe('headParts', () => {
+  it('測定前は案内の文', () => {
+    expect(headParts(getStage(2), null, 'none')).toEqual([{ text: HEAD_BEFORE, ok: null }]);
+  });
+  it('測定直後は誤差、盤が変わったあとは「前回:」が先頭に付く', () => {
+    const stage = getStage(2);
+    const m = refMeasurement(2);
+    const fresh = headParts(stage, m, 'fresh');
+    expect(fresh).toHaveLength(1);
+    expect(fresh[0].text).toMatch(/^誤差 \d+\.\d%$/);
+    expect(fresh[0].ok).toBe(true);
+    const stale = headParts(stage, m, 'stale');
+    expect(stale[0]).toEqual({ text: '前回:', ok: null });
+    expect(stale[1].text).toBe(fresh[0].text);
+    expect(stale.every((p) => p.ok === null)).toBe(true);
+  });
+  it('ripple の面は平均とリップルの 2 項目', () => {
+    const parts = measureHeadParts(getStage(9), refMeasurement(9));
+    expect(parts).toHaveLength(2);
+    expect(parts[0].text).toMatch(/^平均/);
+    expect(parts[1].text).toMatch(/^リップル/);
+  });
+});
+
+describe('sweepProgress', () => {
+  it('0〜1 に収める', () => {
+    expect(sweepProgress(0, 1200)).toBe(0);
+    expect(sweepProgress(600, 1200)).toBeCloseTo(0.5);
+    expect(sweepProgress(5000, 1200)).toBe(1);
+    expect(sweepProgress(-5, 1200)).toBe(0);
+    expect(sweepProgress(10, 0)).toBe(1);
+  });
+});

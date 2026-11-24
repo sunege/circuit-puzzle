@@ -51,10 +51,11 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   const stars = h(
     'ul',
     { class: 'stars' },
-    ...starItems(result.stars).map((item) =>
+    ...starItems(result.stars).map((item, i) =>
       h(
         'li',
-        { class: item.earned ? 'star earned' : 'star missed', 'data-star': item.key },
+        // 星は 0.25 秒間隔で 1 つずつ点く(--i は CSS の遅れの倍率。reduced-motion では一度に)
+        { class: item.earned ? 'star earned' : 'star missed', 'data-star': item.key, style: `--i: ${i}` },
         // 色だけに頼らず、形(★/☆)と文字でも取れた・取れていないを示す
         h('span', { class: 'star-mark', 'aria-hidden': 'true' }, item.earned ? '★' : '☆'),
         h('span', { class: 'star-label' }, item.label),
@@ -64,6 +65,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   );
   return openSheet(host, {
     title: 'クリア!',
+    className: 'result',
     body: [
       ...resultMetrics(stage, result).map((line) => h('p', { class: 'result-error' }, line)),
       stars,
@@ -73,7 +75,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
       h('p', { class: 'result-name' }, '実はこれは『', h('strong', {}, stage.circuitName), '』です'),
     ],
     actions: [
-      { label: 'この面を続ける', onClick: () => {} },
+      { label: '続ける', onClick: () => {} },
       { label: 'ショップへ', onClick: opts.onShop },
       { label: isLast ? '一覧へ' : '次の面へ', primary: true, onClick: opts.onNext },
     ],

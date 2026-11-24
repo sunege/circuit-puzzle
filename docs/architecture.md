@@ -388,7 +388,7 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - 盤面とグラフは SVG。タップ領域は 44 px 以上。
 - 色は CSS 変数で定義し、`prefers-color-scheme: dark` に対応する。グラフは色だけでなく線種で区別する(目標 = 破線、許容幅 = 帯、出力 = 実線)。
 - 回路を変えるたびに `boardToNetlist → simulate → judge` を実行する。連続操作中は requestAnimationFrame で 1 フレーム 1 回にまとめる。
-- 開発時だけ `window.__cp` にデバッグ用の関数を出す(`import.meta.env.DEV` で囲む): `loadReference(stageId)`、`getState()`、`goto(stageId)`。ブラウザでの動作確認に使う。
+- 開発時だけ `window.__cp` にデバッグ用の関数を出す(`import.meta.env.DEV` で囲む): `loadReference(stageId)`、`getState()`、`goto(stageId)`、`measure()`(演出なしで出力して結果まで進める)。ブラウザでの動作確認に使う。
 - UI の文言は日本語。
 
 ### 8.1 骨格(T09 で実装済み)
@@ -397,7 +397,7 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop'; play: PlayState | null; save: SaveData; shopFrom: number | null }`、`PlayState { stageId; history: History<BoardState>; granted; restored }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。遷移は `gotoStage(store, id)`(固定部品だけの盤面から始める)・`gotoStageSelect`・`gotoShop`。
 - `app.ts`: `startApp(root): AppStore`。`screen` か `play.stageId` が変わるたびに現在の画面を unmount して新しい画面を mount する(同じ面の中の `play.history` の変化では作り直さない。盤面などの再描画は各画面が `subscribe` で行う)。
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
-- `screens/play.ts` のクラス名: `.header` `.goal` `.board-area`(残りの高さを使う)`.graph-area`(見出し行 `.graph-head` = 左に空き `.graph-slot`・誤差 `.graph-info`・右端に 44 px 角の開閉ボタン `.graph-toggle`(▾/▸)と、`.graph-body`。`.collapsed` で本体だけ畳む)`.tray`(T21 から `.tray-body`(部品トレイ)と `.edit-panel`(操作パネル)を同じ場所に重ねる)。グラフの開閉状態は play 画面のローカル変数。グラフ本体の高さは `clamp(110px, 22dvh, 190px)`(375×812 でグラフを開いて部品を選んでも `.board-area` が 330 px 以上)。
+- `screens/play.ts` のクラス名: `.header` `.goal` `.board-area`(残りの高さを使う)`.graph-area`(見出し行 `.graph-head` = 左に「▶ 出力」ボタン `.graph-run`・測定結果 `.graph-info`・右端に 44 px 角の開閉ボタン `.graph-toggle`(▾/▸)と、`.graph-body`。`.collapsed` で本体だけ畳む)`.tray`(T21 から `.tray-body`(部品トレイ)と `.edit-panel`(操作パネル)を同じ場所に重ねる)。グラフの開閉状態は play 画面のローカル変数。グラフ本体の高さは `clamp(110px, 22dvh, 190px)`(375×812 でグラフを開いて部品を選んでも `.board-area` が 330 px 以上)。
 - ヘッダーの元に戻す/やり直す/全消去ボタン(T12 でつないだ。8.4 を参照)。
 - `styles.css`: 色・余白・角丸・文字サイズは `:root` の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
 
@@ -439,19 +439,29 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - `board/opbar.ts`: `show(target: OpBarTarget | null)`(`{kind:'part', part}` か `{kind:'wire'}`)。
 - `play.ts`: 元に戻す・やり直すは履歴の有無で `disabled`。Ctrl/⌘+Z、Ctrl/⌘+Shift+Z(Ctrl+Y も)。確認ダイアログの間はキー操作を盤面に渡さない。
 
-### 8.5 グラフと即時再計算(T13 で実装済み)
+### 8.5 グラフと「出力」の測定(T13 で実装、T23 で測定式に変更)
 
-- `graph.ts`: `renderGraph(svg, { stage, target, evaluation })`。svg の中身を毎回作り直し、`viewBox` を svg の実寸(`clientWidth/Height`)に合わせる。横軸 0〜`durationS`、縦軸は目標・帯・出力と 0 を含む範囲。目標 = 破線(`.g-target`)、許容幅 = 半透明の帯(`.g-band`、waveform の面だけ)、出力 = 実線(`.g-out`)。プローブが複数なら `.probe-N` クラスで色・太さを変え、`StageProbe.label` を線の近くに出す。`issues` があれば出力は描かず `.g-issue` に 1 行出す。純粋なヘルパ `niceTicks` `bandHalfWidth`(judge の分母と同じ決め方)`unitOf`(電流プローブは mA)も export。
-- `play.ts`: `draw`(盤面を描くたびに呼ばれる。移動中の仮の盤面も含む)が `scheduleEvaluate` を呼び、requestAnimationFrame で 1 フレーム 1 回に `evaluateBoard` → グラフ描画・誤差表示(`.graph-error`、`judge.passed` なら「(クリア圏内)」)・ショート警告(`.short-warning`、`judge.short` で表示、揺れは `prefers-reduced-motion` で無効)。同じ盤面の参照は再評価しない。グラフの大きさが変わったら ResizeObserver で描き直す。開発時は評価時間を console に出す(`[eval] 面 N: x ms`)。
+- `graph.ts`: `renderGraph(svg, { stage, target, issues, measured, trace }): GraphGeometry`。svg の中身を毎回作り直し、`viewBox` を svg の実寸に合わせる。横軸 0〜`durationS`、縦軸は目標・帯・出力と 0 を含む範囲。目標 = 破線(`.g-target`)、許容幅 = 半透明の帯(`.g-band`、waveform の面だけ)、出力 = 実線(`.g-out`)。プローブが複数なら `.probe-N` クラスで色・太さを変え、`StageProbe.label` を線の近くに出す。`issues`(今の盤面の検証エラー)があれば `.g-issue` に 1 行出す。
+  - **出力の線の元は `measured`(「出力」で測定した `Evaluation`)**。`null` なら描かない(凡例の「あなたの出力」も出さない)。`trace`: `'solid'` = 実線、`'ghost'` = 前回の測定として薄く(`.g-out.ghost`、不透明度 0.35)、`'reserve'` = 描かず軸の範囲だけ測定結果に合わせる(演出中)。
+  - 戻り値 `GraphGeometry { n; paths }`: プローブごとの出力の点(画面座標 `[x0, y0, x1, y1, …]`)。演出が輝点を走らせるのに使う。
+  - 純粋なヘルパ `niceTicks` `bandHalfWidth` `unitOf`、8.8 の `switchMarks` `rippleSummary` `rippleParts` も export。
+- `measure.ts`(純粋): `Measurement { board; evaluation }`(測定した盤面と評価)、`measureStatus(m, present)` → `'none' | 'fresh' | 'stale'`(盤面は参照で比べる。元に戻して測定した盤面に戻れば fresh)、`canMeasure(ev)`、`measureOutcome(ev)` → `'pass' | 'fail' | 'short'`(ショートは合格にしない)、`headParts(stage, m, status)`(見出し行の項目。測定前は「▶ 出力 で測定」、stale は先頭に「前回:」、ripple の面は 平均・リップル の 2 項目、ショートは「ショート」)、`sweepProgress`。
+- `scope.ts`: `playScope(svg, geometry, { durationMs = SWEEP_MS(1200), onDone }): Scope { skip; cancel }`。グラフの svg の上に層 `.g-scope` を重ね、輝点(`.g-spot` + ぼかしの光 `.g-spot-halo`)が左から右へ走り、通ったところに出力の線(`.g-out`)が残る。直近 `HOT_FRACTION` = 15% は太く明るい線(`.g-out-hot`、ぼかし付き)。プローブごとに同時に描く。終わる(または `skip`)と層を片づけて `onDone` を 1 回呼ぶ。純粋なヘルパ `sliceSweep` `spotAt`。
+- `screens/measureController.ts`: `createMeasureController({ stage, runButton, infoEl, graphSvg, graphBody, boardSvg, lockEls, getPresent, evaluate, ensureGraphOpen, onPass }): MeasureController { start(animate?); skip(); busy(); refresh(ev?); destroy() }`。
+  - 「▶ 出力」ボタン(`.graph-run`、見出し行の左。グラフを畳んでいても見える)。検証エラー(`issues`)があるか評価が来る前は押せない。押すと確定した盤面(`history.present`)を測定する。測定後に盤が変わる(stale)と、ボタンに小さな印(`.run-dot`)を付け、前回の線を薄く残し、見出し行を「前回: 誤差 4.2%」にする。もう一度押すと置き換わる。
+  - 演出(約 1.2 秒): グラフを開き、`lockEls`(ヘッダー・盤・トレイ)を `inert` にして編集を止め、盤の svg に `.powered`(配線に流れる破線。電流の向き・大きさは表さない)を付けて掃引する。グラフをタップすると飛ばして結果へ進む。`prefers-reduced-motion` では演出なしで線を描いてすぐ結果へ。
+  - 合格: 掃引のあと帯を 0.6 秒緑に光らせ(`.graph-svg.glow`、`GLOW_MS`)、`onPass` を呼ぶ。不合格・ショートは見出し行に結果を出すだけ(手がかりの文は T24)。
+- `play.ts`: 盤面が変わるたびの `evaluateBoard` は検証エラーとショートの警告のためだけに回す(requestAnimationFrame で 1 フレーム 1 回にまとめる。同じ盤面の参照は再評価しない)。評価が変わる・確定した盤面が変わる・グラフの大きさが変わるたびに `measure.refresh()`。ショート警告(`.short-warning`、`judge.short` で表示)は今の盤面の評価に従う。開発時は評価時間を console に出す。
 - 色: `--out-2`(2 本目のプローブ)`--ok` `--danger`。
 
-### 8.6 値の変更とクリア(T14 で実装済み)
+### 8.6 値の変更とクリア(T14 で実装、T23 で「出力」式に変更)
 
 - `valueSlider.ts`: 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。`.valuebar` は操作パネルの 1 行目(部品名の右)に入る。
-- `board/interaction.ts`: スライダの `preview` は仮の盤面(`override`)で `draw` だけ、`commit`(`change` と −/+)で `pushBoard` を 1 回。操作バーの名前は部品名だけにして、値はスライダの行に出す。
-- `sheet.ts`: `openSheet(host, { title, body, actions, onDismiss? }): Sheet { el; close() }`。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。
-- `screens/result.ts`: `showResult(host, { stage, result, isLast, onNext })`、`starItems(stars)`。星は ★/☆ と「獲得/まだ」の文字でも区別。次の面がなければ「次の面へ」が「一覧へ」になる。
-- `play.ts`: ヘッダーの「式を見る」で `stage.hint` のシート。**確定した盤面**(`history.present`)の評価で `judge.passed` が false → true になった瞬間に結果シート(スライダ・移動の途中の仮の盤面では出さない)。外れてから再び通るとまた出る。画面を離れるときシートを閉じる。
+- `board/interaction.ts`: スライダの `preview` は仮の盤面(`override`)で `draw` だけ、`commit`(`change` と −/+)で `pushBoard` を 1 回。操作バーの名前は部品名だけにして、値はスライダの行に出す。`isLocked?()` が true の間は Delete・R のキー操作を受け付けない(測定の演出中)。
+- `sheet.ts`: `openSheet(host, { title, body, actions, className?, onDismiss? }): Sheet { el; close() }`。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。
+- `screens/result.ts`: `showResult(host, { stage, result, isLast, coinsEarned, onNext, onShop })`、`starItems(stars)`、`resultMetrics`。シートのクラスは `.sheet.result`。星は横 1 列(★/☆ と「獲得/まだ」の文字でも区別)で 0.25 秒間隔に 1 つずつ点き(reduced-motion では一度に)、ボタンは 1 行(続ける・ショップへ・次の面へ)。375×812 で画面の高さの 36% 以下。次の面がなければ「次の面へ」が「一覧へ」になる。
+- **クリア**: 「出力」で測定した結果が合格のとき(`measureController` の `onPass`)に `applyClear` して結果シートを出す(合格するたびに出る。2 回目以降は `coinsEarned` が 0)。確定した盤面が目標を満たしただけではクリアにならない。前回の盤面を復元して入っても、`loadReference` で想定解を読み込んでも、出力を押すまでクリアにならない。
+- `play.ts`: ヘッダーの「式を見る」で `stage.hint` のシート。画面を離れるときシートを閉じる。開発用に `window.__cp.measure()`(演出なしで測定して結果まで進める。`devHooks.ts` 経由)。
 
 ### 8.7 ショップと手持ちの連携(T16 で実装済み)
 
@@ -506,6 +516,6 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - **回転**: 部品の中心(rot 0 のオフセット (1,0))を軸に回す。外に出る・重なるときは近くへずらして回す(T20。実装済み)。
 - **重なり**: 部品の本体の点(`PartDef.body`)は、他の部品の本体・端子・配線と重ねられない。端子どうしの重なりは接続として許し、●を描く(T20。実装済み)。
 - **配線**: 縦横の線分で、空いた格子点にも端点を置ける。配線は線分上の**すべての格子点**で、その点の端子・マーカー・他の配線の端点とつながる。途中どうしの交差はつながらない。`Wire` の形は変えない(T22。実装済み)。
-- **クリアの流れ**: 回路が目標を満たした瞬間ではなく、プレイヤーが「出力」ボタンを押して測定した結果でクリアにする。測定前のグラフに出力の線は出さない。測定後に盤を変えたら、前回の線を薄く残す(T23)。
+- **クリアの流れ**: 回路が目標を満たした瞬間ではなく、プレイヤーが「出力」ボタンを押して測定した結果でクリアにする。測定前のグラフに出力の線は出さない。測定後に盤を変えたら、前回の線を薄く残す(T23。実装済み)。
 - **テスター**: 盤上の点をタップして、GND に対する電圧をその場で見られる。クリアの判定には使わない(T25)。
 - **面の上限**: 今のまま残す(上限を緩める案は採らない)。代わりに、トレイで「この面の上限」と「手持ち不足」を区別して見せる(T26)。

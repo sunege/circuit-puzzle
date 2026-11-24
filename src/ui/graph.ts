@@ -4,10 +4,25 @@ import { readProbe, sampleUniform } from '../sim/probe';
 import type { StageDef } from '../stages/types';
 import { s } from './board/svg';
 
+/** 出力の線の見せ方。solid = 実線、ghost = 前回の測定として薄く、reserve = 描かず軸だけ合わせる(演出中)。 */
+export type TraceMode = 'solid' | 'ghost' | 'reserve';
+
 export interface GraphInput {
   stage: StageDef;
   target: Target;
-  evaluation: Evaluation;
+  /** 今の盤面の検証エラー。あれば 1 行出す。 */
+  issues: string[];
+  /** 出力の線の元になる、測定した評価。null なら出力は描かない。 */
+  measured: Evaluation | null;
+  trace: TraceMode;
+}
+
+/** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
+export interface GraphGeometry {
+  /** 横方向の点数(目標・出力とも)。 */
+  n: number;
+  /** プローブごとの出力の点(画面座標 [x0, y0, x1, y1, …])。測定がなければ空。 */
+  paths: Float64Array[];
 }
 
 /** 縦軸の単位。電流プローブ(面 3)は mA、電圧は V。 */
@@ -114,8 +129,8 @@ function fmtTick(v: number): string {
 }
 
 /** 目標・許容幅・出力を重ねたグラフを svg に描く。中身は毎回作り直す。 */
-export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
-  const { stage, target, evaluation } = input;
+export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometry {
+  const { stage, target, measured } = input;
   const W = svg.clientWidth || 360;
   const H = svg.clientHeight || 200;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -124,14 +139,15 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
   const unit = unitOf(stage);
   const k = unit.scale;
   const probeCount = target.samples.length;
-  const hasIssue = evaluation.issues.length > 0;
+  const issues = input.issues;
   const tolerance = stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
   const N = target.samples[0]?.length ?? 200;
 
   // 出力(あれば 200 点に間引く)
   const outputs: Float64Array[] = [];
-  if (!hasIssue && evaluation.sim) {
-    evaluation.probes.forEach((p) => outputs.push(sampleUniform(evaluation.sim!.times, readProbe(evaluation.sim!, p), N)));
+  if (measured?.sim) {
+    const sim = measured.sim;
+    measured.probes.forEach((p) => outputs.push(sampleUniform(sim.times, readProbe(sim, p), N)));
   }
 
   // 縦軸の範囲: 目標・帯・出力が収まり、0 を含む
@@ -234,9 +250,11 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
   target.samples.forEach((t, p) => {
     svg.append(s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0).join(' ') }));
   });
-  outputs.forEach((o, p) => {
-    svg.append(s('polyline', { class: `g-out probe-${p}`, points: pts(o, 0).join(' ') }));
-  });
+  if (input.trace !== 'reserve') {
+    outputs.forEach((o, p) => {
+      svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0).join(' ') }));
+    });
+  }
 
   // スイッチの時刻(縦の点線とラベル)
   for (const m of switchMarks(stage)) {
@@ -269,8 +287,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
   svg.append(s('rect', { class: 'g-frame', x: x0, y: y1, width: x1 - x0, height: y0 - y1 }));
 
   // 検証エラーの文
-  if (hasIssue) {
-    svg.append(s('text', { class: 'g-issue', x: (x0 + x1) / 2, y: (y0 + y1) / 2, 'text-anchor': 'middle' }, evaluation.issues[0]));
+  if (issues.length > 0) {
+    svg.append(s('text', { class: 'g-issue', x: (x0 + x1) / 2, y: (y0 + y1) / 2, 'text-anchor': 'middle' }, issues[0]));
   }
 
   // 凡例(左上の小さな見本線 + 文字)
@@ -284,6 +302,16 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): void {
   item(s('line', { class: 'g-target', x1: lx, x2: lx + 18, y1: ly, y2: ly }), '目標', 34);
   if (tolerance !== null || ripple) item(s('rect', { class: 'g-band', x: lx, y: ly - 5, width: 18, height: 10 }), '許容幅', 46);
   if (ripple) item(s('line', { class: 'g-ripple-limit', x1: lx, x2: lx + 18, y1: ly, y2: ly }), 'リップル上限', 66);
-  item(s('line', { class: 'g-out', x1: lx, x2: lx + 18, y1: ly, y2: ly }), 'あなたの出力', 80);
+  if (measured) item(s('line', { class: 'g-out', x1: lx, x2: lx + 18, y1: ly, y2: ly }), 'あなたの出力', 80);
   svg.append(legend);
+
+  const paths = outputs.map((o) => {
+    const xy = new Float64Array(o.length * 2);
+    for (let i = 0; i < o.length; i++) {
+      xy[i * 2] = X(i);
+      xy[i * 2 + 1] = Y(o[i]);
+    }
+    return xy;
+  });
+  return { n: N, paths };
 }

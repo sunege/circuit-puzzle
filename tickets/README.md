@@ -53,7 +53,7 @@
 | T20 | [中心で回し、部品を重ねない](T20-rotate-and-overlap.md) | T19 | 完了 |
 | T21 | [操作パネルを盤の外に出す](T21-edit-panel-layout.md) | T19 | 完了 |
 | T22 | [格子点への配線](T22-grid-wiring.md) | T20 | 完了 |
-| T23 | [「出力」ボタンとオシロスコープの演出](T23-output-and-scope.md) | T21 | 未着手 |
+| T23 | [「出力」ボタンとオシロスコープの演出](T23-output-and-scope.md) | T21 | 完了 |
 | T24 | [外れたときの手がかり](T24-miss-feedback.md) | T23 | 未着手 |
 | T25 | [テスター](T25-tester.md) | T22, T23 | 未着手 |
 | T26 | [上限の見せ方と、もう一度遊ぶ動機](T26-limits-and-replay.md) | T23 | 未着手 |
