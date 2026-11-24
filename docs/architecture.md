@@ -368,7 +368,7 @@ export interface SaveData {
 - `app.ts`: `startApp(root): AppStore`。`screen` か `play.stageId` が変わるたびに現在の画面を unmount して新しい画面を mount する(同じ面の中の `play.history` の変化では作り直さない。盤面などの再描画は各画面が `subscribe` で行う)。
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
 - `screens/play.ts` のクラス名: `.header` `.goal` `.board-area`(残りの高さを使う)`.graph-area`(`.graph-toggle` と `.graph-body`、`.collapsed` で畳む)`.tray`。T10 以降はこれらの中身(`.board-area` `.graph-body` `.tray`)を差し替える。グラフの開閉状態は play 画面のローカル変数。
-- ヘッダーの元に戻す/やり直す/全消去ボタンは枠だけ(T12 でつなぐ)。
+- ヘッダーの元に戻す/やり直す/全消去ボタン(T12 でつないだ。8.4 を参照)。
 - `styles.css`: 色・余白・角丸・文字サイズは `:root` の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
 
 ### 8.2 盤面の描画とズーム(T10 で実装済み)
@@ -391,6 +391,15 @@ export interface SaveData {
 - `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡して配線も追従して見せ、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指(`host` の capture で検出)で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
 - `board/opbar.ts`: 選択中の部品の操作バー(回転・削除)。`.board-area` の左下に重ねる。回せないときは名前欄に一時的に理由を出す。
 - `play.ts` の `draw` は `(board) => void` で、interaction が選択の枠・置く位置の影(`.selection` `.ghost`)を `draw` の後に svg へ重ねる。
+
+### 8.4 配線と元に戻す(T12 で実装済み)
+
+- `wiring.ts`(純粋): `connectionPoints(board, markers)`(接続点 = 部品の端子(固定部品も)・マーカー・配線の端点、重複なし)、`hitConnection(points, wx, wy, scale)`(配線の始点の当たり。画面上の半径 22 px 以上で、部品本体より優先)、`snapConnection(points, wx, wy)`(離した位置から 0.6 マス以内で最も近い接続点。なければ null)、`tryWire(board, stage, from, to)`(同じ点・同じ 2 点(逆向きも)・盤面の外は null)、`hitWire(board, wx, wy, scale)`(配線のタップ判定)。**配線は接続点から接続点への直線だけ**で、空いた格子点には端点を置けない(折れ線の角は作れず、斜めの配線を使う)。
+- `state.ts`: `undoBoard(store)` / `redoBoard(store)` / `clearAll(store)`(固定部品以外と配線を消して履歴に 1 件積む。消すものがなければ何もしない)。
+- `dialog.ts`: `confirmDialog(host, message, okLabel): Promise<boolean>`。全消去の確認に使う(`confirm()` は使わない)。
+- `board/interaction.ts`: 接続点から 6 px 以上ドラッグすると配線(`Gesture.kind = 'wire'`)。プレビュー線・全接続点の印(`.conn-point`)・吸着先(`.conn-target`)を重ね描きする。タップの優先順位は 接続点 > 部品の本体 > 配線。配線をタップで選択(`.wire.selected`)、操作バーに「配線 / 削除」(回転は出ない)。Delete / Backspace でも削除。
+- `board/opbar.ts`: `show(target: OpBarTarget | null)`(`{kind:'part', part}` か `{kind:'wire'}`)。
+- `play.ts`: 元に戻す・やり直すは履歴の有無で `disabled`。Ctrl/⌘+Z、Ctrl/⌘+Shift+Z(Ctrl+Y も)。確認ダイアログの間はキー操作を盤面に渡さない。
 
 ## 9. 開発コマンド
 

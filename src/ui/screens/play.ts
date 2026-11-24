@@ -1,3 +1,4 @@
+import { canRedo, canUndo } from '../../board/history';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState } from '../../board/model';
 import { getStage } from '../../stages';
@@ -7,7 +8,8 @@ import { createBoardInteraction } from '../board/interaction';
 import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
-import { gotoStageSelect } from '../state';
+import { confirmDialog } from '../dialog';
+import { clearAll, gotoStageSelect, redoBoard, undoBoard } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 
@@ -19,7 +21,6 @@ export const mountPlay: MountScreen = (root, store) => {
   const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '一覧へ戻る' }, '←');
   back.addEventListener('click', () => gotoStageSelect(store));
 
-  // 元に戻す・やり直す・全消去は T12 でつなぐ
   const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す' }, '↶');
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す' }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
@@ -76,13 +77,54 @@ export const mountPlay: MountScreen = (root, store) => {
   });
   tray = mountTray(trayEl, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction);
 
+  // 元に戻す・やり直す・全消去
+  const syncHistoryButtons = (): void => {
+    const history = store.getState().play?.history;
+    undo.disabled = !history || !canUndo(history);
+    redo.disabled = !history || !canRedo(history);
+  };
+  syncHistoryButtons();
+  undo.addEventListener('click', () => undoBoard(store));
+  redo.addEventListener('click', () => redoBoard(store));
+  let confirming = false;
+  clear.addEventListener('click', () => {
+    if (confirming) return;
+    confirming = true;
+    void confirmDialog(screen, '固定部品以外をすべて消します。元に戻すで復元できます。', '全消去')
+      .then((ok) => {
+        if (ok) clearAll(store);
+      })
+      .finally(() => {
+        confirming = false;
+      });
+  });
+
+  // Ctrl/⌘+Z で元に戻す、Ctrl/⌘+Shift+Z(または Ctrl+Y)でやり直す
+  const onKey = (e: KeyboardEvent): void => {
+    if (confirming || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redoBoard(store);
+      else undoBoard(store);
+    } else if (key === 'y') {
+      e.preventDefault();
+      redoBoard(store);
+    }
+  };
+  window.addEventListener('keydown', onKey);
+
   const unsubscribe = store.subscribe((state, prev) => {
+    if (state.play?.history === prev.play?.history) return;
+    syncHistoryButtons();
     if (state.play?.history.present === prev.play?.history.present) return;
     interaction.render();
     tray?.update();
   });
 
   return () => {
+    window.removeEventListener('keydown', onKey);
     unsubscribe();
     interaction.destroy();
     tray?.destroy();

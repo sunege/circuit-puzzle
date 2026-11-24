@@ -1,8 +1,9 @@
-import { EMPTY_BOARD, removePart } from '../../board/model';
-import type { BoardState, PartType, PlacedPart, Rot } from '../../board/model';
+import { EMPTY_BOARD, removePart, removeWire } from '../../board/model';
+import type { BoardState, GridPoint, PartType, PlacedPart, Rot } from '../../board/model';
 import type { StageDef } from '../../stages/types';
 import { h } from '../dom';
 import { hitPart, snapPlacement, tryMove, tryPlace, tryRotate } from '../placement';
+import { connectionPoints, hitConnection, hitWire, snapConnection, tryWire } from '../wiring';
 import { pushBoard } from '../state';
 import type { AppStore } from '../state';
 import type { TraySink } from '../tray';
@@ -40,7 +41,16 @@ interface Ghost {
 }
 
 type Gesture =
-  | { kind: 'press'; pointerId: number; startClient: { x: number; y: number }; partId: string | null }
+  | {
+      kind: 'press';
+      pointerId: number;
+      startClient: { x: number; y: number };
+      partId: string | null;
+      wireId: string | null;
+      /** 押した位置の接続点(部品本体より優先。ここからドラッグすると配線が始まる)。 */
+      point: GridPoint | null;
+    }
+  | { kind: 'wire'; pointerId: number; from: GridPoint; world: { x: number; y: number } }
   | {
       kind: 'drag';
       pointerId: number;
@@ -48,6 +58,9 @@ type Gesture =
       startWorld: { x: number; y: number };
       base: BoardState;
     };
+
+const wireLine = (a: GridPoint, b: { x: number; y: number }, cls: string): SVGElement =>
+  s('line', { x1: a.x * CELL, y1: a.y * CELL, x2: b.x, y2: b.y, class: cls });
 
 /** 指を動かしたとみなす距離(画面 px)。これ未満ならタップ。 */
 const DRAG_START_PX = 6;
@@ -83,6 +96,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   const present = (): BoardState => store.getState().play?.history.present ?? EMPTY_BOARD;
 
   let selected: string | null = null;
+  let selectedWire: string | null = null;
   let armed: PartType | null = null;
   let gesture: Gesture | null = null;
   let override: BoardState | null = null; // 移動中の仮の盤面(履歴には積まない)
@@ -97,18 +111,35 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   const render = (): void => {
     const board = present();
     if (selected && !board.parts.some((p) => p.id === selected && !p.fixed)) selected = null;
+    if (selectedWire && !board.wires.some((w) => w.id === selectedWire)) selectedWire = null;
     const shown = override ?? board;
     opts.draw(shown);
     const sel = selected ? shown.parts.find((p) => p.id === selected) : undefined;
     if (sel) svg.append(selectionShape(sel));
+    const selWire = selectedWire ? shown.wires.find((w) => w.id === selectedWire) : undefined;
+    if (selWire) {
+      svg.append(wireLine(selWire.from, { x: selWire.to.x * CELL, y: selWire.to.y * CELL }, 'wire selected'));
+    }
+    if (gesture?.kind === 'wire') svg.append(...wiringShapes(gesture, board));
     if (ghost) svg.append(ghostShape(ghost));
     const base = selected ? board.parts.find((p) => p.id === selected) : undefined;
-    const key = base ? `${base.id}|${base.value ?? ''}` : '';
+    const key = base ? `p|${base.id}|${base.value ?? ''}` : selWire ? `w|${selWire.id}` : '';
     if (key !== barKey) {
       barKey = key;
-      bar.show(base ?? null);
+      bar.show(base ? { kind: 'part', part: base } : selWire ? { kind: 'wire' } : null);
     }
     hint.hidden = armed === null;
+  };
+
+  /** 配線中の重ね描き: すべての接続点の印、吸着先の強調、指に追従するプレビュー線。 */
+  const wiringShapes = (g: Extract<Gesture, { kind: 'wire' }>, board: BoardState): SVGElement[] => {
+    const points = connectionPoints(board, stage.markers);
+    const target = snapConnection(points, g.world.x, g.world.y);
+    const out: SVGElement[] = points.map((p) => s('circle', { cx: p.x * CELL, cy: p.y * CELL, r: 11, class: 'conn-point' }));
+    if (target) out.push(s('circle', { cx: target.x * CELL, cy: target.y * CELL, r: 13, class: 'conn-target' }));
+    const end = target ? { x: target.x * CELL, y: target.y * CELL } : g.world;
+    out.push(wireLine(g.from, end, 'wire-preview'));
+    return out;
   };
 
   // ---- 座標 ----
@@ -134,6 +165,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     const next = tryPlace(present(), stage, type, x, y);
     if (!next) return false;
     selected = next.parts[next.parts.length - 1].id;
+    selectedWire = null;
     armed = null;
     pushBoard(store, next);
     render();
@@ -152,10 +184,17 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   }
 
   function deleteSelected(): void {
-    if (!selected) return;
-    const next = removePart(present(), selected);
-    selected = null;
-    pushBoard(store, next);
+    if (selected) {
+      const next = removePart(present(), selected);
+      selected = null;
+      pushBoard(store, next);
+    } else if (selectedWire) {
+      const next = removeWire(present(), selectedWire);
+      selectedWire = null;
+      pushBoard(store, next);
+    } else {
+      return;
+    }
     render();
   }
 
@@ -180,8 +219,19 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   const onDown = (e: PointerEvent): void => {
     if (e.button !== 0 || gesture || touches.size > 1) return;
     const w = toWorld(e.clientX, e.clientY);
-    const partId = hitPart(present(), w.x, w.y, viewport.getView().scale);
-    gesture = { kind: 'press', pointerId: e.pointerId, startClient: { x: e.clientX, y: e.clientY }, partId };
+    const board = present();
+    const scale = viewport.getView().scale;
+    const point = armed ? null : hitConnection(connectionPoints(board, stage.markers), w.x, w.y, scale);
+    const partId = point ? null : hitPart(board, w.x, w.y, scale);
+    const wireId = point || partId ? null : hitWire(board, w.x, w.y, scale);
+    gesture = {
+      kind: 'press',
+      pointerId: e.pointerId,
+      startClient: { x: e.clientX, y: e.clientY },
+      partId,
+      wireId,
+      point,
+    };
     svg.setPointerCapture(e.pointerId);
   };
 
@@ -191,13 +241,22 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       const moved = Math.hypot(e.clientX - gesture.startClient.x, e.clientY - gesture.startClient.y);
       if (moved <= DRAG_START_PX) return;
       const board = present();
-      const { partId } = gesture;
+      const { partId, point } = gesture;
+      if (point) {
+        // 接続点からのドラッグ = 配線の開始
+        selected = null;
+        selectedWire = null;
+        gesture = { kind: 'wire', pointerId: e.pointerId, from: point, world: toWorld(e.clientX, e.clientY) };
+        render();
+        return;
+      }
       const part = !armed && partId ? board.parts.find((p) => p.id === partId) : undefined;
       if (!part) {
         gesture = null; // 何もない所のドラッグは何もしない
         return;
       }
       selected = part.id;
+      selectedWire = null;
       gesture = {
         kind: 'drag',
         pointerId: e.pointerId,
@@ -205,6 +264,11 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
         startWorld: toWorld(gesture.startClient.x, gesture.startClient.y),
         base: board,
       };
+    }
+    if (gesture.kind === 'wire') {
+      gesture.world = toWorld(e.clientX, e.clientY);
+      render();
+      return;
     }
     if (gesture.kind !== 'drag') return;
     const w = toWorld(e.clientX, e.clientY);
@@ -225,7 +289,13 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     const g = gesture;
     if (!g || e.pointerId !== g.pointerId) return;
     gesture = null;
-    if (g.kind === 'drag') {
+    if (g.kind === 'wire') {
+      const w = toWorld(e.clientX, e.clientY);
+      const board = present();
+      const target = snapConnection(connectionPoints(board, stage.markers), w.x, w.y);
+      const next = target ? tryWire(board, stage, g.from, target) : null;
+      if (next) pushBoard(store, next);
+    } else if (g.kind === 'drag') {
       const next = override;
       override = null;
       ghost = null;
@@ -236,6 +306,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       place(armed, at.x, at.y);
     } else {
       selected = g.partId;
+      selectedWire = g.wireId;
     }
     render();
   };
@@ -249,9 +320,10 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === 'Escape') {
       selected = null;
+      selectedWire = null;
       setArmed(null);
       render();
-    } else if (selected && (e.key === 'Delete' || e.key === 'Backspace')) {
+    } else if ((selected || selectedWire) && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault();
       deleteSelected();
     } else if (selected && (e.key === 'r' || e.key === 'R')) {
