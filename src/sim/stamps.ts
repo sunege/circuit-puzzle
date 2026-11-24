@@ -1,0 +1,57 @@
+import type { NodeId } from './types';
+
+/** 電池・交流電源の内部抵抗 [Ω] */
+export const SOURCE_RESISTANCE = 0.1;
+/** 電流計の抵抗 [Ω] */
+export const AMMETER_RESISTANCE = 1e-3;
+/** 全節点に接地へ付ける微小コンダクタンス [S] */
+export const GMIN = 1e-12;
+
+/**
+ * 節点方程式 G v = b の組み立て先。
+ * 節点 0(接地)は未知数に含めないので、節点 k は行・列 k-1 に対応する。
+ */
+export interface System {
+  G: Float64Array[];
+  b: Float64Array;
+}
+
+export function createSystem(nodeCount: number): System {
+  const n = Math.max(nodeCount - 1, 0);
+  return { G: Array.from({ length: n }, () => new Float64Array(n)), b: new Float64Array(n) };
+}
+
+/** a–b 間にコンダクタンス g を加える。 */
+export function stampConductance(sys: System, a: NodeId, b: NodeId, g: number): void {
+  if (a !== 0) sys.G[a - 1][a - 1] += g;
+  if (b !== 0) sys.G[b - 1][b - 1] += g;
+  if (a !== 0 && b !== 0) {
+    sys.G[a - 1][b - 1] -= g;
+    sys.G[b - 1][a - 1] -= g;
+  }
+}
+
+/** 電流 amps を節点 from から引き出し、節点 to へ流し込む電流源(to 側の b に +、from 側に −)。 */
+export function stampCurrent(sys: System, from: NodeId, to: NodeId, amps: number): void {
+  if (to !== 0) sys.b[to - 1] += amps;
+  if (from !== 0) sys.b[from - 1] -= amps;
+}
+
+/** すべての節点に gmin を付ける。 */
+export function stampGmin(sys: System): void {
+  for (let i = 0; i < sys.b.length; i++) sys.G[i][i] += GMIN;
+}
+
+export function stampResistor(sys: System, a: NodeId, b: NodeId, ohms: number): void {
+  stampConductance(sys, a, b, 1 / ohms);
+}
+
+/** 起電力 volts と内部抵抗 r の直列 = 電流源 volts/r(neg→pos へ流し込む)と 1/r の並列。 */
+export function stampSource(sys: System, pos: NodeId, neg: NodeId, volts: number): void {
+  stampConductance(sys, pos, neg, 1 / SOURCE_RESISTANCE);
+  stampCurrent(sys, neg, pos, volts / SOURCE_RESISTANCE);
+}
+
+export function stampAmmeter(sys: System, a: NodeId, b: NodeId): void {
+  stampConductance(sys, a, b, 1 / AMMETER_RESISTANCE);
+}

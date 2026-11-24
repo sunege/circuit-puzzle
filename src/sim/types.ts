@@ -1,0 +1,32 @@
+export type NodeId = number; // 0 = 接地
+
+export type SwitchEvent = { t: number; closed: boolean };
+export type SpdtEvent = { t: number; to: 'a' | 'b' };
+
+export type ElementSpec =
+  | { kind: 'resistor'; id: string; a: NodeId; b: NodeId; ohms: number }
+  | { kind: 'battery'; id: string; pos: NodeId; neg: NodeId; volts: number }
+  | { kind: 'acSource'; id: string; pos: NodeId; neg: NodeId; amplitude: number; hz: number }
+  | { kind: 'capacitor'; id: string; a: NodeId; b: NodeId; farads: number }
+  | { kind: 'switch'; id: string; a: NodeId; b: NodeId; events: SwitchEvent[] }
+  | { kind: 'spdt'; id: string; common: NodeId; a: NodeId; b: NodeId; events: SpdtEvent[] }
+  | { kind: 'diode'; id: string; anode: NodeId; cathode: NodeId }
+  | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
+
+export interface Netlist {
+  nodeCount: number; // 接地を含む節点の数。節点は 0 .. nodeCount-1
+  elements: ElementSpec[];
+}
+
+export interface SimOptions {
+  duration: number; // 秒
+  dt?: number; // 既定 1e-3
+}
+
+export interface SimResult {
+  times: Float64Array; // 長さ S+1
+  voltages: Float64Array[]; // voltages[node][n]。node 0 は常に 0
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計の電流(要素 id → 時系列)
+  short: { t: number; elementId: string; amps: number } | null;
+  warnings: string[];
+}

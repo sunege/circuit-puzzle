@@ -134,6 +134,27 @@ export function sampleUniform(times: Float64Array, values: Float64Array, n?: num
 // n 既定 200。tᵢ = i·T/(n−1)(i = 0..n−1, T = 最後の時刻)に最も近いステップの値
 ```
 
+### 3.5 内部関数(T02 で実装済み)
+
+```ts
+// src/sim/linalg.ts
+export class SingularMatrixError extends Error {}
+export function solveLinear(A: Float64Array[], b: Float64Array): Float64Array; // 入力は書き換えない
+
+// src/sim/stamps.ts — 節点 k は行・列 k-1。節点 0 は書かない
+export const SOURCE_RESISTANCE = 0.1, AMMETER_RESISTANCE = 1e-3, GMIN = 1e-12;
+export interface System { G: Float64Array[]; b: Float64Array }
+export function createSystem(nodeCount: number): System;
+export function stampConductance(sys, a, b, g): void;
+export function stampCurrent(sys, from, to, amps): void; // from から引いて to へ流し込む
+export function stampGmin(sys): void;
+export function stampResistor(sys, a, b, ohms): void;
+export function stampSource(sys, pos, neg, volts): void; // 電池・交流電源のノートン等価
+export function stampAmmeter(sys, a, b): void;
+```
+
+`simulate` は最初に全素子を検証し(節点の範囲外は `Error`、未実装の kind は `Error('not implemented: <kind>')`)、ステップごとに `createSystem` → スタンプ → `solveLinear` で解く。`short` は T03 まで常に `null`。
+
 ## 4. 判定(src/judge)
 
 ```ts
