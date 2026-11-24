@@ -46,6 +46,7 @@ src/
     economy.ts      価格・報酬などの定数
     progress.ts     SaveData とその更新関数
     save.ts         localStorage・書き出し・読み込み
+  e2e/              DOM なしの通しテスト(全面の想定解で進行を再現)
   ui/               画面(DOM を触ってよいのはここだけ)
     store.ts  app.ts  screens/  board/  graph.ts  tray.ts  styles.css
   main.ts
@@ -464,7 +465,8 @@ parseSave(raw: unknown): SaveData | null
 | コマンド | 内容 |
 | --- | --- |
 | `npm run dev` | 開発サーバ(http://localhost:5173) |
-| `npm run build` | 本番ビルド(`dist/`) |
+| `npm run build` | 本番ビルド(`dist/`)。型チェックも行う |
+| `npm run preview` | `dist/` をローカルで確認する(http://localhost:4173) |
 | `npm test` | Vitest を 1 回実行 |
 | `npm run check` | 型チェック + テスト。**各チケットの完了条件** |
 
