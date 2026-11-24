@@ -329,6 +329,7 @@ export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5;          // 新しく取った星 1 つごと(クリアの星も含む)
 export const INITIAL_INVENTORY = { battery: 1, resistor: 2 } as const;
 export const SELL_RATE = 1.0;              // 買値と同額で売り戻せる
+export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8 } as const; // この面をクリアするとショップで買える
 ```
 
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
@@ -350,6 +351,31 @@ export interface SaveData {
 
 - 保存キー: `circuit-puzzle:save:v1`。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
 - 書き出し: SaveData を JSON 文字列にする。読み込み: 検証して不正なら拒否。
+
+### 7.1 進行ロジックとセーブ(T15 で実装済み)
+
+`SaveData` と `StageStars` / `StageProgress` は `progress.ts` が export する。すべて純粋関数で、SaveData を書き換えず新しいものを返す。
+
+```ts
+// src/game/progress.ts
+createInitialSave(): SaveData
+isCleared(save, stageId): boolean
+canPlay(save, stageId): boolean                       // 面 1、または前の面がクリア済み
+enterStage(save, stage): { save; granted }            // debut を 1 回だけ支給。granted は UI 表示用(なければ {})
+applyClear(save, stageId, stars, board): { save; coinsEarned }  // 星は論理和、lastBoard も保存
+saveStageBoard(save, stageId, board): SaveData        // 未クリアでも途中の盤面を保存
+isPurchasable(save, type): boolean                    // PART_DEBUT_STAGE の面がクリア済み、かつ PRICES にある
+buy(save, type) / sell(save, type): SaveData          // 不可なら Error
+placeableCount(save, stage, type, placedCount): number // min(面の上限, 手持ち) − placedCount、下限 0
+
+// src/game/save.ts
+interface KeyValueStorage { getItem(key): string | null; setItem(key, value): void }
+SAVE_KEY = 'circuit-puzzle:save:v1'
+loadSave(storage): SaveData        // ない・壊れ・形違い・getItem の例外は createInitialSave()
+writeSave(storage, save): void
+exportSave(save): string / importSave(text): SaveData   // 不正なら Error
+parseSave(raw: unknown): SaveData | null
+```
 
 ## 8. UI(src/ui)
 

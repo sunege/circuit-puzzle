@@ -41,4 +41,8 @@
 - ショップ画面・トレイとの連携(T16)
 
 ## 実装メモ
-(完了時に記入)
+- `SaveData` / `StageStars` / `StageProgress` は `progress.ts` に置いた(save.ts が import)。`PART_DEBUT_STAGE` は economy.ts。
+- 売れる・買える種類は PRICES にあるものだけ(acSource・ammeter は Error)。売値は `floor(PRICES × SELL_RATE)`。
+- `parseSave` は inventory・stages・lastBoard の中身まで検証する(部品の種類・回転・座標など)。壊れた一部だけを直さず、全体を拒否して初期データに戻す。
+- `enterStage` は支給がないとき同じ `save` オブジェクトを返す。T16 以降は面に入るたびに呼べばよい。
+- UI・ショップとの連携は未着手(T16)。localStorage の実体はまだどこからも渡していない。

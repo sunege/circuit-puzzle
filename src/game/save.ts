@@ -1,0 +1,137 @@
+// セーブの読み書き。localStorage に触れる唯一の場所だが、ストレージは引数で受け取る。
+import type { BoardState, GridPoint, PartType, PlacedPart, Rot, Wire } from '../board/model';
+import { createInitialSave, type SaveData, type StageProgress } from './progress';
+
+export const SAVE_KEY = 'circuit-puzzle:save:v1';
+
+export interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+const PART_TYPES: readonly string[] = ['battery', 'resistor', 'capacitor', 'switch', 'spdt', 'diode', 'acSource', 'ammeter'];
+const ROTS: readonly number[] = [0, 90, 180, 270];
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isCount = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && v >= 0;
+
+function parsePoint(v: unknown): GridPoint | null {
+  return isObj(v) && isNum(v.x) && isNum(v.y) ? { x: v.x, y: v.y } : null;
+}
+
+function parsePart(v: unknown): PlacedPart | null {
+  if (!isObj(v)) return null;
+  if (typeof v.id !== 'string' || typeof v.type !== 'string' || !PART_TYPES.includes(v.type)) return null;
+  if (!isNum(v.x) || !isNum(v.y) || !isNum(v.rot) || !ROTS.includes(v.rot)) return null;
+  const p: PlacedPart = { id: v.id, type: v.type as PartType, x: v.x, y: v.y, rot: v.rot as Rot };
+  if (v.value !== undefined) {
+    if (!isNum(v.value)) return null;
+    p.value = v.value;
+  }
+  if (v.params !== undefined) {
+    if (!isObj(v.params) || !isNum(v.params.amplitude) || !isNum(v.params.hz)) return null;
+    p.params = { amplitude: v.params.amplitude, hz: v.params.hz };
+  }
+  if (v.fixed !== undefined) {
+    if (typeof v.fixed !== 'boolean') return null;
+    p.fixed = v.fixed;
+  }
+  return p;
+}
+
+function parseWire(v: unknown): Wire | null {
+  if (!isObj(v) || typeof v.id !== 'string') return null;
+  const from = parsePoint(v.from);
+  const to = parsePoint(v.to);
+  return from && to ? { id: v.id, from, to } : null;
+}
+
+function parseBoard(v: unknown): BoardState | null {
+  if (!isObj(v) || !Array.isArray(v.parts) || !Array.isArray(v.wires)) return null;
+  const parts: PlacedPart[] = [];
+  for (const raw of v.parts) {
+    const p = parsePart(raw);
+    if (!p) return null;
+    parts.push(p);
+  }
+  const wires: Wire[] = [];
+  for (const raw of v.wires) {
+    const w = parseWire(raw);
+    if (!w) return null;
+    wires.push(w);
+  }
+  return { parts, wires };
+}
+
+function parseStage(v: unknown): StageProgress | null {
+  if (!isObj(v) || typeof v.cleared !== 'boolean' || !isObj(v.stars)) return null;
+  const { clear, precision, cost } = v.stars;
+  if (typeof clear !== 'boolean' || typeof precision !== 'boolean' || typeof cost !== 'boolean') return null;
+  const out: StageProgress = { cleared: v.cleared, stars: { clear, precision, cost } };
+  if (v.lastBoard !== undefined) {
+    const board = parseBoard(v.lastBoard);
+    if (!board) return null;
+    out.lastBoard = board;
+  }
+  return out;
+}
+
+/** 形を検証して SaveData にする。不正なら null。 */
+export function parseSave(raw: unknown): SaveData | null {
+  if (!isObj(raw) || raw.version !== 1 || !isCount(raw.coins)) return null;
+  if (!isObj(raw.inventory) || !isObj(raw.stages) || !Array.isArray(raw.debutsGranted)) return null;
+
+  const inventory: Partial<Record<PartType, number>> = {};
+  for (const [k, n] of Object.entries(raw.inventory)) {
+    if (!PART_TYPES.includes(k) || !isCount(n)) return null;
+    inventory[k as PartType] = n;
+  }
+  const stages: Record<number, StageProgress> = {};
+  for (const [k, s] of Object.entries(raw.stages)) {
+    const id = Number(k);
+    if (!Number.isInteger(id) || id < 1) return null;
+    const stage = parseStage(s);
+    if (!stage) return null;
+    stages[id] = stage;
+  }
+  const debutsGranted: number[] = [];
+  for (const id of raw.debutsGranted) {
+    if (!isCount(id)) return null;
+    debutsGranted.push(id);
+  }
+  return { version: 1, coins: raw.coins, inventory, stages, debutsGranted };
+}
+
+/** 読み込む。ない・壊れている・形が違うときは初期データ(例外は投げない)。 */
+export function loadSave(storage: KeyValueStorage): SaveData {
+  try {
+    const text = storage.getItem(SAVE_KEY);
+    if (text === null) return createInitialSave();
+    return parseSave(JSON.parse(text)) ?? createInitialSave();
+  } catch {
+    return createInitialSave();
+  }
+}
+
+export function writeSave(storage: KeyValueStorage, save: SaveData): void {
+  storage.setItem(SAVE_KEY, JSON.stringify(save));
+}
+
+export function exportSave(save: SaveData): string {
+  return JSON.stringify(save);
+}
+
+/** 書き出した文字列を検証して読み込む。不正なら Error。 */
+export function importSave(text: string): SaveData {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error('セーブデータを読み込めません(JSON が壊れています)');
+  }
+  const save = parseSave(raw);
+  if (!save) throw new Error('セーブデータの形が正しくありません');
+  return save;
+}
