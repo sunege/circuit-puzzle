@@ -371,6 +371,18 @@ export interface SaveData {
 - ヘッダーの元に戻す/やり直す/全消去ボタンは枠だけ(T12 でつなぐ)。
 - `styles.css`: 色・余白・角丸・文字サイズは `:root` の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
 
+### 8.2 盤面の描画とズーム(T10 で実装済み)
+
+- `format.ts`: `formatValue(type, value)`(「9 V」「10 kΩ」「100 µF」。値のない素子は空文字)。
+- `board/geometry.ts`: `CELL = 40`(1 マスの px。描画は「ワールド座標」= 拡大率 1 の px で行う)、`boardBounds(cols, rows)`(格子点の外側に 0.75 マスの余白を付けた `Rect`)、`rotatePx`。
+- `board/render.ts`: `renderBoard(svg, board, markers, view: BoardView{cols, rows})`。svg の中身を毎回作り直す(viewBox は触らない)。要素に `data-part` / `data-wire` / `data-marker` を付けてある。
+- `board/labels.ts`: `layoutAnnotations(board, markers)`。値の文字と固定部品の鍵の印を、配線・端子・他の部品を避けて記号の両側のどちらかに置く。
+- `board/symbols.ts`: 回路図記号(rot 0 の局所座標、端子 a が原点・b が (80, 0)。spdt は common が原点)。文字は回さず、render がワールド座標で置く。
+- `board/viewState.ts`(純粋): `ViewState { scale, x, y }`(x, y は表示領域の左上のワールド座標)、`fitView` `zoomAt` `panBy` `clampView`。拡大率は 0.5〜3 倍。
+- `board/viewport.ts`: `createViewport(svg, bounds): Viewport { fit(); getView(); destroy() }`。svg の `viewBox` を管理し、ResizeObserver でサイズ変化に追従する(ユーザーが触るまでは全体表示のまま)。2 本指のピンチ/ドラッグ、ホイール(ctrlKey 付きのピンチも)、中ボタン/スペース + ドラッグ。**1 本指の操作は扱わない**。2 本指・中ボタン・スペース + ドラッグの `pointerdown` では `stopImmediatePropagation` するので、T11 以降の編集用ハンドラは `createViewport` の後に登録する。
+- 色は `styles.css` の `--part` `--part-fixed` `--wire` `--grid-dot` `--out`。盤面の svg は `.board-svg`(`touch-action: none`)、全体表示ボタンは `.board-fit`。
+- `state.ts` の `loadReference(store, stageId)` が想定解(固定部品込み)を盤面に読み込む。`window.__cp.loadReference` から呼ぶ。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |

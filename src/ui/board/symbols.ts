@@ -1,0 +1,65 @@
+import type { PartType } from '../../board/model';
+import { s } from './svg';
+
+/**
+ * 回路図記号。端子 a(基準点)を原点、端子 b を (80, 0) とした rot 0 の局所座標で描く
+ * (spdt だけ common が原点、a が (80, -40)、b が (80, 40))。1 マス = 40 px。
+ * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
+ */
+export function symbolShapes(type: PartType): SVGElement[] {
+  const line = (x1: number, y1: number, x2: number, y2: number): SVGElement => s('line', { x1, y1, x2, y2 });
+  const poly = (points: string, cls = ''): SVGElement => s('polygon', { points, class: cls });
+  const dot = (cx: number, cy: number): SVGElement => s('circle', { cx, cy, r: 3, class: 'fill' });
+
+  switch (type) {
+    case 'battery':
+      // 長い線(+ 側)が端子 pos 寄り、短い太い線(− 側)が neg 寄り
+      return [
+        line(0, 0, 34, 0),
+        line(34, -13, 34, 13),
+        line(46, -7, 46, 7),
+        line(46, 0, 80, 0),
+        s('path', { d: 'M20 -9 h8 M24 -13 v8', class: 'thin' }), // +
+      ];
+    case 'resistor':
+      return [s('polyline', { points: '0,0 16,0 20,-9 28,9 36,-9 44,9 52,-9 60,9 64,0 80,0' })];
+    case 'capacitor':
+      return [line(0, 0, 35, 0), line(35, -13, 35, 13), line(45, -13, 45, 13), line(45, 0, 80, 0)];
+    case 'switch':
+      return [line(0, 0, 20, 0), dot(20, 0), line(20, 0, 56, -16), dot(60, 0), line(60, 0, 80, 0)];
+    case 'spdt':
+      return [
+        line(0, 0, 18, 0),
+        dot(18, 0),
+        line(18, 0, 56, -34), // a 側へ倒れている(b 側は開いている)
+        dot(60, -40),
+        line(60, -40, 80, -40),
+        dot(60, 40),
+        line(60, 40, 80, 40),
+      ];
+    case 'diode':
+      return [line(0, 0, 28, 0), poly('28,-13 28,13 52,0', 'fill'), line(52, -13, 52, 13), line(52, 0, 80, 0)];
+    case 'acSource':
+      return [
+        line(0, 0, 22, 0),
+        s('circle', { cx: 40, cy: 0, r: 18 }),
+        line(58, 0, 80, 0),
+        s('path', { d: 'M28 0 q6 -12 12 0 t12 0', class: 'thin' }),
+      ];
+    case 'ammeter':
+      return [line(0, 0, 22, 0), s('circle', { cx: 40, cy: 0, r: 18 }), line(58, 0, 80, 0)];
+  }
+}
+
+/** 固定部品の鍵の印(南京錠)。原点が中心。 */
+export function lockShape(): SVGElement {
+  return s(
+    'g',
+    { class: 'lock' },
+    s('path', { d: 'M-3.5 -1 v-3 a3.5 3.5 0 0 1 7 0 v3', class: 'lock-arc' }),
+    s('rect', { x: -5.5, y: -1, width: 11, height: 8, rx: 1.5, class: 'lock-body' }),
+  );
+}
+
+/** 記号の中に重ねる文字(回さない)。ammeter の "A"。 */
+export const SYMBOL_LETTER: Partial<Record<PartType, string>> = { ammeter: 'A' };

@@ -42,3 +42,12 @@ export function gotoStage(store: AppStore, stageId: number): void {
     play: { stageId, history: createHistory(withFixedParts(stage.fixedParts, EMPTY_BOARD)) },
   }));
 }
+
+/** 開発用: その面の想定解(固定部品込み)を盤面に読み込む。 */
+export function loadReference(store: AppStore, stageId: number): void {
+  const stage = getStage(stageId);
+  store.setState(() => ({
+    screen: 'play',
+    play: { stageId, history: createHistory(withFixedParts(stage.fixedParts, stage.reference)) },
+  }));
+}
