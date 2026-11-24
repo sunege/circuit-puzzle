@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getStage } from '../stages';
 import { evaluateBoard } from '../stages/evaluate';
-import { EMPTY_BOARD, withFixedParts } from '../board/model';
-import { HEAD_BEFORE, canMeasure, headParts, measureHeadParts, measureOutcome, measureStatus, sweepProgress } from './measure';
+import { EMPTY_BOARD, setPartValue, withFixedParts } from '../board/model';
+import { HEAD_BEFORE, canMeasure, headParts, measureHeadParts, measureHints, measureOutcome, measureStatus, sweepProgress } from './measure';
 import type { Measurement } from './measure';
 
 const refMeasurement = (id: number): Measurement => {
@@ -72,5 +72,33 @@ describe('sweepProgress', () => {
     expect(sweepProgress(5000, 1200)).toBe(1);
     expect(sweepProgress(-5, 1200)).toBe(0);
     expect(sweepProgress(10, 0)).toBe(1);
+  });
+});
+
+describe('measureHints', () => {
+  const measureWith = (id: number, changes: Record<string, number>): Measurement => {
+    const stage = getStage(id);
+    let board = stage.reference;
+    for (const [pid, v] of Object.entries(changes)) board = setPartValue(board, pid, v);
+    const full = withFixedParts(stage.fixedParts, board);
+    return { board: full, evaluation: evaluateBoard(stage, full) };
+  };
+
+  it('測定前・合格では出さない', () => {
+    const stage = getStage(2);
+    expect(measureHints(stage, null, 'none')).toBeNull();
+    expect(measureHints(stage, refMeasurement(2), 'fresh')).toBeNull();
+  });
+
+  it('外れた測定は手がかりを出し、前回(stale)なら dim', () => {
+    const stage = getStage(2);
+    const m = measureWith(2, { p2: 1000, p3: 1000 });
+    expect(measureHints(stage, m, 'fresh')).toEqual({ lines: ['出力が目標より平均 1.5 V 高い'], close: false, dim: false });
+    expect(measureHints(stage, m, 'stale')?.dim).toBe(true);
+  });
+
+  it('惜しい測定は close', () => {
+    const stage = getStage(2);
+    expect(measureHints(stage, measureWith(2, { p2: 22000 }), 'fresh')?.close).toBe(true);
   });
 });

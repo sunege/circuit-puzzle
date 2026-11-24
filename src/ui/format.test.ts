@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAPACITOR_VALUES, RESISTOR_VALUES } from '../board/eseries';
-import { formatValue } from './format';
+import { formatQuantity, formatValue } from './format';
 
 describe('formatValue', () => {
   it('電池', () => {
@@ -36,5 +36,15 @@ describe('formatValue', () => {
     expect(formatValue('switch', undefined)).toBe('');
     expect(formatValue('acSource', 5)).toBe('');
     expect(formatValue('resistor', undefined)).toBe('');
+  });
+});
+
+describe('formatQuantity', () => {
+  it('V は小数 1〜2 桁、電流は mA', () => {
+    expect(formatQuantity(1.5, 'V')).toBe('1.5 V');
+    expect(formatQuantity(0.8, 'V')).toBe('0.8 V');
+    expect(formatQuantity(0.35, 'V')).toBe('0.35 V');
+    expect(formatQuantity(4, 'V')).toBe('4.0 V');
+    expect(formatQuantity(0.0023, 'mA')).toBe('2.3 mA');
   });
 });

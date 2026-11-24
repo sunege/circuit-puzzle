@@ -1,4 +1,5 @@
 import type { Evaluation } from '../stages/evaluate';
+import { errorDenominator } from '../judge/judge';
 import type { Target } from '../judge/judge';
 import { readProbe, sampleUniform } from '../sim/probe';
 import type { StageDef } from '../stages/types';
@@ -51,22 +52,8 @@ export function niceTicks(lo: number, hi: number, maxCount = 5): number[] {
 
 /** 許容幅の帯の半分の幅(目標の単位)。judge の誤差の分母と同じ決め方: 振り幅、なければ |平均|。 */
 export function bandHalfWidth(target: ArrayLike<number>, tolerance: number): number {
-  const n = target.length;
-  if (n === 0) return 0;
-  let min = Infinity;
-  let max = -Infinity;
-  let sum = 0;
-  for (let i = 0; i < n; i++) {
-    const v = target[i];
-    if (v < min) min = v;
-    if (v > max) max = v;
-    sum += v;
-  }
-  const mean = sum / n;
-  let denom = max - min;
-  if (!(denom >= 1e-6 * Math.max(1, Math.abs(mean)))) denom = Math.abs(mean);
-  if (denom === 0 || !Number.isFinite(denom)) denom = 1;
-  return tolerance * denom;
+  if (target.length === 0) return 0;
+  return tolerance * errorDenominator(target).denom;
 }
 
 export interface RippleSummary {

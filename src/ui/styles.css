@@ -478,6 +478,35 @@ button:focus-visible {
   color: var(--danger);
 }
 
+.graph-error .graph-metric.ng.near {
+  color: var(--accent);
+}
+
+/* 外れたときの手がかり(見出し行の下) */
+.graph-hints {
+  flex: none;
+  padding: 0 var(--space-3) var(--space-1);
+  font-size: var(--font-s);
+  color: var(--text);
+}
+
+.graph-hints[hidden] {
+  display: none;
+}
+
+.graph-hints.dim {
+  opacity: 0.45;
+}
+
+.hint-close {
+  color: var(--accent);
+  margin-right: 2px;
+}
+
+.graph-area.collapsed .graph-hints {
+  display: none;
+}
+
 .graph-svg {
   flex: 1;
   min-height: 0;

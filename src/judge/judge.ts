@@ -33,8 +33,11 @@ export interface JudgeResult {
 const SAMPLE_COUNT = 200;
 const PRECISION_LIMIT = 0.01;
 
-/** 1 プローブ分の E(二乗平均平方根 ÷ 目標の振り幅)。 */
-function waveformError(player: Float64Array, target: Float64Array): number {
+/**
+ * 目標の 200 点から、誤差の分母を決める。振り幅 (max − min) を使い、それが 1e-6·max(1, |平均|) 未満なら |平均| を使う。
+ * どちらも 0 なら 1。fromSpan = 振り幅を使ったか(目標が変化する波形か)。
+ */
+export function errorDenominator(target: ArrayLike<number>): { denom: number; fromSpan: boolean; span: number; mean: number } {
   const n = target.length;
   let min = Infinity;
   let max = -Infinity;
@@ -46,9 +49,18 @@ function waveformError(player: Float64Array, target: Float64Array): number {
     sum += v;
   }
   const mean = n > 0 ? sum / n : 0;
-  let denom = max - min;
-  if (!(denom >= 1e-6 * Math.max(1, Math.abs(mean)))) denom = Math.abs(mean);
+  const span = n > 0 ? max - min : 0;
+  let denom = span;
+  const fromSpan = denom >= 1e-6 * Math.max(1, Math.abs(mean));
+  if (!fromSpan) denom = Math.abs(mean);
   if (denom === 0 || !Number.isFinite(denom)) denom = 1;
+  return { denom, fromSpan, span, mean };
+}
+
+/** 1 プローブ分の E(二乗平均平方根 ÷ 目標の振り幅)。 */
+function waveformError(player: Float64Array, target: Float64Array): number {
+  const n = target.length;
+  const { denom } = errorDenominator(target);
 
   let sq = 0;
   for (let i = 0; i < n; i++) {

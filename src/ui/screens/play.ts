@@ -79,8 +79,9 @@ export const mountPlay: MountScreen = (root, store) => {
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
   const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '' });
   const graphHead = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), toggle);
+  const hintsEl = h('div', { class: 'graph-hints', hidden: '', 'aria-live': 'polite' });
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
-  const graph = h('section', { class: 'graph-area' }, graphHead, graphBody);
+  const graph = h('section', { class: 'graph-area' }, graphHead, hintsEl, graphBody);
   let open = true;
   toggle.addEventListener('click', () => {
     open = !open;
@@ -152,6 +153,7 @@ export const mountPlay: MountScreen = (root, store) => {
     stage,
     runButton,
     infoEl: errorEl,
+    hintsEl,
     graphSvg,
     graphBody,
     boardSvg: svg,

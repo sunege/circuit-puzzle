@@ -199,7 +199,7 @@ export interface JudgeResult {
 export function judge(input: JudgeInput): JudgeResult;
 ```
 
-- waveform の E: 200 点で計算。分母は目標 200 点の (max − min)。それが 1e-6·max(1, |平均|) 未満なら |目標の平均| を分母にする。
+- waveform の E: 200 点で計算。分母は目標 200 点の (max − min)。それが 1e-6·max(1, |平均|) 未満なら |目標の平均| を分母にする。この決め方は `errorDenominator(target)`(`{ denom, fromSpan, span, mean }`)として export(グラフの帯 `bandHalfWidth` と `diagnose` が同じ値を使う)。
 - ripple: プレイヤーの**全ステップ**のうち fromS 以降を使い、平均と (max − min) を求める。
 - passed = 誤差 ≤ tolerance(ripple は加えて ripple ≤ rippleMaxV)かつ short でない。
 - stars.clear = passed。stars.precision = passed かつ 誤差 ≤ 0.01。stars.cost = passed かつ playerCost ≤ referenceCost。
@@ -323,6 +323,15 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation; /
 
 `evaluateBoard` は内部で `withFixedParts` を通すので、固定部品が欠けた盤面でも評価できる(すでにあれば何もしない)。`playerCost` は `issues` があっても計算して返す。
 
+- 外れたときの手がかり(T24。`src/stages/diagnose.ts`、純粋):
+
+```ts
+export interface Diagnosis { messages: string[]; close: boolean }  // messages は最大 2 件
+export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation): Diagnosis;
+```
+
+  `issues` あり・判定なし・合格・ショートは `{ messages: [], close: false }`。waveform はプローブごとに ①変化しない(出力の振り幅 < 目標の 10%)②平均が高い/低い(|差| > `bandHalfWidth`)③変化が速い/遅い(基準の高さを横切る時刻の差 > 観測時間の 5%。届かなければ「目標の高さまで届いていません」)を、①②③の順に集めて先頭 2 件。プローブが 2 本ならラベルを付ける。ripple は ①平均が高い/低い ②リップルが上限の n 倍。close は 誤差 ≤ 2 × tolerance(ripple はリップル ≤ 2 × rippleMaxV も)。書式は `ui/format.ts` の `formatQuantity`。
+
 ## 7. 進行と経済(src/game)
 
 ```ts
@@ -445,12 +454,12 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
   - **出力の線の元は `measured`(「出力」で測定した `Evaluation`)**。`null` なら描かない(凡例の「あなたの出力」も出さない)。`trace`: `'solid'` = 実線、`'ghost'` = 前回の測定として薄く(`.g-out.ghost`、不透明度 0.35)、`'reserve'` = 描かず軸の範囲だけ測定結果に合わせる(演出中)。
   - 戻り値 `GraphGeometry { n; paths }`: プローブごとの出力の点(画面座標 `[x0, y0, x1, y1, …]`)。演出が輝点を走らせるのに使う。
   - 純粋なヘルパ `niceTicks` `bandHalfWidth` `unitOf`、8.8 の `switchMarks` `rippleSummary` `rippleParts` も export。
-- `measure.ts`(純粋): `Measurement { board; evaluation }`(測定した盤面と評価)、`measureStatus(m, present)` → `'none' | 'fresh' | 'stale'`(盤面は参照で比べる。元に戻して測定した盤面に戻れば fresh)、`canMeasure(ev)`、`measureOutcome(ev)` → `'pass' | 'fail' | 'short'`(ショートは合格にしない)、`headParts(stage, m, status)`(見出し行の項目。測定前は「▶ 出力 で測定」、stale は先頭に「前回:」、ripple の面は 平均・リップル の 2 項目、ショートは「ショート」)、`sweepProgress`。
+- `measure.ts`(純粋): `Measurement { board; evaluation }`(測定した盤面と評価)、`measureStatus(m, present)` → `'none' | 'fresh' | 'stale'`(盤面は参照で比べる。元に戻して測定した盤面に戻れば fresh)、`canMeasure(ev)`、`measureOutcome(ev)` → `'pass' | 'fail' | 'short'`(ショートは合格にしない)、`measureHints(stage, m, status)`(不合格の測定の手がかり `{ lines, close, dim }`、それ以外は null)、`headParts(stage, m, status)`(見出し行の項目。測定前は「▶ 出力 で測定」、stale は先頭に「前回:」、ripple の面は 平均・リップル の 2 項目、ショートは「ショート」)、`sweepProgress`。
 - `scope.ts`: `playScope(svg, geometry, { durationMs = SWEEP_MS(1200), onDone }): Scope { skip; cancel }`。グラフの svg の上に層 `.g-scope` を重ね、輝点(`.g-spot` + ぼかしの光 `.g-spot-halo`)が左から右へ走り、通ったところに出力の線(`.g-out`)が残る。直近 `HOT_FRACTION` = 15% は太く明るい線(`.g-out-hot`、ぼかし付き)。プローブごとに同時に描く。終わる(または `skip`)と層を片づけて `onDone` を 1 回呼ぶ。純粋なヘルパ `sliceSweep` `spotAt`。
 - `screens/measureController.ts`: `createMeasureController({ stage, runButton, infoEl, graphSvg, graphBody, boardSvg, lockEls, getPresent, evaluate, ensureGraphOpen, onPass }): MeasureController { start(animate?); skip(); busy(); refresh(ev?); destroy() }`。
   - 「▶ 出力」ボタン(`.graph-run`、見出し行の左。グラフを畳んでいても見える)。検証エラー(`issues`)があるか評価が来る前は押せない。押すと確定した盤面(`history.present`)を測定する。測定後に盤が変わる(stale)と、ボタンに小さな印(`.run-dot`)を付け、前回の線を薄く残し、見出し行を「前回: 誤差 4.2%」にする。もう一度押すと置き換わる。
   - 演出(約 1.2 秒): グラフを開き、`lockEls`(ヘッダー・盤・トレイ)を `inert` にして編集を止め、盤の svg に `.powered`(配線に流れる破線。電流の向き・大きさは表さない)を付けて掃引する。グラフをタップすると飛ばして結果へ進む。`prefers-reduced-motion` では演出なしで線を描いてすぐ結果へ。
-  - 合格: 掃引のあと帯を 0.6 秒緑に光らせ(`.graph-svg.glow`、`GLOW_MS`)、`onPass` を呼ぶ。不合格・ショートは見出し行に結果を出すだけ(手がかりの文は T24)。
+  - 合格: 掃引のあと帯を 0.6 秒緑に光らせ(`.graph-svg.glow`、`GLOW_MS`)、`onPass` を呼ぶ。不合格は見出し行の下の `.graph-hints`(`hintsEl`)に手がかり(`measureHints`)を 1〜2 行出す。close なら先頭に「おしい!」(`.hint-close`)を付け、誤差を `--accent` 色(`.near`)にする。盤が変わって「前回」になったら `.graph-hints.dim`。ショートは出さない。グラフを畳むと手がかりも隠す。
 - `play.ts`: 盤面が変わるたびの `evaluateBoard` は検証エラーとショートの警告のためだけに回す(requestAnimationFrame で 1 フレーム 1 回にまとめる。同じ盤面の参照は再評価しない)。評価が変わる・確定した盤面が変わる・グラフの大きさが変わるたびに `measure.refresh()`。ショート警告(`.short-warning`、`judge.short` で表示)は今の盤面の評価に従う。開発時は評価時間を console に出す。
 - 色: `--out-2`(2 本目のプローブ)`--ok` `--danger`。
 
@@ -517,5 +526,6 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - **重なり**: 部品の本体の点(`PartDef.body`)は、他の部品の本体・端子・配線と重ねられない。端子どうしの重なりは接続として許し、●を描く(T20。実装済み)。
 - **配線**: 縦横の線分で、空いた格子点にも端点を置ける。配線は線分上の**すべての格子点**で、その点の端子・マーカー・他の配線の端点とつながる。途中どうしの交差はつながらない。`Wire` の形は変えない(T22。実装済み)。
 - **クリアの流れ**: 回路が目標を満たした瞬間ではなく、プレイヤーが「出力」ボタンを押して測定した結果でクリアにする。測定前のグラフに出力の線は出さない。測定後に盤を変えたら、前回の線を薄く残す(T23。実装済み)。
+- **手がかり**: 外れた測定には「平均 1.5 V 高い」「変化が遅い」「リップルが上限の 1.4 倍」のような向きの分かる文を最大 2 行、誤差が許容の 2 倍以内なら「おしい!」を出す(T24。実装済み)。
 - **テスター**: 盤上の点をタップして、GND に対する電圧をその場で見られる。クリアの判定には使わない(T25)。
 - **面の上限**: 今のまま残す(上限を緩める案は採らない)。代わりに、トレイで「この面の上限」と「手持ち不足」を区別して見せる(T26)。

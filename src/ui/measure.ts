@@ -1,6 +1,7 @@
 import type { BoardState } from '../board/model';
 import type { Evaluation } from '../stages/evaluate';
 import type { StageDef } from '../stages/types';
+import { diagnose } from '../stages/diagnose';
 import { getTarget } from '../stages/target';
 import { rippleParts, rippleSummary } from './graph';
 
@@ -58,6 +59,24 @@ export function headParts(stage: StageDef, measurement: Measurement | null, stat
   const parts = measureHeadParts(stage, measurement);
   if (status === 'stale') return [{ text: '前回:', ok: null }, ...parts.map((p) => ({ ...p, ok: null }))];
   return parts;
+}
+
+/** 見出し行の下に出す手がかり。lines は表示する文(「おしい!」は含まない)、close は惜しいか、dim は前回の測定のものか。 */
+export interface MeasureHints {
+  lines: string[];
+  close: boolean;
+  dim: boolean;
+}
+
+export const CLOSE_TEXT = 'おしい!';
+
+/** 不合格の測定(fresh・stale)の手がかり。測定前・合格・ショート・検証エラーでは null。 */
+export function measureHints(stage: StageDef, measurement: Measurement | null, status: MeasureStatus): MeasureHints | null {
+  if (!measurement || status === 'none') return null;
+  if (measureOutcome(measurement.evaluation) !== 'fail') return null;
+  const d = diagnose(stage, getTarget(stage), measurement.evaluation);
+  if (d.messages.length === 0 && !d.close) return null;
+  return { lines: d.messages, close: d.close, dim: status === 'stale' };
 }
 
 /** 掃引の進み具合(0〜1)。経過時間 / 全体の時間。 */

@@ -4,7 +4,7 @@ import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
 import { h } from '../dom';
 import { renderGraph } from '../graph';
-import { canMeasure, headParts, measureOutcome, measureStatus } from '../measure';
+import { CLOSE_TEXT, canMeasure, headParts, measureHints, measureOutcome, measureStatus } from '../measure';
 import type { MeasureStatus, Measurement } from '../measure';
 import { playScope } from '../scope';
 import type { Scope } from '../scope';
@@ -18,6 +18,8 @@ export interface MeasureControllerOptions {
   runButton: HTMLButtonElement;
   /** 見出し行の測定結果の欄。 */
   infoEl: HTMLElement;
+  /** 見出し行の下の手がかりの欄(外れたときだけ中身が入る)。 */
+  hintsEl: HTMLElement;
   graphSvg: SVGSVGElement;
   /** グラフ本体。演出中にタップすると飛ばす。 */
   graphBody: HTMLElement;
@@ -71,13 +73,32 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const setHead = (text: string | null, status: MeasureStatus): void => {
     if (text !== null) {
       infoEl.replaceChildren(h('span', { class: 'graph-metric' }, text));
+      opts.hintsEl.replaceChildren();
+      opts.hintsEl.hidden = true;
       return;
     }
+    const hints = measureHints(stage, measurement, status);
     infoEl.replaceChildren(
-      ...headParts(stage, measurement, status).map((p) =>
-        h('span', { class: p.ok === null ? 'graph-metric' : p.ok ? 'graph-metric ok' : 'graph-metric ng' }, p.text),
+      ...headParts(stage, measurement, status).map((p) => {
+        const cls = p.ok === null ? 'graph-metric' : p.ok ? 'graph-metric ok' : hints?.close ? 'graph-metric ng near' : 'graph-metric ng';
+        return h('span', { class: cls }, p.text);
+      }),
+    );
+    const lines = hints ? [...hints.lines] : [];
+    if (hints?.close && lines.length === 0) lines.push('');
+    opts.hintsEl.replaceChildren(
+      ...lines.map((line, i) =>
+        h(
+          'div',
+          { class: 'graph-hint' },
+          hints?.close && i === 0 ? h('strong', { class: 'hint-close' }, CLOSE_TEXT) : null,
+          hints?.close && i === 0 && line ? ' ' : null,
+          line,
+        ),
       ),
     );
+    opts.hintsEl.classList.toggle('dim', hints?.dim === true);
+    opts.hintsEl.hidden = lines.length === 0;
   };
 
   const syncButton = (status: MeasureStatus): void => {
