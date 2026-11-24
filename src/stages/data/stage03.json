@@ -1,0 +1,137 @@
+{
+  "id": 3,
+  "title": "電流を決める",
+  "goal": "9 V の電池で、電流計に 10 mA を流す",
+  "durationS": 1,
+  "board": {
+    "cols": 7,
+    "rows": 9
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "GND",
+      "x": 5,
+      "y": 5
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "a1",
+      "type": "ammeter",
+      "x": 5,
+      "y": 3,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "current",
+      "fixedPartId": "a1",
+      "label": "電流"
+    }
+  ],
+  "limits": {
+    "battery": 1,
+    "resistor": 2
+  },
+  "allowedValues": {
+    "battery": [
+      9
+    ],
+    "resistor": [
+      1800
+    ]
+  },
+  "hint": "電流 = 電圧 ÷ 抵抗。並列にすると 1/R = 1/R₁ + 1/R₂ で抵抗が小さくなる",
+  "circuitName": "オームの法則と並列抵抗",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "battery",
+        "x": 1,
+        "y": 1,
+        "rot": 90,
+        "value": 9
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 3,
+        "y": 1,
+        "rot": 90,
+        "value": 1800
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 5,
+        "y": 1,
+        "rot": 90,
+        "value": 1800
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 1,
+          "y": 1
+        },
+        "to": {
+          "x": 3,
+          "y": 1
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 3,
+          "y": 1
+        },
+        "to": {
+          "x": 5,
+          "y": 1
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 3,
+          "y": 3
+        },
+        "to": {
+          "x": 5,
+          "y": 3
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 1,
+          "y": 3
+        },
+        "to": {
+          "x": 1,
+          "y": 5
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 1,
+          "y": 5
+        },
+        "to": {
+          "x": 5,
+          "y": 5
+        }
+      }
+    ]
+  }
+}

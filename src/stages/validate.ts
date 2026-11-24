@@ -1,0 +1,221 @@
+import { PART_TYPES } from '../board/catalog';
+import { terminalPositions, validateBoard } from '../board/model';
+import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, Wire } from '../board/model';
+import type { JudgeSpec } from '../judge/judge';
+import type { SpdtEvent, SwitchEvent } from '../sim/types';
+import { constraintsOf } from './types';
+import type { StageDef } from './types';
+
+type Obj = Record<string, unknown>;
+
+function fail(path: string, msg: string): never {
+  throw new Error(`ステージ定義が不正です: ${path} ${msg}`);
+}
+
+function obj(v: unknown, path: string): Obj {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) fail(path, 'はオブジェクトでなければなりません');
+  return v as Obj;
+}
+
+function arr(v: unknown, path: string): unknown[] {
+  if (!Array.isArray(v)) fail(path, 'は配列でなければなりません');
+  return v as unknown[];
+}
+
+function str(v: unknown, path: string): string {
+  if (typeof v !== 'string' || v === '') fail(path, 'は空でない文字列でなければなりません');
+  return v as string;
+}
+
+function num(v: unknown, path: string): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) fail(path, 'は有限の数でなければなりません');
+  return v as number;
+}
+
+function int(v: unknown, path: string, min: number): number {
+  const n = num(v, path);
+  if (!Number.isInteger(n) || n < min) fail(path, `は ${min} 以上の整数でなければなりません`);
+  return n;
+}
+
+function partType(v: unknown, path: string): PartType {
+  if (typeof v !== 'string' || !PART_TYPES.includes(v as PartType)) fail(path, 'は部品の種類でなければなりません');
+  return v as PartType;
+}
+
+function point(v: unknown, path: string): GridPoint {
+  const o = obj(v, path);
+  return { x: int(o.x, `${path}.x`, 0), y: int(o.y, `${path}.y`, 0) };
+}
+
+function part(v: unknown, path: string): PlacedPart {
+  const o = obj(v, path);
+  const rot = num(o.rot, `${path}.rot`);
+  if (![0, 90, 180, 270].includes(rot)) fail(`${path}.rot`, 'は 0/90/180/270 のどれかでなければなりません');
+  const p: PlacedPart = {
+    id: str(o.id, `${path}.id`),
+    type: partType(o.type, `${path}.type`),
+    x: int(o.x, `${path}.x`, 0),
+    y: int(o.y, `${path}.y`, 0),
+    rot: rot as Rot,
+  };
+  if (o.value !== undefined) p.value = num(o.value, `${path}.value`);
+  if (o.params !== undefined) {
+    const q = obj(o.params, `${path}.params`);
+    p.params = { amplitude: num(q.amplitude, `${path}.params.amplitude`), hz: num(q.hz, `${path}.params.hz`) };
+  }
+  if (o.fixed !== undefined) {
+    if (typeof o.fixed !== 'boolean') fail(`${path}.fixed`, 'は真偽値でなければなりません');
+    p.fixed = o.fixed as boolean;
+  }
+  return p;
+}
+
+function wire(v: unknown, path: string): Wire {
+  const o = obj(v, path);
+  return { id: str(o.id, `${path}.id`), from: point(o.from, `${path}.from`), to: point(o.to, `${path}.to`) };
+}
+
+function judgeSpec(v: unknown, path: string): JudgeSpec {
+  const o = obj(v, path);
+  if (o.type === 'waveform') return { type: 'waveform', tolerance: num(o.tolerance, `${path}.tolerance`) };
+  if (o.type === 'ripple') {
+    return {
+      type: 'ripple',
+      fromS: num(o.fromS, `${path}.fromS`),
+      tolerance: num(o.tolerance, `${path}.tolerance`),
+      rippleMaxV: num(o.rippleMaxV, `${path}.rippleMaxV`),
+    };
+  }
+  return fail(`${path}.type`, 'は waveform か ripple でなければなりません');
+}
+
+function marker(v: unknown, path: string): Marker {
+  const o = obj(v, path);
+  return { label: str(o.label, `${path}.label`), x: int(o.x, `${path}.x`, 0), y: int(o.y, `${path}.y`, 0) };
+}
+
+function probe(v: unknown, path: string): StageProbe {
+  const o = obj(v, path);
+  if (o.kind === 'voltage') return { kind: 'voltage', marker: str(o.marker, `${path}.marker`), label: str(o.label, `${path}.label`) };
+  if (o.kind === 'current') {
+    return { kind: 'current', fixedPartId: str(o.fixedPartId, `${path}.fixedPartId`), label: str(o.label, `${path}.label`) };
+  }
+  return fail(`${path}.kind`, 'は voltage か current でなければなりません');
+}
+
+function counts(v: unknown, path: string): Partial<Record<PartType, number>> {
+  const o = obj(v, path);
+  const out: Partial<Record<PartType, number>> = {};
+  for (const [k, n] of Object.entries(o)) out[partType(k, `${path}.${k}`)] = int(n, `${path}.${k}`, 0);
+  return out;
+}
+
+function board(v: unknown, path: string): BoardState {
+  const o = obj(v, path);
+  return {
+    parts: arr(o.parts, `${path}.parts`).map((p, i) => part(p, `${path}.parts[${i}]`)),
+    wires: arr(o.wires, `${path}.wires`).map((w, i) => wire(w, `${path}.wires[${i}]`)),
+  };
+}
+
+function allowed(v: unknown, path: string): NonNullable<StageDef['allowedValues']> {
+  const o = obj(v, path);
+  const out: NonNullable<StageDef['allowedValues']> = {};
+  for (const [k, list] of Object.entries(o)) {
+    if (k !== 'battery' && k !== 'resistor' && k !== 'capacitor') fail(`${path}.${k}`, 'は値を制限できない部品です');
+    const values = arr(list, `${path}.${k}`).map((n, i) => num(n, `${path}.${k}[${i}]`));
+    if (values.length === 0) fail(`${path}.${k}`, 'は空にできません');
+    out[k] = values;
+  }
+  return out;
+}
+
+function switchEvents(v: unknown, path: string): NonNullable<StageDef['switchEvents']> {
+  const o = obj(v, path);
+  const out: NonNullable<StageDef['switchEvents']> = {};
+  if (o.switch !== undefined) {
+    out.switch = arr(o.switch, `${path}.switch`).map((e, i): SwitchEvent => {
+      const q = obj(e, `${path}.switch[${i}]`);
+      if (typeof q.closed !== 'boolean') fail(`${path}.switch[${i}].closed`, 'は真偽値でなければなりません');
+      return { t: num(q.t, `${path}.switch[${i}].t`), closed: q.closed as boolean };
+    });
+  }
+  if (o.spdt !== undefined) {
+    out.spdt = arr(o.spdt, `${path}.spdt`).map((e, i): SpdtEvent => {
+      const q = obj(e, `${path}.spdt[${i}]`);
+      if (q.to !== 'a' && q.to !== 'b') fail(`${path}.spdt[${i}].to`, 'は a か b でなければなりません');
+      return { t: num(q.t, `${path}.spdt[${i}].t`), to: q.to as 'a' | 'b' };
+    });
+  }
+  return out;
+}
+
+/** JSON から読んだ値を検証して StageDef にする。不正なら理由つきの Error。 */
+export function validateStage(raw: unknown): StageDef {
+  const o = obj(raw, 'stage');
+  const b = obj(o.board, 'board');
+  const stage: StageDef = {
+    id: int(o.id, 'id', 1),
+    title: str(o.title, 'title'),
+    goal: str(o.goal, 'goal'),
+    durationS: num(o.durationS, 'durationS'),
+    judge: judgeSpec(o.judge, 'judge'),
+    board: { cols: int(b.cols, 'board.cols', 1), rows: int(b.rows, 'board.rows', 1) },
+    markers: arr(o.markers, 'markers').map((m, i) => marker(m, `markers[${i}]`)),
+    fixedParts: arr(o.fixedParts, 'fixedParts').map((p, i) => part(p, `fixedParts[${i}]`)),
+    probes: arr(o.probes, 'probes').map((p, i) => probe(p, `probes[${i}]`)),
+    limits: counts(o.limits, 'limits'),
+    hint: str(o.hint, 'hint'),
+    circuitName: str(o.circuitName, 'circuitName'),
+    reference: board(o.reference, 'reference'),
+  };
+  if (o.allowedValues !== undefined) stage.allowedValues = allowed(o.allowedValues, 'allowedValues');
+  if (o.switchEvents !== undefined) stage.switchEvents = switchEvents(o.switchEvents, 'switchEvents');
+  if (o.debut !== undefined) stage.debut = counts(o.debut, 'debut');
+  checkConsistency(stage);
+  return stage;
+}
+
+function checkConsistency(stage: StageDef): void {
+  const { cols, rows } = stage.board;
+  const inside = (x: number, y: number): boolean => x >= 0 && x < cols && y >= 0 && y < rows;
+  const where = `ステージ ${stage.id}`;
+
+  if (stage.id > 10) fail('id', 'は 1〜10 でなければなりません');
+  if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');
+  if (stage.probes.length === 0) fail('probes', 'は 1 つ以上必要です');
+  if (stage.judge.type === 'ripple' && stage.probes.length !== 1) fail('probes', 'は ripple の面では 1 つだけです');
+
+  const gnds = stage.markers.filter((m) => m.label === 'GND');
+  if (gnds.length !== 1) fail('markers', `には GND がちょうど 1 つ必要です(いま ${gnds.length} 個)`);
+  const labels = new Set<string>();
+  for (const m of stage.markers) {
+    if (labels.has(m.label)) fail('markers', `のラベル ${m.label} が重複しています`);
+    labels.add(m.label);
+    if (!inside(m.x, m.y)) fail('markers', `の ${m.label} が盤面の外です`);
+  }
+
+  const fixedIds = new Set<string>();
+  for (const p of stage.fixedParts) {
+    if (!p.fixed) fail('fixedParts', `の ${p.id} に fixed: true がありません`);
+    if (fixedIds.has(p.id)) fail('fixedParts', `の id ${p.id} が重複しています`);
+    fixedIds.add(p.id);
+    if (terminalPositions(p).some((t) => !inside(t.x, t.y))) fail('fixedParts', `の ${p.id} が盤面の外にはみ出しています`);
+  }
+
+  for (const p of stage.probes) {
+    if (p.kind === 'voltage') {
+      if (!labels.has(p.marker)) fail('probes', `のマーカー ${p.marker} が markers にありません`);
+    } else {
+      const target = stage.fixedParts.find((f) => f.id === p.fixedPartId);
+      if (!target || target.type !== 'ammeter') fail('probes', `の ${p.fixedPartId} は固定の電流計ではありません`);
+    }
+  }
+
+  for (const p of stage.reference.parts) {
+    if (p.fixed || fixedIds.has(p.id)) fail('reference', `に固定部品 ${p.id} を入れてはいけません`);
+  }
+  const issues = validateBoard(stage.reference, constraintsOf(stage));
+  if (issues.length > 0) throw new Error(`${where}の想定解が不正です: ${issues.join(' / ')}`);
+}

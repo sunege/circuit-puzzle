@@ -1,0 +1,40 @@
+import { withFixedParts } from '../board/model';
+import { boardToNetlist } from '../board/netlist';
+import type { Target } from '../judge/judge';
+import { readProbe, sampleUniform } from '../sim/probe';
+import { simulate } from '../sim/transient';
+import { boardCost } from './cost';
+import type { StageDef } from './types';
+
+const cache = new WeakMap<StageDef, Target>();
+
+/** 想定解(+ 固定部品)をシミュレートして目標波形を作る。ステージごとにメモ化する。 */
+export function getTarget(stage: StageDef): Target {
+  const hit = cache.get(stage);
+  if (hit) return hit;
+
+  const board = withFixedParts(stage.fixedParts, stage.reference);
+  const { netlist, probes } = boardToNetlist(board, stage);
+  const result = simulate(netlist, { duration: stage.durationS });
+  const series = probes.map((p) => readProbe(result, p));
+
+  const target: Target = {
+    samples: series.map((s) => sampleUniform(result.times, s, 200)),
+    referenceCost: boardCost(stage.reference),
+  };
+  if (stage.judge.type === 'ripple') {
+    const { fromS } = stage.judge;
+    let sum = 0;
+    let count = 0;
+    const s = series[0];
+    for (let i = 0; i < s.length; i++) {
+      if (result.times[i] < fromS) continue;
+      sum += s[i];
+      count++;
+    }
+    if (count === 0) throw new Error(`ステージ ${stage.id}: fromS 以降のステップがありません`);
+    target.average = sum / count;
+  }
+  cache.set(stage, target);
+  return target;
+}

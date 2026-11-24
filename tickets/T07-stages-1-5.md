@@ -56,4 +56,8 @@
 - 進行・報酬のロジック(T15)
 
 ## 実装メモ
-(完了時に記入)
+- 仕様値はすべてデータの数値のまま合った(面 1 = 1.5 V、面 2 = 3.0 V、面 3 = 10.0 mA、面 4 = 6.0 / 4.5 V、面 5 = 0 → 3.0 V)。電池の内部抵抗 0.1 Ω の影響は 1% よりずっと小さい。
+- `StageDef` は `board.cols/rows` を持つので `validateBoard` に直接渡せない。`constraintsOf(stage)`(`types.ts`)で組み替える。
+- 想定解のコストは面 1 = 10、面 2 = 20、面 3 = 20、面 4 = 25、面 5 = 40(`boardCost` は `src/stages/cost.ts`)。
+- `debut` は面 5 の switch 1 だけ入れた(面 1〜4 はなし。電池・抵抗は INITIAL_INVENTORY と T15 の扱い)。
+- JSON は盤面 7×9、部品は縦置き(rot 90)で左の電池 + 右の直列/並列。`evaluateBoard` は固定部品が欠けていても `withFixedParts` で補う。

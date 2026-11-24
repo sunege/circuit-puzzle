@@ -1,0 +1,127 @@
+{
+  "id": 5,
+  "title": "スイッチで切り替える",
+  "goal": "1 秒でスイッチが閉じる。0 V から 3 V に立ち上がる階段を OUT に出す",
+  "durationS": 3,
+  "board": {
+    "cols": 7,
+    "rows": 9
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 3,
+      "y": 5
+    },
+    {
+      "label": "GND",
+      "x": 3,
+      "y": 7
+    }
+  ],
+  "fixedParts": [],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "battery": 1,
+    "resistor": 3,
+    "switch": 1
+  },
+  "allowedValues": {
+    "battery": [
+      9
+    ]
+  },
+  "switchEvents": {
+    "switch": [
+      {
+        "t": 1,
+        "closed": true
+      }
+    ]
+  },
+  "debut": {
+    "switch": 1
+  },
+  "hint": "スイッチが閉じるまで電流は流れない",
+  "circuitName": "スイッチ付き分圧回路",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "battery",
+        "x": 1,
+        "y": 1,
+        "rot": 90,
+        "value": 9
+      },
+      {
+        "id": "p2",
+        "type": "switch",
+        "x": 3,
+        "y": 1,
+        "rot": 90
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 3,
+        "y": 3,
+        "rot": 90,
+        "value": 20000
+      },
+      {
+        "id": "p4",
+        "type": "resistor",
+        "x": 3,
+        "y": 5,
+        "rot": 90,
+        "value": 10000
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 1,
+          "y": 1
+        },
+        "to": {
+          "x": 3,
+          "y": 1
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 1,
+          "y": 3
+        },
+        "to": {
+          "x": 1,
+          "y": 7
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 1,
+          "y": 7
+        },
+        "to": {
+          "x": 3,
+          "y": 7
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": 1,
+  "title": "電池をつなぐ",
+  "goal": "OUT に 1.5 V の直流を出す",
+  "durationS": 1,
+  "board": {
+    "cols": 7,
+    "rows": 9
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 1,
+      "y": 2
+    },
+    {
+      "label": "GND",
+      "x": 3,
+      "y": 6
+    }
+  ],
+  "fixedParts": [],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "battery": 1
+  },
+  "allowedValues": {
+    "battery": [
+      1.5,
+      3,
+      5,
+      9
+    ]
+  },
+  "hint": "電池の電圧がそのまま OUT に出ます",
+  "circuitName": "直流電源",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "battery",
+        "x": 1,
+        "y": 4,
+        "rot": 0,
+        "value": 1.5
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 1,
+          "y": 4
+        },
+        "to": {
+          "x": 1,
+          "y": 2
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 3,
+          "y": 4
+        },
+        "to": {
+          "x": 3,
+          "y": 6
+        }
+      }
+    ]
+  }
+}

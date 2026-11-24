@@ -40,6 +40,8 @@ src/
     index.ts        getStage() / allStages()
     validate.ts     StageDef の実行時検証
     target.ts       想定解から目標波形を作る
+    evaluate.ts     evaluateBoard()
+    cost.ts         boardCost()(盤面の合計コイン)
   game/             進行と経済(DOM 禁止)
     economy.ts      価格・報酬などの定数
     progress.ts     SaveData とその更新関数
@@ -296,6 +298,12 @@ export type StageProbe =
 - `StageProbe` は T06 で `src/board/model.ts` に置き、`src/stages/types.ts` から再エクスポートする(board が stages に依存しないように)。
 - JSON は `src/stages/data/stageNN.json`。`index.ts` で import し、`validate.ts` で検証してから返す。
 - 目標波形は `target.ts` が**実行時に**想定解をシミュレートして作り、ステージごとにメモ化する(手計算の値は使わない)。想定解がバンドルに含まれるのは MVP では許容する。
+- 公開関数(T07 で実装済み):
+  - `index.ts`: `allStages(): StageDef[]`(検証済み・id 昇順。初回呼び出しで検証)、`getStage(id)`(なければ `Error`)。
+  - `validate.ts`: `validateStage(raw: unknown): StageDef`。不正なら `ステージ定義が不正です: <場所> <理由>` の `Error`。
+  - `target.ts`: `getTarget(stage): Target`(`WeakMap` でメモ化)。想定解 + 固定部品をシミュレートし、プローブごとに 200 点へ間引く。ripple の面は `fromS` 以降の全ステップの平均を `average` に入れる。
+  - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(`PRICES` にない種類は 0)。
+  - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない)。
 - 盤面の評価は 1 つの関数にまとめ、UI もテストもこれを使う:
 
 ```ts
@@ -309,6 +317,8 @@ export interface Evaluation {
 }
 export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation; // board は固定部品込み
 ```
+
+`evaluateBoard` は内部で `withFixedParts` を通すので、固定部品が欠けた盤面でも評価できる(すでにあれば何もしない)。`playerCost` は `issues` があっても計算して返す。
 
 ## 7. 進行と経済(src/game)
 
