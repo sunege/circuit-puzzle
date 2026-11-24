@@ -2,9 +2,12 @@ import { solveLinear } from './linalg';
 import {
   AMMETER_RESISTANCE,
   SOURCE_RESISTANCE,
+  DIODE_VF,
   createSystem,
+  diodeCurrent,
   stampAmmeter,
   stampCapacitor,
+  stampDiode,
   stampGmin,
   stampResistor,
   stampSource,
@@ -14,6 +17,8 @@ import {
 import type { ElementSpec, Netlist, NodeId, SimOptions, SimResult, SpdtEvent, SwitchEvent } from './types';
 
 const DEFAULT_DT = 1e-3;
+/** ダイオードの状態反復の最大回数 */
+const MAX_DIODE_ITERATIONS = 10;
 /** イベント時刻の判定の許容幅 [s] */
 const EVENT_EPS = 1e-9;
 /** ショートとみなす電源電流の絶対値 [A] */
@@ -42,18 +47,6 @@ function validate(netlist: Netlist): void {
       if (!Number.isInteger(node) || node < 0 || node >= netlist.nodeCount) {
         throw new Error(`node ${node} of element ${el.id} is out of range (nodeCount = ${netlist.nodeCount})`);
       }
-    }
-    switch (el.kind) {
-      case 'resistor':
-      case 'battery':
-      case 'acSource':
-      case 'capacitor':
-      case 'switch':
-      case 'spdt':
-      case 'ammeter':
-        break;
-      default:
-        throw new Error(`not implemented: ${el.kind}`);
     }
   }
 }
@@ -96,37 +89,64 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   }
   // コンデンサの直前の両端電圧(a − b)。n = 0 の直前は 0 V
   const capVoltage = new Map<string, number>();
+  // ダイオードのオン/オフ(初期はオフ)。ステップ間で引き継ぐ
+  const diodeOn = new Map<string, boolean>();
+  const warnings: string[] = [];
+  let diodeWarned = false;
   let short: SimResult['short'] = null;
 
   for (let n = 0; n <= steps; n++) {
     const t = n * dt;
     times[n] = t;
-    const sys = createSystem(nodeCount);
-    stampGmin(sys);
-    for (const el of elements) {
-      switch (el.kind) {
-        case 'resistor':
-          stampResistor(sys, el.a, el.b, el.ohms);
-          break;
-        case 'battery':
-        case 'acSource':
-          stampSource(sys, el.pos, el.neg, emf(el, t));
-          break;
-        case 'capacitor':
-          stampCapacitor(sys, el.a, el.b, el.farads, dt, capVoltage.get(el.id) ?? 0);
-          break;
-        case 'switch':
-          stampSwitch(sys, el.a, el.b, switchClosed(el.events, t));
-          break;
-        case 'spdt':
-          stampSpdt(sys, el.common, el.a, el.b, spdtTo(el.events, t));
-          break;
-        case 'ammeter':
-          stampAmmeter(sys, el.a, el.b);
-          break;
+    let x: Float64Array = new Float64Array(0);
+    for (let iter = 0; iter < MAX_DIODE_ITERATIONS; iter++) {
+      const sys = createSystem(nodeCount);
+      stampGmin(sys);
+      for (const el of elements) {
+        switch (el.kind) {
+          case 'resistor':
+            stampResistor(sys, el.a, el.b, el.ohms);
+            break;
+          case 'battery':
+          case 'acSource':
+            stampSource(sys, el.pos, el.neg, emf(el, t));
+            break;
+          case 'capacitor':
+            stampCapacitor(sys, el.a, el.b, el.farads, dt, capVoltage.get(el.id) ?? 0);
+            break;
+          case 'switch':
+            stampSwitch(sys, el.a, el.b, switchClosed(el.events, t));
+            break;
+          case 'spdt':
+            stampSpdt(sys, el.common, el.a, el.b, spdtTo(el.events, t));
+            break;
+          case 'ammeter':
+            stampAmmeter(sys, el.a, el.b);
+            break;
+          case 'diode':
+            stampDiode(sys, el.anode, el.cathode, diodeOn.get(el.id) ?? false);
+            break;
+        }
       }
+      x = sys.b.length > 0 ? solveLinear(sys.G, sys.b) : new Float64Array(0);
+      const vNode = (node: NodeId): number => (node === 0 ? 0 : x[node - 1]);
+      // 状態を切り替える。変化がなければ収束
+      const flips: string[] = [];
+      for (const el of elements) {
+        if (el.kind !== 'diode') continue;
+        const on = diodeOn.get(el.id) ?? false;
+        const vak = vNode(el.anode) - vNode(el.cathode);
+        if (on ? diodeCurrent(vak, true) < 0 : vak > DIODE_VF) flips.push(el.id);
+      }
+      if (flips.length === 0) break;
+      if (iter === MAX_DIODE_ITERATIONS - 1) {
+        // 収束しなかった: 最後に解いた状態のまま進む
+        if (!diodeWarned) warnings.push(`diode did not converge at t=${t}`);
+        diodeWarned = true;
+        break;
+      }
+      for (const id of flips) diodeOn.set(id, !(diodeOn.get(id) ?? false));
     }
-    const x = sys.b.length > 0 ? solveLinear(sys.G, sys.b) : new Float64Array(0);
     const v = (node: NodeId): number => (node === 0 ? 0 : x[node - 1]);
     for (let k = 1; k < nodeCount; k++) voltages[k][n] = x[k - 1];
 
@@ -143,5 +163,5 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
     }
   }
 
-  return { times, voltages, currents, short, warnings: [] };
+  return { times, voltages, currents, short, warnings };
 }

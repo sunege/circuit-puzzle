@@ -82,14 +82,6 @@ describe('simulate(直流)', () => {
     const net: Netlist = { nodeCount: 2, elements: [{ kind: 'resistor', id: 'R', a: 1, b: 2, ohms: 100 }] };
     expect(() => simulate(net, { duration: 0.01 })).toThrow();
   });
-
-  it('未実装の素子は not implemented を投げる', () => {
-    const net: Netlist = {
-      nodeCount: 2,
-      elements: [{ kind: 'diode', id: 'D', anode: 1, cathode: 0 }],
-    };
-    expect(() => simulate(net, { duration: 0.01 })).toThrow('not implemented: diode');
-  });
 });
 
 describe('simulate(過渡)', () => {

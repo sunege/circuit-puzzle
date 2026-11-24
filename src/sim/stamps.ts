@@ -76,3 +76,22 @@ export function stampSpdt(sys: System, common: NodeId, a: NodeId, b: NodeId, to:
   stampSwitch(sys, common, a, to === 'a');
   stampSwitch(sys, common, b, to === 'b');
 }
+
+/** ダイオードの順方向電圧 [V] とオン抵抗 [Ω](区分線形モデル) */
+export const DIODE_VF = 0.7;
+export const DIODE_ON_OHMS = 10;
+
+/** オンのときの電流(アノード → カソード向き)。オフなら 0。 */
+export function diodeCurrent(vAnodeCathode: number, on: boolean): number {
+  return on ? (vAnodeCathode - DIODE_VF) / DIODE_ON_OHMS : 0;
+}
+
+/**
+ * ダイオード。オン: i = (v_ak − 0.7)/10 をノートン等価で書く
+ * (コンダクタンス 0.1 S と、カソード → アノード向きの電流源 0.07 A)。オフ: 何も書かない(開放)。
+ */
+export function stampDiode(sys: System, anode: NodeId, cathode: NodeId, on: boolean): void {
+  if (!on) return;
+  stampConductance(sys, anode, cathode, 1 / DIODE_ON_OHMS);
+  stampCurrent(sys, cathode, anode, DIODE_VF / DIODE_ON_OHMS);
+}

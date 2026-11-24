@@ -20,8 +20,8 @@
 | 6 | ゆっくり上がる | 3 s | waveform 0.05 | battery 1, resistor 2, capacitor 1, switch 1 | battery: 5 のみ。switch: t = 0.5 で閉。debut: capacitor 1 | 5 V → スイッチ → 10 kΩ → OUT、OUT–GND に 100 µF |
 | 7 | 山を作る | 5 s | waveform 0.05 | battery 1, resistor 2, capacitor 1, spdt 1 | battery: 5 のみ。spdt: t = 2 で b へ。debut: spdt 1 | 電池正極 → spdt.a、spdt.b → GND、spdt.common → 10 kΩ → OUT、OUT–GND に 100 µF |
 | 8 | 半分だけ通す | 0.3 s | waveform 0.05 | diode 1 | 固定: 交流電源(振幅 5 V・10 Hz、neg = GND)、負荷 1 kΩ(OUT–GND)。debut: diode 1 | 交流 pos → ダイオード(アノード)→ OUT |
-| 9 | なめらかにする | 1 s | ripple fromS 0.5, tolerance 0.05, rippleMaxV 0.5 | diode 1, capacitor 1 | 面 8 と同じ固定部品 | 面 8 + OUT–GND に 1000 µF |
-| 10 | ボス: きれいな直流 | 1 s | ripple fromS 0.5, tolerance 0.05, rippleMaxV 0.2 | diode 4, capacitor 2 | 固定: 交流電源(振幅 6.5 V・10 Hz、両端とも GND 以外の点)、負荷 1 kΩ(OUT–GND) | ダイオード 4 本のブリッジ(+ → OUT、− → GND)、OUT–GND に 1000 µF と 330 µF |
+| 9 | なめらかにする | 1 s | ripple fromS 0.5, tolerance 0.05, rippleMaxV 0.4 | diode 1, capacitor 1 | 面 8 と同じ固定部品 | 面 8 + OUT–GND に 1000 µF |
+| 10 | ボス: きれいな直流 | 1 s | ripple fromS 0.5, tolerance 0.05, rippleMaxV 0.15 | diode 4, capacitor 2 | 固定: 交流電源(振幅 6.5 V・10 Hz、両端とも GND 以外の点)、負荷 1 kΩ(OUT–GND) | ダイオード 4 本のブリッジ(+ → OUT、− → GND)、OUT–GND に 1000 µF と 330 µF |
 
 - `circuitName` と `hint` の例
   - 6: RC 充電回路(ローパスフィルタ)/「τ = R × C 秒で、最終値の約 63% に届く」
@@ -35,8 +35,8 @@
 - [ ] **ゲート 1**: 面 6 の目標波形の t = 1.5 s の値が 5(1 − e⁻¹) ≈ 3.161 V の ±1% 以内、t = 0.4 s で 0.01 V 未満
 - [ ] 面 7: t = 2.0 s で 4.323 V、t = 3.0 s で 1.590 V(±1%)
 - [ ] 面 8: 最大が 4.257 V(±0.03 V)
-- [ ] 面 9: 目標の average が 3.9〜4.3 V、想定解の ripple が 0.5 V 以下
-- [ ] 面 10: 目標の average が 4.7〜5.1 V、想定解の ripple が 0.2 V 以下
+- [ ] 面 9: 目標の average が 3.7〜4.0 V、想定解の ripple が 0.4 V 以下
+- [ ] 面 10: 目標の average が 4.4〜4.7 V、想定解の ripple が 0.15 V 以下
 - [ ] 面 6〜10 の想定解が `evaluateBoard` で passed、星 3 つ
 - [ ] 抜け道(すべて passed でない): 面 6 でスイッチなし直結 / 面 7 で抵抗を 4.7 kΩ / 面 8 でダイオードの代わりに配線 / 面 9 で 680 µF / 面 10 で 330 µF を外す / 面 10 でダイオード 1 本の半波整流 + 1000 µF と 330 µF
 - [ ] 抜け道(`issues` が出る): 面 6・7 で 9 V の電池、面 8 で電池を置く
