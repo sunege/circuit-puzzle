@@ -335,6 +335,21 @@
   font-weight: 700;
 }
 
+/* 変化する点のミニ波形(吹き出しの文字と同じく、盤といっしょに拡大縮小する) */
+.board-svg .tester-spark-line {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.board-svg .tester-spark-zero {
+  stroke: var(--text-dim);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+}
+
 /* ---- 想定解のシート ---- */
 .reference-figure {
   margin: 0 0 var(--space-3);

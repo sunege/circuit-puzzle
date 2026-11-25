@@ -548,10 +548,11 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **トレイは出したまま**(T38): 部品・配線を選んでいる間もトレイを出す。トレイの品物を押すと(`setArmed(key)`)、またはトレイからドラッグを始めると、部品・配線の選択を外して置く状態にする。`.tray-body` は `min-height: calc(2 * var(--tap) + var(--space-1))` で、375×812 で `.tray` は 123 px(どの面も同じ。プレイ中に変わらない)。
 - 知らせ(支給の知らせ、3 秒)> 盤面の案内(`onHint`)は `screens/boardBanner.ts` の `createBoardBanner(): BoardBanner { el; toast(text, ms); setHint(message | null, warn); destroy() }` が `.board-banner` に出す(半透明、`pointer-events: none`、warn で赤 `.warn`)。`.goal` は置き換えない(T28)。
 
-### 8.10 テスター(T25 で実装済み)
+### 8.10 テスター(T25 で実装、T41 でミニ波形を追加)
 
-- `tester.ts`(純粋): `testerReading(evaluation, point)` → `{ final, min, max } | null`(GND に対する電圧。`evaluation.pointNodes` から節点を引き、`sim.voltages` の全ステップから求める。節点がない点・`issues` がある盤・評価なしは null)、`formatReading(r)`(変化の小さい点 = max − min ≤ 0.02 V または ≤ 2% × max(|max|, |min|) は「3.00 V」、それ以外は「最後 3.00 V(0.00〜4.32 V)」、null は「—」)、`formatDifference(a, b)`(「2 点の差 1.50 V」。最後の時刻の差の絶対値。どちらかが null なら「2 点の差 —」)、`togglePin(pins, p)`(同じ点なら外す。立てて `MAX_PINS` = 2 を超えたら古いほうを消す)、`testerPoints(board, markers)`(ピンを立てられる点 = 接続点 + 配線の線分上のすべての格子点)。
-- `board/labels.ts` の `placeCallout(board, markers, pin, width, taken, visible?)`: 吹き出しの位置。右・左・上・下・斜め・ピンから離した位置の候補から、配線・端子・部品・マーカー・値の文字・先の吹き出し・表示範囲の外に最も重ならないものを選ぶ(離れたときはピンから引き出し線 `.tester-leader` を引く)。
+- `tester.ts`(純粋): `testerReading(evaluation, point)` → `{ final, min, max } | null`(GND に対する電圧。`evaluation.pointNodes` から節点を引き、`sim.voltages` の全ステップから求める。節点がない点・`issues` がある盤・評価なしは null)、`formatReading(r)`(変化の小さい点 = max − min ≤ 0.02 V または ≤ 2% × max(|max|, |min|) は「3.00 V」、それ以外は「最後 3.00 V(0.00〜4.32 V)」、null は「—」)、`formatDifference(a, b)`(「2 点の差 1.50 V」。最後の時刻の差の絶対値。どちらかが null なら「2 点の差 —」)、`testerSeries(evaluation, point, n = 60)` → `Float64Array | null`(その点の電圧を観測時間で n 点に間引いた列。最初と最後のステップを含む等間隔で、ステップが n 以下ならそのまま。`testerReading` と同じ条件で null)、`togglePin(pins, p)`(同じ点なら外す。立てて `MAX_PINS` = 2 を超えたら古いほうを消す)、`testerPoints(board, markers)`(ピンを立てられる点 = 接続点 + 配線の線分上のすべての格子点)。
+- `board/labels.ts` の `placeCallout(board, markers, pin, width, taken, visible?, height = CALLOUT_H)`: 吹き出しの位置。右・左・上・下・斜め・ピンから離した位置の候補から、配線・端子・部品・マーカー・値の文字・先の吹き出し・表示範囲の外に最も重ならないものを選ぶ(離れたときはピンから引き出し線 `.tester-leader` を引く)。
+- ミニ波形(T41。`board/testerMode.ts`): `isSteady` でない点の吹き出しは、文字の行(高さ 22)の下に幅 96・高さ 28 の折れ線 `.tester-spark`(`.tester-spark-line`、縦は その点の min〜max、0 V が範囲に入れば薄い基準線 `.tester-spark-zero`)を描き、吹き出しの高さは 56、幅は max(文字の幅, 116)。折れ線は `thumb.ts` の `thumbPath` / `thumbY` で作る。吹き出しの文字と同じくワールド座標で描くので、盤の拡大率に合わせて文字といっしょに拡大縮小する(文字との釣り合いは変わらない)。変化しない点・読めない点は文字だけ(高さ 22)。2 本目の吹き出しも同じ。
 - `board/interaction.ts`: `setTester(on)` / `isTester()`(ピンと吹き出しを描くのは T27 から `board/testerMode.ts`)。`InteractionOptions` に `evaluate(board)`(play.ts が、まだ評価していない盤面ならその場で評価して返す。同じ参照は再評価しない。ピンがあるときだけ呼ぶ)と `onTesterDiff(text | null)` を追加。テスター中は、格子点のタップでピンを立てる(`.tester-pin`。赤い輪と吹き出し `.tester-callout`、2 本目の吹き出しは破線)。部品の本体のタップは、その部品の押した位置に近いほうの端子にピンを立てる(`TesterMode.pinOnPart`。T28)。テスター中は選択しない(オンにしたときに選択を外す。操作パネルはテスターをオフにすると使える)。配線を引く・部品を動かすドラッグはせず、どこからのドラッグもパン。オフにするとピンは消える。吹き出しは描くときに位置を決めるので、パンしても選び直さない。
 - `play.ts`: `.board-tools` に「テスター」ボタン(`.board-tester`、`aria-pressed`、オンの間は `.on` で赤く強調)。「2 点の差」と案内文はグラフの状態の行 `.graph-status` に出す(8.5 の `graphStatus`。手がかりがあればそちらが優先)。375×812 で `.graph-area` 246 px・`.board-area` 359〜377 px(目標文が 2 行か 1 行か)で、プレイ中は変わらない。クリアの判定には使わない。
 
@@ -624,7 +625,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **部品のそばのツールバー**(T38): 選んだ部品・配線のすぐ横に `.part-toolbar`(回転・交換・調整・削除。配線は削除だけ)を出す。トレイは選択中も出したまま(`.editing` の切り替えをやめる)。トレイの品物を押すと選択を外して置く状態になる(実装済み。8.9)。
 - **交換のポップアップ**(T39): 「交換」で部品の近くに値の格子のポップアップ(`ui/popover.ts`)を出す。手持ちの値は「×N」、持っていない値は値段を出し、押すと 1 個買ってすぐ交換する(コイン不足は無効)(実装済み。8.6・8.9)。
 - **トレイ**(T40): 種類のタブ(`.tray-tabs`)に手持ちの値を並べ、タブの最後に「＋ 買う」(値の格子をショップと同じ −/＋ で出す)(実装済み。8.7・8.11)。
-- **テスターのミニ波形**(T41): 変化する点の吹き出しに、観測時間ぶんの小さな折れ線を描く。
+- **テスターのミニ波形**(T41): 変化する点の吹き出しに、観測時間ぶんの小さな折れ線を描く(実装済み。8.10)。
 - **時間刻み**(T42): `StageDef.dtS?`(1e-3・5e-4・2e-4・1e-4 のどれか。既定 1e-3)。LC の振動を後退オイラーで刻むと 1 ms では 1 周期で数割減ってしまうので、LC の面は 1e-4 にする。積分法は後退オイラーのまま(スイッチや区分線形の切り替えに強いため)。
 - **状態を持つ素子**(T42): ダイオード・LED・ツェナー・トランジスタ・オペアンプは「状態ごとに線形な素子」として 1 つの反復の仕組み(`sim/devices.ts`)で扱う。反復の上限は 40 回。前ステップの状態から始める。ダイオードの振る舞い(矛盾した素子を全部いっせいに切り替える)は変えない。
 - **信号源**(T43): `acSource` の `params` を `{ amplitude, hz, wave?: 'sine' | 'square' | 'triangle', offset?, extra?: { amplitude, hz } }` に広げる(`extra` は 2 つ目の正弦波を足す)。固定部品だけで、売らない。

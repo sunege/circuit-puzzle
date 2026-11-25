@@ -5,7 +5,7 @@ import { evaluateBoard } from '../stages/evaluate';
 import type { Evaluation } from '../stages/evaluate';
 import { addPart, addWire, EMPTY_BOARD, setPartValue, withFixedParts } from '../board/model';
 import { boardToNetlist } from '../board/netlist';
-import { formatDifference, formatReading, formatVolts, isSteady, testerReading, togglePin } from './tester';
+import { formatDifference, formatReading, formatVolts, isSteady, testerReading, testerSeries, togglePin } from './tester';
 
 const refEvaluation = (id: number): Evaluation => {
   const stage = getStage(id);
@@ -106,6 +106,46 @@ describe('testerReading', () => {
     expect(bad.issues.length).toBeGreaterThan(0);
     expect(bad.pointNodes).toBeNull();
     expect(testerReading(bad, { x: 0, y: 0 })).toBeNull();
+  });
+});
+
+describe('testerSeries', () => {
+  const outOf = (id: number) => {
+    const out = getStage(id).markers.find((m) => m.label === 'OUT');
+    if (!out) throw new Error('OUT がない');
+    return out;
+  };
+
+  it('面 7 の OUT: 60 点に間引き、最初と最後は元の列と同じ、範囲は testerReading の min〜max に収まる', () => {
+    const ev = refEvaluation(7);
+    const out = outOf(7);
+    const series = testerSeries(ev, out);
+    const r = testerReading(ev, out);
+    if (!series || !r || !ev.sim || !ev.pointNodes) throw new Error('読めない');
+    expect(series).toHaveLength(60);
+    const full = ev.sim.voltages[ev.pointNodes[`${out.x},${out.y}`]];
+    expect(series[0]).toBeCloseTo(full[0], 9);
+    expect(series[59]).toBeCloseTo(r.final, 9);
+    for (const v of series) {
+      expect(v).toBeGreaterThanOrEqual(r.min - 1e-12);
+      expect(v).toBeLessThanOrEqual(r.max + 1e-12);
+    }
+    expect(Math.max(...series) - Math.min(...series)).toBeGreaterThan(0.5 * (r.max - r.min));
+  });
+
+  it('n を指定でき、ステップ数より多い n はステップ数で打ち切る', () => {
+    const ev = refEvaluation(7);
+    const out = outOf(7);
+    expect(testerSeries(ev, out, 10)).toHaveLength(10);
+    const steps = ev.sim?.voltages[0].length ?? 0;
+    expect(testerSeries(ev, out, steps + 100)).toHaveLength(steps);
+  });
+
+  it('testerReading と同じ条件で null', () => {
+    expect(testerSeries(refEvaluation(2), { x: 99, y: 99 })).toBeNull();
+    expect(testerSeries(null, { x: 0, y: 0 })).toBeNull();
+    const bad = evaluateBoard(getStage(2), addPart(EMPTY_BOARD, { type: 'resistor', x: -5, y: -5, value: 100 }));
+    expect(testerSeries(bad, { x: 0, y: 0 })).toBeNull();
   });
 });
 

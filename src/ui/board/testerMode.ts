@@ -1,13 +1,51 @@
 import { terminalPositions } from '../../board/model';
 import { stageMarkers } from '../../stages/types';
 import type { BoardState, GridPoint } from '../../board/model';
-import { formatDifference, formatReading, pointKey, testerPoints, testerReading, togglePin } from '../tester';
+import { formatDifference, formatReading, isSteady, pointKey, testerPoints, testerReading, testerSeries, togglePin } from '../tester';
+import type { Evaluation } from '../../stages/evaluate';
+import type { TesterReading } from '../tester';
+import { thumbPath, thumbY } from '../thumb';
 import { hitConnection } from '../wiring';
 import type { InteractionCtx } from './context';
 import { CELL } from './geometry';
 import { CALLOUT_H, calloutWidth, placeCallout } from './labels';
 import type { Rect } from './labels';
 import { s } from './svg';
+
+/** ミニ波形の大きさ(ワールド座標。吹き出しの文字と同じく盤といっしょに拡大縮小する)。 */
+const SPARK_W = 96;
+const SPARK_H = 28;
+const SPARK_PAD = 2; // 線が枠に触れないための余白
+const SPARK_BOTTOM = 6; // 折れ線の下の余白
+const CALLOUT_PAD_X = 10;
+
+/** 吹き出しの中身: 文字と、変化する点ならミニ波形。 */
+interface CalloutBody {
+  text: string;
+  w: number;
+  h: number;
+  spark: SVGElement | null;
+}
+
+/** 変化する点のミニ波形(左上を原点にした g)。縦は その点の min〜max、0 V が範囲に入れば薄い基準線。 */
+function sparkline(series: Float64Array, r: TesterReading): SVGElement {
+  const range = { lo: r.min, hi: r.max };
+  const g = s('g', { class: 'tester-spark' });
+  if (r.min <= 0 && r.max >= 0) {
+    const y = thumbY(0, range, SPARK_H, SPARK_PAD);
+    g.append(s('line', { x1: 0, x2: SPARK_W, y1: y, y2: y, class: 'tester-spark-zero' }));
+  }
+  g.append(s('path', { d: thumbPath(series, range, SPARK_W, SPARK_H, SPARK_PAD), class: 'tester-spark-line' }));
+  return g;
+}
+
+function calloutBody(ev: Evaluation | null, p: GridPoint, r: TesterReading | null): CalloutBody {
+  const text = formatReading(r);
+  const textW = calloutWidth(text);
+  const series = r && !isSteady(r) ? testerSeries(ev, p) : null;
+  if (!r || !series) return { text, w: textW, h: CALLOUT_H, spark: null };
+  return { text, w: Math.max(textW, SPARK_W + CALLOUT_PAD_X * 2), h: CALLOUT_H + SPARK_H + SPARK_BOTTOM, spark: sparkline(series, r) };
+}
 
 export interface TesterMode {
   isOn(): boolean;
@@ -40,11 +78,12 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
       const readings = pins.map((p) => testerReading(ev, p));
       const taken: Rect[] = pins.map((p) => ({ x0: p.x * CELL - 8, y0: p.y * CELL - 8, x1: p.x * CELL + 8, y1: p.y * CELL + 8 }));
       pins.forEach((p, i) => {
-        const text = formatReading(readings[i]);
-        const w = calloutWidth(text);
+        const { text, w, h, spark } = calloutBody(ev, p, readings[i]);
         const at = { x: p.x * CELL, y: p.y * CELL };
-        const r = placeCallout(shown, stageMarkers(stage), at, w, taken, visible);
+        const r = placeCallout(shown, stageMarkers(stage), at, w, taken, visible, h);
         taken.push(r);
+        const cx = (r.x0 + r.x1) / 2;
+        if (spark) spark.setAttribute('transform', `translate(${cx - SPARK_W / 2},${r.y0 + CALLOUT_H})`);
         svg.append(
           s(
             'g',
@@ -57,8 +96,9 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
               y2: Math.min(Math.max(at.y, r.y0), r.y1),
               class: 'tester-leader',
             }),
-            s('rect', { x: r.x0, y: r.y0, width: w, height: CALLOUT_H, rx: 6, class: 'tester-callout' }),
-            s('text', { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 + 4.5, 'text-anchor': 'middle', class: 'tester-text' }, text),
+            s('rect', { x: r.x0, y: r.y0, width: w, height: h, rx: 6, class: 'tester-callout' }),
+            s('text', { x: cx, y: r.y0 + CALLOUT_H / 2 + 4.5, 'text-anchor': 'middle', class: 'tester-text' }, text),
+            spark,
             s('circle', { cx: at.x, cy: at.y, r: 9, class: 'tester-ring' }),
             s('circle', { cx: at.x, cy: at.y, r: 4, class: 'tester-dot' }),
           ),

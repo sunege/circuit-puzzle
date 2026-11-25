@@ -31,6 +31,23 @@ export function testerReading(evaluation: Evaluation | null, point: GridPoint): 
   return { final: series[series.length - 1], min, max };
 }
 
+/**
+ * その点の電圧を観測時間で n 点に間引いた列(テスターのミニ波形用)。最初と最後のステップを含む等間隔。
+ * ステップが n 以下ならそのまま写す。読めない条件は testerReading と同じ(null)。
+ */
+export function testerSeries(evaluation: Evaluation | null, point: GridPoint, n = 60): Float64Array | null {
+  if (!evaluation?.sim || !evaluation.pointNodes) return null;
+  const node = evaluation.pointNodes[pointKey(point)];
+  if (node === undefined) return null;
+  const series = evaluation.sim.voltages[node];
+  if (!series || series.length === 0) return null;
+  const len = series.length;
+  const count = Math.max(1, Math.min(n, len));
+  const out = new Float64Array(count);
+  for (let k = 0; k < count; k++) out[k] = series[count === 1 ? len - 1 : Math.round((k * (len - 1)) / (count - 1))];
+  return out;
+}
+
 /** 変化が小さい(≤ 0.02 V または ≤ 2%)読み取りか。 */
 export function isSteady(r: TesterReading): boolean {
   const span = r.max - r.min;

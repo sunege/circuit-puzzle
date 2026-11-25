@@ -36,4 +36,12 @@ describe('placeCallout', () => {
     const overlaps = first.x0 < second.x1 && first.x1 > second.x0 && first.y0 < second.y1 && first.y1 > second.y0;
     expect(overlaps).toBe(false);
   });
+
+  it('高さを渡すと、その高さの吹き出しになる(ミニ波形つき)', () => {
+    const board = { parts: [], wires: [] };
+    const r = placeCallout(board, [], { x: 200, y: 200 }, 116, [], undefined, 56);
+    expect(r.x1 - r.x0).toBe(116);
+    expect(r.y1 - r.y0).toBe(56);
+    expect(touches(r, 200, 200)).toBe(false);
+  });
 });
