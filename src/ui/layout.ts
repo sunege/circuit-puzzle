@@ -1,0 +1,63 @@
+// 画面の幅で変わる振る舞い(T34)。JS で「広い画面」かを判断する所はここだけを使う。
+// CSS 側の条件は styles/wide.css の @media と同じ文字列にそろえること。
+
+/** 広い画面(PC 向けの 2 列レイアウト)の条件。 */
+export const WIDE_QUERY = '(min-width: 900px) and (min-height: 560px)';
+
+function query(): MediaQueryList | null {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
+  return window.matchMedia(WIDE_QUERY);
+}
+
+/** 今が広い画面なら true。 */
+export function isWide(): boolean {
+  return query()?.matches ?? false;
+}
+
+/** 広い画面かどうかが変わったときに呼ぶ。戻り値で購読をやめる。 */
+export function onWideChange(listener: (wide: boolean) => void): () => void {
+  const mq = query();
+  if (!mq) return () => {};
+  const handler = (e: MediaQueryListEvent): void => listener(e.matches);
+  mq.addEventListener('change', handler);
+  return () => mq.removeEventListener('change', handler);
+}
+
+/**
+ * 広い画面でシート・確認ダイアログを寄せる場所(play 画面の右の列)。
+ * host の中に `.sheet-dock` があればそれ。狭い画面やドックのない画面では null。
+ */
+export function sheetDock(host: HTMLElement): HTMLElement | null {
+  if (!isWide()) return null;
+  return host.closest<HTMLElement>('.screen')?.querySelector<HTMLElement>('.sheet-dock') ?? null;
+}
+
+/**
+ * 重ねて出す箱(シート・ダイアログ)を、広い画面では右の列の下部に置く。
+ * 画面の大きさや幅の条件が変わるたびに置き直す。戻り値で後片づけ。
+ */
+export function dockOverlay(host: HTMLElement, overlay: HTMLElement, box: HTMLElement): () => void {
+  const place = (): void => {
+    const dock = sheetDock(host);
+    overlay.classList.toggle('docked', dock !== null);
+    if (!dock) {
+      box.style.removeProperty('left');
+      box.style.removeProperty('width');
+      box.style.removeProperty('bottom');
+      box.style.removeProperty('max-height');
+      return;
+    }
+    const r = dock.getBoundingClientRect();
+    box.style.left = `${r.left}px`;
+    box.style.width = `${r.width}px`;
+    box.style.bottom = `${Math.max(0, window.innerHeight - r.bottom)}px`;
+    box.style.maxHeight = `${r.height}px`;
+  };
+  place();
+  const stop = onWideChange(place);
+  window.addEventListener('resize', place);
+  return () => {
+    stop();
+    window.removeEventListener('resize', place);
+  };
+}

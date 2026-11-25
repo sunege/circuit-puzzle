@@ -1,0 +1,105 @@
+import { h } from '../dom';
+
+// play 画面のキーボード操作(T34)。Delete・R・Esc は盤面の選択(board/selection.ts)が扱う。
+
+export interface PlayKeyActions {
+  /** true の間はどのキーも効かない(シート・ダイアログが開いている・測定の演出中)。 */
+  isBlocked(): boolean;
+  undo(): void;
+  redo(): void;
+  toggleTester(): void;
+  zoomIn(): void;
+  zoomOut(): void;
+  fit(): void;
+  /** 「出力」。押せないときは何もしない実装を渡す。 */
+  run(): void;
+}
+
+/** ボタンの title とヘルプに出すショートカットの表記。 */
+export const SHORTCUTS = {
+  undo: 'Ctrl/⌘+Z',
+  redo: 'Ctrl/⌘+Shift+Z',
+  tester: 'T',
+  zoomIn: '+',
+  zoomOut: '−',
+  fit: 'F',
+  run: 'Enter',
+} as const;
+
+/** 「? 操作」のシートに出す一覧。 */
+const HELP_ROWS: ReadonlyArray<readonly [string, string]> = [
+  ['Enter', '出力(測定する)'],
+  ['T', 'テスターの切り替え'],
+  ['+ / −', '拡大 / 縮小'],
+  ['F', '回路に合わせる'],
+  ['R', '選んだ部品を回す'],
+  ['Delete / Backspace', '選んだ部品・配線を消す'],
+  ['Esc', '選択をやめる'],
+  ['Ctrl/⌘+Z', '元に戻す'],
+  ['Ctrl/⌘+Shift+Z・Ctrl+Y', 'やり直す'],
+  ['ドラッグ(何もない所)', '盤を動かす'],
+  ['ホイール', '盤を動かす(Ctrl/⌘ を押しながらで拡大縮小)'],
+  ['接続点からドラッグ', '配線を引く'],
+  ['部品をダブルクリック', '回す'],
+];
+
+/** 操作の一覧(シートの本文)。 */
+export function shortcutHelpBody(): Node[] {
+  return [
+    h(
+      'dl',
+      { class: 'help-list' },
+      ...HELP_ROWS.flatMap(([key, what]) => [h('dt', {}, key), h('dd', {}, what)]),
+    ),
+  ];
+}
+
+/** 文字の入力欄か。 */
+function isTextField(t: EventTarget | null): boolean {
+  return t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || (t instanceof HTMLElement && t.isContentEditable);
+}
+
+/** Enter をそのまま渡すべき要素(ボタン・リンク・押せる要素)にフォーカスがあるか。 */
+function isPressable(t: EventTarget | null): boolean {
+  return t instanceof Element && t.closest('button, a[href], [role="button"], [role="tab"], summary') !== null;
+}
+
+/** キー操作を window に登録する。戻り値で外す。 */
+export function attachPlayKeys(a: PlayKeyActions): () => void {
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.defaultPrevented || a.isBlocked() || isTextField(e.target)) return;
+    const key = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey) {
+      // Ctrl/⌘+Z で元に戻す、Ctrl/⌘+Shift+Z(または Ctrl+Y)でやり直す
+      if (e.altKey) return;
+      if (key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) a.redo();
+        else a.undo();
+      } else if (key === 'y') {
+        e.preventDefault();
+        a.redo();
+      }
+      return;
+    }
+    if (e.altKey) return;
+    if (key === 't') {
+      if (!e.repeat) a.toggleTester();
+    } else if (key === '+' || key === '=' || key === ';') {
+      // JIS 配列の + は Shift+; 、US 配列は Shift+=(Shift なしでも拡大にする)
+      e.preventDefault();
+      a.zoomIn();
+    } else if (key === '-' || key === '_') {
+      e.preventDefault();
+      a.zoomOut();
+    } else if (key === 'f') {
+      a.fit();
+    } else if (key === 'enter') {
+      if (e.repeat || isPressable(e.target)) return;
+      e.preventDefault();
+      a.run();
+    }
+  };
+  window.addEventListener('keydown', onKey);
+  return () => window.removeEventListener('keydown', onKey);
+}

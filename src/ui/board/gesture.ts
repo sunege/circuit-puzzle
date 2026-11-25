@@ -9,6 +9,7 @@ import { leadAxis, tryWirePath } from '../wiring';
 import type { WireAxis } from '../wiring';
 import type { InteractionCtx } from './context';
 import { CELL } from './geometry';
+import { createHover } from './hover';
 import { wirePlan } from './overlay';
 import type { Selection } from './selection';
 import type { TesterMode } from './testerMode';
@@ -55,6 +56,8 @@ export interface Gestures {
   /** 配線中ならその操作(プレビューを描くため)。 */
   wiring(): WireGesture | null;
   trayDrag: TraySink['trayDrag'];
+  /** マウスのホバーの印を付け直す(描き直しのあとに呼ぶ)。 */
+  drawHover(): void;
   destroy(): void;
 }
 
@@ -70,6 +73,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
   let lastClient = { x: 0, y: 0 }; // ドラッグ中の指の最新位置(自動パン用)
   let autoPanFrame = 0;
   let lastTap: { id: string; time: number } | null = null; // ダブルタップ(回転)の検出用
+  const hover = createHover(ctx);
 
   // ---- 座標 ----
   const toWorld = (clientX: number, clientY: number): { x: number; y: number } => {
@@ -103,6 +107,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
 
   // ---- 盤面上のポインタ ----
   const onDown = (e: PointerEvent): void => {
+    hover.clear();
     if (e.button !== 0 || gesture || touches.size > 1) return;
     const w = toWorld(e.clientX, e.clientY);
     const board = ctx.present();
@@ -181,6 +186,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
   const endPan = (): void => svg.classList.remove('panning');
 
   const onMove = (e: PointerEvent): void => {
+    if (!gesture && e.pointerType === 'mouse' && e.buttons === 0) hover.move(toWorld(e.clientX, e.clientY), tester.isOn());
     if (!gesture || e.pointerId !== gesture.pointerId) return;
     lastClient = { x: e.clientX, y: e.clientY };
     if (gesture.kind === 'press') {
@@ -287,9 +293,11 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
   svg.addEventListener('pointermove', onMove);
   svg.addEventListener('pointerup', onUp);
   svg.addEventListener('pointercancel', onCancel);
+  svg.addEventListener('pointerleave', hover.clear);
 
   return {
     wiring: () => (gesture?.kind === 'wire' ? gesture : null),
+    drawHover: hover.draw,
     trayDrag(key, phase, clientX, clientY) {
       if (phase === 'cancel' || touches.size > 1) {
         ctx.ghost = null;

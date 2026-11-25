@@ -76,7 +76,7 @@
 | T31 | [値ごとの手持ち(ロジックとデータ)](T31-items-by-value.md) | T30 | 完了 |
 | T32 | [トレイと操作パネルを値ごとに](T32-tray-by-value.md) | T31 | 完了 |
 | T33 | [ショップで値を選んで買う](T33-shop-by-value.md) | T32 | 完了 |
-| T34 | [PC 向けの画面](T34-desktop-layout.md) | T33 | 未着手 |
+| T34 | [PC 向けの画面](T34-desktop-layout.md) | T33 | 完了 |
 | T35 | [クリアの見せ場とグラフの拡大](T35-clear-moment-and-zoom.md) | T34 | 未着手 |
 | T36 | [段階ヒント](T36-step-hints.md) | T35 | 未着手 |
 

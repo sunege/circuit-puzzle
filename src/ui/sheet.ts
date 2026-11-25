@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { dockOverlay } from './layout';
 
 export interface SheetAction {
   label: string;
@@ -22,7 +23,10 @@ export interface Sheet {
   close(): void;
 }
 
-/** host の上に重ねる下端のシート。ヒントと結果で使う。 */
+/**
+ * host の上に重ねる下端のシート。ヒントと結果で使う。
+ * 広い画面で host の画面に `.sheet-dock`(play の右の列)があれば、その列の下部に重ねる(T34)。
+ */
 export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
   const buttons = opts.actions.map((a) => {
     const b = h('button', { class: a.primary ? 'btn btn-primary' : 'btn', type: 'button' }, a.label);
@@ -42,10 +46,12 @@ export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
   const overlay = h('div', { class: 'sheet-overlay' }, box);
 
   let closed = false;
+  let undock = (): void => {};
   const close = (): void => {
     if (closed) return;
     closed = true;
     window.removeEventListener('keydown', onKey, true);
+    undock();
     overlay.remove();
   };
   const dismiss = (): void => {
@@ -67,6 +73,8 @@ export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
   });
   window.addEventListener('keydown', onKey, true);
   host.append(overlay);
+  // 広い画面では右の列の下部に寄せる(盤とグラフは見えたまま)
+  undock = dockOverlay(host, overlay, box);
   (buttons.find((_, i) => opts.actions[i].primary) ?? buttons[0])?.focus();
 
   return { el: overlay, close };

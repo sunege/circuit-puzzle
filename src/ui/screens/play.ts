@@ -13,6 +13,7 @@ import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
 import { grantedMessage } from '../granted';
+import { onWideChange } from '../layout';
 import { createCoinChip } from '../coins';
 import { createCostLine } from '../costLine';
 import { confirmDialog } from '../dialog';
@@ -25,6 +26,7 @@ import { mountTray } from '../tray';
 import { createBoardBanner } from './boardBanner';
 import { createGraphStatus } from './graphStatus';
 import { createMeasureController } from './measureController';
+import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { showReference } from './reference';
 import { showResult } from './result';
 
@@ -41,8 +43,8 @@ export const mountPlay: MountScreen = (root, store) => {
   const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '一覧へ戻る' }, '←');
   back.addEventListener('click', () => gotoStageSelect(store));
 
-  const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す' }, '↶');
-  const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す' }, '↷');
+  const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');
+  const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, '式を見る');
 
@@ -62,11 +64,17 @@ export const mountPlay: MountScreen = (root, store) => {
   // 目標文は常に出す(2 行まで。タップで全文をシートに)
   const goal = h('p', { class: 'goal', role: 'button', tabindex: '0', 'aria-label': `目標: ${stage.goal}(タップで全文)` }, stage.goal);
   const svg = s('svg', { class: 'board-svg', role: 'img', 'aria-label': '回路の盤面' });
-  const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる' }, '全体');
-  const zoomOut = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '縮小' }, '−');
-  const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大' }, '＋');
-  const testerButton = h('button', { class: 'btn board-tester', type: 'button', 'aria-pressed': 'false', 'aria-label': 'テスター(点の電圧を測る)' }, 'テスター');
-  const tools = h('div', { class: 'board-tools' }, zoomOut, zoomIn, fit, testerButton);
+  const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる', title: `回路に合わせる (${SHORTCUTS.fit})` }, '全体');
+  const zoomOut = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '縮小', title: `縮小 (${SHORTCUTS.zoomOut})` }, '−');
+  const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大', title: `拡大 (${SHORTCUTS.zoomIn})` }, '＋');
+  const testerButton = h(
+    'button',
+    { class: 'btn board-tester', type: 'button', 'aria-pressed': 'false', 'aria-label': 'テスター(点の電圧を測る)', title: `テスター (${SHORTCUTS.tester})` },
+    'テスター',
+  );
+  // 広い画面だけに出す操作の一覧(T34)
+  const helpButton = h('button', { class: 'btn board-help wide-only', type: 'button', 'aria-label': '操作の一覧' }, '? 操作');
+  const tools = h('div', { class: 'board-tools' }, helpButton, zoomOut, zoomIn, fit, testerButton);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
   // 盤の上に残すのは右下の隅の警告とボタンだけ(操作パネルや知らせは盤の外に出す)
   const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
@@ -78,7 +86,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const errorEl = h('span', { class: 'graph-error' });
   const graphSvg = s('svg', { class: 'graph-svg', role: 'img', 'aria-label': '目標と出力の波形' });
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
-  const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '' });
+  const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '', title: `出力 (${SHORTCUTS.run})` });
   const graphHead = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
   const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
@@ -101,7 +109,10 @@ export const mountPlay: MountScreen = (root, store) => {
   cost.update(play.history.present);
   trayEl.append(cost.el, trayBody);
 
-  const screen = h('div', { class: 'screen play' }, header, goal, board, graph, trayEl);
+  // 狭い画面では main・side は display: contents で 1 列に並ぶ。広い画面では左に盤、右の列にグラフとトレイ(T34)
+  const main = h('div', { class: 'play-main' }, goal, board);
+  const side = h('div', { class: 'play-side sheet-dock' }, graph, trayEl);
+  const screen = h('div', { class: 'screen play' }, header, main, side);
   root.append(screen);
 
   // 初登場の素子をもらったときの知らせ(3 秒で消える)
@@ -115,29 +126,22 @@ export const mountPlay: MountScreen = (root, store) => {
     const made = make();
     sheet = made;
   };
-  const openGoal = (): void =>
-    openOverlay(() =>
-      openSheet(screen, {
-        title: '目標',
-        body: [h('p', { class: 'sheet-text' }, stage.goal)],
-        actions: [{ label: '閉じる', primary: true, onClick: () => {} }],
-      }),
-    );
+  /** 閉じるだけのシート(目標の全文・ヒント・操作の一覧)。 */
+  const openInfo = (title: string, body: Node[], className?: string): void =>
+    openOverlay(() => openSheet(screen, { title, className, body, actions: [{ label: '閉じる', primary: true, onClick: () => {} }] }));
+  const openGoal = (): void => openInfo('目標', [h('p', { class: 'sheet-text' }, stage.goal)]);
   goal.addEventListener('click', openGoal);
   goal.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
     openGoal();
   });
-  hintButton.addEventListener('click', () =>
-    openOverlay(() =>
-      openSheet(screen, {
-        title: 'ヒント',
-        body: [h('p', { class: 'sheet-text' }, stage.hint)],
-        actions: [{ label: '閉じる', primary: true, onClick: () => {} }],
-      }),
-    ),
-  );
+  hintButton.addEventListener('click', () => openInfo('ヒント', [h('p', { class: 'sheet-text' }, stage.hint)]));
+  helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));
+  // 広い画面ではグラフを畳まない(開閉ボタンは CSS で隠す)
+  const stopWide = onWideChange((wide) => {
+    if (wide && !open) toggle.click();
+  });
 
   // 再計算: 盤面が変わるたびに評価し直す(検証エラーとショートの警告のため)。連続操作中は 1 フレーム 1 回にまとめる。
   // 出力の線とクリアは「出力」で測定したときだけ(measureController)
@@ -329,21 +333,19 @@ export const mountPlay: MountScreen = (root, store) => {
       });
   });
 
-  // Ctrl/⌘+Z で元に戻す、Ctrl/⌘+Shift+Z(または Ctrl+Y)でやり直す
-  const onKey = (e: KeyboardEvent): void => {
-    if (confirming || measure.busy() || !(e.ctrlKey || e.metaKey) || e.altKey) return;
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-    const key = e.key.toLowerCase();
-    if (key === 'z') {
-      e.preventDefault();
-      if (e.shiftKey) redoBoard(store);
-      else undoBoard(store);
-    } else if (key === 'y') {
-      e.preventDefault();
-      redoBoard(store);
-    }
-  };
-  window.addEventListener('keydown', onKey);
+  // キー操作: 元に戻す・やり直す・テスター・拡大縮小・回路に合わせる・出力(シートやダイアログが開いている間は効かない)
+  const detachKeys = attachPlayKeys({
+    isBlocked: () => confirming || measure.busy() || screen.querySelector('.sheet-overlay, .dialog-overlay') !== null,
+    undo: () => undoBoard(store),
+    redo: () => redoBoard(store),
+    toggleTester: () => testerButton.click(),
+    zoomIn: () => viewport.zoomBy(ZOOM_STEP),
+    zoomOut: () => viewport.zoomBy(1 / ZOOM_STEP),
+    fit: () => viewport.fit(),
+    run: () => {
+      if (!runButton.disabled) runButton.click();
+    },
+  });
 
   const unsubscribe = store.subscribe((state, prev) => {
     if (state.save !== prev.save) {
@@ -362,7 +364,8 @@ export const mountPlay: MountScreen = (root, store) => {
   });
 
   return () => {
-    window.removeEventListener('keydown', onKey);
+    detachKeys();
+    stopWide();
     window.removeEventListener('pagehide', flushBoard);
     banner.destroy();
     status.destroy();

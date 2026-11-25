@@ -426,8 +426,17 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
 - `screens/play.ts` のクラス名: `.header` `.goal`(常に目標文。2 行まで `line-clamp`、はみ出すと「…」。タップ・Enter で全文をシート)`.board-area`(残りの高さを使う。上端中央に知らせのバナー `.board-banner`)`.graph-area`(3 段: 見出し行 `.graph-head` = 左に「▶ 出力」ボタン `.graph-run`・測定結果 `.graph-info`(1 行。折り返さない)・右端に 44 px 角の開閉ボタン `.graph-toggle`(▾/▸)/ 状態の行 `.graph-status`(常に 1 行 22 px)/ `.graph-body`。`.collapsed` で状態の行と本体を畳む)`.tray`(T21 から `.tray-body`(部品トレイ)と `.edit-panel`(操作パネル)を同じ場所に重ねる)。グラフの開閉状態は play 画面のローカル変数。グラフ本体の高さは `clamp(110px, 22dvh, 190px)`(375×812 でグラフを開いて部品を選んでも `.board-area` が 330 px 以上)。
 - ヘッダーの元に戻す/やり直す/全消去ボタン(T12 でつないだ。8.4 を参照)。
-- `styles/`(T27 で `styles.css` を分割): 入口は `styles/index.css`(`main.ts` が読み込む)。元のファイルを上から順に切り出したので、**`@import` の順を入れ替えない**(後勝ちの上書きがある)。`base.css`(変数・暗い配色・`#app`・ヘッダー・ボタン)→ `layout.css`(面の一覧の基本・play 画面の配置・バナー)→ `board.css`(盤の svg の中)→ `graph.css`(グラフ・オシロスコープ・ショートの警告)→ `graph-status.css`(T28。状態の行と手がかりの全文)→ `panels.css`(トレイ・操作パネル・選択の枠と配線のプレビュー)→ `sheet.css`(ダイアログ・スライダ・シート・コイン)→ `screens.css`(面の一覧の星・ショップ・結果シート・テスターのピン・想定解)。主題がまたがる規則(例: `.header` の詰めは `sheet.css` と `screens.css`)もあるので、セレクタは grep で探す。新しい規則は、上書きしたい規則より後のファイルに足す。
+- `styles/`(T27 で `styles.css` を分割): 入口は `styles/index.css`(`main.ts` が読み込む)。元のファイルを上から順に切り出したので、**`@import` の順を入れ替えない**(後勝ちの上書きがある)。`base.css`(変数・暗い配色・`#app`・ヘッダー・ボタン)→ `layout.css`(面の一覧の基本・play 画面の配置・バナー)→ `board.css`(盤の svg の中)→ `graph.css`(グラフ・オシロスコープ・ショートの警告)→ `graph-status.css`(T28。状態の行と手がかりの全文)→ `panels.css`(トレイ・操作パネル・選択の枠と配線のプレビュー)→ `sheet.css`(ダイアログ・スライダ・シート・コイン)→ `screens.css`(面の一覧の星・ショップ・結果シート・テスターのピン・想定解)→ `shop.css` → `wide.css`(T34。広い画面・マウスのホバー・操作の一覧)。主題がまたがる規則(例: `.header` の詰めは `sheet.css` と `screens.css`)もあるので、セレクタは grep で探す。新しい規則は、上書きしたい規則より後のファイルに足す。
 - 色・余白・角丸・文字サイズは `:root`(`styles/base.css`)の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
+
+#### 広い画面(T34 で実装済み)
+
+- 条件は `@media (min-width: 900px) and (min-height: 560px)`。JS は `layout.ts` だけで判断する: `WIDE_QUERY`、`isWide()`、`onWideChange(listener) → unsubscribe`、`sheetDock(host)`(広い画面で host の `.screen` の中の `.sheet-dock`。なければ null)、`dockOverlay(host, overlay, box) → cleanup`(広い画面ならオーバーレイに `.docked` を付け、箱をドックの下端に `position: fixed` で幅・left・bottom・max-height を合わせる。resize と条件の変化で置き直す)。CSS は `styles/wide.css`(条件の文字列をそろえること)。
+- 広い画面では `#app` の上限が 1440 px(一覧とショップは 1100 px)。play は `.screen.play` を grid にし、ヘッダーは全幅、左 `.play-main`(`.goal` と `.board-area`)、右 `.play-side.sheet-dock`(幅 `--side-width` = `clamp(360px, 32vw, 420px)`。`.graph-area` と `.tray`)。狭い画面では `.play-main` `.play-side` は `display: contents` なので 1 列のまま。
+- 右の列: グラフ本体は `clamp(220px, 38vh, 360px)`、開閉ボタンは出さず常に開く(狭い画面で畳んでから広くなったら play が開く)。トレイは列の残りの高さを使い(高さはレイアウトだけで決まる)、品物は折り返して並べ、あふれたら縦スクロール。1280×800 で `.board-area` 868×720、`.graph-area` 370 px、`.tray` 377 px。
+- シートと確認ダイアログ: `openSheet` と `confirmDialog` が `dockOverlay` を呼ぶので、広い画面の play では右の列の下部に重なる(背景は薄く `rgb(0 0 0 / 0.12)`、外側のクリックで閉じるのは同じ)。呼び出し側は変えていない。
+- キー操作は `screens/playKeys.ts` の `attachPlayKeys(actions) → detach`(元に戻す・やり直す・`T` テスター・`+`/`=`/`;` 拡大・`-` 縮小・`F` 回路に合わせる・`Enter` 出力)。入力欄にフォーカスがあるとき、`isBlocked()`(play は シート・ダイアログが開いている・全消去の確認中・測定の演出中)のときは効かない。`Enter` はボタン・`role=button` などにフォーカスがあるときはそちらに任せる。`SHORTCUTS`(ボタンの `title` の表記)と `shortcutHelpBody()`(「? 操作」`.board-help.wide-only` のシートの本文 `.help-list`)。
+- マウスのホバー(`board/hover.ts` の `createHover(ctx)`、gesture が使う): ボタンを押していないマウスの移動で `pickTarget` し、接続点・配線は `.hover-pointer`、部品の本体は `.hover-grab`(テスター中は pointer)を svg に付け、接続点(と配線の分岐点)には輪 `.hover-point`(r = 8)を重ねる。描き直しのたびに `drawHover()` で付け直す。トレイで品物を選んでいる間と、押したとき・盤の外に出たときは消す。
 
 ### 8.2 盤面の描画とズーム(T10 で実装済み)
 
@@ -490,7 +499,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **交換(T32)**: 置いた部品の値は、操作パネルの「交換」で手持ちの別の値の品物に差し替える(`selection.ts` の `swapSelected` → `setPartValue`、履歴に 1 件。配線と位置はそのまま)。候補は `swapOptions`。押すと 2 行目(回転・削除・選択をやめる)がチップの一覧 `.swap-row`(`.swap-chip`「1 kΩ ×1」、横スクロール、「やめる」)に替わる(`.edit-panel.swapping`)。候補がなければボタンを無効にし「ほかの値を持っていません」(`.opbar-noswap`)。値のない部品には出さない。
 - `valueSlider.ts`(T32 から `PartDef.adjustable` の部品だけに出す。今は出る部品がない): 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。`.valuebar` は操作パネルの 1 行目(部品名の右)に入る。
 - `board/interaction.ts`: スライダの `preview` は仮の盤面(`override`)で `draw` だけ、`commit`(`change` と −/+)で `pushBoard` を 1 回。操作バーの名前は「抵抗 10 kΩ」のように部品名と値(T32)。`isLocked?()` が true の間は Delete・R のキー操作を受け付けない(測定の演出中)。
-- `sheet.ts`: `openSheet(host, { title, body, actions, className?, onDismiss? }): Sheet { el; close() }`。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。
+- `sheet.ts`: `openSheet(host, { title, body, actions, className?, onDismiss? }): Sheet { el; close() }`。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。広い画面の play では右の列の下部に出る(T34。8.1「広い画面」)。
 - `screens/result.ts`: `showResult(host, { stage, result, isLast, coinsEarned, onNext, onShop })`、`starItems(stars)`、`resultMetrics`。シートのクラスは `.sheet.result`。星は横 1 列(★/☆ と「獲得/まだ」の文字でも区別)で 0.25 秒間隔に 1 つずつ点き(reduced-motion では一度に)、ボタンは 1 行(続ける・ショップへ・次の面へ)。375×812 で画面の高さの 36% 以下。次の面がなければ「次の面へ」が「一覧へ」になる。
 - **クリア**: 「出力」で測定した結果が合格のとき(`measureController` の `onPass`)に `applyClear` して結果シートを出す(合格するたびに出る。2 回目以降は `coinsEarned` が 0)。確定した盤面が目標を満たしただけではクリアにならない。前回の盤面を復元して入っても、`loadReference` で想定解を読み込んでも、出力を押すまでクリアにならない。
 - `play.ts`: ヘッダーの「式を見る」で `stage.hint` のシート。画面を離れるときシートを閉じる。開発用に `window.__cp.measure()`(演出なしで測定して結果まで進める。`devHooks.ts` 経由)。
@@ -587,6 +596,6 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **値の変更**: 置いた部品の値はスライダで変えず、操作パネルの「交換」で手持ちの別の値に差し替える。スライダ(`valueSlider.ts`)は消さず、`PartDef.adjustable` の部品(将来の可変抵抗・可変コンデンサ)にだけ出す(T32。実装済み。5.4・8.3・8.6・8.9)。
 - **コストの目安**: プレイ中に「いまのコスト / 想定解」を出す(T32。実装済み。8.7)。
 - **ショップ**: 種類のタブと桁のタブで値を選んで買う。手持ちの欄から選んで売れる(T33。実装済み。8.7)。
-- **広い画面**: 幅 900 px 以上かつ高さ 560 px 以上では、左に盤・右の列にグラフとトレイの 2 列。シートは右の列の下部に出す。キー操作 T / F / + / − / Enter を足す(T34)。
+- **広い画面**: 幅 900 px 以上かつ高さ 560 px 以上では、左に盤・右の列にグラフとトレイの 2 列。シートは右の列の下部に出す。キー操作 T / F / + / − / Enter を足す(T34。実装済み。8.1)。
 - **クリアの見せ場**: 合格したら「一致!」を出して約 1.2 秒待ってから結果を出す。結果シートはたたんで波形を見られる。ripple の面は判定区間を拡大して見られる(T35)。
 - **ヒント**: `hint` を `hints: string[]`(方針 → 並べ方 → 値の目安)にし、1 つずつ開く。ボタンの名前は「ヒント」(T36)。

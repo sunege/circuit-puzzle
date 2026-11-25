@@ -87,6 +87,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       shown,
     );
     tester.draw(shown);
+    gestures.drawHover();
     selection.sync(board, shown);
   }
 

@@ -1,0 +1,222 @@
+/* 広い画面(PC 向けの 2 列レイアウト。T34)・マウスのホバー・操作の一覧 */
+/* 条件は src/ui/layout.ts の WIDE_QUERY と同じ文字列にそろえる */
+
+/* 狭い画面では play の左右のまとまりを箱にしない(ヘッダー・目標・盤・グラフ・トレイの 1 列のまま) */
+.play-main,
+.play-side {
+  display: contents;
+}
+
+.wide-only {
+  display: none;
+}
+
+/* ---- マウスのホバー: 接続点・配線は pointer、部品の本体は grab。接続点は少し大きな輪 ---- */
+.board-svg.hover-pointer {
+  cursor: pointer;
+}
+
+.board-svg.hover-grab {
+  cursor: grab;
+}
+
+.board-svg .hover-point {
+  fill: var(--accent);
+  fill-opacity: 0.22;
+  stroke: var(--accent);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+/* ---- 操作の一覧(「? 操作」のシート) ---- */
+.help-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px var(--space-3);
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-s);
+  line-height: 1.5;
+}
+
+.help-list dt {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.help-list dd {
+  margin: 0;
+  color: var(--text-dim);
+}
+
+@media (min-width: 900px) and (min-height: 560px) {
+  :root {
+    --side-width: clamp(360px, 32vw, 420px);
+  }
+
+  #app {
+    max-width: 1440px;
+  }
+
+  .wide-only {
+    display: inline-block;
+  }
+
+  /* ---- play: ヘッダーは全幅、その下を 左 = 目標と盤 / 右 = グラフ・状態の行・トレイ ---- */
+  .screen.play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--side-width);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .screen.play > .header {
+    grid-column: 1 / -1;
+  }
+
+  .play-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .play-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+  }
+
+  .play-side > .graph-area {
+    border-top: 0;
+  }
+
+  /* グラフは常に開く(開閉ボタンは出さない)。高さは画面の高さだけで決まり、プレイ中は変わらない */
+  .graph-toggle {
+    display: none;
+  }
+
+  .graph-head {
+    min-height: var(--tap);
+    padding-right: var(--space-3);
+  }
+
+  .graph-body,
+  .graph-area.collapsed .graph-body {
+    display: flex;
+    height: clamp(220px, 38vh, 360px);
+  }
+
+  .graph-area.collapsed .graph-status {
+    display: flex;
+  }
+
+  /* トレイは右の列の残りをすべて使う(高さは列で決まる)。品物は折り返して並べ、あふれたら縦にスクロール */
+  .play-side > .tray {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .tray > .tray-body,
+  .tray > .edit-panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .tray-row {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: var(--space-2) var(--space-3);
+    overflow-x: hidden;
+  }
+
+  .tray-row > :first-child {
+    margin-left: 0;
+  }
+
+  .tray-row > :last-child {
+    margin-right: 0;
+  }
+
+  .tray-group {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .tray-group-body,
+  .tray-cards {
+    flex-wrap: wrap;
+  }
+
+  .board-help {
+    font-size: var(--font-s);
+    padding: 0 var(--space-2);
+  }
+
+  /* ---- シート・確認ダイアログ: 右の列の下部に重ねる(位置と幅は layout.ts の dockOverlay が決める) ---- */
+  .sheet-overlay.docked,
+  .dialog-overlay.docked {
+    display: block;
+    padding: 0;
+    background: rgb(0 0 0 / 0.12);
+  }
+
+  .sheet-overlay.docked > .sheet,
+  .dialog-overlay.docked > .dialog {
+    position: fixed;
+    max-width: none;
+    overflow-y: auto;
+    border-radius: var(--radius) var(--radius) 0 0;
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.25);
+  }
+
+  /* ---- ショップ: 種類のタブ・値のパネル・手持ちを横に 3 列 ---- */
+  #app:has(> .shop) {
+    max-width: 1100px;
+  }
+
+  .shop-body {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr) minmax(240px, 320px);
+    grid-template-areas:
+      'intro intro intro'
+      'types panel owned'
+      'foot  foot  foot';
+    align-items: start;
+    align-content: start;
+    column-gap: var(--space-3);
+    padding: 0 var(--space-3);
+  }
+
+  .shop-intro {
+    grid-area: intro;
+    padding-left: var(--space-1);
+    padding-right: var(--space-1);
+  }
+
+  .shop-types {
+    grid-area: types;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--space-3) 0 0;
+  }
+
+  .shop-panel {
+    grid-area: panel;
+    margin: var(--space-3) 0 0;
+  }
+
+  .shop-owned {
+    grid-area: owned;
+    margin: var(--space-3) 0 0;
+  }
+
+  .shop-foot {
+    grid-area: foot;
+    padding-left: var(--space-1);
+  }
+}
