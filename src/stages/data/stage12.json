@@ -1,0 +1,108 @@
+{
+  "id": 12,
+  "title": "角を丸める",
+  "goal": "0〜5 V・1 Hz の方形波を、角の丸い波にして OUT に出す",
+  "durationS": 2,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 7
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 6,
+      "y": 10,
+      "rot": 90,
+      "fixed": true,
+      "params": {
+        "amplitude": 2.5,
+        "hz": 1,
+        "wave": "square",
+        "offset": 2.5
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "hints": [
+    "コンデンサの電圧はゆっくりしか変わりません。これで方形波の急な角をなまらせます。",
+    "入力と OUT の間に抵抗を、OUT と GND の間にコンデンサを入れます。",
+    "丸まり方の速さは 抵抗 × 容量 (秒) で決まります。目標は 0.2 秒くらい(例: 20 kΩ × 10 µF)。"
+  ],
+  "circuitName": "RC ローパスフィルタ(積分回路)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 6,
+        "y": 7,
+        "rot": 0,
+        "value": 20000
+      },
+      {
+        "id": "p2",
+        "type": "capacitor",
+        "x": 11,
+        "y": 7,
+        "rot": 90,
+        "value": 1e-05
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 6,
+          "y": 10
+        },
+        "to": {
+          "x": 6,
+          "y": 7
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 8,
+          "y": 7
+        },
+        "to": {
+          "x": 11,
+          "y": 7
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 11,
+          "y": 9
+        },
+        "to": {
+          "x": 11,
+          "y": 12
+        }
+      }
+    ]
+  }
+}

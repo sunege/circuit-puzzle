@@ -17,7 +17,7 @@ const close = (a: number, b: number, rel = 0.01): boolean => Math.abs(a - b) <= 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 describe('想定解の重なり', () => {
-  it('全 10 面の想定解(固定部品込み)は、部品どうし・配線との重なりがない', () => {
+  it('全面の想定解(固定部品込み)は、部品どうし・配線との重なりがない', () => {
     for (const stage of allStages()) {
       const board = solution(stage);
       for (const part of board.parts) {
@@ -28,8 +28,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('10 面すべて validateStage を通り、id 順に 10 面を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  it('15 面すべて validateStage を通り、id 順に 15 面を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   });
 
   it('存在しない面は例外', () => {

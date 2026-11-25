@@ -374,7 +374,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 
 ```ts
 export interface StageDef {
-  id: number;                       // 1..(validate.ts はまだ 1〜10 に制限している)
+  id: number;                       // 1..
   title: string;                    // 例: "電池をつなぐ"
   goal: string;                     // プレイヤーに見せる目標文
   durationS: number;
@@ -405,7 +405,7 @@ export type StageProbe =
 - 配置の目安(T29): OUT は x = 10 か 11、レールから 4 マス以上上。2 つの OUT は 3 マス以上離す。電池は x = 6 に縦置きで − をレールへ。
 - **電池の支給**(T31): 電圧を指定する面 2〜7 は、電池を固定部品(id `b1`、(6,8) rot 90。面 2〜5 は 9 V、面 6・7 は 5 V)にする。`limits.battery` と `allowedValues.battery` は持たず、`reference` に電池は入れない。面 1 だけは手持ちの電池から選ぶ。
 - **段階ヒント**(T36): `hints` は 1〜3 個の空でない文字列。`validateStage` は配列でない・空の配列・空文字・4 個以上を拒否する(旧形式の `hint` も拒否)。面 1 だけ 2 個、ほかは 3 個。
-- 支給(`debut`)の品物: 面 3 `resistor:1800` ×2 / 面 5 `switch` / 面 6 `capacitor:0.00001`・`capacitor:0.0001`・`capacitor:0.001` 各 1 / 面 7 `spdt` / 面 8 `diode`。`validateStage` はキーを `parseItemKey` で検証する。
+- 支給(`debut`)の品物: 面 3 `resistor:1800` ×2 / 面 5 `switch` / 面 6 `capacitor:0.00001`・`capacitor:0.0001`・`capacitor:0.001` 各 1 / 面 7 `spdt` / 面 8 `diode` / 面 11 `pot:10000` / 面 14 `varcap:0.0001`。`validateStage` はキーを `parseItemKey` で検証する。
 - JSON は `src/stages/data/stageNN.json`。`index.ts` で import し、`validate.ts` で検証してから返す。
 - 目標波形は `target.ts` が**実行時に**想定解をシミュレートして作り、ステージごとにメモ化する(手計算の値は使わない)。想定解がバンドルに含まれるのは MVP では許容する。
 - 公開関数(T07 で実装済み):
@@ -740,4 +740,4 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **自由な面**(T50): `StageDef.limits` を省いた面は、電池を除くすべての置ける種類を何個でも置ける(電池は 0。電源は固定部品で支給する)。`limits` がある面は今までどおり(書いていない種類は 0)。トレイの見出しの「上限」は自由な面では出さない(実装済み。5.2・6・7・8.3・8.7・8.11)。
 - **解放**(T50): 面 n は「n = 1」「面 n−1 をクリア済み」「面 n−2 をクリア済みで、面 n−1 が新しい種類の初登場(`PART_DEBUT_STAGE`)の面でない」のどれかで遊べる(実装済み。7・7.1・8.11)。
 - **値段と初登場の面**(T44〜T48): 可変抵抗 30(面 11)、可変コンデンサ 40(面 14)、インダクタ 40(面 16)、LED 15(面 21)、ツェナー 40(面 22)、トランジスタ 50(面 23)、オペアンプ 60(面 26)。
-- **面 11〜30**(T51〜T54): 一覧は spec.md の「面 11〜30」。盤は 13×13 を基本に、入りきらない面だけ広げる。
+- **面 11〜30**(T51〜T54): 一覧は spec.md の「面 11〜30」。盤は 13×13 を基本に、入りきらない面だけ広げる。面 11〜15 は実装済み(T51。練習の面 11・14 だけ `limits`、方形波源は固定部品 `v1` (6,10) rot 90。面 12・13・15 の OUT は x = 11 にして、信号源の文字が右に出るように x = 7〜10 の下側を空けている)。

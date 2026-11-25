@@ -8,10 +8,18 @@ import stage07 from './data/stage07.json';
 import stage08 from './data/stage08.json';
 import stage09 from './data/stage09.json';
 import stage10 from './data/stage10.json';
+import stage11 from './data/stage11.json';
+import stage12 from './data/stage12.json';
+import stage13 from './data/stage13.json';
+import stage14 from './data/stage14.json';
+import stage15 from './data/stage15.json';
 import type { StageDef } from './types';
 import { validateStage } from './validate';
 
-const RAW: unknown[] = [stage01, stage02, stage03, stage04, stage05, stage06, stage07, stage08, stage09, stage10];
+const RAW: unknown[] = [
+  stage01, stage02, stage03, stage04, stage05, stage06, stage07, stage08, stage09, stage10,
+  stage11, stage12, stage13, stage14, stage15,
+];
 
 let cache: StageDef[] | null = null;
 

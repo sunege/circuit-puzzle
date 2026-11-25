@@ -210,7 +210,6 @@ function checkConsistency(stage: StageDef): void {
   const inside = (x: number, y: number): boolean => x >= 0 && x < cols && y >= 0 && y < rows;
   const where = `ステージ ${stage.id}`;
 
-  if (stage.id > 10) fail('id', 'は 1〜10 でなければなりません');
   if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');
   if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) {
     fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4 のどれかでなければなりません');

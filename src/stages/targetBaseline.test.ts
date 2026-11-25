@@ -5,12 +5,12 @@ import { getTarget } from './target';
 
 /**
  * T42 で時間刻みとダイオードの反復を作り直す前に記録した、全面の目標波形(200 点)。
- * シミュレータの土台を変えても、今の 10 面の結果が変わらないことを確かめる。
+ * シミュレータの土台を変えても、今の 10 面の結果が変わらないことを確かめる(記録のない面 11 以降は対象外)。
  */
 const recorded = baseline as Record<string, number[][]>;
 
 describe('目標波形が T42 の前と同じ', () => {
-  for (const stage of allStages()) {
+  for (const stage of allStages().filter((s) => String(s.id) in recorded)) {
     it(`面 ${stage.id}`, () => {
       const want = recorded[String(stage.id)];
       const got = getTarget(stage).samples;
