@@ -17,6 +17,7 @@ import { onWideChange } from '../layout';
 import { createCoinChip } from '../coins';
 import { createCostLine } from '../costLine';
 import { confirmDialog } from '../dialog';
+import { boardWarningText } from '../measure';
 import { setMeasureHook } from '../devHooks';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
@@ -208,12 +209,11 @@ export const mountPlay: MountScreen = (root, store) => {
 
   const showEvaluation = (ev: Evaluation): void => {
     measure.refresh(ev);
-    const short = ev.judge?.short === true;
-    if (short && shortWarning.hidden) {
-      // 表示し直すたびに揺れが最初から始まるようにする
-      shortWarning.hidden = false;
-    } else if (!short) {
-      shortWarning.hidden = true;
+    const warning = boardWarningText(ev); // ショートか火花(T44)
+    if (warning === null) shortWarning.hidden = true;
+    else if (shortWarning.hidden || shortWarning.textContent !== warning) {
+      shortWarning.textContent = warning;
+      shortWarning.hidden = false; // 表示し直すたびに揺れが最初から始まる
     }
   };
 

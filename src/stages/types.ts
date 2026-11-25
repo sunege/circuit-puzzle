@@ -1,5 +1,5 @@
 import type { ItemKey } from '../board/items';
-import type { BoardConstraints, BoardState, Marker, PartType, PlacedPart, StageProbe } from '../board/model';
+import type { BoardConstraints, BoardState, Marker, PartType, PlacedPart, StageProbe, ValuedType } from '../board/model';
 import type { NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
@@ -19,7 +19,7 @@ export interface StageDef {
   fixedParts: PlacedPart[]; // fixed: true
   probes: StageProbe[];
   limits: Partial<Record<PartType, number>>; // 書いていない種類は 0 個
-  allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
+  allowedValues?: Partial<Record<ValuedType, number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
   debut?: Record<ItemKey, number>; // 初登場で無料支給する品物と個数
   hints: string[]; // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個)

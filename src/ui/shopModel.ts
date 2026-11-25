@@ -2,7 +2,7 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import { formatValue, hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
-import type { PartType } from '../board/model';
+import type { PartType, ValuedType } from '../board/model';
 import { PRICES } from '../game/economy';
 import { ownedCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
@@ -17,11 +17,12 @@ export interface DecadeTab {
   values: readonly number[];
 }
 
-/** 種類の値の候補を、桁のタブに分ける。抵抗は 24 個ずつ、コンデンサは 6 個ずつ、残りは最後のタブ。電池はタブ 1 つ。 */
+/** 種類の値の候補を、桁のタブに分ける。抵抗は 24 個ずつ、コンデンサ・インダクタは 6 個ずつ、残りは最後のタブ。電池はタブ 1 つ。 */
 export function decadeTabs(type: PartType): DecadeTab[] {
   const values = CATALOG[type].candidates ?? [];
   if (type === 'resistor') return chunk(values, 24, ['10 Ω台', '100 Ω台', '1 kΩ台', '10 kΩ台', '100 kΩ台', '1 MΩ']);
   if (type === 'capacitor') return chunk(values, 6, ['0.1 µF台', '1 µF台', '10 µF台', '100 µF台', '1000 µF']);
+  if (type === 'inductor') return chunk(values, 6, ['1 mH台', '10 mH台', '100 mH台', '1 H台', '10 H']);
   return values.length > 0 ? [{ label: '', values }] : [];
 }
 
@@ -72,7 +73,7 @@ type StageUse = Pick<StageDef, 'limits' | 'allowedValues'>;
 export function usableInStage(stage: StageUse, type: PartType, value: number | undefined): boolean {
   if ((stage.limits[type] ?? 0) <= 0) return false;
   if (value === undefined || !hasItemValue(type)) return true;
-  const allowed = stage.allowedValues?.[type as 'battery' | 'resistor' | 'capacitor'];
+  const allowed = stage.allowedValues?.[type as ValuedType];
   return allowed === undefined || allowed.includes(value);
 }
 

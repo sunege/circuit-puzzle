@@ -24,6 +24,17 @@ export function canMeasure(ev: Evaluation | null): boolean {
   return ev !== null && ev.issues.length === 0 && ev.sim !== null && ev.judge !== null;
 }
 
+/**
+ * 盤の右下に出す警告の文(T44)。ショートが優先、次に火花(どこかの節点が 1000 V を超えた)。なければ null。
+ * 火花は知らせるだけで、判定には使わない。
+ */
+export function boardWarningText(ev: Pick<Evaluation, 'judge' | 'sim'>): string | null {
+  if (ev.judge?.short === true) return 'ショートしています';
+  const spark = ev.sim?.spark;
+  if (!spark) return null;
+  return `火花が飛びそうです(${String(Number((spark.volts / 1000).toPrecision(2)))} kV)`;
+}
+
 export type MeasureOutcome = 'pass' | 'fail' | 'short';
 
 /** 測定の結果。ショートは合格にしない。 */

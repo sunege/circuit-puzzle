@@ -37,6 +37,18 @@ describe('セーブ', () => {
     expect(loadSave(storage)).toEqual(save);
   });
 
+  it('インダクタを含む盤面と手持ちも読める(T44)', () => {
+    const withCoil: BoardState = {
+      parts: [...board.parts, { id: 'p3', type: 'inductor', x: 5, y: 2, rot: 0, value: 0.47 }],
+      wires: board.wires,
+    };
+    const s = applyClear({ ...createInitialSave(), coins: 103 }, 1, { clear: true, precision: false, cost: false }, withCoil).save;
+    const save = { ...s, inventory: { ...s.inventory, 'inductor:0.47': 2 } };
+    const storage = memoryStorage();
+    writeSave(storage, save);
+    expect(loadSave(storage)).toEqual(save);
+  });
+
   it('何もないときは初期データ', () => {
     expect(loadSave(memoryStorage())).toEqual(createInitialSave());
   });

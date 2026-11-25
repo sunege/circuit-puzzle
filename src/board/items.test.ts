@@ -63,7 +63,7 @@ describe('品物のキー', () => {
     expect(defaultItemKey('resistor')).toBe('resistor:1000');
     expect(defaultItemKey('battery')).toBe('battery:9');
     expect(defaultItemKey('switch')).toBe('switch');
-    for (const t of ['battery', 'resistor', 'capacitor', 'switch', 'spdt', 'diode'] as const) {
+    for (const t of ['battery', 'resistor', 'capacitor', 'inductor', 'switch', 'spdt', 'diode'] as const) {
       expect(parseItemKey(defaultItemKey(t)), t).not.toBeNull();
     }
   });
@@ -79,5 +79,11 @@ describe('itemLabel', () => {
     expect(itemLabel('battery:1.5')).toBe('電池 1.5 V');
     expect(itemLabel('switch')).toBe('スイッチ');
     expect(itemLabel('spdt')).toBe('切替スイッチ');
+    expect(itemLabel('inductor:0.001')).toBe('インダクタ 1 mH');
+    expect(itemLabel('inductor:0.47')).toBe('インダクタ 470 mH');
+    expect(itemLabel('inductor:10')).toBe('インダクタ 10 H');
+    expect(itemLabel('inductor:2.2')).toBe('インダクタ 2.2 H');
+    expect(parseItemKey('inductor:0.0022')).toEqual({ type: 'inductor', value: 0.0022 });
+    expect(parseItemKey('inductor')).toBeNull();
   });
 });

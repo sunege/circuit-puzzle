@@ -84,6 +84,7 @@ src/
 | `battery` | pos, neg | ノートン等価、r = 0.1 Ω |
 | `acSource` | pos, neg | ノートン等価、r = 0.1 Ω、起電力は 3.2 の信号源の式(正弦波・方形波・三角波・混ざった波) |
 | `capacitor` | a, b | コンダクタンス C/Δt と電流源 (C/Δt)·v_prev |
+| `inductor` | a, b | コンダクタンス Δt/L と、a→b へ流す電流源 i_prev(T44)。解いたあと i_n = i_prev + (Δt/L)·(v_a − v_b)。初期電流 0。電流(a→b)を `currents` に記録 |
 | `switch` | a, b | 閉 = 1 mΩ、開 = 1 GΩ。初期は開 |
 | `spdt` | common, a, b | common–a と common–b の 2 つのスイッチ。初期は common–a が閉 |
 | `diode` | anode, cathode | 区分線形。オン: 0.7 V の起電力 + 10 Ω(ノートン等価)。オフ: 開放 |
@@ -112,6 +113,8 @@ class DeviceBank {                   // constructor(elements, models = MODELS)�
 
 ショート検出: 電池・交流電源の電流の絶対値が 1 A を超えた最初の時刻を `short` に記録する。計算は止めない。
 
+火花(T44): どこかの節点の電圧の絶対値が 1000 V を超えた最初の時刻と電圧(絶対値)を `spark` に記録する。計算は止めない。判定には使わない。後退オイラーでは、電流 i が流れているインダクタを急に切ったときの電圧はおよそ i·L/Δt になる。
+
 ### 3.4 型
 
 ```ts
@@ -135,6 +138,7 @@ export type ElementSpec =
   | { kind: 'battery'; id: string; pos: NodeId; neg: NodeId; volts: number }
   | ({ kind: 'acSource'; id: string; pos: NodeId; neg: NodeId } & SourceParams)
   | { kind: 'capacitor'; id: string; a: NodeId; b: NodeId; farads: number }
+  | { kind: 'inductor'; id: string; a: NodeId; b: NodeId; henries: number } // T44
   | { kind: 'switch'; id: string; a: NodeId; b: NodeId; events: SwitchEvent[] }
   | { kind: 'spdt'; id: string; common: NodeId; a: NodeId; b: NodeId; events: SpdtEvent[] }
   | { kind: 'diode'; id: string; anode: NodeId; cathode: NodeId }
@@ -153,8 +157,9 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array;               // 長さ S+1
   voltages: Float64Array[];          // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計の電流(要素 id → 時系列)
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタの電流(要素 id → 時系列)
   short: { t: number; elementId: string; amps: number } | null;
+  spark: { t: number; volts: number } | null; // T44。どこかの節点が初めて |v| > 1000 V になった時刻
   warnings: string[];
 }
 
@@ -202,6 +207,9 @@ export function stampSwitch(sys, a, b, closed): void;
 export function stampSpdt(sys, common, a, b, to: 'a' | 'b'): void;
 export function stampDiode(sys, anode, cathode, on: boolean): void; // オン: 0.1 S と 0.07 A、オフ: 何も書かない
 export function diodeCurrent(vAnodeCathode: number, on: boolean): number; // オンなら (v − 0.7)/10、オフなら 0
+// T44 で追加
+export function stampInductor(sys, a, b, henries, dt, iPrev): void; // Δt/L と a→b の電流源 i_prev
+export function inductorCurrent(henries, dt, iPrev, vab): number;   // i_prev + (Δt/L)·vab
 // T42 で追加
 export function stampVccs(sys, from, to, p, q, gm): void; // 電流 gm·(v_p − v_q) を from から引き出し to へ流し込む(行列は非対称)
 ```
@@ -262,6 +270,7 @@ export function judge(input: JudgeInput): JudgeResult;
 | `battery` | pos (0,0)、neg (2,0) | 電圧 V |
 | `resistor` | a (0,0)、b (2,0) | 抵抗 Ω |
 | `capacitor` | a (0,0)、b (2,0) | 容量 F |
+| `inductor` | a (0,0)、b (2,0) | インダクタンス H(T44) |
 | `switch` | a (0,0)、b (2,0) | なし |
 | `spdt` | common (0,0)、a (2,−1)、b (2,1) | なし |
 | `diode` | anode (0,0)、cathode (2,0) | なし |
@@ -273,7 +282,7 @@ export function judge(input: JudgeInput): JudgeResult;
 ### 5.2 型
 
 ```ts
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'switch' | 'spdt' | 'diode' | 'acSource' | 'ammeter';
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'switch' | 'spdt' | 'diode' | 'acSource' | 'ammeter';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint { x: number; y: number }
 
@@ -281,7 +290,7 @@ export interface PlacedPart {
   id: string;
   type: PartType;
   x: number; y: number; rot: Rot;
-  value?: number;                                // battery / resistor / capacitor
+  value?: number;                                // battery / resistor / capacitor / inductor
   params?: SourceParams;                         // acSource(3.4。T43 で wave・offset・extra を追加)
   fixed?: boolean;                               // ステージが置いた固定部品
 }
@@ -302,16 +311,17 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 ### 5.4 公開関数(T06 で実装済み)
 
 - `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`adjustable`(T32: 置いた後にスライダで値を変えられるか。可変抵抗・可変コンデンサ用で、今ある部品はすべて false)、`defaultValue`、`candidates`)、`PART_TYPES`。
-- `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`BATTERY_VALUES`。
+- `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`INDUCTOR_VALUES`(25 個。T44)、`BATTERY_VALUES`。`model.ts` の `ValuedType`(値を持つ種類 = `allowedValues` で絞れる種類)は `'battery' | 'resistor' | 'capacitor' | 'inductor'`。
 - `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
 - `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`。T29 から `StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
-- `items.ts`(T31): 手持ちの品物のキー `ItemKey = string`。値を持つ種類(battery / resistor / capacitor)は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`capacitor:0.0001`、`battery:1.5`)、持たない種類は `type` だけ(`switch`)。`itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`(`CATALOG` の既定値の品物)、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。`ui/format.ts` はこれを再エクスポートする)。
+- `items.ts`(T31): 手持ちの品物のキー `ItemKey = string`。値を持つ種類(battery / resistor / capacitor / inductor)は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`capacitor:0.0001`、`battery:1.5`)、持たない種類は `type` だけ(`switch`)。`itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`(`CATALOG` の既定値の品物)、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。インダクタは「1 mH」「470 mH」「10 H」。`ui/format.ts` はこれを再エクスポートする)。
 - `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 100 件(= 100 回戻れる)。
 
 ### 5.3 値の候補
 
 - 抵抗: E24(10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91)× 10ⁿ、10 Ω〜1 MΩ(両端含む)。
 - コンデンサ: E6(10, 15, 22, 33, 47, 68)× 10ⁿ、0.1 µF〜1000 µF(両端含む)。
+- インダクタ(T44): E6 × 10ⁿ、1 mH〜10 H(両端含む。25 個)。既定の値は 100 mH。
 - 電池: 1.5 / 3 / 5 / 9 V。
 - ステージの `allowedValues` があれば、その値だけに絞る。
 - 浮動小数の誤差を避けるため、値は候補リストの要素そのもの(同じ number)を使う。
@@ -390,14 +400,14 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
 
 ```ts
 // economy.ts(初期案。プレイテストで調整)
-export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40 } as const; // 種類ごと(値によらない)
+export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40 } as const; // 種類ごと(値によらない)
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5;          // 新しく取った星 1 つごと(クリアの星も含む)
 export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {   // T31: 品物ごと
   'battery:1.5': 1, 'battery:9': 1, 'resistor:1000': 2, 'resistor:2000': 1, 'resistor:10000': 1, 'resistor:20000': 1,
 };
 export const SELL_RATE = 1.0;              // 買値と同額で売り戻せる
-export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8 } as const; // この面をクリアするとショップで買える
+export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16 } as const; // この面をクリアするとショップで買える
 ```
 
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
@@ -418,6 +428,7 @@ export interface SaveData {
 }
 ```
 
+- セーブの盤面の部品の種類は `catalog.ts` の `PART_TYPES` で検証する(T44。前は save.ts に独自の一覧があり、新しい種類を含む盤面でセーブ全体が初期化された)。
 - 保存キー: `circuit-puzzle:save:v1`(version が上がっても変えない)。version 1〜3 のデータも読める(7.1 を参照)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
 - 書き出し: SaveData を JSON 文字列にする。読み込み: 検証して不正なら拒否。
 
@@ -568,7 +579,8 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `screens/shop.ts`(T33、T37 で −/＋ に変更): ヘッダーと `.shop-body`(スクロール)の 2 段(T37 で下の帯 `.shop-band` はなくした)。本体は説明 `.shop-intro`、種類のタブ `.shop-types`(`button.shop-type[data-type]`、狭い画面は 3 列 × 2 段・640 px 以上は 6 列。未解放は `.locked` と 🔒、パネルに「面 N をクリアすると解放」)、値のパネル `.shop-panel`(値の格子 `valueGrid`。チップは「1 kΩ ×2」)、手持ちの欄 `.shop-owned`(種類ごとの行に `button.shop-owned-chip[data-key]`。押すとその種類・桁のタブを開いてその品物を選び、差し込みの行までスクロールする)。チップを押すと選ばれ、その行の下に `screens/shopStepper.ts` の `.shop-step`「[−5] [−1] 手持ち N [＋1] [＋5]」と「抵抗 10 kΩ ・ 5 コイン」(狭い画面は 2 段、640 px 以上は 1 段)を差し込む。押すたびにすぐ売り買い(確認なし)。＋N は N 個分のコイン、−N は N 個以上の手持ちで押せる(未解放は全部無効)。±1 は長押し 400 ms で 120 ms ごとに繰り返し、押せなくなったら止まる。値のない種類はチップ 1 つ(種類名)で、種類のタブを開いた時点で選ばれて −/＋ が出る。面から来た(`shopFrom`)ときは、その面で使えない品物のチップを薄くし(`.dim`、title「この面では使えません」)、−/＋ の情報の行にも出す(買える)。最初の種類は `initialShopType`、その種類で使える最初の値を選んでおく。格子は種類か解放の状態が変わったときだけ作り直し、売り買いでは `update()` で中身だけ変える(長押し中のボタンを保つ)。
 - `valueGrid.ts`(T37、DOM): `createValueGrid(opts): ValueGrid { el; update(); select(key | null); destroy() }`。`opts` は `{ type; selected?; chipInfo(key) => { sub; dim?; disabled?; current?; emphasis?; title? }; onPick(key); detail?(key) => HTMLElement | null }`。桁のタブ `.vg-decades` / `button.vg-decade`(`decadeTabs(type)`、2 つ以上のときだけ)と値のチップ `.vg-chips` / `button.vg-chip[data-key]`(値 `.vg-chip-value`・下の文字 `.vg-chip-sub`。`.dim` `.current` `.emphasis`、選んだものは `aria-pressed`)。値のない種類はチップ 1 つ(種類名)。押すと `onPick` だけ呼ぶ(選ぶのは呼び出し側が `select`)。選んだチップの行の最後のチップの後ろに `.vg-detail`(`grid-column: 1 / -1`)を差し込み、`detail(key)` の要素を入れる。列数は差し込みを一時的に隠してチップの `offsetTop` から数え、幅が変わったら(ResizeObserver)直す。差し込みの位置が変わらなければ要素を動かさない。CSS は `styles/valueGrid.css`。
 - `valueGridModel.ts`(T37、純粋): `countColumns(tops)`(先頭と同じ行のチップの数)、`detailInsertIndex(selected, columns, count)`(差し込みの前に来るチップの数、範囲外は -1)、`stepperState(purchasable, coins, price, owned): { buy1; buy5; sell1; sell5 }`。
-- `shopModel.ts`(T33、純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`(種類ごと・値の小さい順)、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`(使える品物の手持ちの合計が上限に届かない最初の種類、なければ先頭)。
+- `shopModel.ts`(T33、純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 1 mH台・10 mH台・100 mH台・1 H台 + 10 H(T44)、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`(種類ごと・値の小さい順)、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`(使える品物の手持ちの合計が上限に届かない最初の種類、なければ先頭)。
+- 盤の右下の警告(T44): `measure.ts` の `boardWarningText(ev)` が「ショートしています」(優先)か「火花が飛びそうです(1.2 kV)」(`sim.spark`、kV で有効数字 2 桁)か null を返し、play は `.short-warning` の文を入れ替えて出す。火花は判定に使わない。インダクタの記号は半円 4 つのコイル。
 - ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
 - `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。
 - 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
@@ -671,7 +683,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **時間刻み**(T42。実装済み。3.1・6): `StageDef.dtS?`(1e-3・5e-4・2e-4・1e-4 のどれか。既定 1e-3)。LC の振動を後退オイラーで刻むと 1 ms では 1 周期で数割減ってしまうので、LC の面は 1e-4 にする。積分法は後退オイラーのまま(スイッチや区分線形の切り替えに強いため)。
 - **状態を持つ素子**(T42。実装済み。3.3): ダイオード・LED・ツェナー・トランジスタ・オペアンプは「状態ごとに線形な素子」として 1 つの反復の仕組み(`sim/devices.ts`)で扱う。反復の上限は 40 回。前ステップの状態から始める。ダイオードの振る舞い(矛盾した素子を全部いっせいに切り替える)は変えない。
 - **信号源**(T43): `acSource` の `params` を `{ amplitude, hz, wave?: 'sine' | 'square' | 'triangle', offset?, extra?: { amplitude, hz } }` に広げる(`extra` は 2 つ目の正弦波を足す)。固定部品だけで、売らない(実装済み。3.2・3.3・3.4・5.2)。
-- **インダクタ**(T44): 後退オイラーのコンパニオン(コンダクタンス Δt/L と、直前の電流の電流源)。値は E6 × 10ⁿ の 1 mH〜10 H。どこかの節点が 1000 V を超えたら `SimResult.spark` に記録し、盤の上に「火花が飛びそうです」と出す(ショートと同じく止めない)。
+- **インダクタ**(T44。実装済み。3.3・5.3・7・8.7): 後退オイラーのコンパニオン(コンダクタンス Δt/L と、直前の電流の電流源)。値は E6 × 10ⁿ の 1 mH〜10 H。どこかの節点が 1000 V を超えたら `SimResult.spark` に記録し、盤の上に「火花が飛びそうです」と出す(ショートと同じく止めない)。
 - **可変抵抗・可変コンデンサ**(T45): `PlacedPart.setting?: number`(0〜1、0.001 刻み)。可変抵抗は 3 端子(a・b・中点 w)で R_aw = max(R·s, 1 mΩ)、R_wb = max(R·(1−s), 1 mΩ)。可変コンデンサは C = 最大 × 10^(s−1)(最大の 1/10〜最大を対数で)。値(全体の抵抗・最大の容量)は品物、setting は盤の上で「調整」のスライダで動かす。
 - **LED・ツェナー**(T46): ダイオードの仲間。LED は降下 2.0 V・オン抵抗 10 Ω で、流れる電流で光り方を変える。ツェナーは順方向はダイオードと同じ、逆方向は降伏電圧 Vz を超えると 2 Ω で導通する(状態は オフ・順・降伏 の 3 つ)。
 - **トランジスタ**(T47): NPN の区分線形。状態は 遮断(何もない)・能動(B–E は 0.7 V + 10 Ω、コレクタ電流 = β·(V_BE − 0.7)/10 を電圧制御電流源で、β = 100)・飽和(B–E は能動と同じ、C–E は 0.2 V + 1 Ω)。切り替えは「遮断: V_BE > 0.7 → 能動」「能動: I_B < 0 → 遮断、V_CE < 0.2 → 飽和」「飽和: I_B < 0 → 遮断、I_C > β·I_B → 能動」。**1 回の反復で切り替えるトランジスタは 1 個だけ**で、遮断への切り替えがあればそれを先にする(いっせいに切り替えると、マルチバイブレータで 2 個が交互に行き来して収束しない。試作で確認済み)。初期は遮断。

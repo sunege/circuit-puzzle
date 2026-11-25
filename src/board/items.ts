@@ -10,7 +10,7 @@ export interface ParsedItem {
   value?: number;
 }
 
-/** 値を持つ種類か(battery / resistor / capacitor)。 */
+/** 値を持つ種類か(battery / resistor / capacitor / inductor)。 */
 export function hasItemValue(type: PartType): boolean {
   return CATALOG[type].valueKind !== null;
 }
@@ -72,6 +72,9 @@ export function formatValue(type: PartType, value: number | undefined): string {
       if (value >= 1e-3) return `${num(value * 1e3)} mF`;
       if (value >= 1e-7) return `${num(value * 1e6)} µF`;
       return `${num(value * 1e9)} nF`;
+    case 'inductor':
+      if (value >= 1) return `${num(value)} H`;
+      return `${num(value * 1e3)} mH`;
     default:
       return '';
   }

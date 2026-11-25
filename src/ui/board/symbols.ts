@@ -52,6 +52,9 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
       return [s('polyline', { points: '0,0 16,0 20,-9 28,9 36,-9 44,9 52,-9 60,9 64,0 80,0' })];
     case 'capacitor':
       return [line(0, 0, 35, 0), line(35, -13, 35, 13), line(45, -13, 45, 13), line(45, 0, 80, 0)];
+    case 'inductor':
+      // コイル: 半円を 4 つ(16〜64 を 12 px ずつ、上に膨らむ)
+      return [s('path', { d: 'M0 0 H16 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 H80' })];
     case 'switch':
       return [line(0, 0, 20, 0), dot(20, 0), line(20, 0, 56, -16), dot(60, 0), line(60, 0, 80, 0)];
     case 'spdt':

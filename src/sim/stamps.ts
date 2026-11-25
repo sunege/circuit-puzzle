@@ -82,6 +82,20 @@ export function stampCapacitor(sys: System, a: NodeId, b: NodeId, farads: number
   stampCurrent(sys, b, a, g * vPrev);
 }
 
+/**
+ * 後退オイラーのインダクタ: コンダクタンス Δt/L と、a→b へ流す電流源 i_prev(T44)。
+ * 解いたあとの電流は inductorCurrent で出す。
+ */
+export function stampInductor(sys: System, a: NodeId, b: NodeId, henries: number, dt: number, iPrev: number): void {
+  stampConductance(sys, a, b, dt / henries);
+  stampCurrent(sys, a, b, iPrev);
+}
+
+/** インダクタの電流(a → b)。i_n = i_prev + (Δt/L)·(v_a − v_b)。 */
+export function inductorCurrent(henries: number, dt: number, iPrev: number, vab: number): number {
+  return iPrev + (dt / henries) * vab;
+}
+
 export function stampSwitch(sys: System, a: NodeId, b: NodeId, closed: boolean): void {
   stampResistor(sys, a, b, closed ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS);
 }

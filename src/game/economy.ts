@@ -2,7 +2,7 @@
 import type { ItemKey } from '../board/items';
 
 /** 種類ごとの値段(値によらず同じ。T31)。 */
-export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40 } as const;
+export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40 } as const;
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5; // 新しく取った星 1 つごと(クリアの星も含む)
 /** 初期の手持ち(品物ごと): 電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ。 */
@@ -17,4 +17,12 @@ export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {
 export const SELL_RATE = 1.0; // 買値と同額で売り戻せる
 
 /** 素子が初登場する面。この面をクリアするとショップで買える(交流電源・電流計は売らない)。 */
-export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8 } as const;
+export const PART_DEBUT_STAGE = {
+  battery: 1,
+  resistor: 2,
+  switch: 5,
+  capacitor: 6,
+  spdt: 7,
+  diode: 8,
+  inductor: 16,
+} as const;

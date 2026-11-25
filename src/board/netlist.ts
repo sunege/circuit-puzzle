@@ -58,6 +58,8 @@ function toElement(part: PlacedPart, node: (name: string) => NodeId, ctx: Netlis
       return { kind: 'battery', id, pos: node('pos'), neg: node('neg'), volts: need(part.value, 'value') };
     case 'capacitor':
       return { kind: 'capacitor', id, a: node('a'), b: node('b'), farads: need(part.value, 'value') };
+    case 'inductor':
+      return { kind: 'inductor', id, a: node('a'), b: node('b'), henries: need(part.value, 'value') };
     case 'acSource': {
       const p = part.params;
       if (!p) throw new Error(`boardToNetlist: ${id} に params がありません`);

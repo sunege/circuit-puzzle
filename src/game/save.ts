@@ -1,4 +1,5 @@
 // セーブの読み書き。localStorage に触れる唯一の場所だが、ストレージは引数で受け取る。
+import { PART_TYPES as CATALOG_PART_TYPES } from '../board/catalog';
 import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, GridPoint, PartType, PlacedPart, Rot, Wire } from '../board/model';
@@ -14,7 +15,8 @@ export interface KeyValueStorage {
   setItem(key: string, value: string): void;
 }
 
-const PART_TYPES: readonly string[] = ['battery', 'resistor', 'capacitor', 'switch', 'spdt', 'diode', 'acSource', 'ammeter'];
+// 種類の一覧は catalog に合わせる(新しい素子を足したとき、その素子を含む盤面でセーブ全体が読めなくならないように。T44)
+const PART_TYPES: readonly string[] = CATALOG_PART_TYPES;
 const ROTS: readonly number[] = [0, 90, 180, 270];
 
 type Obj = Record<string, unknown>;

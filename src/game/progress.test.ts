@@ -138,6 +138,18 @@ describe('ショップ', () => {
     }
   });
 
+  it('インダクタは面 16 をクリアするまで鍵がかかり、クリア後は 40 コインで買える(T44)', () => {
+    const before = { ...cleared(...Array.from({ length: 15 }, (_, i) => i + 1)), coins: 1000 };
+    expect(isPurchasable(before, 'inductor:0.1')).toBe(false);
+    expect(() => buy(before, 'inductor:0.1')).toThrow(Error);
+    const after = { ...applyClear(before, 16, ONE, EMPTY_BOARD).save, coins: 1000 };
+    expect(isPurchasable(after, 'inductor:0.1')).toBe(true);
+    expect(isPurchasable(after, 'inductor:0.5')).toBe(false); // 候補にない値
+    const bought = buy(after, 'inductor:0.001');
+    expect(bought.coins).toBe(960);
+    expect(ownedCount(bought, 'inductor:0.001')).toBe(1);
+  });
+
   it('コイン不足で買うと Error', () => {
     const s = { ...cleared(1, 2), coins: 4 };
     expect(() => buy(s, 'resistor:1000')).toThrow(Error);

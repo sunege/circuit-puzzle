@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getStage } from '../stages';
 import { evaluateBoard } from '../stages/evaluate';
 import { EMPTY_BOARD, setPartValue, withFixedParts } from '../board/model';
-import { HEAD_BEFORE, canMeasure, headParts, measureHeadParts, measureHints, measureOutcome, measureStatus, sweepProgress } from './measure';
+import { HEAD_BEFORE, boardWarningText, canMeasure, headParts, measureHeadParts, measureHints, measureOutcome, measureStatus, sweepProgress } from './measure';
 import type { Measurement } from './measure';
 
 const refMeasurement = (id: number): Measurement => {
@@ -103,5 +103,24 @@ describe('measureHints', () => {
   it('惜しい測定は close', () => {
     const stage = getStage(2);
     expect(measureHints(stage, measureWith(2, { p2: 22000 }), 'fresh')?.close).toBe(true);
+  });
+});
+
+describe('boardWarningText(T44)', () => {
+  const sim = (spark: { t: number; volts: number } | null): Parameters<typeof boardWarningText>[0]['sim'] =>
+    ({ times: new Float64Array(1), voltages: [], currents: {}, short: null, spark, warnings: [] });
+  const judged = (short: boolean): Parameters<typeof boardWarningText>[0]['judge'] =>
+    ({ short } as unknown as Parameters<typeof boardWarningText>[0]['judge']);
+
+  it('何もなければ null', () => {
+    expect(boardWarningText({ sim: sim(null), judge: judged(false) })).toBeNull();
+    expect(boardWarningText({ sim: null, judge: null })).toBeNull();
+  });
+  it('火花は kV で出す', () => {
+    expect(boardWarningText({ sim: sim({ t: 0.5, volts: 1234 }), judge: judged(false) })).toBe('火花が飛びそうです(1.2 kV)');
+    expect(boardWarningText({ sim: sim({ t: 0.5, volts: 8900 }), judge: judged(false) })).toBe('火花が飛びそうです(8.9 kV)');
+  });
+  it('ショートが優先', () => {
+    expect(boardWarningText({ sim: sim({ t: 0.5, volts: 1234 }), judge: judged(true) })).toBe('ショートしています');
   });
 });

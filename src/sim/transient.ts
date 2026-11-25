@@ -8,6 +8,8 @@ import {
   stampAmmeter,
   stampCapacitor,
   stampGmin,
+  stampInductor,
+  inductorCurrent,
   stampResistor,
   stampSource,
   stampSpdt,
@@ -20,11 +22,14 @@ const DEFAULT_DT = 1e-3;
 const EVENT_EPS = 1e-9;
 /** ショートとみなす電源電流の絶対値 [A] */
 const SHORT_AMPS = 1;
+/** 火花とみなす節点電圧の絶対値 [V] */
+const SPARK_VOLTS = 1000;
 
 function terminals(el: ElementSpec): NodeId[] {
   switch (el.kind) {
     case 'resistor':
     case 'capacitor':
+    case 'inductor':
     case 'switch':
     case 'ammeter':
       return [el.a, el.b];
@@ -80,17 +85,20 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   const voltages: Float64Array[] = Array.from({ length: nodeCount }, () => new Float64Array(steps + 1));
   const currents: Record<string, Float64Array> = {};
   for (const el of elements) {
-    if (el.kind === 'battery' || el.kind === 'acSource' || el.kind === 'ammeter') {
+    if (el.kind === 'battery' || el.kind === 'acSource' || el.kind === 'ammeter' || el.kind === 'inductor') {
       currents[el.id] = new Float64Array(steps + 1);
     }
   }
   // コンデンサの直前の両端電圧(a − b)。n = 0 の直前は 0 V
   const capVoltage = new Map<string, number>();
+  // インダクタの直前の電流(a → b)。n = 0 の直前は 0 A
+  const indCurrent = new Map<string, number>();
   // 状態を持つ素子(ダイオードなど)。状態はステップ間で引き継ぐ
   const devices = new DeviceBank(elements);
   const warnings: string[] = [];
   let deviceWarned = false;
   let short: SimResult['short'] = null;
+  let spark: SimResult['spark'] = null;
 
   for (let n = 0; n <= steps; n++) {
     const t = n * dt;
@@ -111,6 +119,9 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
             break;
           case 'capacitor':
             stampCapacitor(sys, el.a, el.b, el.farads, dt, capVoltage.get(el.id) ?? 0);
+            break;
+          case 'inductor':
+            stampInductor(sys, el.a, el.b, el.henries, dt, indCurrent.get(el.id) ?? 0);
             break;
           case 'switch':
             stampSwitch(sys, el.a, el.b, switchClosed(el.events, t));
@@ -140,7 +151,10 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
       devices.apply(changes);
     }
     const v = (node: NodeId): number => (node === 0 ? 0 : x[node - 1]);
-    for (let k = 1; k < nodeCount; k++) voltages[k][n] = x[k - 1];
+    for (let k = 1; k < nodeCount; k++) {
+      voltages[k][n] = x[k - 1];
+      if (spark === null && Math.abs(x[k - 1]) > SPARK_VOLTS) spark = { t, volts: Math.abs(x[k - 1]) };
+    }
 
     for (const el of elements) {
       if (el.kind === 'battery' || el.kind === 'acSource') {
@@ -151,9 +165,13 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
         currents[el.id][n] = (v(el.a) - v(el.b)) / AMMETER_RESISTANCE;
       } else if (el.kind === 'capacitor') {
         capVoltage.set(el.id, v(el.a) - v(el.b));
+      } else if (el.kind === 'inductor') {
+        const amps = inductorCurrent(el.henries, dt, indCurrent.get(el.id) ?? 0, v(el.a) - v(el.b));
+        indCurrent.set(el.id, amps);
+        currents[el.id][n] = amps;
       }
     }
   }
 
-  return { times, voltages, currents, short, warnings };
+  return { times, voltages, currents, short, spark, warnings };
 }

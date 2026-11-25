@@ -133,7 +133,7 @@ function allowed(v: unknown, path: string): NonNullable<StageDef['allowedValues'
   const o = obj(v, path);
   const out: NonNullable<StageDef['allowedValues']> = {};
   for (const [k, list] of Object.entries(o)) {
-    if (k !== 'battery' && k !== 'resistor' && k !== 'capacitor') fail(`${path}.${k}`, 'は値を制限できない部品です');
+    if (k !== 'battery' && k !== 'resistor' && k !== 'capacitor' && k !== 'inductor') fail(`${path}.${k}`, 'は値を制限できない部品です');
     const values = arr(list, `${path}.${k}`).map((n, i) => num(n, `${path}.${k}[${i}]`));
     if (values.length === 0) fail(`${path}.${k}`, 'は空にできません');
     out[k] = values;

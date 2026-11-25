@@ -18,5 +18,11 @@ export const CAPACITOR_VALUES: readonly number[] = [
   1e-3,
 ];
 
+/** インダクタ: E6 × 10ⁿ、1 mH〜10 H(両端含む)。単位 H。25 個(T44)。 */
+export const INDUCTOR_VALUES: readonly number[] = [
+  ...[-4, -3, -2, -1].flatMap((n) => E6.map((b) => scaled(b, n))),
+  10,
+];
+
 /** 電池: 1.5 / 3 / 5 / 9 V。 */
 export const BATTERY_VALUES: readonly number[] = [1.5, 3, 5, 9];

@@ -20,6 +20,13 @@ describe('decadeTabs', () => {
     expect(tabs[4]?.label).toBe('1000 µF');
   });
 
+  it('インダクタは 6 個ずつ 4 桁と 10 H(T44)', () => {
+    const tabs = decadeTabs('inductor');
+    expect(tabs.map((t) => t.label)).toEqual(['1 mH台', '10 mH台', '100 mH台', '1 H台', '10 H']);
+    expect(tabs.map((t) => t.values.length)).toEqual([6, 6, 6, 6, 1]);
+    expect(decadeIndexOf('inductor', 0.47)).toBe(2);
+  });
+
   it('電池はタブ 1 つ、値のない種類はなし', () => {
     expect(decadeTabs('battery')).toEqual([{ label: '', values: [1.5, 3, 5, 9] }]);
     expect(decadeTabs('switch')).toEqual([]);

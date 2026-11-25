@@ -15,6 +15,7 @@ function makeResult(nodeSeries: Float64Array[], short: SimResult['short'] = null
     voltages: [new Float64Array(STEPS + 1), ...nodeSeries],
     currents: {},
     short,
+    spark: null,
     warnings: [],
   };
 }

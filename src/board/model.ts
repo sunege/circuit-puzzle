@@ -1,7 +1,16 @@
 import type { SourceParams } from '../sim/types';
 import { CATALOG } from './catalog';
 
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'switch' | 'spdt' | 'diode' | 'acSource' | 'ammeter';
+export type PartType =
+  | 'battery'
+  | 'resistor'
+  | 'capacitor'
+  | 'inductor'
+  | 'switch'
+  | 'spdt'
+  | 'diode'
+  | 'acSource'
+  | 'ammeter';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint {
   x: number;
@@ -14,7 +23,7 @@ export interface PlacedPart {
   x: number;
   y: number;
   rot: Rot;
-  value?: number; // battery / resistor / capacitor
+  value?: number; // battery / resistor / capacitor / inductor
   params?: SourceParams; // acSource
   fixed?: boolean; // ステージが置いた固定部品
 }
@@ -39,7 +48,7 @@ export type StageProbe =
   | { kind: 'voltage'; marker: string; label: string } // V(marker) − V(GND)
   | { kind: 'current'; fixedPartId: string; label: string }; // 固定の電流計
 
-export type ValuedType = 'battery' | 'resistor' | 'capacitor';
+export type ValuedType = 'battery' | 'resistor' | 'capacitor' | 'inductor';
 
 export interface BoardConstraints {
   cols: number;

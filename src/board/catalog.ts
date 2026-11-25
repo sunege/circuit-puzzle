@@ -1,7 +1,7 @@
-import { BATTERY_VALUES, CAPACITOR_VALUES, RESISTOR_VALUES } from './eseries';
+import { BATTERY_VALUES, CAPACITOR_VALUES, INDUCTOR_VALUES, RESISTOR_VALUES } from './eseries';
 import type { PartType } from './model';
 
-export type ValueKind = 'volts' | 'ohms' | 'farads';
+export type ValueKind = 'volts' | 'ohms' | 'farads' | 'henries';
 
 export interface TerminalDef {
   name: string;
@@ -37,6 +37,7 @@ export const PART_TYPES: readonly PartType[] = [
   'battery',
   'resistor',
   'capacitor',
+  'inductor',
   'switch',
   'spdt',
   'diode',
@@ -77,6 +78,17 @@ export const CATALOG: Record<PartType, PartDef> = {
     adjustable: false,
     defaultValue: 1e-5,
     candidates: CAPACITOR_VALUES,
+  },
+  inductor: {
+    type: 'inductor',
+    label: 'インダクタ',
+    terminals: two('a', 'b'),
+    body: TWO_BODY,
+    valueKind: 'henries',
+    placeable: true,
+    adjustable: false,
+    defaultValue: 0.1,
+    candidates: INDUCTOR_VALUES,
   },
   switch: {
     type: 'switch',
