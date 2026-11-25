@@ -4,6 +4,7 @@ import type { ItemKey } from '../board/items';
 import { bodyPositions, terminalPositions, validateBoard } from '../board/model';
 import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, Wire } from '../board/model';
 import type { JudgeSpec } from '../judge/judge';
+import { readSourceParams } from '../sim/source';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { ALLOWED_DT_S, constraintsOf } from './types';
 import type { StageDef } from './types';
@@ -62,10 +63,7 @@ function part(v: unknown, path: string): PlacedPart {
     rot: rot as Rot,
   };
   if (o.value !== undefined) p.value = num(o.value, `${path}.value`);
-  if (o.params !== undefined) {
-    const q = obj(o.params, `${path}.params`);
-    p.params = { amplitude: num(q.amplitude, `${path}.params.amplitude`), hz: num(q.hz, `${path}.params.hz`) };
-  }
+  if (o.params !== undefined) p.params = readSourceParams(o.params, `${path}.params`, fail);
   if (o.fixed !== undefined) {
     if (typeof o.fixed !== 'boolean') fail(`${path}.fixed`, 'は真偽値でなければなりません');
     p.fixed = o.fixed as boolean;

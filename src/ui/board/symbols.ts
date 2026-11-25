@@ -1,12 +1,39 @@
-import type { PartType } from '../../board/model';
+import type { PartType, Rot } from '../../board/model';
+import type { SourceParams, Wave } from '../../sim/types';
 import { s } from './svg';
+
+/** 信号源の丸の中の波の印(局所 x 28〜52、中心の高さ cy、振れ幅 a)。 */
+function wavePath(wave: Wave, cy: number, a: number): string {
+  switch (wave) {
+    case 'sine':
+      return `M28 ${cy} q6 ${-2 * a} 12 0 t12 0`;
+    case 'square':
+      return `M28 ${cy} v${-a} h12 v${2 * a} h12 v${-a}`;
+    case 'triangle':
+      return `M28 ${cy} l6 ${-a} l12 ${2 * a} l6 ${-a}`;
+  }
+}
+
+/**
+ * 信号源の印。2 つ目の正弦波があれば、元の波の下に小さな ~ を重ねる。
+ * 部品を回しても波が横向き(時間が右へ進む向き)に見えるよう、丸の中心で -rot だけ回し戻す。
+ */
+function waveGlyph(params: SourceParams | undefined, rot: Rot): SVGElement {
+  const wave = params?.wave ?? 'sine';
+  const paths = params?.extra
+    ? [wavePath(wave, -5, 4), wavePath('sine', 6, 3)]
+    : [wavePath(wave, 0, 6)];
+  const attrs: Record<string, string> = rot === 0 ? {} : { transform: `rotate(${-rot} 40 0)` };
+  return s('g', attrs, ...paths.map((d) => s('path', { d, class: 'thin' })));
+}
 
 /**
  * 回路図記号。端子 a(基準点)を原点、端子 b を (80, 0) とした rot 0 の局所座標で描く
  * (spdt だけ common が原点、a が (80, -40)、b が (80, 40))。1 マス = 40 px。
  * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
+ * params と rot は acSource の波の印に使う(params 省略は正弦波。rot は印を回し戻す角度)。
  */
-export function symbolShapes(type: PartType): SVGElement[] {
+export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0): SVGElement[] {
   const line = (x1: number, y1: number, x2: number, y2: number): SVGElement => s('line', { x1, y1, x2, y2 });
   const poly = (points: string, cls = ''): SVGElement => s('polygon', { points, class: cls });
   const dot = (cx: number, cy: number): SVGElement => s('circle', { cx, cy, r: 3, class: 'fill' });
@@ -44,7 +71,7 @@ export function symbolShapes(type: PartType): SVGElement[] {
         line(0, 0, 22, 0),
         s('circle', { cx: 40, cy: 0, r: 18 }),
         line(58, 0, 80, 0),
-        s('path', { d: 'M28 0 q6 -12 12 0 t12 0', class: 'thin' }),
+        waveGlyph(params, rot),
       ];
     case 'ammeter':
       return [line(0, 0, 22, 0), s('circle', { cx: 40, cy: 0, r: 18 }), line(58, 0, 80, 0)];

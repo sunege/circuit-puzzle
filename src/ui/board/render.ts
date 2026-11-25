@@ -3,7 +3,7 @@ import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { CELL, rotatePx } from './geometry';
 import { junctionDot } from './junction';
-import { layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
+import { LINE_H, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
 import type { Annotation } from './labels';
 import { SYMBOL_LETTER, lockShape, symbolShapes } from './symbols';
 import { s } from './svg';
@@ -26,7 +26,7 @@ function renderPart(part: PlacedPart, ann: Annotation | undefined): SVGElement[]
     s(
       'g',
       { class: classes, transform: `translate(${ox} ${oy}) rotate(${part.rot})`, 'data-part': part.id },
-      ...symbolShapes(part.type),
+      ...symbolShapes(part.type, part.params, part.rot),
     ),
   );
 
@@ -41,7 +41,11 @@ function renderPart(part: PlacedPart, ann: Annotation | undefined): SVGElement[]
 
   if (ann?.label) {
     const { x, y, anchor, text } = ann.label;
-    out.push(s('text', { x, y, 'text-anchor': anchor, class: part.fixed ? 'label fixed' : 'label' }, text));
+    const lines = text.split('\n');
+    lines.forEach((line, i) => {
+      const ly = y + (i - (lines.length - 1) / 2) * LINE_H;
+      out.push(s('text', { x, y: ly, 'text-anchor': anchor, class: part.fixed ? 'label fixed' : 'label' }, line));
+    });
   }
 
   if (ann?.lock) {

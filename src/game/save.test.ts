@@ -18,7 +18,7 @@ function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & 
 const board: BoardState = {
   parts: [
     { id: 'p1', type: 'battery', x: 1, y: 2, rot: 90, value: 5 },
-    { id: 'p2', type: 'acSource', x: 3, y: 2, rot: 0, params: { amplitude: 2, hz: 50 }, fixed: true },
+    { id: 'p2', type: 'acSource', x: 3, y: 2, rot: 0, params: { amplitude: 2, hz: 50, wave: 'square', offset: 1, extra: { amplitude: 0.5, hz: 400 } }, fixed: true },
   ],
   wires: [{ id: 'w1', from: { x: 1, y: 2 }, to: { x: 3, y: 2 } }],
 };

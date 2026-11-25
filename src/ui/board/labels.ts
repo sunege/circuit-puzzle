@@ -1,13 +1,13 @@
 import { terminalPositions } from '../../board/model';
-import type { BoardState, Marker } from '../../board/model';
-import { formatValue } from '../format';
+import type { BoardState, Marker, PlacedPart } from '../../board/model';
+import { formatSource, formatValue } from '../format';
 import { CELL, rotatePx } from './geometry';
 
 export interface LabelPlacement {
   x: number;
   y: number;
   anchor: 'start' | 'middle' | 'end';
-  text: string;
+  text: string; // 複数行は \n で区切る。(x, y) は全行の縦の中央
 }
 
 export interface Annotation {
@@ -28,8 +28,11 @@ type Obstacle =
   | { owner: string; kind: 'seg'; x0: number; y0: number; x1: number; y1: number }
   | { owner: string; kind: 'rect'; r: Rect };
 
-const CHAR_W = 7.6; // 13px の太字 1 文字ぶんの目安
+const CHAR_W = 7.6; // 13px の太字 1 文字ぶんの目安(半角)
+const WIDE_CHAR_W = 13; // 全角(かな・漢字・全角記号)
 const LABEL_H = 16;
+/** 複数行の文字の行の間隔(px) */
+export const LINE_H = 15;
 const LOCK_W = 12;
 const LOCK_H = 15;
 const PAD = 3;
@@ -52,6 +55,20 @@ function hits(r: Rect, o: Obstacle): boolean {
     if (inside(r, o.x0 + (o.x1 - o.x0) * t, o.y0 + (o.y1 - o.y0) * t)) return true;
   }
   return false;
+}
+
+/** 部品の文字(値。信号源は種類と大きさ)。なければ空文字。 */
+export function partLabelText(part: PlacedPart): string {
+  if (part.type === 'acSource' && part.params) return formatSource(part.params);
+  return formatValue(part.type, part.value);
+}
+
+/** 文字の大きさの目安(複数行は \n で区切る)。 */
+export function labelSize(text: string): { w: number; h: number } {
+  const lines = text.split('\n');
+  const width = (line: string): number =>
+    [...line].reduce((sum, ch) => sum + ((ch.codePointAt(0) ?? 0) >= 0x2e80 ? WIDE_CHAR_W : CHAR_W), 0);
+  return { w: Math.max(...lines.map(width)), h: LABEL_H + (lines.length - 1) * LINE_H };
 }
 
 /** GND レールの左端の外側に描く接地記号の位置(ワールド座標。記号の縦線の x とレールの y)。 */
@@ -123,13 +140,15 @@ function pick<T>(cands: T[], rectOf: (c: T) => Rect, obstacles: Obstacle[], owne
   return best;
 }
 
-function labelRect(mid: { x: number; y: number }, off: [number, number], w: number): Rect {
+/** 文字の長方形。off は記号の中央からのずらし(横にずらすときは x の向きだけ使い、記号から gap 離す)。 */
+function labelRect(mid: { x: number; y: number }, off: [number, number], size: { w: number; h: number }, gap: number): Rect {
   const [dx, dy] = off;
+  const { w, h } = size;
   if (Math.abs(dx) > Math.abs(dy)) {
-    const x0 = dx > 0 ? mid.x + 20 : mid.x - 20 - w;
-    return { x0, y0: mid.y - LABEL_H / 2, x1: x0 + w, y1: mid.y + LABEL_H / 2 };
+    const x0 = dx > 0 ? mid.x + gap : mid.x - gap - w;
+    return { x0, y0: mid.y - h / 2, x1: x0 + w, y1: mid.y + h / 2 };
   }
-  return { x0: mid.x - w / 2, y0: mid.y + dy - LABEL_H / 2, x1: mid.x + w / 2, y1: mid.y + dy + LABEL_H / 2 };
+  return { x0: mid.x - w / 2, y0: mid.y + dy - h / 2, x1: mid.x + w / 2, y1: mid.y + dy + h / 2 };
 }
 
 /**
@@ -142,8 +161,9 @@ export function layoutAnnotations(board: BoardState, markers: Marker[]): Map<str
   const result = new Map<string, Annotation>();
 
   for (const part of board.parts) {
-    const text = formatValue(part.type, part.value);
+    const text = partLabelText(part);
     if (!text && !part.fixed) continue;
+    const round = part.type === 'acSource' || part.type === 'ammeter'; // 丸い記号(半径 18)は文字を少し離す
     const ann: Annotation = {};
     const ox = px(part.x);
     const oy = px(part.y);
@@ -152,20 +172,21 @@ export function layoutAnnotations(board: BoardState, markers: Marker[]): Map<str
     let labelSign = -1; // 局所 y の符号。-1 が「上」
 
     if (text) {
-      const w = text.length * CHAR_W;
-      const cands = ([-22, 22] as const).map((ly) => ({ ly, off: rotatePx(0, ly, part.rot) }));
-      const { cand, rect } = pick(cands, (c) => labelRect(mid, c.off, w), obstacles, part.id);
+      const size = labelSize(text);
+      const gap = round ? 24 : 20;
+      const dist = (round ? 28 : 22) + (size.h - LABEL_H) / 2;
+      const cands = [-dist, dist].map((ly) => ({ ly, off: rotatePx(0, ly, part.rot) }));
+      const { cand, rect } = pick(cands, (c) => labelRect(mid, c.off, size, gap), obstacles, part.id);
       const [dx, dy] = cand.off;
       const side = Math.abs(dx) > Math.abs(dy);
       ann.label = side
-        ? { x: mid.x + Math.sign(dx) * 20, y: mid.y, anchor: dx > 0 ? 'start' : 'end', text }
+        ? { x: mid.x + Math.sign(dx) * gap, y: mid.y, anchor: dx > 0 ? 'start' : 'end', text }
         : { x: mid.x, y: mid.y + dy, anchor: 'middle', text };
       labelSign = Math.sign(cand.ly);
       obstacles.push({ owner: part.id, kind: 'rect', r: rect });
     }
 
     if (part.fixed) {
-      const round = part.type === 'acSource' || part.type === 'ammeter';
       const lockCands: [number, number][] =
         part.type === 'spdt'
           ? [-labelSign, labelSign].map((sg) => [8, 14 * sg] as [number, number])
@@ -211,9 +232,9 @@ export function placeCallout(
   for (const ann of layoutAnnotations(board, markers).values()) {
     const l = ann.label;
     if (!l) continue;
-    const w = l.text.length * CHAR_W;
+    const { w, h } = labelSize(l.text);
     const x0 = l.anchor === 'start' ? l.x : l.anchor === 'end' ? l.x - w : l.x - w / 2;
-    obstacles.push({ owner: '', kind: 'rect', r: { x0, y0: l.y - LABEL_H / 2, x1: x0 + w, y1: l.y + LABEL_H / 2 } });
+    obstacles.push({ owner: '', kind: 'rect', r: { x0, y0: l.y - h / 2, x1: x0 + w, y1: l.y + h / 2 } });
   }
   for (const r of taken) obstacles.push({ owner: '', kind: 'rect', r });
   if (visible) {

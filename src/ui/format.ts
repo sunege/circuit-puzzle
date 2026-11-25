@@ -1,5 +1,27 @@
 // 値の書式は盤面側(品物の表示名と共通)に置いた。UI からはここ経由で使う。
+import type { SourceParams, Wave } from '../sim/types';
+
 export { formatValue } from '../board/items';
+
+const WAVE_NAMES: Record<Wave, string> = { sine: '交流', square: '方形波', triangle: '三角波' };
+
+const short = (x: number): string => String(Number(x.toPrecision(3)));
+const volts = (amplitude: number, offset: number): string => {
+  const a = Math.abs(amplitude);
+  return offset === 0 ? `±${short(a)} V` : `${short(offset - a)}〜${short(offset + a)} V`;
+};
+const hertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1000)} kHz` : `${short(hz)} Hz`);
+
+/**
+ * 信号源の文字。1 行目は種類・電圧の範囲・周波数(「方形波 0〜5 V・1 Hz」「交流 ±5 V・10 Hz」)。
+ * 2 つ目の正弦波があれば 1 行目の種類を「混ざった波」(元が正弦波のとき)にし、2 行目に「＋ ±1 V・200 Hz」。行は \n で区切る。
+ */
+export function formatSource(p: SourceParams): string {
+  const wave = p.wave ?? 'sine';
+  const name = p.extra && wave === 'sine' ? '混ざった波' : WAVE_NAMES[wave];
+  const first = `${name} ${volts(p.amplitude, p.offset ?? 0)}・${hertz(p.hz)}`;
+  return p.extra ? `${first}\n＋ ${volts(p.extra.amplitude, 0)}・${hertz(p.extra.hz)}` : first;
+}
 
 /** 電圧・電流の「ずれ」を表示用にする。小数 1〜2 桁(例: 0.8、1.5、0.35)。単位は V か mA(x は V か A で渡す)。 */
 export function formatQuantity(x: number, unit: 'V' | 'mA'): string {

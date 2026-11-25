@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { readSourceParams, sourceEmf, waveShape } from './source';
+import { simulate } from './transient';
+import type { Netlist, SourceParams } from './types';
+
+const fail = (path: string, msg: string): never => {
+  throw new Error(`${path} ${msg}`);
+};
+
+describe('waveShape', () => {
+  it('正弦波: 0 → +1(1/4 周期)→ 0 → −1(3/4 周期)', () => {
+    expect(waveShape('sine', 0)).toBeCloseTo(0, 12);
+    expect(waveShape('sine', 0.25)).toBeCloseTo(1, 12);
+    expect(waveShape('sine', 0.75)).toBeCloseTo(-1, 12);
+  });
+
+  it('方形波: t = 0 で +1、半周期から −1、1 周期で +1 に戻る', () => {
+    expect(waveShape('square', 0)).toBe(1);
+    expect(waveShape('square', 0.25)).toBe(1);
+    expect(waveShape('square', 0.4999)).toBe(1);
+    expect(waveShape('square', 0.5)).toBe(-1);
+    expect(waveShape('square', 0.75)).toBe(-1);
+    expect(waveShape('square', 1)).toBe(1);
+    expect(waveShape('square', 2.5)).toBe(-1);
+  });
+
+  it('方形波: 浮動小数の誤差で境目がぶれない(n·Δt·hz がちょうど境目より少し小さく出る場合)', () => {
+    // hz·t がちょうど境目のはずが、誤差でわずかに手前に出ても −1(境目の直後の値)になる
+    expect(waveShape('square', 0.5 - 1e-12)).toBe(-1);
+    expect(waveShape('square', 1 - 1e-12)).toBe(1);
+    // 刻みで数えた時刻: 1 ms × 500 ステップ × 1 Hz
+    expect(waveShape('square', 500 * 1e-3 * 1)).toBe(-1);
+  });
+
+  it('三角波: 0 から上がり、1/4 周期で +1、1/2 で 0、3/4 周期で −1', () => {
+    expect(waveShape('triangle', 0)).toBeCloseTo(0, 12);
+    expect(waveShape('triangle', 0.125)).toBeCloseTo(0.5, 12);
+    expect(waveShape('triangle', 0.25)).toBeCloseTo(1, 12);
+    expect(waveShape('triangle', 0.5)).toBeCloseTo(0, 12);
+    expect(waveShape('triangle', 0.75)).toBeCloseTo(-1, 12);
+    expect(waveShape('triangle', 0.875)).toBeCloseTo(-0.5, 12);
+    expect(waveShape('triangle', 1.25)).toBeCloseTo(1, 12);
+  });
+});
+
+describe('sourceEmf', () => {
+  it('wave なしは今までの正弦波 A·sin(2πft)', () => {
+    const p: SourceParams = { amplitude: 5, hz: 10 };
+    for (const t of [0, 0.013, 0.025, 0.05, 0.075, 0.2]) {
+      expect(sourceEmf(p, t)).toBeCloseTo(5 * Math.sin(2 * Math.PI * 10 * t), 12);
+    }
+  });
+
+  it('方形波 0〜5 V・1 Hz: t = 0 で 5 V、半周期の直後で 0 V', () => {
+    const p: SourceParams = { amplitude: 2.5, hz: 1, wave: 'square', offset: 2.5 };
+    expect(sourceEmf(p, 0)).toBeCloseTo(5, 12);
+    expect(sourceEmf(p, 0.25)).toBeCloseTo(5, 12);
+    expect(sourceEmf(p, 0.501)).toBeCloseTo(0, 12);
+  });
+
+  it('三角波 ±1 V・2 Hz: 1/4 周期(0.125 s)で +1 V、3/4 周期で −1 V', () => {
+    const p: SourceParams = { amplitude: 1, hz: 2, wave: 'triangle' };
+    expect(sourceEmf(p, 0)).toBeCloseTo(0, 12);
+    expect(sourceEmf(p, 0.125)).toBeCloseTo(1, 12);
+    expect(sourceEmf(p, 0.25)).toBeCloseTo(0, 12);
+    expect(sourceEmf(p, 0.375)).toBeCloseTo(-1, 12);
+  });
+
+  it('extra は 2 つ目の正弦波を足す', () => {
+    const p: SourceParams = { amplitude: 5, hz: 10, offset: 1, extra: { amplitude: 1, hz: 200 } };
+    for (const t of [0, 0.00125, 0.025, 0.0311]) {
+      const expected = 1 + 5 * Math.sin(2 * Math.PI * 10 * t) + Math.sin(2 * Math.PI * 200 * t);
+      expect(sourceEmf(p, t)).toBeCloseTo(expected, 12);
+    }
+  });
+});
+
+describe('readSourceParams', () => {
+  it('正しい params を読む(省いたものは入れない)', () => {
+    expect(readSourceParams({ amplitude: 5, hz: 10 }, 'p', fail)).toEqual({ amplitude: 5, hz: 10 });
+    expect(
+      readSourceParams({ amplitude: 2, hz: 1, wave: 'square', offset: 2, extra: { amplitude: 1, hz: 50 } }, 'p', fail),
+    ).toEqual({ amplitude: 2, hz: 1, wave: 'square', offset: 2, extra: { amplitude: 1, hz: 50 } });
+  });
+
+  it('不正な params は場所つきで拒む', () => {
+    expect(() => readSourceParams({ amplitude: 5 }, 'p', fail)).toThrow('p.hz');
+    expect(() => readSourceParams({ amplitude: 5, hz: 0 }, 'p', fail)).toThrow('p.hz は正の数');
+    expect(() => readSourceParams({ amplitude: Infinity, hz: 1 }, 'p', fail)).toThrow('p.amplitude');
+    expect(() => readSourceParams({ amplitude: 1, hz: 1, wave: 'saw' }, 'p', fail)).toThrow('p.wave');
+    expect(() => readSourceParams({ amplitude: 1, hz: 1, offset: '1' }, 'p', fail)).toThrow('p.offset');
+    expect(() => readSourceParams({ amplitude: 1, hz: 1, extra: { amplitude: 1, hz: -5 } }, 'p', fail)).toThrow('p.extra.hz');
+    expect(() => readSourceParams({ amplitude: 1, hz: 1, extra: 3 }, 'p', fail)).toThrow('p.extra');
+    expect(() => readSourceParams(null, 'p', fail)).toThrow('p');
+  });
+});
+
+describe('方形波を RC に入れる', () => {
+  // 0〜5 V・1 Hz の方形波 → 1 kΩ → 100 µF → 接地。τ = 0.1 s
+  const net: Netlist = {
+    nodeCount: 3,
+    elements: [
+      { kind: 'acSource', id: 'S', pos: 1, neg: 0, amplitude: 2.5, hz: 1, wave: 'square', offset: 2.5 },
+      { kind: 'resistor', id: 'R', a: 1, b: 2, ohms: 1000 },
+      { kind: 'capacitor', id: 'C', a: 2, b: 0, farads: 1e-4 },
+    ],
+  };
+  const r = simulate(net, { duration: 1 });
+  const vc = (t: number): number => r.voltages[2][Math.round(t / 1e-3)];
+  const tau = 0.1;
+  const rel = (a: number, e: number): number => Math.abs(a - e) / Math.abs(e);
+
+  // 後退オイラー(Δt/τ = 1%)は t = 0 から入力が入るぶん 1 ステップ先に進むので、立ち上がりの早いうちは 1% 強ずれる
+  it('立ち上がり: Vc = 5(1 − e^(−t/τ))', () => {
+    expect(vc(0)).toBeGreaterThan(0); // t = 0 で 5 V が入っている
+    for (const t of [0.05, 0.1, 0.2, 0.3]) {
+      expect(rel(vc(t), 5 * (1 - Math.exp(-t / tau)))).toBeLessThan(0.02);
+    }
+  });
+
+  it('半周期で 0 V に落ちると、Vc は τ で下がる', () => {
+    const v0 = 5 * (1 - Math.exp(-0.5 / tau));
+    for (const dt of [0.05, 0.1, 0.2]) {
+      expect(rel(vc(0.5 + dt), v0 * Math.exp(-dt / tau))).toBeLessThan(0.02);
+    }
+  });
+});

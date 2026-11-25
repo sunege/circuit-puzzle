@@ -61,7 +61,7 @@ function toElement(part: PlacedPart, node: (name: string) => NodeId, ctx: Netlis
     case 'acSource': {
       const p = part.params;
       if (!p) throw new Error(`boardToNetlist: ${id} に params がありません`);
-      return { kind: 'acSource', id, pos: node('pos'), neg: node('neg'), amplitude: p.amplitude, hz: p.hz };
+      return { ...p, kind: 'acSource', id, pos: node('pos'), neg: node('neg') };
     }
     case 'switch':
       return { kind: 'switch', id, a: node('a'), b: node('b'), events: ctx.switchEvents?.switch ?? [] };

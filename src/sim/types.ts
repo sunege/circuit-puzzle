@@ -3,10 +3,21 @@ export type NodeId = number; // 0 = 接地
 export type SwitchEvent = { t: number; closed: boolean };
 export type SpdtEvent = { t: number; to: 'a' | 'b' };
 
+export type Wave = 'sine' | 'square' | 'triangle';
+
+/** 信号源(acSource)の設定。起電力 = offset + amplitude·w(hz·t) + extra.amplitude·sin(2π·extra.hz·t) */
+export interface SourceParams {
+  amplitude: number; // V
+  hz: number;
+  wave?: Wave; // 省略は sine
+  offset?: number; // V。省略は 0
+  extra?: { amplitude: number; hz: number }; // 2 つ目の正弦波を足す(混ざった波)
+}
+
 export type ElementSpec =
   | { kind: 'resistor'; id: string; a: NodeId; b: NodeId; ohms: number }
   | { kind: 'battery'; id: string; pos: NodeId; neg: NodeId; volts: number }
-  | { kind: 'acSource'; id: string; pos: NodeId; neg: NodeId; amplitude: number; hz: number }
+  | ({ kind: 'acSource'; id: string; pos: NodeId; neg: NodeId } & SourceParams)
   | { kind: 'capacitor'; id: string; a: NodeId; b: NodeId; farads: number }
   | { kind: 'switch'; id: string; a: NodeId; b: NodeId; events: SwitchEvent[] }
   | { kind: 'spdt'; id: string; common: NodeId; a: NodeId; b: NodeId; events: SpdtEvent[] }

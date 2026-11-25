@@ -1,3 +1,4 @@
+import type { SourceParams } from '../sim/types';
 import { CATALOG } from './catalog';
 
 export type PartType = 'battery' | 'resistor' | 'capacitor' | 'switch' | 'spdt' | 'diode' | 'acSource' | 'ammeter';
@@ -14,7 +15,7 @@ export interface PlacedPart {
   y: number;
   rot: Rot;
   value?: number; // battery / resistor / capacitor
-  params?: { amplitude: number; hz: number }; // acSource
+  params?: SourceParams; // acSource
   fixed?: boolean; // ステージが置いた固定部品
 }
 export interface Wire {
@@ -128,7 +129,7 @@ export interface NewPart {
   y: number;
   rot?: Rot;
   value?: number;
-  params?: { amplitude: number; hz: number };
+  params?: SourceParams;
   fixed?: boolean;
 }
 

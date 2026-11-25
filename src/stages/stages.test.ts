@@ -10,6 +10,7 @@ import { stageMarkers } from './types';
 import type { StageDef } from './types';
 import stage02 from './data/stage02.json';
 import stage03 from './data/stage03.json';
+import stage08 from './data/stage08.json';
 
 const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference);
 const close = (a: number, b: number, rel = 0.01): boolean => Math.abs(a - b) <= rel * Math.abs(b);
@@ -99,6 +100,28 @@ describe('ステージ定義の検証', () => {
     const bad = clone(stage02);
     bad.markers[0].x = 13;
     expect(() => validateStage(bad)).toThrow(/盤面の外/);
+  });
+
+  it('固定の信号源の params を検証する(T43)', () => {
+    const withParams = (params: unknown): unknown => {
+      const raw = clone(stage08) as unknown as { fixedParts: { type: string; params?: unknown }[] };
+      const src = raw.fixedParts.find((p) => p.type === 'acSource');
+      if (!src) throw new Error('面 8 に信号源がありません');
+      src.params = params;
+      return raw;
+    };
+    const square = validateStage(withParams({ amplitude: 2.5, hz: 10, wave: 'square', offset: 2.5, extra: { amplitude: 1, hz: 200 } }));
+    expect(square.fixedParts.find((p) => p.type === 'acSource')?.params).toEqual({
+      amplitude: 2.5,
+      hz: 10,
+      wave: 'square',
+      offset: 2.5,
+      extra: { amplitude: 1, hz: 200 },
+    });
+    expect(() => validateStage(withParams({ amplitude: 5, hz: 0 }))).toThrow(/params\.hz/);
+    expect(() => validateStage(withParams({ amplitude: 5, hz: 10, wave: 'saw' }))).toThrow(/params\.wave/);
+    expect(() => validateStage(withParams({ amplitude: 5, hz: 10, offset: null }))).toThrow(/params\.offset/);
+    expect(() => validateStage(withParams({ amplitude: 5, hz: 10, extra: { amplitude: 1 } }))).toThrow(/params\.extra\.hz/);
   });
 
   it('存在しないマーカーや電流計でないものを指すプローブは拒否する', () => {

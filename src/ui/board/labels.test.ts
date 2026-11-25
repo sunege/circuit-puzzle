@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { getStage } from '../../stages';
 import { withFixedParts } from '../../board/model';
 import { CELL } from './geometry';
-import { calloutWidth, placeCallout } from './labels';
+import { stageMarkers } from '../../stages/types';
+import { calloutWidth, labelSize, layoutAnnotations, partLabelText, placeCallout } from './labels';
 import type { Rect } from './labels';
 
 const touches = (r: Rect, x: number, y: number): boolean => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1;
@@ -43,5 +44,27 @@ describe('placeCallout', () => {
     expect(r.x1 - r.x0).toBe(116);
     expect(r.y1 - r.y0).toBe(56);
     expect(touches(r, 200, 200)).toBe(false);
+  });
+});
+
+describe('信号源の文字(T43)', () => {
+  it('面 8 の交流電源に種類と大きさの文字が付く', () => {
+    const stage = getStage(8);
+    const board = withFixedParts(stage.fixedParts, stage.reference);
+    const anns = layoutAnnotations(board, stageMarkers(stage));
+    const src = board.parts.find((p) => p.type === 'acSource');
+    if (!src) throw new Error('面 8 に信号源がありません');
+    const label = anns.get(src.id)?.label;
+    expect(label?.text).toBe('交流 ±5 V・10 Hz');
+    expect(partLabelText(src)).toBe('交流 ±5 V・10 Hz');
+  });
+
+  it('文字の大きさは全角を広く数え、行の数で高くなる', () => {
+    const one = labelSize('10 kΩ');
+    const wide = labelSize('方形波');
+    const two = labelSize('混ざった波 ±5 V・10 Hz\n＋ ±1 V・200 Hz');
+    expect(wide.w).toBeGreaterThan(labelSize('abc').w);
+    expect(two.h).toBeGreaterThan(one.h);
+    expect(two.w).toBe(labelSize('混ざった波 ±5 V・10 Hz').w);
   });
 });

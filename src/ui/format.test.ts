@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAPACITOR_VALUES, RESISTOR_VALUES } from '../board/eseries';
-import { formatQuantity, formatValue } from './format';
+import { formatQuantity, formatSource, formatValue } from './format';
 
 describe('formatValue', () => {
   it('電池', () => {
@@ -36,6 +36,22 @@ describe('formatValue', () => {
     expect(formatValue('switch', undefined)).toBe('');
     expect(formatValue('acSource', 5)).toBe('');
     expect(formatValue('resistor', undefined)).toBe('');
+  });
+});
+
+describe('formatSource', () => {
+  it('種類・電圧の範囲・周波数', () => {
+    expect(formatSource({ amplitude: 5, hz: 10 })).toBe('交流 ±5 V・10 Hz');
+    expect(formatSource({ amplitude: 2.5, hz: 1, wave: 'square', offset: 2.5 })).toBe('方形波 0〜5 V・1 Hz');
+    expect(formatSource({ amplitude: 1, hz: 2, wave: 'triangle' })).toBe('三角波 ±1 V・2 Hz');
+    expect(formatSource({ amplitude: 1, hz: 1500, wave: 'sine', offset: -1 })).toBe('交流 -2〜0 V・1.5 kHz');
+  });
+
+  it('2 つ目の正弦波があれば 2 行', () => {
+    expect(formatSource({ amplitude: 5, hz: 10, extra: { amplitude: 1, hz: 200 } })).toBe('混ざった波 ±5 V・10 Hz\n＋ ±1 V・200 Hz');
+    expect(formatSource({ amplitude: 2, hz: 5, wave: 'square', extra: { amplitude: 0.5, hz: 100 } })).toBe(
+      '方形波 ±2 V・5 Hz\n＋ ±0.5 V・100 Hz',
+    );
   });
 });
 

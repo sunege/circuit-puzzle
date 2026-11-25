@@ -1,5 +1,6 @@
 import { DeviceBank, MAX_DEVICE_ITERATIONS } from './devices';
 import { solveLinear } from './linalg';
+import { sourceEmf } from './source';
 import {
   AMMETER_RESISTANCE,
   SOURCE_RESISTANCE,
@@ -65,7 +66,7 @@ const spdtTo = (events: SpdtEvent[], t: number): 'a' | 'b' => stateAt<SpdtEvent,
 
 function emf(el: ElementSpec, t: number): number {
   if (el.kind === 'battery') return el.volts;
-  if (el.kind === 'acSource') return el.amplitude * Math.sin(2 * Math.PI * el.hz * t);
+  if (el.kind === 'acSource') return sourceEmf(el, t);
   return 0;
 }
 

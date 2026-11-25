@@ -2,6 +2,8 @@
 import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, GridPoint, PartType, PlacedPart, Rot, Wire } from '../board/model';
+import { readSourceParams } from '../sim/source';
+import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY } from './economy';
 import { createInitialSave, priceOf, type SaveData, type StageProgress } from './progress';
 
@@ -20,6 +22,20 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isCount = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && v >= 0;
 
+class BadParams extends Error {}
+
+/** 信号源の params。読めなければ null。 */
+function readParams(v: unknown): SourceParams | null {
+  try {
+    return readSourceParams(v, 'params', () => {
+      throw new BadParams();
+    });
+  } catch (e) {
+    if (e instanceof BadParams) return null;
+    throw e;
+  }
+}
+
 function parsePoint(v: unknown): GridPoint | null {
   return isObj(v) && isNum(v.x) && isNum(v.y) ? { x: v.x, y: v.y } : null;
 }
@@ -34,8 +50,9 @@ function parsePart(v: unknown): PlacedPart | null {
     p.value = v.value;
   }
   if (v.params !== undefined) {
-    if (!isObj(v.params) || !isNum(v.params.amplitude) || !isNum(v.params.hz)) return null;
-    p.params = { amplitude: v.params.amplitude, hz: v.params.hz };
+    const params = readParams(v.params);
+    if (!params) return null;
+    p.params = params;
   }
   if (v.fixed !== undefined) {
     if (typeof v.fixed !== 'boolean') return null;

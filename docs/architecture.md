@@ -74,7 +74,7 @@ src/
 - ステップ n = 0, 1, …, S。S = round(duration / Δt)。tₙ = n·Δt。
 - n = 0 から後退オイラーで解く。コンデンサの「直前の電圧」は n = 0 のとき 0 V(全コンデンサ未充電で開始)。
 - スイッチの状態は、時刻 tₙ + 1e-9 以下のイベントをすべて適用した状態。
-- 交流電源の起電力は A·sin(2π f tₙ)。
+- 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ) + extra.amplitude·sin(2π·extra.hz·tₙ)`(T43。`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1(t = 0 で +1)、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1。wave 省略は sine、offset 省略は 0。
 
 ### 3.3 素子モデル
 
@@ -82,7 +82,7 @@ src/
 | --- | --- | --- |
 | `resistor` | a, b | コンダクタンス 1/R |
 | `battery` | pos, neg | ノートン等価、r = 0.1 Ω |
-| `acSource` | pos, neg | ノートン等価、r = 0.1 Ω、起電力 A·sin(2πft) |
+| `acSource` | pos, neg | ノートン等価、r = 0.1 Ω、起電力は 3.2 の信号源の式(正弦波・方形波・三角波・混ざった波) |
 | `capacitor` | a, b | コンダクタンス C/Δt と電流源 (C/Δt)·v_prev |
 | `switch` | a, b | 閉 = 1 mΩ、開 = 1 GΩ。初期は開 |
 | `spdt` | common, a, b | common–a と common–b の 2 つのスイッチ。初期は common–a が閉 |
@@ -121,10 +121,19 @@ export type NodeId = number; // 0 = 接地
 export type SwitchEvent = { t: number; closed: boolean };
 export type SpdtEvent = { t: number; to: 'a' | 'b' };
 
+export type Wave = 'sine' | 'square' | 'triangle';
+export interface SourceParams {       // T43
+  amplitude: number;                  // V
+  hz: number;
+  wave?: Wave;                        // 省略は sine
+  offset?: number;                    // V。省略は 0
+  extra?: { amplitude: number; hz: number }; // 2 つ目の正弦波を足す(混ざった波)
+}
+
 export type ElementSpec =
   | { kind: 'resistor'; id: string; a: NodeId; b: NodeId; ohms: number }
   | { kind: 'battery'; id: string; pos: NodeId; neg: NodeId; volts: number }
-  | { kind: 'acSource'; id: string; pos: NodeId; neg: NodeId; amplitude: number; hz: number }
+  | ({ kind: 'acSource'; id: string; pos: NodeId; neg: NodeId } & SourceParams)
   | { kind: 'capacitor'; id: string; a: NodeId; b: NodeId; farads: number }
   | { kind: 'switch'; id: string; a: NodeId; b: NodeId; events: SwitchEvent[] }
   | { kind: 'spdt'; id: string; common: NodeId; a: NodeId; b: NodeId; events: SpdtEvent[] }
@@ -150,6 +159,15 @@ export interface SimResult {
 }
 
 export function simulate(netlist: Netlist, options: SimOptions): SimResult;
+```
+
+```ts
+// src/sim/source.ts(T43)
+export const WAVES: readonly Wave[];
+export function waveShape(wave: Wave, x: number): number;        // x は周期を単位にした位相
+export function sourceEmf(p: SourceParams, t: number): number;   // 時刻 t の起電力
+export function readSourceParams(v: unknown, path: string, fail: (path: string, msg: string) => never): SourceParams;
+// 有限の数・hz > 0・wave は WAVES のどれか・extra も同じ、を調べる。不正なら fail(場所, 理由)。validateStage と セーブの読み込みが使う
 ```
 
 ```ts
@@ -247,7 +265,7 @@ export function judge(input: JudgeInput): JudgeResult;
 | `switch` | a (0,0)、b (2,0) | なし |
 | `spdt` | common (0,0)、a (2,−1)、b (2,1) | なし |
 | `diode` | anode (0,0)、cathode (2,0) | なし |
-| `acSource` | pos (0,0)、neg (2,0) | なし(params に amplitude, hz) |
+| `acSource` | pos (0,0)、neg (2,0) | なし(params に `SourceParams`) |
 | `ammeter` | a (0,0)、b (2,0) | なし |
 
 `acSource` と `ammeter` は固定部品専用で、プレイヤーは置けない(MVP)。
@@ -264,7 +282,7 @@ export interface PlacedPart {
   type: PartType;
   x: number; y: number; rot: Rot;
   value?: number;                                // battery / resistor / capacitor
-  params?: { amplitude: number; hz: number };    // acSource
+  params?: SourceParams;                         // acSource(3.4。T43 で wave・offset・extra を追加)
   fixed?: boolean;                               // ステージが置いた固定部品
 }
 export interface Wire { id: string; from: GridPoint; to: GridPoint }
@@ -277,6 +295,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
 - 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。
 - `layout.ts`(T20): `placementConflict(board, part, ignoreId?, groundY?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手。T29: `groundY` を渡すと、本体の点がその行にあれば `CONFLICT_RAIL`「GND レールの上には部品の本体を置けません」。端子をレールに置くのは許す。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない。T29: `rail` のマーカーの点には描かない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。
+- 信号源の見た目(T43。`ui/board/symbols.ts`・`ui/board/labels.ts`・`ui/format.ts`): `symbolShapes(type, params?, rot?)` は丸の中に波の印(~・⊓⊔・∧∨。extra があれば元の波の下に小さな ~ を重ねる)を描き、部品の向きによらず横向きに見えるよう -rot だけ回し戻す。部品の文字は `partLabelText(part)`(信号源は `formatSource(params)`: 「交流 ±5 V・10 Hz」「方形波 0〜5 V・1 Hz」、extra があれば 2 行目に「＋ ±1 V・200 Hz」で、元が正弦波なら 1 行目の種類を「混ざった波」)。`LabelPlacement.text` は `\n` で複数行になり、`labelSize(text)` が全角を広く数えた大きさを返す。
 - `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
 - ElementSpec の id は PlacedPart の id をそのまま使う。
 
@@ -651,7 +670,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **テスターのミニ波形**(T41): 変化する点の吹き出しに、観測時間ぶんの小さな折れ線を描く(実装済み。8.10)。
 - **時間刻み**(T42。実装済み。3.1・6): `StageDef.dtS?`(1e-3・5e-4・2e-4・1e-4 のどれか。既定 1e-3)。LC の振動を後退オイラーで刻むと 1 ms では 1 周期で数割減ってしまうので、LC の面は 1e-4 にする。積分法は後退オイラーのまま(スイッチや区分線形の切り替えに強いため)。
 - **状態を持つ素子**(T42。実装済み。3.3): ダイオード・LED・ツェナー・トランジスタ・オペアンプは「状態ごとに線形な素子」として 1 つの反復の仕組み(`sim/devices.ts`)で扱う。反復の上限は 40 回。前ステップの状態から始める。ダイオードの振る舞い(矛盾した素子を全部いっせいに切り替える)は変えない。
-- **信号源**(T43): `acSource` の `params` を `{ amplitude, hz, wave?: 'sine' | 'square' | 'triangle', offset?, extra?: { amplitude, hz } }` に広げる(`extra` は 2 つ目の正弦波を足す)。固定部品だけで、売らない。
+- **信号源**(T43): `acSource` の `params` を `{ amplitude, hz, wave?: 'sine' | 'square' | 'triangle', offset?, extra?: { amplitude, hz } }` に広げる(`extra` は 2 つ目の正弦波を足す)。固定部品だけで、売らない(実装済み。3.2・3.3・3.4・5.2)。
 - **インダクタ**(T44): 後退オイラーのコンパニオン(コンダクタンス Δt/L と、直前の電流の電流源)。値は E6 × 10ⁿ の 1 mH〜10 H。どこかの節点が 1000 V を超えたら `SimResult.spark` に記録し、盤の上に「火花が飛びそうです」と出す(ショートと同じく止めない)。
 - **可変抵抗・可変コンデンサ**(T45): `PlacedPart.setting?: number`(0〜1、0.001 刻み)。可変抵抗は 3 端子(a・b・中点 w)で R_aw = max(R·s, 1 mΩ)、R_wb = max(R·(1−s), 1 mΩ)。可変コンデンサは C = 最大 × 10^(s−1)(最大の 1/10〜最大を対数で)。値(全体の抵抗・最大の容量)は品物、setting は盤の上で「調整」のスライダで動かす。
 - **LED・ツェナー**(T46): ダイオードの仲間。LED は降下 2.0 V・オン抵抗 10 Ω で、流れる電流で光り方を変える。ツェナーは順方向はダイオードと同じ、逆方向は降伏電圧 Vz を超えると 2 Ω で導通する(状態は オフ・順・降伏 の 3 つ)。
