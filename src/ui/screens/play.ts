@@ -2,7 +2,7 @@ import { canRedo, canUndo } from '../../board/history';
 import { stageMarkers } from '../../stages/types';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState } from '../../board/model';
-import { applyClear } from '../../game/progress';
+import { applyClear, buy, sell } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
 import { evaluateBoard } from '../../stages/evaluate';
 import type { Evaluation } from '../../stages/evaluate';
@@ -300,7 +300,14 @@ export const mountPlay: MountScreen = (root, store) => {
   });
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
-    onShop: () => gotoShop(store, stage.id),
+    // トレイの「＋ 買う」(T40)。ショップと同じく押すたびにすぐ売り買いする
+    trade: (key, n) =>
+      updateSave(store, (save) => {
+        let next = save;
+        for (let i = 0; i < Math.abs(n); i++) next = n > 0 ? buy(next, key) : sell(next, key);
+        return next;
+      }),
+    popoverHost: screen,
   });
 
   // 盤面の保存: 変わってから 500 ms まとめて書く。画面を離れるときとページを閉じるときは即座に書く

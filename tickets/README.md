@@ -95,7 +95,7 @@
 | T37 | [値の格子と、ショップの −/＋](T37-value-grid-and-shop-stepper.md) | T36 | 完了 |
 | T38 | [部品のそばのツールバー](T38-part-toolbar.md) | T37 | 完了 |
 | T39 | [交換のポップアップと「買って交換」](T39-swap-popover.md) | T38 | 完了 |
-| T40 | [トレイの種類タブと、トレイから買う](T40-tray-tabs.md) | T39 | 未着手 |
+| T40 | [トレイの種類タブと、トレイから買う](T40-tray-tabs.md) | T39 | 完了 |
 | T41 | [テスターのミニ波形](T41-tester-sparkline.md) | T40 | 未着手 |
 | T42 | [シミュレータの土台(時間刻み・状態を持つ素子・開発用の部品置き)](T42-sim-foundation.md) | T41 | 未着手 |
 | T43 | [信号源(方形波・三角波・混ざった波)](T43-signal-sources.md) | T42 | 未着手 |

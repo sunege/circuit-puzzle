@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { EMPTY_BOARD, addPart } from '../board/model';
+import { createInitialSave } from '../game/progress';
+import type { SaveData } from '../game/progress';
+import { getStage } from '../stages';
+import { initialBuyKey, initialTrayType, sellableCount, tabCountText, trayTypeReason } from './trayModel';
+
+const stage4 = getStage(4);
+const stage10 = getStage(10);
+
+function withInventory(inventory: Record<string, number>): SaveData {
+  return { ...createInitialSave(), inventory };
+}
+
+describe('initialTrayType', () => {
+  it('手持ちから置ける品物がある最初の種類を開く', () => {
+    // 面 10 のタブは コンデンサ・ダイオード の順(PART_TYPES の順)
+    expect(initialTrayType(withInventory({ diode: 2 }), stage10, EMPTY_BOARD)).toBe('diode');
+    expect(initialTrayType(withInventory({ diode: 2, 'capacitor:0.0001': 1 }), stage10, EMPTY_BOARD)).toBe('capacitor');
+  });
+
+  it('置ける品物がなければ先頭の種類', () => {
+    expect(initialTrayType(withInventory({}), stage10, EMPTY_BOARD)).toBe('capacitor');
+  });
+});
+
+describe('trayTypeReason / tabCountText', () => {
+  it('上限に達したら stageLimit、手持ちが尽きたら inventory', () => {
+    const save = withInventory({ 'resistor:1000': 5 });
+    let board = EMPTY_BOARD;
+    expect(trayTypeReason(save, stage4, board, 'resistor')).toBe('ok');
+    expect(tabCountText(stage4, board, 'resistor')).toBe('0/4');
+    for (let i = 0; i < 4; i++) board = addPart(board, { type: 'resistor', x: 2, y: 2 + 2 * i, value: 1000 });
+    expect(trayTypeReason(save, stage4, board, 'resistor')).toBe('stageLimit');
+    expect(tabCountText(stage4, board, 'resistor')).toBe('4/4');
+    expect(trayTypeReason(withInventory({}), stage4, EMPTY_BOARD, 'resistor')).toBe('inventory');
+  });
+});
+
+describe('sellableCount', () => {
+  it('盤に置いた分は売れない', () => {
+    const save = withInventory({ 'resistor:1000': 3 });
+    const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
+    expect(sellableCount(save, board, 'resistor:1000')).toBe(2);
+    expect(sellableCount(save, EMPTY_BOARD, 'resistor:3000')).toBe(0);
+  });
+});
+
+describe('initialBuyKey', () => {
+  it('既定の値がこの面で使えればそれ。値のない種類は種類だけ', () => {
+    expect(initialBuyKey(stage4, 'resistor')).toBe('resistor:1000');
+    expect(initialBuyKey(stage10, 'diode')).toBe('diode');
+  });
+
+  it('既定の値が使えなければ、使える最初の値', () => {
+    const stage = { ...stage4, allowedValues: { resistor: [4700, 2200] } };
+    expect(initialBuyKey(stage, 'resistor')).toBe('resistor:2200');
+  });
+});

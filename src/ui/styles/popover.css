@@ -58,3 +58,15 @@
   overscroll-behavior: contain;
   padding: var(--space-2);
 }
+
+/* ---- トレイから買う(T40)。play の画面に重ねる。幅が狭いので −/＋ はどの画面幅でも 2 段 ---- */
+.tray-buy-popover .shop-step {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--space-1);
+}
+
+.tray-buy-popover .shop-step-info {
+  justify-content: center;
+  text-align: center;
+}

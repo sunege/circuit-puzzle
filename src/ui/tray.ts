@@ -8,8 +8,11 @@ import type { StageDef } from '../stages/types';
 import { symbolShapes } from './board/symbols';
 import { s } from './board/svg';
 import { h } from './dom';
-import { availableCount, placedCount, placedItemCount, trayItems, trayTypes, typeLimitReached } from './placement';
+import { availableCount, placedItemCount, trayItems, trayTypes } from './placement';
 import type { AvailabilityReason } from './placement';
+import { openTrayBuy } from './trayBuy';
+import type { TrayBuy } from './trayBuy';
+import { initialTrayType, tabCountText, trayTypeReason } from './trayModel';
 
 /** トレイが盤面の操作側へ知らせる窓口(盤面の interaction が実装する)。品物のキーで受け渡す。 */
 export interface TraySink {
@@ -26,10 +29,13 @@ export interface Tray {
   destroy(): void;
 }
 
-/** 手持ちの参照とショップへの導線。 */
+/** 手持ちの参照と、トレイからの売り買い(T40)。 */
 export interface TrayContext {
   getSave(): SaveData;
-  onShop(): void;
+  /** n 個買う(n > 0)か売る(n < 0)。 */
+  trade(key: ItemKey, n: number): void;
+  /** 「＋ 買う」のポップアップを重ねる要素(play の画面)。 */
+  popoverHost: HTMLElement;
 }
 
 const DRAG_START_PX = 8;
@@ -63,21 +69,29 @@ interface Card {
   count: HTMLElement;
 }
 
-interface Group {
+interface Tab {
   type: PartType;
-  el: HTMLElement;
-  head: HTMLElement;
+  button: HTMLButtonElement;
+  count: HTMLElement;
   reason: HTMLElement;
-  cardsEl: HTMLElement;
-  note: HTMLButtonElement;
-  cards: Card[];
-  /** いま並べているカードのキー(手持ちが変わったら作り直す)。 */
-  signature: string;
+}
+
+/** マウスのホイール(縦)でも横にスクロールする。 */
+function wheelToHorizontal(el: HTMLElement): void {
+  el.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth) return;
+      el.scrollLeft += e.deltaY;
+      e.preventDefault();
+    },
+    { passive: false },
+  );
 }
 
 /**
- * 部品トレイ。その面の limits にある種類ごとのまとまりに、手持ちの品物ごとのカードを並べる。
- * まとまりの見出しに「盤上の数 / 上限」、カードに値と残り「×N」。横にはみ出すと横スクロール。
+ * 部品トレイ(T40 でタブに)。1 段目にその面で置ける種類のタブ(右肩に「盤上の数/上限」)、
+ * 2 段目に選んだ種類の手持ちの品物のカード(値と残り「×N」)と、最後に「＋ 買う」。はみ出すと横スクロール。
  */
 export function mountTray(
   el: HTMLElement,
@@ -86,32 +100,71 @@ export function mountTray(
   sink: TraySink,
   ctx: TrayContext,
 ): Tray {
-  const groups: Group[] = trayTypes(stage).map((type) => {
-    const head = h('span', { class: 'tray-group-count' });
+  const types = trayTypes(stage);
+  let active: PartType | null = initialTrayType(ctx.getSave(), stage, getBoard());
+  let cards: Card[] = [];
+  /** いま並べているカードの種類とキー(手持ちかタブが変わったら作り直す)。 */
+  let signature = '';
+  let buyPop: TrayBuy | null = null;
+
+  const tabs: Tab[] = types.map((type) => {
+    const count = h('span', { class: 'tray-tab-count' });
     const reason = h('span', { class: 'tray-reason', hidden: '' });
-    const cardsEl = h('div', { class: 'tray-cards' });
-    const note = h('button', { class: 'tray-note', type: 'button', hidden: '' }, 'ショップで買えます ›');
-    note.addEventListener('click', () => ctx.onShop());
-    const groupEl = h(
-      'div',
-      { class: 'tray-group', 'data-type': type },
-      h('div', { class: 'tray-group-head' }, head, reason),
-      h('div', { class: 'tray-group-body' }, cardsEl, note),
+    const button = h(
+      'button',
+      { class: 'tray-tab', type: 'button', role: 'tab', 'data-type': type },
+      symbolIcon(type),
+      h('span', { class: 'tray-tab-name' }, CATALOG[type].label),
+      reason,
+      count,
     );
-    return { type, el: groupEl, head, reason, cardsEl, note, cards: [], signature: '' };
+    button.addEventListener('click', () => {
+      if (active === type) return;
+      active = type;
+      buyPop?.close();
+      update();
+    });
+    return { type, button, count, reason };
   });
-  const row = h('div', { class: 'tray-row' }, ...groups.map((g) => g.el));
-  // マウスのホイール(縦)でも横にスクロールする
-  row.addEventListener(
-    'wheel',
-    (e) => {
-      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || row.scrollWidth <= row.clientWidth) return;
-      row.scrollLeft += e.deltaY;
-      e.preventDefault();
-    },
-    { passive: false },
+  const tabRow = h('div', { class: 'tray-tabs', role: 'tablist', 'aria-label': '部品の種類' }, ...tabs.map((t) => t.button));
+  const cardsEl = h('div', { class: 'tray-cards', role: 'tabpanel' });
+  const buyButton = h(
+    'button',
+    { class: 'tray-buy', type: 'button', 'aria-expanded': 'false', 'aria-haspopup': 'dialog' },
+    h('span', { class: 'tray-buy-plus', 'aria-hidden': 'true' }, '＋'),
+    h('span', { class: 'tray-buy-label' }, '買う'),
   );
-  el.replaceChildren(row);
+  const row = h('div', { class: 'tray-row' }, cardsEl, buyButton);
+  wheelToHorizontal(tabRow);
+  wheelToHorizontal(row);
+  el.replaceChildren(tabRow, row);
+
+  const setBuyOpen = (on: boolean): void => {
+    buyButton.setAttribute('aria-expanded', String(on));
+    buyButton.classList.toggle('open', on);
+  };
+  buyButton.addEventListener('click', () => {
+    if (buyPop) {
+      buyPop.close();
+      return;
+    }
+    if (!active) return;
+    buyPop = openTrayBuy({
+      host: ctx.popoverHost,
+      anchor: () => (buyButton.isConnected && !buyButton.hidden ? buyButton.getBoundingClientRect() : null),
+      stage,
+      type: active,
+      save: ctx.getSave,
+      board: getBoard,
+      trade: ctx.trade,
+      ignoreOutside: (t) => buyButton.contains(t),
+      onClose: () => {
+        buyPop = null;
+        setBuyOpen(false);
+      },
+    });
+    setBuyOpen(true);
+  });
 
   const makeCard = (key: ItemKey): Card => {
     const item = parseItemKey(key);
@@ -127,57 +180,56 @@ export function mountTray(
     return { key, button, count };
   };
 
-  const update = (): void => {
+  function update(): void {
     const board = getBoard();
     const save = ctx.getSave();
     const armed = sink.getArmed();
-    for (const g of groups) {
-      const keys = trayItems(save, stage, g.type);
-      const signature = keys.join('|');
-      if (signature !== g.signature) {
-        g.signature = signature;
-        g.cards = keys.map(makeCard);
-        g.cardsEl.replaceChildren(...g.cards.map((c) => c.button));
-        if (g.cards.length === 0) g.cardsEl.append(h('span', { class: 'tray-empty' }, '持っていません'));
-      }
-      const limit = stage.limits[g.type] ?? 0;
-      const full = typeLimitReached(stage, board, g.type);
-      let anyLeft = false;
-      for (const c of g.cards) {
-        const left = availableCount(stage, board, c.key, save);
-        const owned = Math.max(0, ownedCount(save, c.key) - placedItemCount(board, c.key));
-        anyLeft ||= left > 0;
-        c.count.textContent = `×${owned}`;
-        c.button.disabled = left <= 0;
-        c.button.classList.toggle('empty', left <= 0);
-        c.button.setAttribute('aria-pressed', String(armed === c.key));
-        c.button.setAttribute('aria-label', `${CATALOG[g.type].label} ${cardLabel(c.key)} 残り ${owned} 個`);
-      }
-      const why: AvailabilityReason = anyLeft ? 'ok' : full ? 'stageLimit' : 'inventory';
-      const label = CATALOG[g.type].label;
-      g.head.textContent = `${label} ${placedCount(board, g.type)} / 上限 ${limit}`;
-      g.reason.textContent = REASON_LABEL[why];
-      g.reason.hidden = why === 'ok';
-      g.el.dataset.reason = why;
-      g.el.classList.toggle('full', why === 'stageLimit');
-      // 手持ちが尽きて上限に届かない種類は、ショップへ案内する(買える種類だけ)
-      g.note.hidden = !(why === 'inventory' && purchasableType(save, g.type, g.cards));
+    for (const t of tabs) {
+      const why = trayTypeReason(save, stage, board, t.type);
+      t.button.setAttribute('aria-selected', String(t.type === active));
+      t.count.textContent = tabCountText(stage, board, t.type);
+      t.reason.textContent = REASON_LABEL[why];
+      t.reason.hidden = why === 'ok';
+      t.button.dataset.reason = why;
+      t.button.classList.toggle('full', why === 'stageLimit');
+      t.button.setAttribute('aria-label', `${CATALOG[t.type].label} ${t.count.textContent}${why === 'ok' ? '' : ` ${REASON_LABEL[why]}`}`);
     }
+
+    const keys = active ? trayItems(save, stage, active) : [];
+    const sig = `${active ?? ''}:${keys.join('|')}`;
+    if (sig !== signature) {
+      signature = sig;
+      cards = keys.map(makeCard);
+      cardsEl.replaceChildren(...cards.map((c) => c.button));
+      if (cards.length === 0) cardsEl.append(h('span', { class: 'tray-empty' }, '持っていません'));
+    }
+    const full = active !== null && trayTypeReason(save, stage, board, active) === 'stageLimit';
+    cardsEl.classList.toggle('full', full);
+    for (const c of cards) {
+      const left = availableCount(stage, board, c.key, save);
+      const owned = Math.max(0, ownedCount(save, c.key) - placedItemCount(board, c.key));
+      c.count.textContent = `×${owned}`;
+      c.button.disabled = left <= 0;
+      c.button.classList.toggle('empty', left <= 0);
+      c.button.setAttribute('aria-pressed', String(armed === c.key));
+      c.button.setAttribute('aria-label', `${active ? CATALOG[active].label : ''} ${cardLabel(c.key)} 残り ${owned} 個`);
+    }
+    // まだ買えない種類(初登場の面を未クリア)には「＋ 買う」を出さない
+    buyButton.hidden = !(active && isPurchasable(save, defaultItemKey(active)));
+    if (buyButton.hidden) buyPop?.close();
+    buyPop?.update();
+
     if (armed && availableCount(stage, board, armed, save) <= 0) sink.setArmed(null);
-  };
+  }
 
   update();
   return {
     update,
     destroy() {
+      buyPop?.close();
       el.replaceChildren();
     },
   };
-}
-
-/** その種類の品物をショップで買えるか(並んでいるカードの品物か、その種類の既定の品物で調べる)。 */
-function purchasableType(save: SaveData, type: PartType, cards: Card[]): boolean {
-  return isPurchasable(save, cards[0]?.key ?? defaultItemKey(type));
 }
 
 /** カードのポインタ操作: タップで選択、動かしたらドラッグ。横の指の動きはトレイのスクロールに任せる。 */

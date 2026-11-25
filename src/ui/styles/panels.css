@@ -42,14 +42,80 @@
   font-weight: 600;
 }
 
-/* ---- 部品トレイ: 種類ごとのまとまりに品物のカード。はみ出すと横スクロール(縦には伸ばさない) ---- */
+/* ---- 部品トレイ(T40): 1 段目に種類のタブ、2 段目に選んだ種類の品物のカードと「＋ 買う」。
+   375×812 で タブ 32 + 間 2 + カード 56 + スクロールバー 2 = 92 px(.tray-body の min-height と同じ) ---- */
 .tray-body {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tray-tabs {
+  flex: none;
+  display: flex;
+  gap: var(--space-1);
+  height: 32px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.tray-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tray-tab {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 22px 0 var(--space-2);
+  font: inherit;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tray-tab .tray-symbol {
+  width: 28px;
+  height: 14px;
+}
+
+.tray-tab[aria-selected='true'] {
+  color: var(--text);
+  font-weight: 700;
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+/* 上限に達した種類は薄くする(押してカードや「＋ 買う」は見られる) */
+.tray-tab.full > :not(.tray-reason) {
+  opacity: 0.45;
+}
+
+/* 右肩の「盤上の数/上限」 */
+.tray-tab-count {
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .tray-row {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-1);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -57,43 +123,49 @@
   padding-bottom: 2px;
 }
 
-/* はみ出さないときは中央に寄せる(justify-content: center だと左端が切れて戻れない) */
-.tray-row > :first-child {
-  margin-left: auto;
-}
-
-.tray-row > :last-child {
-  margin-right: auto;
-}
-
-.tray-group {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tray-group-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  height: 16px;
-  font-size: 11px;
-  line-height: 16px;
-  white-space: nowrap;
-}
-
-.tray-group-count {
-  font-weight: 600;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.tray-group-body,
 .tray-cards {
+  flex: none;
   display: flex;
   align-items: stretch;
   gap: var(--space-1);
+}
+
+.tray-cards.full .tray-item {
+  opacity: 0.4;
+}
+
+.tray-buy {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 2px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  background: none;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.tray-buy-plus {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tray-buy.open {
+  background: var(--surface-2);
+  border-style: solid;
+}
+
+.tray-buy[hidden] {
+  display: none;
 }
 
 .tray-item {
@@ -127,10 +199,6 @@
 .tray-item.empty {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-.tray-group.full .tray-item {
-  opacity: 0.4;
 }
 
 .tray-symbol {
@@ -186,24 +254,6 @@
   font-size: 11px;
   color: var(--text-dim);
   white-space: nowrap;
-}
-
-.tray-note {
-  flex: none;
-  height: 56px;
-  padding: 0 var(--space-1);
-  font: inherit;
-  font-size: var(--font-s);
-  color: var(--accent);
-  background: none;
-  border: none;
-  cursor: pointer;
-  text-decoration: underline;
-  white-space: nowrap;
-}
-
-.tray-note[hidden] {
-  display: none;
 }
 
 .board-svg .selection rect {

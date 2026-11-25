@@ -12,6 +12,8 @@ export interface StepperView {
   price: number;
   coins: number;
   owned: number;
+  /** 売れる数(省略時は owned)。トレイから買うときは盤に置いた分を除く(T40)。 */
+  sellable?: number;
   purchasable: boolean;
   /** 情報の行の後ろに足す注意(「この面では使えません」など)。 */
   note: string;
@@ -94,7 +96,7 @@ export function createShopStepper(onStep: (key: ItemKey, n: number) => void): Sh
     el,
     update(v) {
       view = v;
-      const s = stepperState(v.purchasable, v.coins, v.price, v.owned);
+      const s = stepperState(v.purchasable, v.coins, v.price, v.sellable ?? v.owned);
       buy1.disabled = !s.buy1;
       buy5.disabled = !s.buy5;
       sell1.disabled = !s.sell1;
