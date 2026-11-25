@@ -54,6 +54,29 @@ function hits(r: Rect, o: Obstacle): boolean {
   return false;
 }
 
+/** GND レールの左端の外側に描く接地記号の位置(ワールド座標。記号の縦線の x とレールの y)。 */
+export function railSymbolAt(rail: readonly Marker[]): { x: number; y: number } | null {
+  if (rail.length === 0) return null;
+  const left = Math.min(...rail.map((m) => m.x));
+  return { x: px(left) - RAIL_SYMBOL_DX, y: px(rail[0].y) };
+}
+/** 接地記号を、レールの左端の格子点からどれだけ左に置くか(px)。 */
+export const RAIL_SYMBOL_DX = 16;
+
+/**
+ * OUT などのタグ(`.marker-tag`)の長方形(ワールド座標)。ふつうは点の右上。
+ * 右に出すと盤の枠(レールの右端の格子点 + 0.6 マス)の外にはみ出すときは左上に出す。
+ */
+export function markerTagRect(m: Marker, markers: readonly Marker[]): Rect {
+  const x = px(m.x);
+  const y = px(m.y);
+  const w = 8 + m.label.length * 8;
+  const railRight = Math.max(-Infinity, ...markers.filter((q) => q.rail).map((q) => q.x));
+  const edge = Number.isFinite(railRight) ? px(railRight) + CELL * 0.6 : Infinity;
+  const x0 = x + 10 + w > edge ? x - 10 - w : x + 10;
+  return { x0, y0: y - 21, x1: x0 + w, y1: y - 4 };
+}
+
 function obstaclesOf(board: BoardState, markers: Marker[]): Obstacle[] {
   const out: Obstacle[] = [];
   for (const w of board.wires) {
@@ -71,15 +94,19 @@ function obstaclesOf(board: BoardState, markers: Marker[]): Obstacle[] {
       out.push({ owner: p.id, kind: 'seg', x0: px(t[0].x), y0: px(t[0].y), x1: px(t[1].x), y1: px(t[1].y) });
     }
   }
+  const rail = markers.filter((m) => m.rail);
   for (const m of markers) {
     const x = px(m.x);
     const y = px(m.y);
-    if (m.label === 'GND') out.push({ owner: m.label, kind: 'rect', r: { x0: x - 11, y0: y, x1: x + 11, y1: y + 20 } });
+    if (m.rail) out.push({ owner: m.label, kind: 'point', x, y });
+    else if (m.label === 'GND') out.push({ owner: m.label, kind: 'rect', r: { x0: x - 11, y0: y, x1: x + 11, y1: y + 20 } });
     else {
-      const w = 8 + m.label.length * 8;
-      out.push({ owner: m.label, kind: 'rect', r: { x0: x - 7, y0: y - 21, x1: x + 10 + w, y1: y + 7 } });
+      const tag = markerTagRect(m, markers);
+      out.push({ owner: m.label, kind: 'rect', r: { x0: Math.min(x - 7, tag.x0), y0: tag.y0, x1: Math.max(x + 7, tag.x1), y1: y + 7 } });
     }
   }
+  const sym = railSymbolAt(rail);
+  if (sym) out.push({ owner: 'GND', kind: 'rect', r: { x0: sym.x - 14, y0: sym.y - 18, x1: sym.x + 11, y1: sym.y + 20 } });
   return out;
 }
 

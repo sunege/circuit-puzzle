@@ -1,4 +1,5 @@
 import type { BoardState, GridPoint, PlacedPart } from '../../board/model';
+import { stageMarkers } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
 import { connectionPoints, planBlocked, planWire, wireTarget } from '../wiring';
 import type { Ghost } from './context';
@@ -32,7 +33,7 @@ function ghostShape(g: Ghost): SVGElement {
 
 /** 配線中の指の位置から、終点(格子点。盤の外なら null)と L 字の線分を決める。 */
 export function wirePlan(g: WireGesture, board: BoardState, stage: StageDef) {
-  const points = connectionPoints(board, stage.markers);
+  const points = connectionPoints(board, stageMarkers(stage));
   const end = wireTarget(points, g.world.x, g.world.y, stage.board.cols, stage.board.rows);
   const segments = end ? planWire(g.from, end, g.axis ?? 'h') : [];
   return { points, end, segments, blocked: end !== null && planBlocked(board, segments) };

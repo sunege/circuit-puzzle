@@ -1,4 +1,5 @@
 import { canRedo, canUndo } from '../../board/history';
+import { stageMarkers } from '../../stages/types';
 import { CATALOG } from '../../board/catalog';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState, PartType } from '../../board/model';
@@ -235,7 +236,7 @@ export const mountPlay: MountScreen = (root, store) => {
   // 盤面の描画。サイズが決まってから(DOM に載せてから)ビューポートを作る
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const draw = (b: BoardState): void => {
-    renderBoard(svg, b, stage.markers, view);
+    renderBoard(svg, b, stageMarkers(stage), view);
     scheduleEvaluate(b);
   };
   draw(store.getState().play?.history.present ?? EMPTY_BOARD);
@@ -244,7 +245,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const viewport = createViewport(
     svg,
     boardBounds(view.cols, view.rows),
-    () => contentBounds(store.getState().play?.history.present ?? EMPTY_BOARD, stage.markers, view.cols, view.rows),
+    () => contentBounds(store.getState().play?.history.present ?? EMPTY_BOARD, stageMarkers(stage), view.cols, view.rows),
     { fitInsets: () => ({ bottom: Math.max(0, board.getBoundingClientRect().bottom - corner.getBoundingClientRect().top) }) },
   );
   fit.addEventListener('click', () => viewport.fit());

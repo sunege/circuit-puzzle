@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placementConflict } from '../board/layout';
+import { CONFLICT_RAIL, placementConflict } from '../board/layout';
 import { EMPTY_BOARD, addPart, addWire, bodyPositions, terminalPositions, withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
 import { getStage } from '../stages';
@@ -239,5 +239,36 @@ describe('hitPart', () => {
   it('固定部品は当たらない', () => {
     const f = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, fixed: true });
     expect(hitPart(f, c.x, c.y, 1)).toBeNull();
+  });
+});
+
+describe('GND レール', () => {
+  it('レールの行に部品の本体を置こうとすると、理由が出て置けない', () => {
+    const r = placeCheck(EMPTY_BOARD, stage2, 'resistor', 3, 12);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe(CONFLICT_RAIL);
+  });
+
+  it('端子をレールに置くのは許す(縦向きで下の端子がレール)', () => {
+    const placed = placeCheck(EMPTY_BOARD, stage2, 'resistor', 3, 10);
+    expect(placed.ok).toBe(true);
+    if (!placed.ok) return;
+    const id = placed.board.parts[0].id;
+    const turned = rotateCheck(placed.board, stage2, id);
+    expect(turned.ok).toBe(true);
+    if (!turned.ok) return;
+    const part = turned.board.parts[0];
+    expect(bodyPositions(part).every((p) => p.y !== 12)).toBe(true);
+    // 縦の部品をレールの上へ動かすと、端子だけがレールに乗る位置なら置ける
+    const moved = moveCheck(turned.board, stage2, id, part.x, 10);
+    expect(moved.ok).toBe(true);
+    if (moved.ok) expect(terminalPositions(moved.board.parts[0]).some((t) => t.y === 12)).toBe(true);
+  });
+
+  it('レールの行へ横向きの部品を動かすと置けない', () => {
+    const b = addPart(EMPTY_BOARD, { type: 'resistor', x: 3, y: 8 });
+    const r = moveCheck(b, stage2, b.parts[0].id, 3, 12);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe(CONFLICT_RAIL);
   });
 });

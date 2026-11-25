@@ -1,4 +1,5 @@
 import { terminalPositions } from '../../board/model';
+import { stageMarkers } from '../../stages/types';
 import type { BoardState, GridPoint } from '../../board/model';
 import { formatDifference, formatReading, pointKey, testerPoints, testerReading, togglePin } from '../tester';
 import { hitConnection } from '../wiring';
@@ -42,7 +43,7 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
         const text = formatReading(readings[i]);
         const w = calloutWidth(text);
         const at = { x: p.x * CELL, y: p.y * CELL };
-        const r = placeCallout(shown, stage.markers, at, w, taken, visible);
+        const r = placeCallout(shown, stageMarkers(stage), at, w, taken, visible);
         taken.push(r);
         svg.append(
           s(
@@ -77,7 +78,7 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
       testerOn = on;
       if (!on) pins = [];
     },
-    pinAt: (board, wx, wy, scale) => hitConnection(testerPoints(board, stage.markers), wx, wy, scale),
+    pinAt: (board, wx, wy, scale) => hitConnection(testerPoints(board, stageMarkers(stage)), wx, wy, scale),
     pinOnPart(board, partId, wx, wy) {
       const part = board.parts.find((p) => p.id === partId);
       if (!part) return null;

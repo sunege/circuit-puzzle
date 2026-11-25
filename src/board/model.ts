@@ -31,6 +31,7 @@ export interface Marker {
   label: string; // 'GND', 'OUT', 'OUT1', 'OUT2' など
   x: number;
   y: number;
+  rail?: boolean; // GND レールの点(stageMarkers が展開したもの)
 }
 
 export type StageProbe =

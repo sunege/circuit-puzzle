@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { stageMarkers } from '../stages/types';
 import { getStage } from '../stages';
 import { evaluateBoard } from '../stages/evaluate';
 import type { Evaluation } from '../stages/evaluate';
@@ -67,9 +68,9 @@ describe('testerReading', () => {
     expect(pos?.final).toBeLessThanOrEqual(9);
   });
 
-  it('GND の点は 0 V', () => {
+  it('GND レールの点は 0 V', () => {
     const stage = getStage(2);
-    const gnd = stage.markers.find((m) => m.label === 'GND');
+    const gnd = stageMarkers(stage).find((m) => m.rail);
     if (!gnd) throw new Error('GND がない');
     expect(testerReading(refEvaluation(2), gnd)?.final).toBeCloseTo(0, 6);
   });

@@ -4,6 +4,7 @@ import type { BoardState } from '../board/model';
 import { boardToNetlist } from '../board/netlist';
 import { evaluateBoard } from '../stages/evaluate';
 import { getStage } from '../stages';
+import { netlistContextOf, stageMarkers } from '../stages/types';
 import { simulate } from '../sim/transient';
 import { CELL } from './board/geometry';
 import { createAppStore, clearAll, gotoStage, pushBoard, redoBoard, undoBoard } from './state';
@@ -27,11 +28,16 @@ const stage2 = getStage(2);
 
 describe('connectionPoints', () => {
   it('端子・マーカー・配線の端点を重複なく集める', () => {
-    let b = addPart(EMPTY_BOARD, { type: 'resistor', x: 6, y: 3, rot: 90 });
-    b = addWire(b, { x: 6, y: 5 }, { x: 8, y: 5 }); // (6,5) は抵抗の端子と重なる
+    let b = addPart(EMPTY_BOARD, { type: 'resistor', x: 10, y: 4, rot: 90 });
+    b = addWire(b, { x: 10, y: 6 }, { x: 8, y: 6 }); // (10,6) は抵抗の端子と重なる
     const pts = connectionPoints(b, stage2.markers);
     const keys = pts.map((p) => `${p.x},${p.y}`).sort();
-    expect(keys).toEqual(['6,3', '6,5', '6,7', '8,5']); // OUT(6,5) も重なる。GND(6,7)
+    expect(keys).toEqual(['10,4', '10,6', '8,6']); // OUT(10,6) も重なる
+  });
+
+  it('GND レールの各点も接続点になる', () => {
+    const keys = connectionPoints(EMPTY_BOARD, stageMarkers(stage2)).map((p) => `${p.x},${p.y}`);
+    for (let x = 0; x < stage2.board.cols; x++) expect(keys).toContain(`${x},12`);
   });
 
   it('固定部品の端子も接続点になる', () => {
@@ -100,17 +106,18 @@ describe('面 2 を部品の配置と配線だけで組む', () => {
         parts: placed.parts.map((p) => (p.id === last.id ? { ...p, rot: 90 as const, value } : p)),
       };
     };
-    place('battery', 4, 3, 9);
-    place('resistor', 6, 3, 20000);
-    place('resistor', 6, 5, 10000);
+    place('battery', 6, 4, 9);
+    place('resistor', 10, 4, 20000);
+    place('resistor', 10, 6, 10000);
     const wire = (from: { x: number; y: number }, to: { x: number; y: number }): void => {
       const next = tryWire(b, stage2, from, to);
       if (!next) throw new Error('配線できない');
       b = next;
     };
-    wire({ x: 4, y: 3 }, { x: 6, y: 3 }); // 電池の + → 上の抵抗
-    wire({ x: 4, y: 5 }, { x: 6, y: 7 }); // 電池の − → GND(斜め)
-    const { netlist, markerNodes, probes } = boardToNetlist(b, stage2);
+    wire({ x: 6, y: 4 }, { x: 10, y: 4 }); // 電池の + → 上の抵抗
+    wire({ x: 6, y: 6 }, { x: 3, y: 12 }); // 電池の − → GND レール(斜め)
+    wire({ x: 10, y: 8 }, { x: 10, y: 12 }); // 下の抵抗 → GND レール
+    const { netlist, markerNodes, probes } = boardToNetlist(b, netlistContextOf(stage2));
     const sim = simulate(netlist, { duration: stage2.durationS });
     const out = markerNodes.OUT;
     expect(probes[0]).toEqual({ kind: 'voltage', node: out });
@@ -247,10 +254,10 @@ describe('面 7 の想定解を斜めの線なしで組む', () => {
       if (!next) throw new Error(`配線できない ${from.x},${from.y} → ${to.x},${to.y}`);
       b = next;
     };
-    go({ x: 4, y: 3 }, { x: 5, y: 3 }, 'h');
-    go({ x: 4, y: 5 }, { x: 6, y: 9 }, 'v'); // 角 (4,9)
-    go({ x: 7, y: 3 }, { x: 9, y: 3 }, 'h');
-    go({ x: 9, y: 3 }, { x: 6, y: 9 }, 'v'); // 角 (9,9)
+    go({ x: 6, y: 8 }, { x: 9, y: 3 }, 'v'); // 角 (6,3)
+    go({ x: 6, y: 10 }, { x: 6, y: 12 }, 'v');
+    go({ x: 11, y: 3 }, { x: 12, y: 12 }, 'h'); // 角 (12,3)
+    go({ x: 10, y: 9 }, { x: 10, y: 12 }, 'v');
     expect(b.wires.every((w) => w.from.x === w.to.x || w.from.y === w.to.y)).toBe(true);
     expect(b.wires).toHaveLength(stage7.reference.wires.length);
     expect(evaluateBoard(stage7, b).judge?.passed).toBe(true);

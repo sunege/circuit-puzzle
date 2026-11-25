@@ -39,18 +39,21 @@ function fitInside(lo: number, hi: number, min: number, max: number): [number, n
 
 /**
  * 回路の範囲(ワールド座標)。マーカー・部品の端子・配線の端点を囲む長方形に FIT_PAD_CELLS の余白を足す。
+ * GND レールのマーカー(rail)は y だけを含める。
  * 最小 FIT_MIN_CELLS × FIT_MIN_CELLS マス(中心は回路の中心)で、盤面(boardBounds)の内側に収める。
  * 何もなければ盤面全体。
  */
 export function contentBounds(board: BoardState, markers: readonly Marker[], cols: number, rows: number): Rect {
   const whole = boardBounds(cols, rows);
-  const pts: GridPoint[] = [...markers];
+  // GND レールの点(rail)は y だけを含める(レールの行まで見えるように下へ広げるが、横は回路の範囲のまま)
+  const pts: GridPoint[] = markers.filter((m) => !m.rail);
   for (const part of board.parts) pts.push(...terminalPositions(part));
   for (const w of board.wires) pts.push(w.from, w.to);
+  const railYs = markers.filter((m) => m.rail).map((m) => m.y);
   if (pts.length === 0) return whole;
 
   const xs = pts.map((p) => p.x);
-  const ys = pts.map((p) => p.y);
+  const ys = [...pts.map((p) => p.y), ...railYs];
   const span = (vals: number[], min: number, max: number): [number, number] => {
     let lo = (Math.min(...vals) - FIT_PAD_CELLS) * CELL;
     let hi = (Math.max(...vals) + FIT_PAD_CELLS) * CELL;

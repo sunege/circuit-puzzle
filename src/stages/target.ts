@@ -4,6 +4,7 @@ import type { Target } from '../judge/judge';
 import { readProbe, sampleUniform } from '../sim/probe';
 import { simulate } from '../sim/transient';
 import { boardCost } from './cost';
+import { netlistContextOf } from './types';
 import type { StageDef } from './types';
 
 const cache = new WeakMap<StageDef, Target>();
@@ -14,7 +15,7 @@ export function getTarget(stage: StageDef): Target {
   if (hit) return hit;
 
   const board = withFixedParts(stage.fixedParts, stage.reference);
-  const { netlist, probes } = boardToNetlist(board, stage);
+  const { netlist, probes } = boardToNetlist(board, netlistContextOf(stage));
   const result = simulate(netlist, { duration: stage.durationS });
   const series = probes.map((p) => readProbe(result, p));
 

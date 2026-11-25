@@ -120,3 +120,27 @@ describe('接続の●と浮いた端点', () => {
     expect(floatingEnds(b, noMarkers)).toEqual([{ x: 2, y: 3 }]);
   });
 });
+
+describe('GND レール', () => {
+  const rail = Array.from({ length: 13 }, (_, x) => ({ label: 'GND', x, y: 12, rail: true }));
+
+  it('レールの点には、端子と配線の端点が集まっても●を描かない', () => {
+    let b = addPart(EMPTY_BOARD, { type: 'resistor', x: 3, y: 10, rot: 90 }); // 下の端子 (3,12)
+    b = addPart(b, { type: 'resistor', x: 5, y: 10, rot: 90 });
+    b = addWire(b, { x: 5, y: 12 }, { x: 3, y: 12 });
+    b = addWire(b, { x: 1, y: 10 }, { x: 3, y: 12 });
+    const keys = junctionPoints(b, rail).map((p) => `${p.x},${p.y}`);
+    expect(keys.some((k) => k.endsWith(',12'))).toBe(false);
+  });
+
+  it('レールに乗った配線の端点は浮いていない', () => {
+    const b = addWire(EMPTY_BOARD, { x: 4, y: 9 }, { x: 4, y: 12 });
+    expect(floatingEnds(b, rail)).toEqual([{ x: 4, y: 9 }]);
+  });
+
+  it('groundY を渡すと、本体がその行に乗る位置は重なりの理由が出る(端子だけなら置ける)', () => {
+    expect(placementConflict(EMPTY_BOARD, { type: 'resistor', x: 3, y: 12, rot: 0 }, undefined, 12)).toMatch(/GND レール/);
+    expect(placementConflict(EMPTY_BOARD, { type: 'resistor', x: 3, y: 10, rot: 90 }, undefined, 12)).toBeNull();
+    expect(placementConflict(EMPTY_BOARD, { type: 'resistor', x: 3, y: 12, rot: 0 })).toBeNull();
+  });
+});

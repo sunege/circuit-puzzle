@@ -1,4 +1,5 @@
 import type { BoardConstraints, BoardState, Marker, PartType, PlacedPart, StageProbe } from '../board/model';
+import type { NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 
@@ -11,7 +12,8 @@ export interface StageDef {
   durationS: number;
   judge: JudgeSpec;
   board: { cols: number; rows: number };
-  markers: Marker[]; // GND は必ず 1 つ
+  markers: Marker[]; // OUT など。GND は書かない(ground のレールに展開する)
+  ground: { y: number }; // この行のすべての格子点が GND(GND レール)
   fixedParts: PlacedPart[]; // fixed: true
   probes: StageProbe[];
   limits: Partial<Record<PartType, number>>; // 書いていない種類は 0 個
@@ -28,4 +30,27 @@ export function constraintsOf(stage: StageDef): BoardConstraints {
   const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits: stage.limits };
   if (stage.allowedValues) c.allowedValues = stage.allowedValues;
   return c;
+}
+
+const markerCache = new WeakMap<StageDef, Marker[]>();
+
+/**
+ * 盤面の関数に渡すマーカーの一覧。`stage.markers` に、GND レールの各格子点の
+ * `{ label: 'GND', x, y: ground.y, rail: true }` を足したもの。ステージごとにメモ化する。
+ */
+export function stageMarkers(stage: StageDef): Marker[] {
+  const hit = markerCache.get(stage);
+  if (hit) return hit;
+  const rail: Marker[] = [];
+  for (let x = 0; x < stage.board.cols; x++) rail.push({ label: 'GND', x, y: stage.ground.y, rail: true });
+  const out = [...stage.markers, ...rail];
+  markerCache.set(stage, out);
+  return out;
+}
+
+/** `boardToNetlist` に渡す文脈(レールを展開したマーカー込み)。 */
+export function netlistContextOf(stage: StageDef): NetlistContext {
+  const ctx: NetlistContext = { markers: stageMarkers(stage), probes: stage.probes };
+  if (stage.switchEvents) ctx.switchEvents = stage.switchEvents;
+  return ctx;
 }

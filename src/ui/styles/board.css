@@ -118,6 +118,24 @@
   stroke-linecap: round;
 }
 
+.board-svg .gnd-rail line {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* GND レール: 行の端から端までの太い線(GND 記号と同じ系統の色を少し薄く) */
+.board-svg .gnd-rail .gnd-rail-line {
+  stroke-width: 7;
+  opacity: 0.45;
+}
+
+.board-svg .gnd-rail-text {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .board-svg .marker-ring {
   fill: none;
   stroke: var(--out);

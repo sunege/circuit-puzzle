@@ -9,7 +9,7 @@ import { CELL, rotatePx } from './board/geometry';
 
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues'>;
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues'> & { ground?: StageDef['ground'] };
 
 /** 部品の本体(端子を除く中央部)の当たり判定の、中心からの半長(ワールド px)。端子は ±40 にある。 */
 const BODY_HALF_LENGTH = 24;
@@ -93,7 +93,7 @@ export function placeCheck(
   if (!CATALOG[type].placeable) return fail('この部品は置けません');
   if (availableCount(stage, board, type, save) <= 0) return fail(REASON_LIMIT);
   if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
-  const conflict = placementConflict(board, { type, x, y, rot: 0 });
+  const conflict = placementConflict(board, { type, x, y, rot: 0 }, undefined, stage.ground?.y);
   if (conflict) return fail(conflict);
   const value = defaultValueFor(stage, type);
   return { ok: true, board: addPart(board, value === undefined ? { type, x, y } : { type, x, y, value }) };
@@ -119,7 +119,7 @@ export function moveCheck(board: BoardState, stage: StageLike, id: string, x: nu
   if (!insideBoard({ ...part, x, y }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
   const next = movePart(board, id, x, y);
   if (next === board) return { ok: true, board };
-  const conflict = placementConflict(next, { ...part, x, y }, id);
+  const conflict = placementConflict(next, { ...part, x, y }, id, stage.ground?.y);
   return conflict ? fail(conflict) : { ok: true, board: next };
 }
 
@@ -162,7 +162,7 @@ export function rotateCheck(board: BoardState, stage: StageLike, id: string): Ed
     const turned = next.parts.find((p) => p.id === id);
     if (!turned) continue;
     if (!insideBoard(turned, stage.board.cols, stage.board.rows)) continue;
-    const conflict = placementConflict(next, turned, id);
+    const conflict = placementConflict(next, turned, id, stage.ground?.y);
     if (!conflict) return { ok: true, board: next };
     reason = conflict; // 盤の中に収まる候補があるのに重なるときは、重なりを理由にする
   }

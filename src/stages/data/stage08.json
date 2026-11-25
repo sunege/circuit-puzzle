@@ -14,21 +14,19 @@
   "markers": [
     {
       "label": "OUT",
-      "x": 6,
-      "y": 7
-    },
-    {
-      "label": "GND",
-      "x": 6,
-      "y": 9
+      "x": 10,
+      "y": 8
     }
   ],
+  "ground": {
+    "y": 12
+  },
   "fixedParts": [
     {
       "id": "r1",
       "type": "resistor",
-      "x": 6,
-      "y": 7,
+      "x": 10,
+      "y": 8,
       "rot": 90,
       "value": 1000,
       "fixed": true
@@ -36,14 +34,14 @@
     {
       "id": "v1",
       "type": "acSource",
-      "x": 8,
-      "y": 9,
-      "rot": 180,
+      "x": 6,
+      "y": 10,
+      "rot": 90,
+      "fixed": true,
       "params": {
         "amplitude": 5,
         "hz": 10
-      },
-      "fixed": true
+      }
     }
   ],
   "probes": [
@@ -66,21 +64,43 @@
       {
         "id": "p1",
         "type": "diode",
-        "x": 8,
-        "y": 9,
-        "rot": 270
+        "x": 6,
+        "y": 8,
+        "rot": 0
       }
     ],
     "wires": [
       {
         "id": "w1",
         "from": {
-          "x": 8,
-          "y": 7
+          "x": 6,
+          "y": 10
         },
         "to": {
           "x": 6,
-          "y": 7
+          "y": 8
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 8,
+          "y": 8
+        },
+        "to": {
+          "x": 10,
+          "y": 8
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 10,
+          "y": 10
+        },
+        "to": {
+          "x": 10,
+          "y": 12
         }
       }
     ]

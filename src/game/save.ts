@@ -70,7 +70,7 @@ function parseStage(v: unknown, keepBoard: boolean): StageProgress | null {
   const { clear, precision, cost } = v.stars;
   if (typeof clear !== 'boolean' || typeof precision !== 'boolean' || typeof cost !== 'boolean') return null;
   const out: StageProgress = { cleared: v.cleared, stars: { clear, precision, cost } };
-  // version 1 の盤面は座標が今の盤(13×13)と合わないので捨てる(形は検証しない)
+  // version 1・2 の盤面は座標が今の配置(13×13・GND レール)と合わないので捨てる(形は検証しない)
   if (keepBoard && v.lastBoard !== undefined) {
     const board = parseBoard(v.lastBoard);
     if (!board) return null;
@@ -80,12 +80,12 @@ function parseStage(v: unknown, keepBoard: boolean): StageProgress | null {
 }
 
 /**
- * 形を検証して SaveData(version 2)にする。不正なら null。
- * version 1 も受け付け、各面の lastBoard を捨てて version 2 で返す。
+ * 形を検証して SaveData(version 3)にする。不正なら null。
+ * version 1・2 も受け付け、各面の lastBoard を捨てて version 3 で返す。
  */
 export function parseSave(raw: unknown): SaveData | null {
-  if (!isObj(raw) || (raw.version !== 1 && raw.version !== 2) || !isCount(raw.coins)) return null;
-  const keepBoard = raw.version === 2;
+  if (!isObj(raw) || (raw.version !== 1 && raw.version !== 2 && raw.version !== 3) || !isCount(raw.coins)) return null;
+  const keepBoard = raw.version === 3;
   if (!isObj(raw.inventory) || !isObj(raw.stages) || !Array.isArray(raw.debutsGranted)) return null;
 
   const inventory: Partial<Record<PartType, number>> = {};
@@ -106,7 +106,7 @@ export function parseSave(raw: unknown): SaveData | null {
     if (!isCount(id)) return null;
     debutsGranted.push(id);
   }
-  return { version: 2, coins: raw.coins, inventory, stages, debutsGranted };
+  return { version: 3, coins: raw.coins, inventory, stages, debutsGranted };
 }
 
 /** 読み込む。ない・壊れている・形が違うときは初期データ(例外は投げない)。 */

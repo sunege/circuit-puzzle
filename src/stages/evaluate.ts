@@ -8,7 +8,7 @@ import { simulate } from '../sim/transient';
 import type { NodeId, SimResult } from '../sim/types';
 import { boardCost } from './cost';
 import { getTarget } from './target';
-import { constraintsOf } from './types';
+import { constraintsOf, netlistContextOf } from './types';
 import type { StageDef } from './types';
 
 export interface Evaluation {
@@ -27,7 +27,7 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   const issues = validateBoard(full, constraintsOf(stage));
   if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], pointNodes: null, playerCost };
 
-  const { netlist, probes, pointNodes } = boardToNetlist(full, stage);
+  const { netlist, probes, pointNodes } = boardToNetlist(full, netlistContextOf(stage));
   const sim = simulate(netlist, { duration: stage.durationS });
   const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes, playerCost });
   return { issues, sim, judge: result, probes, pointNodes, playerCost };

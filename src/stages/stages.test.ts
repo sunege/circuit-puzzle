@@ -6,6 +6,7 @@ import { allStages, getStage } from './index';
 import { evaluateBoard } from './evaluate';
 import { getTarget } from './target';
 import { validateStage } from './validate';
+import { stageMarkers } from './types';
 import type { StageDef } from './types';
 import stage02 from './data/stage02.json';
 import stage03 from './data/stage03.json';
@@ -19,7 +20,7 @@ describe('想定解の重なり', () => {
     for (const stage of allStages()) {
       const board = solution(stage);
       for (const part of board.parts) {
-        expect(placementConflict(board, part, part.id), `面 ${stage.id} の ${part.id}`).toBeNull();
+        expect(placementConflict(board, part, part.id, stage.ground.y), `面 ${stage.id} の ${part.id}`).toBeNull();
       }
     }
   });
@@ -34,13 +35,42 @@ describe('ステージ定義の検証', () => {
     expect(() => getStage(99)).toThrow();
   });
 
-  it('GND マーカーがない・2 つある定義は拒否する', () => {
-    const noGnd = clone(stage02);
-    noGnd.markers = noGnd.markers.filter((m) => m.label !== 'GND');
-    expect(() => validateStage(noGnd)).toThrow(/GND/);
-    const twoGnd = clone(stage02);
-    twoGnd.markers.push({ label: 'GND', x: 0, y: 0 });
-    expect(() => validateStage(twoGnd)).toThrow(/GND/);
+  it('ground がない・盤の外・markers に GND がある定義は拒否する', () => {
+    const noGround = clone(stage02) as Record<string, unknown>;
+    delete noGround.ground;
+    expect(() => validateStage(noGround)).toThrow(/ground/);
+    const outside = clone(stage02);
+    outside.ground.y = 13;
+    expect(() => validateStage(outside)).toThrow(/ground/);
+    const gndMarker = clone(stage02);
+    gndMarker.markers.push({ label: 'GND', x: 0, y: 0 });
+    expect(() => validateStage(gndMarker)).toThrow(/GND/);
+  });
+
+  it('レールの上の OUT・本体がレールに乗る固定部品は拒否する', () => {
+    const onRail = clone(stage02);
+    onRail.markers[0].y = 12;
+    expect(() => validateStage(onRail)).toThrow(/レール/);
+    const fixedOnRail = clone(stage03);
+    fixedOnRail.fixedParts[0].rot = 0;
+    fixedOnRail.fixedParts[0].x = 3;
+    fixedOnRail.fixedParts[0].y = 12;
+    expect(() => validateStage(fixedOnRail)).toThrow(/レール/);
+  });
+
+  it('全面の GND レールは最下段で、OUT はレールから 4 マス以上・OUT どうしは 3 マス以上離れている', () => {
+    for (const stage of allStages()) {
+      expect(stage.ground.y).toBe(stage.board.rows - 1);
+      for (const m of stage.markers) {
+        expect(stage.ground.y - m.y, `面 ${stage.id} の ${m.label}`).toBeGreaterThanOrEqual(4);
+        expect([10, 11]).toContain(m.x);
+      }
+      for (const a of stage.markers) {
+        for (const b of stage.markers) {
+          if (a !== b) expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
   });
 
   it('盤面の外のマーカーは拒否する', () => {
@@ -172,7 +202,7 @@ describe('抜け道と上限', () => {
 
   it('面 3: 1.8 kΩ を 1 本だけ(5 mA)は passed でない', () => {
     const stage = getStage(3);
-    const board = removeWire(removePart(solution(stage), 'p3'), 'w2');
+    const board = removeWire(removePart(solution(stage), 'p3'), 'w2'); // w2 は p3 の上の端子へ渡す配線
     const ev = evaluateBoard(stage, board);
     expect(ev.issues).toEqual([]);
     expect(ev.judge?.passed).toBe(false);
@@ -182,7 +212,7 @@ describe('抜け道と上限', () => {
   it('面 5: スイッチを使わず直結すると passed でない', () => {
     const stage = getStage(5);
     const board = removePart(solution(stage), 'p2');
-    const direct: BoardState = { ...board, wires: [...board.wires, { id: 'w9', from: { x: 6, y: 3 }, to: { x: 6, y: 5 } }] };
+    const direct: BoardState = { ...board, wires: [...board.wires, { id: 'w9', from: { x: 10, y: 3 }, to: { x: 10, y: 5 } }] };
     const ev = evaluateBoard(stage, direct);
     expect(ev.issues).toEqual([]);
     expect(ev.judge?.passed).toBe(false);
@@ -190,7 +220,7 @@ describe('抜け道と上限', () => {
 
   it('面 2: 抵抗 3 本は上限超えで issues が出る', () => {
     const stage = getStage(2);
-    const board = addPart(solution(stage), { type: 'resistor', x: 7, y: 9, value: 1000 });
+    const board = addPart(solution(stage), { type: 'resistor', x: 1, y: 1, value: 1000 });
     const ev = evaluateBoard(stage, board);
     expect(ev.issues.some((m) => m.includes('抵抗'))).toBe(true);
     expect(ev.judge).toBeNull();
@@ -203,6 +233,52 @@ describe('抜け道と上限', () => {
     expect(ev.judge?.passed).toBe(false);
   });
 });
+
+describe('GND レール', () => {
+  it('stageMarkers は markers にレールの各点(rail: true)を足し、ステージごとに同じ配列を返す', () => {
+    const stage = getStage(2);
+    const ms = stageMarkers(stage);
+    expect(ms.slice(0, stage.markers.length)).toEqual(stage.markers);
+    const rail = ms.filter((m) => m.rail);
+    expect(rail.map((m) => m.x)).toEqual([...Array(stage.board.cols).keys()]);
+    expect(rail.every((m) => m.label === 'GND' && m.y === stage.ground.y)).toBe(true);
+    expect(stageMarkers(stage)).toBe(ms);
+  });
+
+  it('面 2: 電池の − をレールのどの点につないでも、同じ結果になる', () => {
+    const stage = getStage(2);
+    const base = solution(stage);
+    const finals: number[] = [];
+    for (let x = 0; x < stage.board.cols; x++) {
+      // 電池の − (6,10) からレールの (x,12) へ(斜めの線。途中の格子点には何もない)
+      const board = { ...removeWire(base, 'w3'), wires: [...removeWire(base, 'w3').wires, { id: 'w9', from: { x: 6, y: 10 }, to: { x, y: 12 } }] };
+      const ev = evaluateBoard(stage, board);
+      expect(ev.issues, `x = ${x}`).toEqual([]);
+      expect(ev.judge?.passed, `x = ${x}`).toBe(true);
+      const v = ev.sim?.voltages[ev.probes[0].kind === 'voltage' ? ev.probes[0].node : 0] ?? new Float64Array();
+      finals.push(v[v.length - 1]);
+    }
+    for (const f of finals) expect(f).toBeCloseTo(finals[0], 9);
+    expect(finals[0]).toBeCloseTo(3, 2);
+  });
+
+  it('レールの点はすべて節点 0(テスター用の pointNodes にも入る)', () => {
+    const stage = getStage(2);
+    const ev = evaluateBoard(stage, solution(stage));
+    for (let x = 0; x < stage.board.cols; x++) expect(ev.pointNodes?.[`${x},12`]).toBe(0);
+  });
+
+  it('レールにつながっていない電池の − では passed でない', () => {
+    const stage = getStage(2);
+    notPassedBoard(stage, removeWire(solution(stage), 'w3'));
+  });
+});
+
+function notPassedBoard(stage: StageDef, board: BoardState): void {
+  const ev = evaluateBoard(stage, board);
+  expect(ev.issues).toEqual([]);
+  expect(ev.judge?.passed).toBe(false);
+}
 
 /** 目標波形の t 秒の値(200 点を線形補間) */
 function targetAt(stage: StageDef, t: number): number {
@@ -257,7 +333,7 @@ describe('面 6〜10 の抜け道', () => {
   it('面 6: スイッチなしの直結は passed でない', () => {
     const stage = getStage(6);
     const board = removePart(solution(stage), 'p2');
-    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 6, y: 3 }, to: { x: 6, y: 5 } }] });
+    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 10, y: 3 }, to: { x: 10, y: 5 } }] });
   });
 
   it('面 7: 抵抗を 4.7 kΩ にすると passed でない', () => {
@@ -268,7 +344,7 @@ describe('面 6〜10 の抜け道', () => {
   it('面 8: ダイオードの代わりに配線すると passed でない', () => {
     const stage = getStage(8);
     const board = removePart(solution(stage), 'p1');
-    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 8, y: 9 }, to: { x: 8, y: 7 } }] });
+    notPassed(stage, { ...board, wires: [...board.wires, { id: 'w9', from: { x: 6, y: 8 }, to: { x: 8, y: 8 } }] });
   });
 
   it('面 9: 680 µF では passed でない', () => {
@@ -285,8 +361,8 @@ describe('面 6〜10 の抜け道', () => {
     const stage = getStage(10);
     let board = solution(stage);
     for (const id of ['p1', 'p3', 'p4']) board = removePart(board, id);
-    // p2(ac 正側 → OUT)だけ残し、ac の負側を GND につなぐ。正の半周期だけ通る半波整流
-    board = { ...board, wires: [...board.wires, { id: 'w11', from: { x: 8, y: 7 }, to: { x: 8, y: 9 } }] };
+    // p2(ac 正側 → OUT)だけ残し、ac の負側をレールにつなぐ。正の半周期だけ通る半波整流
+    board = { ...board, wires: [...board.wires, { id: 'w11', from: { x: 4, y: 10 }, to: { x: 4, y: 12 } }] };
     notPassed(stage, board);
   });
 
@@ -301,7 +377,7 @@ describe('面 6〜10 の抜け道', () => {
 
   it('面 8: 電池を置くと issues が出る', () => {
     const stage = getStage(8);
-    const ev = evaluateBoard(stage, addPart(solution(stage), { type: 'battery', x: 3, y: 3, value: 5 }));
+    const ev = evaluateBoard(stage, addPart(solution(stage), { type: 'battery', x: 1, y: 1, value: 5 }));
     expect(ev.issues.length).toBeGreaterThan(0);
     expect(ev.judge).toBeNull();
   });

@@ -22,6 +22,7 @@ export function wireGridPoints(wire: Pick<Wire, 'from' | 'to'>): GridPoint[] {
 
 export const CONFLICT_PART = 'ほかの部品と重なります';
 export const CONFLICT_WIRE = '配線と重なります';
+export const CONFLICT_RAIL = 'GND レールの上には部品の本体を置けません';
 
 /**
  * 部品 `part` を board に置いたとき(または動かしたり回したりした結果の位置にあるとき)の重なりの理由。
@@ -29,9 +30,16 @@ export const CONFLICT_WIRE = '配線と重なります';
  * - 本体の点が、他の部品の本体の点か端子と同じ → 部品どうし
  * - 端子が、他の部品の本体の点と同じ → 部品どうし
  * - 本体の点が、配線の通る格子点(端点を含む)にある → 配線
+ * - 本体の点が、GND レールの行(`groundY`)にある → レール(端子をレールに置くのは許す)
  * 固定部品も相手に含める。端子どうしが同じ点になるのは接続なので許す。
  */
-export function placementConflict(board: BoardState, part: PartShape, ignoreId?: string): string | null {
+export function placementConflict(
+  board: BoardState,
+  part: PartShape,
+  ignoreId?: string,
+  groundY?: number,
+): string | null {
+  if (groundY !== undefined && bodyPositions(part).some((p) => p.y === groundY)) return CONFLICT_RAIL;
   const body = bodyPositions(part).map(key);
   const terms = terminalPositions(part).map(key);
   for (const other of board.parts) {
@@ -105,6 +113,7 @@ export function pointInfo(board: BoardState, markers: readonly Marker[]): Map<st
 /**
  * 接続の●を描く点: 次数が 3 以上で何かが接続している点と、端子どうしが重なっている点。
  * 配線が途中どうしで交わるだけの点(次数 4)は、何ともつながらないので●にしない。
+ * GND レールの点(`rail` のマーカー)も●にしない。
  */
 export function junctionPoints(board: BoardState, markers: readonly Marker[]): GridPoint[] {
   const out = new Map<string, GridPoint>();
@@ -115,6 +124,8 @@ export function junctionPoints(board: BoardState, markers: readonly Marker[]): G
     }
   }
   for (const p of terminalJunctions(board)) out.set(key(p), p);
+  // GND レールはそれ自体が導体の線なので、レールの点には●を描かない
+  for (const m of markers) if (m.rail) out.delete(key(m));
   return [...out.values()];
 }
 

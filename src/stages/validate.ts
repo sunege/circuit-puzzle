@@ -1,5 +1,5 @@
 import { PART_TYPES } from '../board/catalog';
-import { terminalPositions, validateBoard } from '../board/model';
+import { bodyPositions, terminalPositions, validateBoard } from '../board/model';
 import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, Wire } from '../board/model';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
@@ -163,6 +163,7 @@ export function validateStage(raw: unknown): StageDef {
     judge: judgeSpec(o.judge, 'judge'),
     board: { cols: int(b.cols, 'board.cols', 1), rows: int(b.rows, 'board.rows', 1) },
     markers: arr(o.markers, 'markers').map((m, i) => marker(m, `markers[${i}]`)),
+    ground: { y: int(obj(o.ground, 'ground').y, 'ground.y', 0) },
     fixedParts: arr(o.fixedParts, 'fixedParts').map((p, i) => part(p, `fixedParts[${i}]`)),
     probes: arr(o.probes, 'probes').map((p, i) => probe(p, `probes[${i}]`)),
     limits: counts(o.limits, 'limits'),
@@ -187,13 +188,14 @@ function checkConsistency(stage: StageDef): void {
   if (stage.probes.length === 0) fail('probes', 'は 1 つ以上必要です');
   if (stage.judge.type === 'ripple' && stage.probes.length !== 1) fail('probes', 'は ripple の面では 1 つだけです');
 
-  const gnds = stage.markers.filter((m) => m.label === 'GND');
-  if (gnds.length !== 1) fail('markers', `には GND がちょうど 1 つ必要です(いま ${gnds.length} 個)`);
+  if (stage.ground.y >= rows) fail('ground.y', 'が盤面の外です');
+  if (stage.markers.some((m) => m.label === 'GND')) fail('markers', 'に GND を書いてはいけません(ground のレールが GND です)');
   const labels = new Set<string>();
   for (const m of stage.markers) {
     if (labels.has(m.label)) fail('markers', `のラベル ${m.label} が重複しています`);
     labels.add(m.label);
     if (!inside(m.x, m.y)) fail('markers', `の ${m.label} が盤面の外です`);
+    if (m.y === stage.ground.y) fail('markers', `の ${m.label} が GND レールの上にあります`);
   }
 
   const fixedIds = new Set<string>();
@@ -202,6 +204,7 @@ function checkConsistency(stage: StageDef): void {
     if (fixedIds.has(p.id)) fail('fixedParts', `の id ${p.id} が重複しています`);
     fixedIds.add(p.id);
     if (terminalPositions(p).some((t) => !inside(t.x, t.y))) fail('fixedParts', `の ${p.id} が盤面の外にはみ出しています`);
+    if (bodyPositions(p).some((b) => b.y === stage.ground.y)) fail('fixedParts', `の ${p.id} の本体が GND レールの上にあります`);
   }
 
   for (const p of stage.probes) {

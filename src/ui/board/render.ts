@@ -3,7 +3,7 @@ import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { CELL, rotatePx } from './geometry';
 import { junctionDot } from './junction';
-import { layoutAnnotations } from './labels';
+import { layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
 import type { Annotation } from './labels';
 import { SYMBOL_LETTER, lockShape, symbolShapes } from './symbols';
 import { s } from './svg';
@@ -57,7 +57,8 @@ function renderPart(part: PlacedPart, ann: Annotation | undefined): SVGElement[]
   return out;
 }
 
-function renderMarker(m: Marker): SVGElement[] {
+function renderMarker(m: Marker, markers: readonly Marker[]): SVGElement[] {
+  if (m.rail) return []; // レールは renderRail がまとめて描く
   const x = px(m.x);
   const y = px(m.y);
   if (m.label === 'GND') {
@@ -72,15 +73,40 @@ function renderMarker(m: Marker): SVGElement[] {
       ),
     ];
   }
-  // OUT / OUT1 / OUT2 など: ラベル付きの端子
-  const w = 8 + m.label.length * 8;
+  // OUT / OUT1 / OUT2 など: ラベル付きの端子。タグは右上(盤の外にはみ出すなら左上)
+  const tag = markerTagRect(m, markers);
+  const w = tag.x1 - tag.x0;
   return [
     s(
       'g',
       { class: 'marker out', 'data-marker': m.label },
       s('circle', { cx: x, cy: y, r: 6.5, class: 'marker-ring' }),
-      s('rect', { x: x + 10, y: y - 21, width: w, height: 17, rx: 4, class: 'marker-tag' }),
-      s('text', { x: x + 10 + w / 2, y: y - 12.5, class: 'marker-text', 'text-anchor': 'middle' }, m.label),
+      s('rect', { x: tag.x0, y: tag.y0, width: w, height: 17, rx: 4, class: 'marker-tag' }),
+      s('text', { x: tag.x0 + w / 2, y: y - 12.5, class: 'marker-text', 'text-anchor': 'middle' }, m.label),
+    ),
+  ];
+}
+
+/**
+ * GND レール: 行の左端から右端までの太い線と、左端の外側の接地記号・「GND」の文字(1 つだけ)。
+ * レールの各点には記号を描かない。
+ */
+function renderRail(markers: readonly Marker[]): SVGElement[] {
+  const rail = markers.filter((m) => m.rail);
+  const sym = railSymbolAt(rail);
+  if (!sym) return [];
+  const right = px(Math.max(...rail.map((m) => m.x)));
+  const { x, y } = sym;
+  return [
+    s(
+      'g',
+      { class: 'gnd-rail', 'data-marker': 'GND' },
+      s('line', { x1: x, y1: y, x2: right, y2: y, class: 'gnd-rail-line' }),
+      s('line', { x1: x, y1: y, x2: x, y2: y + 8 }),
+      s('line', { x1: x - 10, y1: y + 8, x2: x + 10, y2: y + 8 }),
+      s('line', { x1: x - 6, y1: y + 13, x2: x + 6, y2: y + 13 }),
+      s('line', { x1: x - 2, y1: y + 18, x2: x + 2, y2: y + 18 }),
+      s('text', { x, y: y - 8, class: 'gnd-rail-text', 'text-anchor': 'middle' }, 'GND'),
     ),
   ];
 }
@@ -122,6 +148,7 @@ export function renderBoard(svg: SVGSVGElement, board: BoardState, markers: Mark
   const notes = layoutAnnotations(board, markers);
   const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id)));
   const dots = junctionPoints(board, markers).map(junctionDot);
-  const marks = markers.flatMap(renderMarker);
-  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...wires, ...parts, ...dots, ...marks);
+  const marks = markers.flatMap((m) => renderMarker(m, markers));
+  // レールは配線・部品より下に描く(端子や配線の端点がレールの上に見えるように)
+  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...wires, ...parts, ...dots, ...marks);
 }

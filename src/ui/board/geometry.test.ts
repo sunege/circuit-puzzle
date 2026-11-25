@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_BOARD, addPart, addWire } from '../../board/model';
 import { allStages } from '../../stages';
+import { stageMarkers } from '../../stages/types';
 import { withFixedParts } from '../../board/model';
 import { CELL, FIT_MIN_CELLS, boardBounds, contentBounds } from './geometry';
 
@@ -58,13 +59,26 @@ describe('contentBounds', () => {
     expect(contentBounds(EMPTY_BOARD, markers, 13, 13)).toEqual(whole);
   });
 
+  it('GND レールの点は y だけを範囲に含め、x は回路の範囲のまま', () => {
+    const rail = Array.from({ length: 13 }, (_, x) => ({ label: 'GND', x, y: 12, rail: true }));
+    const b = addPart(EMPTY_BOARD, { type: 'resistor', x: 5, y: 4, rot: 90 }); // (5,4)-(5,6)
+    const r = contentBounds(b, rail, 13, 13);
+    const withoutRail = contentBounds(b, [], 13, 13);
+    expect(r.x).toBeCloseTo(withoutRail.x);
+    expect(r.w).toBeCloseTo(withoutRail.w);
+    expect(r.y + r.h).toBeGreaterThanOrEqual(12 * CELL);
+    expect(r.y).toBeLessThanOrEqual(4 * CELL - CELL);
+  });
+
   it('全 10 面の初期表示は、回路の外側に 1 マス以上の空きがあり、盤に収まる', () => {
     for (const stage of allStages()) {
       const board = withFixedParts(stage.fixedParts, EMPTY_BOARD);
       const full = withFixedParts(stage.fixedParts, stage.reference);
       for (const b of [board, full]) {
-        const r = contentBounds(b, stage.markers, stage.board.cols, stage.board.rows);
+        const r = contentBounds(b, stageMarkers(stage), stage.board.cols, stage.board.rows);
         expect(inside(r, boardBounds(stage.board.cols, stage.board.rows))).toBe(true);
+        // GND レールの行も入る(盤の端なので余白は盤の余白まで)
+        expect(r.y + r.h - stage.ground.y * CELL).toBeGreaterThanOrEqual(CELL * 0.75);
         for (const m of stage.markers) {
           expect(m.x * CELL - r.x).toBeGreaterThanOrEqual(CELL);
           expect(m.y * CELL - r.y).toBeGreaterThanOrEqual(CELL);

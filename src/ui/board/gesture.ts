@@ -1,4 +1,5 @@
 import type { BoardState, GridPoint, PlacedPart } from '../../board/model';
+import { stageMarkers } from '../../stages/types';
 import { isDoubleTap, pickTarget } from '../hit';
 import { moveCheck, placeCheck, snapPlacement } from '../placement';
 import { pushBoard } from '../state';
@@ -106,7 +107,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     const board = ctx.present();
     const scale = viewport.getView().scale;
     const testerOn = tester.isOn();
-    const hit = pickTarget(board, stage.markers, w.x, w.y, scale, { selectedId: ctx.selected, armed: ctx.armed !== null });
+    const hit = pickTarget(board, stageMarkers(stage), w.x, w.y, scale, { selectedId: ctx.selected, armed: ctx.armed !== null });
     // 接続点、または既存の配線の途中の格子点(分岐)からのドラッグで配線が始まる
     // テスター中は配線も部品の移動も始めない(ドラッグはパン)。格子点はピンを立てる対象で、
     // 部品の本体を押したときはその部品の近いほうの端子に立てる(選択はしない)

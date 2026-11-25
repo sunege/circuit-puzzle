@@ -247,14 +247,14 @@ export interface PlacedPart {
 export interface Wire { id: string; from: GridPoint; to: GridPoint }
 export interface BoardState { parts: PlacedPart[]; wires: Wire[] }
 
-export interface Marker { label: string; x: number; y: number } // 'GND', 'OUT', 'OUT1', 'OUT2' など
+export interface Marker { label: string; x: number; y: number; rail?: boolean } // 'GND', 'OUT', 'OUT1', 'OUT2' など。rail は GND レールの点
 ```
 
 - 編集操作は `BoardState` を受け取り新しい `BoardState` を返す純粋関数(不変更新)。
 - プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
 - 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。
-- `layout.ts`(T20): `placementConflict(board, part, ignoreId?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。
-- `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
+- `layout.ts`(T20): `placementConflict(board, part, ignoreId?, groundY?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手。T29: `groundY` を渡すと、本体の点がその行にあれば `CONFLICT_RAIL`「GND レールの上には部品の本体を置けません」。端子をレールに置くのは許す。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない。T29: `rail` のマーカーの点には描かない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。
+- `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
 - ElementSpec の id は PlacedPart の id をそのまま使う。
 
 ### 5.4 公開関数(T06 で実装済み)
@@ -262,7 +262,7 @@ export interface Marker { label: string; x: number; y: number } // 'GND', 'OUT',
 - `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`defaultValue`、`candidates`)、`PART_TYPES`。
 - `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`BATTERY_VALUES`。
 - `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
-- `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`(StageDef がこの形を満たす)。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
+- `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`。T29 から `StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
 - `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 100 件(= 100 回戻れる)。
 
 ### 5.3 値の候補
@@ -283,7 +283,8 @@ export interface StageDef {
   durationS: number;
   judge: JudgeSpec;
   board: { cols: number; rows: number };
-  markers: Marker[];                // GND は必ず 1 つ
+  markers: Marker[];                // OUT・OUT1・OUT2 など。GND は書かない
+  ground: { y: number };            // この行のすべての格子点が GND(GND レール)。全面 y = rows − 1
   fixedParts: PlacedPart[];         // fixed: true
   probes: StageProbe[];
   limits: Partial<Record<PartType, number>>;           // 書いていない種類は 0 個
@@ -301,6 +302,8 @@ export type StageProbe =
 ```
 
 - `StageProbe` は T06 で `src/board/model.ts` に置き、`src/stages/types.ts` から再エクスポートする(board が stages に依存しないように)。
+- **GND レール**(T29): `stageMarkers(stage): Marker[]`(`types.ts`。ステージごとにメモ化)が `stage.markers` にレールの各格子点 `{ label: 'GND', x, y: ground.y, rail: true }`(x = 0..cols−1)を足して返す。**markers を受け取る関数(`connectionPoints` `pointInfo` `junctionPoints` `floatingEnds` `testerPoints` `renderBoard` `layoutAnnotations` `placeCallout` `contentBounds` など)には `stage.markers` ではなくこれを渡す**。`netlistContextOf(stage): NetlistContext` も `types.ts`。`validateStage` は「`ground` が必須で盤の中」「markers に GND がない」「マーカーがレールの行にない」「固定部品の本体がレールの行にない」を検証する。
+- 配置の目安(T29): OUT は x = 10 か 11、レールから 4 マス以上上。2 つの OUT は 3 マス以上離す。電池は x = 6 に縦置きで − をレールへ。
 - JSON は `src/stages/data/stageNN.json`。`index.ts` で import し、`validate.ts` で検証してから返す。
 - 目標波形は `target.ts` が**実行時に**想定解をシミュレートして作り、ステージごとにメモ化する(手計算の値は使わない)。想定解がバンドルに含まれるのは MVP では許容する。
 - 公開関数(T07 で実装済み):
@@ -356,7 +359,7 @@ export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor:
 
 ```ts
 export interface SaveData {
-  version: 2;
+  version: 3;
   coins: number;
   inventory: Partial<Record<PartType, number>>;
   stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
@@ -364,7 +367,7 @@ export interface SaveData {
 }
 ```
 
-- 保存キー: `circuit-puzzle:save:v1`(version 2 になっても変えない)。version 1 のデータも読める(7.1 を参照)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
+- 保存キー: `circuit-puzzle:save:v1`(version が上がっても変えない)。version 1・2 のデータも読める(7.1 を参照)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
 - 書き出し: SaveData を JSON 文字列にする。読み込み: 検証して不正なら拒否。
 
 ### 7.1 進行ロジックとセーブ(T15 で実装済み)
@@ -390,7 +393,7 @@ SAVE_KEY = 'circuit-puzzle:save:v1'
 loadSave(storage): SaveData        // ない・壊れ・形違い・getItem の例外は createInitialSave()
 writeSave(storage, save): void
 exportSave(save): string / importSave(text): SaveData   // 不正なら Error
-parseSave(raw: unknown): SaveData | null           // version 1 も受け付け、各面の lastBoard を捨てて version 2 で返す(盤の座標が変わったため)。返り値は常に version 2
+parseSave(raw: unknown): SaveData | null           // version 1・2 も受け付け、各面の lastBoard を捨てて version 3 で返す(盤の座標が変わったため。v1 → 13×13、v2 → GND レール)。返り値は常に version 3
 ```
 
 ## 8. UI(src/ui)
@@ -417,9 +420,10 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 ### 8.2 盤面の描画とズーム(T10 で実装済み)
 
 - `format.ts`: `formatValue(type, value)`(「9 V」「10 kΩ」「100 µF」。値のない素子は空文字)。
-- `board/geometry.ts`: `CELL = 40`(1 マスの px。描画は「ワールド座標」= 拡大率 1 の px で行う)、`boardBounds(cols, rows)`(格子点の外側に 0.75 マスの余白を付けた `Rect`)、`rotatePx`、`contentBounds(board, markers, cols, rows)`(**回路の範囲**。マーカー・端子・配線の端点を囲む長方形 + 余白 `FIT_PAD_CELLS` = 1.5 マス。最小 `FIT_MIN_CELLS` = 7 マス四方で、`boardBounds` の内側に収める。何もなければ盤全体)。
+- `board/geometry.ts`: `CELL = 40`(1 マスの px。描画は「ワールド座標」= 拡大率 1 の px で行う)、`boardBounds(cols, rows)`(格子点の外側に 0.75 マスの余白を付けた `Rect`)、`rotatePx`、`contentBounds(board, markers, cols, rows)`(**回路の範囲**。マーカー・端子・配線の端点を囲む長方形 + 余白 `FIT_PAD_CELLS` = 1.5 マス。`rail` のマーカーは y だけを含める(T29)。最小 `FIT_MIN_CELLS` = 7 マス四方で、`boardBounds` の内側に収める。何もなければ盤全体)。
 - `board/render.ts`: `renderBoard(svg, board, markers, view: BoardView{cols, rows})`。svg の中身を毎回作り直す(viewBox は触らない)。盤の範囲(格子点の外側 0.6 マス)に `.board-frame`(`--board-fill` で薄く塗り、`--board-edge` の枠)を最初に描く。要素に `data-part` / `data-wire` / `data-marker` を付けてある。
-- `board/labels.ts`: `layoutAnnotations(board, markers)`。値の文字と固定部品の鍵の印を、配線・端子・他の部品を避けて記号の両側のどちらかに置く。
+- `board/labels.ts`: `layoutAnnotations(board, markers)`。値の文字と固定部品の鍵の印を、配線・端子・他の部品・マーカーのタグを避けて記号の両側のどちらかに置く。T29: `markerTagRect(m, markers)`(OUT などのタグの長方形。ふつうは右上、盤の枠(レールの右端 + 0.6 マス)を越えるなら左上)、`railSymbolAt(rail)`(レール左端の外側の接地記号の位置)。
+- GND レールの描画(T29): `render.ts` がレールの行の左端から右端まで太い線 `.gnd-rail`(`.gnd-rail-line`)を描き、左端の外側に接地記号と「GND」(`.gnd-rail-text`)を 1 つだけ出す。レールの各点には GND 記号も●も描かない。配線中の `.conn-point` はレールの各点にも出る。
 - `board/symbols.ts`: 回路図記号(rot 0 の局所座標、端子 a が原点・b が (80, 0)。spdt は common が原点)。文字は回さず、render がワールド座標で置く。
 - `board/viewState.ts`(純粋): `ViewState { scale, x, y }`(x, y は表示領域の左上のワールド座標)、`fitView` `zoomAt` `panBy` `clampView`、`autoPanDelta(pointer, size)`(ドラッグ中の指が表示領域の端から `AUTO_PAN_EDGE_PX` = 32 px 以内のとき、`AUTO_PAN_STEP_PX` = 6 px の自動パン量を `panBy` に渡す向きで返す)。拡大率は 0.5〜3 倍。
 - `board/viewport.ts`: `createViewport(svg, bounds, fitBounds = () => bounds): Viewport { fit(); panBy(dxPx, dyPx); zoomBy(factor); getView(); destroy() }`。`bounds` は動かせる範囲(盤全体。`clampView` に渡す)、`fitBounds()` は `fit()` と「ユーザーが触るまで」の初期表示が合わせる範囲(play.ts は `contentBounds`)。svg の `viewBox` を管理し、ResizeObserver でサイズ変化に追従する。`panBy` は画面 px だけ内容を動かす(ドラッグした向きに内容がついてくる)、`zoomBy` は表示領域の中央を基準にする。2 本指のピンチ/ドラッグ、ホイール(**ctrl / ⌘ なしはパン**、ctrl / ⌘ 付きとトラックパッドのピンチは拡大縮小)、中ボタン/スペース + ドラッグ。**1 本指のドラッグは扱わない**(何もない所のパンは interaction が `panBy` で行う)。2 本指・中ボタン・スペース + ドラッグの `pointerdown` では `stopImmediatePropagation` するので、T11 以降の編集用ハンドラは `createViewport` の後に登録する。
@@ -558,7 +562,7 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 
 - **ファイルの大きさ**: `styles.css` と `interaction.ts` を 400 行以内に分ける。振る舞いは変えない(T27)。
 - **高さを変えない**: プレイ中に `.graph-area` と `.board-area` の高さが変わらないようにする。手がかり・テスターの差は 1 行の `.graph-status` に入れ、あふれた分は重ねて出す。知らせは目標文を置き換えず盤の上端のバナーに出す。表示の初期位置と「回路に合わせる」は右下のボタン群を避ける(T28。実装済み。8.1・8.5・8.9・8.10)。
-- **GND レール**: 盤の最下段の行全体を GND にする(`StageDef.ground: { y }`)。markers に GND は書かない。`stageMarkers(stage)` が GND をレールの各点のマーカー(`rail: true`)に展開し、markers を受け取る関数にはこれを渡す。部品の本体はレールに置けない。OUT は盤の右寄りに置く。座標が変わるので SaveData を version 3 にして `lastBoard` を捨てる(T29)。
+- **GND レール**: 盤の最下段の行全体を GND にする(`StageDef.ground: { y }`)。markers に GND は書かない。`stageMarkers(stage)` が GND をレールの各点のマーカー(`rail: true`)に展開し、markers を受け取る関数にはこれを渡す。部品の本体はレールに置けない。OUT は盤の右寄りに置く。座標が変わるので SaveData を version 3 にして `lastBoard` を捨てる(T29。実装済み。5.2・5.4・6・7・8.2)。
 - **ステージ選択**: 目標波形のサムネイル付きのカードをグリッドに並べる。鍵のかかった面も薄く見せる。書き出し・読み込みは設定のシートへ(T30)。
 - **値ごとの手持ち**: 手持ちは品物のキー(`resistor:10000`、`switch` など)ごとに数える。値段は種類ごとのまま、売値は同額のまま。初期は電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ の詰め合わせ。支給(`debut`)も品物で、面 3 は 1.8 kΩ ×2、面 6 はコンデンサ 10・100・1000 µF を 1 個ずつ。面の上限は種類ごとのまま。SaveData version 4 で、古い手持ちは値段どおりコインに換えて返し、初期の詰め合わせから始め直す(T31)。
 - **電池**: 電圧を指定する面(2〜7)は、電池を面の固定部品(支給品)にする。面 1 だけは手持ちの電池から選ぶ。電池もショップで電圧ごとに買える(T31・T33)。
