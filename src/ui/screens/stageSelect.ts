@@ -2,7 +2,7 @@ import { CATALOG } from '../../board/catalog';
 import { parseItemKey } from '../../board/items';
 import { PART_DEBUT_STAGE } from '../../game/economy';
 import type { PartType } from '../../board/model';
-import { canPlay, isCleared } from '../../game/progress';
+import { canPlay, isCleared, unlockSources } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
 import type { StageDef } from '../../stages/types';
@@ -63,6 +63,11 @@ function debutEl(stage: StageDef): HTMLElement | null {
   );
 }
 
+/** 鍵の文: 「面 4 をクリアすると解放」、条件が 2 つなら「面 3 か面 4 をクリアすると解放」。 */
+export function lockText(stageId: number): string {
+  return `${unlockSources(stageId).map((n) => `面 ${n}`).join(' か')} をクリアすると解放`;
+}
+
 function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLElement {
   const playable = canPlay(save, stage.id);
   const cleared = isCleared(save, stage.id);
@@ -80,7 +85,7 @@ function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLEle
       'span',
       { class: 'stage-thumb' },
       thumbOf(stage),
-      playable ? null : h('span', { class: 'stage-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), `面 ${stage.id - 1} をクリアすると解放`),
+      playable ? null : h('span', { class: 'stage-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), lockText(stage.id)),
     ),
     h('span', { class: 'stage-card-foot' }, playable ? starsEl(save, stage) : null, debutEl(stage)),
   );

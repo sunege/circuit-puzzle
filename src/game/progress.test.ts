@@ -18,6 +18,7 @@ import {
   sell,
   type SaveData,
   type StageStars,
+  unlockSources,
 } from './progress';
 
 const ONE: StageStars = { clear: true, precision: false, cost: false };
@@ -46,7 +47,43 @@ describe('初期データ', () => {
   it('面 n−1 をクリアすると面 n が遊べる', () => {
     const { save } = applyClear(createInitialSave(), 1, ONE, EMPTY_BOARD);
     expect(canPlay(save, 2)).toBe(true);
-    expect(canPlay(save, 3)).toBe(false);
+    expect(canPlay(save, 3)).toBe(false); // 面 2(抵抗の初登場)は飛ばせない
+  });
+});
+
+describe('解放(T50)', () => {
+  const clearOnly = (...ids: number[]): SaveData =>
+    ids.reduce((s, id) => applyClear(s, id, ONE, EMPTY_BOARD).save, createInitialSave());
+
+  it('面 3 だけクリアすると面 4 と面 5 が遊べる(面 4 は初登場の面でない)', () => {
+    const save = clearOnly(3);
+    expect(canPlay(save, 4)).toBe(true);
+    expect(canPlay(save, 5)).toBe(true);
+    expect(canPlay(save, 6)).toBe(false);
+  });
+
+  it('面 5(スイッチの初登場)は飛ばせない: 面 4 だけクリアで面 6 は遊べない', () => {
+    const save = clearOnly(4);
+    expect(canPlay(save, 5)).toBe(true);
+    expect(canPlay(save, 6)).toBe(false);
+    expect(canPlay(clearOnly(4, 5), 6)).toBe(true);
+  });
+
+  it('面 8 だけクリアすると面 9 と面 10 が遊べる。面 6・7 も初登場なので飛ばせない', () => {
+    const save = clearOnly(8);
+    expect(canPlay(save, 9)).toBe(true);
+    expect(canPlay(save, 10)).toBe(true);
+    expect(canPlay(clearOnly(5), 7)).toBe(false);
+    expect(canPlay(clearOnly(6), 8)).toBe(false);
+  });
+
+  it('解放の条件の面', () => {
+    expect(unlockSources(1)).toEqual([]);
+    expect(unlockSources(2)).toEqual([1]);
+    expect(unlockSources(3)).toEqual([2]); // 面 2 は抵抗の初登場
+    expect(unlockSources(5)).toEqual([3, 4]);
+    expect(unlockSources(6)).toEqual([5]);
+    expect(unlockSources(10)).toEqual([8, 9]);
   });
 });
 

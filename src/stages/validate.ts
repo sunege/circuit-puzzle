@@ -192,11 +192,11 @@ export function validateStage(raw: unknown): StageDef {
     ground: { y: int(obj(o.ground, 'ground').y, 'ground.y', 0) },
     fixedParts: arr(o.fixedParts, 'fixedParts').map((p, i) => part(p, `fixedParts[${i}]`)),
     probes: arr(o.probes, 'probes').map((p, i) => probe(p, `probes[${i}]`)),
-    limits: counts(o.limits, 'limits'),
     hints: hints(o.hints, 'hints'),
     circuitName: str(o.circuitName, 'circuitName'),
     reference: board(o.reference, 'reference'),
   };
+  if (o.limits !== undefined) stage.limits = counts(o.limits, 'limits');
   if (o.dtS !== undefined) stage.dtS = num(o.dtS, 'dtS');
   if (o.allowedValues !== undefined) stage.allowedValues = allowed(o.allowedValues, 'allowedValues');
   if (o.switchEvents !== undefined) stage.switchEvents = switchEvents(o.switchEvents, 'switchEvents');

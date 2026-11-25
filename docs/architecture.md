@@ -335,6 +335,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - 編集操作は `BoardState` を受け取り新しい `BoardState` を返す純粋関数(不変更新)。
 - **調整(T45)**: `setting` は adjustable の部品だけが持ち、置いたときは `DEFAULT_SETTING` = 0.5。交換(`setPartValue`)しても残る。`validateBoard` は「adjustable なのに setting がない・0〜1 の外」「adjustable でないのに setting がある」を弾き、セーブの読み込み(`save.ts`)も同じ条件で盤面を拒否する。`board/adjustable.ts`(純粋): `potResistances(total, s)` → `{ aw: max(R·s, 1 mΩ), wb: max(R·(1−s), 1 mΩ) }`、`varcapFarads(max, s)` = 最大 × 10^(s−1)、`adjustedText(part)`(部品の文字。可変抵抗「10 kΩ 41.1%」、可変コンデンサは今の容量を有効数字 3 桁で「40.0 µF」)、`adjustDetail(part)`(スライダの補足「a–w 4.11 kΩ・w–b 5.89 kΩ」「10.0 µF〜100 µF」)。
 - 可変抵抗・可変コンデンサの見た目(T45): 可変抵抗は抵抗の記号に w から本体への矢印、可変コンデンサはコンデンサの記号に斜めの矢印。可変抵抗の文字はいつも w の反対側に置く(`layoutAnnotations`)。選択の枠(`selectionFrame`)は可変抵抗だけ上に w まで広い。
+- **上限の検証(T50)**: `validateBoard` は固定部品を除いた種類ごとの数を `BoardConstraints.limits`(書いていない種類は 0)と比べる。自由な面は `constraintsOf` が全種類の記録(電池・置けない種類 0、ほかは `Infinity`)を渡すので、電池だけが弾かれる。
 - プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
 - 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。
 - `layout.ts`(T20): `placementConflict(board, part, ignoreId?, groundY?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手。T29: `groundY` を渡すと、本体の点がその行にあれば `CONFLICT_RAIL`「GND レールの上には部品の本体を置けません」。端子をレールに置くのは許す。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない。T29: `rail` のマーカーの点には描かない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。
@@ -348,7 +349,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 
 - `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`adjustable`(置いた後に `setting` をスライダで変えられるか。T45 で pot・varcap が true)、`defaultValue`(pot 10 kΩ、varcap 100 µF)、`candidates`)、`PART_TYPES`。
 - `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`INDUCTOR_VALUES`(25 個。T44)、`POT_VALUES`(1 k・10 k・100 kΩ。T45)、`VARCAP_VALUES`(1・10・100・1000 µF。T45)、`ZENER_VALUES`(3.3・4.7・5.1・6.2 V。T46)、`BATTERY_VALUES`。`model.ts` の `ValuedType`(値を持つ種類 = `allowedValues` で絞れる種類)は `'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'zener'`、判定は `isValuedType(type)`。`validateBoard` の値の検証はこのすべての種類が対象(T45 から。前は電池・抵抗・コンデンサだけ)。
-- `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,setting?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`。adjustable の部品は `setting` 省略時 0.5)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`setPartSetting(board, id, s)`(T45。0〜1・0.001 刻みに丸める `roundSetting`。adjustable でない部品・固定部品・同じ値なら元の盤面)、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
+- `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef からは `constraintsOf` で作る)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,setting?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`。adjustable の部品は `setting` 省略時 0.5)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`setPartSetting(board, id, s)`(T45。0〜1・0.001 刻みに丸める `roundSetting`。adjustable でない部品・固定部品・同じ値なら元の盤面)、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
 - `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`。T29 から `StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
 - `items.ts`(T31): 手持ちの品物のキー `ItemKey = string`。値を持つ種類(battery / resistor / capacitor / inductor / pot / varcap / zener)は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`capacitor:0.0001`、`battery:1.5`、`pot:10000`、`varcap:0.0001`)、持たない種類は `type` だけ(`switch`)。`itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`(`CATALOG` の既定値の品物)、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。インダクタは「1 mH」「470 mH」「10 H」、ツェナーは電池と同じ「5.1 V」。`ui/format.ts` はこれを再エクスポートする)。
 - `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 100 件(= 100 回戻れる)。
@@ -373,7 +374,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 
 ```ts
 export interface StageDef {
-  id: number;                       // 1..10
+  id: number;                       // 1..(validate.ts はまだ 1〜10 に制限している)
   title: string;                    // 例: "電池をつなぐ"
   goal: string;                     // プレイヤーに見せる目標文
   durationS: number;
@@ -384,7 +385,7 @@ export interface StageDef {
   ground: { y: number };            // この行のすべての格子点が GND(GND レール)。全面 y = rows − 1
   fixedParts: PlacedPart[];         // fixed: true
   probes: StageProbe[];
-  limits: Partial<Record<PartType, number>>;           // 書いていない種類は 0 個
+  limits?: Partial<Record<PartType, number>>;          // 書いていない種類は 0 個。省くと自由な面(T50)
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(T31。例 { "resistor:1800": 2 })
@@ -398,6 +399,7 @@ export type StageProbe =
   | { kind: 'current'; fixedPartId: string; label: string }; // 固定の電流計
 ```
 
+- **自由な面**(T50): `limits` を省いた面。電池は 0 個(電源は固定部品で支給する)、ほかの `placeable` な種類は無制限。`types.ts` の `isFreeStage(stage)`、`typeLimitOf(stage, type)`(その種類の上限。`limits` がある面は書いていない種類 0、自由な面は電池・置けない種類 0・ほか `Infinity`)。**上限は `stage.limits[type]` を直接読まず `typeLimitOf` を使う**。`validateStage` は `limits` がなければ自由な面として読む。
 - `StageProbe` は T06 で `src/board/model.ts` に置き、`src/stages/types.ts` から再エクスポートする(board が stages に依存しないように)。
 - **GND レール**(T29): `stageMarkers(stage): Marker[]`(`types.ts`。ステージごとにメモ化)が `stage.markers` にレールの各格子点 `{ label: 'GND', x, y: ground.y, rail: true }`(x = 0..cols−1)を足して返す。**markers を受け取る関数(`connectionPoints` `pointInfo` `junctionPoints` `floatingEnds` `testerPoints` `renderBoard` `layoutAnnotations` `placeCallout` `contentBounds` など)には `stage.markers` ではなくこれを渡す**。`netlistContextOf(stage): NetlistContext` も `types.ts`。`validateStage` は「`ground` が必須で盤の中」「markers に GND がない」「マーカーがレールの行にない」「固定部品の本体がレールの行にない」を検証する。
 - 配置の目安(T29): OUT は x = 10 か 11、レールから 4 マス以上上。2 つの OUT は 3 マス以上離す。電池は x = 6 に縦置きで − をレールへ。
@@ -411,7 +413,7 @@ export type StageProbe =
   - `validate.ts`: `validateStage(raw: unknown): StageDef`。不正なら `ステージ定義が不正です: <場所> <理由>` の `Error`。判定の `fromS`(waveform は省略可)は 0 以上 durationS 未満(T49)。oscillation の面は `getTarget` で想定解を解き、判定区間に 2 周期以上(hz × (durationS − fromS) ≥ 2)発振していなければ拒否する。
   - `target.ts`: `getTarget(stage): Target`(`WeakMap` でメモ化)。想定解 + 固定部品をシミュレートし、プローブごとに 200 点へ間引く。ripple の面は `fromS` 以降の全ステップの平均を `average` に入れる。oscillation の面は `measureOscillation` の値を `oscillation` に入れる(発振していなければ Error)。
   - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(`PRICES` にない種類は 0)。
-  - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない)。
+  - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない。自由な面は全種類の上限の記録を入れる)、`isFreeStage(stage)`・`typeLimitOf(stage, type)`(T50)。
 - 盤面の評価は 1 つの関数にまとめ、UI もテストもこれを使う:
 
 ```ts
@@ -453,10 +455,10 @@ export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor:
 ```
 
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
-- 面 n は「n = 1」または「面 n−1 をクリア済み」で遊べる。
+- 面 n は「n = 1」「面 n−1 をクリア済み」「面 n−2 をクリア済みで、面 n−1 が初登場の面(`PART_DEBUT_STAGE` の値)でない」のどれかで遊べる(T50。次の 2 面まで先に遊べ、初登場の面は飛ばせない)。
 - 素子は、その素子が初登場する面をクリアするとショップで買える(電池・抵抗は面 1・2)。
 - 初登場の面に初めて入ったとき、`debut` の品物を手持ちに加える(1 回だけ)。
-- 手持ちは**品物ごと**、面の上限は**種類ごと**(T31)。盤面に置ける数 = min(種類の上限 − 盤上のその種類, 手持ちのその品物 − 盤上のその品物)。`allowedValues` にない値の品物は 0。
+- 手持ちは**品物ごと**、面の上限は**種類ごと**(T31)。盤面に置ける数 = min(種類の上限 − 盤上のその種類, 手持ちのその品物 − 盤上のその品物)。`allowedValues` にない値の品物は 0。種類の上限は `typeLimitOf`(自由な面は電池 0・ほか無制限なので、手持ちだけで決まる。T50)。
 - 値段は種類ごと(値によらず同じ)。売値は同額。
 - 報酬: 初回クリアで REWARD_FIRST_CLEAR。さらに、その面でこれまで持っていなかった星 1 つごとに REWARD_PER_STAR。
 
@@ -482,7 +484,8 @@ export interface SaveData {
 // src/game/progress.ts
 createInitialSave(): SaveData
 isCleared(save, stageId): boolean
-canPlay(save, stageId): boolean                       // 面 1、または前の面がクリア済み
+canPlay(save, stageId): boolean                       // 7 の解放の規則(T50)
+unlockSources(stageId): number[]                      // 解放の条件の面(どれかをクリアすると遊べる。小さい順。面 1 は []、面 5 は [3, 4]、面 6 は [5])
 ownedCount(save, key) / ownedTypeCount(save, type)     // 品物の手持ち / その種類の品物の合計(T31)
 enterStage(save, stage): { save; granted }            // debut を 1 回だけ支給。granted: Record<ItemKey, number> は UI 表示用(なければ {})
 applyClear(save, stageId, stars, board): { save; coinsEarned }  // 星は論理和、lastBoard も保存
@@ -491,7 +494,7 @@ priceOf(type): number | undefined                     // PRICES の値段
 isPurchasable(save, key): boolean                     // キーが正しく、種類の PART_DEBUT_STAGE の面がクリア済み、かつ PRICES にある
 buy(save, key) / sell(save, key): SaveData            // 1 個ずつ。不可なら Error。売って 0 になった項目は消す
 placeableItemCount(save, stage, board, key): number   // 7 の式。固定部品は数えない(T31)
-fitBoardToInventory(save, stage, board): BoardState   // 前回の盤面を、品物ごとの手持ちと種類ごとの上限に合わせる(超えた部品を後ろから外す。固定部品・配線は残す)
+fitBoardToInventory(save, stage, board): BoardState   // 前回の盤面を、品物ごとの手持ちと種類ごとの上限(typeLimitOf)に合わせる(超えた部品を後ろから外す。固定部品・配線は残す)
 
 // src/game/save.ts
 interface KeyValueStorage { getItem(key): string | null; setItem(key, value): void }
@@ -551,7 +554,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.3 部品の配置と編集(T11 で実装済み)
 
-- `placement.ts`(純粋): T32 から品物のキー(`ItemKey`)で数える。`availableCount(stage, board, key, save?)`(その品物の残り個数。save があれば `placeableItemCount`、なければ種類の上限 − 盤面上のその種類の数。キーが不正・allowedValues にない値は 0)、`placedCount(board, type)` / `placedItemCount(board, key)`(固定部品は数えない)、`typeLimitReached(stage, board, type)`、`trayTypes(stage)`、`trayItems(save, stage, type)`(トレイにカードを出す品物: 手持ち 1 個以上・allowedValues で許される値、値の小さい順)、`swapOptions(save, stage, board, part)`(「交換」の候補 `SwapOption { key; left }`: 同じ種類の別の値で 手持ち − 盤上のその品物 ≥ 1。値のない種類は null)、`snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace(board, stage, key, x, y, save?)` / `tryMove` / `tryRotate`(盤面の外・上限超え・品物が尽きた・固定部品・重なりなら null。置く値はキーの品物のもの。`defaultValueFor` は T32 で消した)と、理由を返す `placeCheck` / `moveCheck` / `rotateCheck`(`EditResult = {ok: true, board} | {ok: false, reason}`)。`rotateCheck` は回した位置が外・重なりなら、基準点を `ROTATE_SHIFTS`(ずらさない → 距離 1(上・右・下・左)→ 距離 2(真上から時計回り))の順にずらして置ける最初の位置で回す、`hitPart(board, wx, wy, scale)`(部品の本体だけの当たり判定。端子の上は当たらない。固定部品は当たらない)。
+- `placement.ts`(純粋): T32 から品物のキー(`ItemKey`)で数える。`availableCount(stage, board, key, save?)`(その品物の残り個数。save があれば `placeableItemCount`、なければ種類の上限 − 盤面上のその種類の数。キーが不正・allowedValues にない値は 0)、`placedCount(board, type)` / `placedItemCount(board, key)`(固定部品は数えない)、`typeLimitReached(stage, board, type)`、`trayTypes(stage, save?)`(置ける種類のうち上限が 1 以上のもの。自由な面(T50)は電池を除く置ける種類のうち、手持ちが 1 個以上あるかショップで買える(`isPurchasable(save, defaultItemKey(type))`)種類。save がなければ電池を除く全部)、`trayItems(save, stage, type)`(トレイにカードを出す品物: 手持ち 1 個以上・allowedValues で許される値、値の小さい順)、`swapOptions(save, stage, board, part)`(「交換」の候補 `SwapOption { key; left }`: 同じ種類の別の値で 手持ち − 盤上のその品物 ≥ 1。値のない種類は null)、`snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace(board, stage, key, x, y, save?)` / `tryMove` / `tryRotate`(盤面の外・上限超え・品物が尽きた・固定部品・重なりなら null。置く値はキーの品物のもの。`defaultValueFor` は T32 で消した)と、理由を返す `placeCheck` / `moveCheck` / `rotateCheck`(`EditResult = {ok: true, board} | {ok: false, reason}`)。`rotateCheck` は回した位置が外・重なりなら、基準点を `ROTATE_SHIFTS`(ずらさない → 距離 1(上・右・下・左)→ 距離 2(真上から時計回り))の順にずらして置ける最初の位置で回す、`hitPart(board, wx, wy, scale)`(部品の本体だけの当たり判定。端子の上は当たらない。固定部品は当たらない)。
 - `state.ts` の `pushBoard(store, board)`: 編集を履歴に 1 件積む。T12 以降の編集もこれを使う。
 - `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink, ctx): Tray { update(); destroy() }`。`TraySink` は `getArmed(): ItemKey | null` / `setArmed(key)` / `trayDrag(key, phase, x, y)`(盤面側の interaction が実装。T32 から `PartType` の代わりに品物のキー)。カードをタップすると「選択中」になり、次に盤面をタップした位置へ置く。カードからのドラッグは指を離した位置へ置く。
 - `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡して配線も追従して見せ、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指(`host` の capture で検出)で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
@@ -615,15 +618,15 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `state.ts`: `AppState.save` が進行データ、`shopFrom` がショップに来る前の面(一覧から来たなら null)。`createAppStore(save?)`、`gotoShop(store, from?)`、`leaveShop(store)`(来た面か一覧へ)、`updateSave(store, fn)`、`saveBoardNow(store, stageId, board)`、開発用の `addCoins` `resetSave`。`gotoStage` は `enterStage` で支給し、`lastBoard` があれば `fitBoardToInventory` を通して復元する(`PlayState.granted` = 支給の内訳、`restored` = 復元したか)。
 - `app.ts`: `startApp(root, storage)`。起動時に `loadSave`、`save` が変わるたびに `writeSave`(例外は握りつぶして続行)。`browserStorage()` は localStorage が使えなければ null。
 - `play.ts`: ヘッダーにコイン(`coins.ts` の `createCoinChip`)。面に入ると支給のトースト(`granted.ts` の `grantedMessage`、3 秒。T32 から品物で「抵抗 1.8 kΩ を 2 個、もらった」、同じ種類・同じ個数はまとめて「コンデンサ 10 µF・100 µF・1 mF を 1 個ずつ、もらった」)。盤面が変わって 500 ms 後に `saveBoardNow`(画面を離れる・`pagehide` では即座。T46 から `screens/boardSaver.ts` の `createBoardSaver(store, stageId)`)。クリアの瞬間に `applyClear`(結果シートに `+N コイン`)。復元した盤面が最初からクリア圏内でも結果シートは出さない。
-- `tray.ts`(T40 で種類のタブに): `mountTray(el, stage, getBoard, sink, { getSave, trade(key, n), popoverHost })`(T40 で `onShop` と「ショップで買えます ›」をやめた)。`.tray-body` の 1 段目に種類のタブ `.tray-tabs`(`button.tray-tab[data-type]`、`role=tab`・`aria-selected`。記号 + 名前 + 右肩の `.tray-tab-count`「盤上の数/上限」。並びは `trayTypes(stage)` = `PART_TYPES` の順。種類が 1 つでも出す。狭い画面は横スクロール)、2 段目に `.tray-row`(横スクロール)= 選んだタブの種類の品物のカード `.tray-cards` > `.tray-item[data-key]`(記号・値・残り「×2」= 手持ち − 盤上のその品物。値の小さい順。allowedValues にない値は出さない。なければ「持っていません」)と、最後に「＋ 買う」`button.tray-buy`(`isPurchasable` でない種類は `hidden`)。最初のタブは `initialTrayType`、選んだタブは面を出るまで覚える(画面の中の状態)。375×812 で タブ 32 + 間 2 + カード 56 + スクロールバー 2 = 92 px で、`.tray` は 123 px のまま。広い画面ではタブもカードも折り返す。カードは `touch-action: pan-x`(横の指はスクロール・縦の指は盤へのドラッグ。縦のホイールも横に流す)。`symbolIcon` は export(ショップでも使う)。
-- `trayModel.ts`(T40、純粋): `initialTrayType(save, stage, board)`(手持ちから置ける品物がある最初の種類、なければ先頭、種類がなければ null)・`trayTypeReason(save, stage, board, type)`(`AvailabilityReason`)・`tabCountText(stage, board, type)`(「2/4」)・`sellableCount(save, board, key)`(手持ち − 盤上のその品物)・`initialBuyKey(stage, type)`(既定の値がその面で使えればそれ、なければ使える最初の値)。
+- `tray.ts`(T40 で種類のタブに): `mountTray(el, stage, getBoard, sink, { getSave, trade(key, n), popoverHost })`(T40 で `onShop` と「ショップで買えます ›」をやめた)。`.tray-body` の 1 段目に種類のタブ `.tray-tabs`(`button.tray-tab[data-type]`、`role=tab`・`aria-selected`。記号 + 名前 + 右肩の `.tray-tab-count`「盤上の数/上限」(自由な面は「2 個」。T50)。並びは `trayTypes(stage, save)` = `PART_TYPES` の順(面に入ったときに決める)。種類が 1 つでも出す。狭い画面は横スクロール)、2 段目に `.tray-row`(横スクロール)= 選んだタブの種類の品物のカード `.tray-cards` > `.tray-item[data-key]`(記号・値・残り「×2」= 手持ち − 盤上のその品物。値の小さい順。allowedValues にない値は出さない。なければ「持っていません」)と、最後に「＋ 買う」`button.tray-buy`(`isPurchasable` でない種類は `hidden`)。最初のタブは `initialTrayType`、選んだタブは面を出るまで覚える(画面の中の状態)。375×812 で タブ 32 + 間 2 + カード 56 + スクロールバー 2 = 92 px で、`.tray` は 123 px のまま。広い画面ではタブもカードも折り返す。カードは `touch-action: pan-x`(横の指はスクロール・縦の指は盤へのドラッグ。縦のホイールも横に流す)。`symbolIcon` は export(ショップでも使う)。
+- `trayModel.ts`(T40、純粋): `initialTrayType(save, stage, board)`(手持ちから置ける品物がある最初の種類、なければ先頭、種類がなければ null)・`trayTypeReason(save, stage, board, type)`(`AvailabilityReason`)・`tabCountText(stage, board, type)`(「2/4」。自由な面は「2 個」)・`sellableCount(save, board, key)`(手持ち − 盤上のその品物)・`initialBuyKey(stage, type)`(既定の値がその面で使えればそれ、なければ使える最初の値)。
 - `trayBuy.ts`(T40、DOM): `openTrayBuy({ host, anchor, stage, type, save, board, trade, ignoreOutside?, onClose }): { update(); close() }`。`popover.ts` のポップアップ(`.tray-buy-popover`、「抵抗を買う」、上に優先して出す)に `valueGrid`(チップは「×N」、使えない値は `.dim` と「この面では使えません」。押せる)と、選んだチップの下に `shopStepper` の −/＋(ポップアップの中ではどの画面幅でも 2 段)。押すたびに `trade` ですぐ売り買い(play は `updateSave` で `buy`/`sell` を n 回)。**売れるのは盤に置いていない分だけ**(`StepperView.sellable?`。置いた分があれば「盤上の N 個は売れません」)。host は play の画面(`.screen.play`)。トレイの `update()` のたびに中身と位置を直す。タブを替える・「＋ 買う」が隠れると閉じる。
 - `costLine.ts`(T32): `createCostLine(stage): { el; update(board) }`。`.tray` の 1 行目 `.tray-cost` に「いまのコスト 25 / 想定解 15 コイン」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。トレイと操作パネルのどちらのときも出す。純粋な `costText(cost, reference)` も export。
 - `screens/stageSelect.ts`: 面のカードのグリッド(T30 で一覧から変更。8.11 を参照)・コイン・ショップ・設定(⚙)。書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)は T30 から設定のシート `screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)。
 - `screens/shop.ts`(T33、T37 で −/＋ に変更): ヘッダーと `.shop-body`(スクロール)の 2 段(T37 で下の帯 `.shop-band` はなくした)。本体は説明 `.shop-intro`、種類のタブ `.shop-types`(`button.shop-type[data-type]`、狭い画面は 3 列 × 2 段・640 px 以上は 6 列。未解放は `.locked` と 🔒、パネルに「面 N をクリアすると解放」)、値のパネル `.shop-panel`(値の格子 `valueGrid`。チップは「1 kΩ ×2」)、手持ちの欄 `.shop-owned`(種類ごとの行に `button.shop-owned-chip[data-key]`。押すとその種類・桁のタブを開いてその品物を選び、差し込みの行までスクロールする)。チップを押すと選ばれ、その行の下に `screens/shopStepper.ts` の `.shop-step`「[−5] [−1] 手持ち N [＋1] [＋5]」と「抵抗 10 kΩ ・ 5 コイン」(狭い画面は 2 段、640 px 以上は 1 段)を差し込む。押すたびにすぐ売り買い(確認なし)。＋N は N 個分のコイン、−N は N 個以上の手持ちで押せる(未解放は全部無効)。±1 は長押し 400 ms で 120 ms ごとに繰り返し、押せなくなったら止まる。値のない種類はチップ 1 つ(種類名)で、種類のタブを開いた時点で選ばれて −/＋ が出る。面から来た(`shopFrom`)ときは、その面で使えない品物のチップを薄くし(`.dim`、title「この面では使えません」)、−/＋ の情報の行にも出す(買える)。最初の種類は `initialShopType`、その種類で使える最初の値を選んでおく。格子は種類か解放の状態が変わったときだけ作り直し、売り買いでは `update()` で中身だけ変える(長押し中のボタンを保つ)。
 - `valueGrid.ts`(T37、DOM): `createValueGrid(opts): ValueGrid { el; update(); select(key | null); destroy() }`。`opts` は `{ type; selected?; chipInfo(key) => { sub; dim?; disabled?; current?; emphasis?; title? }; onPick(key); detail?(key) => HTMLElement | null }`。桁のタブ `.vg-decades` / `button.vg-decade`(`decadeTabs(type)`、2 つ以上のときだけ)と値のチップ `.vg-chips` / `button.vg-chip[data-key]`(値 `.vg-chip-value`・下の文字 `.vg-chip-sub`。`.dim` `.current` `.emphasis`、選んだものは `aria-pressed`)。値のない種類はチップ 1 つ(種類名)。押すと `onPick` だけ呼ぶ(選ぶのは呼び出し側が `select`)。選んだチップの行の最後のチップの後ろに `.vg-detail`(`grid-column: 1 / -1`)を差し込み、`detail(key)` の要素を入れる。列数は差し込みを一時的に隠してチップの `offsetTop` から数え、幅が変わったら(ResizeObserver)直す。差し込みの位置が変わらなければ要素を動かさない。CSS は `styles/valueGrid.css`。
 - `valueGridModel.ts`(T37、純粋): `countColumns(tops)`(先頭と同じ行のチップの数)、`detailInsertIndex(selected, columns, count)`(差し込みの前に来るチップの数、範囲外は -1)、`stepperState(purchasable, coins, price, owned): { buy1; buy5; sell1; sell5 }`。
-- `shopModel.ts`(T33、純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 1 mH台・10 mH台・100 mH台・1 H台 + 10 H(T44)、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`(種類ごと・値の小さい順)、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`(使える品物の手持ちの合計が上限に届かない最初の種類、なければ先頭)。
+- `shopModel.ts`(T33、純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 1 mH台・10 mH台・100 mH台・1 H台 + 10 H(T44)、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`(種類ごと・値の小さい順)、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限(`typeLimitOf`)が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`(使える品物の手持ちの合計が上限に届かない最初の種類、なければ先頭。自由な面は上限が無制限なので抵抗)。
 - 盤の右下の警告(T44): `measure.ts` の `boardWarningText(ev)` が「ショートしています」(優先)か「火花が飛びそうです(1.2 kV)」(`sim.spark`、kV で有効数字 2 桁)か null を返し、play は `.short-warning` の文を入れ替えて出す。火花は判定に使わない。インダクタの記号は半円 4 つのコイル。
 - ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
 - `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。
@@ -657,11 +660,11 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.11 上限の見せ方と想定解(T26 で実装済み)
 
-- `placement.ts`: `availabilityReason(save, stage, board, key)` → `'ok' | 'stageLimit' | 'inventory'`(型 `AvailabilityReason`。T32 から品物のキー)。置けるなら ok、その種類を置いた数が面の上限に達していれば stageLimit、そうでなくその品物が足りなければ inventory。
+- `placement.ts`: `availabilityReason(save, stage, board, key)` → `'ok' | 'stageLimit' | 'inventory'`(型 `AvailabilityReason`。T32 から品物のキー)。置けるなら ok、その種類を置いた数が面の上限に達していれば stageLimit、そうでなくその品物が足りなければ inventory。自由な面(T50)では電池だけが stageLimit になり、ほかは手持ちが尽きると inventory。
 - `tray.ts`: T40 から、種類のタブの右肩に「2/3」(盤上の数/上限)を出し、どのカードも置けないときはタブに `REASON_LABEL`(「この面の上限」「手持ち不足」)を 1 語添える(`.tray-reason`、タブの `data-reason`)。上限に達したらタブを薄くし(`.tray-tab.full`。押してカードや「＋ 買う」は見られる)、カードも薄くする(`.tray-cards.full`)。カードは品物ごとに置けなければ無効。
-- `screens/shop.ts`: 画面の上に「買った素子はすべての面で使えます。ただし面ごとに置ける数の上限があります。」(`.shop-intro`)。手持ちの数は T33 からチップの「×N」と帯の「手持ち N」。
+- `screens/shop.ts`: 画面の上に「買った素子はすべての面で使えます。練習の面では、置ける数に上限があります。」(`.shop-intro`。T50 で文言を変更)。手持ちの数は T33 からチップの「×N」と帯の「手持ち N」。
 - `screens/result.ts`: `ResultOptions.onReference`(結果シートの「想定解を見る」)と、一覧用の `remainingStarsText(cleared, stars)`(「あと: 精度・コスト」。クリア済みで星が欠けている面だけ。それ以外は null)。`screens/stageSelect.ts` が星の下に `.stage-rest` で出す。
-- **面の一覧(T30)**: `screens/stageSelect.ts` は `.stage-grid`(幅 520 px 以下は 2 列、それより広いと `repeat(auto-fill, minmax(200px, 1fr))`。一覧の間だけ `#app:has(> .stage-select)` で幅の上限を 1100 px に広げる)に `button.stage-card` を並べる。1 枚に 番号・題名・目標波形のサムネイル `.stage-thumb`・星と「あと: …」・新登場の素子(`stage.debut` の種類を `symbolIcon` + 名前、`.stage-debut`)。クリア済みは `.cleared`(縁と番号が `--ok`)、鍵のかかった面は `.locked`(`disabled`。題名とサムネイルを薄く、鍵の印と「面 N をクリアすると解放」`.stage-lock` を重ねる)。サムネイルは面ごとに 1 回作って複製する。
+- **面の一覧(T30)**: `screens/stageSelect.ts` は `.stage-grid`(幅 520 px 以下は 2 列、それより広いと `repeat(auto-fill, minmax(200px, 1fr))`。一覧の間だけ `#app:has(> .stage-select)` で幅の上限を 1100 px に広げる)に `button.stage-card` を並べる。1 枚に 番号・題名・目標波形のサムネイル `.stage-thumb`・星と「あと: …」・新登場の素子(`stage.debut` の種類を `symbolIcon` + 名前、`.stage-debut`)。クリア済みは `.cleared`(縁と番号が `--ok`)、鍵のかかった面は `.locked`(`disabled`。題名とサムネイルを薄く、鍵の印と `lockText(id)` の「面 N をクリアすると解放」(条件が 2 つなら「面 N か面 M をクリアすると解放」。T50。`unlockSources` から作る)`.stage-lock` を重ねる)。サムネイルは面ごとに 1 回作って複製する。
 - `thumb.ts`: `stageThumb(stage): SVGSVGElement`(`.thumb`、viewBox 150×100 で伸縮)。`getTarget(stage).samples` を折れ線 `.thumb-line.probe-N`(2 本目は `--out-2` の破線)で描き、0 V の基準線 `.thumb-zero` だけを薄く出す。ripple の面は fromS 以降を `.thumb-judge` で薄く塗る。純粋なヘルパ `thumbRange(series)`(0 と全点を含む範囲)・`thumbY`・`thumbPath(series, range)`(`M x,y L …`)も export。
 - `screens/reference.ts`: `showReference(host, { stage, board, onBack })`。`createReferenceSvg(stage)` が想定解(固定部品込み)を `renderBoard` で読み取り専用の svg に描き、viewBox は `contentBounds`。`costComparison` / `costVerdict` は「想定解 65 コイン / あなた 65 コイン」と一言。`play.ts` は結果シートから開き、「結果にもどる」で結果シートを開き直す。
 
@@ -734,7 +737,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **トランジスタ**(T47。実装済み。3.3・3.4・5.1〜5.3・7): NPN の区分線形。状態は 遮断(何もない)・能動(B–E は 0.7 V + 10 Ω、コレクタ電流 = β·(V_BE − 0.7)/10 を電圧制御電流源で、β = 100)・飽和(B–E は能動と同じ、C–E は 0.2 V + 1 Ω)。切り替えは「遮断: V_BE > 0.7 → 能動」「能動: I_B < 0 → 遮断、V_CE < 0.2 → 飽和」「飽和: I_B < 0 → 遮断、I_C > β·I_B → 能動」。**1 回の反復で切り替えるトランジスタは 1 個だけ**で、遮断への切り替えがあればそれを先にする(いっせいに切り替えると、マルチバイブレータで 2 個が交互に行き来して収束しない。試作で確認済み)。初期は遮断。
 - **オペアンプ**(T48。実装済み。3.3・3.4・5.1〜5.3・7): 電源は内蔵とみなし、出力は GND に対して出す。出力抵抗 1 Ω、利得 A = 1e5、飽和 ±9 V。状態は 線形(出力 = A·(V₊ − V₋) を 1 Ω 経由)・上(+9 V を 1 Ω 経由)・下(−9 V)。切り替えは「線形: 出力 > 9 → 上、< −9 → 下」「上・下: A·(V₊ − V₋) ≥ 9 → 上、≤ −9 → 下、それ以外 → 線形」。1 ステップの中で同じ飽和の状態に 2 回目に入ろうとしたら線形にする(負帰還で上下を行き来しないように)。**初期は上**(全部 0 V から始まる発振器が動き出すように)。オペアンプはいっせいに切り替える。
 - **判定の拡張**(T49): waveform に省略可能な `fromS`(その時刻以降の点だけで誤差を出す)。新しい判定 `{ type: 'oscillation'; fromS; tolerance }`(プローブごとに判定区間の周波数と振れ幅を目標と比べる。位相は問わない)。グラフの縦軸は目標の範囲から大きく外れた値を切り、はみ出しを印で示す(実装済み。4・6・8.5・8.8)。
-- **自由な面**(T50): `StageDef.limits` を省いた面は、電池を除くすべての置ける種類を何個でも置ける(電池は 0。電源は固定部品で支給する)。`limits` がある面は今までどおり(書いていない種類は 0)。トレイの見出しの「上限」は自由な面では出さない。
-- **解放**(T50): 面 n は「n = 1」「面 n−1 をクリア済み」「面 n−2 をクリア済みで、面 n−1 が新しい種類の初登場(`PART_DEBUT_STAGE`)の面でない」のどれかで遊べる。
+- **自由な面**(T50): `StageDef.limits` を省いた面は、電池を除くすべての置ける種類を何個でも置ける(電池は 0。電源は固定部品で支給する)。`limits` がある面は今までどおり(書いていない種類は 0)。トレイの見出しの「上限」は自由な面では出さない(実装済み。5.2・6・7・8.3・8.7・8.11)。
+- **解放**(T50): 面 n は「n = 1」「面 n−1 をクリア済み」「面 n−2 をクリア済みで、面 n−1 が新しい種類の初登場(`PART_DEBUT_STAGE`)の面でない」のどれかで遊べる(実装済み。7・7.1・8.11)。
 - **値段と初登場の面**(T44〜T48): 可変抵抗 30(面 11)、可変コンデンサ 40(面 14)、インダクタ 40(面 16)、LED 15(面 21)、ツェナー 40(面 22)、トランジスタ 50(面 23)、オペアンプ 60(面 26)。
 - **面 11〜30**(T51〜T54): 一覧は spec.md の「面 11〜30」。盤は 13×13 を基本に、入りきらない面だけ広げる。

@@ -6,6 +6,7 @@ import type { PartType, ValuedType } from '../board/model';
 import { PRICES } from '../game/economy';
 import { ownedCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
+import { typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 
 /** ショップで売る種類(電池・抵抗・コンデンサ・スイッチ・切替スイッチ・ダイオードの順)。 */
@@ -71,7 +72,7 @@ type StageUse = Pick<StageDef, 'limits' | 'allowedValues'>;
  * その面でその品物を使えるか。種類の上限が 0 なら使えない。値を持つ品物は allowedValues があればそれに含まれるか。
  */
 export function usableInStage(stage: StageUse, type: PartType, value: number | undefined): boolean {
-  if ((stage.limits[type] ?? 0) <= 0) return false;
+  if (typeLimitOf(stage, type) <= 0) return false;
   if (value === undefined || !hasItemValue(type)) return true;
   const allowed = stage.allowedValues?.[type as ValuedType];
   return allowed === undefined || allowed.includes(value);
@@ -79,13 +80,13 @@ export function usableInStage(stage: StageUse, type: PartType, value: number | u
 
 /**
  * 面から来たときに最初に開く種類: その面で使える品物の手持ちの合計が、種類の上限に届かない最初の種類。
- * なければ先頭の種類。
+ * なければ先頭の種類。自由な面は上限が Infinity なので、電池を除く最初の売り物の種類(抵抗)になる。
  */
 export function initialShopType(save: SaveData, stage: StageUse | null): PartType {
   const first = SHOP_TYPES[0] as PartType;
   if (!stage) return first;
   for (const type of SHOP_TYPES) {
-    const limit = stage.limits[type] ?? 0;
+    const limit = typeLimitOf(stage, type);
     if (limit <= 0) continue;
     let owned = 0;
     if (hasItemValue(type)) {

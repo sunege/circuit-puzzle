@@ -3,6 +3,7 @@ import { CONFLICT_RAIL, placementConflict } from '../board/layout';
 import { EMPTY_BOARD, addPart, addWire, bodyPositions, terminalPositions, withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
 import { getStage } from '../stages';
+import type { StageDef } from '../stages/types';
 import { CELL } from './board/geometry';
 import { buy, createInitialSave } from '../game/progress';
 import {
@@ -96,6 +97,36 @@ describe('availabilityReason', () => {
     expect(availabilityReason(save, stage2, EMPTY_BOARD, 'capacitor:0.0001')).toBe('stageLimit');
     expect(typeLimitReached(stage2, EMPTY_BOARD, 'capacitor')).toBe(true);
     expect(typeLimitReached(stage2, EMPTY_BOARD, 'resistor')).toBe(false);
+  });
+});
+
+describe('自由な面(T50)', () => {
+  const free: StageDef = { ...stage2 };
+  delete free.limits;
+  const cleared = (ids: number[]) =>
+    Object.fromEntries(ids.map((id) => [id, { cleared: true, stars: { clear: true, precision: false, cost: false } }]));
+
+  it('抵抗は手持ちの分だけ何本でも置け、電池は「この面の上限」', () => {
+    const save = { ...createInitialSave(), inventory: { 'resistor:1000': 10, 'battery:9': 1 } };
+    let board = EMPTY_BOARD;
+    for (let i = 0; i < 6; i++) board = addPart(board, { type: 'resistor', x: 1 + 4 * (i % 2), y: 1 + 2 * Math.floor(i / 2), value: 1000 });
+    expect(availableCount(free, board, 'resistor:1000', save)).toBe(4);
+    expect(availabilityReason(save, free, board, 'resistor:1000')).toBe('ok');
+    expect(typeLimitReached(free, board, 'resistor')).toBe(false);
+    expect(availabilityReason(save, free, EMPTY_BOARD, 'battery:9')).toBe('stageLimit');
+    const used = { ...save, inventory: { 'resistor:1000': 6 } };
+    expect(availabilityReason(used, free, board, 'resistor:1000')).toBe('inventory');
+  });
+
+  it('トレイの種類: 電池を除き、手持ちがあるか買える種類', () => {
+    expect(trayTypes(free, createInitialSave())).toEqual(['resistor']); // 電池の手持ちはあるが並ばない
+    expect(trayTypes(free, { ...createInitialSave(), inventory: { diode: 1 } })).toEqual(['diode']);
+    const save = { ...createInitialSave(), inventory: {}, stages: cleared([1, 2, 5, 6]) };
+    expect(trayTypes(free, save)).toEqual(['resistor', 'capacitor', 'switch']);
+    // save なしは置ける種類すべて(電池を除く)
+    expect(trayTypes(free)).not.toContain('battery');
+    expect(trayTypes(free)).toContain('opamp');
+    expect(trayTypes(free)).not.toContain('acSource');
   });
 });
 

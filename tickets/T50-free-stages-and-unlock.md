@@ -31,3 +31,8 @@
 - 新しい面(T51 以降)
 
 ## 実装メモ
+- 上限は `stage.limits[type]` を直接読まず `types.ts` の `typeLimitOf(stage, type)` を使う(自由な面は電池・置けない種類 0、ほか `Infinity`)。`isFreeStage` も同じファイル。
+- `trayTypes(stage, save?)` に save を足した(自由な面は手持ち・買えるかで種類を決める。タブは面に入ったときに決まる)。
+- 解放の条件の面は `progress.ts` の `unlockSources(id)`(小さい順)。鍵の文は `stageSelect.ts` の `lockText`(「面 3 か面 4 をクリアすると解放」の順)。
+- 自由な面のテストは `src/stages/freeStage.test.ts`(面 2 から limits を外した面)。stages.test.ts は既に 400 行を超えていたので足さなかった。
+- `validate.ts` の「id は 1〜10」は対象外なので残した。T51 で面 11 を足すときに外す必要がある。

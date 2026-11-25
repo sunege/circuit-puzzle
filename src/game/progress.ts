@@ -2,6 +2,7 @@
 import { parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, ValuedType } from '../board/model';
+import { typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { INITIAL_INVENTORY, PART_DEBUT_STAGE, PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR, SELL_RATE } from './economy';
 
@@ -43,9 +44,25 @@ export function isCleared(save: SaveData, stageId: number): boolean {
   return save.stages[stageId]?.cleared === true;
 }
 
-/** 面 1、または前の面がクリア済みなら遊べる。 */
+/** 新しい種類が初登場する面(`PART_DEBUT_STAGE` の値)か。 */
+function isDebutStage(stageId: number): boolean {
+  return (Object.values(PART_DEBUT_STAGE) as number[]).includes(stageId);
+}
+
+/**
+ * 遊べるか(T50): 面 1、面 n−1 がクリア済み、または「面 n−2 がクリア済みで、面 n−1 が初登場の面でない」。
+ * 次の 2 面まで先に遊べるが、初登場の面は飛ばせない。
+ */
 export function canPlay(save: SaveData, stageId: number): boolean {
-  return stageId === 1 || isCleared(save, stageId - 1);
+  if (stageId === 1 || isCleared(save, stageId - 1)) return true;
+  return stageId >= 3 && isCleared(save, stageId - 2) && !isDebutStage(stageId - 1);
+}
+
+/** 解放の条件になる面(このどれかをクリアすると遊べる。番号の小さい順)。面 1 は空。 */
+export function unlockSources(stageId: number): number[] {
+  if (stageId <= 1) return [];
+  if (stageId === 2 || isDebutStage(stageId - 1)) return [stageId - 1];
+  return [stageId - 2, stageId - 1];
 }
 
 /** その品物の手持ちの数。 */
@@ -150,7 +167,7 @@ function valueAllowed(stage: StageLimits, type: PartType, value: number | undefi
 }
 
 /**
- * その品物を盤面にあと何個置けるか。面の上限は種類ごと、手持ちは品物ごとにかかる:
+ * その品物を盤面にあと何個置けるか。面の上限は種類ごと(自由な面は電池 0・ほかは無制限)、手持ちは品物ごとにかかる:
  * min(種類の上限 − 盤上のその種類の数, 手持ちのその品物 − 盤上のその品物の数)、下限 0。
  * 固定部品は数えない。キーが不正、または allowedValues にない値の品物は 0。
  */
@@ -164,7 +181,7 @@ export function placeableItemCount(save: SaveData, stage: StageLimits, board: Bo
     sameType++;
     if (partItemKey(p) === key) sameItem++;
   }
-  const byLimit = (stage.limits[item.type] ?? 0) - sameType;
+  const byLimit = typeLimitOf(stage, item.type) - sameType;
   const byOwned = ownedCount(save, key) - sameItem;
   return Math.max(0, Math.min(byLimit, byOwned));
 }
@@ -181,7 +198,7 @@ export function fitBoardToInventory(save: SaveData, stage: StageDef, board: Boar
     const key = partItemKey(p);
     const t = byType[p.type] ?? 0;
     const k = byItem[key] ?? 0;
-    if (t >= (stage.limits[p.type] ?? 0) || k >= ownedCount(save, key)) return false;
+    if (t >= typeLimitOf(stage, p.type) || k >= ownedCount(save, key)) return false;
     byType[p.type] = t + 1;
     byItem[key] = k + 1;
     return true;

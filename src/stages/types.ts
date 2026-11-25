@@ -1,3 +1,4 @@
+import { CATALOG, PART_TYPES } from '../board/catalog';
 import type { ItemKey } from '../board/items';
 import type { BoardConstraints, BoardState, Marker, PartType, PlacedPart, StageProbe, ValuedType } from '../board/model';
 import type { NetlistContext } from '../board/netlist';
@@ -7,7 +8,7 @@ import type { SpdtEvent, SwitchEvent } from '../sim/types';
 export type { StageProbe } from '../board/model';
 
 export interface StageDef {
-  id: number; // 1..10
+  id: number; // 1..
   title: string; // 例: "電池をつなぐ"
   goal: string; // プレイヤーに見せる目標文
   durationS: number;
@@ -18,7 +19,8 @@ export interface StageDef {
   ground: { y: number }; // この行のすべての格子点が GND(GND レール)
   fixedParts: PlacedPart[]; // fixed: true
   probes: StageProbe[];
-  limits: Partial<Record<PartType, number>>; // 書いていない種類は 0 個
+  /** 種類ごとの上限(書いていない種類は 0 個)。省くと「自由な面」: 電池は 0、ほかの置ける種類は無制限(T50) */
+  limits?: Partial<Record<PartType, number>>;
   allowedValues?: Partial<Record<ValuedType, number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
   debut?: Record<ItemKey, number>; // 初登場で無料支給する品物と個数
@@ -30,9 +32,24 @@ export interface StageDef {
 /** 面の時間刻みとして書ける値 [s] */
 export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4];
 
-/** `validateBoard` に渡す制約。StageDef は board.cols / board.rows を持つので組み替える。 */
+/** `limits` を省いた面(自由な面)か。 */
+export function isFreeStage(stage: Pick<StageDef, 'limits'>): boolean {
+  return stage.limits === undefined;
+}
+
+/** 自由な面の上限: 電池と置けない種類は 0、ほかの置ける種類は Infinity。 */
+const FREE_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
+  PART_TYPES.map((t) => [t, t !== 'battery' && CATALOG[t].placeable ? Infinity : 0]),
+) as Record<PartType, number>;
+
+/** その種類の面の上限。`limits` がある面は書いていない種類が 0、自由な面は FREE_LIMITS。 */
+export function typeLimitOf(stage: Pick<StageDef, 'limits'>, type: PartType): number {
+  return stage.limits ? (stage.limits[type] ?? 0) : FREE_LIMITS[type];
+}
+
+/** `validateBoard` に渡す制約。StageDef は board.cols / board.rows を持つので組み替える。自由な面は全種類の上限を入れる。 */
 export function constraintsOf(stage: StageDef): BoardConstraints {
-  const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits: stage.limits };
+  const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits: stage.limits ?? { ...FREE_LIMITS } };
   if (stage.allowedValues) c.allowedValues = stage.allowedValues;
   return c;
 }

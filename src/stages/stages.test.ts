@@ -259,7 +259,7 @@ describe('抜け道と上限', () => {
       const battery = stage.fixedParts.filter((p) => p.type === 'battery');
       expect(battery, `面 ${id}`).toHaveLength(1);
       expect(battery[0].value, `面 ${id}`).toBe(id <= 5 ? 9 : 5);
-      expect(stage.limits.battery, `面 ${id}`).toBeUndefined();
+      expect(stage.limits?.battery, `面 ${id}`).toBeUndefined();
       expect(stage.allowedValues?.battery, `面 ${id}`).toBeUndefined();
       expect(stage.reference.parts.some((p) => p.type === 'battery'), `面 ${id}`).toBe(false);
       const board = solution(stage);
@@ -267,7 +267,7 @@ describe('抜け道と上限', () => {
     }
     // 面 1 だけは手持ちの電池から選ぶ
     expect(getStage(1).fixedParts).toEqual([]);
-    expect(getStage(1).limits.battery).toBe(1);
+    expect(getStage(1).limits?.battery).toBe(1);
   });
 
   it('面 2〜7: 電池をもう 1 つ置くと上限超えで issues が出る', () => {

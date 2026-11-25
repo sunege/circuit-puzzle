@@ -3,6 +3,7 @@ import { EMPTY_BOARD, addPart } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
+import type { StageDef } from '../stages/types';
 import { initialBuyKey, initialTrayType, sellableCount, tabCountText, trayTypeReason } from './trayModel';
 
 const stage4 = getStage(4);
@@ -34,6 +35,26 @@ describe('trayTypeReason / tabCountText', () => {
     expect(trayTypeReason(save, stage4, board, 'resistor')).toBe('stageLimit');
     expect(tabCountText(stage4, board, 'resistor')).toBe('4/4');
     expect(trayTypeReason(withInventory({}), stage4, EMPTY_BOARD, 'resistor')).toBe('inventory');
+  });
+});
+
+describe('自由な面(T50)', () => {
+  const free: StageDef = { ...getStage(2) };
+  delete free.limits;
+
+  it('タブの右肩は盤上の数だけ', () => {
+    let board = EMPTY_BOARD;
+    expect(tabCountText(free, board, 'resistor')).toBe('0 個');
+    for (let i = 0; i < 2; i++) board = addPart(board, { type: 'resistor', x: 2, y: 2 + 2 * i, value: 1000 });
+    expect(tabCountText(free, board, 'resistor')).toBe('2 個');
+  });
+
+  it('手持ちがあれば ok、尽きたら inventory(上限にはならない)', () => {
+    const save = withInventory({ 'resistor:1000': 1 });
+    expect(trayTypeReason(save, free, EMPTY_BOARD, 'resistor')).toBe('ok');
+    const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
+    expect(trayTypeReason(save, free, board, 'resistor')).toBe('inventory');
+    expect(initialTrayType(withInventory({ diode: 1 }), free, EMPTY_BOARD)).toBe('diode');
   });
 });
 

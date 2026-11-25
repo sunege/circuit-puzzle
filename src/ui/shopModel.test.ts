@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { StageDef } from '../stages/types';
 import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
@@ -46,6 +47,18 @@ describe('ownedGroups', () => {
     expect(groups[1]?.items.map((i) => i.key)).toEqual(['resistor:1000', 'resistor:20000']);
     expect(ownedChipText('resistor', 1000, 2)).toBe('1 kΩ ×2');
     expect(ownedChipText('switch', undefined, 1)).toBe('×1');
+  });
+});
+
+describe('面から来たとき(自由な面。T50)', () => {
+  const free: StageDef = { ...getStage(2) };
+  delete free.limits;
+
+  it('電池以外の置ける種類はどの値でも使え、最初は抵抗を開く', () => {
+    expect(usableInStage(free, 'battery', 9)).toBe(false);
+    expect(usableInStage(free, 'resistor', 1800)).toBe(true);
+    expect(usableInStage(free, 'opamp', undefined)).toBe(true);
+    expect(initialShopType(createInitialSave(), free)).toBe('resistor');
   });
 });
 

@@ -1,11 +1,12 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import { placementConflict } from '../board/layout';
-import { hasItemValue, parseItemKey, partItemKey } from '../board/items';
+import { defaultItemKey, hasItemValue, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { addPart, movePart, rotatePart, terminalPositions } from '../board/model';
 import type { BoardState, PartType, PlacedPart, ValuedType } from '../board/model';
-import { ownedCount, placeableItemCount } from '../game/progress';
+import { isPurchasable, ownedCount, ownedTypeCount, placeableItemCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
+import { isFreeStage, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { CELL, rotatePx } from './board/geometry';
 
@@ -44,7 +45,7 @@ export function availableCount(stage: StageLike, board: BoardState, key: ItemKey
   if (save) return placeableItemCount(save, stage, board, key);
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
-  return Math.max(0, (stage.limits[item.type] ?? 0) - placedCount(board, item.type));
+  return Math.max(0, typeLimitOf(stage, item.type) - placedCount(board, item.type));
 }
 
 /** 置けるか(ok)、面の上限で置けない(stageLimit)、手持ち不足で置けない(inventory)。 */
@@ -52,7 +53,7 @@ export type AvailabilityReason = 'ok' | 'stageLimit' | 'inventory';
 
 /** その種類を盤に置いた数が、面の上限に達しているか(上限 0 の種類も true)。 */
 export function typeLimitReached(stage: StageLike, board: BoardState, type: PartType): boolean {
-  return placedCount(board, type) >= (stage.limits[type] ?? 0);
+  return placedCount(board, type) >= typeLimitOf(stage, type);
 }
 
 /**
@@ -65,9 +66,16 @@ export function availabilityReason(save: SaveData, stage: StageLike, board: Boar
   return !item || typeLimitReached(stage, board, item.type) ? 'stageLimit' : 'inventory';
 }
 
-/** トレイに並べる部品の種類(面の limits にあり、プレイヤーが置けるもの)。 */
-export function trayTypes(stage: StageLike): PartType[] {
-  return PART_TYPES.filter((t) => CATALOG[t].placeable && (stage.limits[t] ?? 0) > 0);
+/**
+ * トレイに並べる部品の種類(プレイヤーが置けるもの)。上限のある面は limits が 1 以上の種類。
+ * 自由な面は、電池を除く置ける種類のうち、手持ちが 1 個以上あるか、ショップで買える種類(save がなければ全部)。
+ */
+export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
+  return PART_TYPES.filter((t) => {
+    if (!CATALOG[t].placeable || typeLimitOf(stage, t) <= 0) return false;
+    if (!isFreeStage(stage) || !save) return true;
+    return ownedTypeCount(save, t) > 0 || isPurchasable(save, defaultItemKey(t));
+  });
 }
 
 /**

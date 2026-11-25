@@ -102,7 +102,7 @@ export function mountTray(
   sink: TraySink,
   ctx: TrayContext,
 ): Tray {
-  const types = trayTypes(stage);
+  const types = trayTypes(stage, ctx.getSave());
   let active: PartType | null = initialTrayType(ctx.getSave(), stage, getBoard());
   let cards: Card[] = [];
   /** いま並べているカードの種類とキー(手持ちかタブが変わったら作り直す)。 */

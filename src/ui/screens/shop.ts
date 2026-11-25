@@ -190,7 +190,7 @@ export const mountShop: MountScreen = (root, store) => {
     h(
       'div',
       { class: 'shop-body' },
-      h('p', { class: 'shop-intro' }, '買った素子はすべての面で使えます。ただし面ごとに置ける数の上限があります。'),
+      h('p', { class: 'shop-intro' }, '買った素子はすべての面で使えます。練習の面では、置ける数に上限があります。'),
       typeNav,
       panel,
       h('section', { class: 'shop-owned' }, h('h2', { class: 'shop-owned-head' }, '手持ち'), owned),
