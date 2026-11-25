@@ -28,8 +28,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('25 面すべて validateStage を通り、id 順に 25 面を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual(Array.from({ length: 25 }, (_, i) => i + 1));
+  it('30 面すべて validateStage を通り、id 順に 30 面を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
   });
 
   it('存在しない面は例外', () => {
@@ -81,12 +81,12 @@ describe('ステージ定義の検証', () => {
     expect(() => validateStage(fixedOnRail)).toThrow(/レール/);
   });
 
-  it('全面の GND レールは最下段で、OUT はレールから 4 マス以上・OUT どうしは 3 マス以上離れている', () => {
+  it('全面の GND レールは最下段で、OUT は右端から 2〜3 列目(13 列なら x = 10 か 11)・レールから 4 マス以上・OUT どうしは 3 マス以上離れている', () => {
     for (const stage of allStages()) {
       expect(stage.ground.y).toBe(stage.board.rows - 1);
       for (const m of stage.markers) {
         expect(stage.ground.y - m.y, `面 ${stage.id} の ${m.label}`).toBeGreaterThanOrEqual(4);
-        expect([10, 11]).toContain(m.x);
+        expect([stage.board.cols - 3, stage.board.cols - 2], `面 ${stage.id} の ${m.label}`).toContain(m.x);
       }
       for (const a of stage.markers) {
         for (const b of stage.markers) {

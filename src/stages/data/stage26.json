@@ -1,0 +1,164 @@
+{
+  "id": 26,
+  "title": "3 倍にする",
+  "goal": "1 V・5 Hz の正弦波を 3 倍(±3 V)にして OUT に出す",
+  "durationS": 1,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 6
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 6,
+      "y": 10,
+      "rot": 90,
+      "fixed": true,
+      "params": {
+        "amplitude": 1,
+        "hz": 5
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "opamp": 1,
+    "resistor": 2
+  },
+  "debut": {
+    "opamp": 1
+  },
+  "hints": [
+    "オペアンプは、+ と − の電圧が等しくなるように出力を動かします。",
+    "信号を + に入れ、出力を抵抗 2 本で分けて − に戻します(出力 → 抵抗 → − → 抵抗 → GND)。",
+    "倍率は 1 + (出力側の抵抗 ÷ GND 側の抵抗)。2 kΩ と 1 kΩ で 3 倍です。"
+  ],
+  "circuitName": "非反転増幅回路",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "opamp",
+        "x": 6,
+        "y": 6,
+        "rot": 0
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 7,
+        "y": 3,
+        "rot": 0,
+        "value": 2000
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 4,
+        "y": 5,
+        "rot": 90,
+        "value": 1000
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 6,
+          "y": 10
+        },
+        "to": {
+          "x": 6,
+          "y": 7
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 6,
+          "y": 5
+        },
+        "to": {
+          "x": 6,
+          "y": 3
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 6,
+          "y": 3
+        },
+        "to": {
+          "x": 7,
+          "y": 3
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 9,
+          "y": 3
+        },
+        "to": {
+          "x": 9,
+          "y": 6
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 9,
+          "y": 6
+        },
+        "to": {
+          "x": 11,
+          "y": 6
+        }
+      },
+      {
+        "id": "w6",
+        "from": {
+          "x": 6,
+          "y": 5
+        },
+        "to": {
+          "x": 4,
+          "y": 5
+        }
+      },
+      {
+        "id": "w7",
+        "from": {
+          "x": 4,
+          "y": 7
+        },
+        "to": {
+          "x": 4,
+          "y": 12
+        }
+      }
+    ]
+  }
+}
