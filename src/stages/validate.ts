@@ -5,7 +5,7 @@ import { bodyPositions, terminalPositions, validateBoard } from '../board/model'
 import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, Wire } from '../board/model';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
-import { constraintsOf } from './types';
+import { ALLOWED_DT_S, constraintsOf } from './types';
 import type { StageDef } from './types';
 
 type Obj = Record<string, unknown>;
@@ -189,6 +189,7 @@ export function validateStage(raw: unknown): StageDef {
     circuitName: str(o.circuitName, 'circuitName'),
     reference: board(o.reference, 'reference'),
   };
+  if (o.dtS !== undefined) stage.dtS = num(o.dtS, 'dtS');
   if (o.allowedValues !== undefined) stage.allowedValues = allowed(o.allowedValues, 'allowedValues');
   if (o.switchEvents !== undefined) stage.switchEvents = switchEvents(o.switchEvents, 'switchEvents');
   if (o.debut !== undefined) stage.debut = itemCounts(o.debut, 'debut');
@@ -203,6 +204,9 @@ function checkConsistency(stage: StageDef): void {
 
   if (stage.id > 10) fail('id', 'は 1〜10 でなければなりません');
   if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');
+  if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) {
+    fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4 のどれかでなければなりません');
+  }
   if (stage.probes.length === 0) fail('probes', 'は 1 つ以上必要です');
   if (stage.judge.type === 'ripple' && stage.probes.length !== 1) fail('probes', 'は ripple の面では 1 つだけです');
 

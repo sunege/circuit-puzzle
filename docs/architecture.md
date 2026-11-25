@@ -24,6 +24,7 @@ src/
     types.ts        Netlist / ElementSpec / SimOptions / SimResult
     linalg.ts       密行列の LU 分解(部分ピボット)
     stamps.ts       素子ごとの行列への書き込み
+    devices.ts      状態を持つ素子(区分線形)の反復の仕組み(T42)
     transient.ts    simulate(): 後退オイラー法の時間発展
     probe.ts        readProbe() / sampleUniform()
   judge/            判定と星(DOM 禁止)
@@ -64,7 +65,7 @@ src/
 - 設計書の MNA を、**電源をノートン等価に置き換えた節点解析**として実装する。未知数は節点電圧だけ(接地 = 節点 0 は未知数に含めない)。
   - 電池・交流電源は「起電力 V と内部抵抗 r = 0.1 Ω の直列」= 「電流源 V/r と コンダクタンス 1/r の並列」。電圧源の枝がないので行列は特異になりにくい。
   - 電源の電流(正極から外へ流れ出る向き) = (V − (v₊ − v₋)) / r。
-- 時間発展は後退オイラー法。Δt = 1 ms 固定。
+- 時間発展は後退オイラー法。Δt は既定 1 ms。面ごとに `StageDef.dtS`(1e-3・5e-4・2e-4・1e-4)で細かくできる(T42)。グラフ・判定・診断は 200 点に間引いた値と `sim.times` を使うので Δt に依らない。
 - 行列は密行列。節点数は最大でも 30 程度なので、毎ステップ組み立てて LU 分解してよい(最適化は不要)。
 - すべての節点に 1e-12 S を接地へ付ける(gmin)。
 
@@ -88,7 +89,26 @@ src/
 | `diode` | anode, cathode | 区分線形。オン: 0.7 V の起電力 + 10 Ω(ノートン等価)。オフ: 開放 |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
-ダイオードの反復: 前ステップの状態から始め、解いたあと「オンなのに電流 < 0 → オフ」「オフなのに電圧 > 0.7 V → オン」と切り替えて解き直す。最大 10 回。収束しなければ最後の状態で進め、`warnings` に 1 件記録する。各ダイオードの初期状態はオフ。
+状態を持つ素子の反復(T42。`src/sim/devices.ts`): ダイオードなど「状態ごとに線形な素子」は `StatefulModel` で表し、`DeviceBank` が 1 ステップの中で「今の状態でスタンプ → 解く → `next` で矛盾を調べて切り替える」を収束するまで繰り返す。前ステップの状態から始める。上限は `MAX_DEVICE_ITERATIONS` = 40 回。収束しなければ最後に解いた状態のまま進め、`warnings` に 1 件(`devices did not converge at t=…`)記録する。
+
+```ts
+interface StatefulModel<E extends ElementSpec, S extends string> {
+  initial: S;
+  stamp(sys: System, el: E, state: S): void;
+  next(el: E, state: S, v: (node: NodeId) => number, history: readonly S[]): S; // 矛盾していれば移る先、なければ state
+  flip: 'all' | 'one';               // 矛盾した素子をいっせいに切り替えるか、1 回の反復で 1 個だけか
+  priority?(from: S, to: S): number; // 'one' のとき小さいほど先。同じなら素子の並び順。省略時 0
+}
+type DeviceKind = 'diode';           // 新しい素子はここと MODELS に足す
+class DeviceBank {                   // constructor(elements, models = MODELS)。models はテストで差し替える用
+  beginStep(): void; stamp(sys): void;
+  propose(v): { index: number; to: string }[]; apply(changes): void; states(): Record<string, string>;
+}
+```
+
+- `history` はそのステップで通った状態(ステップ開始時の状態から順に。最後が今の状態)。オペアンプの「同じ飽和に 2 回目に入るなら線形」のような規則に使う。
+- `'one'` はモデルごとに 1 個(ダイオードの `'all'` と、トランジスタの `'one'` が同じ回路にあれば、ダイオードは全部・トランジスタは 1 個を同じ反復で切り替える)。
+- ダイオード(`diodeModel`): 状態 `'off' | 'on'`、初期 `'off'`、`'all'`。「オンなのに電流 < 0 → オフ」「オフなのに電圧 > 0.7 V → オン」。
 
 ショート検出: 電池・交流電源の電流の絶対値が 1 A を超えた最初の時刻を `short` に記録する。計算は止めない。
 
@@ -164,9 +184,11 @@ export function stampSwitch(sys, a, b, closed): void;
 export function stampSpdt(sys, common, a, b, to: 'a' | 'b'): void;
 export function stampDiode(sys, anode, cathode, on: boolean): void; // オン: 0.1 S と 0.07 A、オフ: 何も書かない
 export function diodeCurrent(vAnodeCathode: number, on: boolean): number; // オンなら (v − 0.7)/10、オフなら 0
+// T42 で追加
+export function stampVccs(sys, from, to, p, q, gm): void; // 電流 gm·(v_p − v_q) を from から引き出し to へ流し込む(行列は非対称)
 ```
 
-`simulate` は最初に全素子を検証し(節点の範囲外は `Error`、未実装の kind は `Error('not implemented: <kind>')`)、ステップごとに `createSystem` → スタンプ → `solveLinear` で解く。`short` は電池・交流電源の電流が初めて 1 A を超えたステップで記録する(`amps` は絶対値)。スイッチのイベントは配列の順序によらず、時刻の昇順に適用する。ダイオードは区分線形(オン/オフの状態を最大 10 回反復)。
+`simulate` は最初に全素子を検証し(節点の範囲外は `Error`、未実装の kind は `Error('not implemented: <kind>')`)、ステップごとに `createSystem` → スタンプ → `solveLinear` で解く。`short` は電池・交流電源の電流が初めて 1 A を超えたステップで記録する(`amps` は絶対値)。スイッチのイベントは配列の順序によらず、時刻の昇順に適用する。ダイオードは区分線形(`DeviceBank` で状態を最大 40 回反復)。
 
 ## 4. 判定(src/judge)
 
@@ -284,6 +306,7 @@ export interface StageDef {
   title: string;                    // 例: "電池をつなぐ"
   goal: string;                     // プレイヤーに見せる目標文
   durationS: number;
+  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4 のどれか(ALLOWED_DT_S)。省くと 1e-3(T42)
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[];                // OUT・OUT1・OUT2 など。GND は書かない
@@ -333,7 +356,7 @@ export interface Evaluation {
 export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation; // board は固定部品込み
 ```
 
-`evaluateBoard` は内部で `withFixedParts` を通すので、固定部品が欠けた盤面でも評価できる(すでにあれば何もしない)。`playerCost` は `issues` があっても計算して返す。
+`evaluateBoard` と `getTarget` は `simulate(netlist, { duration: stage.durationS, dt: stage.dtS })` で解く。`validateStage` は `dtS` が `ALLOWED_DT_S`(`types.ts`)にない値ならエラーにする。`evaluateBoard` は内部で `withFixedParts` を通すので、固定部品が欠けた盤面でも評価できる(すでにあれば何もしない)。`playerCost` は `issues` があっても計算して返す。
 
 - 外れたときの手がかり(T24。`src/stages/diagnose.ts`、純粋):
 
@@ -417,7 +440,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - 盤面とグラフは SVG。タップ領域は 44 px 以上。
 - 色は CSS 変数で定義し、`prefers-color-scheme: dark` に対応する。グラフは色だけでなく線種で区別する(目標 = 破線、許容幅 = 帯、出力 = 実線)。
 - 回路を変えるたびに `boardToNetlist → simulate → judge` を実行する。連続操作中は requestAnimationFrame で 1 フレーム 1 回にまとめる。
-- 開発時だけ `window.__cp` にデバッグ用の関数を出す(`import.meta.env.DEV` で囲む): `loadReference(stageId)`、`getState()`、`goto(stageId)`、`measure()`(演出なしで出力して結果まで進める)。ブラウザでの動作確認に使う。
+- 開発時だけ `window.__cp` にデバッグ用の関数を出す(`import.meta.env.DEV` で囲む): `loadReference(stageId)`、`getState()`、`goto(stageId)`、`measure()`(演出なしで出力して結果まで進める)、`place(type, x, y, rot = 0, value?)`(T42。`ui/devPlace.ts`。面の上限・手持ち・許される値を無視して今の盤に部品を 1 個足す。履歴に 1 件。種類・向き・盤の外・重なりで置けなければ console に理由を出して何もしない。交流電源には仮の params 5 V・10 Hz)。ブラウザでの動作確認に使う。
 - UI の文言は日本語。
 
 ### 8.1 骨格(T09 で実装済み)
@@ -626,8 +649,8 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **交換のポップアップ**(T39): 「交換」で部品の近くに値の格子のポップアップ(`ui/popover.ts`)を出す。手持ちの値は「×N」、持っていない値は値段を出し、押すと 1 個買ってすぐ交換する(コイン不足は無効)(実装済み。8.6・8.9)。
 - **トレイ**(T40): 種類のタブ(`.tray-tabs`)に手持ちの値を並べ、タブの最後に「＋ 買う」(値の格子をショップと同じ −/＋ で出す)(実装済み。8.7・8.11)。
 - **テスターのミニ波形**(T41): 変化する点の吹き出しに、観測時間ぶんの小さな折れ線を描く(実装済み。8.10)。
-- **時間刻み**(T42): `StageDef.dtS?`(1e-3・5e-4・2e-4・1e-4 のどれか。既定 1e-3)。LC の振動を後退オイラーで刻むと 1 ms では 1 周期で数割減ってしまうので、LC の面は 1e-4 にする。積分法は後退オイラーのまま(スイッチや区分線形の切り替えに強いため)。
-- **状態を持つ素子**(T42): ダイオード・LED・ツェナー・トランジスタ・オペアンプは「状態ごとに線形な素子」として 1 つの反復の仕組み(`sim/devices.ts`)で扱う。反復の上限は 40 回。前ステップの状態から始める。ダイオードの振る舞い(矛盾した素子を全部いっせいに切り替える)は変えない。
+- **時間刻み**(T42。実装済み。3.1・6): `StageDef.dtS?`(1e-3・5e-4・2e-4・1e-4 のどれか。既定 1e-3)。LC の振動を後退オイラーで刻むと 1 ms では 1 周期で数割減ってしまうので、LC の面は 1e-4 にする。積分法は後退オイラーのまま(スイッチや区分線形の切り替えに強いため)。
+- **状態を持つ素子**(T42。実装済み。3.3): ダイオード・LED・ツェナー・トランジスタ・オペアンプは「状態ごとに線形な素子」として 1 つの反復の仕組み(`sim/devices.ts`)で扱う。反復の上限は 40 回。前ステップの状態から始める。ダイオードの振る舞い(矛盾した素子を全部いっせいに切り替える)は変えない。
 - **信号源**(T43): `acSource` の `params` を `{ amplitude, hz, wave?: 'sine' | 'square' | 'triangle', offset?, extra?: { amplitude, hz } }` に広げる(`extra` は 2 つ目の正弦波を足す)。固定部品だけで、売らない。
 - **インダクタ**(T44): 後退オイラーのコンパニオン(コンダクタンス Δt/L と、直前の電流の電流源)。値は E6 × 10ⁿ の 1 mH〜10 H。どこかの節点が 1000 V を超えたら `SimResult.spark` に記録し、盤の上に「火花が飛びそうです」と出す(ショートと同じく止めない)。
 - **可変抵抗・可変コンデンサ**(T45): `PlacedPart.setting?: number`(0〜1、0.001 刻み)。可変抵抗は 3 端子(a・b・中点 w)で R_aw = max(R·s, 1 mΩ)、R_wb = max(R·(1−s), 1 mΩ)。可変コンデンサは C = 最大 × 10^(s−1)(最大の 1/10〜最大を対数で)。値(全体の抵抗・最大の容量)は品物、setting は盤の上で「調整」のスライダで動かす。

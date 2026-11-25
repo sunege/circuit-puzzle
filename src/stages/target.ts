@@ -16,7 +16,7 @@ export function getTarget(stage: StageDef): Target {
 
   const board = withFixedParts(stage.fixedParts, stage.reference);
   const { netlist, probes } = boardToNetlist(board, netlistContextOf(stage));
-  const result = simulate(netlist, { duration: stage.durationS });
+  const result = simulate(netlist, { duration: stage.durationS, dt: stage.dtS });
   const series = probes.map((p) => readProbe(result, p));
 
   const target: Target = {

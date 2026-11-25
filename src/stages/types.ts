@@ -11,6 +11,7 @@ export interface StageDef {
   title: string; // 例: "電池をつなぐ"
   goal: string; // プレイヤーに見せる目標文
   durationS: number;
+  dtS?: number; // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4 のどれか。省くと 1e-3
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[]; // OUT など。GND は書かない(ground のレールに展開する)
@@ -25,6 +26,9 @@ export interface StageDef {
   circuitName: string; // クリア後に明かす回路の名前
   reference: BoardState; // 想定解(固定部品は含めない)
 }
+
+/** 面の時間刻みとして書ける値 [s] */
+export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4];
 
 /** `validateBoard` に渡す制約。StageDef は board.cols / board.rows を持つので組み替える。 */
 export function constraintsOf(stage: StageDef): BoardConstraints {

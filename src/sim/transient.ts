@@ -1,13 +1,11 @@
+import { DeviceBank, MAX_DEVICE_ITERATIONS } from './devices';
 import { solveLinear } from './linalg';
 import {
   AMMETER_RESISTANCE,
   SOURCE_RESISTANCE,
-  DIODE_VF,
   createSystem,
-  diodeCurrent,
   stampAmmeter,
   stampCapacitor,
-  stampDiode,
   stampGmin,
   stampResistor,
   stampSource,
@@ -17,8 +15,6 @@ import {
 import type { ElementSpec, Netlist, NodeId, SimOptions, SimResult, SpdtEvent, SwitchEvent } from './types';
 
 const DEFAULT_DT = 1e-3;
-/** ダイオードの状態反復の最大回数 */
-const MAX_DIODE_ITERATIONS = 10;
 /** イベント時刻の判定の許容幅 [s] */
 const EVENT_EPS = 1e-9;
 /** ショートとみなす電源電流の絶対値 [A] */
@@ -89,17 +85,18 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   }
   // コンデンサの直前の両端電圧(a − b)。n = 0 の直前は 0 V
   const capVoltage = new Map<string, number>();
-  // ダイオードのオン/オフ(初期はオフ)。ステップ間で引き継ぐ
-  const diodeOn = new Map<string, boolean>();
+  // 状態を持つ素子(ダイオードなど)。状態はステップ間で引き継ぐ
+  const devices = new DeviceBank(elements);
   const warnings: string[] = [];
-  let diodeWarned = false;
+  let deviceWarned = false;
   let short: SimResult['short'] = null;
 
   for (let n = 0; n <= steps; n++) {
     const t = n * dt;
     times[n] = t;
     let x: Float64Array = new Float64Array(0);
-    for (let iter = 0; iter < MAX_DIODE_ITERATIONS; iter++) {
+    devices.beginStep();
+    for (let iter = 0; iter < MAX_DEVICE_ITERATIONS; iter++) {
       const sys = createSystem(nodeCount);
       stampGmin(sys);
       for (const el of elements) {
@@ -124,28 +121,22 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
             stampAmmeter(sys, el.a, el.b);
             break;
           case 'diode':
-            stampDiode(sys, el.anode, el.cathode, diodeOn.get(el.id) ?? false);
-            break;
+            break; // devices.stamp で書く
         }
       }
+      devices.stamp(sys);
       x = sys.b.length > 0 ? solveLinear(sys.G, sys.b) : new Float64Array(0);
       const vNode = (node: NodeId): number => (node === 0 ? 0 : x[node - 1]);
       // 状態を切り替える。変化がなければ収束
-      const flips: string[] = [];
-      for (const el of elements) {
-        if (el.kind !== 'diode') continue;
-        const on = diodeOn.get(el.id) ?? false;
-        const vak = vNode(el.anode) - vNode(el.cathode);
-        if (on ? diodeCurrent(vak, true) < 0 : vak > DIODE_VF) flips.push(el.id);
-      }
-      if (flips.length === 0) break;
-      if (iter === MAX_DIODE_ITERATIONS - 1) {
+      const changes = devices.size > 0 ? devices.propose(vNode) : [];
+      if (changes.length === 0) break;
+      if (iter === MAX_DEVICE_ITERATIONS - 1) {
         // 収束しなかった: 最後に解いた状態のまま進む
-        if (!diodeWarned) warnings.push(`diode did not converge at t=${t}`);
-        diodeWarned = true;
+        if (!deviceWarned) warnings.push(`devices did not converge at t=${t}`);
+        deviceWarned = true;
         break;
       }
-      for (const id of flips) diodeOn.set(id, !(diodeOn.get(id) ?? false));
+      devices.apply(changes);
     }
     const v = (node: NodeId): number => (node === 0 ? 0 : x[node - 1]);
     for (let k = 1; k < nodeCount; k++) voltages[k][n] = x[k - 1];

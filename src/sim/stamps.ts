@@ -37,6 +37,21 @@ export function stampCurrent(sys: System, from: NodeId, to: NodeId, amps: number
   if (from !== 0) sys.b[from - 1] -= amps;
 }
 
+/**
+ * 電圧制御電流源: 電流 gm·(v_p − v_q) を節点 from から引き出し、節点 to へ流し込む。
+ * 行列は非対称になる(solveLinear は部分ピボット付きのガウス消去なので解ける)。
+ */
+export function stampVccs(sys: System, from: NodeId, to: NodeId, p: NodeId, q: NodeId, gm: number): void {
+  // 流し込む電流 I を左辺へ移す: 行 to に −gm·(v_p − v_q)、行 from に +gm·(v_p − v_q)
+  const add = (row: NodeId, col: NodeId, g: number): void => {
+    if (row !== 0 && col !== 0) sys.G[row - 1][col - 1] += g;
+  };
+  add(to, p, -gm);
+  add(to, q, gm);
+  add(from, p, gm);
+  add(from, q, -gm);
+}
+
 /** すべての節点に gmin を付ける。 */
 export function stampGmin(sys: System): void {
   for (let i = 0; i < sys.b.length; i++) sys.G[i][i] += GMIN;

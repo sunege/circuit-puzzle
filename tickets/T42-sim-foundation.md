@@ -44,3 +44,8 @@
 - 台形則など、積分法を変えること(後退オイラーのまま)
 
 ## 実装メモ
+- 反復は `sim/devices.ts` の `StatefulModel` + `DeviceBank`。`'one'` はモデルごとに 1 個(`priority` が小さい順、同じなら並び順)、`next` にそのステップの状態の履歴を渡す。新しい素子は `DeviceKind` と `MODELS` に足す。テストでは `new DeviceBank(elements, models)` で差し替えられる。
+- 収束しないときの警告文を `diode did not converge` から `devices did not converge at t=…` に変えた(文面を見ているコードはない)。
+- 移す前の全 10 面の目標波形(200 点)を `src/stages/targetBaseline.json` に記録し、`targetBaseline.test.ts` で 1e-12 以内の一致を確かめている。素子を足しても 10 面の結果は変わらないはずなので、このテストは残す。
+- 速さ(Node・Vitest、面 10 の想定解の `evaluateBoard`、1 秒): dt = 1e-3 で約 1.4 ms、dt = 1e-4 で約 7.9 ms(中央値)。150 ms には遠い。
+- `__cp.place` は `ui/devPlace.ts`(純粋な `devPlaceBoard` とテストあり)。値は `valueKind` のある部品だけに付け、交流電源には仮の params 5 V・10 Hz を付ける(T43 で信号源の params が広がったら合わせる)。

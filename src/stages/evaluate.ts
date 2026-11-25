@@ -28,7 +28,7 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], pointNodes: null, playerCost };
 
   const { netlist, probes, pointNodes } = boardToNetlist(full, netlistContextOf(stage));
-  const sim = simulate(netlist, { duration: stage.durationS });
+  const sim = simulate(netlist, { duration: stage.durationS, dt: stage.dtS });
   const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes, playerCost });
   return { issues, sim, judge: result, probes, pointNodes, playerCost };
 }
