@@ -38,6 +38,8 @@ export function measureOutcome(ev: Evaluation): MeasureOutcome {
 export interface HeadPart {
   text: string;
   ok: boolean | null;
+  /** 1 行に入りきらないときの短い表記(ripple の面の「平均 4.05 V✓」など)。なければ text のまま。 */
+  short?: string;
 }
 
 export const HEAD_BEFORE = '▶ 出力 で測定';
@@ -49,7 +51,12 @@ export function measureHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
   const result = m.evaluation.judge;
   if (!result) return [];
   const ripple = rippleSummary(stage, getTarget(stage), m.evaluation);
-  if (ripple) return rippleParts(ripple);
+  if (ripple) {
+    // 短い表記は目標・上限を省く(目標文と手がかりに出ている)
+    const v = (x: number): string => `${Number(x.toPrecision(3))} V`;
+    const shorts = [`平均 ${v(ripple.average)}`, `リップル ${v(ripple.ripple)}`];
+    return rippleParts(ripple).map((p, i) => ({ ...p, short: `${shorts[i]}${p.ok ? '✓' : '✗'}` }));
+  }
   return [{ text: `誤差 ${(result.error * 100).toFixed(1)}%`, ok: result.passed }];
 }
 

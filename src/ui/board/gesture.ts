@@ -108,9 +108,15 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     const testerOn = tester.isOn();
     const hit = pickTarget(board, stage.markers, w.x, w.y, scale, { selectedId: ctx.selected, armed: ctx.armed !== null });
     // 接続点、または既存の配線の途中の格子点(分岐)からのドラッグで配線が始まる
-    // テスター中は配線も部品の移動も始めない(ドラッグはパン)。部品の本体以外の格子点はピンを立てる対象
+    // テスター中は配線も部品の移動も始めない(ドラッグはパン)。格子点はピンを立てる対象で、
+    // 部品の本体を押したときはその部品の近いほうの端子に立てる(選択はしない)
     const point = testerOn ? null : hit.kind === 'point' ? hit.point : hit.kind === 'wire' ? hit.branch : null;
-    const pin = testerOn && !ctx.armed && hit.kind !== 'part' ? tester.pinAt(board, w.x, w.y, scale) : null;
+    const pin =
+      !testerOn || ctx.armed
+        ? null
+        : hit.kind === 'part'
+          ? tester.pinOnPart(board, hit.id, w.x, w.y)
+          : tester.pinAt(board, w.x, w.y, scale);
     const partId = hit.kind === 'part' ? hit.id : null;
     const wireId = hit.kind === 'wire' ? hit.id : null;
     gesture = {
@@ -244,6 +250,8 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       if (next && next !== g.base) pushBoard(store, next);
     } else if (g.pin) {
       tester.toggle(g.pin);
+    } else if (tester.isOn() && !ctx.armed) {
+      // テスター中は選択しない(操作パネルはテスターをオフにすると使える)
     } else if (ctx.armed) {
       const w = toWorld(e.clientX, e.clientY);
       const at = snapPlacement(w.x, w.y);

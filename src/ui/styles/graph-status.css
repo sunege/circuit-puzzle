@@ -1,0 +1,81 @@
+/* グラフの状態の行(手がかり・テスターの 2 点の差)と、手がかりの全文の重ね表示 */
+
+/* 状態の行: 手がかり > テスターの 2 点の差・案内 > 空。中身がなくても 1 行ぶんの高さを取る */
+.graph-status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-3);
+  font-size: var(--font-s);
+  line-height: 22px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.graph-status .status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.graph-status .status-more {
+  flex: none;
+  color: var(--text-dim);
+}
+
+.graph-status.expandable {
+  cursor: pointer;
+}
+
+.graph-status.expandable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.graph-status.tester {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.graph-status.tester.dim {
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
+.graph-status.hint.dim {
+  opacity: 0.45;
+}
+
+/* 手がかりの全文。グラフ本体の上に重ねる(レイアウトの高さは変えない) */
+.graph-status-full {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.15);
+  font-size: var(--font-s);
+  cursor: pointer;
+}
+
+.graph-status-full[hidden] {
+  display: none;
+}
+
+.graph-status-full.dim .graph-hint {
+  opacity: 0.6;
+}
+
+.hint-close {
+  color: var(--accent);
+  margin-right: 2px;
+}
+
+.graph-area.collapsed .graph-status {
+  display: none;
+}

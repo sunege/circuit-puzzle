@@ -20,6 +20,8 @@ import type { Sheet } from '../sheet';
 import { clearAll, gotoShop, gotoStage, gotoStageSelect, redoBoard, saveBoardNow, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
+import { createBoardBanner } from './boardBanner';
+import { createGraphStatus } from './graphStatus';
 import { createMeasureController } from './measureController';
 import { showReference } from './reference';
 import { showResult } from './result';
@@ -63,9 +65,10 @@ export const mountPlay: MountScreen = (root, store) => {
     hintButton,
   );
 
-  const goal = h('p', { class: 'goal' }, stage.goal);
+  // 目標文は常に出す(2 行まで。タップで全文をシートに)
+  const goal = h('p', { class: 'goal', role: 'button', tabindex: '0', 'aria-label': `目標: ${stage.goal}(タップで全文)` }, stage.goal);
   const svg = s('svg', { class: 'board-svg', role: 'img', 'aria-label': '回路の盤面' });
-  const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる' }, '回路に合わせる');
+  const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる' }, '全体');
   const zoomOut = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '縮小' }, '−');
   const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大' }, '＋');
   const testerButton = h('button', { class: 'btn board-tester', type: 'button', 'aria-pressed': 'false', 'aria-label': 'テスター(点の電圧を測る)' }, 'テスター');
@@ -73,7 +76,9 @@ export const mountPlay: MountScreen = (root, store) => {
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
   // 盤の上に残すのは右下の隅の警告とボタンだけ(操作パネルや知らせは盤の外に出す)
   const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
-  const board = h('div', { class: 'board-area' }, svg, corner);
+  // 知らせと案内は目標文を置き換えず、盤の上端中央に重ねる
+  const banner = createBoardBanner();
+  const board = h('div', { class: 'board-area' }, svg, banner.el, corner);
 
   // グラフ(折りたたみ可)。見出し行に「出力」ボタン(左)・測定の結果・開閉ボタン(右端)、その下にグラフ本体の svg
   const errorEl = h('span', { class: 'graph-error' });
@@ -81,11 +86,11 @@ export const mountPlay: MountScreen = (root, store) => {
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
   const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '' });
   const graphHead = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), toggle);
-  // テスターのピンが 2 本のときの「2 点の差」(盤の外に出す)
-  const testerDiffEl = h('div', { class: 'tester-diff', hidden: '', 'aria-live': 'polite' });
-  const hintsEl = h('div', { class: 'graph-hints', hidden: '', 'aria-live': 'polite' });
+  // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
+  const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
-  const graph = h('section', { class: 'graph-area' }, graphHead, testerDiffEl, hintsEl, graphBody);
+  const graph = h('section', { class: 'graph-area' }, graphHead, statusEl, graphBody);
+  const status = createGraphStatus({ row: statusEl, overlayHost: graphBody, area: graph });
   let open = true;
   toggle.addEventListener('click', () => {
     open = !open;
@@ -104,27 +109,8 @@ export const mountPlay: MountScreen = (root, store) => {
   root.append(screen);
 
   // 初登場の素子をもらったときの知らせ(3 秒で消える)
-  let toastTimer = 0;
-  // 盤の上には重ねず、目標文の行を一時的に知らせの文に置き換える(知らせ > 盤面の案内 > 目標文)
-  let toastText = '';
-  let hintText: { message: string; warn: boolean } | null = null;
-  const syncGoal = (): void => {
-    const notice = toastText ? { message: toastText, warn: false } : hintText;
-    goal.textContent = notice ? notice.message : stage.goal;
-    goal.classList.toggle('notice', notice !== null);
-    goal.classList.toggle('warn', notice?.warn === true);
-    if (notice) goal.setAttribute('role', 'status');
-    else goal.removeAttribute('role');
-  };
   const grantedText = grantedMessage(play.granted);
-  if (grantedText) {
-    toastText = grantedText;
-    syncGoal();
-    toastTimer = window.setTimeout(() => {
-      toastText = '';
-      syncGoal();
-    }, TOAST_MS);
-  }
+  if (grantedText) banner.toast(grantedText, TOAST_MS);
 
   // 重ねて出しているシート(ヒント・結果)。画面を離れるときに閉じる
   let sheet: Sheet | null = null;
@@ -133,6 +119,20 @@ export const mountPlay: MountScreen = (root, store) => {
     const made = make();
     sheet = made;
   };
+  const openGoal = (): void =>
+    openOverlay(() =>
+      openSheet(screen, {
+        title: '目標',
+        body: [h('p', { class: 'sheet-text' }, stage.goal)],
+        actions: [{ label: '閉じる', primary: true, onClick: () => {} }],
+      }),
+    );
+  goal.addEventListener('click', openGoal);
+  goal.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    openGoal();
+  });
   hintButton.addEventListener('click', () =>
     openOverlay(() =>
       openSheet(screen, {
@@ -157,7 +157,7 @@ export const mountPlay: MountScreen = (root, store) => {
     stage,
     runButton,
     infoEl: errorEl,
-    hintsEl,
+    onHints: (hints) => status.setHints(hints),
     graphSvg,
     graphBody,
     boardSvg: svg,
@@ -240,21 +240,21 @@ export const mountPlay: MountScreen = (root, store) => {
   };
   draw(store.getState().play?.history.present ?? EMPTY_BOARD);
   // 表示は盤全体ではなく回路の範囲に合わせる(動かせる範囲は盤全体)
-  const viewport = createViewport(svg, boardBounds(view.cols, view.rows), () =>
-    contentBounds(store.getState().play?.history.present ?? EMPTY_BOARD, stage.markers, view.cols, view.rows),
+  // 右下のボタン群(.board-corner)の帯は使わずに回路を収める
+  const viewport = createViewport(
+    svg,
+    boardBounds(view.cols, view.rows),
+    () => contentBounds(store.getState().play?.history.present ?? EMPTY_BOARD, stage.markers, view.cols, view.rows),
+    { fitInsets: () => ({ bottom: Math.max(0, board.getBoundingClientRect().bottom - corner.getBoundingClientRect().top) }) },
   );
   fit.addEventListener('click', () => viewport.fit());
   zoomIn.addEventListener('click', () => viewport.zoomBy(ZOOM_STEP));
   zoomOut.addEventListener('click', () => viewport.zoomBy(1 / ZOOM_STEP));
 
-  // テスターがオンの間は行を出しておく(ピンを立てるたびに盤の高さが変わらないように)
+  // テスターの「2 点の差」と案内は状態の行に出す
   let testerOn = false;
   let testerDiff: string | null = null;
-  const syncTesterRow = (): void => {
-    testerDiffEl.hidden = !testerOn;
-    testerDiffEl.textContent = testerDiff ?? 'ピンを 2 本立てると 2 点の差が出ます';
-    testerDiffEl.classList.toggle('dim', testerDiff === null);
-  };
+  const syncTesterRow = (): void => status.setTester(testerOn, testerDiff);
 
   // 編集用のハンドラは viewport より後に登録する(2 本指の操作を先に viewport が受けるため)
   let tray: ReturnType<typeof mountTray> | null = null;
@@ -268,10 +268,7 @@ export const mountPlay: MountScreen = (root, store) => {
     draw,
     onArmedChange: () => tray?.update(),
     onEditingChange: (editing) => trayEl.classList.toggle('editing', editing),
-    onHint: (message, warn) => {
-      hintText = message === null ? null : { message, warn };
-      syncGoal();
-    },
+    onHint: (message, warn) => banner.setHint(message, warn),
     isLocked: measure.busy,
     // テスターの読み取りは、盤面が変わった直後でも合うように、まだ評価していなければその場で評価する
     evaluate: (b) => {
@@ -370,7 +367,8 @@ export const mountPlay: MountScreen = (root, store) => {
   return () => {
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('pagehide', flushBoard);
-    window.clearTimeout(toastTimer);
+    banner.destroy();
+    status.destroy();
     unsubscribe();
     flushBoard();
     sheet?.close();

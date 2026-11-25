@@ -17,13 +17,31 @@ export const MAX_SCALE = 3;
 
 export const clampScale = (s: number): number => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 
-/** bounds 全体が size に収まる表示(中央寄せ)。 */
-export function fitView(bounds: Rect, size: Size): ViewState {
-  const scale = clampScale(Math.min(size.w / bounds.w, size.h / bounds.h));
+/** 表示領域の端から使わない幅(画面 px)。右下のボタン群の帯などを避けるのに使う。 */
+export interface FitInsets {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+}
+
+/** 余白を引いたあとも、表示領域の縦横それぞれこの割合は使う(余白が大きすぎて潰れないように)。 */
+const MIN_USABLE = 0.5;
+
+/** bounds 全体が size から insets を除いた範囲に収まる表示(その範囲の中央寄せ)。 */
+export function fitView(bounds: Rect, size: Size, insets: FitInsets = {}): ViewState {
+  const usable = (len: number, a = 0, b = 0): { from: number; len: number } => {
+    const want = Math.max(0, a) + Math.max(0, b);
+    const k = want > len * (1 - MIN_USABLE) ? (len * (1 - MIN_USABLE)) / want : 1;
+    return { from: Math.max(0, a) * k, len: len - want * k };
+  };
+  const ux = usable(size.w, insets.left, insets.right);
+  const uy = usable(size.h, insets.top, insets.bottom);
+  const scale = clampScale(Math.min(ux.len / bounds.w, uy.len / bounds.h));
   return {
     scale,
-    x: bounds.x + bounds.w / 2 - size.w / scale / 2,
-    y: bounds.y + bounds.h / 2 - size.h / scale / 2,
+    x: bounds.x + bounds.w / 2 - (ux.from + ux.len / 2) / scale,
+    y: bounds.y + bounds.h / 2 - (uy.from + uy.len / 2) / scale,
   };
 }
 

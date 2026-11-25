@@ -1,3 +1,4 @@
+import { terminalPositions } from '../../board/model';
 import type { BoardState, GridPoint } from '../../board/model';
 import { formatDifference, formatReading, pointKey, testerPoints, testerReading, togglePin } from '../tester';
 import { hitConnection } from '../wiring';
@@ -13,6 +14,8 @@ export interface TesterMode {
   setOn(on: boolean): void;
   /** 押した位置の、ピンを立てられる点(なければ null)。 */
   pinAt(board: BoardState, wx: number, wy: number, scale: number): GridPoint | null;
+  /** 部品の本体を押したとき: その部品の、押した位置に近いほうの端子(部品がなければ null)。 */
+  pinOnPart(board: BoardState, partId: string, wx: number, wy: number): GridPoint | null;
   /** 同じ点なら外し、違えば立てる(2 本を超えたら古いほうを消す)。 */
   toggle(p: GridPoint): void;
   /** ピンと吹き出しを svg に重ね、「2 点の差」が変わったら知らせる。 */
@@ -75,6 +78,20 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
       if (!on) pins = [];
     },
     pinAt: (board, wx, wy, scale) => hitConnection(testerPoints(board, stage.markers), wx, wy, scale),
+    pinOnPart(board, partId, wx, wy) {
+      const part = board.parts.find((p) => p.id === partId);
+      if (!part) return null;
+      let best: GridPoint | null = null;
+      let bestD = Infinity;
+      for (const t of terminalPositions(part)) {
+        const d = Math.hypot(t.x * CELL - wx, t.y * CELL - wy);
+        if (d < bestD) {
+          bestD = d;
+          best = { x: t.x, y: t.y };
+        }
+      }
+      return best;
+    },
     toggle(p) {
       pins = togglePin(pins, p);
     },

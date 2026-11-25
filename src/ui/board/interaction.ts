@@ -26,7 +26,7 @@ export interface InteractionOptions {
   onArmedChange(): void;
   /** 部品か配線を選んでいる間 true(トレイを操作パネルに入れ替える合図)。変わったときだけ呼ばれる。 */
   onEditingChange(editing: boolean): void;
-  /** 盤面の操作の案内(「盤面をタップして置く」・置けなかった理由)。null で消す。目標文の行に出す。 */
+  /** 盤面の操作の案内(「盤面をタップして置く」・置けなかった理由)。null で消す。盤の上端のバナーに出す。 */
   onHint(message: string | null, warn: boolean): void;
   /** true の間は盤面のキー操作(Delete・R)を受け付けない(測定の演出中)。 */
   isLocked?(): boolean;
@@ -93,7 +93,12 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   function setTester(on: boolean): void {
     if (tester.isOn() === on) return;
     tester.setOn(on);
-    if (on) selection.setArmed(null);
+    if (on) {
+      // テスター中は選択と操作パネルを出さない
+      ctx.selected = null;
+      ctx.selectedWire = null;
+      selection.setArmed(null);
+    }
     render();
   }
 

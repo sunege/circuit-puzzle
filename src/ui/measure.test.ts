@@ -62,6 +62,9 @@ describe('headParts', () => {
     expect(parts).toHaveLength(2);
     expect(parts[0].text).toMatch(/^平均/);
     expect(parts[1].text).toMatch(/^リップル/);
+    // 1 行に入りきらないときの短い表記(目標・上限を省き、✓/✗ は残す)
+    expect(parts[0].short).toMatch(/^平均 [\d.]+ V[✓✗]$/);
+    expect(parts[1].short).toMatch(/^リップル [\d.]+ V[✓✗]$/);
   });
 });
 

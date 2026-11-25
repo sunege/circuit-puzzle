@@ -29,7 +29,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
   let editing = false;
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** トレイで選択中ならその案内、置けなかった理由の表示中ならそれを、目標文の行へ出す。 */
+  /** トレイで選択中ならその案内、置けなかった理由の表示中ならそれを、盤の上端のバナーへ出す。 */
   const syncHint = (): void => {
     if (hintTimer !== undefined) return;
     opts.onHint(ctx.armed === null ? null : HINT_TEXT, false);

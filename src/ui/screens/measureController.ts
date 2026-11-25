@@ -4,8 +4,8 @@ import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
 import { h } from '../dom';
 import { renderGraph } from '../graph';
-import { CLOSE_TEXT, canMeasure, headParts, measureHints, measureOutcome, measureStatus } from '../measure';
-import type { MeasureStatus, Measurement } from '../measure';
+import { canMeasure, headParts, measureHints, measureOutcome, measureStatus } from '../measure';
+import type { HeadPart, MeasureHints, MeasureStatus, Measurement } from '../measure';
 import { playScope } from '../scope';
 import type { Scope } from '../scope';
 
@@ -16,10 +16,10 @@ export interface MeasureControllerOptions {
   stage: StageDef;
   /** 「▶ 出力」ボタン。中身(文字と印)はここで作る。 */
   runButton: HTMLButtonElement;
-  /** 見出し行の測定結果の欄。 */
+  /** 見出し行の測定結果の欄(1 行に収める)。 */
   infoEl: HTMLElement;
-  /** 見出し行の下の手がかりの欄(外れたときだけ中身が入る)。 */
-  hintsEl: HTMLElement;
+  /** 外れたときの手がかりが変わった(なければ null)。状態の行(graphStatus)に出す。 */
+  onHints(hints: MeasureHints | null): void;
   graphSvg: SVGSVGElement;
   /** グラフ本体。演出中にタップすると飛ばす。 */
   graphBody: HTMLElement;
@@ -70,35 +70,33 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
 
   const busy = (): boolean => scope !== null || glowTimer !== 0;
 
+  /** 見出し行の項目を 1 行で出す。入りきらなければ短い表記 → 小さい文字 → 省略記号(CSS)の順に詰める。 */
+  const renderInfo = (parts: HeadPart[], close: boolean): void => {
+    const make = (useShort: boolean): void => {
+      infoEl.replaceChildren(
+        ...parts.map((p) => {
+          const cls = p.ok === null ? 'graph-metric' : p.ok ? 'graph-metric ok' : close ? 'graph-metric ng near' : 'graph-metric ng';
+          return h('span', { class: cls, title: p.text }, useShort && p.short ? p.short : p.text);
+        }),
+      );
+    };
+    const overflows = (): boolean => [...infoEl.children].some((c) => c.scrollWidth > c.clientWidth + 1);
+    infoEl.classList.remove('tight');
+    make(false);
+    if (!overflows()) return;
+    if (parts.some((p) => p.short)) make(true);
+    if (overflows()) infoEl.classList.add('tight'); // 文字を小さくする(それでも入らなければ …)
+  };
+
   const setHead = (text: string | null, status: MeasureStatus): void => {
     if (text !== null) {
-      infoEl.replaceChildren(h('span', { class: 'graph-metric' }, text));
-      opts.hintsEl.replaceChildren();
-      opts.hintsEl.hidden = true;
+      renderInfo([{ text, ok: null }], false);
+      opts.onHints(null);
       return;
     }
     const hints = measureHints(stage, measurement, status);
-    infoEl.replaceChildren(
-      ...headParts(stage, measurement, status).map((p) => {
-        const cls = p.ok === null ? 'graph-metric' : p.ok ? 'graph-metric ok' : hints?.close ? 'graph-metric ng near' : 'graph-metric ng';
-        return h('span', { class: cls }, p.text);
-      }),
-    );
-    const lines = hints ? [...hints.lines] : [];
-    if (hints?.close && lines.length === 0) lines.push('');
-    opts.hintsEl.replaceChildren(
-      ...lines.map((line, i) =>
-        h(
-          'div',
-          { class: 'graph-hint' },
-          hints?.close && i === 0 ? h('strong', { class: 'hint-close' }, CLOSE_TEXT) : null,
-          hints?.close && i === 0 && line ? ' ' : null,
-          line,
-        ),
-      ),
-    );
-    opts.hintsEl.classList.toggle('dim', hints?.dim === true);
-    opts.hintsEl.hidden = lines.length === 0;
+    renderInfo(headParts(stage, measurement, status), hints?.close === true);
+    opts.onHints(hints);
   };
 
   const syncButton = (status: MeasureStatus): void => {

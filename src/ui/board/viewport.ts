@@ -1,5 +1,5 @@
 import { clampView, fitView, panBy, zoomAt } from './viewState';
-import type { ViewState } from './viewState';
+import type { FitInsets, ViewState } from './viewState';
 import type { Rect } from './geometry';
 
 export interface Viewport {
@@ -11,6 +11,11 @@ export interface Viewport {
   zoomBy(factor: number): void;
   getView(): ViewState;
   destroy(): void;
+}
+
+export interface ViewportOptions {
+  /** 表示の初期位置と fit() で使わない端の幅(画面 px)。合わせるたびに呼ぶ(ボタン群の実寸を測るため)。 */
+  fitInsets?(): FitInsets;
 }
 
 interface Pt {
@@ -26,7 +31,12 @@ interface Pt {
  * 1 本指のドラッグは扱わない(何もない所のパンは interaction が `panBy` で行う)。ただし 2 本指・中ボタン・スペース + ドラッグの
  * pointerdown では stopImmediatePropagation するので、編集用のハンドラはこの後に登録すること。
  */
-export function createViewport(svg: SVGSVGElement, bounds: Rect, fitBounds: () => Rect = () => bounds): Viewport {
+export function createViewport(
+  svg: SVGSVGElement,
+  bounds: Rect,
+  fitBounds: () => Rect = () => bounds,
+  options: ViewportOptions = {},
+): Viewport {
   let view: ViewState = { scale: 1, x: bounds.x, y: bounds.y };
   let fitted = true; // ユーザーが触るまでは、サイズが変わるたびに全体表示にする
   let size = { w: 0, h: 0 };
@@ -37,16 +47,18 @@ export function createViewport(svg: SVGSVGElement, bounds: Rect, fitBounds: () =
     svg.setAttribute('viewBox', `${view.x} ${view.y} ${size.w / view.scale} ${size.h / view.scale}`);
   };
 
+  const fittedView = (): ViewState => fitView(fitBounds(), size, options.fitInsets?.() ?? {});
+
   const measure = (): void => {
     const r = svg.getBoundingClientRect();
     size = { w: r.width, h: r.height };
-    if (fitted && size.w > 0 && size.h > 0) view = fitView(fitBounds(), size);
+    if (fitted && size.w > 0 && size.h > 0) view = fittedView();
     apply();
   };
 
   const fit = (): void => {
     fitted = true;
-    if (size.w > 0 && size.h > 0) view = fitView(fitBounds(), size);
+    if (size.w > 0 && size.h > 0) view = fittedView();
     apply();
   };
 

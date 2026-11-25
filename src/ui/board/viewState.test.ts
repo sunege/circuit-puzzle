@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardBounds } from './geometry';
-import { AUTO_PAN_EDGE_PX, AUTO_PAN_STEP_PX, MAX_SCALE, MIN_SCALE, autoPanDelta, clampView, fitView, panBy, zoomAt } from './viewState';
+import { AUTO_PAN_EDGE_PX, AUTO_PAN_STEP_PX, MAX_SCALE, MIN_SCALE, autoPanDelta, clampScale, clampView, fitView, panBy, zoomAt } from './viewState';
 
 const bounds = boardBounds(7, 9);
 
@@ -14,6 +14,25 @@ describe('fitView', () => {
     expect(v.y).toBeLessThanOrEqual(bounds.y + 1e-9);
     expect(v.x + vw).toBeGreaterThanOrEqual(bounds.x + bounds.w - 1e-9);
     expect(v.y + vh).toBeGreaterThanOrEqual(bounds.y + bounds.h - 1e-9);
+  });
+
+  it('下端の余白を避けて収める', () => {
+    const size = { w: 375, h: 340 };
+    const bottom = 60;
+    const v = fitView(bounds, size, { bottom });
+    const vw = size.w / v.scale;
+    expect(v.x).toBeLessThanOrEqual(bounds.x + 1e-9);
+    expect(v.x + vw).toBeGreaterThanOrEqual(bounds.x + bounds.w - 1e-9);
+    expect(v.y).toBeLessThanOrEqual(bounds.y + 1e-9);
+    // 盤の下端が、表示領域の下端から bottom px より上に来る
+    const boardBottomPx = (bounds.y + bounds.h - v.y) * v.scale;
+    expect(boardBottomPx).toBeLessThanOrEqual(size.h - bottom + 1e-6);
+  });
+
+  it('余白が大きすぎても半分は使う', () => {
+    const size = { w: 375, h: 340 };
+    const v = fitView(boardBounds(3, 3), size, { bottom: 1000 });
+    expect(v.scale).toBeCloseTo(clampScale(Math.min(375 / boardBounds(3, 3).w, 170 / boardBounds(3, 3).h)));
   });
 
   it('縮小の下限を超えない', () => {
