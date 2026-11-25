@@ -5,6 +5,9 @@ import { diagnose } from './diagnose';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
 import { getTarget } from './target';
+import type { Target } from '../judge/judge';
+import type { Evaluation } from './evaluate';
+import type { StageDef } from './types';
 
 /** 想定解の部品 id の値を差し替えた盤面を診断する。 */
 function diagnoseWith(stageId: number, changes: Record<string, number>) {
@@ -94,5 +97,54 @@ describe('diagnose: ripple', () => {
 
   it('面 9: 想定解は空', () => {
     expect(diagnoseWith(9, {}).diag).toEqual({ messages: [], close: false });
+  });
+});
+
+describe('diagnose: oscillation(T49)', () => {
+  const base = getStage(8);
+  const stage: StageDef = { ...base, judge: { type: 'oscillation', fromS: 0.05, tolerance: 0.05 } };
+  const target: Target = { samples: [], oscillation: [{ hz: 10, pp: 9 }], referenceCost: 0 };
+  const evaluation = (hz: number | null, pp: number, error: number): Evaluation => ({
+    issues: [],
+    sim: null,
+    judge: {
+      passed: false,
+      error,
+      perProbe: [error],
+      oscillation: [{ hz, pp }],
+      short: false,
+      stars: { clear: false, precision: false, cost: false },
+    },
+    probes: [{ kind: 'voltage', node: 1 }],
+    pointNodes: null,
+    playerCost: 0,
+  });
+
+  it('発振していなければ「発振していません」', () => {
+    expect(diagnose(stage, target, evaluation(null, 0, 1))).toEqual({ messages: ['発振していません'], close: false });
+  });
+
+  it('周波数 → 振れ幅の順に最大 2 件', () => {
+    const d = diagnose(stage, target, evaluation(11.2, 8.2, 0.12));
+    expect(d.messages).toEqual(['周波数が 12% 高い', '振れ幅が 0.8 V 小さい']);
+    expect(d.close).toBe(false);
+  });
+
+  it('close は誤差 ≤ 2 × tolerance', () => {
+    const d = diagnose(stage, target, evaluation(9.3, 9, 0.07));
+    expect(d.messages).toEqual(['周波数が 7% 低い']);
+    expect(d.close).toBe(true);
+  });
+});
+
+describe('diagnose: waveform の fromS(T49)', () => {
+  it('判定区間の点で考える: 面 6 に fromS を付けると、区間の前だけの違いは手がかりにしない', () => {
+    const base = getStage(6);
+    const stage: StageDef = { ...base, judge: { type: 'waveform', tolerance: 0.05, fromS: 2.5 } };
+    // 抵抗 2 倍: 立ち上がりは遅いが、2.5 s 以降はどちらもほぼ満充電に近い
+    const board = setPartValue(base.reference, 'p3', 20000);
+    const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, board));
+    const d = diagnose(stage, getTarget(stage), ev);
+    expect(d.messages.some((m) => /秒遅い/.test(m))).toBe(false);
   });
 });

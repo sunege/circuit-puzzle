@@ -238,12 +238,16 @@ export function stampVccs(sys, from, to, p, q, gm): void; // 電流 gm·(v_p −
 
 ```ts
 export type JudgeSpec =
-  | { type: 'waveform'; tolerance: number }                                  // 面 1〜8
-  | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number }; // 面 9・10
+  | { type: 'waveform'; tolerance: number; fromS?: number }                  // 面 1〜8。fromS は T49
+  | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number } // 面 9・10
+  | { type: 'oscillation'; fromS: number; tolerance: number };               // T49。周波数と振れ幅(位相は問わない)
+
+export interface OscillationStats { hz: number | null; pp: number }  // hz = null は発振していない
 
 export interface Target {
   samples: Float64Array[];   // プローブごとの 200 点(グラフと waveform 判定用)
   average?: number;          // ripple 判定用: 想定解の判定区間の平均値
+  oscillation?: { hz: number; pp: number }[];  // oscillation 判定用: 想定解のプローブごとの周波数と振れ幅
   referenceCost: number;     // 想定解の合計コイン(固定部品を除く)
 }
 
@@ -257,10 +261,11 @@ export interface JudgeInput {
 
 export interface JudgeResult {
   passed: boolean;
-  error: number;             // waveform: プローブごとの E の最大 / ripple: |平均 − 目標| / 目標
-  perProbe: number[];        // waveform のみ。ripple では [error]
+  error: number;             // waveform: プローブごとの E の最大 / ripple: |平均 − 目標| / 目標 / oscillation: 下記
+  perProbe: number[];        // waveform・oscillation はプローブごと。ripple では [error]
   ripple?: number;           // ripple のみ(V)
   average?: number;          // ripple のみ(V)
+  oscillation?: OscillationStats[]; // oscillation のみ。プレイヤーのプローブごとの値
   short: boolean;
   stars: { clear: boolean; precision: boolean; cost: boolean };
 }
@@ -269,7 +274,9 @@ export function judge(input: JudgeInput): JudgeResult;
 ```
 
 - waveform の E: 200 点で計算。分母は目標 200 点の (max − min)。それが 1e-6·max(1, |平均|) 未満なら |目標の平均| を分母にする。この決め方は `errorDenominator(target)`(`{ denom, fromSpan, span, mean }`)として export(グラフの帯 `bandHalfWidth` と `diagnose` が同じ値を使う)。
+- waveform の `fromS`(T49): 200 点のうち時刻 tᵢ = i·T/199 が fromS 以上の点だけで E を出す(分母もその点の目標で決める)。区切りの番号は `windowStartIndex(n, totalS, fromS)`(export。グラフ・`diagnose` も使う)。
 - ripple: プレイヤーの**全ステップ**のうち fromS 以降を使い、平均と (max − min) を求める。
+- oscillation(T49): `measureOscillation(times, values, fromS): OscillationStats`(export、純粋)が全ステップの fromS 以降から 振れ幅 pp = max − min と、中間の高さ (max + min)/2 を下から上へ横切る時刻(線形補間)を集めて 周波数 = (回数 − 1)/(最後 − 最初) を出す。横切り 2 回未満は hz = null。`oscillationError(player, goal)`(export)= 発振していなければ 1、それ以外は 周波数・振れ幅の相対誤差の大きいほう。error はプローブごとの最大。
 - passed = 誤差 ≤ tolerance(ripple は加えて ripple ≤ rippleMaxV)かつ short でない。
 - stars.clear = passed。stars.precision = passed かつ 誤差 ≤ 0.01。stars.cost = passed かつ playerCost ≤ referenceCost。
 
@@ -401,8 +408,8 @@ export type StageProbe =
 - 目標波形は `target.ts` が**実行時に**想定解をシミュレートして作り、ステージごとにメモ化する(手計算の値は使わない)。想定解がバンドルに含まれるのは MVP では許容する。
 - 公開関数(T07 で実装済み):
   - `index.ts`: `allStages(): StageDef[]`(検証済み・id 昇順。初回呼び出しで検証)、`getStage(id)`(なければ `Error`)。
-  - `validate.ts`: `validateStage(raw: unknown): StageDef`。不正なら `ステージ定義が不正です: <場所> <理由>` の `Error`。
-  - `target.ts`: `getTarget(stage): Target`(`WeakMap` でメモ化)。想定解 + 固定部品をシミュレートし、プローブごとに 200 点へ間引く。ripple の面は `fromS` 以降の全ステップの平均を `average` に入れる。
+  - `validate.ts`: `validateStage(raw: unknown): StageDef`。不正なら `ステージ定義が不正です: <場所> <理由>` の `Error`。判定の `fromS`(waveform は省略可)は 0 以上 durationS 未満(T49)。oscillation の面は `getTarget` で想定解を解き、判定区間に 2 周期以上(hz × (durationS − fromS) ≥ 2)発振していなければ拒否する。
+  - `target.ts`: `getTarget(stage): Target`(`WeakMap` でメモ化)。想定解 + 固定部品をシミュレートし、プローブごとに 200 点へ間引く。ripple の面は `fromS` 以降の全ステップの平均を `average` に入れる。oscillation の面は `measureOscillation` の値を `oscillation` に入れる(発振していなければ Error)。
   - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(`PRICES` にない種類は 0)。
   - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない)。
 - 盤面の評価は 1 つの関数にまとめ、UI もテストもこれを使う:
@@ -429,7 +436,7 @@ export interface Diagnosis { messages: string[]; close: boolean }  // messages �
 export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation): Diagnosis;
 ```
 
-  `issues` あり・判定なし・合格・ショートは `{ messages: [], close: false }`。waveform はプローブごとに ①変化しない(出力の振り幅 < 目標の 10%)②平均が高い/低い(|差| > `bandHalfWidth`)③変化が速い/遅い(基準の高さを横切る時刻の差 > 観測時間の 5%。届かなければ「目標の高さまで届いていません」)を、①②③の順に集めて先頭 2 件。プローブが 2 本ならラベルを付ける。ripple は ①平均が高い/低い ②リップルが上限の n 倍。close は 誤差 ≤ 2 × tolerance(ripple はリップル ≤ 2 × rippleMaxV も)。書式は `ui/format.ts` の `formatQuantity`。
+  `issues` あり・判定なし・合格・ショートは `{ messages: [], close: false }`。waveform はプローブごとに ①変化しない(出力の振り幅 < 目標の 10%)②平均が高い/低い(|差| > `bandHalfWidth`)③変化が速い/遅い(基準の高さを横切る時刻の差 > 観測時間の 5%。届かなければ「目標の高さまで届いていません」)を、①②③の順に集めて先頭 2 件。プローブが 2 本ならラベルを付ける。waveform の fromS があれば判定区間の点だけで考える(速い/遅いのしきい値は判定区間の長さの 5%)。ripple は ①平均が高い/低い ②リップルが上限の n 倍。oscillation(T49)は ①「発振していません」②「周波数が 12% 高い/低い」(相対誤差 > tolerance)③「振れ幅が 0.8 V 大きい/小さい」(相対誤差 > tolerance)。プローブが 2 本なら先頭に「OUT1: 」。close は 誤差 ≤ 2 × tolerance(ripple はリップル ≤ 2 × rippleMaxV も)。書式は `ui/format.ts` の `formatQuantity`。
 
 ## 7. 進行と経済(src/game)
 
@@ -572,14 +579,14 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.5 グラフと「出力」の測定(T13 で実装、T23 で測定式に変更)
 
-- `graph.ts`: `renderGraph(svg, { stage, target, issues, measured, trace, zoom?, legendReserve? }): GraphGeometry`。svg の中身を毎回作り直し、`viewBox` を svg の実寸に合わせる。横軸 0〜`durationS`、縦軸は目標・帯・出力と 0 を含む範囲。目標 = 破線(`.g-target`)、許容幅 = 半透明の帯(`.g-band`、waveform の面だけ)、出力 = 実線(`.g-out`)。プローブが複数なら `.probe-N` クラスで色・太さを変え、`StageProbe.label` を線の近くに出す。`issues`(今の盤面の検証エラー)があれば `.g-issue` に 1 行出す。
+- `graph.ts`: `renderGraph(svg, { stage, target, issues, measured, trace, zoom?, legendReserve? }): GraphGeometry`。svg の中身を毎回作り直し、`viewBox` を svg の実寸に合わせる。横軸 0〜`durationS`、縦軸は目標・帯・出力と 0 を含む範囲。ただし出力が「目標・帯・0 を含む範囲」の外へその幅の 2 倍を超えてはみ出す側は、軸を「範囲 ± 幅 × 2」で切り、出力の線をその端に張り付けて描き、端に最大(最小)値の札 `.g-clip`(「↑ 1.2 kV」。`clipLabel(v, unit)`)を出す(T49。拡大中は切らない)。目標 = 破線(`.g-target`)、許容幅 = 半透明の帯(`.g-band`、waveform の面だけ)、出力 = 実線(`.g-out`)。プローブが複数なら `.probe-N` クラスで色・太さを変え、`StageProbe.label` を線の近くに出す。`issues`(今の盤面の検証エラー)があれば `.g-issue` に 1 行出す。
   - **出力の線の元は `measured`(「出力」で測定した `Evaluation`)**。`null` なら描かない(凡例の「あなたの出力」も出さない)。`trace`: `'solid'` = 実線、`'ghost'` = 前回の測定として薄く(`.g-out.ghost`、不透明度 0.35)、`'reserve'` = 描かず軸の範囲だけ測定結果に合わせる(演出中)。
   - 戻り値 `GraphGeometry { n; paths }`: プローブごとの出力の点(画面座標 `[x0, y0, x1, y1, …]`)。演出が輝点を走らせるのに使う。
   - 純粋なヘルパ `niceTicks` `bandHalfWidth` `unitOf`、8.8 の `switchMarks` `rippleSummary` `rippleParts` も export。
   - **判定区間の拡大(T35)**: `zoom: 'full' | 'judge'`(省略は full)。judge は ripple の面だけ効き、横軸 `fromS`〜`durationS`・縦軸は `judgeYRange` で絞り(0 は含めない)、目盛りは `niceTicks(lo, hi, JUDGE_TICKS = 7)`。目標は 200 点のうち判定区間の点だけ、出力は判定区間を 400 点で取り直す。`GraphGeometry.n` はそのときの出力の点数。`legendReserve`(px)は凡例の行の右端に空ける幅で、入らなければ凡例を短い表記(「上限」「出力」)にする。
-  - `graphRange.ts`(純粋): `GraphZoom`、`canZoomJudge(stage)`、`timeWindow(stage, zoom)`、`judgeYRange({ average, rippleMaxV, tolerance, ripple, values })`(目標の平均 ± max(rippleMaxV, 測定したリップル, 帯の全幅 2·tolerance·|平均|) × `JUDGE_ZOOM_SPAN` = 0.75。values がはみ出すなら 6% の余白を付けて広げる)、`clipSeries(samples, durationS, t0)` → `Series { t0; t1; values }`、`sampleWindow(times, values, t0, t1, n)`。
+  - `graphRange.ts`(純粋): `fitOutputRange(base, values): { lo; hi; overMax; underMin }`(縦軸を切る。`CLIP_SPAN` = 2。T49)、`GraphZoom`、`canZoomJudge(stage)`、`timeWindow(stage, zoom)`、`judgeYRange({ average, rippleMaxV, tolerance, ripple, values })`(目標の平均 ± max(rippleMaxV, 測定したリップル, 帯の全幅 2·tolerance·|平均|) × `JUDGE_ZOOM_SPAN` = 0.75。values がはみ出すなら 6% の余白を付けて広げる)、`clipSeries(samples, durationS, t0)` → `Series { t0; t1; values }`、`sampleWindow(times, values, t0, t1, n)`。
   - `screens/zoomToggle.ts`: `createZoomToggle(stage, onChange): ZoomToggle { el; get() }`。ripple の面だけ `.graph-body` の右上に `button.graph-zoom`(`aria-pressed`、タップ領域 44 px、見た目は `.graph-zoom-face` の小さな丸い札)。状態は play 画面の中だけ(面を出たら全体)。クリックはグラフ本体(演出を飛ばす)に伝えない。演出中は押せない。
-- `measure.ts`(純粋): `Measurement { board; evaluation }`(測定した盤面と評価)、`measureStatus(m, present)` → `'none' | 'fresh' | 'stale'`(盤面は参照で比べる。元に戻して測定した盤面に戻れば fresh)、`canMeasure(ev)`、`measureOutcome(ev)` → `'pass' | 'fail' | 'short'`(ショートは合格にしない)、`measureHints(stage, m, status)`(不合格の測定の手がかり `{ lines, close, dim }`、それ以外は null)、`headParts(stage, m, status)`(見出し行の項目 `HeadPart { text; ok; short? }`。測定前は「▶ 出力 で測定」、stale は先頭に「前回:」、ripple の面は 平均・リップル の 2 項目(`short` = 目標・上限を省いた「平均 4.05 V✓」)、ショートは「ショート」)、`sweepProgress`。
+- `measure.ts`(純粋): `Measurement { board; evaluation }`(測定した盤面と評価)、`measureStatus(m, present)` → `'none' | 'fresh' | 'stale'`(盤面は参照で比べる。元に戻して測定した盤面に戻れば fresh)、`canMeasure(ev)`、`measureOutcome(ev)` → `'pass' | 'fail' | 'short'`(ショートは合格にしない)、`measureHints(stage, m, status)`(不合格の測定の手がかり `{ lines, close, dim }`、それ以外は null)、`headParts(stage, m, status)`(見出し行の項目 `HeadPart { text; ok; short? }`。測定前は「▶ 出力 で測定」、stale は先頭に「前回:」、ripple の面は 平均・リップル の 2 項目(`short` = 目標・上限を省いた「平均 4.05 V✓」)、oscillation の面は 周波数・振れ幅 の 2 項目(「周波数 2.03 Hz(目標 2.00)✓」、short は「周波数 2.03 Hz✓」)、ショートは「ショート」)、`sweepProgress`。
 - `scope.ts`: `playScope(svg, geometry, { durationMs = SWEEP_MS(1200), onDone }): Scope { skip; cancel }`。グラフの svg の上に層 `.g-scope` を重ね、輝点(`.g-spot` + ぼかしの光 `.g-spot-halo`)が左から右へ走り、通ったところに出力の線(`.g-out`)が残る。直近 `HOT_FRACTION` = 15% は太く明るい線(`.g-out-hot`、ぼかし付き)。プローブごとに同時に描く。終わる(または `skip`)と層を片づけて `onDone` を 1 回呼ぶ。純粋なヘルパ `sliceSweep` `spotAt`。
 - `screens/measureController.ts`: `createMeasureController({ stage, runButton, infoEl, onHints, graphSvg, graphBody, boardSvg, lockEls, getPresent, evaluate, ensureGraphOpen, onPass, getZoom, zoomButton? }): MeasureController { start(animate?); skip(); busy(); refresh(ev?); destroy() }`。見出し行の項目は 1 行に収める(入りきらなければ `short` の表記 → `.graph-error.tight`(11 px)→ 省略記号の順。各項目の `title` に全文)。
   - 「▶ 出力」ボタン(`.graph-run`、見出し行の左。グラフを畳んでいても見える)。検証エラー(`issues`)があるか評価が来る前は押せない。押すと確定した盤面(`history.present`)を測定する。測定後に盤が変わる(stale)と、ボタンに小さな印(`.run-dot`)を付け、前回の線を薄く残し、見出し行を「前回: 誤差 4.2%」にする。もう一度押すと置き換わる。
@@ -624,9 +631,10 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.8 面 6〜10 のプレイ対応(T17 で実装済み)
 
-- `graph.ts`: `switchMarks(stage)`(`switchEvents` の時刻と「スイッチ ON/OFF」「切替」のラベル)を縦の点線(`.g-switch`)で描く。ripple の面は fromS より前を薄く塗り(`.g-skip`、「判定しない区間」。判定区間の拡大中は描かない。8.5)、fromS 以降に「目標の平均 ± tolerance×|平均|」の帯(`.g-band`)と「平均 ± rippleMaxV/2」の点線(`.g-ripple-limit`)を描く。縦軸の範囲にもこれらを含める。純粋なヘルパ `rippleSummary(stage, target, evaluation)`(ripple でない面・判定なしは null)と `rippleParts(summary)`(「平均 … ✓/✗」「リップル … ✓/✗」の 2 項目)も export。
+- `graph.ts`: `switchMarks(stage)`(`switchEvents` の時刻と「スイッチ ON/OFF」「切替」のラベル)を縦の点線(`.g-switch`)で描く。判定に fromS がある面(ripple・oscillation・fromS 付きの waveform。T49)は fromS より前を薄く塗る(`.g-skip`、「判定しない区間」。判定区間の拡大中は描かない。8.5。スイッチの時刻が区間内にあれば文字は上端)。fromS 付きの waveform は帯(`.g-band`)を fromS 以降の点だけに描く(半幅は判定区間の目標の分母から)。oscillation は帯を描かず、目標の破線は全体を描く。ripple の面は fromS 以降に「目標の平均 ± tolerance×|平均|」の帯(`.g-band`)と「平均 ± rippleMaxV/2」の点線(`.g-ripple-limit`)を描く。縦軸の範囲にもこれらを含める。純粋なヘルパ `rippleSummary(stage, target, evaluation)`(ripple でない面・判定なしは null)と `rippleParts(summary)`(「平均 … ✓/✗」「リップル … ✓/✗」の 2 項目)も export。
 - `play.ts`: ripple の面は `.graph-error` に誤差の代わりに `rippleParts` の 2 項目(`.graph-metric.ok/.ng`)を出す。
-- `screens/result.ts`: `resultMetrics(stage, result)`。ripple の面は「平均(目標・誤差)」と「リップル(上限)」の 2 行、それ以外は「誤差 N%」。
+- `screens/result.ts`: `resultMetrics(stage, result)`。ripple の面は「平均(目標・誤差)」と「リップル(上限)」の 2 行、oscillation の面は「周波数 2.03 Hz(目標 2.00)」「振れ幅 18.0 V(目標 18.0)」の 2 行、それ以外は「誤差 N%」。
+- `oscillationParts.ts`(T49、純粋): `oscillationSummary(stage, target, result)`(oscillation でない面・判定なしは null。プローブが複数なら誤差の最も大きいもの)、`oscillationParts(summary)`(2 項目 `{ text; short; ok }`。発振していなければ「周波数 発振なし(目標 …)」)、`sig3`。一覧のサムネイルは変えない(目標の 200 点)。
 
 ### 8.9 選んだ部品のツールバーと画面の配分(T21 で実装、T38 でツールバーに変更)
 
@@ -725,7 +733,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **LED・ツェナー**(T46。実装済み。3.3・3.4・5.1〜5.4・7・8.2): ダイオードの仲間。LED は降下 2.0 V・オン抵抗 10 Ω で、流れる電流で光り方を変える。ツェナーは順方向はダイオードと同じ、逆方向は降伏電圧 Vz を超えると 2 Ω で導通する(状態は オフ・順・降伏 の 3 つ)。
 - **トランジスタ**(T47。実装済み。3.3・3.4・5.1〜5.3・7): NPN の区分線形。状態は 遮断(何もない)・能動(B–E は 0.7 V + 10 Ω、コレクタ電流 = β·(V_BE − 0.7)/10 を電圧制御電流源で、β = 100)・飽和(B–E は能動と同じ、C–E は 0.2 V + 1 Ω)。切り替えは「遮断: V_BE > 0.7 → 能動」「能動: I_B < 0 → 遮断、V_CE < 0.2 → 飽和」「飽和: I_B < 0 → 遮断、I_C > β·I_B → 能動」。**1 回の反復で切り替えるトランジスタは 1 個だけ**で、遮断への切り替えがあればそれを先にする(いっせいに切り替えると、マルチバイブレータで 2 個が交互に行き来して収束しない。試作で確認済み)。初期は遮断。
 - **オペアンプ**(T48。実装済み。3.3・3.4・5.1〜5.3・7): 電源は内蔵とみなし、出力は GND に対して出す。出力抵抗 1 Ω、利得 A = 1e5、飽和 ±9 V。状態は 線形(出力 = A·(V₊ − V₋) を 1 Ω 経由)・上(+9 V を 1 Ω 経由)・下(−9 V)。切り替えは「線形: 出力 > 9 → 上、< −9 → 下」「上・下: A·(V₊ − V₋) ≥ 9 → 上、≤ −9 → 下、それ以外 → 線形」。1 ステップの中で同じ飽和の状態に 2 回目に入ろうとしたら線形にする(負帰還で上下を行き来しないように)。**初期は上**(全部 0 V から始まる発振器が動き出すように)。オペアンプはいっせいに切り替える。
-- **判定の拡張**(T49): waveform に省略可能な `fromS`(その時刻以降の点だけで誤差を出す)。新しい判定 `{ type: 'oscillation'; fromS; tolerance }`(プローブごとに判定区間の周波数と振れ幅を目標と比べる。位相は問わない)。グラフの縦軸は目標の範囲から大きく外れた値を切り、はみ出しを印で示す。
+- **判定の拡張**(T49): waveform に省略可能な `fromS`(その時刻以降の点だけで誤差を出す)。新しい判定 `{ type: 'oscillation'; fromS; tolerance }`(プローブごとに判定区間の周波数と振れ幅を目標と比べる。位相は問わない)。グラフの縦軸は目標の範囲から大きく外れた値を切り、はみ出しを印で示す(実装済み。4・6・8.5・8.8)。
 - **自由な面**(T50): `StageDef.limits` を省いた面は、電池を除くすべての置ける種類を何個でも置ける(電池は 0。電源は固定部品で支給する)。`limits` がある面は今までどおり(書いていない種類は 0)。トレイの見出しの「上限」は自由な面では出さない。
 - **解放**(T50): 面 n は「n = 1」「面 n−1 をクリア済み」「面 n−2 をクリア済みで、面 n−1 が新しい種類の初登場(`PART_DEBUT_STAGE`)の面でない」のどれかで遊べる。
 - **値段と初登場の面**(T44〜T48): 可変抵抗 30(面 11)、可変コンデンサ 40(面 14)、インダクタ 40(面 16)、LED 15(面 21)、ツェナー 40(面 22)、トランジスタ 50(面 23)、オペアンプ 60(面 26)。

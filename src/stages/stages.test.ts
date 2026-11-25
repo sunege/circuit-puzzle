@@ -154,6 +154,35 @@ describe('ステージ定義の検証', () => {
     expect(() => validateStage(badValue)).toThrow(/想定解/);
   });
 
+  it('判定の fromS は 0 以上 durationS 未満(T49)', () => {
+    const ok = clone(stage02) as Record<string, unknown>;
+    ok.judge = { type: 'waveform', tolerance: 0.05, fromS: 0.5 };
+    expect(validateStage(ok).judge).toEqual({ type: 'waveform', tolerance: 0.05, fromS: 0.5 });
+    for (const fromS of [-0.1, 1, 2]) {
+      const bad = clone(stage02) as Record<string, unknown>;
+      bad.judge = { type: 'waveform', tolerance: 0.05, fromS };
+      expect(() => validateStage(bad)).toThrow(/fromS/);
+    }
+  });
+
+  it('oscillation の面は想定解が判定区間で発振していなければ拒否する(T49)', () => {
+    const bad = clone(stage02) as Record<string, unknown>;
+    bad.judge = { type: 'oscillation', fromS: 0.2, tolerance: 0.05 };
+    expect(() => validateStage(bad)).toThrow(/発振していません/);
+    // 面 8(10 Hz の半波整流、0.3 s)は発振として読める。判定区間が 2 周期未満なら拒否
+    const osc = clone(stage08) as Record<string, unknown>;
+    osc.judge = { type: 'oscillation', fromS: 0.05, tolerance: 0.05 };
+    const stage = validateStage(osc);
+    const goal = getTarget(stage).oscillation?.[0];
+    expect(Math.abs((goal?.hz ?? 0) - 10) / 10).toBeLessThan(0.01);
+    const short = clone(stage08) as Record<string, unknown>;
+    short.judge = { type: 'oscillation', fromS: 0.105, tolerance: 0.05 };
+    expect(() => validateStage(short)).toThrow(/2 周期/);
+    const noFrom = clone(stage02) as Record<string, unknown>;
+    noFrom.judge = { type: 'oscillation', tolerance: 0.05 };
+    expect(() => validateStage(noFrom)).toThrow(/judge\.fromS/);
+  });
+
   it('型が違う値は理由つきで拒否する', () => {
     expect(() => validateStage(null)).toThrow();
     const bad = clone(stage02) as Record<string, unknown>;

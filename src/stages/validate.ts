@@ -3,9 +3,10 @@ import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { bodyPositions, isValuedType, terminalPositions, validateBoard } from '../board/model';
 import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, Wire } from '../board/model';
-import type { JudgeSpec } from '../judge/judge';
+import type { JudgeSpec, Target } from '../judge/judge';
 import { readSourceParams } from '../sim/source';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
+import { getTarget } from './target';
 import { ALLOWED_DT_S, constraintsOf } from './types';
 import type { StageDef } from './types';
 
@@ -79,7 +80,14 @@ function wire(v: unknown, path: string): Wire {
 
 function judgeSpec(v: unknown, path: string): JudgeSpec {
   const o = obj(v, path);
-  if (o.type === 'waveform') return { type: 'waveform', tolerance: num(o.tolerance, `${path}.tolerance`) };
+  if (o.type === 'waveform') {
+    const spec: JudgeSpec = { type: 'waveform', tolerance: num(o.tolerance, `${path}.tolerance`) };
+    if (o.fromS !== undefined) spec.fromS = num(o.fromS, `${path}.fromS`);
+    return spec;
+  }
+  if (o.type === 'oscillation') {
+    return { type: 'oscillation', fromS: num(o.fromS, `${path}.fromS`), tolerance: num(o.tolerance, `${path}.tolerance`) };
+  }
   if (o.type === 'ripple') {
     return {
       type: 'ripple',
@@ -88,7 +96,7 @@ function judgeSpec(v: unknown, path: string): JudgeSpec {
       rippleMaxV: num(o.rippleMaxV, `${path}.rippleMaxV`),
     };
   }
-  return fail(`${path}.type`, 'は waveform か ripple でなければなりません');
+  return fail(`${path}.type`, 'は waveform・ripple・oscillation のどれかでなければなりません');
 }
 
 function marker(v: unknown, path: string): Marker {
@@ -207,6 +215,8 @@ function checkConsistency(stage: StageDef): void {
   if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) {
     fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4 のどれかでなければなりません');
   }
+  const fromS = stage.judge.fromS;
+  if (fromS !== undefined && !(fromS >= 0 && fromS < stage.durationS)) fail('judge.fromS', 'は 0 以上 durationS 未満でなければなりません');
   if (stage.probes.length === 0) fail('probes', 'は 1 つ以上必要です');
   if (stage.judge.type === 'ripple' && stage.probes.length !== 1) fail('probes', 'は ripple の面では 1 つだけです');
 
@@ -243,4 +253,23 @@ function checkConsistency(stage: StageDef): void {
   }
   const issues = validateBoard(stage.reference, constraintsOf(stage));
   if (issues.length > 0) throw new Error(`${where}の想定解が不正です: ${issues.join(' / ')}`);
+
+  if (stage.judge.type === 'oscillation') checkOscillation(stage, stage.judge);
+}
+
+/** oscillation の面: 想定解が判定区間(fromS〜終わり)に 2 周期以上発振していること。 */
+function checkOscillation(stage: StageDef, spec: Extract<JudgeSpec, { type: 'oscillation' }>): void {
+  const where = `ステージ ${stage.id}`;
+  let goals: NonNullable<Target['oscillation']>;
+  try {
+    goals = getTarget(stage).oscillation ?? [];
+  } catch (e) {
+    throw new Error(`${where}の想定解が不正です: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const window = stage.durationS - spec.fromS;
+  goals.forEach((o, k) => {
+    if (o.hz * window < 2) {
+      throw new Error(`${where}の想定解が不正です: プローブ ${k} は判定区間に ${(o.hz * window).toFixed(2)} 周期しかありません(2 周期以上必要)`);
+    }
+  });
 }

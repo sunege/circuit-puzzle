@@ -1,5 +1,6 @@
 import { withFixedParts } from '../board/model';
 import { boardToNetlist } from '../board/netlist';
+import { measureOscillation } from '../judge/judge';
 import type { Target } from '../judge/judge';
 import { readProbe, sampleUniform } from '../sim/probe';
 import { simulate } from '../sim/transient';
@@ -35,6 +36,14 @@ export function getTarget(stage: StageDef): Target {
     }
     if (count === 0) throw new Error(`ステージ ${stage.id}: fromS 以降のステップがありません`);
     target.average = sum / count;
+  }
+  if (stage.judge.type === 'oscillation') {
+    const { fromS } = stage.judge;
+    target.oscillation = series.map((s, k) => {
+      const st = measureOscillation(result.times, s, fromS);
+      if (st.hz === null) throw new Error(`ステージ ${stage.id}: 想定解のプローブ ${k} が判定区間で発振していません`);
+      return { hz: st.hz, pp: st.pp };
+    });
   }
   cache.set(stage, target);
   return target;

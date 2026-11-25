@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { judge } from './judge';
+import { judge, measureOscillation, oscillationError, windowStartIndex } from './judge';
 import type { JudgeInput, JudgeSpec, Target } from './judge';
 import { sampleUniform } from '../sim/probe';
 import type { SimResult } from '../sim/types';
@@ -172,5 +172,102 @@ describe('judge: ripple', () => {
     });
     expect(r.short).toBe(true);
     expect(r.passed).toBe(false);
+  });
+});
+
+describe('judge: waveform の fromS(T49)', () => {
+  // 0.5 s より前だけ大きく違う波(目標 + 3 V)
+  const earlyOff = (t: number): number => (t < 0.5 ? wave(t) + 3 : wave(t));
+
+  it('fromS なしでは不合格、fromS = 0.5 なら合格', () => {
+    const result = makeResult([series(earlyOff)]);
+    expect(run({ result }).passed).toBe(false);
+    const r = run({ result, spec: { type: 'waveform', tolerance: 0.05, fromS: 0.5 } });
+    expect(r.error).toBeCloseTo(0, 6);
+    expect(r.passed).toBe(true);
+  });
+
+  it('分母は判定区間の目標の振り幅', () => {
+    // 判定区間(0.5 s 以降)の目標は 1 V 一定 → 分母は |平均| = 1。出力 1.04 V → E = 0.04
+    const goal = (t: number): number => (t < 0.5 ? 10 * t : 1);
+    const target: Target = { samples: [targetSamples(goal)], referenceCost: 10 };
+    const r = run({ target, spec: { type: 'waveform', tolerance: 0.05, fromS: 0.5 }, result: makeResult([series((t) => (t < 0.5 ? 0 : 1.04))]) });
+    expect(r.error).toBeCloseTo(0.04, 6);
+  });
+
+  it('windowStartIndex: 時刻が fromS 以上の最初の点', () => {
+    expect(windowStartIndex(200, 1, undefined)).toBe(0);
+    expect(windowStartIndex(200, 1, 0)).toBe(0);
+    expect(windowStartIndex(201, 1, 0.5)).toBe(100);
+    expect(windowStartIndex(200, 1, 0.5)).toBe(100); // 99.5 → 100
+    expect(windowStartIndex(200, 1, 2)).toBe(199);
+  });
+});
+
+describe('judge: oscillation(T49)', () => {
+  const STEPS2 = 2000; // 1 ms 刻みで 2 秒
+  const times = Float64Array.from({ length: STEPS2 + 1 }, (_, i) => i / 1000);
+  const square = (period: number, phase = 0) =>
+    Float64Array.from(times, (t) => (((t + phase) / period) % 1 < 0.5 ? 9 : -9));
+  const result = (v: Float64Array): SimResult => ({
+    times,
+    voltages: [new Float64Array(STEPS2 + 1), v],
+    currents: {},
+    short: null,
+    spark: null,
+    warnings: [],
+  });
+  const spec: JudgeSpec = { type: 'oscillation', fromS: 0.5, tolerance: 0.05 };
+  const goal = measureOscillation(times, square(0.2), 0.5);
+  const target: Target = { samples: [], oscillation: [{ hz: goal.hz ?? 0, pp: goal.pp }], referenceCost: 10 };
+  const runOsc = (v: Float64Array) =>
+    judge({ spec, target, probes: [{ kind: 'voltage', node: 1 }], playerCost: 10, result: result(v) });
+
+  it('measureOscillation: 周期 0.2 s・±9 V の方形波 → 5 Hz・18 V', () => {
+    // 方形波の切り替わりは 1 ms 刻みに丸まるので、相対誤差で比べる
+    expect(Math.abs((goal.hz ?? 0) - 5) / 5).toBeLessThan(1e-3);
+    expect(goal.pp).toBeCloseTo(18, 9);
+  });
+
+  it('measureOscillation: 正弦波の周波数と振れ幅', () => {
+    const v = Float64Array.from(times, (t) => 2 + 3 * Math.sin(2 * Math.PI * 7 * t));
+    const st = measureOscillation(times, v, 0.3);
+    expect(st.hz).not.toBeNull();
+    expect(Math.abs((st.hz ?? 0) - 7) / 7).toBeLessThan(1e-3);
+    expect(st.pp).toBeCloseTo(6, 2);
+  });
+
+  it('measureOscillation: 横切りが 2 回未満なら発振していない', () => {
+    expect(measureOscillation(times, Float64Array.from(times, () => 4), 0.5).hz).toBeNull();
+    // 1 回だけ上がる段
+    expect(measureOscillation(times, Float64Array.from(times, (t) => (t < 1 ? 0 : 5)), 0.5).hz).toBeNull();
+    // 判定区間に点がない
+    expect(measureOscillation(times, square(0.2), 5)).toEqual({ hz: null, pp: 0 });
+  });
+
+  it('位相を 0.05 s ずらした同じ波は合格', () => {
+    const r = runOsc(square(0.2, 0.05));
+    expect(r.error).toBeLessThan(0.01);
+    expect(r.passed).toBe(true);
+    expect(r.stars.precision).toBe(true);
+    expect(Math.abs((r.oscillation?.[0].hz ?? 0) - 5) / 5).toBeLessThan(1e-3);
+  });
+
+  it('周期 0.22 s の波は不合格(誤差約 9%)', () => {
+    const r = runOsc(square(0.22));
+    expect(r.error).toBeCloseTo(1 - 0.2 / 0.22, 2);
+    expect(r.passed).toBe(false);
+  });
+
+  it('直流は「発振していない」で誤差 1', () => {
+    const r = runOsc(Float64Array.from(times, () => 3));
+    expect(r.oscillation?.[0].hz).toBeNull();
+    expect(r.error).toBe(1);
+    expect(r.passed).toBe(false);
+  });
+
+  it('振れ幅の相対誤差も見る', () => {
+    expect(oscillationError({ hz: 5, pp: 18 * 1.08 }, { hz: 5, pp: 18 })).toBeCloseTo(0.08, 9);
+    expect(oscillationError({ hz: 5.1, pp: 18 * 1.01 }, { hz: 5, pp: 18 })).toBeCloseTo(0.02, 9);
   });
 });

@@ -1,6 +1,7 @@
 import type { JudgeResult } from '../../judge/judge';
 import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
+import { oscillationParts, oscillationSummary } from '../oscillationParts';
 import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
@@ -18,8 +19,12 @@ export interface ResultOptions {
   onReference(): void;
 }
 
-/** 結果シートの数値の行。ripple の面は誤差の代わりに平均とリップルを出す。 */
+/** 結果シートの数値の行。ripple の面は誤差の代わりに平均とリップル、oscillation の面は周波数と振れ幅を出す。 */
 export function resultMetrics(stage: StageDef, result: JudgeResult): string[] {
+  if (stage.judge.type === 'oscillation') {
+    const osc = oscillationSummary(stage, getTarget(stage), result);
+    if (osc) return oscillationParts(osc).map((p) => p.text);
+  }
   if (stage.judge.type !== 'ripple') return [`誤差 ${(result.error * 100).toFixed(1)}%`];
   const average = getTarget(stage).average;
   if (result.average === undefined || result.ripple === undefined || average === undefined) {

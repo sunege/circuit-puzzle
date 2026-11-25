@@ -1,4 +1,4 @@
-import { errorDenominator } from '../judge/judge';
+import { errorDenominator, windowStartIndex } from '../judge/judge';
 import type { Target } from '../judge/judge';
 import { readProbe, sampleUniform } from '../sim/probe';
 import { formatQuantity } from '../ui/format';
@@ -62,19 +62,26 @@ function diagnoseWaveform(
   stage: StageDef,
   target: Target,
   ev: Evaluation,
-  tolerance: number,
+  spec: Extract<StageDef['judge'], { type: 'waveform' }>,
 ): { candidates: Candidate[]; close: boolean } {
   const sim = ev.sim;
   const result = ev.judge;
   if (!sim || !result) return { candidates: [], close: false };
+  const { tolerance } = spec;
   const candidates: Candidate[] = [];
   const many = ev.probes.length > 1;
 
   ev.probes.forEach((probe, k) => {
-    const goal = target.samples[k];
-    if (!goal) return;
+    const fullGoal = target.samples[k];
+    if (!fullGoal) return;
+    const total = fullGoal.length;
+    // 判定区間(fromS 以降)の点だけで考える
+    const from = windowStartIndex(total, stage.durationS, spec.fromS);
+    const step = total > 1 ? stage.durationS / (total - 1) : 0;
+    const windowS = stage.durationS - from * step;
+    const goal = fullGoal.subarray(from);
     const n = goal.length;
-    const out = sampleUniform(sim.times, readProbe(sim, probe), n);
+    const out = sampleUniform(sim.times, readProbe(sim, probe), total).subarray(from);
     const subject = many ? (stage.probes[k]?.label ?? `出力${k + 1}`) : '出力';
     const unit = probe.kind === 'current' ? 'mA' : 'V';
     const { fromSpan, span: goalSpan, denom } = errorDenominator(goal);
@@ -104,8 +111,8 @@ function diagnoseWaveform(
         if (tOut === null) {
           candidates.push({ rank: 3, text: `${subject}が目標の高さまで届いていません` });
         } else {
-          const dt = ((tOut - tGoal) / (n - 1)) * stage.durationS;
-          if (Math.abs(dt) > TIMING_RATIO * stage.durationS) {
+          const dt = (tOut - tGoal) * step;
+          if (Math.abs(dt) > TIMING_RATIO * windowS) {
             const sec = Number(Math.abs(dt).toPrecision(2));
             candidates.push({ rank: 3, text: `変化が目標より約 ${sec} 秒${dt > 0 ? '遅い' : '速い'}` });
           }
@@ -139,6 +146,39 @@ function diagnoseRipple(
   return { candidates, close };
 }
 
+function diagnoseOscillation(
+  stage: StageDef,
+  target: Target,
+  ev: Evaluation,
+  spec: Extract<StageDef['judge'], { type: 'oscillation' }>,
+): { candidates: Candidate[]; close: boolean } {
+  const result = ev.judge;
+  const stats = result?.oscillation;
+  const goals = target.oscillation;
+  if (!result || !stats || !goals) return { candidates: [], close: false };
+  const candidates: Candidate[] = [];
+  const many = ev.probes.length > 1;
+  stats.forEach((st, k) => {
+    const goal = goals[k];
+    if (!goal) return;
+    const prefix = many ? `${stage.probes[k]?.label ?? `出力${k + 1}`}: ` : '';
+    const unit = ev.probes[k]?.kind === 'current' ? 'mA' : 'V';
+    if (st.hz === null) {
+      candidates.push({ rank: 1, text: `${prefix}発振していません` });
+      return;
+    }
+    const fErr = (st.hz - goal.hz) / goal.hz;
+    if (Math.abs(fErr) > spec.tolerance) {
+      candidates.push({ rank: 2, text: `${prefix}周波数が ${Math.round(Math.abs(fErr) * 100)}% ${fErr > 0 ? '高い' : '低い'}` });
+    }
+    const dpp = st.pp - goal.pp;
+    if (Math.abs(dpp) > spec.tolerance * Math.abs(goal.pp)) {
+      candidates.push({ rank: 3, text: `${prefix}振れ幅が ${formatQuantity(Math.abs(dpp), unit)} ${dpp > 0 ? '大きい' : '小さい'}` });
+    }
+  });
+  return { candidates, close: result.error <= CLOSE_FACTOR * spec.tolerance };
+}
+
 /**
  * 不合格の測定結果から、直す向きの手がかりを作る。
  * 検証エラー・判定なし・合格・ショートのときは空(close も false)。
@@ -146,10 +186,13 @@ function diagnoseRipple(
 export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation): Diagnosis {
   const result = evaluation.judge;
   if (evaluation.issues.length > 0 || !result || result.passed || result.short) return EMPTY;
+  const spec = stage.judge;
   const { candidates, close } =
-    stage.judge.type === 'waveform'
-      ? diagnoseWaveform(stage, target, evaluation, stage.judge.tolerance)
-      : diagnoseRipple(target, evaluation, stage.judge);
+    spec.type === 'waveform'
+      ? diagnoseWaveform(stage, target, evaluation, spec)
+      : spec.type === 'ripple'
+        ? diagnoseRipple(target, evaluation, spec)
+        : diagnoseOscillation(stage, target, evaluation, spec);
   candidates.sort((a, b) => a.rank - b.rank);
   return { messages: candidates.slice(0, MAX_MESSAGES).map((c) => c.text), close };
 }

@@ -1,10 +1,11 @@
 import type { Evaluation } from '../stages/evaluate';
-import { errorDenominator } from '../judge/judge';
+import { errorDenominator, windowStartIndex } from '../judge/judge';
 import type { Target } from '../judge/judge';
 import { readProbe, sampleUniform } from '../sim/probe';
 import type { StageDef } from '../stages/types';
 import { s } from './board/svg';
-import { clipSeries, JUDGE_TICKS, judgeYRange, sampleWindow, timeWindow } from './graphRange';
+import { formatQuantity } from './format';
+import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, sampleWindow, timeWindow } from './graphRange';
 import type { GraphZoom, Series } from './graphRange';
 
 /** 判定区間を拡大したときの出力の点数(判定区間 0.5 s を約 1.25 ms 刻み)。 */
@@ -118,6 +119,13 @@ export function switchMarks(stage: StageDef): SwitchMark[] {
   return marks.sort((a, b) => a.t - b.t);
 }
 
+/** 縦軸を切ったときの札の値(1000 V 以上は kV、1000 mA 以上は A)。v は内部値(V か A)。 */
+export function clipLabel(v: number, unit: 'V' | 'mA'): string {
+  const shown = unit === 'mA' ? v * 1000 : v;
+  if (Math.abs(shown) >= 1000) return `${Number((shown / 1000).toPrecision(2))} ${unit === 'mA' ? 'A' : 'kV'}`;
+  return formatQuantity(v, unit);
+}
+
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
 const LEGEND_Y = 8;
 
@@ -139,6 +147,9 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const issues = input.issues;
   const tolerance = stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
   const N = target.samples[0]?.length ?? 200;
+  // 判定しない区間の終わり(waveform の fromS・ripple・oscillation)。帯は fromS 以降の点だけに描く
+  const skipUntil = stage.judge.fromS !== undefined && stage.judge.fromS > 0 ? stage.judge.fromS : null;
+  const bandFrom = stage.judge.type === 'waveform' ? windowStartIndex(N, stage.durationS, stage.judge.fromS) : 0;
   const ripple = stage.judge.type === 'ripple' ? stage.judge : null;
   const avg = target.average;
   const judgeZoom = input.zoom === 'judge' && ripple !== null && avg !== undefined;
@@ -161,13 +172,14 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     });
   }
 
-  const halves = target.samples.map((t) => (tolerance === null ? 0 : bandHalfWidth(t, tolerance)));
+  const halves = target.samples.map((t) => (tolerance === null ? 0 : bandHalfWidth(t.subarray(bandFrom), tolerance)));
   const rippleHalf = ripple ? ripple.rippleMaxV / 2 : 0;
   const rippleBand = ripple && avg !== undefined ? ripple.tolerance * Math.abs(avg) : 0;
 
   let lo = 0;
   let hi = 0;
   let yTicks: number[];
+  let clip: { over: number | null; under: number | null } = { over: null, under: null };
   if (judgeZoom && ripple && avg !== undefined) {
     // 判定区間の拡大: 平均のまわりに絞る(0 は含めない)
     const r = judgeYRange({
@@ -188,20 +200,27 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       if (v > hi) hi = v;
     };
     target.samples.forEach((t, i) => {
-      for (const v of t) {
-        grow((v - halves[i]) * k);
-        grow((v + halves[i]) * k);
-      }
+      t.forEach((v, j) => {
+        const half = j >= bandFrom ? halves[i] : 0;
+        grow((v - half) * k);
+        grow((v + half) * k);
+      });
     });
     if (ripple && avg !== undefined) {
       grow((avg + Math.max(rippleHalf, rippleBand)) * k);
       grow((avg - Math.max(rippleHalf, rippleBand)) * k);
     }
-    for (const o of outputs) for (let i = 0; i < o.values.length; i++) grow(o.values[i] * k);
+    // 出力が大きく外れるときは軸を切り、はみ出しを端の札で示す(T49)
+    const fit = fitOutputRange(
+      { lo, hi },
+      outputs.map((o) => Float64Array.from(o.values, (v) => v * k)),
+    );
+    ({ lo, hi } = fit);
+    clip = { over: fit.overMax, under: fit.underMin };
     if (hi === lo) hi = lo + 1;
     const pad = (hi - lo) * 0.06;
-    if (hi > 0) hi += pad;
-    if (lo < 0) lo -= pad;
+    if (hi > 0 && clip.over === null) hi += pad;
+    if (lo < 0 && clip.under === null) lo -= pad;
     yTicks = niceTicks(lo, hi, 5);
   }
   if (yTicks.length > 1) {
@@ -220,6 +239,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const XS = (series: Series, i: number): number =>
     XT(series.t0 + ((series.t1 - series.t0) * i) / Math.max(1, series.values.length - 1));
   const Y = (v: number): number => y0 - ((y0 - y1) * (v * k - lo)) / (hi - lo);
+  /** 軸の外の値は端に張り付ける(縦軸を切ったとき)。 */
+  const YC = (v: number): number => Math.min(y0, Math.max(y1, Y(v)));
 
   // 目盛り・格子
   const grid = s('g', { class: 'g-grid' });
@@ -243,15 +264,20 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   );
   svg.append(grid);
 
-  // ripple の面: 判定しない区間(fromS より前)を薄く塗り、判定区間に「平均 ± 許容」の帯とリップルの上限線を描く
-  if (ripple && avg !== undefined) {
-    const xf = Math.min(x1, Math.max(x0, XT(ripple.fromS)));
+  // 判定しない区間(fromS より前)を薄く塗る(ripple・oscillation・fromS 付きの waveform)
+  if (skipUntil !== null) {
+    const xf = Math.min(x1, Math.max(x0, XT(skipUntil)));
     if (xf - x0 > 1) {
       svg.append(
         s('rect', { class: 'g-skip', x: x0, y: y1, width: xf - x0, height: y0 - y1 }),
-        s('text', { class: 'g-skip-text', x: (x0 + xf) / 2, y: y0 - 6, 'text-anchor': 'middle' }, '判定しない区間'),
+        // スイッチのラベル(下端)と重なるなら上端に出す
+        s('text', { class: 'g-skip-text', x: (x0 + xf) / 2, y: switchMarks(stage).some((m) => m.t < skipUntil) ? y1 + 12 : y0 - 6, 'text-anchor': 'middle' }, '判定しない区間'),
       );
     }
+  }
+  // ripple の面: 判定区間に「平均 ± 許容」の帯とリップルの上限線を描く
+  if (ripple && avg !== undefined) {
+    const xf = Math.min(x1, Math.max(x0, XT(ripple.fromS)));
     svg.append(
       s('rect', {
         class: 'g-band probe-0',
@@ -268,12 +294,13 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   }
 
   // 許容幅の帯 → 目標(破線) → 出力(実線)
-  const pts = (series: Series, offset: number): string[] =>
-    Array.from({ length: series.values.length }, (_, i) => `${XS(series, i).toFixed(1)},${Y(series.values[i] + offset).toFixed(1)}`);
+  const pts = (series: Series, offset: number, y: (v: number) => number = Y): string[] =>
+    Array.from({ length: series.values.length }, (_, i) => `${XS(series, i).toFixed(1)},${y(series.values[i] + offset).toFixed(1)}`);
   targets.forEach((t, p) => {
     if (tolerance !== null) {
-      const upper = pts(t, halves[p]);
-      const lower = pts(t, -halves[p]).reverse();
+      const b = bandFrom > 0 ? clipSeries(target.samples[p], stage.durationS, skipUntil ?? 0) : t;
+      const upper = pts(b, halves[p]);
+      const lower = pts(b, -halves[p]).reverse();
       svg.append(s('polygon', { class: `g-band probe-${p}`, points: [...upper, ...lower].join(' ') }));
     }
   });
@@ -282,8 +309,19 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   });
   if (input.trace !== 'reserve') {
     outputs.forEach((o, p) => {
-      svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0).join(' ') }));
+      svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, YC).join(' ') }));
     });
+  }
+  // 縦軸を切ったときの札(「↑ 1.2 kV」)。測定があれば演出中も出す
+  if (outputs.length > 0) {
+    const unitKey = unit.label === 'mA' ? 'mA' : 'V';
+    for (const [v, y, mark] of [
+      [clip.over, y1 + 10, '↑'],
+      [clip.under, y0 - 8, '↓'],
+    ] as const) {
+      if (v === null) continue;
+      svg.append(s('text', { class: 'g-clip', x: x1 - 4, y, 'text-anchor': 'end', 'dominant-baseline': 'central' }, `${mark} ${clipLabel(v / k, unitKey)}`));
+    }
   }
 
   // スイッチの時刻(縦の点線とラベル)
@@ -350,7 +388,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     const xy = new Float64Array(n * 2);
     for (let i = 0; i < n; i++) {
       xy[i * 2] = XS(o, i);
-      xy[i * 2 + 1] = Y(o.values[i]);
+      xy[i * 2 + 1] = YC(o.values[i]);
     }
     return xy;
   });

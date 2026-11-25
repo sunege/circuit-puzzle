@@ -99,3 +99,49 @@ export function sampleWindow(times: ArrayLike<number>, values: ArrayLike<number>
   }
   return out;
 }
+
+/** 縦軸を切るときの、基準の範囲の外に広げる量(基準の幅に対する倍率。T49)。 */
+export const CLIP_SPAN = 2;
+
+/** 出力を入れた縦の範囲。overMax / underMin は、切った側の出力の最大・最小(切っていなければ null)。 */
+export interface FitRange {
+  lo: number;
+  hi: number;
+  overMax: number | null;
+  underMin: number | null;
+}
+
+/**
+ * 基準の範囲(目標・帯・0 を含む lo〜hi)に出力 values を入れた縦の範囲を決める(T49)。
+ * 出力が基準の範囲の外へ、基準の幅の CLIP_SPAN 倍を超えてはみ出す側は、軸を「基準 ± 幅 × CLIP_SPAN」で切り、
+ * その側の出力の最大(上)・最小(下)を返す。はみ出しが小さい側は出力まで広げる。
+ */
+export function fitOutputRange(base: { lo: number; hi: number }, values: ArrayLike<number>[]): FitRange {
+  const width = base.hi - base.lo;
+  let vlo = Infinity;
+  let vhi = -Infinity;
+  for (const series of values) {
+    for (let i = 0; i < series.length; i++) {
+      const v = series[i];
+      if (!Number.isFinite(v)) continue;
+      if (v < vlo) vlo = v;
+      if (v > vhi) vhi = v;
+    }
+  }
+  let { lo, hi } = base;
+  let overMax: number | null = null;
+  let underMin: number | null = null;
+  if (vhi > hi) {
+    if (width > 0 && vhi > hi + CLIP_SPAN * width) {
+      overMax = vhi;
+      hi += CLIP_SPAN * width;
+    } else hi = vhi;
+  }
+  if (vlo < lo) {
+    if (width > 0 && vlo < lo - CLIP_SPAN * width) {
+      underMin = vlo;
+      lo -= CLIP_SPAN * width;
+    } else lo = vlo;
+  }
+  return { lo, hi, overMax, underMin };
+}

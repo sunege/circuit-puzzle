@@ -3,7 +3,7 @@ import { getStage } from '../stages';
 import { getTarget } from '../stages/target';
 import { evaluateBoard } from '../stages/evaluate';
 import { withFixedParts } from '../board/model';
-import { canZoomJudge, clipSeries, JUDGE_ZOOM_SPAN, judgeYRange, sampleWindow, timeWindow } from './graphRange';
+import { canZoomJudge, CLIP_SPAN, clipSeries, fitOutputRange, JUDGE_ZOOM_SPAN, judgeYRange, sampleWindow, timeWindow } from './graphRange';
 import { niceTicks } from './graph';
 
 describe('canZoomJudge / timeWindow', () => {
@@ -94,5 +94,33 @@ describe('面 9 の拡大の範囲', () => {
     // 0〜5 V の全体より十分に狭い(リップルが縦の 1/4 以上を占める)
     expect(ripple / (r.hi - r.lo)).toBeGreaterThan(0.25);
     expect(niceTicks(r.lo, r.hi, 7).length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('fitOutputRange(T49)', () => {
+  const base = { lo: 0, hi: 10 };
+
+  it('出力が範囲の中なら基準のまま', () => {
+    expect(fitOutputRange(base, [Float64Array.from([1, 5, 9])])).toEqual({ lo: 0, hi: 10, overMax: null, underMin: null });
+  });
+
+  it('はみ出しが幅の 2 倍以内なら出力まで広げる(切らない)', () => {
+    expect(fitOutputRange(base, [Float64Array.from([-15, 30])])).toEqual({ lo: -15, hi: 30, overMax: null, underMin: null });
+  });
+
+  it('上に幅の 2 倍を超えてはみ出すと、目標の範囲 + 幅 × 2 で切って最大値を返す', () => {
+    const r = fitOutputRange(base, [Float64Array.from([0, 1200, 3])]);
+    expect(CLIP_SPAN).toBe(2);
+    expect(r).toEqual({ lo: 0, hi: 30, overMax: 1200, underMin: null });
+  });
+
+  it('下にはみ出すと最小値を返す。片側だけ切ってもう片側は広げる', () => {
+    const r = fitOutputRange(base, [Float64Array.from([-500, 25])]);
+    expect(r).toEqual({ lo: -20, hi: 25, overMax: null, underMin: -500 });
+  });
+
+  it('非有限の値は無視する。基準の幅が 0 なら切らない', () => {
+    expect(fitOutputRange(base, [Float64Array.from([NaN, Infinity, 2])]).hi).toBe(10);
+    expect(fitOutputRange({ lo: 0, hi: 0 }, [Float64Array.from([100])])).toEqual({ lo: 0, hi: 100, overMax: null, underMin: null });
   });
 });
