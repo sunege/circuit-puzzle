@@ -75,8 +75,9 @@ export function contentBounds(board: BoardState, markers: readonly Marker[], col
  * overlay の選択の枠と、ツールバーの位置決め(toolbarPlace)で使う。
  */
 export function selectionFrame(type: PlacedPart['type']): Rect {
-  const tall = type === 'spdt';
-  return { x: -12, y: tall ? -52 : -26, w: 104, h: tall ? 104 : 52 };
+  if (type === 'spdt') return { x: -12, y: -52, w: 104, h: 104 };
+  if (type === 'pot') return { x: -12, y: -52, w: 104, h: 78 }; // 中点 w (40, -40) まで
+  return { x: -12, y: -26, w: 104, h: 52 };
 }
 
 /** 部品の選択の枠を回して、ワールド座標の軸にそろった長方形にしたもの。 */

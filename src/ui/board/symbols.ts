@@ -29,7 +29,7 @@ function waveGlyph(params: SourceParams | undefined, rot: Rot): SVGElement {
 
 /**
  * 回路図記号。端子 a(基準点)を原点、端子 b を (80, 0) とした rot 0 の局所座標で描く
- * (spdt だけ common が原点、a が (80, -40)、b が (80, 40))。1 マス = 40 px。
+ * (spdt だけ common が原点、a が (80, -40)、b が (80, 40)。pot は中点 w が (40, -40))。1 マス = 40 px。
  * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
  * params と rot は acSource の波の印に使う(params 省略は正弦波。rot は印を回し戻す角度)。
  */
@@ -52,6 +52,23 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
       return [s('polyline', { points: '0,0 16,0 20,-9 28,9 36,-9 44,9 52,-9 60,9 64,0 80,0' })];
     case 'capacitor':
       return [line(0, 0, 35, 0), line(35, -13, 35, 13), line(45, -13, 45, 13), line(45, 0, 80, 0)];
+    case 'varcap':
+      // コンデンサに斜めの矢印
+      return [
+        line(0, 0, 35, 0),
+        line(35, -13, 35, 13),
+        line(45, -13, 45, 13),
+        line(45, 0, 80, 0),
+        line(24, 16, 50, -10),
+        poly('56,-16 52.8,-6.4 46.4,-12.8', 'fill'),
+      ];
+    case 'pot':
+      // 抵抗に、中点 w から本体へ向かう矢印
+      return [
+        s('polyline', { points: '0,0 16,0 20,-9 28,9 36,-9 44,9 52,-9 60,9 64,0 80,0' }),
+        line(40, -40, 40, -20),
+        poly('34,-21 46,-21 40,-11', 'fill'),
+      ];
     case 'inductor':
       // コイル: 半円を 4 つ(16〜64 を 12 px ずつ、上に膨らむ)
       return [s('path', { d: 'M0 0 H16 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 H80' })];

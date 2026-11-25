@@ -1,5 +1,6 @@
 import type { ElementSpec, Netlist, NodeId, SpdtEvent, SwitchEvent } from '../sim/types';
 import type { Probe } from '../sim/probe';
+import { potResistances, varcapFarads } from './adjustable';
 import { wireGridPoints } from './layout';
 import { terminalPositions } from './model';
 import type { BoardState, Marker, PlacedPart, StageProbe } from './model';
@@ -45,7 +46,8 @@ class UnionFind {
   }
 }
 
-function toElement(part: PlacedPart, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec {
+/** 部品をシミュレータの要素にする。ふつうは 1 つ。可変抵抗は a–w・w–b の抵抗 2 本(id は `<部品 id>:aw`・`<部品 id>:wb`)。 */
+function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec[] {
   const id = part.id;
   const need = (v: number | undefined, what: string): number => {
     if (v === undefined) throw new Error(`boardToNetlist: ${id} に ${what} がありません`);
@@ -53,33 +55,47 @@ function toElement(part: PlacedPart, node: (name: string) => NodeId, ctx: Netlis
   };
   switch (part.type) {
     case 'resistor':
-      return { kind: 'resistor', id, a: node('a'), b: node('b'), ohms: need(part.value, 'value') };
+      return [{ kind: 'resistor', id, a: node('a'), b: node('b'), ohms: need(part.value, 'value') }];
+    case 'pot': {
+      const { aw, wb } = potResistances(need(part.value, 'value'), need(part.setting, 'setting'));
+      const w = node('w');
+      return [
+        { kind: 'resistor', id: `${id}:aw`, a: node('a'), b: w, ohms: aw },
+        { kind: 'resistor', id: `${id}:wb`, a: w, b: node('b'), ohms: wb },
+      ];
+    }
+    case 'varcap': {
+      const farads = varcapFarads(need(part.value, 'value'), need(part.setting, 'setting'));
+      return [{ kind: 'capacitor', id, a: node('a'), b: node('b'), farads }];
+    }
     case 'battery':
-      return { kind: 'battery', id, pos: node('pos'), neg: node('neg'), volts: need(part.value, 'value') };
+      return [{ kind: 'battery', id, pos: node('pos'), neg: node('neg'), volts: need(part.value, 'value') }];
     case 'capacitor':
-      return { kind: 'capacitor', id, a: node('a'), b: node('b'), farads: need(part.value, 'value') };
+      return [{ kind: 'capacitor', id, a: node('a'), b: node('b'), farads: need(part.value, 'value') }];
     case 'inductor':
-      return { kind: 'inductor', id, a: node('a'), b: node('b'), henries: need(part.value, 'value') };
+      return [{ kind: 'inductor', id, a: node('a'), b: node('b'), henries: need(part.value, 'value') }];
     case 'acSource': {
       const p = part.params;
       if (!p) throw new Error(`boardToNetlist: ${id} に params がありません`);
-      return { ...p, kind: 'acSource', id, pos: node('pos'), neg: node('neg') };
+      return [{ ...p, kind: 'acSource', id, pos: node('pos'), neg: node('neg') }];
     }
     case 'switch':
-      return { kind: 'switch', id, a: node('a'), b: node('b'), events: ctx.switchEvents?.switch ?? [] };
+      return [{ kind: 'switch', id, a: node('a'), b: node('b'), events: ctx.switchEvents?.switch ?? [] }];
     case 'spdt':
-      return {
-        kind: 'spdt',
-        id,
-        common: node('common'),
-        a: node('a'),
-        b: node('b'),
-        events: ctx.switchEvents?.spdt ?? [],
-      };
+      return [
+        {
+          kind: 'spdt',
+          id,
+          common: node('common'),
+          a: node('a'),
+          b: node('b'),
+          events: ctx.switchEvents?.spdt ?? [],
+        },
+      ];
     case 'diode':
-      return { kind: 'diode', id, anode: node('anode'), cathode: node('cathode') };
+      return [{ kind: 'diode', id, anode: node('anode'), cathode: node('cathode') }];
     case 'ammeter':
-      return { kind: 'ammeter', id, a: node('a'), b: node('b') };
+      return [{ kind: 'ammeter', id, a: node('a'), b: node('b') }];
   }
 }
 
@@ -122,14 +138,14 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
     return n;
   };
 
-  const elements: ElementSpec[] = board.parts.map((part) => {
+  const elements: ElementSpec[] = board.parts.flatMap((part) => {
     const terms = terminalPositions(part);
     const node = (name: string): NodeId => {
       const t = terms.find((q) => q.name === name);
       if (!t) throw new Error(`boardToNetlist: ${part.type} に端子 ${name} がありません`);
       return assign(t.x, t.y);
     };
-    return toElement(part, node, ctx);
+    return toElements(part, node, ctx);
   });
 
   const markerNodes: Record<string, NodeId> = {};

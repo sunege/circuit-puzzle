@@ -1,7 +1,7 @@
 import { PART_TYPES } from '../board/catalog';
 import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
-import { bodyPositions, terminalPositions, validateBoard } from '../board/model';
+import { bodyPositions, isValuedType, terminalPositions, validateBoard } from '../board/model';
 import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, Wire } from '../board/model';
 import type { JudgeSpec } from '../judge/judge';
 import { readSourceParams } from '../sim/source';
@@ -63,6 +63,7 @@ function part(v: unknown, path: string): PlacedPart {
     rot: rot as Rot,
   };
   if (o.value !== undefined) p.value = num(o.value, `${path}.value`);
+  if (o.setting !== undefined) p.setting = num(o.setting, `${path}.setting`); // 範囲は validateBoard が確かめる
   if (o.params !== undefined) p.params = readSourceParams(o.params, `${path}.params`, fail);
   if (o.fixed !== undefined) {
     if (typeof o.fixed !== 'boolean') fail(`${path}.fixed`, 'は真偽値でなければなりません');
@@ -133,10 +134,11 @@ function allowed(v: unknown, path: string): NonNullable<StageDef['allowedValues'
   const o = obj(v, path);
   const out: NonNullable<StageDef['allowedValues']> = {};
   for (const [k, list] of Object.entries(o)) {
-    if (k !== 'battery' && k !== 'resistor' && k !== 'capacitor' && k !== 'inductor') fail(`${path}.${k}`, 'は値を制限できない部品です');
+    const type = k as PartType;
+    if (!PART_TYPES.includes(type) || !isValuedType(type)) return fail(`${path}.${k}`, 'は値を制限できない部品です');
     const values = arr(list, `${path}.${k}`).map((n, i) => num(n, `${path}.${k}[${i}]`));
     if (values.length === 0) fail(`${path}.${k}`, 'は空にできません');
-    out[k] = values;
+    out[type] = values;
   }
   return out;
 }

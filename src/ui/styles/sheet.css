@@ -32,39 +32,6 @@
   gap: var(--space-2);
 }
 
-/* ---- 値のスライダ ---- */
-.valuebar {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.valuebar[hidden],
-.valuebar [hidden] {
-  display: none;
-}
-
-.valuebar-value {
-  flex: none;
-  min-width: 56px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.valuebar-range {
-  flex: 1;
-  min-width: 0;
-  height: var(--tap);
-  margin: 0;
-  accent-color: var(--accent);
-}
-
-.valuebar .btn {
-  flex: none;
-}
-
 /* ---- シート(ヒント・結果) ---- */
 .sheet-overlay {
   position: fixed;

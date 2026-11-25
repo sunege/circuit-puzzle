@@ -48,7 +48,7 @@ export const REASON_LABEL: Record<AvailabilityReason, string> = {
 };
 
 export function symbolIcon(type: PartType): SVGSVGElement {
-  const tall = type === 'spdt';
+  const tall = type === 'spdt' || type === 'pot';
   return s(
     'svg',
     { class: 'tray-symbol', viewBox: tall ? '-8 -46 96 92' : '-8 -24 96 48', 'aria-hidden': 'true' },

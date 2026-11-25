@@ -26,3 +26,9 @@ export const INDUCTOR_VALUES: readonly number[] = [
 
 /** 電池: 1.5 / 3 / 5 / 9 V。 */
 export const BATTERY_VALUES: readonly number[] = [1.5, 3, 5, 9];
+
+/** 可変抵抗の全体の抵抗: 1 kΩ・10 kΩ・100 kΩ(T45)。 */
+export const POT_VALUES: readonly number[] = [1000, 10000, 100000];
+
+/** 可変コンデンサの最大の容量: 1・10・100・1000 µF。単位 F(T45)。 */
+export const VARCAP_VALUES: readonly number[] = [1e-6, 1e-5, 1e-4, 1e-3];

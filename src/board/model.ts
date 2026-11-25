@@ -6,6 +6,8 @@ export type PartType =
   | 'resistor'
   | 'capacitor'
   | 'inductor'
+  | 'pot'
+  | 'varcap'
   | 'switch'
   | 'spdt'
   | 'diode'
@@ -23,7 +25,9 @@ export interface PlacedPart {
   x: number;
   y: number;
   rot: Rot;
-  value?: number; // battery / resistor / capacitor / inductor
+  value?: number; // battery / resistor / capacitor / inductor / pot(全体の抵抗)/ varcap(最大の容量)
+  /** 調整(0〜1、0.001 刻み)。adjustable の部品(pot / varcap)だけが持つ。置いたときは 0.5(T45)。 */
+  setting?: number;
   params?: SourceParams; // acSource
   fixed?: boolean; // ステージが置いた固定部品
 }
@@ -48,7 +52,7 @@ export type StageProbe =
   | { kind: 'voltage'; marker: string; label: string } // V(marker) − V(GND)
   | { kind: 'current'; fixedPartId: string; label: string }; // 固定の電流計
 
-export type ValuedType = 'battery' | 'resistor' | 'capacitor' | 'inductor';
+export type ValuedType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap';
 
 export interface BoardConstraints {
   cols: number;
@@ -138,15 +142,27 @@ export interface NewPart {
   y: number;
   rot?: Rot;
   value?: number;
+  /** adjustable の部品の調整。省くと DEFAULT_SETTING。 */
+  setting?: number;
   params?: SourceParams;
   fixed?: boolean;
 }
 
-/** 部品を足す。新しい部品は parts の末尾に入る。value を省くとカタログの既定値になる。 */
+/** 調整の既定値(置いたとき)。 */
+export const DEFAULT_SETTING = 0.5;
+
+/** 調整を 0〜1 に収め、0.001 刻みに丸める。 */
+export function roundSetting(setting: number): number {
+  const s = Math.min(1, Math.max(0, setting));
+  return Math.round(s * 1000) / 1000;
+}
+
+/** 部品を足す。新しい部品は parts の末尾に入る。value を省くとカタログの既定値になる。adjustable の部品は setting を持つ。 */
 export function addPart(board: BoardState, spec: NewPart): BoardState {
   const part: PlacedPart = { id: nextPartId(board), type: spec.type, x: spec.x, y: spec.y, rot: spec.rot ?? 0 };
   const value = spec.value ?? CATALOG[spec.type].defaultValue;
   if (value !== undefined) part.value = value;
+  if (CATALOG[spec.type].adjustable) part.setting = roundSetting(spec.setting ?? DEFAULT_SETTING);
   if (spec.params) part.params = spec.params;
   if (spec.fixed) part.fixed = true;
   return { ...board, parts: [...board.parts, part] };
@@ -195,6 +211,15 @@ export function setPartValue(board: BoardState, id: string, value: number): Boar
   return replacePart(board, { ...part, value });
 }
 
+/** adjustable の部品の調整を変える(0〜1、0.001 刻みに丸める)。それ以外の部品・固定部品・同じ値なら元の盤面。 */
+export function setPartSetting(board: BoardState, id: string, setting: number): BoardState {
+  const part = findPart(board, id);
+  if (!part || part.fixed || !CATALOG[part.type].adjustable) return board;
+  const next = roundSetting(setting);
+  if (part.setting === next) return board;
+  return replacePart(board, { ...part, setting: next });
+}
+
 export function addWire(board: BoardState, from: GridPoint, to: GridPoint): BoardState {
   const wire: Wire = { id: nextWireId(board), from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y } };
   return { ...board, wires: [...board.wires, wire] };
@@ -219,6 +244,13 @@ export function withFixedParts(fixedParts: PlacedPart[], board: BoardState): Boa
 }
 
 // ---- 検証 ----
+
+const VALUED_TYPES: readonly PartType[] = ['battery', 'resistor', 'capacitor', 'inductor', 'pot', 'varcap'];
+
+/** 値を持ち、allowedValues で絞れる種類か。 */
+export function isValuedType(type: PartType): type is ValuedType {
+  return VALUED_TYPES.includes(type);
+}
 
 const nearlyEqual = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 
@@ -246,8 +278,18 @@ export function validateBoard(board: BoardState, constraints: BoardConstraints):
   }
 
   for (const part of board.parts) {
+    const adjustable = CATALOG[part.type].adjustable;
+    const s = part.setting;
+    if (adjustable && (s === undefined || !(s >= 0 && s <= 1))) {
+      issues.push(`${CATALOG[part.type].label}(${part.id})の調整は 0〜1 でなければなりません`);
+    } else if (!adjustable && s !== undefined) {
+      issues.push(`${CATALOG[part.type].label}(${part.id})は調整できない部品です`);
+    }
+  }
+
+  for (const part of board.parts) {
     if (part.fixed) continue;
-    if (part.type !== 'battery' && part.type !== 'resistor' && part.type !== 'capacitor') continue;
+    if (!isValuedType(part.type)) continue;
     const allowed = allowedValues?.[part.type] ?? CATALOG[part.type].candidates ?? [];
     const v = part.value;
     if (v === undefined || !allowed.some((a) => nearlyEqual(a, v))) {

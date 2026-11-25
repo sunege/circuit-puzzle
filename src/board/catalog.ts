@@ -1,4 +1,4 @@
-import { BATTERY_VALUES, CAPACITOR_VALUES, INDUCTOR_VALUES, RESISTOR_VALUES } from './eseries';
+import { BATTERY_VALUES, CAPACITOR_VALUES, INDUCTOR_VALUES, POT_VALUES, RESISTOR_VALUES, VARCAP_VALUES } from './eseries';
 import type { PartType } from './model';
 
 export type ValueKind = 'volts' | 'ohms' | 'farads' | 'henries';
@@ -18,8 +18,8 @@ export interface PartDef {
   valueKind: ValueKind | null;
   placeable: boolean; // プレイヤーが置けるか
   /**
-   * 置いた後に値をスライダで変えられるか(可変抵抗・可変コンデンサ用。T32)。
-   * false の部品は、操作パネルの「交換」で手持ちの別の値の品物に差し替える。今ある部品はすべて false。
+   * 置いた後に調整(`PlacedPart.setting`)をスライダで変えられるか(可変抵抗・可変コンデンサ。T45)。
+   * 値(全体の抵抗・最大の容量)は他の部品と同じく「交換」で品物を差し替える。
    */
   adjustable: boolean;
   defaultValue?: number;
@@ -38,6 +38,8 @@ export const PART_TYPES: readonly PartType[] = [
   'resistor',
   'capacitor',
   'inductor',
+  'pot',
+  'varcap',
   'switch',
   'spdt',
   'diode',
@@ -89,6 +91,34 @@ export const CATALOG: Record<PartType, PartDef> = {
     adjustable: false,
     defaultValue: 0.1,
     candidates: INDUCTOR_VALUES,
+  },
+  pot: {
+    // 可変抵抗(ボリューム): 両端 a・b と中点 w。a–w が R·s、w–b が R·(1−s)
+    type: 'pot',
+    label: '可変抵抗',
+    terminals: [
+      { name: 'a', dx: 0, dy: 0 },
+      { name: 'b', dx: 2, dy: 0 },
+      { name: 'w', dx: 1, dy: -1 },
+    ],
+    body: TWO_BODY,
+    valueKind: 'ohms',
+    placeable: true,
+    adjustable: true,
+    defaultValue: 10000,
+    candidates: POT_VALUES,
+  },
+  varcap: {
+    // 可変コンデンサ: 容量は 最大 × 10^(s−1)
+    type: 'varcap',
+    label: '可変コンデンサ',
+    terminals: two('a', 'b'),
+    body: TWO_BODY,
+    valueKind: 'farads',
+    placeable: true,
+    adjustable: true,
+    defaultValue: 1e-4,
+    candidates: VARCAP_VALUES,
   },
   switch: {
     type: 'switch',

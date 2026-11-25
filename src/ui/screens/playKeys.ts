@@ -1,6 +1,6 @@
 import { h } from '../dom';
 
-// play 画面のキーボード操作(T34)。Delete・R・Esc は盤面の選択(board/selection.ts)が扱う。
+// play 画面のキーボード操作(T34)。Delete・R・Esc・[ ] は盤面の選択(board/selection.ts)が扱う。
 
 export interface PlayKeyActions {
   /** true の間はどのキーも効かない(シート・ダイアログが開いている・測定の演出中)。 */
@@ -34,6 +34,7 @@ const HELP_ROWS: ReadonlyArray<readonly [string, string]> = [
   ['F', '回路に合わせる'],
   ['R', '選んだ部品を回す'],
   ['Delete / Backspace', '選んだ部品・配線を消す'],
+  ['[ / ]', '選んだ可変抵抗・可変コンデンサを調整(Shift で 10 段ずつ)'],
   ['Esc', '選択をやめる'],
   ['Ctrl/⌘+Z', '元に戻す'],
   ['Ctrl/⌘+Shift+Z・Ctrl+Y', 'やり直す'],

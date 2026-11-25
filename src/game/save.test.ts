@@ -160,3 +160,25 @@ describe('書き出しと読み込み', () => {
     expect(() => importSave('')).toThrow(Error);
   });
 });
+
+describe('調整のある部品(T45)', () => {
+  const withPot = (setting: unknown): unknown => {
+    const base = JSON.parse(exportSave(playedSave())) as { stages: Record<string, { lastBoard: { parts: unknown[] } }> };
+    base.stages['1'].lastBoard.parts.push({ id: 'p9', type: 'pot', x: 5, y: 5, rot: 0, value: 10000, setting });
+    return base;
+  };
+
+  it('setting が 0〜1 の可変抵抗を含む盤面を読める', () => {
+    const save = parseSave(withPot(0.411));
+    expect(save?.stages[1].lastBoard?.parts.at(-1)).toMatchObject({ type: 'pot', setting: 0.411 });
+  });
+
+  it('setting が範囲外・ない・調整できない部品にある盤面は拒否する', () => {
+    expect(parseSave(withPot(1.5))).toBeNull();
+    expect(parseSave(withPot(-0.1))).toBeNull();
+    expect(parseSave(withPot(undefined))).toBeNull();
+    const base = JSON.parse(exportSave(playedSave())) as { stages: Record<string, { lastBoard: { parts: Record<string, unknown>[] } }> };
+    base.stages['1'].lastBoard.parts[0].setting = 0.5; // 電池
+    expect(parseSave(base)).toBeNull();
+  });
+});

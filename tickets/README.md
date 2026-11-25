@@ -100,7 +100,7 @@
 | T42 | [シミュレータの土台(時間刻み・状態を持つ素子・開発用の部品置き)](T42-sim-foundation.md) | T41 | 完了 |
 | T43 | [信号源(方形波・三角波・混ざった波)](T43-signal-sources.md) | T42 | 完了 |
 | T44 | [インダクタ](T44-inductor.md) | T43 | 完了 |
-| T45 | [可変抵抗と可変コンデンサ](T45-variable-parts.md) | T44 | 未着手 |
+| T45 | [可変抵抗と可変コンデンサ](T45-variable-parts.md) | T44 | 完了 |
 | T46 | [LED とツェナーダイオード](T46-led-and-zener.md) | T45 | 未着手 |
 | T47 | [トランジスタ(NPN)](T47-transistor.md) | T46 | 未着手 |
 | T48 | [オペアンプ](T48-opamp.md) | T47 | 未着手 |

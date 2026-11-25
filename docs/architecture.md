@@ -271,6 +271,8 @@ export function judge(input: JudgeInput): JudgeResult;
 | `resistor` | a (0,0)、b (2,0) | 抵抗 Ω |
 | `capacitor` | a (0,0)、b (2,0) | 容量 F |
 | `inductor` | a (0,0)、b (2,0) | インダクタンス H(T44) |
+| `pot` | a (0,0)、b (2,0)、w (1,−1) | 全体の抵抗 Ω(T45。調整は `setting`) |
+| `varcap` | a (0,0)、b (2,0) | 最大の容量 F(T45。調整は `setting`) |
 | `switch` | a (0,0)、b (2,0) | なし |
 | `spdt` | common (0,0)、a (2,−1)、b (2,1) | なし |
 | `diode` | anode (0,0)、cathode (2,0) | なし |
@@ -282,7 +284,7 @@ export function judge(input: JudgeInput): JudgeResult;
 ### 5.2 型
 
 ```ts
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'switch' | 'spdt' | 'diode' | 'acSource' | 'ammeter';
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'acSource' | 'ammeter';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint { x: number; y: number }
 
@@ -290,7 +292,8 @@ export interface PlacedPart {
   id: string;
   type: PartType;
   x: number; y: number; rot: Rot;
-  value?: number;                                // battery / resistor / capacitor / inductor
+  value?: number;                                // battery / resistor / capacitor / inductor / pot / varcap
+  setting?: number;                              // 調整 0〜1(0.001 刻み)。adjustable の部品(pot / varcap)だけが持つ(T45)
   params?: SourceParams;                         // acSource(3.4。T43 で wave・offset・extra を追加)
   fixed?: boolean;                               // ステージが置いた固定部品
 }
@@ -301,20 +304,22 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 ```
 
 - 編集操作は `BoardState` を受け取り新しい `BoardState` を返す純粋関数(不変更新)。
+- **調整(T45)**: `setting` は adjustable の部品だけが持ち、置いたときは `DEFAULT_SETTING` = 0.5。交換(`setPartValue`)しても残る。`validateBoard` は「adjustable なのに setting がない・0〜1 の外」「adjustable でないのに setting がある」を弾き、セーブの読み込み(`save.ts`)も同じ条件で盤面を拒否する。`board/adjustable.ts`(純粋): `potResistances(total, s)` → `{ aw: max(R·s, 1 mΩ), wb: max(R·(1−s), 1 mΩ) }`、`varcapFarads(max, s)` = 最大 × 10^(s−1)、`adjustedText(part)`(部品の文字。可変抵抗「10 kΩ 41.1%」、可変コンデンサは今の容量を有効数字 3 桁で「40.0 µF」)、`adjustDetail(part)`(スライダの補足「a–w 4.11 kΩ・w–b 5.89 kΩ」「10.0 µF〜100 µF」)。
+- 可変抵抗・可変コンデンサの見た目(T45): 可変抵抗は抵抗の記号に w から本体への矢印、可変コンデンサはコンデンサの記号に斜めの矢印。可変抵抗の文字はいつも w の反対側に置く(`layoutAnnotations`)。選択の枠(`selectionFrame`)は可変抵抗だけ上に w まで広い。
 - プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
 - 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。
 - `layout.ts`(T20): `placementConflict(board, part, ignoreId?, groundY?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手。T29: `groundY` を渡すと、本体の点がその行にあれば `CONFLICT_RAIL`「GND レールの上には部品の本体を置けません」。端子をレールに置くのは許す。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない。T29: `rail` のマーカーの点には描かない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。
 - 信号源の見た目(T43。`ui/board/symbols.ts`・`ui/board/labels.ts`・`ui/format.ts`): `symbolShapes(type, params?, rot?)` は丸の中に波の印(~・⊓⊔・∧∨。extra があれば元の波の下に小さな ~ を重ねる)を描き、部品の向きによらず横向きに見えるよう -rot だけ回し戻す。部品の文字は `partLabelText(part)`(信号源は `formatSource(params)`: 「交流 ±5 V・10 Hz」「方形波 0〜5 V・1 Hz」、extra があれば 2 行目に「＋ ±1 V・200 Hz」で、元が正弦波なら 1 行目の種類を「混ざった波」)。`LabelPlacement.text` は `\n` で複数行になり、`labelSize(text)` が全角を広く数えた大きさを返す。
 - `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
-- ElementSpec の id は PlacedPart の id をそのまま使う。
+- ElementSpec の id は PlacedPart の id をそのまま使う。ただし可変抵抗は抵抗 2 本 `<id>:aw`(a–w)・`<id>:wb`(w–b)になる(T45)。可変コンデンサは今の容量(`varcapFarads`)のコンデンサ。
 
 ### 5.4 公開関数(T06 で実装済み)
 
-- `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`adjustable`(T32: 置いた後にスライダで値を変えられるか。可変抵抗・可変コンデンサ用で、今ある部品はすべて false)、`defaultValue`、`candidates`)、`PART_TYPES`。
-- `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`INDUCTOR_VALUES`(25 個。T44)、`BATTERY_VALUES`。`model.ts` の `ValuedType`(値を持つ種類 = `allowedValues` で絞れる種類)は `'battery' | 'resistor' | 'capacitor' | 'inductor'`。
-- `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
+- `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`adjustable`(置いた後に `setting` をスライダで変えられるか。T45 で pot・varcap が true)、`defaultValue`(pot 10 kΩ、varcap 100 µF)、`candidates`)、`PART_TYPES`。
+- `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`INDUCTOR_VALUES`(25 個。T44)、`POT_VALUES`(1 k・10 k・100 kΩ。T45)、`VARCAP_VALUES`(1・10・100・1000 µF。T45)、`BATTERY_VALUES`。`model.ts` の `ValuedType`(値を持つ種類 = `allowedValues` で絞れる種類)は `'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap'`、判定は `isValuedType(type)`。`validateBoard` の値の検証はこのすべての種類が対象(T45 から。前は電池・抵抗・コンデンサだけ)。
+- `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,setting?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`。adjustable の部品は `setting` 省略時 0.5)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`setPartSetting(board, id, s)`(T45。0〜1・0.001 刻みに丸める `roundSetting`。adjustable でない部品・固定部品・同じ値なら元の盤面)、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
 - `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`。T29 から `StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
-- `items.ts`(T31): 手持ちの品物のキー `ItemKey = string`。値を持つ種類(battery / resistor / capacitor / inductor)は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`capacitor:0.0001`、`battery:1.5`)、持たない種類は `type` だけ(`switch`)。`itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`(`CATALOG` の既定値の品物)、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。インダクタは「1 mH」「470 mH」「10 H」。`ui/format.ts` はこれを再エクスポートする)。
+- `items.ts`(T31): 手持ちの品物のキー `ItemKey = string`。値を持つ種類(battery / resistor / capacitor / inductor / pot / varcap)は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`capacitor:0.0001`、`battery:1.5`、`pot:10000`、`varcap:0.0001`)、持たない種類は `type` だけ(`switch`)。`itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`(`CATALOG` の既定値の品物)、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。インダクタは「1 mH」「470 mH」「10 H」。`ui/format.ts` はこれを再エクスポートする)。
 - `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 100 件(= 100 回戻れる)。
 
 ### 5.3 値の候補
@@ -322,6 +327,8 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - 抵抗: E24(10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91)× 10ⁿ、10 Ω〜1 MΩ(両端含む)。
 - コンデンサ: E6(10, 15, 22, 33, 47, 68)× 10ⁿ、0.1 µF〜1000 µF(両端含む)。
 - インダクタ(T44): E6 × 10ⁿ、1 mH〜10 H(両端含む。25 個)。既定の値は 100 mH。
+- 可変抵抗(T45): 全体の抵抗 1 kΩ・10 kΩ・100 kΩ。既定 10 kΩ。値の書式は抵抗と同じ。
+- 可変コンデンサ(T45): 最大の容量 1・10・100・1000 µF。既定 100 µF。値の書式はコンデンサと同じ(品物は最大の容量で表す)。
 - 電池: 1.5 / 3 / 5 / 9 V。
 - ステージの `allowedValues` があれば、その値だけに絞る。
 - 浮動小数の誤差を避けるため、値は候補リストの要素そのもの(同じ number)を使う。
@@ -400,14 +407,14 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
 
 ```ts
 // economy.ts(初期案。プレイテストで調整)
-export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40 } as const; // 種類ごと(値によらない)
+export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40 } as const; // 種類ごと(値によらない。setting も関係しない)
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5;          // 新しく取った星 1 つごと(クリアの星も含む)
 export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {   // T31: 品物ごと
   'battery:1.5': 1, 'battery:9': 1, 'resistor:1000': 2, 'resistor:2000': 1, 'resistor:10000': 1, 'resistor:20000': 1,
 };
 export const SELL_RATE = 1.0;              // 買値と同額で売り戻せる
-export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16 } as const; // この面をクリアするとショップで買える
+export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14 } as const; // この面をクリアするとショップで買える
 ```
 
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
@@ -428,7 +435,7 @@ export interface SaveData {
 }
 ```
 
-- セーブの盤面の部品の種類は `catalog.ts` の `PART_TYPES` で検証する(T44。前は save.ts に独自の一覧があり、新しい種類を含む盤面でセーブ全体が初期化された)。
+- セーブの盤面の部品の種類は `catalog.ts` の `PART_TYPES` で検証する(T44。前は save.ts に独自の一覧があり、新しい種類を含む盤面でセーブ全体が初期化された)。`setting` は adjustable の部品だけが 0〜1 で持つ(T45。外れたらその盤面を含むセーブは不正)。
 - 保存キー: `circuit-puzzle:save:v1`(version が上がっても変えない)。version 1〜3 のデータも読める(7.1 を参照)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
 - 書き出し: SaveData を JSON 文字列にする。読み込み: 検証して不正なら拒否。
 
@@ -519,6 +526,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
   - **接続の●**: `board/junction.ts` の `junctionDot(p)`(クラス `.junction`)。`render.ts` が `terminalJunctions` の点に描く。T22 の配線の分岐も同じ関数を使う。
 - `board/toolbar.ts`(T38。`opbar.ts` を置き換えた): 選んだ部品・配線のすぐ横のツールバー。8.9 を参照。
 - `play.ts` の `draw` は `(board) => void` で、interaction が選択の枠・置く位置の影(`.selection` `.ghost`)を `draw` の後に svg へ重ねる。
+- **調整(T45)**: `selection.ts` のツールバーに「⚙ 調整」(`data-action="adjust"`。adjustable の部品だけ)。押すと `board/adjustPopover.ts` の `openAdjustPopover(opts): { popover; slider }`(`.popover.adjust-popover`、見出し「可変抵抗 10 kΩ を調整」、幅 320)に `valueSlider.ts` の調整のスライダを出す。交換と調整のポップアップは一度に 1 つ(`togglePop`。開いている方のボタンで閉じる)。スライダの `preview` は `ctx.override = setPartSetting(present, …)` で描き直すだけ(テスターの値も仮の盤面で動く)、`commit` は override を消して `pushBoard` を 1 回。選択が変わる・値が変わると閉じ、setting が変わった(元に戻すなど)らスライダを合わせる。キーは `[` `]`(Shift で 10 段。US 配列の Shift+[ = `{` も受ける)で 1 回ごとに履歴へ 1 件。
 
 ### 8.4 配線と元に戻す(T12 で実装済み)
 
@@ -556,8 +564,8 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 ### 8.6 値の変更とクリア(T14 で実装、T23 で「出力」式に変更)
 
 - **交換(T32、T38 でツールバーへ、T39 でポップアップに)**: 置いた部品の値は、ツールバーの「⇄ 交換」(値のある部品だけ。いつも押せる)で開く値の格子のポップアップ `board/swapPopover.ts` の `openSwapPopover(opts): Popover`(`.popover.swap-popover`、見出し「抵抗 1 kΩ を交換」)で替える。中身は `valueGrid`(部品の種類、最初の桁は今の値の桁、今の値を `selected`)。チップは純粋な `swapModel.ts` の `swapChoice(save, stage, board, part, key): SwapChoice` と `swapChipInfo(choice)` で決める: `current`「いま」/ `spare`「×N」(手持ち − 盤上のその品物 ≥ 1。押すと交換)/ `buy`「5 コイン」(押すと `buy` してから交換)/ `blocked`(押せない。「使えません」= allowedValues にない・「買えません」= 未解放・「5 コイン」= コイン不足、詳しくは title)。交換は `selection.ts` の `swapSelected` → `setPartValue`(履歴に 1 件。買って交換も 1 件。位置・回転・配線はそのまま)。交換したら閉じる。もう一度「交換」で閉じる(ボタンは `aria-expanded`)。選択が変わる・部品の値が変わる(キーで元に戻す)と閉じる。値のない部品には出さない。
-- `valueSlider.ts`(T32 から `PartDef.adjustable` の部品だけに出す。今は出る部品がない): 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。T38 で操作パネルをなくしたので、今はどこにも出していない(T45 がツールバーの「調整」から出す)。
-- `board/interaction.ts`: (T45 でスライダを出すときは)`preview` を仮の盤面(`override`)で `draw` だけ、`commit` で `pushBoard` を 1 回にする。`isLocked?()` が true の間は Delete・R のキー操作を受け付けない(測定の演出中)。
+- `valueSlider.ts`(T45 で「候補の添字のスライダ」から**調整のスライダ**に作り替えた): 純粋な `settingToPosition(s)` / `positionToSetting(pos)`(0〜`SETTING_STEPS` = 1000 の整数と setting の往復)・`stepSetting(s, n)`(n 段動かして 0〜1 に収める)・`settingSliderLabel(type)` と、DOM の `createSettingSlider({ preview, commit }): SettingSlider { el; show(part|null); destroy() }`(`.adjust`: 今の効き方 `.adjust-value`、[−] `<input type=range class="adjust-range">` [＋]、補足 `.adjust-detail`)。可変コンデンサも setting がそのまま対数の目盛りなので同じ 1000 段。指を離す(change・blur)・−/＋ の click で `commit`、−/＋ の長押し(400 ms 後 60 ms ごと)は `preview` で動かして離したときに 1 回 `commit`。CSS は `styles/popover.css`。
+- `board/interaction.ts`: 調整のスライダの `preview` は仮の盤面(`override`)で描き直すだけ、`commit` で `pushBoard` を 1 回にする(selection.ts が実装)。`isLocked?()` が true の間は Delete・R のキー操作を受け付けない(測定の演出中)。
 - `screens/hintSheet.ts`(T36): `hintBody(hints, shown, onReveal(n)): HTMLElement`(「ヒント k / n」`.hint-count`、`ol.hint-list` に開いた段 `.hint-step`(見出し「1. 方針」「2. 並べ方」「3. 値の目安」と本文)、「次のヒントを見る」`.hint-next`。前の段は残し、最後まで出したらボタンを消して「閉じる」にフォーカス)と純粋な `clampShown(total, shown)`。本文は `max-height: 55vh` でスクロール。
 - `popover.ts`(T39、DOM): `openPopover(host, anchor: () => AnchorRect | null, body, opts?): Popover { el; reposition(); close() }`。`opts` は `{ title?; className?; width?(既定 340); prefer?() → 'above' | 'below'; onPlace?(side); ignoreOutside?(target) → boolean; onClose? }`。host(`.board-area`)の中に絶対配置(z-index 4)。見出し `.popover-head`(`.popover-title` と ✕ `.popover-close`)と中身 `.popover-body`(スクロール)。外側の pointerdown(`ignoreOutside` を除く)・Esc(window の capture で受けて止める。盤面の Esc で選択は外れない)・✕ で閉じる。パン・ピンチは pointerdown で閉じ、ホイールのズームは `viewport.onChange` → `reposition`。位置は純粋な `popoverPlace.ts` の `placePopover(anchor, size, area, prefer) → { x; y; w; maxH; side: 'above' | 'below' | 'fill' }`(prefer の側→反対側の順に入る方、どちらにも入らなければ表示領域の上端から下端まで `fill` で中身をスクロール)。交換では prefer = ツールバーの反対側で、ツールバーと同じ側か `fill` に出たらツールバーを `.concealed` で隠す。測定の演出中(`.powered`)は CSS で隠す。CSS は `styles/popover.css`。
 - `sheet.ts`: `openSheet(host, { title, body, actions, className?, onDismiss?, interceptDismiss? }): Sheet { el; close() }`。`interceptDismiss(how: 'outside' | 'escape')` が true を返すと外側のタップ・Esc で閉じない(T35)。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。広い画面の play では右の列の下部に出る(T34。8.1「広い画面」)。
@@ -595,7 +603,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 - `.board-area` の中に重ねるのは、`svg`(`.board-area` いっぱい)と右下の隅 `.board-corner`(ショートの警告 `.short-warning` の下に `.board-tools` = −・＋・「全体」(回路に合わせる)・「テスター」)と上端中央の `.board-banner`(T28)と、選んだ部品・配線のツールバー `.part-toolbar`(T38)だけ。
 - 表示の初期位置と「全体」は右下の帯を避ける(T28): `viewState.fitView(bounds, size, insets?)`(`FitInsets { top?; right?; bottom?; left? }` の px を除いた範囲の中央に収める。余白は縦横それぞれ表示領域の半分まで)、`createViewport(svg, bounds, fitBounds?, { fitInsets?() })`(合わせるたびに呼ぶ)。play は `bottom` = `.board-area` の下端から `.board-corner` の上端まで(ショートの警告が出ていればそれも含む)。T38 から `Viewport.onChange(listener) → unsubscribe`(パン・ズーム・表示領域の大きさが変わるたび。ツールバーを置き直すのに使う)。
-- `board/toolbar.ts`(T38、T39 でチップの一覧をなくした): `createPartToolbar(actions: ToolbarAction[]): PartToolbar { el; show(target | null); place(anchor | null, area, avoid); conceal(on); setExpanded(id, on); side() → 'above' | 'below' | null; destroy() }`。`ToolbarAction { id; icon; label; visible(target); disabledReason?(target) → 理由 | null; onClick(target) }` を並べた順にボタン `.tool-btn`(44 px 角、アイコン `.tool-icon` + 小さな文字 `.tool-label`、`data-action`)を作る。今は `rotate`(↻ 回転。部品だけ)・`swap`(⇄ 交換。値のある部品だけ)・`delete`(✕ 削除)。T45 の「調整」は `actions` に足す。`ToolbarTarget = {kind:'part', part} | {kind:'wire'}`。
+- `board/toolbar.ts`(T38、T39 でチップの一覧をなくした): `createPartToolbar(actions: ToolbarAction[]): PartToolbar { el; show(target | null); place(anchor | null, area, avoid); conceal(on); setExpanded(id, on); side() → 'above' | 'below' | null; destroy() }`。`ToolbarAction { id; icon; label; visible(target); disabledReason?(target) → 理由 | null; onClick(target) }` を並べた順にボタン `.tool-btn`(44 px 角、アイコン `.tool-icon` + 小さな文字 `.tool-label`、`data-action`)を作る。今は `rotate`(↻ 回転。部品だけ)・`swap`(⇄ 交換。値のある部品だけ)・`adjust`(⚙ 調整。adjustable の部品だけ。T45)・`delete`(✕ 削除)。`ToolbarTarget = {kind:'part', part} | {kind:'wire'}`。
 - 位置(`board/toolbarPlace.ts`、純粋): `placeToolbar(anchor, size, area, avoid) → { x; y; side: 'above' | 'below' } | null`。基準(部品は `geometry.partBox(part)` = 選択の枠 `selectionFrame(type)` を回したもの、配線は `wireAnchor(wire)` = 線分の中点)の上に中央をそろえ、上に入らなければ下。左右は内側へずらし、避ける長方形(`.board-corner`・表示中の `.board-banner`)に重なれば横へずらす。基準が表示領域の外なら null(`.offscreen` で隠す)。`worldRectToScreen(rect, view, origin)` でワールド座標 → `.board-area` の px。
 - 置き直すのは、描き直し(履歴の変化・回転・移動)・`viewport.onChange`・バナーの出し入れのたび。部品の移動中・パン中(`gesture.moving()`)は `.concealed`、`.board-svg.panning` / `.powered`(測定の演出中)の間は CSS で `visibility: hidden`。テスター中は選択がないので出ない。
 - `board/interaction.ts`: `InteractionOptions` に `toolbarAvoid?()`(重ねない要素。play は `[banner.el, corner]`)・`onHint(message | null, warn)`(「盤面をタップして置く」と置けなかった理由・回せない理由。1.6 秒で元に戻る。play は `.board-banner` に出す)。T38 で `panelHost`・`onEditingChange` はなくした。Esc は選択を外す(`clearSelection`)。
@@ -684,7 +692,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **状態を持つ素子**(T42。実装済み。3.3): ダイオード・LED・ツェナー・トランジスタ・オペアンプは「状態ごとに線形な素子」として 1 つの反復の仕組み(`sim/devices.ts`)で扱う。反復の上限は 40 回。前ステップの状態から始める。ダイオードの振る舞い(矛盾した素子を全部いっせいに切り替える)は変えない。
 - **信号源**(T43): `acSource` の `params` を `{ amplitude, hz, wave?: 'sine' | 'square' | 'triangle', offset?, extra?: { amplitude, hz } }` に広げる(`extra` は 2 つ目の正弦波を足す)。固定部品だけで、売らない(実装済み。3.2・3.3・3.4・5.2)。
 - **インダクタ**(T44。実装済み。3.3・5.3・7・8.7): 後退オイラーのコンパニオン(コンダクタンス Δt/L と、直前の電流の電流源)。値は E6 × 10ⁿ の 1 mH〜10 H。どこかの節点が 1000 V を超えたら `SimResult.spark` に記録し、盤の上に「火花が飛びそうです」と出す(ショートと同じく止めない)。
-- **可変抵抗・可変コンデンサ**(T45): `PlacedPart.setting?: number`(0〜1、0.001 刻み)。可変抵抗は 3 端子(a・b・中点 w)で R_aw = max(R·s, 1 mΩ)、R_wb = max(R·(1−s), 1 mΩ)。可変コンデンサは C = 最大 × 10^(s−1)(最大の 1/10〜最大を対数で)。値(全体の抵抗・最大の容量)は品物、setting は盤の上で「調整」のスライダで動かす。
+- **可変抵抗・可変コンデンサ**(T45。実装済み。5.1〜5.4・7・8.3・8.6): `PlacedPart.setting?: number`(0〜1、0.001 刻み)。可変抵抗は 3 端子(a・b・中点 w)で R_aw = max(R·s, 1 mΩ)、R_wb = max(R·(1−s), 1 mΩ)。可変コンデンサは C = 最大 × 10^(s−1)(最大の 1/10〜最大を対数で)。値(全体の抵抗・最大の容量)は品物、setting は盤の上で「調整」のスライダで動かす。
 - **LED・ツェナー**(T46): ダイオードの仲間。LED は降下 2.0 V・オン抵抗 10 Ω で、流れる電流で光り方を変える。ツェナーは順方向はダイオードと同じ、逆方向は降伏電圧 Vz を超えると 2 Ω で導通する(状態は オフ・順・降伏 の 3 つ)。
 - **トランジスタ**(T47): NPN の区分線形。状態は 遮断(何もない)・能動(B–E は 0.7 V + 10 Ω、コレクタ電流 = β·(V_BE − 0.7)/10 を電圧制御電流源で、β = 100)・飽和(B–E は能動と同じ、C–E は 0.2 V + 1 Ω)。切り替えは「遮断: V_BE > 0.7 → 能動」「能動: I_B < 0 → 遮断、V_CE < 0.2 → 飽和」「飽和: I_B < 0 → 遮断、I_C > β·I_B → 能動」。**1 回の反復で切り替えるトランジスタは 1 個だけ**で、遮断への切り替えがあればそれを先にする(いっせいに切り替えると、マルチバイブレータで 2 個が交互に行き来して収束しない。試作で確認済み)。初期は遮断。
 - **オペアンプ**(T48): 電源は内蔵とみなし、出力は GND に対して出す。出力抵抗 1 Ω、利得 A = 1e5、飽和 ±9 V。状態は 線形(出力 = A·(V₊ − V₋) を 1 Ω 経由)・上(+9 V を 1 Ω 経由)・下(−9 V)。切り替えは「線形: 出力 > 9 → 上、< −9 → 下」「上・下: A·(V₊ − V₋) ≥ 9 → 上、≤ −9 → 下、それ以外 → 線形」。1 ステップの中で同じ飽和の状態に 2 回目に入ろうとしたら線形にする(負帰還で上下を行き来しないように)。**初期は上**(全部 0 V から始まる発振器が動き出すように)。オペアンプはいっせいに切り替える。

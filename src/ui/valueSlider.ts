@@ -1,113 +1,172 @@
-import { CATALOG } from '../board/catalog';
-import type { PartType, PlacedPart } from '../board/model';
-import type { StageDef } from '../stages/types';
+// 可変抵抗・可変コンデンサの「調整」のスライダ(T45。それまでの「値の候補の添字のスライダ」を作り替えた)。
+// スライダの位置は setting(0〜1)を 1000 段にしたもの。可変コンデンサは setting がそのまま対数の目盛り(C = 最大 × 10^(s−1))。
+import { adjustDetail, adjustedText } from '../board/adjustable';
+import { roundSetting } from '../board/model';
+import type { PlacedPart } from '../board/model';
 import { h } from './dom';
-import { formatValue } from './format';
 
-type StageLike = Pick<StageDef, 'allowedValues'>;
+/** スライダの段数(0.001 刻み)。 */
+export const SETTING_STEPS = 1000;
+const HOLD_DELAY_MS = 400;
+const REPEAT_MS = 60;
 
-/** その面で選べる値の候補(昇順)。allowedValues があればそれ、なければ E 系列。値を持たない部品は空。 */
-export function valueCandidates(stage: StageLike, type: PartType): readonly number[] {
-  if (type === 'battery' || type === 'resistor' || type === 'capacitor') {
-    return stage.allowedValues?.[type] ?? CATALOG[type].candidates ?? [];
-  }
-  return [];
+/** setting → スライダの位置(0〜1000 の整数)。 */
+export function settingToPosition(setting: number): number {
+  return Math.round(roundSetting(setting) * SETTING_STEPS);
 }
 
-/** 候補の中で value に一番近い添字(同じ値があればそれ。比は対数で比べる)。候補が空なら -1。 */
-export function nearestIndex(list: readonly number[], value: number | undefined): number {
-  if (list.length === 0) return -1;
-  if (value === undefined || !(value > 0)) return 0;
-  let best = 0;
-  let bestDist = Infinity;
-  list.forEach((c, i) => {
-    const d = Math.abs(Math.log(c / value));
-    if (d < bestDist) {
-      best = i;
-      bestDist = d;
-    }
-  });
-  return best;
+/** スライダの位置 → setting。 */
+export function positionToSetting(position: number): number {
+  return roundSetting(position / SETTING_STEPS);
 }
 
-export interface ValueSliderHandlers {
-  /** スライダを動かしている間(盤面とグラフだけ更新する。履歴には積まない)。 */
-  preview(partId: string, value: number): void;
-  /** 値が決まったとき(指を離した・ボタンを押した)。履歴に 1 件積む。 */
-  commit(partId: string, value: number): void;
+/** setting を n 段(1 段 = 0.001)動かす。0〜1 に収める。 */
+export function stepSetting(setting: number, n: number): number {
+  return positionToSetting(settingToPosition(setting) + n);
 }
 
-export interface ValueSlider {
+/** スライダの aria-label。 */
+export function settingSliderLabel(type: PlacedPart['type']): string {
+  return type === 'pot' ? '中点の位置' : type === 'varcap' ? '容量' : '調整';
+}
+
+export interface SettingSliderHandlers {
+  /** 動かしている間(仮の盤面で描き直すだけ。履歴には積まない)。 */
+  preview(partId: string, setting: number): void;
+  /** 決まったとき(指を離した・−/＋)。履歴に 1 件積む。 */
+  commit(partId: string, setting: number): void;
+}
+
+export interface SettingSlider {
   el: HTMLElement;
-  /** 選択中の部品を表示する。値のない部品・null で隠す。 */
+  /** 部品を表示する(確定した setting に合わせる)。adjustable でない部品・null で隠す。 */
   show(part: PlacedPart | null): void;
   destroy(): void;
 }
 
 /**
- * 値のスライダ。候補リストの添字を動かす(E 系列の値だけにスナップする)。
- * 候補が 1 つなら値だけ表示。抵抗は 1 段ずつ動かす −/+ ボタン付き。
+ * 「調整」のスライダ: 今の効き方の文字(「10 kΩ 41.1%」「40.0 µF」)、[−] スライダ [＋]、補足(両側の抵抗・容量の範囲)。
+ * −/＋ は 1 段ずつ確定する。長押しで連続して動かし(その間は preview)、離したときに 1 回だけ確定する。
  */
-export function createValueSlider(stage: StageLike, handlers: ValueSliderHandlers): ValueSlider {
-  const valueEl = h('span', { class: 'valuebar-value' });
-  const minus = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '1 段下げる' }, '−');
-  const plus = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '1 段上げる' }, '+');
-  const range = h('input', { class: 'valuebar-range', type: 'range', min: '0', step: '1', 'aria-label': '値' });
-  const el = h('div', { class: 'valuebar', hidden: '' }, valueEl, minus, range, plus);
+export function createSettingSlider(handlers: SettingSliderHandlers): SettingSlider {
+  const valueEl = h('div', { class: 'adjust-value', 'aria-live': 'polite' });
+  const minus = h('button', { class: 'btn btn-icon adjust-step', type: 'button', 'aria-label': '少し下げる' }, '−');
+  const plus = h('button', { class: 'btn btn-icon adjust-step', type: 'button', 'aria-label': '少し上げる' }, '＋');
+  const range = h('input', {
+    class: 'adjust-range',
+    type: 'range',
+    min: '0',
+    max: String(SETTING_STEPS),
+    step: '1',
+  });
+  const detail = h('div', { class: 'adjust-detail' });
+  const el = h('div', { class: 'adjust', hidden: '' }, valueEl, h('div', { class: 'adjust-row' }, minus, range, plus), detail);
 
   let part: PlacedPart | null = null;
-  let list: readonly number[] = [];
-  let dirty = false; // input が来たが change がまだ(離したときに確定する)
+  /** 表示中の setting(動かしている間は確定前の値)。 */
+  let shown = 0;
+  let dirty = false; // input が来たが change がまだ
 
-  const sync = (index: number): void => {
+  const render = (setting: number): void => {
     if (!part) return;
-    valueEl.textContent = formatValue(part.type, list[index]);
-    minus.disabled = index <= 0;
-    plus.disabled = index >= list.length - 1;
+    shown = setting;
+    const p = { ...part, setting };
+    valueEl.textContent = adjustedText(p) ?? '';
+    detail.textContent = adjustDetail(p);
+    range.value = String(settingToPosition(setting));
+    minus.disabled = setting <= 0;
+    plus.disabled = setting >= 1;
   };
 
-  const step = (delta: number): void => {
+  const previewTo = (setting: number): void => {
     if (!part) return;
-    const i = nearestIndex(list, part.value) + delta;
-    if (i < 0 || i >= list.length) return;
-    handlers.commit(part.id, list[i]);
+    render(setting);
+    handlers.preview(part.id, setting);
   };
-  minus.addEventListener('click', () => step(-1));
-  plus.addEventListener('click', () => step(1));
+  const commitTo = (setting: number): void => {
+    if (!part) return;
+    render(setting);
+    handlers.commit(part.id, setting);
+  };
 
+  // ---- スライダ ----
   const commitRange = (): void => {
     if (!part || !dirty) return;
     dirty = false;
-    handlers.commit(part.id, list[Number(range.value)]);
+    commitTo(positionToSetting(Number(range.value)));
   };
   range.addEventListener('input', () => {
-    if (!part) return;
     dirty = true;
-    const i = Number(range.value);
-    sync(i);
-    handlers.preview(part.id, list[i]);
+    previewTo(positionToSetting(Number(range.value)));
   });
   range.addEventListener('change', commitRange);
   range.addEventListener('blur', commitRange);
+
+  // ---- −/＋(長押しで連続) ----
+  let holdTimer: number | null = null;
+  let repeatTimer: number | null = null;
+  let repeating = false; // 長押しで動かしている(離したときに確定する)
+  let skipClick = false; // 長押しを離したあとの click は数えない
+  const stopHold = (): void => {
+    if (holdTimer !== null) window.clearTimeout(holdTimer);
+    if (repeatTimer !== null) window.clearInterval(repeatTimer);
+    holdTimer = null;
+    repeatTimer = null;
+  };
+  /** 長押しを終える。動かしていたら、そこまでで 1 回だけ確定する。 */
+  const endHold = (fromPointerUp: boolean): void => {
+    stopHold();
+    if (!repeating) return;
+    repeating = false;
+    skipClick = fromPointerUp;
+    if (part) handlers.commit(part.id, shown);
+  };
+  const stepButton = (btn: HTMLButtonElement, n: number): void => {
+    btn.addEventListener('click', () => {
+      if (skipClick) {
+        skipClick = false;
+        return;
+      }
+      commitTo(stepSetting(shown, n));
+    });
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || btn.disabled) return;
+      stopHold();
+      repeating = false;
+      skipClick = false;
+      holdTimer = window.setTimeout(() => {
+        holdTimer = null;
+        repeating = true;
+        const tick = (): void => {
+          const next = stepSetting(shown, n);
+          if (next !== shown) previewTo(next);
+        };
+        tick();
+        repeatTimer = window.setInterval(tick, REPEAT_MS);
+      }, HOLD_DELAY_MS);
+    });
+    btn.addEventListener('pointerup', () => endHold(true));
+    btn.addEventListener('pointercancel', () => endHold(false));
+    btn.addEventListener('pointerleave', () => endHold(false));
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  };
+  stepButton(minus, -1);
+  stepButton(plus, 1);
 
   return {
     el,
     show(next) {
       part = next;
       dirty = false;
-      list = next ? valueCandidates(stage, next.type) : [];
-      el.hidden = !next || list.length === 0;
-      if (!next || list.length === 0) return;
-      const single = list.length === 1;
-      range.hidden = single;
-      minus.hidden = single || next.type !== 'resistor';
-      plus.hidden = minus.hidden;
-      range.max = String(list.length - 1);
-      const index = nearestIndex(list, next.value);
-      range.value = String(index);
-      sync(index);
+      const visible = next !== null && next.setting !== undefined;
+      el.hidden = !visible;
+      if (!next || next.setting === undefined) return;
+      range.setAttribute('aria-label', settingSliderLabel(next.type));
+      render(next.setting);
     },
     destroy() {
+      stopHold();
+      repeating = false;
       el.remove();
     },
   };

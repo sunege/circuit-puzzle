@@ -70,3 +70,50 @@
   justify-content: center;
   text-align: center;
 }
+
+/* ---- 調整のスライダ(T45)。可変抵抗・可変コンデンサ ---- */
+.adjust {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.adjust[hidden] {
+  display: none;
+}
+
+.adjust-value {
+  font-size: var(--font-l);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.adjust-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.adjust-step {
+  flex: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.adjust-range {
+  flex: 1;
+  min-width: 0;
+  height: var(--tap);
+  margin: 0;
+  accent-color: var(--accent);
+  touch-action: pan-x;
+}
+
+.adjust-detail {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

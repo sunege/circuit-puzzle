@@ -1,5 +1,6 @@
 import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
+import { adjustedText } from '../../board/adjustable';
 import { formatSource, formatValue } from '../format';
 import { CELL, rotatePx } from './geometry';
 
@@ -57,10 +58,10 @@ function hits(r: Rect, o: Obstacle): boolean {
   return false;
 }
 
-/** 部品の文字(値。信号源は種類と大きさ)。なければ空文字。 */
+/** 部品の文字(値。信号源は種類と大きさ、可変抵抗・可変コンデンサは今の効き方)。なければ空文字。 */
 export function partLabelText(part: PlacedPart): string {
   if (part.type === 'acSource' && part.params) return formatSource(part.params);
-  return formatValue(part.type, part.value);
+  return adjustedText(part) ?? formatValue(part.type, part.value);
 }
 
 /** 文字の大きさの目安(複数行は \n で区切る)。 */
@@ -109,6 +110,12 @@ function obstaclesOf(board: BoardState, markers: Marker[]): Obstacle[] {
       }
     } else {
       out.push({ owner: p.id, kind: 'seg', x0: px(t[0].x), y0: px(t[0].y), x1: px(t[1].x), y1: px(t[1].y) });
+      if (t[2]) {
+        // 可変抵抗の中点 w は、本体の中央から w へ向かう線
+        const mx = (px(t[0].x) + px(t[1].x)) / 2;
+        const my = (px(t[0].y) + px(t[1].y)) / 2;
+        out.push({ owner: p.id, kind: 'seg', x0: mx, y0: my, x1: px(t[2].x), y1: px(t[2].y) });
+      }
     }
   }
   const rail = markers.filter((m) => m.rail);
@@ -174,8 +181,10 @@ export function layoutAnnotations(board: BoardState, markers: Marker[]): Map<str
     if (text) {
       const size = labelSize(text);
       const gap = round ? 24 : 20;
-      const dist = (round ? 28 : 22) + (size.h - LABEL_H) / 2;
-      const cands = [-dist, dist].map((ly) => ({ ly, off: rotatePx(0, ly, part.rot) }));
+      const dist = (round ? 28 : part.type === 'varcap' ? 27 : 22) + (size.h - LABEL_H) / 2; // 可変コンデンサは斜めの矢印を避ける
+      // 可変抵抗は中点 w(局所 y = −40)の側に文字を置かない
+      const sides = part.type === 'pot' ? [dist] : [-dist, dist];
+      const cands = sides.map((ly) => ({ ly, off: rotatePx(0, ly, part.rot) }));
       const { cand, rect } = pick(cands, (c) => labelRect(mid, c.off, size, gap), obstacles, part.id);
       const [dx, dy] = cand.off;
       const side = Math.abs(dx) > Math.abs(dy);

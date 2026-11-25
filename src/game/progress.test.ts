@@ -150,6 +150,18 @@ describe('ショップ', () => {
     expect(ownedCount(bought, 'inductor:0.001')).toBe(1);
   });
 
+  it('可変抵抗は面 11、可変コンデンサは面 14 をクリアすると買え、値段は 30・40 コイン(T45)', () => {
+    const s10 = { ...cleared(...Array.from({ length: 10 }, (_, i) => i + 1)), coins: 1000 };
+    expect(isPurchasable(s10, 'pot:10000')).toBe(false);
+    const s11 = { ...applyClear(s10, 11, ONE, EMPTY_BOARD).save, coins: 1000 };
+    expect(isPurchasable(s11, 'pot:10000')).toBe(true);
+    expect(buy(s11, 'pot:1000').coins).toBe(970);
+    expect(isPurchasable(s11, 'varcap:0.0001')).toBe(false);
+    const s14 = { ...applyClear(applyClear(applyClear(s11, 12, ONE, EMPTY_BOARD).save, 13, ONE, EMPTY_BOARD).save, 14, ONE, EMPTY_BOARD).save, coins: 1000 };
+    expect(isPurchasable(s14, 'varcap:0.0001')).toBe(true);
+    expect(buy(s14, 'varcap:0.000001').coins).toBe(960);
+  });
+
   it('コイン不足で買うと Error', () => {
     const s = { ...cleared(1, 2), coins: 4 };
     expect(() => buy(s, 'resistor:1000')).toThrow(Error);

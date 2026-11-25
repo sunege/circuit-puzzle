@@ -1,5 +1,5 @@
 // セーブの読み書き。localStorage に触れる唯一の場所だが、ストレージは引数で受け取る。
-import { PART_TYPES as CATALOG_PART_TYPES } from '../board/catalog';
+import { CATALOG, PART_TYPES as CATALOG_PART_TYPES } from '../board/catalog';
 import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, GridPoint, PartType, PlacedPart, Rot, Wire } from '../board/model';
@@ -50,6 +50,12 @@ function parsePart(v: unknown): PlacedPart | null {
   if (v.value !== undefined) {
     if (!isNum(v.value)) return null;
     p.value = v.value;
+  }
+  // 調整は adjustable の部品だけが持ち、0〜1(T45)
+  const adjustable = CATALOG[p.type].adjustable;
+  if (v.setting !== undefined || adjustable) {
+    if (!adjustable || !isNum(v.setting) || v.setting < 0 || v.setting > 1) return null;
+    p.setting = v.setting;
   }
   if (v.params !== undefined) {
     const params = readParams(v.params);
