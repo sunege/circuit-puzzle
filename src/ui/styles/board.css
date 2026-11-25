@@ -26,6 +26,15 @@
   pointer-events: none;
 }
 
+.board-svg .led-glow-layer {
+  pointer-events: none;
+}
+
+/* LED の光(T46)。明るさは opacity と半径で付ける */
+.board-svg .led-glow {
+  fill: var(--led-glow);
+}
+
 .board-svg .grid-dot {
   fill: var(--grid-dot);
 }

@@ -9,6 +9,7 @@ import type { Evaluation } from '../../stages/evaluate';
 import { h } from '../dom';
 import { boardBounds, contentBounds } from '../board/geometry';
 import { createBoardInteraction } from '../board/interaction';
+import { ledGlows, renderLedGlows } from '../board/ledGlow';
 import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
@@ -21,10 +22,11 @@ import { boardWarningText } from '../measure';
 import { setMeasureHook } from '../devHooks';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { clearAll, gotoShop, gotoStage, gotoStageSelect, redoBoard, saveBoardNow, undoBoard, updateSave } from '../state';
+import { clearAll, gotoShop, gotoStage, gotoStageSelect, redoBoard, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { createBoardBanner } from './boardBanner';
+import { createBoardSaver } from './boardSaver';
 import { createGraphStatus } from './graphStatus';
 import { hintBody } from './hintSheet';
 import { createMeasureController } from './measureController';
@@ -34,7 +36,6 @@ import { showResult } from './result';
 import { createZoomToggle } from './zoomToggle';
 
 const TOAST_MS = 3000;
-const BOARD_SAVE_MS = 500;
 /** ＋ / − ボタン 1 回の拡大率。 */
 const ZOOM_STEP = 1.25;
 
@@ -154,6 +155,7 @@ export const mountPlay: MountScreen = (root, store) => {
   // 出力の線とクリアは「出力」で測定したときだけ(measureController)
   let lastEvaluation: Evaluation | null = null;
   let evaluatedBoard: BoardState | null = null;
+  let drawnBoard: BoardState | null = null; // 今 svg に描いてある盤面(LED の光を重ねる先)
   let pendingBoard: BoardState | null = null;
   let frame = 0;
   const presentBoard = (): BoardState => store.getState().play?.history.present ?? EMPTY_BOARD;
@@ -223,6 +225,7 @@ export const mountPlay: MountScreen = (root, store) => {
     lastEvaluation = evaluateBoard(stage, b);
     if (import.meta.env.DEV) console.log(`[eval] 面 ${stage.id}: ${(performance.now() - t0).toFixed(1)} ms`);
     showEvaluation(lastEvaluation);
+    if (drawnBoard) renderLedGlows(svg, ledGlows(drawnBoard, lastEvaluation)); // LED の光(T46)
   };
 
   function scheduleEvaluate(b: BoardState): void {
@@ -247,6 +250,8 @@ export const mountPlay: MountScreen = (root, store) => {
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const draw = (b: BoardState): void => {
     renderBoard(svg, b, stageMarkers(stage), view);
+    drawnBoard = b;
+    renderLedGlows(svg, ledGlows(b, lastEvaluation)); // 位置は今の盤、明るさは直前の評価(次の評価で合う)
     scheduleEvaluate(b);
   };
   draw(store.getState().play?.history.present ?? EMPTY_BOARD);
@@ -310,23 +315,8 @@ export const mountPlay: MountScreen = (root, store) => {
     popoverHost: screen,
   });
 
-  // 盤面の保存: 変わってから 500 ms まとめて書く。画面を離れるときとページを閉じるときは即座に書く
-  let boardTimer = 0;
-  let pendingSave: BoardState | null = null;
-  const flushBoard = (): void => {
-    if (boardTimer) window.clearTimeout(boardTimer);
-    boardTimer = 0;
-    if (!pendingSave) return;
-    const b = pendingSave;
-    pendingSave = null;
-    saveBoardNow(store, stage.id, b);
-  };
-  const scheduleBoardSave = (b: BoardState): void => {
-    pendingSave = b;
-    if (boardTimer) window.clearTimeout(boardTimer);
-    boardTimer = window.setTimeout(flushBoard, BOARD_SAVE_MS);
-  };
-  window.addEventListener('pagehide', flushBoard);
+  // 盤面の保存(500 ms まとめて書く。離れるとき・ページを閉じるときは即座に)
+  const saver = createBoardSaver(store, stage.id);
 
   // 元に戻す・やり直す・全消去
   const syncHistoryButtons = (): void => {
@@ -377,17 +367,16 @@ export const mountPlay: MountScreen = (root, store) => {
     tray?.update();
     cost.update(present);
     measure.refresh();
-    scheduleBoardSave(present);
+    saver.schedule(present);
   });
 
   return () => {
     detachKeys();
     stopWide();
-    window.removeEventListener('pagehide', flushBoard);
     banner.destroy();
     status.destroy();
     unsubscribe();
-    flushBoard();
+    saver.destroy();
     sheet?.close();
     if (frame) cancelAnimationFrame(frame);
     setMeasureHook(null);

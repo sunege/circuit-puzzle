@@ -11,6 +11,8 @@ export type PartType =
   | 'switch'
   | 'spdt'
   | 'diode'
+  | 'led'
+  | 'zener'
   | 'acSource'
   | 'ammeter';
 export type Rot = 0 | 90 | 180 | 270;
@@ -25,7 +27,7 @@ export interface PlacedPart {
   x: number;
   y: number;
   rot: Rot;
-  value?: number; // battery / resistor / capacitor / inductor / pot(全体の抵抗)/ varcap(最大の容量)
+  value?: number; // battery / resistor / capacitor / inductor / pot(全体の抵抗)/ varcap(最大の容量)/ zener(降伏電圧)
   /** 調整(0〜1、0.001 刻み)。adjustable の部品(pot / varcap)だけが持つ。置いたときは 0.5(T45)。 */
   setting?: number;
   params?: SourceParams; // acSource
@@ -52,7 +54,7 @@ export type StageProbe =
   | { kind: 'voltage'; marker: string; label: string } // V(marker) − V(GND)
   | { kind: 'current'; fixedPartId: string; label: string }; // 固定の電流計
 
-export type ValuedType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap';
+export type ValuedType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'zener';
 
 export interface BoardConstraints {
   cols: number;
@@ -245,7 +247,7 @@ export function withFixedParts(fixedParts: PlacedPart[], board: BoardState): Boa
 
 // ---- 検証 ----
 
-const VALUED_TYPES: readonly PartType[] = ['battery', 'resistor', 'capacitor', 'inductor', 'pot', 'varcap'];
+const VALUED_TYPES: readonly PartType[] = ['battery', 'resistor', 'capacitor', 'inductor', 'pot', 'varcap', 'zener'];
 
 /** 値を持ち、allowedValues で絞れる種類か。 */
 export function isValuedType(type: PartType): type is ValuedType {

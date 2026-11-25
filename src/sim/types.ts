@@ -23,6 +23,8 @@ export type ElementSpec =
   | { kind: 'switch'; id: string; a: NodeId; b: NodeId; events: SwitchEvent[] }
   | { kind: 'spdt'; id: string; common: NodeId; a: NodeId; b: NodeId; events: SpdtEvent[] }
   | { kind: 'diode'; id: string; anode: NodeId; cathode: NodeId }
+  | { kind: 'led'; id: string; anode: NodeId; cathode: NodeId } // T46
+  | { kind: 'zener'; id: string; anode: NodeId; cathode: NodeId; vz: number } // T46。vz = 降伏電圧 [V]
   | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
 
 export interface Netlist {
@@ -38,7 +40,7 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array; // 長さ S+1
   voltages: Float64Array[]; // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタの電流(要素 id → 時系列)
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)
   short: { t: number; elementId: string; amps: number } | null;
   /** どこかの節点の電圧の絶対値が 1000 V を超えた最初の時刻(T44。計算は止めない) */
   spark: { t: number; volts: number } | null;

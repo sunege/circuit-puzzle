@@ -1,0 +1,87 @@
+// LED の光(T46)。今の盤面の評価から、LED ごとの明るさを決めて記号に重ねる。
+import type { BoardState } from '../../board/model';
+import type { Evaluation } from '../../stages/evaluate';
+import { CELL, rotatePx } from './geometry';
+import { s } from './svg';
+
+/** この電流 [A] 以上で最大の明るさ */
+export const LED_FULL_AMPS = 0.02;
+/** 明るさに使う、観測時間の終わりの割合 */
+export const LED_TAIL_FRACTION = 0.2;
+
+/** 時刻が最後の時刻 × (1 − fraction) 以上の点の平均。点がなければ 0。 */
+export function tailMean(times: ArrayLike<number>, values: ArrayLike<number>, fraction = LED_TAIL_FRACTION): number {
+  const n = Math.min(times.length, values.length);
+  if (n === 0) return 0;
+  const from = times[n - 1] * (1 - fraction) - 1e-12;
+  let sum = 0;
+  let count = 0;
+  for (let i = 0; i < n; i++) {
+    if (times[i] < from) continue;
+    sum += values[i];
+    count++;
+  }
+  return count > 0 ? sum / count : 0;
+}
+
+/** 平均電流 [A] → 明るさ 0〜1。0 mA 以下で 0、LED_FULL_AMPS 以上で 1、その間は比例。 */
+export function ledBrightness(amps: number): number {
+  if (!(amps > 0)) return 0;
+  return Math.min(1, amps / LED_FULL_AMPS);
+}
+
+export interface LedGlow {
+  id: string;
+  /** 記号の中央(ワールド座標 px) */
+  x: number;
+  y: number;
+  /** 明るさ 0〜1(0 より大きいものだけ返す) */
+  level: number;
+}
+
+/**
+ * 盤の LED ごとの光。位置は board(今描いている盤面)、電流は評価(部品 id で引く)から。
+ * 評価がない・検証エラーがある盤は光らせない。
+ */
+export function ledGlows(board: BoardState, evaluation: Pick<Evaluation, 'issues' | 'sim'> | null): LedGlow[] {
+  const sim = evaluation?.sim;
+  if (!sim || evaluation.issues.length > 0) return [];
+  const out: LedGlow[] = [];
+  for (const part of board.parts) {
+    if (part.type !== 'led') continue;
+    const series = sim.currents[part.id];
+    if (!series) continue;
+    const level = ledBrightness(tailMean(sim.times, series));
+    if (level <= 0) continue;
+    const [mx, my] = rotatePx(40, 0, part.rot);
+    out.push({ id: part.id, x: part.x * CELL + mx, y: part.y * CELL + my, level });
+  }
+  return out;
+}
+
+const LAYER_CLASS = 'led-glow-layer';
+const BLUR_ID = 'led-glow-blur';
+
+/** svg の光の層を描き直す(前の層は消す)。光は操作の邪魔にならないよう pointer-events を切る。 */
+export function renderLedGlows(svg: SVGSVGElement, glows: readonly LedGlow[]): void {
+  svg.querySelector(`.${LAYER_CLASS}`)?.remove();
+  if (glows.length === 0) return;
+  const blur = s('filter', { id: BLUR_ID, x: '-100%', y: '-100%', width: '300%', height: '300%' }, s('feGaussianBlur', { stdDeviation: 6 }));
+  const layer = s(
+    'g',
+    { class: LAYER_CLASS },
+    s('defs', {}, blur),
+    ...glows.map((g) =>
+      s('circle', {
+        cx: g.x,
+        cy: g.y,
+        r: 10 + 8 * g.level,
+        class: 'led-glow',
+        filter: `url(#${BLUR_ID})`,
+        opacity: (0.25 + 0.65 * g.level).toFixed(3),
+        'data-led': g.id,
+      }),
+    ),
+  );
+  svg.append(layer);
+}

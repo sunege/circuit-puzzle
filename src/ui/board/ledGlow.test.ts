@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { addPart, EMPTY_BOARD } from '../../board/model';
+import type { SimResult } from '../../sim/types';
+import { CELL } from './geometry';
+import { LED_FULL_AMPS, ledBrightness, ledGlows, tailMean } from './ledGlow';
+
+describe('tailMean', () => {
+  it('最後の 20% の時刻の点だけを平均する', () => {
+    const times = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+    const values = times.map((t) => (t >= 0.8 ? 10 : 0));
+    expect(tailMean(times, values)).toBeCloseTo(10, 9);
+    expect(tailMean(times, times, 0.5)).toBeCloseTo(0.75, 9); // 0.5〜1.0 の平均
+  });
+
+  it('点がなければ 0', () => {
+    expect(tailMean([], [])).toBe(0);
+  });
+});
+
+describe('ledBrightness', () => {
+  it('0 mA 以下で 0、20 mA 以上で 1、その間は比例', () => {
+    expect(ledBrightness(0)).toBe(0);
+    expect(ledBrightness(-0.005)).toBe(0);
+    expect(ledBrightness(Number.NaN)).toBe(0);
+    expect(ledBrightness(0.01)).toBeCloseTo(0.5, 9);
+    expect(ledBrightness(LED_FULL_AMPS)).toBe(1);
+    expect(ledBrightness(0.05)).toBe(1);
+  });
+});
+
+function fakeSim(currents: Record<string, number[]>): SimResult {
+  const times = Float64Array.from([0, 0.25, 0.5, 0.75, 1]);
+  return {
+    times,
+    voltages: [],
+    currents: Object.fromEntries(Object.entries(currents).map(([k, v]) => [k, Float64Array.from(v)])),
+    short: null,
+    spark: null,
+    warnings: [],
+  };
+}
+
+describe('ledGlows', () => {
+  const board = addPart(addPart(EMPTY_BOARD, { type: 'led', x: 2, y: 3, rot: 90 }), { type: 'led', x: 5, y: 1, rot: 0 });
+  const [a, b] = board.parts;
+
+  it('LED ごとに、記号の中央へ明るさを付けて返す。流れていない LED は返さない', () => {
+    const sim = fakeSim({ [a.id]: [0, 0, 0, 0, 0.01], [b.id]: [0, 0, 0, 0, 0] });
+    const glows = ledGlows(board, { issues: [], sim });
+    expect(glows).toHaveLength(1);
+    expect(glows[0].id).toBe(a.id);
+    expect(glows[0].level).toBeCloseTo(0.5, 9);
+    // rot 90: 中央は基準点の 1 マス下
+    expect(glows[0].x).toBeCloseTo(2 * CELL, 9);
+    expect(glows[0].y).toBeCloseTo(4 * CELL, 9);
+  });
+
+  it('評価がない・検証エラーがある盤は光らせない', () => {
+    const sim = fakeSim({ [a.id]: [0.02, 0.02, 0.02, 0.02, 0.02] });
+    expect(ledGlows(board, null)).toEqual([]);
+    expect(ledGlows(board, { issues: ['上限を超えています'], sim })).toEqual([]);
+    expect(ledGlows(board, { issues: [], sim: null })).toEqual([]);
+  });
+});

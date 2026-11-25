@@ -24,6 +24,9 @@ export const INDUCTOR_VALUES: readonly number[] = [
   10,
 ];
 
+/** ツェナーの降伏電圧: 3.3・4.7・5.1・6.2 V(T46)。 */
+export const ZENER_VALUES: readonly number[] = [3.3, 4.7, 5.1, 6.2];
+
 /** 電池: 1.5 / 3 / 5 / 9 V。 */
 export const BATTERY_VALUES: readonly number[] = [1.5, 3, 5, 9];
 

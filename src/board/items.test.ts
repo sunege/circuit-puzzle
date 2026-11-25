@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BATTERY_VALUES, CAPACITOR_VALUES, RESISTOR_VALUES } from './eseries';
+import { BATTERY_VALUES, CAPACITOR_VALUES, RESISTOR_VALUES, ZENER_VALUES } from './eseries';
 import { defaultItemKey, itemKey, itemLabel, parseItemKey, partItemKey } from './items';
 
 describe('品物のキー', () => {
@@ -9,6 +9,8 @@ describe('品物のキー', () => {
     expect(itemKey('battery', 1.5)).toBe('battery:1.5');
     expect(itemKey('switch')).toBe('switch');
     expect(itemKey('diode')).toBe('diode');
+    expect(itemKey('led')).toBe('led');
+    expect(itemKey('zener', 5.1)).toBe('zener:5.1');
     expect(partItemKey({ type: 'resistor', value: 1800 })).toBe('resistor:1800');
     expect(partItemKey({ type: 'spdt' })).toBe('spdt');
   });
@@ -25,6 +27,7 @@ describe('品物のキー', () => {
       ['resistor', RESISTOR_VALUES],
       ['capacitor', CAPACITOR_VALUES],
       ['battery', BATTERY_VALUES],
+      ['zener', ZENER_VALUES],
     ] as const;
     for (const [type, values] of lists) {
       for (const v of values) {
@@ -72,6 +75,9 @@ describe('品物のキー', () => {
 describe('itemLabel', () => {
   it('「抵抗 10 kΩ」「スイッチ」の形(UI の formatValue と同じ書式)', () => {
     expect(itemLabel('resistor:10000')).toBe('抵抗 10 kΩ');
+    expect(itemLabel('zener:5.1')).toBe('ツェナー 5.1 V');
+    expect(itemLabel('led')).toBe('LED');
+    expect(defaultItemKey('zener')).toBe('zener:5.1');
     expect(itemLabel('resistor:1800')).toBe('抵抗 1.8 kΩ');
     expect(itemLabel('resistor:1000000')).toBe('抵抗 1 MΩ');
     expect(itemLabel('capacitor:0.0001')).toBe('コンデンサ 100 µF');

@@ -116,11 +116,26 @@ export function diodeCurrent(vAnodeCathode: number, on: boolean): number {
 }
 
 /**
+ * 一定の降下 vf と抵抗 ohms の直列の枝: from → to へ i = (v_from − v_to − vf)/ohms を流す
+ * (ノートン等価: コンダクタンス 1/ohms と、to → from 向きの電流源 vf/ohms)。
+ * ダイオード・LED・ツェナー(順方向と降伏)の導通の状態に使う。
+ */
+export function stampDrop(sys: System, from: NodeId, to: NodeId, vf: number, ohms: number): void {
+  stampConductance(sys, from, to, 1 / ohms);
+  stampCurrent(sys, to, from, vf / ohms);
+}
+
+/**
  * ダイオード。オン: i = (v_ak − 0.7)/10 をノートン等価で書く
  * (コンダクタンス 0.1 S と、カソード → アノード向きの電流源 0.07 A)。オフ: 何も書かない(開放)。
  */
 export function stampDiode(sys: System, anode: NodeId, cathode: NodeId, on: boolean): void {
   if (!on) return;
-  stampConductance(sys, anode, cathode, 1 / DIODE_ON_OHMS);
-  stampCurrent(sys, cathode, anode, DIODE_VF / DIODE_ON_OHMS);
+  stampDrop(sys, anode, cathode, DIODE_VF, DIODE_ON_OHMS);
 }
+
+/** LED の順方向電圧 [V] とオン抵抗 [Ω](T46) */
+export const LED_VF = 2.0;
+export const LED_ON_OHMS = 10;
+/** ツェナーの降伏時の抵抗 [Ω](T46)。順方向はダイオードと同じ */
+export const ZENER_BREAKDOWN_OHMS = 2;

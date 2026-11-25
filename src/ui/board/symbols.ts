@@ -86,6 +86,26 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
       ];
     case 'diode':
       return [line(0, 0, 28, 0), poly('28,-13 28,13 52,0', 'fill'), line(52, -13, 52, 13), line(52, 0, 80, 0)];
+    case 'led':
+      // ダイオードに、外へ向かう矢印 2 本(光)
+      return [
+        line(0, 0, 28, 0),
+        poly('28,-13 28,13 52,0', 'fill'),
+        line(52, -13, 52, 13),
+        line(52, 0, 80, 0),
+        s('line', { x1: 36, y1: -14, x2: 44, y2: -23, class: 'thin' }),
+        poly('48,-27 45.9,-20.6 41.6,-24.9', 'fill'),
+        s('line', { x1: 46, y1: -14, x2: 54, y2: -23, class: 'thin' }),
+        poly('58,-27 55.9,-20.6 51.6,-24.9', 'fill'),
+      ];
+    case 'zener':
+      // ダイオードの、カソードの線の両端を逆向きに曲げる
+      return [
+        line(0, 0, 28, 0),
+        poly('28,-13 28,13 52,0', 'fill'),
+        s('path', { d: 'M45 -18 L52 -13 L52 13 L59 18' }),
+        line(52, 0, 80, 0),
+      ];
     case 'acSource':
       return [
         line(0, 0, 22, 0),

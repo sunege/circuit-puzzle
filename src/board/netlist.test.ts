@@ -124,3 +124,14 @@ describe('boardToNetlist', () => {
     expect(() => boardToNetlist(EMPTY, { markers: [], probes: [] })).toThrow();
   });
 });
+
+describe('boardToNetlist: LED とツェナー(T46)', () => {
+  it('LED は led、ツェナーは値を降伏電圧 vz にした zener になる', () => {
+    let b = addPart(EMPTY, { type: 'led', x: 0, y: 0, rot: 0 });
+    b = addPart(b, { type: 'zener', x: 0, y: 2, rot: 0, value: 4.7 });
+    const { netlist } = boardToNetlist(b, ctx);
+    const [led, zener] = netlist.elements;
+    expect(led.kind).toBe('led');
+    expect(zener).toMatchObject({ kind: 'zener', vz: 4.7 });
+  });
+});

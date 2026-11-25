@@ -2,7 +2,19 @@
 import type { ItemKey } from '../board/items';
 
 /** 種類ごとの値段(値によらず同じ。T31)。 */
-export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40 } as const;
+export const PRICES = {
+  battery: 10,
+  resistor: 5,
+  switch: 20,
+  spdt: 20,
+  capacitor: 30,
+  diode: 40,
+  inductor: 40,
+  pot: 30,
+  varcap: 40,
+  led: 15,
+  zener: 40,
+} as const;
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5; // 新しく取った星 1 つごと(クリアの星も含む)
 /** 初期の手持ち(品物ごと): 電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ。 */
@@ -27,4 +39,6 @@ export const PART_DEBUT_STAGE = {
   inductor: 16,
   pot: 11,
   varcap: 14,
+  led: 21,
+  zener: 22,
 } as const;

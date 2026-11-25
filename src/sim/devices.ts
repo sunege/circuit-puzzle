@@ -1,4 +1,13 @@
-import { DIODE_VF, diodeCurrent, stampDiode } from './stamps';
+import {
+  DIODE_ON_OHMS,
+  DIODE_VF,
+  LED_ON_OHMS,
+  LED_VF,
+  ZENER_BREAKDOWN_OHMS,
+  diodeCurrent,
+  stampDiode,
+  stampDrop,
+} from './stamps';
 import type { System } from './stamps';
 import type { ElementSpec, NodeId } from './types';
 
@@ -24,12 +33,16 @@ export interface StatefulModel<E extends ElementSpec, S extends string> {
   flip: 'all' | 'one';
   /** flip が 'one' のとき、どの切り替えを先にするか。小さいほど先。同じなら素子の並び順。省略時は 0 */
   priority?(from: S, to: S): number;
+  /** 記録する電流(素子ごとの向き。ダイオードの仲間はアノード → カソード)。省略した素子は記録しない */
+  current?(el: E, state: S, v: (node: NodeId) => number): number;
 }
 
 /** 状態を持つ素子の kind。新しい素子はここと MODELS に足す。 */
-export type DeviceKind = 'diode';
+export type DeviceKind = 'diode' | 'led' | 'zener';
 export type DeviceSpec = Extract<ElementSpec, { kind: DeviceKind }>;
 type DiodeSpec = Extract<ElementSpec, { kind: 'diode' }>;
+type LedSpec = Extract<ElementSpec, { kind: 'led' }>;
+type ZenerSpec = Extract<ElementSpec, { kind: 'zener' }>;
 
 /** ダイオード: オン = 0.7 V + 10 Ω、オフ = 開放。初期はオフ。矛盾した素子はいっせいに切り替える。 */
 export const diodeModel: StatefulModel<DiodeSpec, 'off' | 'on'> = {
@@ -43,6 +56,59 @@ export const diodeModel: StatefulModel<DiodeSpec, 'off' | 'on'> = {
     if (state === 'on') return diodeCurrent(vak, true) < 0 ? 'off' : 'on';
     return vak > DIODE_VF ? 'on' : 'off';
   },
+  current(el, state, v) {
+    return diodeCurrent(v(el.anode) - v(el.cathode), state === 'on');
+  },
+};
+
+/** LED: ダイオードと同じ 2 状態で、降下 2.0 V・オン抵抗 10 Ω(T46)。 */
+export const ledModel: StatefulModel<LedSpec, 'off' | 'on'> = {
+  initial: 'off',
+  flip: 'all',
+  stamp(sys, el, state) {
+    if (state === 'on') stampDrop(sys, el.anode, el.cathode, LED_VF, LED_ON_OHMS);
+  },
+  next(el, state, v) {
+    const vak = v(el.anode) - v(el.cathode);
+    if (state === 'on') return vak < LED_VF ? 'off' : 'on'; // 電流 (v_ak − 2.0)/10 < 0
+    return vak > LED_VF ? 'on' : 'off';
+  },
+  current(el, state, v) {
+    return state === 'on' ? (v(el.anode) - v(el.cathode) - LED_VF) / LED_ON_OHMS : 0;
+  },
+};
+
+type ZenerState = 'off' | 'forward' | 'breakdown';
+
+/** ツェナーの電流(アノード → カソード)。降伏中は負(カソード → アノードへ流れる)。 */
+function zenerCurrent(el: ZenerSpec, state: ZenerState, vak: number): number {
+  if (state === 'forward') return (vak - DIODE_VF) / DIODE_ON_OHMS;
+  if (state === 'breakdown') return (vak + el.vz) / ZENER_BREAKDOWN_OHMS; // = −(v_ka − vz)/2
+  return 0;
+}
+
+/**
+ * ツェナーダイオード(T46): オフ・順(ダイオードと同じ 0.7 V + 10 Ω)・降伏(カソード → アノードへ (v_ka − vz)/2 Ω)。
+ * 初期はオフ。矛盾した素子はいっせいに切り替える。
+ */
+export const zenerModel: StatefulModel<ZenerSpec, ZenerState> = {
+  initial: 'off',
+  flip: 'all',
+  stamp(sys, el, state) {
+    if (state === 'forward') stampDrop(sys, el.anode, el.cathode, DIODE_VF, DIODE_ON_OHMS);
+    else if (state === 'breakdown') stampDrop(sys, el.cathode, el.anode, el.vz, ZENER_BREAKDOWN_OHMS);
+  },
+  next(el, state, v) {
+    const vak = v(el.anode) - v(el.cathode);
+    if (state === 'forward') return zenerCurrent(el, state, vak) < 0 ? 'off' : 'forward';
+    if (state === 'breakdown') return -zenerCurrent(el, state, vak) < 0 ? 'off' : 'breakdown';
+    if (vak > DIODE_VF) return 'forward';
+    if (-vak > el.vz) return 'breakdown';
+    return 'off';
+  },
+  current(el, state, v) {
+    return zenerCurrent(el, state, v(el.anode) - v(el.cathode));
+  },
 };
 
 /** kind ごとのモデルの表 */
@@ -51,6 +117,8 @@ export type ModelTable = { [K in DeviceKind]: StatefulModel<Extract<ElementSpec,
 /** 状態を持つ素子の kind と、そのモデル */
 export const MODELS: ModelTable = {
   diode: diodeModel,
+  led: ledModel,
+  zener: zenerModel,
 };
 
 export function isDevice(el: ElementSpec): el is DeviceSpec {
@@ -74,10 +142,10 @@ interface Change {
 export class DeviceBank {
   private readonly entries: DeviceEntry[];
 
-  /** models はテストで差し替えるためのもの。ふだんは省く。 */
-  constructor(elements: readonly ElementSpec[], models: ModelTable = MODELS) {
+  /** models はテストで差し替えるためのもの(書いていない kind は MODELS のまま)。ふだんは省く。 */
+  constructor(elements: readonly ElementSpec[], models: Partial<ModelTable> = MODELS) {
     this.entries = elements.filter(isDevice).map((el) => {
-      const model = models[el.kind] as StatefulModel<DeviceSpec, string>;
+      const model = (models[el.kind] ?? MODELS[el.kind]) as StatefulModel<DeviceSpec, string>;
       return { el, model, state: model.initial, history: [model.initial] };
     });
   }
@@ -122,6 +190,20 @@ export class DeviceBank {
       e.state = to;
       e.history.push(to);
     }
+  }
+
+  /** 電流を記録する素子の id(モデルに current があるもの) */
+  currentIds(): string[] {
+    return this.entries.filter((e) => e.model.current).map((e) => e.el.id);
+  }
+
+  /** 今の状態と解いた電圧 v での、電流を記録する素子の電流(id → A)。 */
+  currents(v: (node: NodeId) => number): [string, number][] {
+    const out: [string, number][] = [];
+    for (const e of this.entries) {
+      if (e.model.current) out.push([e.el.id, e.model.current(e.el, e.state, v)]);
+    }
+    return out;
   }
 
   /** 素子 id → 今の状態(テスト・調べもの用) */

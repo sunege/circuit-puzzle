@@ -1,4 +1,12 @@
-import { BATTERY_VALUES, CAPACITOR_VALUES, INDUCTOR_VALUES, POT_VALUES, RESISTOR_VALUES, VARCAP_VALUES } from './eseries';
+import {
+  BATTERY_VALUES,
+  CAPACITOR_VALUES,
+  INDUCTOR_VALUES,
+  POT_VALUES,
+  RESISTOR_VALUES,
+  VARCAP_VALUES,
+  ZENER_VALUES,
+} from './eseries';
 import type { PartType } from './model';
 
 export type ValueKind = 'volts' | 'ohms' | 'farads' | 'henries';
@@ -43,6 +51,8 @@ export const PART_TYPES: readonly PartType[] = [
   'switch',
   'spdt',
   'diode',
+  'led',
+  'zener',
   'acSource',
   'ammeter',
 ];
@@ -153,6 +163,28 @@ export const CATALOG: Record<PartType, PartDef> = {
     valueKind: null,
     placeable: true,
     adjustable: false,
+  },
+  led: {
+    // LED: 降下 2.0 V。流れる電流で盤の上で光る(T46)
+    type: 'led',
+    label: 'LED',
+    terminals: two('anode', 'cathode'),
+    body: TWO_BODY,
+    valueKind: null,
+    placeable: true,
+    adjustable: false,
+  },
+  zener: {
+    // ツェナーダイオード: 値は降伏電圧(T46)
+    type: 'zener',
+    label: 'ツェナー',
+    terminals: two('anode', 'cathode'),
+    body: TWO_BODY,
+    valueKind: 'volts',
+    placeable: true,
+    adjustable: false,
+    defaultValue: 5.1,
+    candidates: ZENER_VALUES,
   },
   acSource: {
     type: 'acSource',

@@ -39,6 +39,8 @@ function terminals(el: ElementSpec): NodeId[] {
     case 'spdt':
       return [el.common, el.a, el.b];
     case 'diode':
+    case 'led':
+    case 'zener':
       return [el.anode, el.cathode];
   }
 }
@@ -95,6 +97,7 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   const indCurrent = new Map<string, number>();
   // 状態を持つ素子(ダイオードなど)。状態はステップ間で引き継ぐ
   const devices = new DeviceBank(elements);
+  for (const id of devices.currentIds()) currents[id] = new Float64Array(steps + 1);
   const warnings: string[] = [];
   let deviceWarned = false;
   let short: SimResult['short'] = null;
@@ -133,6 +136,8 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
             stampAmmeter(sys, el.a, el.b);
             break;
           case 'diode':
+          case 'led':
+          case 'zener':
             break; // devices.stamp で書く
         }
       }
@@ -156,6 +161,7 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
       if (spark === null && Math.abs(x[k - 1]) > SPARK_VOLTS) spark = { t, volts: Math.abs(x[k - 1]) };
     }
 
+    for (const [id, amps] of devices.currents(v)) currents[id][n] = amps;
     for (const el of elements) {
       if (el.kind === 'battery' || el.kind === 'acSource') {
         const amps = (emf(el, t) - (v(el.pos) - v(el.neg))) / SOURCE_RESISTANCE;

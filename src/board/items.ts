@@ -10,7 +10,7 @@ export interface ParsedItem {
   value?: number;
 }
 
-/** 値を持つ種類か(battery / resistor / capacitor / inductor / pot / varcap)。 */
+/** 値を持つ種類か(battery / resistor / capacitor / inductor / pot / varcap / zener)。 */
 export function hasItemValue(type: PartType): boolean {
   return CATALOG[type].valueKind !== null;
 }
@@ -62,6 +62,7 @@ export function formatValue(type: PartType, value: number | undefined): string {
   if (value === undefined) return '';
   switch (type) {
     case 'battery':
+    case 'zener':
       return `${num(value)} V`;
     case 'resistor':
     case 'pot':
