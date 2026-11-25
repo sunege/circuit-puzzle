@@ -1,5 +1,5 @@
 import { CATALOG } from '../../board/catalog';
-import { formatValue, hasItemValue, itemKey, itemLabel, parseItemKey } from '../../board/items';
+import { hasItemValue, itemKey, parseItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
 import type { PartType } from '../../board/model';
 import { PART_DEBUT_STAGE } from '../../game/economy';
@@ -8,12 +8,17 @@ import { getStage } from '../../stages';
 import type { StageDef } from '../../stages/types';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
-import { decadeIndexOf, decadeTabs, initialShopType, ownedChipText, ownedGroups, SHOP_TYPES, usableInStage } from '../shopModel';
+import { initialShopType, ownedChipText, ownedGroups, SHOP_TYPES, usableInStage } from '../shopModel';
 import { leaveShop, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { symbolIcon } from '../tray';
+import { createValueGrid } from '../valueGrid';
+import type { ValueGrid } from '../valueGrid';
+import { createShopStepper } from './shopStepper';
+import type { StepperView } from './shopStepper';
 
-// T33: 種類のタブ → 桁のタブ → 値のチップで品物を選び、下の帯で買う・売る。手持ちの欄から選んで売れる。
+// T33: 種類のタブ → 桁のタブ → 値のチップで品物を選ぶ。T37: 選んだチップの行の下の −/＋ で、押すたびに売り買いする。
+// 手持ちの欄のチップを押すと、その品物を選んだ状態にする。
 
 const UNUSABLE = 'この面では使えません';
 
@@ -29,15 +34,10 @@ export const mountShop: MountScreen = (root, store) => {
   const fromId = store.getState().shopFrom;
   const stage: StageDef | null = fromId === null ? null : getStage(fromId);
 
-  // 画面の状態: 開いている種類、種類ごとの桁のタブ、種類ごとの選んだ品物。
+  // 画面の状態: 開いている種類、種類ごとの選んだ品物(桁のタブは値の格子が持つ)。値のない種類は最初から選んでおく。
   let type: PartType = initialShopType(store.getState().save, stage);
-  const decade = new Map<PartType, number>();
   const selected = new Map<PartType, ItemKey>();
-  for (const t of SHOP_TYPES) {
-    const def = CATALOG[t].defaultValue;
-    decade.set(t, def === undefined ? 0 : decadeIndexOf(t, def));
-    if (!hasItemValue(t)) selected.set(t, t);
-  }
+  for (const t of SHOP_TYPES) if (!hasItemValue(t)) selected.set(t, t);
   // 面から来たときは、最初の種類でその面で使える最初の値を選んでおく。
   if (stage && hasItemValue(type)) {
     const v = (CATALOG[type].candidates ?? []).find((x) => usableInStage(stage, type, x));
@@ -49,7 +49,6 @@ export const mountShop: MountScreen = (root, store) => {
     if (!item) return;
     type = item.type;
     selected.set(item.type, key);
-    if (item.value !== undefined) decade.set(item.type, decadeIndexOf(item.type, item.value));
   }
 
   const usable = (t: PartType, value: number | undefined): boolean => !stage || usableInStage(stage, t, value);
@@ -72,60 +71,66 @@ export const mountShop: MountScreen = (root, store) => {
   });
   const typeNav = h('nav', { class: 'shop-types', role: 'tablist', 'aria-label': '素子の種類' }, ...typeTabs.map((x) => x.btn));
 
-  // ---- 値のパネル ----
+  // ---- 値のパネル(値の格子。種類か解放の状態が変わったときだけ作り直す) ----
   const panel = h('section', { class: 'shop-panel' });
+  const dimNote = h('p', { class: 'shop-dim-note' });
+  const stepper = createShopStepper((key, n) => {
+    updateSave(store, (s) => {
+      let next = s;
+      for (let i = 0; i < Math.abs(n); i++) next = n > 0 ? buy(next, key) : sell(next, key);
+      return next;
+    });
+  });
+  let grid: ValueGrid | null = null;
+  let panelOf = '';
+
+  function stepperView(key: ItemKey): StepperView {
+    const save = store.getState().save;
+    const item = parseItemKey(key);
+    const purchasable = isPurchasable(save, key);
+    const note = !purchasable ? `面 ${debutOf(type)} をクリアすると解放` : item && !usable(item.type, item.value) ? UNUSABLE : '';
+    return { key, price: priceOf(type) ?? 0, coins: save.coins, owned: ownedCount(save, key), purchasable, note };
+  }
 
   function renderPanel(): void {
     const save = store.getState().save;
+    const open = isCleared(save, debutOf(type));
+    const id = `${type}:${String(open)}`;
+    if (id === panelOf && grid) {
+      grid.select(selected.get(type) ?? null);
+      return;
+    }
+    panelOf = id;
+    grid?.destroy();
+    grid = null;
     panel.replaceChildren();
-    if (!isCleared(save, debutOf(type))) {
+    if (!open) {
       panel.append(h('p', { class: 'shop-locked' }, `🔒 面 ${debutOf(type)} をクリアすると解放`));
       return;
     }
-    const tabs = decadeTabs(type);
-    if (tabs.length === 0) {
-      panel.append(h('p', { class: 'shop-plain' }, `${CATALOG[type].label}は値を選ばずに買えます。`));
-      return;
-    }
-    const di = Math.min(decade.get(type) ?? 0, tabs.length - 1);
-    if (tabs.length > 1) {
-      const row = h('div', { class: 'shop-decades', role: 'tablist', 'aria-label': '桁' });
-      tabs.forEach((tab, i) => {
-        const b = h('button', { class: 'shop-decade', type: 'button', role: 'tab', 'aria-selected': String(i === di) }, tab.label);
-        b.addEventListener('click', () => {
-          decade.set(type, i);
-          renderPanel();
-        });
-        row.append(b);
-      });
-      panel.append(row);
-    }
-    const values = tabs[di]?.values ?? [];
-    const chosen = selected.get(type);
-    const grid = h('div', { class: 'shop-chips' });
-    let dimmed = false;
-    for (const v of values) {
-      const key = itemKey(type, v);
-      const n = ownedCount(save, key);
-      const ok = usable(type, v);
-      if (!ok) dimmed = true;
-      const chip = h(
-        'button',
-        { class: 'shop-chip', type: 'button', 'data-key': key, 'aria-pressed': String(key === chosen) },
-        h('span', { class: 'shop-chip-value' }, formatValue(type, v)),
-        h('span', { class: 'shop-chip-count' }, n > 0 ? `×${n}` : ''),
-      );
-      chip.classList.toggle('owned', n > 0);
-      chip.classList.toggle('unusable', !ok);
-      if (!ok) chip.title = UNUSABLE;
-      chip.addEventListener('click', () => {
+    const t = type;
+    grid = createValueGrid({
+      type: t,
+      selected: selected.get(t) ?? null,
+      chipInfo: (key) => {
+        const item = parseItemKey(key);
+        const n = ownedCount(store.getState().save, key);
+        const ok = usable(t, item?.value);
+        return { sub: n > 0 ? `×${n}` : '', emphasis: n > 0, dim: !ok, ...(ok ? {} : { title: UNUSABLE }) };
+      },
+      onPick: (key) => {
         select(key);
         render();
-      });
-      grid.append(chip);
-    }
-    if (dimmed && stage) panel.append(h('p', { class: 'shop-dim-note' }, `薄い値は面 ${stage.id} では使えません(買うことはできます)。`));
-    panel.append(grid);
+      },
+      detail: (key) => {
+        stepper.update(stepperView(key));
+        return stepper.el;
+      },
+    });
+    const dimmed = stage !== null && hasItemValue(t) && (CATALOG[t].candidates ?? []).some((v) => !usable(t, v));
+    dimNote.textContent = stage ? `薄い値は面 ${stage.id} では使えません(買うことはできます)。` : '';
+    if (dimmed) panel.append(dimNote);
+    panel.append(grid.el);
   }
 
   // ---- 手持ちの欄 ----
@@ -150,6 +155,7 @@ export const mountShop: MountScreen = (root, store) => {
         b.addEventListener('click', () => {
           select(it.key);
           render();
+          stepper.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         });
         return b;
       });
@@ -157,42 +163,6 @@ export const mountShop: MountScreen = (root, store) => {
         h('div', { class: 'shop-owned-row', 'data-type': g.type }, h('span', { class: 'shop-owned-type' }, CATALOG[g.type].label), h('span', { class: 'shop-owned-chips' }, ...chips)),
       );
     }
-  }
-
-  // ---- 下の帯(作り直さない。連打できるように) ----
-  const bandText = h('span', { class: 'shop-band-text' });
-  const bandNote = h('span', { class: 'shop-band-note' });
-  const buyBtn = h('button', { class: 'btn btn-primary', type: 'button' }, '買う');
-  const sellBtn = h('button', { class: 'btn', type: 'button' }, '売る');
-  buyBtn.addEventListener('click', () => {
-    const key = selected.get(type);
-    if (key && !buyBtn.disabled) updateSave(store, (s) => buy(s, key));
-  });
-  sellBtn.addEventListener('click', () => {
-    const key = selected.get(type);
-    if (key && !sellBtn.disabled) updateSave(store, (s) => sell(s, key));
-  });
-  const band = h('div', { class: 'shop-band' }, h('span', { class: 'shop-band-info' }, bandText, bandNote), h('span', { class: 'shop-actions' }, buyBtn, sellBtn));
-
-  function renderBand(): void {
-    const save = store.getState().save;
-    const price = priceOf(type) ?? 0;
-    const key = selected.get(type);
-    const open = isCleared(save, debutOf(type));
-    if (!key) {
-      bandText.textContent = `${CATALOG[type].label} ・ ${price} コイン`;
-      bandNote.textContent = open ? '値を選んでください' : `面 ${debutOf(type)} をクリアすると解放`;
-      buyBtn.disabled = true;
-      sellBtn.disabled = true;
-      return;
-    }
-    const n = ownedCount(save, key);
-    bandText.textContent = `${itemLabel(key)} ・ ${price} コイン ・ 手持ち ${n}`;
-    const item = parseItemKey(key);
-    const purchasable = isPurchasable(save, key);
-    bandNote.textContent = !purchasable ? `面 ${debutOf(type)} をクリアすると解放` : item && !usable(item.type, item.value) ? UNUSABLE : '';
-    buyBtn.disabled = !purchasable || save.coins < price;
-    sellBtn.disabled = !purchasable || n <= 0;
   }
 
   function renderTypes(): void {
@@ -209,8 +179,8 @@ export const mountShop: MountScreen = (root, store) => {
   function render(): void {
     renderTypes();
     renderPanel();
+    grid?.update();
     renderOwned();
-    renderBand();
   }
 
   const screen = h(
@@ -226,7 +196,6 @@ export const mountShop: MountScreen = (root, store) => {
       h('section', { class: 'shop-owned' }, h('h2', { class: 'shop-owned-head' }, '手持ち'), owned),
       h('p', { class: 'shop-foot' }, '買った素子は同じ値段で売り戻せます。'),
     ),
-    band,
   );
   root.append(screen);
   render();
@@ -238,6 +207,8 @@ export const mountShop: MountScreen = (root, store) => {
   });
   return () => {
     unsubscribe();
+    stepper.destroy();
+    grid?.destroy();
     screen.remove();
   };
 };

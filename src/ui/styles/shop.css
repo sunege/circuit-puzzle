@@ -1,4 +1,4 @@
-/* ---- ショップ(T33: 種類のタブ・桁のタブ・値のチップ・手持ち・下の帯) ---- */
+/* ---- ショップ(T33: 種類のタブ・値のパネル・手持ち。T37: 下の帯をやめ、値の格子の −/＋ に) ---- */
 .shop-body {
   flex: 1;
   min-height: 0;
@@ -89,7 +89,6 @@
 }
 
 .shop-locked,
-.shop-plain,
 .shop-dim-note {
   margin: 0;
   padding: var(--space-2);
@@ -101,83 +100,90 @@
   padding: 0 var(--space-1) var(--space-2);
 }
 
-.shop-decades {
-  display: flex;
-  gap: var(--space-1);
-  overflow-x: auto;
-  padding-bottom: var(--space-2);
-  scrollbar-width: none;
-}
-
-.shop-decade {
-  flex: none;
-  min-height: var(--tap);
-  padding: 0 var(--space-2);
-  font: inherit;
-  font-size: var(--font-s);
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.shop-decade[aria-selected='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-  font-weight: 700;
-}
-
-.shop-chips {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  gap: var(--space-1);
-}
-
-.shop-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap);
-  padding: 2px var(--space-1);
-  font: inherit;
-  font-size: var(--font-s);
-  color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.shop-chip-value {
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.shop-chip-count {
-  min-height: 1.2em;
-  font-size: 11px;
-  color: var(--text-dim);
-}
-
-.shop-chip.owned .shop-chip-count {
-  color: var(--ok);
-  font-weight: 700;
-}
-
-.shop-chip.unusable,
 .shop-owned-chip.unusable {
   opacity: 0.4;
 }
 
-.shop-chip[aria-pressed='true'],
 .shop-owned-chip[aria-pressed='true'] {
   opacity: 1;
   border-color: var(--accent);
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* 選んだチップの下の −/＋(T37)。狭い画面は 2 段、広い画面は 1 段 */
+.shop-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.shop-step-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  max-width: 100%;
+}
+
+.shop-step-btn {
+  flex: none;
+  min-width: 48px;
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  font-weight: 700;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.shop-step-btn.buy:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.shop-step-count {
+  min-width: 5.5em;
+  text-align: center;
+  font-size: var(--font-s);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.shop-step-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--space-2);
+  font-size: var(--font-s);
+  text-align: center;
+}
+
+.shop-step-note {
+  color: var(--text-dim);
+}
+
+.shop-step-note:empty {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .shop-step {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .shop-step-info {
+    justify-content: flex-start;
+    text-align: left;
+  }
 }
 
 /* 手持ちの欄 */
@@ -241,41 +247,4 @@
   padding: var(--space-3) var(--space-4) var(--space-4);
   font-size: var(--font-s);
   color: var(--text-dim);
-}
-
-/* 下の帯: 選んだ品物と 買う・売る */
-.shop-band {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface);
-  border-top: 1px solid var(--border);
-}
-
-.shop-band-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  font-size: var(--font-s);
-}
-
-.shop-band-text {
-  font-weight: 700;
-}
-
-.shop-band-note {
-  color: var(--text-dim);
-}
-
-.shop-band-note:empty {
-  display: none;
-}
-
-.shop-actions {
-  flex: none;
-  display: flex;
-  gap: var(--space-1);
 }
