@@ -1,0 +1,135 @@
+{
+  "id": 22,
+  "title": "揺れない 5 V",
+  "goal": "8〜10 V で揺れる電源から、OUT に揺れない 5.1 V を出す(リップル 0.1 V 以内)",
+  "durationS": 1,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "ripple",
+    "fromS": 0.1,
+    "tolerance": 0.05,
+    "rippleMaxV": 0.1
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 6
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 6,
+      "y": 8,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 6,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 1,
+        "hz": 10
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "zener": 1,
+    "resistor": 1
+  },
+  "debut": {
+    "zener:5.1": 1
+  },
+  "hints": [
+    "ツェナーダイオードは、逆向きにつなぐと、決まった電圧(5.1 V)より上がりません。",
+    "電源から抵抗を通して OUT へ。OUT と GND の間に、逆向き(カソードが OUT 側)のツェナーをつなぎます。",
+    "抵抗は 470 Ω くらい。電源が揺れても、揺れの分は抵抗が受け持ちます。"
+  ],
+  "circuitName": "ツェナーダイオードの定電圧回路",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 6,
+        "y": 6,
+        "rot": 0,
+        "value": 470
+      },
+      {
+        "id": "p2",
+        "type": "zener",
+        "x": 11,
+        "y": 10,
+        "rot": 270,
+        "value": 5.1
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 6,
+          "y": 8
+        },
+        "to": {
+          "x": 6,
+          "y": 6
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 8,
+          "y": 6
+        },
+        "to": {
+          "x": 11,
+          "y": 6
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 11,
+          "y": 6
+        },
+        "to": {
+          "x": 11,
+          "y": 8
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 11,
+          "y": 10
+        },
+        "to": {
+          "x": 11,
+          "y": 12
+        }
+      }
+    ]
+  }
+}

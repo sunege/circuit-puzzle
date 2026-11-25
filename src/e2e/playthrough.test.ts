@@ -1,4 +1,4 @@
-// ゲート 3: 初期データから、報酬だけで面 1〜20 を想定解でクリアできる(DOM なし)。
+// ゲート 3: 初期データから、報酬だけで面 1〜25 を想定解でクリアできる(DOM なし)。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
@@ -16,7 +16,7 @@ interface Playthrough {
   boughtAt: Record<number, Record<ItemKey, number>>; // 面ごとに買った品物
 }
 
-/** 面 1〜20 を順に、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
+/** 面 1〜25 を順に、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
 function playAll(policy: StarPolicy): Playthrough {
   let save = createInitialSave();
   const bought: Record<ItemKey, number> = {};
@@ -63,20 +63,25 @@ function playAll(policy: StarPolicy): Playthrough {
 }
 
 /**
- * 買う必要があるのは面 4 の 3 kΩ ×1、面 10 のダイオード ×3・330 µF ×1、面 19 の 1 H ×1、面 20 の 1000 µF ×1 だけ
- * (面 11〜18 は支給と手持ちで足りる)。
+ * 買う必要があるのは面 4 の 3 kΩ ×1、面 10 のダイオード ×3・330 µF ×1、面 19 の 1 H ×1、面 20 の 1000 µF ×1、
+ * 面 21 の 680 Ω ×1、面 22 の 470 Ω ×1、面 24 の 4.7 kΩ ×1、面 25 のトランジスタ ×1・47 kΩ ×2・10 µF ×1 だけ
+ * (面 11〜18・23 は支給と手持ちで足りる)。
  */
 const EXPECTED_PURCHASES = {
   4: { 'resistor:3000': 1 },
   10: { diode: 3, 'capacitor:0.00033': 1 },
   19: { 'inductor:1': 1 },
   20: { 'capacitor:0.001': 1 },
+  21: { 'resistor:680': 1 },
+  22: { 'resistor:470': 1 },
+  24: { 'resistor:4700': 1 },
+  25: { npn: 1, 'resistor:47000': 2, 'capacitor:0.00001': 1 },
 };
 
-describe('ゲート 3: 報酬だけで面 1〜20 を通しでクリアする', () => {
-  it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19・20 だけ', () => {
+describe('ゲート 3: 報酬だけで面 1〜25 を通しでクリアする', () => {
+  it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19〜22・24・25 だけ', () => {
     const { save, boughtAt } = playAll((earned) => earned);
-    expect(allStages()).toHaveLength(20);
+    expect(allStages()).toHaveLength(25);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
@@ -87,6 +92,18 @@ describe('ゲート 3: 報酬だけで面 1〜20 を通しでクリアする', (
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
-    expect(bought).toEqual({ 'resistor:3000': 1, diode: 3, 'capacitor:0.00033': 1, 'inductor:1': 1, 'capacitor:0.001': 1 });
+    expect(bought).toEqual({
+      'resistor:3000': 1,
+      diode: 3,
+      'capacitor:0.00033': 1,
+      'inductor:1': 1,
+      'capacitor:0.001': 1,
+      'resistor:680': 1,
+      'resistor:470': 1,
+      'resistor:4700': 1,
+      npn: 1,
+      'resistor:47000': 2,
+      'capacitor:0.00001': 1,
+    });
   });
 });
