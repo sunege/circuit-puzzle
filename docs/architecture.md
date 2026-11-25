@@ -50,7 +50,7 @@ src/
   ui/               画面(DOM を触ってよいのはここだけ)
     store.ts  app.ts  screens/  board/  graph.ts  tray.ts
     board/interaction.ts  盤面の操作の組み立て(gesture / selection / testerMode / overlay / context に分割)
-    styles/         CSS(index.css が base → layout → board → graph → panels → sheet → screens の順に @import)
+    styles/         CSS(index.css が base → layout → board → graph → panels → editpanel → sheet → screens → shop の順に @import)
   main.ts           styles/index.css を読み込んでアプリを起動
 ```
 
@@ -495,7 +495,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **クリア**: 「出力」で測定した結果が合格のとき(`measureController` の `onPass`)に `applyClear` して結果シートを出す(合格するたびに出る。2 回目以降は `coinsEarned` が 0)。確定した盤面が目標を満たしただけではクリアにならない。前回の盤面を復元して入っても、`loadReference` で想定解を読み込んでも、出力を押すまでクリアにならない。
 - `play.ts`: ヘッダーの「式を見る」で `stage.hint` のシート。画面を離れるときシートを閉じる。開発用に `window.__cp.measure()`(演出なしで測定して結果まで進める。`devHooks.ts` 経由)。
 
-### 8.7 ショップと手持ちの連携(T16 で実装済み)
+### 8.7 ショップと手持ちの連携(T16 で実装、T33 で値を選ぶ画面に変更)
 
 - `state.ts`: `AppState.save` が進行データ、`shopFrom` がショップに来る前の面(一覧から来たなら null)。`createAppStore(save?)`、`gotoShop(store, from?)`、`leaveShop(store)`(来た面か一覧へ)、`updateSave(store, fn)`、`saveBoardNow(store, stageId, board)`、開発用の `addCoins` `resetSave`。`gotoStage` は `enterStage` で支給し、`lastBoard` があれば `fitBoardToInventory` を通して復元する(`PlayState.granted` = 支給の内訳、`restored` = 復元したか)。
 - `app.ts`: `startApp(root, storage)`。起動時に `loadSave`、`save` が変わるたびに `writeSave`(例外は握りつぶして続行)。`browserStorage()` は localStorage が使えなければ null。
@@ -503,8 +503,9 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `tray.ts`: `mountTray(..., sink, { getSave, onShop })`。T32 から種類ごとのまとまり `.tray-group`(見出し `.tray-group-head`「抵抗 0 / 上限 2」= 盤上の数 / 上限)に、手持ちの品物ごとのカード `.tray-item[data-key]`(記号・値・残り「×2」= 手持ち − 盤上のその品物)を値の小さい順に並べる。allowedValues にない値は出さない。持っていなければ「持っていません」。全体 `.tray-row` は横スクロール(カードは `touch-action: pan-x` で、横の指はスクロール・縦の指は盤へのドラッグ。縦のホイールも横に流す)。手持ちが尽きて上限に届かず `isPurchasable` な種類は、まとまりの中に「ショップで買えます ›」(`.tray-note`)。`symbolIcon` は export(ショップでも使う)。
 - `costLine.ts`(T32): `createCostLine(stage): { el; update(board) }`。`.tray` の 1 行目 `.tray-cost` に「いまのコスト 25 / 想定解 15 コイン」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。トレイと操作パネルのどちらのときも出す。純粋な `costText(cost, reference)` も export。
 - `screens/stageSelect.ts`: 面のカードのグリッド(T30 で一覧から変更。8.11 を参照)・コイン・ショップ・設定(⚙)。書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)は T30 から設定のシート `screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)。
-- `screens/shop.ts`: `PRICES` にある種類を並べ、買える種類は 買う/売る(コイン不足・手持ち 0 は無効)。まだなら「面 N をクリアすると解放」。
-- T31 の暫定(T33 で置き換える): ショップは種類ごとに `defaultItemKey(type)` の品物(抵抗 1 kΩ など)を売り買いする。ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
+- `screens/shop.ts`(T33): ヘッダー・`.shop-body`(スクロール)・下の帯 `.shop-band` の 3 段。本体は説明 `.shop-intro`、種類のタブ `.shop-types`(`button.shop-type[data-type]`、狭い画面は 3 列 × 2 段・640 px 以上は 6 列。未解放は `.locked` と 🔒、パネルに「面 N をクリアすると解放」)、値のパネル `.shop-panel`(桁のタブ `.shop-decade` と値のチップ `button.shop-chip[data-key]`「1 kΩ ×2」。値のない種類はチップなし)、手持ちの欄 `.shop-owned`(種類ごとの行に `button.shop-owned-chip[data-key]`。押すとその品物を選ぶ)。帯は「抵抗 10 kΩ ・ 5 コイン ・ 手持ち 2」と 買う/売る(作り直さないので連打できる。コイン不足・手持ち 0・未解放は無効。確認なし)。面から来た(`shopFrom`)ときは、その面で使えない品物のチップを `.unusable` で薄くし、帯に「この面では使えません」(買える)。最初の種類は `initialShopType`、その種類で使える最初の値を選んでおく。
+- `shopModel.ts`(T33、純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`(種類ごと・値の小さい順)、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`(使える品物の手持ちの合計が上限に届かない最初の種類、なければ先頭)。
+- ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
 - `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。
 - 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
 
@@ -533,7 +534,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 - `placement.ts`: `availabilityReason(save, stage, board, key)` → `'ok' | 'stageLimit' | 'inventory'`(型 `AvailabilityReason`。T32 から品物のキー)。置けるなら ok、その種類を置いた数が面の上限に達していれば stageLimit、そうでなくその品物が足りなければ inventory。
 - `tray.ts`: T32 から、まとまりの見出しに「抵抗 2 / 上限 3」を出し、どのカードも置けないときは `REASON_LABEL`(「この面の上限」「手持ち不足」)を 1 語添える(`.tray-reason`、まとまりの `data-reason`)。上限に達したらまとまり全体を無効にする(`.tray-group.full`)。カードは品物ごとに置けなければ無効。
-- `screens/shop.ts`: 画面の上に「買った素子はすべての面で使えます。ただし面ごとに置ける数の上限があります。」(`.shop-intro`)。手持ちは各素子に「手持ち N 個」。
+- `screens/shop.ts`: 画面の上に「買った素子はすべての面で使えます。ただし面ごとに置ける数の上限があります。」(`.shop-intro`)。手持ちの数は T33 からチップの「×N」と帯の「手持ち N」。
 - `screens/result.ts`: `ResultOptions.onReference`(結果シートの「想定解を見る」)と、一覧用の `remainingStarsText(cleared, stars)`(「あと: 精度・コスト」。クリア済みで星が欠けている面だけ。それ以外は null)。`screens/stageSelect.ts` が星の下に `.stage-rest` で出す。
 - **面の一覧(T30)**: `screens/stageSelect.ts` は `.stage-grid`(幅 520 px 以下は 2 列、それより広いと `repeat(auto-fill, minmax(200px, 1fr))`。一覧の間だけ `#app:has(> .stage-select)` で幅の上限を 1100 px に広げる)に `button.stage-card` を並べる。1 枚に 番号・題名・目標波形のサムネイル `.stage-thumb`・星と「あと: …」・新登場の素子(`stage.debut` の種類を `symbolIcon` + 名前、`.stage-debut`)。クリア済みは `.cleared`(縁と番号が `--ok`)、鍵のかかった面は `.locked`(`disabled`。題名とサムネイルを薄く、鍵の印と「面 N をクリアすると解放」`.stage-lock` を重ねる)。サムネイルは面ごとに 1 回作って複製する。
 - `thumb.ts`: `stageThumb(stage): SVGSVGElement`(`.thumb`、viewBox 150×100 で伸縮)。`getTarget(stage).samples` を折れ線 `.thumb-line.probe-N`(2 本目は `--out-2` の破線)で描き、0 V の基準線 `.thumb-zero` だけを薄く出す。ripple の面は fromS 以降を `.thumb-judge` で薄く塗る。純粋なヘルパ `thumbRange(series)`(0 と全点を含む範囲)・`thumbY`・`thumbPath(series, range)`(`M x,y L …`)も export。
@@ -585,7 +586,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **電池**: 電圧を指定する面(2〜7)は、電池を面の固定部品(支給品)にする。面 1 だけは手持ちの電池から選ぶ。電池もショップで電圧ごとに買える(T31 で実装済み。ショップの画面は T33)。
 - **値の変更**: 置いた部品の値はスライダで変えず、操作パネルの「交換」で手持ちの別の値に差し替える。スライダ(`valueSlider.ts`)は消さず、`PartDef.adjustable` の部品(将来の可変抵抗・可変コンデンサ)にだけ出す(T32。実装済み。5.4・8.3・8.6・8.9)。
 - **コストの目安**: プレイ中に「いまのコスト / 想定解」を出す(T32。実装済み。8.7)。
-- **ショップ**: 種類のタブと桁のタブで値を選んで買う。手持ちの欄から選んで売れる(T33)。
+- **ショップ**: 種類のタブと桁のタブで値を選んで買う。手持ちの欄から選んで売れる(T33。実装済み。8.7)。
 - **広い画面**: 幅 900 px 以上かつ高さ 560 px 以上では、左に盤・右の列にグラフとトレイの 2 列。シートは右の列の下部に出す。キー操作 T / F / + / − / Enter を足す(T34)。
 - **クリアの見せ場**: 合格したら「一致!」を出して約 1.2 秒待ってから結果を出す。結果シートはたたんで波形を見られる。ripple の面は判定区間を拡大して見られる(T35)。
 - **ヒント**: `hint` を `hints: string[]`(方針 → 並べ方 → 値の目安)にし、1 つずつ開く。ボタンの名前は「ヒント」(T36)。
