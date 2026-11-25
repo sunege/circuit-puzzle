@@ -102,7 +102,7 @@
 | T44 | [インダクタ](T44-inductor.md) | T43 | 完了 |
 | T45 | [可変抵抗と可変コンデンサ](T45-variable-parts.md) | T44 | 完了 |
 | T46 | [LED とツェナーダイオード](T46-led-and-zener.md) | T45 | 完了 |
-| T47 | [トランジスタ(NPN)](T47-transistor.md) | T46 | 未着手 |
+| T47 | [トランジスタ(NPN)](T47-transistor.md) | T46 | 完了 |
 | T48 | [オペアンプ](T48-opamp.md) | T47 | 未着手 |
 | T49 | [判定の拡張(区間つきの波形・発振・グラフの範囲)](T49-judge-extensions.md) | T48 | 未着手 |
 | T50 | [自由な面と、先に遊べる解放](T50-free-stages-and-unlock.md) | T49 | 未着手 |

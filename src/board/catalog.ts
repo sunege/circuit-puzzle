@@ -53,6 +53,7 @@ export const PART_TYPES: readonly PartType[] = [
   'diode',
   'led',
   'zener',
+  'npn',
   'acSource',
   'ammeter',
 ];
@@ -185,6 +186,23 @@ export const CATALOG: Record<PartType, PartDef> = {
     adjustable: false,
     defaultValue: 5.1,
     candidates: ZENER_VALUES,
+  },
+  npn: {
+    // トランジスタ NPN(T47): 切替スイッチと同じ形。ベースが基準点、コレクタが上、エミッタが下
+    type: 'npn',
+    label: 'トランジスタ',
+    terminals: [
+      { name: 'base', dx: 0, dy: 0 },
+      { name: 'collector', dx: 2, dy: -1 },
+      { name: 'emitter', dx: 2, dy: 1 },
+    ],
+    body: [
+      { dx: 1, dy: 0 },
+      { dx: 2, dy: 0 },
+    ],
+    valueKind: null,
+    placeable: true,
+    adjustable: false,
   },
   acSource: {
     type: 'acSource',

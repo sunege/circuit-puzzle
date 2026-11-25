@@ -139,3 +139,8 @@ export const LED_VF = 2.0;
 export const LED_ON_OHMS = 10;
 /** ツェナーの降伏時の抵抗 [Ω](T46)。順方向はダイオードと同じ */
 export const ZENER_BREAKDOWN_OHMS = 2;
+
+/** トランジスタ(NPN)の電流増幅率と、飽和のときの C–E の降下 [V]・抵抗 [Ω](T47)。B–E はダイオードと同じ 0.7 V + 10 Ω */
+export const NPN_BETA = 100;
+export const NPN_VCE_SAT = 0.2;
+export const NPN_SAT_OHMS = 1;

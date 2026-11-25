@@ -135,3 +135,16 @@ describe('boardToNetlist: LED とツェナー(T46)', () => {
     expect(zener).toMatchObject({ kind: 'zener', vz: 4.7 });
   });
 });
+
+describe('boardToNetlist: トランジスタ(T47)', () => {
+  it('npn はベース・コレクタ・エミッタの 3 端子で、エミッタの点を GND にすると emitter が 0', () => {
+    // rot 0: base (2,2)、collector (4,1)、emitter (4,3)
+    let b = addPart(EMPTY, { type: 'npn', x: 2, y: 2, rot: 0 });
+    b = addWire(b, { x: 4, y: 3 }, { x: 4, y: 5 });
+    const { netlist } = boardToNetlist(b, { markers: [{ label: 'GND', x: 4, y: 5 }], probes: [] });
+    const [q] = netlist.elements;
+    expect(q).toMatchObject({ kind: 'npn', id: 'p1', emitter: 0 });
+    if (q.kind !== 'npn') throw new Error('npn ではない');
+    expect(new Set([q.base, q.collector, q.emitter]).size).toBe(3);
+  });
+});

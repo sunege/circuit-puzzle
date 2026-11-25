@@ -3,10 +3,15 @@ import {
   DIODE_VF,
   LED_ON_OHMS,
   LED_VF,
+  NPN_BETA,
+  NPN_SAT_OHMS,
+  NPN_VCE_SAT,
   ZENER_BREAKDOWN_OHMS,
   diodeCurrent,
+  stampCurrent,
   stampDiode,
   stampDrop,
+  stampVccs,
 } from './stamps';
 import type { System } from './stamps';
 import type { ElementSpec, NodeId } from './types';
@@ -35,14 +40,23 @@ export interface StatefulModel<E extends ElementSpec, S extends string> {
   priority?(from: S, to: S): number;
   /** 記録する電流(素子ごとの向き。ダイオードの仲間はアノード → カソード)。省略した素子は記録しない */
   current?(el: E, state: S, v: (node: NodeId) => number): number;
+  /**
+   * 端子ごとに複数の電流を記録する素子(T47。トランジスタ)。キーは `<id>:<suffix>`。
+   * of は suffixes と同じ順の電流を返す。
+   */
+  terminalCurrents?: {
+    suffixes: readonly string[];
+    of(el: E, state: S, v: (node: NodeId) => number): number[];
+  };
 }
 
 /** 状態を持つ素子の kind。新しい素子はここと MODELS に足す。 */
-export type DeviceKind = 'diode' | 'led' | 'zener';
+export type DeviceKind = 'diode' | 'led' | 'zener' | 'npn';
 export type DeviceSpec = Extract<ElementSpec, { kind: DeviceKind }>;
 type DiodeSpec = Extract<ElementSpec, { kind: 'diode' }>;
 type LedSpec = Extract<ElementSpec, { kind: 'led' }>;
 type ZenerSpec = Extract<ElementSpec, { kind: 'zener' }>;
+type NpnSpec = Extract<ElementSpec, { kind: 'npn' }>;
 
 /** ダイオード: オン = 0.7 V + 10 Ω、オフ = 開放。初期はオフ。矛盾した素子はいっせいに切り替える。 */
 export const diodeModel: StatefulModel<DiodeSpec, 'off' | 'on'> = {
@@ -111,6 +125,57 @@ export const zenerModel: StatefulModel<ZenerSpec, ZenerState> = {
   },
 };
 
+export type NpnState = 'cutoff' | 'active' | 'saturation';
+
+/** トランジスタのベース電流・コレクタ電流(どちらも端子へ流れ込む向き)。 */
+function npnCurrents(el: NpnSpec, state: NpnState, v: (node: NodeId) => number): { ib: number; ic: number } {
+  if (state === 'cutoff') return { ib: 0, ic: 0 };
+  const ve = v(el.emitter);
+  const ib = (v(el.base) - ve - DIODE_VF) / DIODE_ON_OHMS;
+  const ic = state === 'active' ? NPN_BETA * ib : (v(el.collector) - ve - NPN_VCE_SAT) / NPN_SAT_OHMS;
+  return { ib, ic };
+}
+
+/**
+ * トランジスタ NPN(T47): 遮断(何も書かない)・能動・飽和の区分線形。
+ * 能動: B–E は 0.7 V + 10 Ω、C → E に β·(v_BE − 0.7)/10 の電圧制御電流源。飽和: B–E は同じ、C–E は 0.2 V + 1 Ω。
+ * 1 回の反復で切り替えるのは 1 個だけで、遮断への切り替えを先にする(マルチバイブレータで行き来しないように)。初期は遮断。
+ */
+export const npnModel: StatefulModel<NpnSpec, NpnState> = {
+  initial: 'cutoff',
+  flip: 'one',
+  priority(_from, to) {
+    return to === 'cutoff' ? 0 : 1;
+  },
+  stamp(sys, el, state) {
+    if (state === 'cutoff') return;
+    stampDrop(sys, el.base, el.emitter, DIODE_VF, DIODE_ON_OHMS);
+    if (state === 'active') {
+      // I_C = (β/10)·(v_B − v_E) − β·0.07 を C → E へ
+      const gm = NPN_BETA / DIODE_ON_OHMS;
+      stampVccs(sys, el.collector, el.emitter, el.base, el.emitter, gm);
+      stampCurrent(sys, el.emitter, el.collector, gm * DIODE_VF);
+    } else {
+      stampDrop(sys, el.collector, el.emitter, NPN_VCE_SAT, NPN_SAT_OHMS);
+    }
+  },
+  next(el, state, v) {
+    const vbe = v(el.base) - v(el.emitter);
+    if (state === 'cutoff') return vbe > DIODE_VF ? 'active' : 'cutoff';
+    const { ib, ic } = npnCurrents(el, state, v);
+    if (ib < 0) return 'cutoff';
+    if (state === 'active') return v(el.collector) - v(el.emitter) < NPN_VCE_SAT ? 'saturation' : 'active';
+    return ic > NPN_BETA * ib ? 'active' : 'saturation';
+  },
+  terminalCurrents: {
+    suffixes: ['c', 'b'],
+    of(el, state, v) {
+      const { ib, ic } = npnCurrents(el, state, v);
+      return [ic, ib];
+    },
+  },
+};
+
 /** kind ごとのモデルの表 */
 export type ModelTable = { [K in DeviceKind]: StatefulModel<Extract<ElementSpec, { kind: K }>, string> };
 
@@ -119,6 +184,7 @@ export const MODELS: ModelTable = {
   diode: diodeModel,
   led: ledModel,
   zener: zenerModel,
+  npn: npnModel,
 };
 
 export function isDevice(el: ElementSpec): el is DeviceSpec {
@@ -192,16 +258,26 @@ export class DeviceBank {
     }
   }
 
-  /** 電流を記録する素子の id(モデルに current があるもの) */
+  /** 記録する電流のキー(モデルに current があれば素子 id、terminalCurrents があれば `<id>:<suffix>`) */
   currentIds(): string[] {
-    return this.entries.filter((e) => e.model.current).map((e) => e.el.id);
+    const out: string[] = [];
+    for (const e of this.entries) {
+      if (e.model.current) out.push(e.el.id);
+      for (const suffix of e.model.terminalCurrents?.suffixes ?? []) out.push(`${e.el.id}:${suffix}`);
+    }
+    return out;
   }
 
-  /** 今の状態と解いた電圧 v での、電流を記録する素子の電流(id → A)。 */
+  /** 今の状態と解いた電圧 v での、記録する電流(キー → A。キーは currentIds と同じ)。 */
   currents(v: (node: NodeId) => number): [string, number][] {
     const out: [string, number][] = [];
     for (const e of this.entries) {
       if (e.model.current) out.push([e.el.id, e.model.current(e.el, e.state, v)]);
+      const tc = e.model.terminalCurrents;
+      if (tc) {
+        const amps = tc.of(e.el, e.state, v);
+        tc.suffixes.forEach((suffix, i) => out.push([`${e.el.id}:${suffix}`, amps[i]]));
+      }
     }
     return out;
   }

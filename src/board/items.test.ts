@@ -77,6 +77,7 @@ describe('itemLabel', () => {
     expect(itemLabel('resistor:10000')).toBe('抵抗 10 kΩ');
     expect(itemLabel('zener:5.1')).toBe('ツェナー 5.1 V');
     expect(itemLabel('led')).toBe('LED');
+    expect(itemLabel('npn')).toBe('トランジスタ');
     expect(defaultItemKey('zener')).toBe('zener:5.1');
     expect(itemLabel('resistor:1800')).toBe('抵抗 1.8 kΩ');
     expect(itemLabel('resistor:1000000')).toBe('抵抗 1 MΩ');

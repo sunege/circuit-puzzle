@@ -75,7 +75,7 @@ export function contentBounds(board: BoardState, markers: readonly Marker[], col
  * overlay の選択の枠と、ツールバーの位置決め(toolbarPlace)で使う。
  */
 export function selectionFrame(type: PlacedPart['type']): Rect {
-  if (type === 'spdt') return { x: -12, y: -52, w: 104, h: 104 };
+  if (type === 'spdt' || type === 'npn') return { x: -12, y: -52, w: 104, h: 104 };
   if (type === 'pot') return { x: -12, y: -52, w: 104, h: 78 }; // 中点 w (40, -40) まで
   return { x: -12, y: -26, w: 104, h: 52 };
 }

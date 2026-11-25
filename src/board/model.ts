@@ -13,6 +13,7 @@ export type PartType =
   | 'diode'
   | 'led'
   | 'zener'
+  | 'npn'
   | 'acSource'
   | 'ammeter';
 export type Rot = 0 | 90 | 180 | 270;

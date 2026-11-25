@@ -14,6 +14,7 @@ export const PRICES = {
   varcap: 40,
   led: 15,
   zener: 40,
+  npn: 50,
 } as const;
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5; // 新しく取った星 1 つごと(クリアの星も含む)
@@ -41,4 +42,5 @@ export const PART_DEBUT_STAGE = {
   varcap: 14,
   led: 21,
   zener: 22,
+  npn: 23,
 } as const;

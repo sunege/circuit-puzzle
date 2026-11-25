@@ -103,8 +103,8 @@ function obstaclesOf(board: BoardState, markers: Marker[]): Obstacle[] {
   for (const p of board.parts) {
     const t = terminalPositions(p);
     for (const q of t) out.push({ owner: p.id, kind: 'point', x: px(q.x), y: px(q.y) });
-    if (p.type === 'spdt') {
-      // 切替スイッチは common から a・b へ向かう範囲に記号がある
+    if (p.type === 'spdt' || p.type === 'npn') {
+      // 切替スイッチ・トランジスタは、基準点から残りの 2 端子へ向かう範囲に記号がある
       for (const q of t.slice(1)) {
         out.push({ owner: p.id, kind: 'seg', x0: px(t[0].x), y0: px(t[0].y), x1: px(q.x), y1: px(q.y) });
       }
@@ -197,7 +197,7 @@ export function layoutAnnotations(board: BoardState, markers: Marker[]): Map<str
 
     if (part.fixed) {
       const lockCands: [number, number][] =
-        part.type === 'spdt'
+        part.type === 'spdt' || part.type === 'npn'
           ? [-labelSign, labelSign].map((sg) => [8, 14 * sg] as [number, number])
           : [-labelSign, labelSign].map((sg) => [40, (round ? 30 : 25) * sg] as [number, number]);
       const rectOf = ([lx, ly]: [number, number]): Rect => {

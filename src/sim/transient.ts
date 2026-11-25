@@ -42,6 +42,8 @@ function terminals(el: ElementSpec): NodeId[] {
     case 'led':
     case 'zener':
       return [el.anode, el.cathode];
+    case 'npn':
+      return [el.base, el.collector, el.emitter];
   }
 }
 
@@ -138,6 +140,7 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
           case 'diode':
           case 'led':
           case 'zener':
+          case 'npn':
             break; // devices.stamp で書く
         }
       }

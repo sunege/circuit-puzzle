@@ -29,7 +29,8 @@ function waveGlyph(params: SourceParams | undefined, rot: Rot): SVGElement {
 
 /**
  * 回路図記号。端子 a(基準点)を原点、端子 b を (80, 0) とした rot 0 の局所座標で描く
- * (spdt だけ common が原点、a が (80, -40)、b が (80, 40)。pot は中点 w が (40, -40))。1 マス = 40 px。
+ * (spdt だけ common が原点、a が (80, -40)、b が (80, 40)。npn はベースが原点、コレクタが (80, -40)、
+ * エミッタが (80, 40)。pot は中点 w が (40, -40))。1 マス = 40 px。
  * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
  * params と rot は acSource の波の印に使う(params 省略は正弦波。rot は印を回し戻す角度)。
  */
@@ -105,6 +106,16 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         poly('28,-13 28,13 52,0', 'fill'),
         s('path', { d: 'M45 -18 L52 -13 L52 13 L59 18' }),
         line(52, 0, 80, 0),
+      ];
+    case 'npn':
+      // 丸の中にベースの縦線、そこからコレクタ・エミッタへの斜線。エミッタに外向きの矢印
+      return [
+        s('circle', { cx: 52, cy: 0, r: 24 }),
+        line(0, 0, 36, 0),
+        line(36, -14, 36, 14),
+        line(36, -7, 80, -40),
+        line(36, 7, 80, 40),
+        poly('64,28 53,26 59,18', 'fill'),
       ];
     case 'acSource':
       return [
