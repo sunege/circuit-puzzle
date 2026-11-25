@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import { createAppStore, addCoins, gotoShop, gotoStage, leaveShop, resetSave, saveBoardNow } from './state';
-import { grantedMessage } from './screens/play';
+import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
   it('初登場の素子を 1 回だけ支給し、granted に入れる', () => {
@@ -49,10 +49,17 @@ describe('面に入る・ショップの行き来', () => {
 });
 
 describe('grantedMessage', () => {
-  it('「コンデンサ 100 µF を 1 個もらった」「スイッチを 1 個もらった」の形にする', () => {
-    expect(grantedMessage({ 'capacitor:0.0001': 1 })).toBe('コンデンサ 100 µF を 1 個もらった');
-    expect(grantedMessage({ switch: 1 })).toBe('スイッチを 1 個もらった');
-    expect(grantedMessage({ 'battery:1.5': 1, 'resistor:1800': 2 })).toBe('電池 1.5 V を 1 個、抵抗 1.8 kΩ を 2 個もらった');
+  it('品物ごとに「抵抗 1.8 kΩ を 2 個、もらった」「スイッチを 1 個、もらった」の形にする', () => {
+    expect(grantedMessage({ 'resistor:1800': 2 })).toBe('抵抗 1.8 kΩ を 2 個、もらった');
+    expect(grantedMessage({ switch: 1 })).toBe('スイッチを 1 個、もらった');
+    expect(grantedMessage({ 'battery:1.5': 1, 'resistor:1800': 2 })).toBe('電池 1.5 V を 1 個、抵抗 1.8 kΩ を 2 個、もらった');
     expect(grantedMessage({})).toBe('');
+  });
+
+  it('同じ種類・同じ個数は値をまとめて「1 個ずつ」', () => {
+    expect(grantedMessage({ 'capacitor:0.00001': 1, 'capacitor:0.0001': 1, 'capacitor:0.001': 1 })).toBe(
+      'コンデンサ 10 µF・100 µF・1 mF を 1 個ずつ、もらった', // 1000 µF は formatValue の書式で 1 mF
+    );
+    expect(grantedMessage({ 'resistor:1000': 1, 'resistor:2000': 2 })).toBe('抵抗 1 kΩ を 1 個、抵抗 2 kΩ を 2 個、もらった');
   });
 });

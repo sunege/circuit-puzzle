@@ -8,14 +8,16 @@ import { buy, createInitialSave } from '../game/progress';
 import {
   availabilityReason,
   availableCount,
-  defaultValueFor,
   hitPart,
   insideBoard,
   moveCheck,
   placeCheck,
   rotateCheck,
   snapPlacement,
+  swapOptions,
+  trayItems,
   trayTypes,
+  typeLimitReached,
   tryMove,
   tryPlace,
   tryRotate,
@@ -25,13 +27,24 @@ const stage2 = getStage(2);
 const stage8 = getStage(8);
 
 describe('availableCount / trayTypes', () => {
-  it('上限から盤面上の数を引く。固定部品は数えない', () => {
-    expect(availableCount(stage2, EMPTY_BOARD, 'resistor')).toBe(2);
-    const one = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1 });
-    expect(availableCount(stage2, one, 'resistor')).toBe(1);
+  it('save なしは「種類の上限 − 置いたその種類の数」。固定部品は数えない', () => {
+    expect(availableCount(stage2, EMPTY_BOARD, 'resistor:1000')).toBe(2);
+    const one = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 20000 });
+    expect(availableCount(stage2, one, 'resistor:1000')).toBe(1);
     const fixed = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, fixed: true });
-    expect(availableCount(stage2, fixed, 'resistor')).toBe(2);
-    expect(availableCount(stage2, EMPTY_BOARD, 'capacitor')).toBe(0);
+    expect(availableCount(stage2, fixed, 'resistor:1000')).toBe(2);
+    expect(availableCount(stage2, EMPTY_BOARD, 'capacitor:0.0001')).toBe(0);
+    expect(availableCount(stage2, EMPTY_BOARD, 'resistor')).toBe(0); // 値のないキーは不正
+    expect(availableCount(getStage(3), EMPTY_BOARD, 'resistor:1000')).toBe(0); // allowedValues にない
+  });
+
+  it('save ありは品物ごとの手持ちも見る(placeableItemCount)', () => {
+    const save = createInitialSave();
+    expect(availableCount(stage2, EMPTY_BOARD, 'resistor:1000', save)).toBe(2);
+    expect(availableCount(stage2, EMPTY_BOARD, 'resistor:20000', save)).toBe(1);
+    const one = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 20000 });
+    expect(availableCount(stage2, one, 'resistor:20000', save)).toBe(0);
+    expect(availableCount(stage2, one, 'resistor:10000', save)).toBe(1);
   });
 
   it('トレイには limits にある置ける部品だけが並ぶ', () => {
@@ -40,43 +53,82 @@ describe('availableCount / trayTypes', () => {
   });
 });
 
+describe('trayItems', () => {
+  const save = createInitialSave();
+  it('手持ちにある品物を値の小さい順に。面 2 は 1 kΩ・2 kΩ・10 kΩ・20 kΩ', () => {
+    expect(trayItems(save, stage2, 'resistor')).toEqual(['resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:20000']);
+  });
+  it('allowedValues にない値は出さない(面 3 は 1.8 kΩ だけ)', () => {
+    const s = { ...save, inventory: { ...save.inventory, 'resistor:1800': 2 } };
+    expect(trayItems(s, getStage(3), 'resistor')).toEqual(['resistor:1800']);
+    expect(trayItems(save, getStage(3), 'resistor')).toEqual([]);
+  });
+  it('値のない種類は持っていれば type だけ。0 個は出さない', () => {
+    expect(trayItems({ ...save, inventory: { switch: 1, diode: 0 } }, stage2, 'switch')).toEqual(['switch']);
+    expect(trayItems({ ...save, inventory: { switch: 1, diode: 0 } }, stage2, 'diode')).toEqual([]);
+  });
+});
+
 describe('availabilityReason', () => {
   const save = createInitialSave();
   const twoResistors = addPart(addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1 }), { type: 'resistor', x: 1, y: 4 });
 
   it('置けるうちは ok', () => {
-    expect(availabilityReason(save, stage2, EMPTY_BOARD, 'resistor')).toBe('ok');
+    expect(availabilityReason(save, stage2, EMPTY_BOARD, 'resistor:1000')).toBe('ok');
   });
 
-  it('面 2: 抵抗を上限(2)まで置くと「この面の上限」。手持ちを買い足しても変わらない', () => {
-    expect(availabilityReason(save, stage2, twoResistors, 'resistor')).toBe('stageLimit');
+  it('面 2: 抵抗を上限(2)まで置くと、どの値も「この面の上限」。手持ちを買い足しても変わらない', () => {
+    expect(availabilityReason(save, stage2, twoResistors, 'resistor:20000')).toBe('stageLimit');
     const rich = buy({ ...save, coins: 100, stages: { 2: { cleared: true, stars: { clear: true, precision: false, cost: false } } } }, 'resistor:1000');
     expect(rich.inventory['resistor:1000']).toBe(3);
-    expect(availabilityReason(rich, stage2, twoResistors, 'resistor')).toBe('stageLimit');
+    expect(availabilityReason(rich, stage2, twoResistors, 'resistor:1000')).toBe('stageLimit');
   });
 
-  it('面 4: 上限(4)に届く前に手持ち(2)が尽きると「手持ち不足」。買うと ok に戻る', () => {
+  it('面 4: 上限(4)に届く前にその品物が尽きると「手持ち不足」。買うと ok に戻る', () => {
     const stage4 = getStage(4);
     const two = { ...save, inventory: { 'resistor:1000': 2 } };
-    expect(availabilityReason(two, stage4, twoResistors, 'resistor')).toBe('inventory');
+    expect(availabilityReason(two, stage4, twoResistors, 'resistor:1000')).toBe('inventory');
     const bought = buy({ ...two, coins: 100, stages: { 2: { cleared: true, stars: { clear: true, precision: false, cost: false } } } }, 'resistor:3000');
-    expect(availabilityReason(bought, stage4, twoResistors, 'resistor')).toBe('ok');
+    expect(availabilityReason(bought, stage4, twoResistors, 'resistor:3000')).toBe('ok');
   });
 
   it('その面で使わない種類は「この面の上限」(上限 0)', () => {
-    expect(availabilityReason(save, stage2, EMPTY_BOARD, 'capacitor')).toBe('stageLimit');
+    expect(availabilityReason(save, stage2, EMPTY_BOARD, 'capacitor:0.0001')).toBe('stageLimit');
+    expect(typeLimitReached(stage2, EMPTY_BOARD, 'capacitor')).toBe(true);
+    expect(typeLimitReached(stage2, EMPTY_BOARD, 'resistor')).toBe(false);
   });
 });
 
-describe('defaultValueFor', () => {
-  it('電池・抵抗は allowedValues の最初、なければ既定値', () => {
-    const s1 = getStage(1);
-    expect(defaultValueFor(s1, 'battery')).toBe(s1.allowedValues?.battery?.[0]);
-    expect(defaultValueFor(stage2, 'resistor')).toBe(stage2.allowedValues?.resistor?.[0] ?? 1000);
-    expect(defaultValueFor({ ...stage2, allowedValues: undefined }, 'resistor')).toBe(1000);
-    expect(defaultValueFor({ ...stage2, allowedValues: undefined }, 'battery')).toBe(9);
-    expect(defaultValueFor({ ...stage2, allowedValues: undefined }, 'capacitor')).toBe(1e-4);
-    expect(defaultValueFor(stage2, 'diode')).toBeUndefined();
+describe('swapOptions', () => {
+  const save = createInitialSave();
+  it('同じ種類で余りのある別の値を、値の小さい順に。置いた分は余りから引く', () => {
+    const b = addPart(addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 20000 }), { type: 'resistor', x: 1, y: 4, value: 1000 });
+    const part = b.parts[0];
+    expect(swapOptions(save, stage2, b, part)).toEqual([
+      { key: 'resistor:1000', left: 1 },
+      { key: 'resistor:2000', left: 1 },
+      { key: 'resistor:10000', left: 1 },
+    ]);
+  });
+  it('余りがなければ空、値のない部品は null', () => {
+    const s = { ...save, inventory: { 'resistor:1800': 2 } };
+    const b = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1800 });
+    expect(swapOptions(s, getStage(3), b, b.parts[0])).toEqual([]);
+    const d = addPart(EMPTY_BOARD, { type: 'diode', x: 1, y: 1 });
+    expect(swapOptions(save, stage8, d, d.parts[0])).toBeNull();
+  });
+});
+
+describe('placeCheck の値と手持ち', () => {
+  it('置いた部品の値はキーの品物のもの。その品物が尽きたら置かない', () => {
+    const save = createInitialSave();
+    const b = tryPlace(EMPTY_BOARD, stage2, 'resistor:20000', 2, 2, save);
+    expect(b?.parts[0].value).toBe(20000);
+    expect(tryPlace(b ?? EMPTY_BOARD, stage2, 'resistor:20000', 2, 5, save)).toBeNull();
+    expect(tryPlace(b ?? EMPTY_BOARD, stage2, 'resistor:10000', 2, 5, save)?.parts[1].value).toBe(10000);
+    expect(tryPlace(EMPTY_BOARD, stage2, 'resistor:3000', 2, 2, save)).toBeNull(); // 持っていない
+    const d = tryPlace(EMPTY_BOARD, stage8, 'diode', 1, 1);
+    expect(d?.parts[0].value).toBeUndefined();
   });
 });
 
@@ -84,12 +136,12 @@ describe('tryPlace', () => {
   it('上限まで置ける。3 本目は置けない', () => {
     let b: BoardState = EMPTY_BOARD;
     for (let i = 0; i < 2; i++) {
-      const next = tryPlace(b, stage2, 'resistor', 1, 1 + i);
+      const next = tryPlace(b, stage2, 'resistor:1000', 1, 1 + i);
       expect(next).not.toBeNull();
       b = next ?? b;
     }
     expect(b.parts).toHaveLength(2);
-    expect(tryPlace(b, stage2, 'resistor', 1, 4)).toBeNull();
+    expect(tryPlace(b, stage2, 'resistor:1000', 1, 4)).toBeNull();
   });
 
   it('値を持たない部品には value が付かない', () => {
@@ -99,16 +151,16 @@ describe('tryPlace', () => {
 
   it('端子が盤面の外に出る位置、置けない部品は置けない', () => {
     const { cols } = stage2.board;
-    expect(tryPlace(EMPTY_BOARD, stage2, 'resistor', cols - 2, 1)).toBeNull(); // 右端は cols - 1
-    expect(tryPlace(EMPTY_BOARD, stage2, 'resistor', -1, 1)).toBeNull();
-    expect(tryPlace(EMPTY_BOARD, stage2, 'resistor', cols - 3, 1)).not.toBeNull();
-    expect(tryPlace(EMPTY_BOARD, stage2, 'capacitor', 1, 1)).toBeNull(); // limits にない
+    expect(tryPlace(EMPTY_BOARD, stage2, 'resistor:1000', cols - 2, 1)).toBeNull(); // 右端は cols - 1
+    expect(tryPlace(EMPTY_BOARD, stage2, 'resistor:1000', -1, 1)).toBeNull();
+    expect(tryPlace(EMPTY_BOARD, stage2, 'resistor:1000', cols - 3, 1)).not.toBeNull();
+    expect(tryPlace(EMPTY_BOARD, stage2, 'capacitor:0.0001', 1, 1)).toBeNull(); // limits にない
     expect(tryPlace(EMPTY_BOARD, stage8, 'acSource', 1, 1)).toBeNull(); // 置けない種類
   });
 });
 
 describe('tryMove / tryRotate', () => {
-  const placed = tryPlace(EMPTY_BOARD, stage2, 'resistor', 2, 2) ?? EMPTY_BOARD;
+  const placed = tryPlace(EMPTY_BOARD, stage2, 'resistor:1000', 2, 2) ?? EMPTY_BOARD;
   const id = placed.parts[0].id;
 
   it('動かせる。盤面の外へは動かせない(null)', () => {
@@ -165,21 +217,21 @@ describe('重なり', () => {
   const base = addPart(EMPTY_BOARD, { type: 'resistor', x: 5, y: 5 }); // 端子 (5,5)(7,5)、本体 (6,5)
 
   it('本体の上に別の部品を置けない。理由を返す', () => {
-    expect(tryPlace(base, stage2, 'resistor', 5, 5)).toBeNull();
-    expect(tryPlace(base, stage2, 'resistor', 6, 5)).toBeNull(); // 端子 (6,5) が本体と同じ
-    expect(tryPlace(base, stage2, 'resistor', 4, 5)).toBeNull(); // 本体 (5,5) が端子と同じ
-    const r = placeCheck(base, stage2, 'resistor', 5, 5);
+    expect(tryPlace(base, stage2, 'resistor:1000', 5, 5)).toBeNull();
+    expect(tryPlace(base, stage2, 'resistor:1000', 6, 5)).toBeNull(); // 端子 (6,5) が本体と同じ
+    expect(tryPlace(base, stage2, 'resistor:1000', 4, 5)).toBeNull(); // 本体 (5,5) が端子と同じ
+    const r = placeCheck(base, stage2, 'resistor:1000', 5, 5);
     expect(r.ok).toBe(false);
     expect(r.ok ? '' : r.reason).toContain('重なり');
   });
 
   it('端子どうしが同じ点に来る置き方は許す(つながる)', () => {
-    expect(tryPlace(base, stage2, 'resistor', 7, 5)).not.toBeNull(); // 端子 (7,5) が共通
-    expect(tryPlace(base, stage2, 'resistor', 7, 6, undefined)).not.toBeNull();
+    expect(tryPlace(base, stage2, 'resistor:1000', 7, 5)).not.toBeNull(); // 端子 (7,5) が共通
+    expect(tryPlace(base, stage2, 'resistor:1000', 7, 6, undefined)).not.toBeNull();
   });
 
   it('動かす・回すときも重なりは許されない', () => {
-    const two = tryPlace(base, stage2, 'resistor', 5, 8) ?? base;
+    const two = tryPlace(base, stage2, 'resistor:1000', 5, 8) ?? base;
     const id = two.parts[1].id;
     expect(moveCheck(two, stage2, id, 5, 5).ok).toBe(false);
     expect(tryMove(two, stage2, id, 5, 7)).not.toBeNull();
@@ -195,8 +247,8 @@ describe('重なり', () => {
 
   it('配線が本体の上を通る位置には置けない', () => {
     const w = addWire(EMPTY_BOARD, { x: 4, y: 3 }, { x: 4, y: 7 }); // x = 4 の縦線
-    expect(tryPlace(w, stage2, 'resistor', 3, 5)).toBeNull(); // 本体 (4,5)
-    expect(tryPlace(w, stage2, 'resistor', 2, 5)).not.toBeNull(); // 端子 (4,5) は配線の上でもよい
+    expect(tryPlace(w, stage2, 'resistor:1000', 3, 5)).toBeNull(); // 本体 (4,5)
+    expect(tryPlace(w, stage2, 'resistor:1000', 2, 5)).not.toBeNull(); // 端子 (4,5) は配線の上でもよい
   });
 });
 
@@ -245,13 +297,13 @@ describe('hitPart', () => {
 
 describe('GND レール', () => {
   it('レールの行に部品の本体を置こうとすると、理由が出て置けない', () => {
-    const r = placeCheck(EMPTY_BOARD, stage2, 'resistor', 3, 12);
+    const r = placeCheck(EMPTY_BOARD, stage2, 'resistor:1000', 3, 12);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toBe(CONFLICT_RAIL);
   });
 
   it('端子をレールに置くのは許す(縦向きで下の端子がレール)', () => {
-    const placed = placeCheck(EMPTY_BOARD, stage2, 'resistor', 3, 10);
+    const placed = placeCheck(EMPTY_BOARD, stage2, 'resistor:1000', 3, 10);
     expect(placed.ok).toBe(true);
     if (!placed.ok) return;
     const id = placed.board.parts[0].id;

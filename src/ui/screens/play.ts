@@ -1,7 +1,5 @@
 import { canRedo, canUndo } from '../../board/history';
 import { stageMarkers } from '../../stages/types';
-import { itemLabel, parseItemKey } from '../../board/items';
-import type { ItemKey } from '../../board/items';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState } from '../../board/model';
 import { applyClear } from '../../game/progress';
@@ -14,7 +12,9 @@ import { createBoardInteraction } from '../board/interaction';
 import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
+import { grantedMessage } from '../granted';
 import { createCoinChip } from '../coins';
+import { createCostLine } from '../costLine';
 import { confirmDialog } from '../dialog';
 import { setMeasureHook } from '../devHooks';
 import { openSheet } from '../sheet';
@@ -32,18 +32,6 @@ const TOAST_MS = 3000;
 const BOARD_SAVE_MS = 500;
 /** ＋ / − ボタン 1 回の拡大率。 */
 const ZOOM_STEP = 1.25;
-
-/** 「コンデンサを 1 個もらった」のような支給の知らせ。 */
-export function grantedMessage(granted: Record<ItemKey, number>): string {
-  const parts = Object.entries(granted)
-    .filter(([, n]) => n > 0)
-    .map(([key, n]) => {
-      const label = itemLabel(key);
-      // 値つきの品物は「抵抗 1.8 kΩ を」、値なしは「スイッチを」
-      return `${label}${parseItemKey(key)?.value === undefined ? '' : ' '}を ${n} 個`;
-    });
-  return parts.length === 0 ? '' : `${parts.join('、')}もらった`;
-}
 
 export const mountPlay: MountScreen = (root, store) => {
   const play = store.getState().play;
@@ -106,10 +94,12 @@ export const mountPlay: MountScreen = (root, store) => {
     toggle.textContent = open ? '▾' : '▸';
   });
 
-  // トレイの場所: 通常は部品トレイ、部品か配線を選んでいる間は操作パネル(高さは高いほうに固定)
+  // トレイの場所: 上の端にコストの目安。その下は通常は部品トレイ、部品か配線を選んでいる間は操作パネル(高さは高いほうに固定)
   const trayEl = h('footer', { class: 'tray' });
   const trayBody = h('div', { class: 'tray-body' });
-  trayEl.append(trayBody);
+  const cost = createCostLine(stage);
+  cost.update(play.history.present);
+  trayEl.append(cost.el, trayBody);
 
   const screen = h('div', { class: 'screen play' }, header, goal, board, graph, trayEl);
   root.append(screen);
@@ -366,6 +356,7 @@ export const mountPlay: MountScreen = (root, store) => {
     if (!present || present === prev.play?.history.present) return;
     interaction.render();
     tray?.update();
+    cost.update(present);
     measure.refresh();
     scheduleBoardSave(present);
   });

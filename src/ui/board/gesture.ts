@@ -1,3 +1,4 @@
+import { parseItemKey } from '../../board/items';
 import type { BoardState, GridPoint, PlacedPart } from '../../board/model';
 import { stageMarkers } from '../../stages/types';
 import { isDoubleTap, pickTarget } from '../hit';
@@ -289,7 +290,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
 
   return {
     wiring: () => (gesture?.kind === 'wire' ? gesture : null),
-    trayDrag(type, phase, clientX, clientY) {
+    trayDrag(key, phase, clientX, clientY) {
       if (phase === 'cancel' || touches.size > 1) {
         ctx.ghost = null;
         render();
@@ -299,12 +300,14 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       const w = toWorld(clientX, clientY);
       const at = snapPlacement(w.x, w.y);
       if (phase === 'move') {
-        ctx.ghost = inside
-          ? { type, x: at.x, y: at.y, rot: 0, valid: placeCheck(ctx.present(), stage, type, at.x, at.y, store.getState().save).ok }
-          : null;
+        const type = parseItemKey(key)?.type;
+        ctx.ghost =
+          inside && type
+            ? { type, x: at.x, y: at.y, rot: 0, valid: placeCheck(ctx.present(), stage, key, at.x, at.y, store.getState().save).ok }
+            : null;
       } else {
         ctx.ghost = null;
-        if (inside) selection.place(type, at.x, at.y);
+        if (inside) selection.place(key, at.x, at.y);
       }
       render();
     },

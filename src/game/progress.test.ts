@@ -13,7 +13,6 @@ import {
   isPurchasable,
   ownedCount,
   ownedTypeCount,
-  placeableCount,
   placeableItemCount,
   saveStageBoard,
   sell,
@@ -192,20 +191,6 @@ describe('placeableItemCount', () => {
     const s = { ...save, inventory: { 'resistor:1000': 2, 'resistor:1800': 2 } };
     expect(placeableItemCount(s, stage3, EMPTY_BOARD, 'resistor:1000')).toBe(0);
     expect(placeableItemCount(s, stage3, EMPTY_BOARD, 'resistor:1800')).toBe(2);
-  });
-});
-
-describe('placeableCount(T32 までの互換)', () => {
-  it('面 4(抵抗の上限 4)で手持ち 1 kΩ ×2・盤面 1 → 1。値を問わず合計で数える', () => {
-    const s = { ...createInitialSave(), inventory: { 'resistor:1000': 2 } };
-    expect(placeableCount(s, getStage(4), 'resistor', 1)).toBe(1);
-    expect(placeableCount(createInitialSave(), getStage(4), 'resistor', 1)).toBe(3); // 初期の抵抗は 5 本
-  });
-
-  it('0 未満にならない。上限のない種類は 0', () => {
-    const s = createInitialSave();
-    expect(placeableCount(s, getStage(4), 'resistor', 5)).toBe(0);
-    expect(placeableCount(s, getStage(4), 'diode', 0)).toBe(0);
   });
 });
 

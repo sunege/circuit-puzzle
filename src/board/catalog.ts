@@ -17,6 +17,11 @@ export interface PartDef {
   body: { dx: number; dy: number }[];
   valueKind: ValueKind | null;
   placeable: boolean; // プレイヤーが置けるか
+  /**
+   * 置いた後に値をスライダで変えられるか(可変抵抗・可変コンデンサ用。T32)。
+   * false の部品は、操作パネルの「交換」で手持ちの別の値の品物に差し替える。今ある部品はすべて false。
+   */
+  adjustable: boolean;
   defaultValue?: number;
   candidates?: readonly number[]; // 値の候補(allowedValues がないときの既定)
 }
@@ -47,6 +52,7 @@ export const CATALOG: Record<PartType, PartDef> = {
     body: TWO_BODY,
     valueKind: 'volts',
     placeable: true,
+    adjustable: false,
     defaultValue: 9,
     candidates: BATTERY_VALUES,
   },
@@ -57,6 +63,7 @@ export const CATALOG: Record<PartType, PartDef> = {
     body: TWO_BODY,
     valueKind: 'ohms',
     placeable: true,
+    adjustable: false,
     defaultValue: 1000,
     candidates: RESISTOR_VALUES,
   },
@@ -67,6 +74,7 @@ export const CATALOG: Record<PartType, PartDef> = {
     body: TWO_BODY,
     valueKind: 'farads',
     placeable: true,
+    adjustable: false,
     defaultValue: 1e-5,
     candidates: CAPACITOR_VALUES,
   },
@@ -77,6 +85,7 @@ export const CATALOG: Record<PartType, PartDef> = {
     body: TWO_BODY,
     valueKind: null,
     placeable: true,
+    adjustable: false,
   },
   spdt: {
     type: 'spdt',
@@ -92,6 +101,7 @@ export const CATALOG: Record<PartType, PartDef> = {
     ],
     valueKind: null,
     placeable: true,
+    adjustable: false,
   },
   diode: {
     type: 'diode',
@@ -100,6 +110,7 @@ export const CATALOG: Record<PartType, PartDef> = {
     body: TWO_BODY,
     valueKind: null,
     placeable: true,
+    adjustable: false,
   },
   acSource: {
     type: 'acSource',
@@ -108,6 +119,7 @@ export const CATALOG: Record<PartType, PartDef> = {
     body: TWO_BODY,
     valueKind: null,
     placeable: false,
+    adjustable: false,
   },
   ammeter: {
     type: 'ammeter',
@@ -116,5 +128,6 @@ export const CATALOG: Record<PartType, PartDef> = {
     body: TWO_BODY,
     valueKind: null,
     placeable: false,
+    adjustable: false,
   },
 };

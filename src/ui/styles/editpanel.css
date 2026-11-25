@@ -1,0 +1,113 @@
+/* 操作パネル(選択中の部品・配線。トレイの場所に出る)と「交換」 */
+
+/* ---- 操作パネル(選択中の部品・配線。トレイの場所に出る) ---- */
+.edit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.edit-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  min-width: 0;
+}
+
+.edit-actions .btn {
+  flex: 1 1 0;
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+}
+
+.edit-actions .btn[hidden] {
+  display: none;
+}
+
+.opbar-name {
+  flex: none;
+  max-width: 11em;
+  font-size: var(--font-s);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opbar-name.warn {
+  flex: 1;
+  max-width: none;
+  color: var(--danger);
+}
+
+.edit-panel.noticing .valuebar,
+.edit-panel.noticing .opbar-swap,
+.edit-panel.noticing .opbar-noswap {
+  display: none;
+}
+
+/* ---- 交換: 1 行目の右端のボタン。押すと 2 行目が差し替えられる値のチップ(横スクロール)になる ---- */
+.opbar-swap {
+  flex: none;
+  margin-left: auto;
+  padding: 0 var(--space-3);
+  font-size: var(--font-s);
+}
+
+.opbar-swap[hidden],
+.opbar-noswap[hidden] {
+  display: none;
+}
+
+.opbar-swap[aria-expanded='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.opbar-noswap {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text-dim);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.edit-panel .swap-row,
+.edit-panel.swapping .edit-actions {
+  display: none;
+}
+
+.edit-panel.swapping .swap-row {
+  display: flex;
+}
+
+.swap-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.swap-chip {
+  flex: none;
+  padding: 0 var(--space-3);
+  font-size: var(--font-s);
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.swap-cancel {
+  flex: none;
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+}

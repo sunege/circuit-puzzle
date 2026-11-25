@@ -1,16 +1,19 @@
+import { CATALOG } from '../../board/catalog';
+import { parseItemKey } from '../../board/items';
+import type { ItemKey } from '../../board/items';
 import { removePart, removeWire, setPartValue } from '../../board/model';
-import type { BoardState, PartType } from '../../board/model';
-import { placeCheck, rotateCheck } from '../placement';
+import type { BoardState } from '../../board/model';
+import { placeCheck, rotateCheck, swapOptions } from '../placement';
 import { pushBoard } from '../state';
 import { createValueSlider } from '../valueSlider';
 import type { InteractionCtx } from './context';
 import { createOpBar } from './opbar';
 
 export interface Selection {
-  /** トレイで選んだ部品を変える(変わったときだけ描き直してトレイに知らせる)。 */
-  setArmed(type: PartType | null): void;
-  /** 部品を置いて選択する。置けなければ理由を一時的に出して false。 */
-  place(type: PartType, x: number, y: number): boolean;
+  /** トレイで選んだ品物を変える(変わったときだけ描き直してトレイに知らせる)。 */
+  setArmed(key: ItemKey | null): void;
+  /** 品物を置いて選択する。置けなければ理由を一時的に出して false。 */
+  place(key: ItemKey, x: number, y: number): boolean;
   rotateSelected(): void;
   /** render の終わりに: 操作パネル・編集中の合図・案内を今の選択に合わせる。 */
   sync(board: BoardState, shown: BoardState): void;
@@ -21,7 +24,7 @@ export interface Selection {
 
 const HINT_TEXT = '盤面をタップして置く';
 
-/** 選択(部品・配線)と操作パネル・値のスライダ・案内・キー操作。 */
+/** 選択(部品・配線)と操作パネル(交換・値のスライダ)・案内・キー操作。 */
 export function createSelection(ctx: InteractionCtx): Selection {
   const { opts } = ctx;
   const { store, stage } = opts;
@@ -44,7 +47,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     }, 1600);
   };
 
-  // 値のスライダ。動かしている間は仮の盤面(override)で盤面とグラフだけ更新し、確定時に履歴へ 1 件積む
+  // 値のスライダ(`adjustable` の部品 = 可変抵抗・可変コンデンサ用。今ある部品には出ない)。動かしている間は仮の盤面(override)で盤面とグラフだけ更新し、確定時に履歴へ 1 件積む
   const slider = createValueSlider(stage, {
     preview: (id, value) => {
       ctx.override = setPartValue(ctx.present(), id, value);
@@ -57,7 +60,12 @@ export function createSelection(ctx: InteractionCtx): Selection {
     },
   });
   const bar = createOpBar(
-    { onRotate: () => rotateSelected(), onDelete: () => deleteSelected(), onClose: () => clearSelection() },
+    {
+      onRotate: () => rotateSelected(),
+      onDelete: () => deleteSelected(),
+      onClose: () => clearSelection(),
+      onSwap: (key) => swapSelected(key),
+    },
     slider.el,
   );
   opts.panelHost.append(bar.el);
@@ -69,15 +77,15 @@ export function createSelection(ctx: InteractionCtx): Selection {
     ctx.render();
   }
 
-  const setArmed = (type: PartType | null): void => {
-    if (ctx.armed === type) return;
-    ctx.armed = type;
+  const setArmed = (key: ItemKey | null): void => {
+    if (ctx.armed === key) return;
+    ctx.armed = key;
     ctx.render();
     opts.onArmedChange();
   };
 
-  const place = (type: PartType, x: number, y: number): boolean => {
-    const r = placeCheck(ctx.present(), stage, type, x, y, store.getState().save);
+  const place = (key: ItemKey, x: number, y: number): boolean => {
+    const r = placeCheck(ctx.present(), stage, key, x, y, store.getState().save);
     if (!r.ok) {
       flashHint(r.reason);
       return false;
@@ -102,6 +110,16 @@ export function createSelection(ctx: InteractionCtx): Selection {
     pushBoard(store, r.board);
   }
 
+  /** 選択中の部品の値を、手持ちの別の値の品物に差し替える(配線と位置はそのまま。履歴に 1 件)。 */
+  function swapSelected(key: ItemKey): void {
+    const value = parseItemKey(key)?.value;
+    if (!ctx.selected || value === undefined) return;
+    const board = ctx.present();
+    const part = board.parts.find((p) => p.id === ctx.selected);
+    if (!part || !swapOptions(store.getState().save, stage, board, part)?.some((o) => o.key === key)) return;
+    pushBoard(store, setPartValue(board, part.id, value));
+  }
+
   function deleteSelected(): void {
     if (ctx.selected) {
       const next = removePart(ctx.present(), ctx.selected);
@@ -120,11 +138,13 @@ export function createSelection(ctx: InteractionCtx): Selection {
   const sync = (board: BoardState, shown: BoardState): void => {
     const selWire = ctx.selectedWire ? shown.wires.find((w) => w.id === ctx.selectedWire) : undefined;
     const base = ctx.selected ? board.parts.find((p) => p.id === ctx.selected) : undefined;
-    const key = base ? `p|${base.id}|${base.value ?? ''}` : selWire ? `w|${selWire.id}` : '';
+    const swaps = base ? swapOptions(store.getState().save, stage, board, base) : null;
+    const swapKey = swaps ? swaps.map((o) => `${o.key}*${o.left}`).join(',') : '';
+    const key = base ? `p|${base.id}|${base.value ?? ''}|${swapKey}` : selWire ? `w|${selWire.id}` : '';
     if (key !== barKey) {
       barKey = key;
-      bar.show(base ? { kind: 'part', part: base } : selWire ? { kind: 'wire' } : null);
-      slider.show(base ?? null);
+      bar.show(base ? { kind: 'part', part: base, swaps } : selWire ? { kind: 'wire' } : null);
+      slider.show(base && CATALOG[base.type].adjustable ? base : null);
     }
     const nowEditing = key !== '';
     if (nowEditing !== editing) {

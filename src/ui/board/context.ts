@@ -1,3 +1,4 @@
+import type { ItemKey } from '../../board/items';
 import type { BoardState, PartType, Rot } from '../../board/model';
 import type { InteractionOptions } from './interaction';
 
@@ -21,8 +22,8 @@ export interface InteractionCtx {
   selected: string | null;
   /** 選択中の配線の id。 */
   selectedWire: string | null;
-  /** トレイで選んだ部品。 */
-  armed: PartType | null;
+  /** トレイで選んだ品物。 */
+  armed: ItemKey | null;
   /** 移動中・スライダ操作中の仮の盤面(履歴には積まない)。 */
   override: BoardState | null;
   ghost: Ghost | null;

@@ -74,7 +74,7 @@
 | T29 | [GND レールと OUT の配置](T29-ground-rail.md) | T28 | 完了 |
 | T30 | [ステージ選択のカードと目標波形](T30-stage-grid.md) | T29 | 完了 |
 | T31 | [値ごとの手持ち(ロジックとデータ)](T31-items-by-value.md) | T30 | 完了 |
-| T32 | [トレイと操作パネルを値ごとに](T32-tray-by-value.md) | T31 | 未着手 |
+| T32 | [トレイと操作パネルを値ごとに](T32-tray-by-value.md) | T31 | 完了 |
 | T33 | [ショップで値を選んで買う](T33-shop-by-value.md) | T32 | 未着手 |
 | T34 | [PC 向けの画面](T34-desktop-layout.md) | T33 | 未着手 |
 | T35 | [クリアの見せ場とグラフの拡大](T35-clear-moment-and-zoom.md) | T34 | 未着手 |

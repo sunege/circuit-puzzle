@@ -170,14 +170,6 @@ export function placeableItemCount(save: SaveData, stage: StageLimits, board: Bo
 }
 
 /**
- * 互換(T32 でトレイを品物ごとにしたら消す): 種類ごとに「min(面の上限, その種類の手持ちの合計) − 置いた数」。
- */
-export function placeableCount(save: SaveData, stage: Pick<StageDef, 'limits'>, type: PartType, placedCount: number): number {
-  const limit = stage.limits[type] ?? 0;
-  return Math.max(0, Math.min(limit, ownedTypeCount(save, type)) - placedCount);
-}
-
-/**
  * 前回の盤面を手持ちに合わせる。品物ごとの手持ちと種類ごとの上限のどちらかを超える部品は、
  * 後ろのものから外す(固定部品は触らない。配線はそのまま残す)。
  */

@@ -1,8 +1,10 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import { placementConflict } from '../board/layout';
+import { hasItemValue, parseItemKey, partItemKey } from '../board/items';
+import type { ItemKey } from '../board/items';
 import { addPart, movePart, rotatePart, terminalPositions } from '../board/model';
-import type { BoardState, PartType, PlacedPart } from '../board/model';
-import { placeableCount } from '../game/progress';
+import type { BoardState, PartType, PlacedPart, ValuedType } from '../board/model';
+import { ownedCount, placeableItemCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import type { StageDef } from '../stages/types';
 import { CELL, rotatePx } from './board/geometry';
@@ -22,26 +24,45 @@ export function placedCount(board: BoardState, type: PartType): number {
   return board.parts.filter((p) => p.type === type && !p.fixed).length;
 }
 
+/** 盤面に置いてある、その品物の数(固定部品は数えない)。 */
+export function placedItemCount(board: BoardState, key: ItemKey): number {
+  return board.parts.filter((p) => !p.fixed && partItemKey(p) === key).length;
+}
+
+/** その値が面の allowedValues で許されるか(値のない種類・制限のない面は許す)。 */
+function valueAllowed(stage: StageLike, type: PartType, value: number | undefined): boolean {
+  if (value === undefined) return true;
+  const allowed = stage.allowedValues?.[type as ValuedType];
+  return allowed === undefined || allowed.includes(value);
+}
+
 /**
- * あと何個置けるか。save があれば「min(面の上限, 手持ち) − 置いた数」(placeableCount)、
- * なければ「面の上限 − 置いた数」。
+ * その品物をあと何個置けるか。save があれば品物ごとの手持ちも見る(placeableItemCount)、
+ * なければ「種類の上限 − 置いたその種類の数」。キーが不正・allowedValues にない値は 0。
  */
-export function availableCount(stage: StageLike, board: BoardState, type: PartType, save?: SaveData): number {
-  const used = placedCount(board, type);
-  if (save) return placeableCount(save, stage, type, used);
-  return Math.max(0, (stage.limits[type] ?? 0) - used);
+export function availableCount(stage: StageLike, board: BoardState, key: ItemKey, save?: SaveData): number {
+  if (save) return placeableItemCount(save, stage, board, key);
+  const item = parseItemKey(key);
+  if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
+  return Math.max(0, (stage.limits[item.type] ?? 0) - placedCount(board, item.type));
 }
 
 /** 置けるか(ok)、面の上限で置けない(stageLimit)、手持ち不足で置けない(inventory)。 */
 export type AvailabilityReason = 'ok' | 'stageLimit' | 'inventory';
 
+/** その種類を盤に置いた数が、面の上限に達しているか(上限 0 の種類も true)。 */
+export function typeLimitReached(stage: StageLike, board: BoardState, type: PartType): boolean {
+  return placedCount(board, type) >= (stage.limits[type] ?? 0);
+}
+
 /**
- * その種類をあと置けるか、置けないなら理由は何か。
- * 置いた数が面の上限に達していれば「面の上限」(買い足しても増えない)、そうでなく手持ちが足りなければ「手持ち不足」。
+ * その品物をあと置けるか、置けないなら理由は何か。
+ * その種類を置いた数が面の上限に達していれば「面の上限」(買い足しても増えない)、そうでなければ「手持ち不足」。
  */
-export function availabilityReason(save: SaveData, stage: StageLike, board: BoardState, type: PartType): AvailabilityReason {
-  if (availableCount(stage, board, type, save) > 0) return 'ok';
-  return placedCount(board, type) >= (stage.limits[type] ?? 0) ? 'stageLimit' : 'inventory';
+export function availabilityReason(save: SaveData, stage: StageLike, board: BoardState, key: ItemKey): AvailabilityReason {
+  if (availableCount(stage, board, key, save) > 0) return 'ok';
+  const item = parseItemKey(key);
+  return !item || typeLimitReached(stage, board, item.type) ? 'stageLimit' : 'inventory';
 }
 
 /** トレイに並べる部品の種類(面の limits にあり、プレイヤーが置けるもの)。 */
@@ -49,18 +70,41 @@ export function trayTypes(stage: StageLike): PartType[] {
   return PART_TYPES.filter((t) => CATALOG[t].placeable && (stage.limits[t] ?? 0) > 0);
 }
 
-/** 置いた直後の値。値を持たない部品は undefined。 */
-export function defaultValueFor(stage: StageLike, type: PartType): number | undefined {
-  switch (type) {
-    case 'battery':
-      return stage.allowedValues?.battery?.[0] ?? CATALOG.battery.defaultValue;
-    case 'resistor':
-      return stage.allowedValues?.resistor?.[0] ?? 1000;
-    case 'capacitor':
-      return stage.allowedValues?.capacitor?.[0] ?? 1e-4; // 100 µF(CAPACITOR_VALUES の要素と同じ数)
-    default:
-      return undefined;
+/**
+ * トレイにカードを出す、その種類の品物(手持ちが 1 個以上で、allowedValues で許される値)。値の小さい順。
+ * 値のない種類は、持っていれば type だけ。
+ */
+export function trayItems(save: SaveData, stage: StageLike, type: PartType): ItemKey[] {
+  const items: { key: ItemKey; value: number }[] = [];
+  for (const [key, n] of Object.entries(save.inventory)) {
+    if (n <= 0) continue;
+    const item = parseItemKey(key);
+    if (!item || item.type !== type || !valueAllowed(stage, type, item.value)) continue;
+    items.push({ key, value: item.value ?? 0 });
   }
+  return items.sort((a, b) => a.value - b.value).map((i) => i.key);
+}
+
+/** 「交換」で差し替えられる品物と、その余りの数。 */
+export interface SwapOption {
+  key: ItemKey;
+  left: number;
+}
+
+/**
+ * 置いた部品と差し替えられる、同じ種類の別の値の品物(手持ち − 盤上のその品物 が 1 以上)。値の小さい順。
+ * 値を持たない種類は null(「交換」を出さない)。種類の数は変わらないので面の上限は見ない。
+ */
+export function swapOptions(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): SwapOption[] | null {
+  if (!hasItemValue(part.type)) return null;
+  const current = partItemKey(part);
+  const options: SwapOption[] = [];
+  for (const key of trayItems(save, stage, part.type)) {
+    if (key === current) continue;
+    const left = ownedCount(save, key) - placedItemCount(board, key);
+    if (left > 0) options.push({ key, left });
+  }
+  return options;
 }
 
 /** 端子がすべて盤面の中にあるか。 */
@@ -81,34 +125,35 @@ const REASON_OUTSIDE = '盤面の外には置けません';
 const REASON_ROTATE_OUTSIDE = '回せません(盤面の外)';
 const REASON_LIMIT = 'これ以上は置けません';
 
-/** 置けるか調べて、置けたら部品を足した盤面を返す。 */
+/** 置けるか調べて、置けたら部品を足した盤面を返す。値はキーの品物のもの。 */
 export function placeCheck(
   board: BoardState,
   stage: StageLike,
-  type: PartType,
+  key: ItemKey,
   x: number,
   y: number,
   save?: SaveData,
 ): EditResult {
-  if (!CATALOG[type].placeable) return fail('この部品は置けません');
-  if (availableCount(stage, board, type, save) <= 0) return fail(REASON_LIMIT);
+  const item = parseItemKey(key);
+  if (!item || !CATALOG[item.type].placeable) return fail('この部品は置けません');
+  const { type, value } = item;
+  if (availableCount(stage, board, key, save) <= 0) return fail(REASON_LIMIT);
   if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
   const conflict = placementConflict(board, { type, x, y, rot: 0 }, undefined, stage.ground?.y);
   if (conflict) return fail(conflict);
-  const value = defaultValueFor(stage, type);
   return { ok: true, board: addPart(board, value === undefined ? { type, x, y } : { type, x, y, value }) };
 }
 
-/** 置けなければ(盤面の外・上限超え・重なり)null。置けたら部品を足した盤面。 */
+/** 置けなければ(キーが不正・盤面の外・上限超え・品物が尽きた・重なり)null。置けたら部品を足した盤面。 */
 export function tryPlace(
   board: BoardState,
   stage: StageLike,
-  type: PartType,
+  key: ItemKey,
   x: number,
   y: number,
   save?: SaveData,
 ): BoardState | null {
-  const r = placeCheck(board, stage, type, x, y, save);
+  const r = placeCheck(board, stage, key, x, y, save);
   return r.ok ? r.board : null;
 }
 

@@ -259,7 +259,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 
 ### 5.4 公開関数(T06 で実装済み)
 
-- `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`defaultValue`、`candidates`)、`PART_TYPES`。
+- `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`adjustable`(T32: 置いた後にスライダで値を変えられるか。可変抵抗・可変コンデンサ用で、今ある部品はすべて false)、`defaultValue`、`candidates`)、`PART_TYPES`。
 - `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`BATTERY_VALUES`。
 - `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
 - `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`。T29 から `StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
@@ -394,7 +394,6 @@ priceOf(type): number | undefined                     // PRICES の値段
 isPurchasable(save, key): boolean                     // キーが正しく、種類の PART_DEBUT_STAGE の面がクリア済み、かつ PRICES にある
 buy(save, key) / sell(save, key): SaveData            // 1 個ずつ。不可なら Error。売って 0 になった項目は消す
 placeableItemCount(save, stage, board, key): number   // 7 の式。固定部品は数えない(T31)
-placeableCount(save, stage, type, placedCount): number // 互換(T32 で消す): min(面の上限, その種類の手持ちの合計) − placedCount、下限 0
 fitBoardToInventory(save, stage, board): BoardState   // 前回の盤面を、品物ごとの手持ちと種類ごとの上限に合わせる(超えた部品を後ろから外す。固定部品・配線は残す)
 
 // src/game/save.ts
@@ -445,16 +444,16 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.3 部品の配置と編集(T11 で実装済み)
 
-- `placement.ts`(純粋): `availableCount(stage, board, type, save?)`(残り個数。save があれば `placeableCount`、なければ面の上限 − 盤面上の数。T16 で `tryPlace` と tray は save を渡す)、`trayTypes(stage)`、`defaultValueFor(stage, type)`(電池・抵抗は allowedValues の最初、なければ 9 V / 1 kΩ。コンデンサは 100 µF)、`snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace` / `tryMove` / `tryRotate`(盤面の外・上限超え・固定部品・重なりなら null)と、理由を返す `placeCheck` / `moveCheck` / `rotateCheck`(`EditResult = {ok: true, board} | {ok: false, reason}`)。`rotateCheck` は回した位置が外・重なりなら、基準点を `ROTATE_SHIFTS`(ずらさない → 距離 1(上・右・下・左)→ 距離 2(真上から時計回り))の順にずらして置ける最初の位置で回す、`hitPart(board, wx, wy, scale)`(部品の本体だけの当たり判定。端子の上は当たらない。固定部品は当たらない)。
+- `placement.ts`(純粋): T32 から品物のキー(`ItemKey`)で数える。`availableCount(stage, board, key, save?)`(その品物の残り個数。save があれば `placeableItemCount`、なければ種類の上限 − 盤面上のその種類の数。キーが不正・allowedValues にない値は 0)、`placedCount(board, type)` / `placedItemCount(board, key)`(固定部品は数えない)、`typeLimitReached(stage, board, type)`、`trayTypes(stage)`、`trayItems(save, stage, type)`(トレイにカードを出す品物: 手持ち 1 個以上・allowedValues で許される値、値の小さい順)、`swapOptions(save, stage, board, part)`(「交換」の候補 `SwapOption { key; left }`: 同じ種類の別の値で 手持ち − 盤上のその品物 ≥ 1。値のない種類は null)、`snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace(board, stage, key, x, y, save?)` / `tryMove` / `tryRotate`(盤面の外・上限超え・品物が尽きた・固定部品・重なりなら null。置く値はキーの品物のもの。`defaultValueFor` は T32 で消した)と、理由を返す `placeCheck` / `moveCheck` / `rotateCheck`(`EditResult = {ok: true, board} | {ok: false, reason}`)。`rotateCheck` は回した位置が外・重なりなら、基準点を `ROTATE_SHIFTS`(ずらさない → 距離 1(上・右・下・左)→ 距離 2(真上から時計回り))の順にずらして置ける最初の位置で回す、`hitPart(board, wx, wy, scale)`(部品の本体だけの当たり判定。端子の上は当たらない。固定部品は当たらない)。
 - `state.ts` の `pushBoard(store, board)`: 編集を履歴に 1 件積む。T12 以降の編集もこれを使う。
-- `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink): Tray { update(); destroy() }`。`TraySink` は `getArmed` / `setArmed` / `trayDrag`(盤面側の interaction が実装)。トレイをタップすると「選択中」になり、次に盤面をタップした位置へ置く。トレイからのドラッグは指を離した位置へ置く。
+- `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink, ctx): Tray { update(); destroy() }`。`TraySink` は `getArmed(): ItemKey | null` / `setArmed(key)` / `trayDrag(key, phase, x, y)`(盤面側の interaction が実装。T32 から `PartType` の代わりに品物のキー)。カードをタップすると「選択中」になり、次に盤面をタップした位置へ置く。カードからのドラッグは指を離した位置へ置く。
 - `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡して配線も追従して見せ、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指(`host` の capture で検出)で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
-  - **ファイルの分け方(T27)**: `interaction.ts` は公開の型と `createBoardInteraction`(組み立てと `render`・`setTester`)だけ。中身は `context.ts`(共有する可変の状態 `InteractionCtx`: 選択・トレイで選んだ部品・仮の盤面 `override`・影 `ghost`、と `present()` `render()`)、`gesture.ts`(`createGestures`: ポインタの押下・移動・離す、パン・自動パン・2 本目の指・トレイからのドラッグ。`Gesture` はここだけが持つ)、`selection.ts`(`createSelection`: 選択・操作パネル・値のスライダ・案内・置く・回す・消す・キー操作)、`testerMode.ts`(`createTesterMode`: ピンと吹き出し・「2 点の差」)、`overlay.ts`(`drawOverlay`: 選択の枠・選択中の配線・配線のプレビュー・影、と `wirePlan`)。
+  - **ファイルの分け方(T27)**: `interaction.ts` は公開の型と `createBoardInteraction`(組み立てと `render`・`setTester`)だけ。中身は `context.ts`(共有する可変の状態 `InteractionCtx`: 選択・トレイで選んだ品物 `armed: ItemKey | null`・仮の盤面 `override`・影 `ghost`、と `present()` `render()`)、`gesture.ts`(`createGestures`: ポインタの押下・移動・離す、パン・自動パン・2 本目の指・トレイからのドラッグ。`Gesture` はここだけが持つ)、`selection.ts`(`createSelection`: 選択・操作パネル・値のスライダ・案内・置く・回す・消す・キー操作)、`testerMode.ts`(`createTesterMode`: ピンと吹き出し・「2 点の差」)、`overlay.ts`(`drawOverlay`: 選択の枠・選択中の配線・配線のプレビュー・影、と `wirePlan`)。
   - **パン(T19)**: 接続点・部品の本体の外から 6 px 以上ドラッグすると `Gesture.kind = 'pan'` で `viewport.panBy`(トレイで部品を選択中も同じ。6 px 未満のタップは今まで通り置く・選択)。部品の移動中・配線中は、指が svg の端から 32 px 以内に入ると、1 フレーム(requestAnimationFrame)6 px ずつ `viewport.panBy` で自動パンし、パンのたびに仮の盤面・プレビュー線を更新する(`updateDrag`)。
   - **重なり・ダブルタップ(T20)**: 置く位置・移動中の影は、置けない位置で赤(`--danger`)。移動は指を離すと元の位置へ戻る。タップで置けなかった理由は `.board-hint` に一時表示(`.warn`)、回せない理由は操作バーの名前欄。部品の本体のダブルタップ(300 ms 以内、同じ部品)で回す(`hit.ts` の `isDoubleTap`)。
   - **押した対象(T20)**: `hit.ts` の `pickTarget(board, markers, wx, wy, scale, {selectedId, armed})` → `{kind: 'point'|'part'|'wire'|'none'}`。選択中の部品の本体の上は部品優先。それ以外で接続点と本体の両方に当たるときは、接続点まで 0.35 マス以内なら接続点、そうでなければ部品。
   - **接続の●**: `board/junction.ts` の `junctionDot(p)`(クラス `.junction`)。`render.ts` が `terminalJunctions` の点に描く。T22 の配線の分岐も同じ関数を使う。
-- `board/opbar.ts`: 選択中の部品の操作パネル(T21 で盤の上からトレイの場所へ移した。8.9 を参照)。回せないときは名前欄に一時的に理由を出す。
+- `board/opbar.ts`: 選択中の部品の操作パネル(T21 で盤の上からトレイの場所へ移した。8.9 を参照)。回せないときは名前欄に一時的に理由を出す。T32 で「交換」を足した(8.6)。
 - `play.ts` の `draw` は `(board) => void` で、interaction が選択の枠・置く位置の影(`.selection` `.ghost`)を `draw` の後に svg へ重ねる。
 
 ### 8.4 配線と元に戻す(T12 で実装済み)
@@ -488,8 +487,9 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.6 値の変更とクリア(T14 で実装、T23 で「出力」式に変更)
 
-- `valueSlider.ts`: 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。`.valuebar` は操作パネルの 1 行目(部品名の右)に入る。
-- `board/interaction.ts`: スライダの `preview` は仮の盤面(`override`)で `draw` だけ、`commit`(`change` と −/+)で `pushBoard` を 1 回。操作バーの名前は部品名だけにして、値はスライダの行に出す。`isLocked?()` が true の間は Delete・R のキー操作を受け付けない(測定の演出中)。
+- **交換(T32)**: 置いた部品の値は、操作パネルの「交換」で手持ちの別の値の品物に差し替える(`selection.ts` の `swapSelected` → `setPartValue`、履歴に 1 件。配線と位置はそのまま)。候補は `swapOptions`。押すと 2 行目(回転・削除・選択をやめる)がチップの一覧 `.swap-row`(`.swap-chip`「1 kΩ ×1」、横スクロール、「やめる」)に替わる(`.edit-panel.swapping`)。候補がなければボタンを無効にし「ほかの値を持っていません」(`.opbar-noswap`)。値のない部品には出さない。
+- `valueSlider.ts`(T32 から `PartDef.adjustable` の部品だけに出す。今は出る部品がない): 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。`.valuebar` は操作パネルの 1 行目(部品名の右)に入る。
+- `board/interaction.ts`: スライダの `preview` は仮の盤面(`override`)で `draw` だけ、`commit`(`change` と −/+)で `pushBoard` を 1 回。操作バーの名前は「抵抗 10 kΩ」のように部品名と値(T32)。`isLocked?()` が true の間は Delete・R のキー操作を受け付けない(測定の演出中)。
 - `sheet.ts`: `openSheet(host, { title, body, actions, className?, onDismiss? }): Sheet { el; close() }`。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。
 - `screens/result.ts`: `showResult(host, { stage, result, isLast, coinsEarned, onNext, onShop })`、`starItems(stars)`、`resultMetrics`。シートのクラスは `.sheet.result`。星は横 1 列(★/☆ と「獲得/まだ」の文字でも区別)で 0.25 秒間隔に 1 つずつ点き(reduced-motion では一度に)、ボタンは 1 行(続ける・ショップへ・次の面へ)。375×812 で画面の高さの 36% 以下。次の面がなければ「次の面へ」が「一覧へ」になる。
 - **クリア**: 「出力」で測定した結果が合格のとき(`measureController` の `onPass`)に `applyClear` して結果シートを出す(合格するたびに出る。2 回目以降は `coinsEarned` が 0)。確定した盤面が目標を満たしただけではクリアにならない。前回の盤面を復元して入っても、`loadReference` で想定解を読み込んでも、出力を押すまでクリアにならない。
@@ -499,11 +499,12 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 - `state.ts`: `AppState.save` が進行データ、`shopFrom` がショップに来る前の面(一覧から来たなら null)。`createAppStore(save?)`、`gotoShop(store, from?)`、`leaveShop(store)`(来た面か一覧へ)、`updateSave(store, fn)`、`saveBoardNow(store, stageId, board)`、開発用の `addCoins` `resetSave`。`gotoStage` は `enterStage` で支給し、`lastBoard` があれば `fitBoardToInventory` を通して復元する(`PlayState.granted` = 支給の内訳、`restored` = 復元したか)。
 - `app.ts`: `startApp(root, storage)`。起動時に `loadSave`、`save` が変わるたびに `writeSave`(例外は握りつぶして続行)。`browserStorage()` は localStorage が使えなければ null。
-- `play.ts`: ヘッダーにコイン(`coins.ts` の `createCoinChip`)。面に入ると支給のトースト(`grantedMessage`、3 秒)。盤面が変わって 500 ms 後に `saveBoardNow`(画面を離れる・`pagehide` では即座)。クリアの瞬間に `applyClear`(結果シートに `+N コイン`)。復元した盤面が最初からクリア圏内でも結果シートは出さない。
-- `tray.ts`: `mountTray(..., sink, { getSave, onShop })`。残り個数は手持ち込み。上限に対して手持ちが足りず `isPurchasable` な種類があると「抵抗はショップで買えます ›」を出し、タップでショップへ。`symbolIcon` は export(ショップでも使う)。
+- `play.ts`: ヘッダーにコイン(`coins.ts` の `createCoinChip`)。面に入ると支給のトースト(`granted.ts` の `grantedMessage`、3 秒。T32 から品物で「抵抗 1.8 kΩ を 2 個、もらった」、同じ種類・同じ個数はまとめて「コンデンサ 10 µF・100 µF・1 mF を 1 個ずつ、もらった」)。盤面が変わって 500 ms 後に `saveBoardNow`(画面を離れる・`pagehide` では即座)。クリアの瞬間に `applyClear`(結果シートに `+N コイン`)。復元した盤面が最初からクリア圏内でも結果シートは出さない。
+- `tray.ts`: `mountTray(..., sink, { getSave, onShop })`。T32 から種類ごとのまとまり `.tray-group`(見出し `.tray-group-head`「抵抗 0 / 上限 2」= 盤上の数 / 上限)に、手持ちの品物ごとのカード `.tray-item[data-key]`(記号・値・残り「×2」= 手持ち − 盤上のその品物)を値の小さい順に並べる。allowedValues にない値は出さない。持っていなければ「持っていません」。全体 `.tray-row` は横スクロール(カードは `touch-action: pan-x` で、横の指はスクロール・縦の指は盤へのドラッグ。縦のホイールも横に流す)。手持ちが尽きて上限に届かず `isPurchasable` な種類は、まとまりの中に「ショップで買えます ›」(`.tray-note`)。`symbolIcon` は export(ショップでも使う)。
+- `costLine.ts`(T32): `createCostLine(stage): { el; update(board) }`。`.tray` の 1 行目 `.tray-cost` に「いまのコスト 25 / 想定解 15 コイン」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。トレイと操作パネルのどちらのときも出す。純粋な `costText(cost, reference)` も export。
 - `screens/stageSelect.ts`: 面のカードのグリッド(T30 で一覧から変更。8.11 を参照)・コイン・ショップ・設定(⚙)。書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)は T30 から設定のシート `screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)。
 - `screens/shop.ts`: `PRICES` にある種類を並べ、買える種類は 買う/売る(コイン不足・手持ち 0 は無効)。まだなら「面 N をクリアすると解放」。
-- T31 の暫定(T32・T33 で置き換える): ショップは種類ごとに `defaultItemKey(type)` の品物(抵抗 1 kΩ など)を売り買いする。トレイの残り個数は互換の `placeableCount`(その種類の品物の合計)で、置いた部品の値はまだスライダで自由に変えられる。`grantedMessage` は「抵抗 1.8 kΩ を 2 個、スイッチを 1 個もらった」。ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
+- T31 の暫定(T33 で置き換える): ショップは種類ごとに `defaultItemKey(type)` の品物(抵抗 1 kΩ など)を売り買いする。ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
 - `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。
 - 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
 
@@ -517,9 +518,9 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 - **盤の上には重ねない**。`.board-area` の中は `svg` と右下の隅 `.board-corner`(ショートの警告 `.short-warning` の下に `.board-tools` = −・＋・「全体」(回路に合わせる)・「テスター」)と上端中央の `.board-banner`(T28)だけ。`svg` は `.board-area` いっぱい(`--tools-h` の帯はやめた)。
 - 表示の初期位置と「全体」は右下の帯を避ける(T28): `viewState.fitView(bounds, size, insets?)`(`FitInsets { top?; right?; bottom?; left? }` の px を除いた範囲の中央に収める。余白は縦横それぞれ表示領域の半分まで)、`createViewport(svg, bounds, fitBounds?, { fitInsets?() })`(合わせるたびに呼ぶ)。play は `bottom` = `.board-area` の下端から `.board-corner` の上端まで(ショートの警告が出ていればそれも含む)。
-- `board/opbar.ts`: `createOpBar({onRotate, onDelete, onClose}, valueEl): OpBar { el; show; notice; destroy }`。`el` は `.edit-panel`(1 行目 = 部品名 `.opbar-name` + 値のスライダ `valueEl`、2 行目 = 「↻ 回転」「削除」「✕ 選択をやめる」。配線は名前が「配線」で回転なし)。回せない理由は名前欄に出し、その間スライダを隠す(`.noticing`)。
+- `board/opbar.ts`: `createOpBar({onRotate, onDelete, onClose}, valueEl): OpBar { el; show; notice; destroy }`。`el` は `.edit-panel`(1 行目 = 部品名と値 `.opbar-name` + 値のスライダ `valueEl`(adjustable だけ)+「交換」`.opbar-swap`、2 行目 = 「↻ 回転」「削除」「✕ 選択をやめる」か交換のチップ。配線は名前が「配線」で回転・交換なし)。T32 から `createOpBar({onRotate, onDelete, onClose, onSwap}, valueEl)`、`OpBarTarget` の部品は `swaps: SwapOption[] | null` を持つ。回せない理由は名前欄に出し、その間スライダと交換を隠す(`.noticing`)。
 - `board/interaction.ts`: `InteractionOptions` に `panelHost`(`.tray`。パネルの `el` をここへ入れる)・`onEditingChange(editing)`(選択の有無が変わったときだけ)・`onHint(message | null, warn)`(「盤面をタップして置く」と置けなかった理由。1.6 秒で元に戻る。play は `.board-banner` に出す)を追加。`.board-hint` はなくした。✕ と Esc は選択だけを外す(`clearSelection`)。
-- `play.ts`: `.tray` に `.editing` を付け外し、CSS で `.tray-body` と `.edit-panel` を同じグリッドのセルに重ねて `visibility` で切り替える(高さは高いほう)。知らせ(支給の知らせ、3 秒)> 盤面の案内(`onHint`)は `screens/boardBanner.ts` の `createBoardBanner(): BoardBanner { el; toast(text, ms); setHint(message | null, warn); destroy() }` が `.board-banner` に出す(半透明、`pointer-events: none`、warn で赤 `.warn`)。`.goal` は置き換えない(T28)。
+- `play.ts`: `.tray` に `.editing` を付け外し、CSS で `.tray-body` と `.edit-panel` を同じグリッドのセル(2 行目。1 行目はコストの目安 `.tray-cost`、T32)に重ねて `visibility` で切り替える(高さは高いほう。375×812 で `.tray` は 123 px、どの面も同じ)。知らせ(支給の知らせ、3 秒)> 盤面の案内(`onHint`)は `screens/boardBanner.ts` の `createBoardBanner(): BoardBanner { el; toast(text, ms); setHint(message | null, warn); destroy() }` が `.board-banner` に出す(半透明、`pointer-events: none`、warn で赤 `.warn`)。`.goal` は置き換えない(T28)。
 
 ### 8.10 テスター(T25 で実装済み)
 
@@ -530,8 +531,8 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.11 上限の見せ方と想定解(T26 で実装済み)
 
-- `placement.ts`: `availabilityReason(save, stage, board, type)` → `'ok' | 'stageLimit' | 'inventory'`(型 `AvailabilityReason`)。置けるなら ok、置いた数が面の上限に達していれば stageLimit、そうでなく手持ちが足りなければ inventory。
-- `tray.ts`: 各部品に「残り N / 上限 M」を出し、置けないときは `REASON_LABEL`(「この面の上限」「手持ち不足」)を 1 語添える(`.tray-reason`、ボタンの `data-reason`)。ショップへの案内は従来どおり。
+- `placement.ts`: `availabilityReason(save, stage, board, key)` → `'ok' | 'stageLimit' | 'inventory'`(型 `AvailabilityReason`。T32 から品物のキー)。置けるなら ok、その種類を置いた数が面の上限に達していれば stageLimit、そうでなくその品物が足りなければ inventory。
+- `tray.ts`: T32 から、まとまりの見出しに「抵抗 2 / 上限 3」を出し、どのカードも置けないときは `REASON_LABEL`(「この面の上限」「手持ち不足」)を 1 語添える(`.tray-reason`、まとまりの `data-reason`)。上限に達したらまとまり全体を無効にする(`.tray-group.full`)。カードは品物ごとに置けなければ無効。
 - `screens/shop.ts`: 画面の上に「買った素子はすべての面で使えます。ただし面ごとに置ける数の上限があります。」(`.shop-intro`)。手持ちは各素子に「手持ち N 個」。
 - `screens/result.ts`: `ResultOptions.onReference`(結果シートの「想定解を見る」)と、一覧用の `remainingStarsText(cleared, stars)`(「あと: 精度・コスト」。クリア済みで星が欠けている面だけ。それ以外は null)。`screens/stageSelect.ts` が星の下に `.stage-rest` で出す。
 - **面の一覧(T30)**: `screens/stageSelect.ts` は `.stage-grid`(幅 520 px 以下は 2 列、それより広いと `repeat(auto-fill, minmax(200px, 1fr))`。一覧の間だけ `#app:has(> .stage-select)` で幅の上限を 1100 px に広げる)に `button.stage-card` を並べる。1 枚に 番号・題名・目標波形のサムネイル `.stage-thumb`・星と「あと: …」・新登場の素子(`stage.debut` の種類を `symbolIcon` + 名前、`.stage-debut`)。クリア済みは `.cleared`(縁と番号が `--ok`)、鍵のかかった面は `.locked`(`disabled`。題名とサムネイルを薄く、鍵の印と「面 N をクリアすると解放」`.stage-lock` を重ねる)。サムネイルは面ごとに 1 回作って複製する。
@@ -582,8 +583,8 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **ステージ選択**: 目標波形のサムネイル付きのカードをグリッドに並べる。鍵のかかった面も薄く見せる。書き出し・読み込みは設定のシートへ(T30)。
 - **値ごとの手持ち**: 手持ちは品物のキー(`resistor:10000`、`switch` など)ごとに数える。値段は種類ごとのまま、売値は同額のまま。初期は電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ の詰め合わせ。支給(`debut`)も品物で、面 3 は 1.8 kΩ ×2、面 6 はコンデンサ 10・100・1000 µF を 1 個ずつ。面の上限は種類ごとのまま。SaveData version 4 で、古い手持ちは値段どおりコインに換えて返し、初期の詰め合わせから始め直す(T31。実装済み。5.3・5.4・6・7・7.1)。
 - **電池**: 電圧を指定する面(2〜7)は、電池を面の固定部品(支給品)にする。面 1 だけは手持ちの電池から選ぶ。電池もショップで電圧ごとに買える(T31 で実装済み。ショップの画面は T33)。
-- **値の変更**: 置いた部品の値はスライダで変えず、操作パネルの「交換」で手持ちの別の値に差し替える。スライダ(`valueSlider.ts`)は消さず、`PartDef.adjustable` の部品(将来の可変抵抗・可変コンデンサ)にだけ出す(T32)。
-- **コストの目安**: プレイ中に「いまのコスト / 想定解」を出す(T32)。
+- **値の変更**: 置いた部品の値はスライダで変えず、操作パネルの「交換」で手持ちの別の値に差し替える。スライダ(`valueSlider.ts`)は消さず、`PartDef.adjustable` の部品(将来の可変抵抗・可変コンデンサ)にだけ出す(T32。実装済み。5.4・8.3・8.6・8.9)。
+- **コストの目安**: プレイ中に「いまのコスト / 想定解」を出す(T32。実装済み。8.7)。
 - **ショップ**: 種類のタブと桁のタブで値を選んで買う。手持ちの欄から選んで売れる(T33)。
 - **広い画面**: 幅 900 px 以上かつ高さ 560 px 以上では、左に盤・右の列にグラフとトレイの 2 列。シートは右の列の下部に出す。キー操作 T / F / + / − / Enter を足す(T34)。
 - **クリアの見せ場**: 合格したら「一致!」を出して約 1.2 秒待ってから結果を出す。結果シートはたたんで波形を見られる。ripple の面は判定区間を拡大して見られる(T35)。

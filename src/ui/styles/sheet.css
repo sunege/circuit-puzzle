@@ -209,32 +209,3 @@
 .screen.play {
   position: relative;
 }
-
-/* ---- トレイのショップ導線 ---- */
-.tray-body {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.tray-row {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-2);
-}
-
-.tray-note {
-  min-height: var(--tap);
-  font: inherit;
-  font-size: var(--font-s);
-  color: var(--accent);
-  background: none;
-  border: none;
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-.tray-note[hidden] {
-  display: none;
-}
-

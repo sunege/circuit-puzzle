@@ -1,19 +1,25 @@
-/* トレイ・操作パネル・盤の上の選択の枠と配線のプレビュー・ボタンの無効と危険 */
+/* トレイ(コストの目安・品物のカード)・盤の上の選択の枠と配線のプレビュー・ボタンの無効と危険 */
 
 .tray {
   flex: none;
   min-height: 64px;
-  /* トレイ(.tray-body)と操作パネル(.edit-panel)を同じ場所に重ね、高さは高いほうに固定する */
+  /* 1 行目にコストの目安。2 行目にトレイ(.tray-body)と操作パネル(.edit-panel)を重ね、高さは高いほうに固定する */
   display: grid;
+  grid-template-rows: auto auto;
   align-items: center;
-  padding: var(--space-2) var(--space-3);
+  row-gap: 2px;
+  padding: var(--space-1) var(--space-3) var(--space-2);
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
 
+.tray > .tray-cost {
+  grid-area: 1 / 1;
+}
+
 .tray > .tray-body,
 .tray > .edit-panel {
-  grid-area: 1 / 1;
+  grid-area: 2 / 1;
   min-width: 0;
 }
 
@@ -22,19 +28,88 @@
   visibility: hidden;
 }
 
-/* ---- 部品トレイ ---- */
+/* ---- コストの目安(1 行) ---- */
+.tray-cost {
+  height: 16px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-dim);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.tray-cost.ok {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* ---- 部品トレイ: 種類ごとのまとまりに品物のカード。はみ出すと横スクロール(縦には伸ばさない) ---- */
+.tray-body {
+  min-width: 0;
+}
+
+.tray-row {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+
+/* はみ出さないときは中央に寄せる(justify-content: center だと左端が切れて戻れない) */
+.tray-row > :first-child {
+  margin-left: auto;
+}
+
+.tray-row > :last-child {
+  margin-right: auto;
+}
+
+.tray-group {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tray-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  height: 16px;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.tray-group-count {
+  font-weight: 600;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.tray-group-body,
+.tray-cards {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+}
 
 .tray-item {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 96px;
-  min-height: 64px;
+  flex: none;
+  width: 64px;
+  height: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: var(--space-1);
+  gap: 1px;
+  padding: 2px;
   font: inherit;
   font-size: 11px;
   color: var(--text);
@@ -42,7 +117,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   cursor: grab;
-  touch-action: none; /* 指でドラッグして盤面へ運べるように */
+  /* 縦の指の動きは盤面へのドラッグ、横の指の動きはトレイのスクロール */
+  touch-action: pan-x;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -57,10 +133,14 @@
   cursor: not-allowed;
 }
 
+.tray-group.full .tray-item {
+  opacity: 0.4;
+}
+
 .tray-symbol {
   width: 100%;
-  max-width: 64px;
-  height: 24px;
+  max-width: 56px;
+  height: 20px;
 }
 
 .tray-symbol .part {
@@ -80,14 +160,14 @@
 }
 
 .tray-name {
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .tray-count {
   color: var(--text-dim);
   font-size: 10px;
-  text-align: center;
   line-height: 1.2;
 }
 
@@ -102,48 +182,31 @@
   display: none;
 }
 
-/* ---- 操作パネル(選択中の部品・配線。トレイの場所に出る) ---- */
-.edit-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.edit-row {
+.tray-empty {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap);
-  min-width: 0;
-}
-
-.edit-actions .btn {
-  flex: 1 1 0;
+  height: 56px;
   padding: 0 var(--space-2);
-  font-size: var(--font-s);
-}
-
-.edit-actions .btn[hidden] {
-  display: none;
-}
-
-.opbar-name {
-  flex: none;
-  max-width: 6em;
-  font-size: var(--font-s);
-  font-weight: 600;
+  font-size: 11px;
+  color: var(--text-dim);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.opbar-name.warn {
-  flex: 1;
-  max-width: none;
-  color: var(--danger);
+.tray-note {
+  flex: none;
+  height: 56px;
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-size: var(--font-s);
+  color: var(--accent);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+  white-space: nowrap;
 }
 
-.edit-panel.noticing .valuebar {
+.tray-note[hidden] {
   display: none;
 }
 

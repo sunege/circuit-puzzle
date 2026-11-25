@@ -1,3 +1,4 @@
+import { itemKey } from '../board/items';
 import { describe, expect, it } from 'vitest';
 import { EMPTY_BOARD, addPart, addWire, withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
@@ -99,7 +100,7 @@ describe('面 2 を部品の配置と配線だけで組む', () => {
     // 配線は接続点から接続点への直線だけで足す(角の点は作れないので斜めを使う)
     let b: BoardState = withFixedParts(stage2.fixedParts, EMPTY_BOARD);
     const place = (type: 'resistor', x: number, y: number, value: number): void => {
-      const placed = tryPlace(b, stage2, type, x, y);
+      const placed = tryPlace(b, stage2, itemKey(type, value), x, y);
       if (!placed) throw new Error('置けない');
       const last = placed.parts[placed.parts.length - 1];
       b = {
