@@ -78,7 +78,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const helpButton = h('button', { class: 'btn board-help wide-only', type: 'button', 'aria-label': '操作の一覧' }, '? 操作');
   const tools = h('div', { class: 'board-tools' }, helpButton, zoomOut, zoomIn, fit, testerButton);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
-  // 盤の上に残すのは右下の隅の警告とボタンだけ(操作パネルや知らせは盤の外に出す)
+  // 盤の上に重ねるのは右下の隅の警告とボタン・上端のバナー・選んだ部品のツールバー
   const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
   // 知らせと案内は目標文を置き換えず、盤の上端中央に重ねる
   const banner = createBoardBanner();
@@ -104,7 +104,7 @@ export const mountPlay: MountScreen = (root, store) => {
     toggle.textContent = open ? '▾' : '▸';
   });
 
-  // トレイの場所: 上の端にコストの目安。その下は通常は部品トレイ、部品か配線を選んでいる間は操作パネル(高さは高いほうに固定)
+  // トレイの場所: 上の端にコストの目安。その下に部品トレイ(部品を選んでいる間も出したまま。操作は盤の上のツールバー)
   const trayEl = h('footer', { class: 'tray' });
   const trayBody = h('div', { class: 'tray-body' });
   const cost = createCostLine(stage);
@@ -272,13 +272,12 @@ export const mountPlay: MountScreen = (root, store) => {
   const interaction = createBoardInteraction({
     svg,
     host: board,
-    panelHost: trayEl,
+    toolbarAvoid: () => [banner.el, corner],
     store,
     stage,
     viewport,
     draw,
     onArmedChange: () => tray?.update(),
-    onEditingChange: (editing) => trayEl.classList.toggle('editing', editing),
     onHint: (message, warn) => banner.setHint(message, warn),
     isLocked: measure.busy,
     // テスターの読み取りは、盤面が変わった直後でも合うように、まだ評価していなければその場で評価する

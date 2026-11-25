@@ -121,8 +121,7 @@
     padding: var(--space-2) var(--space-3);
   }
 
-  .tray > .tray-body,
-  .tray > .edit-panel {
+  .tray > .tray-body {
     min-height: 0;
     overflow-y: auto;
   }

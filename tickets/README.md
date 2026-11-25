@@ -93,7 +93,7 @@
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
 | T37 | [値の格子と、ショップの −/＋](T37-value-grid-and-shop-stepper.md) | T36 | 完了 |
-| T38 | [部品のそばのツールバー](T38-part-toolbar.md) | T37 | 未着手 |
+| T38 | [部品のそばのツールバー](T38-part-toolbar.md) | T37 | 完了 |
 | T39 | [交換のポップアップと「買って交換」](T39-swap-popover.md) | T38 | 未着手 |
 | T40 | [トレイの種類タブと、トレイから買う](T40-tray-tabs.md) | T39 | 未着手 |
 | T41 | [テスターのミニ波形](T41-tester-sparkline.md) | T40 | 未着手 |

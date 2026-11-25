@@ -1,13 +1,13 @@
-import { CATALOG } from '../../board/catalog';
 import { parseItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
 import { removePart, removeWire, setPartValue } from '../../board/model';
 import type { BoardState } from '../../board/model';
 import { placeCheck, rotateCheck, swapOptions } from '../placement';
 import { pushBoard } from '../state';
-import { createValueSlider } from '../valueSlider';
 import type { InteractionCtx } from './context';
-import { createOpBar } from './opbar';
+import { partBox } from './geometry';
+import { createPartToolbar, NO_SWAP_TEXT } from './toolbar';
+import { wireAnchor, worldRectToScreen } from './toolbarPlace';
 
 export interface Selection {
   /** トレイで選んだ品物を変える(変わったときだけ描き直してトレイに知らせる)。 */
@@ -15,8 +15,8 @@ export interface Selection {
   /** 品物を置いて選択する。置けなければ理由を一時的に出して false。 */
   place(key: ItemKey, x: number, y: number): boolean;
   rotateSelected(): void;
-  /** render の終わりに: 操作パネル・編集中の合図・案内を今の選択に合わせる。 */
-  sync(board: BoardState, shown: BoardState): void;
+  /** render の終わりに: ツールバー・案内を今の選択に合わせる。moving は部品の移動中(ツールバーを隠す)。 */
+  sync(board: BoardState, moving: boolean): void;
   /** 盤面のキー操作(Esc・Delete / Backspace・R)。 */
   onKey(e: KeyboardEvent): void;
   destroy(): void;
@@ -24,12 +24,11 @@ export interface Selection {
 
 const HINT_TEXT = '盤面をタップして置く';
 
-/** 選択(部品・配線)と操作パネル(交換・値のスライダ)・案内・キー操作。 */
+/** 選択(部品・配線)と、そばのツールバー(回転・交換・削除)・案内・キー操作。 */
 export function createSelection(ctx: InteractionCtx): Selection {
   const { opts } = ctx;
   const { store, stage } = opts;
   let barKey = '';
-  let editing = false;
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** トレイで選択中ならその案内、置けなかった理由の表示中ならそれを、盤の上端のバナーへ出す。 */
@@ -41,36 +40,51 @@ export function createSelection(ctx: InteractionCtx): Selection {
   const flashHint = (message: string): void => {
     if (hintTimer !== undefined) clearTimeout(hintTimer);
     opts.onHint(message, true);
+    layoutToolbar(); // 上端のバナーに重ねない
     hintTimer = setTimeout(() => {
       hintTimer = undefined;
       syncHint();
+      layoutToolbar();
     }, 1600);
   };
 
-  // 値のスライダ(`adjustable` の部品 = 可変抵抗・可変コンデンサ用。今ある部品には出ない)。動かしている間は仮の盤面(override)で盤面とグラフだけ更新し、確定時に履歴へ 1 件積む
-  const slider = createValueSlider(stage, {
-    preview: (id, value) => {
-      ctx.override = setPartValue(ctx.present(), id, value);
-      ctx.render();
-    },
-    commit: (id, value) => {
-      ctx.override = null;
-      pushBoard(store, setPartValue(ctx.present(), id, value));
-      ctx.render();
-    },
-  });
-  const bar = createOpBar(
-    {
-      onRotate: () => rotateSelected(),
-      onDelete: () => deleteSelected(),
-      onClose: () => clearSelection(),
-      onSwap: (key) => swapSelected(key),
-    },
-    slider.el,
+  const toolbar = createPartToolbar(
+    [
+      { id: 'rotate', icon: '↻', label: '回転', visible: (t) => t.kind === 'part', onClick: () => rotateSelected() },
+      {
+        id: 'swap',
+        icon: '⇄',
+        label: '交換',
+        visible: (t) => t.kind === 'part' && t.swaps !== null,
+        disabledReason: (t) => (t.kind === 'part' && t.swaps?.length === 0 ? NO_SWAP_TEXT : null),
+        onClick: () => toolbar.toggleSwaps(),
+      },
+      { id: 'delete', icon: '✕', label: '削除', visible: () => true, onClick: () => deleteSelected() },
+    ],
+    (key) => swapSelected(key),
   );
-  opts.panelHost.append(bar.el);
+  opts.host.append(toolbar.el);
 
-  /** 選択(部品・配線)を外す。トレイに戻る。 */
+  /** ツールバーを選択中の部品(移動中は仮の盤面の位置)・配線のそばへ置き直す。 */
+  const layoutToolbar = (): void => {
+    if (toolbar.el.hidden) return;
+    const hostRect = opts.host.getBoundingClientRect();
+    const svgRect = opts.svg.getBoundingClientRect();
+    const origin = { x: svgRect.left - hostRect.left, y: svgRect.top - hostRect.top };
+    const shown = ctx.override ?? ctx.present();
+    const part = ctx.selected ? shown.parts.find((p) => p.id === ctx.selected) : undefined;
+    const wire = !part && ctx.selectedWire ? shown.wires.find((w) => w.id === ctx.selectedWire) : undefined;
+    const world = part ? partBox(part) : wire ? wireAnchor(wire) : null;
+    const anchor = world ? worldRectToScreen(world, opts.viewport.getView(), origin) : null;
+    const avoid = (opts.toolbarAvoid?.() ?? [])
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => ({ x: r.left - hostRect.left, y: r.top - hostRect.top, w: r.width, h: r.height }));
+    toolbar.place(anchor, { w: hostRect.width, h: hostRect.height }, avoid);
+  };
+  const stopViewport = opts.viewport.onChange(layoutToolbar);
+
+  /** 選択(部品・配線)を外す。 */
   function clearSelection(): void {
     ctx.selected = null;
     ctx.selectedWire = null;
@@ -78,7 +92,13 @@ export function createSelection(ctx: InteractionCtx): Selection {
   }
 
   const setArmed = (key: ItemKey | null): void => {
-    if (ctx.armed === key) return;
+    // トレイの品物を選んだら、部品・配線の選択は外す(選んだままトレイから次の部品を置ける)
+    const unselect = key !== null && (ctx.selected !== null || ctx.selectedWire !== null);
+    if (ctx.armed === key && !unselect) return;
+    if (unselect) {
+      ctx.selected = null;
+      ctx.selectedWire = null;
+    }
     ctx.armed = key;
     ctx.render();
     opts.onArmedChange();
@@ -104,7 +124,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     if (!ctx.selected) return;
     const r = rotateCheck(ctx.present(), stage, ctx.selected);
     if (!r.ok) {
-      bar.notice(r.reason);
+      flashHint(r.reason);
       return;
     }
     pushBoard(store, r.board);
@@ -135,23 +155,19 @@ export function createSelection(ctx: InteractionCtx): Selection {
     ctx.render();
   }
 
-  const sync = (board: BoardState, shown: BoardState): void => {
-    const selWire = ctx.selectedWire ? shown.wires.find((w) => w.id === ctx.selectedWire) : undefined;
+  const sync = (board: BoardState, moving: boolean): void => {
+    const selWire = ctx.selectedWire ? board.wires.find((w) => w.id === ctx.selectedWire) : undefined;
     const base = ctx.selected ? board.parts.find((p) => p.id === ctx.selected) : undefined;
     const swaps = base ? swapOptions(store.getState().save, stage, board, base) : null;
     const swapKey = swaps ? swaps.map((o) => `${o.key}*${o.left}`).join(',') : '';
     const key = base ? `p|${base.id}|${base.value ?? ''}|${swapKey}` : selWire ? `w|${selWire.id}` : '';
     if (key !== barKey) {
       barKey = key;
-      bar.show(base ? { kind: 'part', part: base, swaps } : selWire ? { kind: 'wire' } : null);
-      slider.show(base && CATALOG[base.type].adjustable ? base : null);
+      toolbar.show(base ? { kind: 'part', part: base, swaps } : selWire ? { kind: 'wire' } : null);
     }
-    const nowEditing = key !== '';
-    if (nowEditing !== editing) {
-      editing = nowEditing;
-      opts.onEditingChange(editing);
-    }
+    toolbar.conceal(moving);
     syncHint();
+    layoutToolbar();
   };
 
   // ---- キーボード(デスクトップ) ----
@@ -176,10 +192,9 @@ export function createSelection(ctx: InteractionCtx): Selection {
     sync,
     onKey,
     destroy() {
-      bar.destroy();
-      slider.destroy();
+      stopViewport();
+      toolbar.destroy();
       if (hintTimer !== undefined) clearTimeout(hintTimer);
-      bar.el.remove();
     },
   };
 }

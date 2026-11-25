@@ -3,7 +3,7 @@ import { stageMarkers } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
 import { connectionPoints, planBlocked, planWire, wireTarget } from '../wiring';
 import type { Ghost } from './context';
-import { CELL } from './geometry';
+import { CELL, selectionFrame } from './geometry';
 import type { WireGesture } from './gesture';
 import { symbolShapes } from './symbols';
 import { s } from './svg';
@@ -15,11 +15,11 @@ const gridLine = (a: GridPoint, b: GridPoint, cls: string): SVGElement => wireLi
 const partTransform = (x: number, y: number, rot: number): string => `translate(${x * CELL} ${y * CELL}) rotate(${rot})`;
 
 function selectionShape(part: PlacedPart): SVGElement {
-  const tall = part.type === 'spdt';
+  const f = selectionFrame(part.type);
   return s(
     'g',
     { class: 'selection', transform: partTransform(part.x, part.y, part.rot) },
-    s('rect', { x: -12, y: tall ? -52 : -26, width: 104, height: tall ? 104 : 52, rx: 8 }),
+    s('rect', { x: f.x, y: f.y, width: f.w, height: f.h, rx: 8 }),
   );
 }
 

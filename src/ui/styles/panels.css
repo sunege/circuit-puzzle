@@ -3,7 +3,7 @@
 .tray {
   flex: none;
   min-height: 64px;
-  /* 1 行目にコストの目安。2 行目にトレイ(.tray-body)と操作パネル(.edit-panel)を重ね、高さは高いほうに固定する */
+  /* 1 行目にコストの目安。2 行目にトレイ(.tray-body)。部品を選んでいる間も出したまま(操作は盤の上のツールバー) */
   display: grid;
   grid-template-rows: auto auto;
   align-items: center;
@@ -17,15 +17,11 @@
   grid-area: 1 / 1;
 }
 
-.tray > .tray-body,
-.tray > .edit-panel {
+.tray > .tray-body {
   grid-area: 2 / 1;
   min-width: 0;
-}
-
-.tray.editing > .tray-body,
-.tray:not(.editing) > .edit-panel {
-  visibility: hidden;
+  /* 以前の操作パネル(44 px の行 × 2)と同じ高さを取り、どの面でもトレイの高さをそろえる(375×812 で 123 px) */
+  min-height: calc(2 * var(--tap) + var(--space-1));
 }
 
 /* ---- コストの目安(1 行) ---- */

@@ -1,0 +1,114 @@
+/* 選んだ部品・配線のそばのツールバー(.board-area の中に絶対配置)と「交換」のチップ */
+
+.part-toolbar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: calc(100% - 2 * var(--space-1));
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.22);
+}
+
+.part-toolbar[hidden] {
+  display: none;
+}
+
+/* 部品のドラッグ中・パン中・測定の演出中は隠す(場所は取ったまま) */
+.part-toolbar.concealed,
+.part-toolbar.offscreen,
+.board-svg.panning ~ .part-toolbar,
+.board-svg.powered ~ .part-toolbar {
+  visibility: hidden;
+}
+
+.tool-row {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* 44 px 角のアイコン + 小さな文字 */
+.tool-btn {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tool-btn[hidden] {
+  display: none;
+}
+
+.tool-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tool-btn[aria-expanded='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.tool-btn[data-action='delete'] .tool-icon {
+  color: var(--danger);
+}
+
+.tool-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tool-label {
+  font-size: 10px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* ---- 交換: ボタンの下に差し替えられる値のチップを横に並べる(T39 でポップアップにする暫定) ---- */
+.part-toolbar .swap-row {
+  display: flex;
+  min-width: 0;
+  max-width: min(320px, calc(100vw - 32px));
+}
+
+.part-toolbar .swap-row[hidden] {
+  display: none;
+}
+
+.swap-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.swap-chip {
+  flex: none;
+  padding: 0 var(--space-3);
+  font-size: var(--font-s);
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}

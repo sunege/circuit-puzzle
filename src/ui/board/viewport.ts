@@ -10,6 +10,8 @@ export interface Viewport {
   /** 表示領域の中央を基準に factor 倍に拡大縮小する。 */
   zoomBy(factor: number): void;
   getView(): ViewState;
+  /** 表示(パン・ズーム・表示領域の大きさ)が変わるたびに呼ぶ関数を登録する。戻り値で解除。 */
+  onChange(listener: () => void): () => void;
   destroy(): void;
 }
 
@@ -40,11 +42,13 @@ export function createViewport(
   let view: ViewState = { scale: 1, x: bounds.x, y: bounds.y };
   let fitted = true; // ユーザーが触るまでは、サイズが変わるたびに全体表示にする
   let size = { w: 0, h: 0 };
+  const listeners = new Set<() => void>();
 
   const apply = (): void => {
     if (size.w <= 0 || size.h <= 0) return;
     view = clampView(view, bounds, size);
     svg.setAttribute('viewBox', `${view.x} ${view.y} ${size.w / view.scale} ${size.h / view.scale}`);
+    for (const l of listeners) l();
   };
 
   const fittedView = (): ViewState => fitView(fitBounds(), size, options.fitInsets?.() ?? {});
@@ -182,7 +186,12 @@ export function createViewport(
       if (size.w > 0 && size.h > 0) touch(zoomAt(view, factor, { x: size.w / 2, y: size.h / 2 }));
     },
     getView: () => view,
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     destroy() {
+      listeners.clear();
       ro.disconnect();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);

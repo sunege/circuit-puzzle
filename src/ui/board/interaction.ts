@@ -13,10 +13,10 @@ import type { Viewport } from './viewport';
 
 export interface InteractionOptions {
   svg: SVGSVGElement;
-  /** 盤面を載せている要素(.board-area)。2 本指の検出に使う。盤の上には何も重ねない。 */
+  /** 盤面を載せている要素(.board-area)。2 本指の検出に使い、選んだ部品のツールバー(`.part-toolbar`)を入れる。 */
   host: HTMLElement;
-  /** 操作パネルを入れる要素(.tray)。パネルは常に入れておき、表示の切り替えは `onEditingChange` で行う。 */
-  panelHost: HTMLElement;
+  /** ツールバーを重ねない要素(右下のボタン群・上端のバナー)。置き直すたびに呼ぶ。隠れている要素は無視する。 */
+  toolbarAvoid?(): Element[];
   store: AppStore;
   stage: StageDef;
   viewport: Viewport;
@@ -24,8 +24,6 @@ export interface InteractionOptions {
   draw(board: BoardState): void;
   /** 「トレイで選んだ部品」が変わったとき(トレイの見た目を直すために)呼ばれる。 */
   onArmedChange(): void;
-  /** 部品か配線を選んでいる間 true(トレイを操作パネルに入れ替える合図)。変わったときだけ呼ばれる。 */
-  onEditingChange(editing: boolean): void;
   /** 盤面の操作の案内(「盤面をタップして置く」・置けなかった理由)。null で消す。盤の上端のバナーに出す。 */
   onHint(message: string | null, warn: boolean): void;
   /** true の間は盤面のキー操作(Delete・R)を受け付けない(測定の演出中)。 */
@@ -54,7 +52,7 @@ export interface BoardInteraction extends TraySink {
  * - 2 本目の指が触れたら 1 本指の操作を取り消す(ピンチ・スクロールは viewport が扱う)。
  * 編集は 1 操作ごとに履歴へ 1 回積む。createViewport より後に作ること(登録順に依存する)。
  *
- * 中身は gesture(ポインタ)・selection(選択・操作パネル・キー)・testerMode(テスター)・
+ * 中身は gesture(ポインタ)・selection(選択・ツールバー・キー)・testerMode(テスター)・
  * overlay(重ね描き)に分かれ、context.ts の InteractionCtx で状態を共有する。ここは組み立てるだけ。
  */
 export function createBoardInteraction(opts: InteractionOptions): BoardInteraction {
@@ -88,14 +86,14 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     );
     tester.draw(shown);
     gestures.drawHover();
-    selection.sync(board, shown);
+    selection.sync(board, gestures.moving());
   }
 
   function setTester(on: boolean): void {
     if (tester.isOn() === on) return;
     tester.setOn(on);
     if (on) {
-      // テスター中は選択と操作パネルを出さない
+      // テスター中は選択とツールバーを出さない
       ctx.selected = null;
       ctx.selectedWire = null;
       selection.setArmed(null);

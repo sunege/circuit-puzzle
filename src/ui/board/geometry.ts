@@ -1,5 +1,5 @@
 import { terminalPositions } from '../../board/model';
-import type { BoardState, GridPoint, Marker } from '../../board/model';
+import type { BoardState, GridPoint, Marker, PlacedPart } from '../../board/model';
 
 /** 1 マスの大きさ(拡大率 1 のときの px)。盤面の描画はこの単位の「ワールド座標」で行う。 */
 export const CELL = 40;
@@ -68,4 +68,29 @@ export function contentBounds(board: BoardState, markers: readonly Marker[], col
   const [x0, x1] = span(xs, whole.x, whole.x + whole.w);
   const [y0, y1] = span(ys, whole.y, whole.y + whole.h);
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/**
+ * 部品の選択の枠(回す前の、部品の原点からのワールド座標)。本体と端子を囲む。
+ * overlay の選択の枠と、ツールバーの位置決め(toolbarPlace)で使う。
+ */
+export function selectionFrame(type: PlacedPart['type']): Rect {
+  const tall = type === 'spdt';
+  return { x: -12, y: tall ? -52 : -26, w: 104, h: tall ? 104 : 52 };
+}
+
+/** 部品の選択の枠を回して、ワールド座標の軸にそろった長方形にしたもの。 */
+export function partBox(part: Pick<PlacedPart, 'type' | 'x' | 'y' | 'rot'>): Rect {
+  const f = selectionFrame(part.type);
+  const corners = [
+    [f.x, f.y],
+    [f.x + f.w, f.y],
+    [f.x, f.y + f.h],
+    [f.x + f.w, f.y + f.h],
+  ].map(([cx, cy]) => rotatePx(cx, cy, part.rot));
+  const xs = corners.map((c) => c[0] + part.x * CELL);
+  const ys = corners.map((c) => c[1] + part.y * CELL);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }

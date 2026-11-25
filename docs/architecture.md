@@ -50,7 +50,7 @@ src/
   ui/               画面(DOM を触ってよいのはここだけ)
     store.ts  app.ts  screens/  board/  graph.ts  tray.ts
     board/interaction.ts  盤面の操作の組み立て(gesture / selection / testerMode / overlay / context に分割)
-    styles/         CSS(index.css が base → layout → board → graph → panels → editpanel → sheet → screens → shop の順に @import)
+    styles/         CSS(index.css が base → layout → board → graph → panels → toolbar → sheet → screens → shop の順に @import)
   main.ts           styles/index.css を読み込んでアプリを起動
 ```
 
@@ -425,7 +425,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop'; play: PlayState | null; save: SaveData; shopFrom: number | null }`、`PlayState { stageId; history: History<BoardState>; granted; restored }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。遷移は `gotoStage(store, id)`(固定部品だけの盤面から始める)・`gotoStageSelect`・`gotoShop`。
 - `app.ts`: `startApp(root): AppStore`。`screen` か `play.stageId` が変わるたびに現在の画面を unmount して新しい画面を mount する(同じ面の中の `play.history` の変化では作り直さない。盤面などの再描画は各画面が `subscribe` で行う)。
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
-- `screens/play.ts` のクラス名: `.header` `.goal`(常に目標文。2 行まで `line-clamp`、はみ出すと「…」。タップ・Enter で全文をシート)`.board-area`(残りの高さを使う。上端中央に知らせのバナー `.board-banner`)`.graph-area`(3 段: 見出し行 `.graph-head` = 左に「▶ 出力」ボタン `.graph-run`・測定結果 `.graph-info`(1 行。折り返さない)・右端に 44 px 角の開閉ボタン `.graph-toggle`(▾/▸)/ 状態の行 `.graph-status`(常に 1 行 22 px)/ `.graph-body`。`.collapsed` で状態の行と本体を畳む)`.tray`(T21 から `.tray-body`(部品トレイ)と `.edit-panel`(操作パネル)を同じ場所に重ねる)。グラフの開閉状態は play 画面のローカル変数。グラフ本体の高さは `clamp(110px, 22dvh, 190px)`(375×812 でグラフを開いて部品を選んでも `.board-area` が 330 px 以上)。
+- `screens/play.ts` のクラス名: `.header` `.goal`(常に目標文。2 行まで `line-clamp`、はみ出すと「…」。タップ・Enter で全文をシート)`.board-area`(残りの高さを使う。上端中央に知らせのバナー `.board-banner`)`.graph-area`(3 段: 見出し行 `.graph-head` = 左に「▶ 出力」ボタン `.graph-run`・測定結果 `.graph-info`(1 行。折り返さない)・右端に 44 px 角の開閉ボタン `.graph-toggle`(▾/▸)/ 状態の行 `.graph-status`(常に 1 行 22 px)/ `.graph-body`。`.collapsed` で状態の行と本体を畳む)`.tray`(1 行目にコストの目安 `.tray-cost`、2 行目に部品トレイ `.tray-body`。T38 から部品を選んでいる間も出したまま。選んだ部品の操作は盤の上のツールバー `.part-toolbar`)。グラフの開閉状態は play 画面のローカル変数。グラフ本体の高さは `clamp(110px, 22dvh, 190px)`(375×812 でグラフを開いて部品を選んでも `.board-area` が 330 px 以上)。
 - ヘッダーの元に戻す/やり直す/全消去ボタン(T12 でつないだ。8.4 を参照)。
 - `styles/`(T27 で `styles.css` を分割): 入口は `styles/index.css`(`main.ts` が読み込む)。元のファイルを上から順に切り出したので、**`@import` の順を入れ替えない**(後勝ちの上書きがある)。`base.css`(変数・暗い配色・`#app`・ヘッダー・ボタン)→ `layout.css`(面の一覧の基本・play 画面の配置・バナー)→ `board.css`(盤の svg の中)→ `graph.css`(グラフ・オシロスコープ・ショートの警告)→ `graph-status.css`(T28。状態の行と手がかりの全文)→ `panels.css`(トレイ・操作パネル・選択の枠と配線のプレビュー)→ `sheet.css`(ダイアログ・スライダ・シート・コイン)→ `screens.css`(面の一覧の星・ショップ・結果シート・テスターのピン・想定解)→ `shop.css` → `clear.css`(T35。「一致!」・拡大のトグル・たたんだ結果シート)→ `wide.css`(T34。広い画面・マウスのホバー・操作の一覧)。主題がまたがる規則(例: `.header` の詰めは `sheet.css` と `screens.css`)もあるので、セレクタは grep で探す。新しい規則は、上書きしたい規則より後のファイルに足す。
 - 色・余白・角丸・文字サイズは `:root`(`styles/base.css`)の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
@@ -458,12 +458,12 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `state.ts` の `pushBoard(store, board)`: 編集を履歴に 1 件積む。T12 以降の編集もこれを使う。
 - `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink, ctx): Tray { update(); destroy() }`。`TraySink` は `getArmed(): ItemKey | null` / `setArmed(key)` / `trayDrag(key, phase, x, y)`(盤面側の interaction が実装。T32 から `PartType` の代わりに品物のキー)。カードをタップすると「選択中」になり、次に盤面をタップした位置へ置く。カードからのドラッグは指を離した位置へ置く。
 - `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡して配線も追従して見せ、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指(`host` の capture で検出)で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
-  - **ファイルの分け方(T27)**: `interaction.ts` は公開の型と `createBoardInteraction`(組み立てと `render`・`setTester`)だけ。中身は `context.ts`(共有する可変の状態 `InteractionCtx`: 選択・トレイで選んだ品物 `armed: ItemKey | null`・仮の盤面 `override`・影 `ghost`、と `present()` `render()`)、`gesture.ts`(`createGestures`: ポインタの押下・移動・離す、パン・自動パン・2 本目の指・トレイからのドラッグ。`Gesture` はここだけが持つ)、`selection.ts`(`createSelection`: 選択・操作パネル・値のスライダ・案内・置く・回す・消す・キー操作)、`testerMode.ts`(`createTesterMode`: ピンと吹き出し・「2 点の差」)、`overlay.ts`(`drawOverlay`: 選択の枠・選択中の配線・配線のプレビュー・影、と `wirePlan`)。
+  - **ファイルの分け方(T27)**: `interaction.ts` は公開の型と `createBoardInteraction`(組み立てと `render`・`setTester`)だけ。中身は `context.ts`(共有する可変の状態 `InteractionCtx`: 選択・トレイで選んだ品物 `armed: ItemKey | null`・仮の盤面 `override`・影 `ghost`、と `present()` `render()`)、`gesture.ts`(`createGestures`: ポインタの押下・移動・離す、パン・自動パン・2 本目の指・トレイからのドラッグ。`Gesture` はここだけが持つ)、`selection.ts`(`createSelection`: 選択・ツールバー(T38)・案内・置く・回す・消す・キー操作)、`testerMode.ts`(`createTesterMode`: ピンと吹き出し・「2 点の差」)、`overlay.ts`(`drawOverlay`: 選択の枠・選択中の配線・配線のプレビュー・影、と `wirePlan`)。
   - **パン(T19)**: 接続点・部品の本体の外から 6 px 以上ドラッグすると `Gesture.kind = 'pan'` で `viewport.panBy`(トレイで部品を選択中も同じ。6 px 未満のタップは今まで通り置く・選択)。部品の移動中・配線中は、指が svg の端から 32 px 以内に入ると、1 フレーム(requestAnimationFrame)6 px ずつ `viewport.panBy` で自動パンし、パンのたびに仮の盤面・プレビュー線を更新する(`updateDrag`)。
-  - **重なり・ダブルタップ(T20)**: 置く位置・移動中の影は、置けない位置で赤(`--danger`)。移動は指を離すと元の位置へ戻る。タップで置けなかった理由は `.board-hint` に一時表示(`.warn`)、回せない理由は操作バーの名前欄。部品の本体のダブルタップ(300 ms 以内、同じ部品)で回す(`hit.ts` の `isDoubleTap`)。
+  - **重なり・ダブルタップ(T20)**: 置く位置・移動中の影は、置けない位置で赤(`--danger`)。移動は指を離すと元の位置へ戻る。タップで置けなかった理由と回せない理由は、盤の上端のバナーに一時表示(`.warn`。T38 から回せない理由も同じ)。部品の本体のダブルタップ(300 ms 以内、同じ部品)で回す(`hit.ts` の `isDoubleTap`)。
   - **押した対象(T20)**: `hit.ts` の `pickTarget(board, markers, wx, wy, scale, {selectedId, armed})` → `{kind: 'point'|'part'|'wire'|'none'}`。選択中の部品の本体の上は部品優先。それ以外で接続点と本体の両方に当たるときは、接続点まで 0.35 マス以内なら接続点、そうでなければ部品。
   - **接続の●**: `board/junction.ts` の `junctionDot(p)`(クラス `.junction`)。`render.ts` が `terminalJunctions` の点に描く。T22 の配線の分岐も同じ関数を使う。
-- `board/opbar.ts`: 選択中の部品の操作パネル(T21 で盤の上からトレイの場所へ移した。8.9 を参照)。回せないときは名前欄に一時的に理由を出す。T32 で「交換」を足した(8.6)。
+- `board/toolbar.ts`(T38。`opbar.ts` を置き換えた): 選んだ部品・配線のすぐ横のツールバー。8.9 を参照。
 - `play.ts` の `draw` は `(board) => void` で、interaction が選択の枠・置く位置の影(`.selection` `.ghost`)を `draw` の後に svg へ重ねる。
 
 ### 8.4 配線と元に戻す(T12 で実装済み)
@@ -476,7 +476,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `state.ts`: `undoBoard(store)` / `redoBoard(store)` / `clearAll(store)`(固定部品以外と配線を消して履歴に 1 件積む。消すものがなければ何もしない)。
 - `dialog.ts`: `confirmDialog(host, message, okLabel): Promise<boolean>`。全消去の確認に使う(`confirm()` は使わない)。
 - `board/interaction.ts`: 接続点から 6 px 以上ドラッグすると配線(`Gesture.kind = 'wire'`)。プレビュー線・全接続点の印(`.conn-point`)・吸着先(`.conn-target`)を重ね描きする。タップの優先順位は 接続点 > 部品の本体 > 配線。配線をタップで選択(`.wire.selected`)、操作バーに「配線 / 削除」(回転は出ない)。Delete / Backspace でも削除。
-- `board/opbar.ts`: `show(target: OpBarTarget | null)`(`{kind:'part', part}` か `{kind:'wire'}`)。
+- `board/toolbar.ts`: `show(target: ToolbarTarget | null)`(`{kind:'part', part, swaps}` か `{kind:'wire'}`)。
 - `play.ts`: 元に戻す・やり直すは履歴の有無で `disabled`。Ctrl/⌘+Z、Ctrl/⌘+Shift+Z(Ctrl+Y も)。確認ダイアログの間はキー操作を盤面に渡さない。
 
 ### 8.5 グラフと「出力」の測定(T13 で実装、T23 で測定式に変更)
@@ -501,9 +501,9 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.6 値の変更とクリア(T14 で実装、T23 で「出力」式に変更)
 
-- **交換(T32)**: 置いた部品の値は、操作パネルの「交換」で手持ちの別の値の品物に差し替える(`selection.ts` の `swapSelected` → `setPartValue`、履歴に 1 件。配線と位置はそのまま)。候補は `swapOptions`。押すと 2 行目(回転・削除・選択をやめる)がチップの一覧 `.swap-row`(`.swap-chip`「1 kΩ ×1」、横スクロール、「やめる」)に替わる(`.edit-panel.swapping`)。候補がなければボタンを無効にし「ほかの値を持っていません」(`.opbar-noswap`)。値のない部品には出さない。
-- `valueSlider.ts`(T32 から `PartDef.adjustable` の部品だけに出す。今は出る部品がない): 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。`.valuebar` は操作パネルの 1 行目(部品名の右)に入る。
-- `board/interaction.ts`: スライダの `preview` は仮の盤面(`override`)で `draw` だけ、`commit`(`change` と −/+)で `pushBoard` を 1 回。操作バーの名前は「抵抗 10 kΩ」のように部品名と値(T32)。`isLocked?()` が true の間は Delete・R のキー操作を受け付けない(測定の演出中)。
+- **交換(T32、T38 でツールバーへ)**: 置いた部品の値は、ツールバーの「⇄ 交換」で手持ちの別の値の品物に差し替える(`selection.ts` の `swapSelected` → `setPartValue`、履歴に 1 件。配線と位置はそのまま)。候補は `swapOptions`。押すとツールバーのボタンの下にチップの一覧 `.swap-row`(`.swap-chip`「1 kΩ ×1」、横スクロール)を出し、もう一度押すと閉じる(T39 でポップアップにするまでの暫定)。候補がなければボタンを無効にし、title・aria-label に「ほかの値を持っていません」(`NO_SWAP_TEXT`)。値のない部品には出さない。
+- `valueSlider.ts`(T32 から `PartDef.adjustable` の部品だけに出す。今は出る部品がない): 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。T38 で操作パネルをなくしたので、今はどこにも出していない(T45 がツールバーの「調整」から出す)。
+- `board/interaction.ts`: (T45 でスライダを出すときは)`preview` を仮の盤面(`override`)で `draw` だけ、`commit` で `pushBoard` を 1 回にする。`isLocked?()` が true の間は Delete・R のキー操作を受け付けない(測定の演出中)。
 - `screens/hintSheet.ts`(T36): `hintBody(hints, shown, onReveal(n)): HTMLElement`(「ヒント k / n」`.hint-count`、`ol.hint-list` に開いた段 `.hint-step`(見出し「1. 方針」「2. 並べ方」「3. 値の目安」と本文)、「次のヒントを見る」`.hint-next`。前の段は残し、最後まで出したらボタンを消して「閉じる」にフォーカス)と純粋な `clampShown(total, shown)`。本文は `max-height: 55vh` でスクロール。
 - `sheet.ts`: `openSheet(host, { title, body, actions, className?, onDismiss?, interceptDismiss? }): Sheet { el; close() }`。`interceptDismiss(how: 'outside' | 'escape')` が true を返すと外側のタップ・Esc で閉じない(T35)。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。広い画面の play では右の列の下部に出る(T34。8.1「広い画面」)。
 - `screens/result.ts`: `showResult(host, { stage, result, isLast, coinsEarned, onNext, onShop })`、`starItems(stars)`、`resultMetrics`、`resultBarText(stars, coinsEarned)`(「クリア! ★★☆ +35 コイン」。コインが 0 なら星まで)。シートのクラスは `.sheet.result`。
@@ -533,13 +533,16 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `play.ts`: ripple の面は `.graph-error` に誤差の代わりに `rippleParts` の 2 項目(`.graph-metric.ok/.ng`)を出す。
 - `screens/result.ts`: `resultMetrics(stage, result)`。ripple の面は「平均(目標・誤差)」と「リップル(上限)」の 2 行、それ以外は「誤差 N%」。
 
-### 8.9 操作パネルと画面の配分(T21 で実装済み)
+### 8.9 選んだ部品のツールバーと画面の配分(T21 で実装、T38 でツールバーに変更)
 
-- **盤の上には重ねない**。`.board-area` の中は `svg` と右下の隅 `.board-corner`(ショートの警告 `.short-warning` の下に `.board-tools` = −・＋・「全体」(回路に合わせる)・「テスター」)と上端中央の `.board-banner`(T28)だけ。`svg` は `.board-area` いっぱい(`--tools-h` の帯はやめた)。
-- 表示の初期位置と「全体」は右下の帯を避ける(T28): `viewState.fitView(bounds, size, insets?)`(`FitInsets { top?; right?; bottom?; left? }` の px を除いた範囲の中央に収める。余白は縦横それぞれ表示領域の半分まで)、`createViewport(svg, bounds, fitBounds?, { fitInsets?() })`(合わせるたびに呼ぶ)。play は `bottom` = `.board-area` の下端から `.board-corner` の上端まで(ショートの警告が出ていればそれも含む)。
-- `board/opbar.ts`: `createOpBar({onRotate, onDelete, onClose}, valueEl): OpBar { el; show; notice; destroy }`。`el` は `.edit-panel`(1 行目 = 部品名と値 `.opbar-name` + 値のスライダ `valueEl`(adjustable だけ)+「交換」`.opbar-swap`、2 行目 = 「↻ 回転」「削除」「✕ 選択をやめる」か交換のチップ。配線は名前が「配線」で回転・交換なし)。T32 から `createOpBar({onRotate, onDelete, onClose, onSwap}, valueEl)`、`OpBarTarget` の部品は `swaps: SwapOption[] | null` を持つ。回せない理由は名前欄に出し、その間スライダと交換を隠す(`.noticing`)。
-- `board/interaction.ts`: `InteractionOptions` に `panelHost`(`.tray`。パネルの `el` をここへ入れる)・`onEditingChange(editing)`(選択の有無が変わったときだけ)・`onHint(message | null, warn)`(「盤面をタップして置く」と置けなかった理由。1.6 秒で元に戻る。play は `.board-banner` に出す)を追加。`.board-hint` はなくした。✕ と Esc は選択だけを外す(`clearSelection`)。
-- `play.ts`: `.tray` に `.editing` を付け外し、CSS で `.tray-body` と `.edit-panel` を同じグリッドのセル(2 行目。1 行目はコストの目安 `.tray-cost`、T32)に重ねて `visibility` で切り替える(高さは高いほう。375×812 で `.tray` は 123 px、どの面も同じ)。知らせ(支給の知らせ、3 秒)> 盤面の案内(`onHint`)は `screens/boardBanner.ts` の `createBoardBanner(): BoardBanner { el; toast(text, ms); setHint(message | null, warn); destroy() }` が `.board-banner` に出す(半透明、`pointer-events: none`、warn で赤 `.warn`)。`.goal` は置き換えない(T28)。
+- `.board-area` の中に重ねるのは、`svg`(`.board-area` いっぱい)と右下の隅 `.board-corner`(ショートの警告 `.short-warning` の下に `.board-tools` = −・＋・「全体」(回路に合わせる)・「テスター」)と上端中央の `.board-banner`(T28)と、選んだ部品・配線のツールバー `.part-toolbar`(T38)だけ。
+- 表示の初期位置と「全体」は右下の帯を避ける(T28): `viewState.fitView(bounds, size, insets?)`(`FitInsets { top?; right?; bottom?; left? }` の px を除いた範囲の中央に収める。余白は縦横それぞれ表示領域の半分まで)、`createViewport(svg, bounds, fitBounds?, { fitInsets?() })`(合わせるたびに呼ぶ)。play は `bottom` = `.board-area` の下端から `.board-corner` の上端まで(ショートの警告が出ていればそれも含む)。T38 から `Viewport.onChange(listener) → unsubscribe`(パン・ズーム・表示領域の大きさが変わるたび。ツールバーを置き直すのに使う)。
+- `board/toolbar.ts`(T38): `createPartToolbar(actions: ToolbarAction[], onSwap(key)): PartToolbar { el; show(target | null); place(anchor | null, area, avoid); conceal(on); toggleSwaps(open?); destroy() }`。`ToolbarAction { id; icon; label; visible(target); disabledReason?(target) → 理由 | null; onClick(target) }` を並べた順にボタン `.tool-btn`(44 px 角、アイコン `.tool-icon` + 小さな文字 `.tool-label`、`data-action`)を作る。今は `rotate`(↻ 回転。部品だけ)・`swap`(⇄ 交換。値のある部品だけ)・`delete`(✕ 削除)。T45 の「調整」は `actions` に足す。`ToolbarTarget = {kind:'part', part, swaps} | {kind:'wire'}`。
+- 位置(`board/toolbarPlace.ts`、純粋): `placeToolbar(anchor, size, area, avoid) → { x; y; side: 'above' | 'below' } | null`。基準(部品は `geometry.partBox(part)` = 選択の枠 `selectionFrame(type)` を回したもの、配線は `wireAnchor(wire)` = 線分の中点)の上に中央をそろえ、上に入らなければ下。左右は内側へずらし、避ける長方形(`.board-corner`・表示中の `.board-banner`)に重なれば横へずらす。基準が表示領域の外なら null(`.offscreen` で隠す)。`worldRectToScreen(rect, view, origin)` でワールド座標 → `.board-area` の px。
+- 置き直すのは、描き直し(履歴の変化・回転・移動)・`viewport.onChange`・バナーの出し入れのたび。部品の移動中・パン中(`gesture.moving()`)は `.concealed`、`.board-svg.panning` / `.powered`(測定の演出中)の間は CSS で `visibility: hidden`。テスター中は選択がないので出ない。
+- `board/interaction.ts`: `InteractionOptions` に `toolbarAvoid?()`(重ねない要素。play は `[banner.el, corner]`)・`onHint(message | null, warn)`(「盤面をタップして置く」と置けなかった理由・回せない理由。1.6 秒で元に戻る。play は `.board-banner` に出す)。T38 で `panelHost`・`onEditingChange` はなくした。Esc は選択を外す(`clearSelection`)。
+- **トレイは出したまま**(T38): 部品・配線を選んでいる間もトレイを出す。トレイの品物を押すと(`setArmed(key)`)、またはトレイからドラッグを始めると、部品・配線の選択を外して置く状態にする。`.tray-body` は `min-height: calc(2 * var(--tap) + var(--space-1))` で、375×812 で `.tray` は 123 px(どの面も同じ。プレイ中に変わらない)。
+- 知らせ(支給の知らせ、3 秒)> 盤面の案内(`onHint`)は `screens/boardBanner.ts` の `createBoardBanner(): BoardBanner { el; toast(text, ms); setHint(message | null, warn); destroy() }` が `.board-banner` に出す(半透明、`pointer-events: none`、warn で赤 `.warn`)。`.goal` は置き換えない(T28)。
 
 ### 8.10 テスター(T25 で実装済み)
 
@@ -602,7 +605,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **ステージ選択**: 目標波形のサムネイル付きのカードをグリッドに並べる。鍵のかかった面も薄く見せる。書き出し・読み込みは設定のシートへ(T30)。
 - **値ごとの手持ち**: 手持ちは品物のキー(`resistor:10000`、`switch` など)ごとに数える。値段は種類ごとのまま、売値は同額のまま。初期は電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ の詰め合わせ。支給(`debut`)も品物で、面 3 は 1.8 kΩ ×2、面 6 はコンデンサ 10・100・1000 µF を 1 個ずつ。面の上限は種類ごとのまま。SaveData version 4 で、古い手持ちは値段どおりコインに換えて返し、初期の詰め合わせから始め直す(T31。実装済み。5.3・5.4・6・7・7.1)。
 - **電池**: 電圧を指定する面(2〜7)は、電池を面の固定部品(支給品)にする。面 1 だけは手持ちの電池から選ぶ。電池もショップで電圧ごとに買える(T31 で実装済み。ショップの画面は T33)。
-- **値の変更**: 置いた部品の値はスライダで変えず、操作パネルの「交換」で手持ちの別の値に差し替える。スライダ(`valueSlider.ts`)は消さず、`PartDef.adjustable` の部品(将来の可変抵抗・可変コンデンサ)にだけ出す(T32。実装済み。5.4・8.3・8.6・8.9)。
+- **値の変更**: 置いた部品の値はスライダで変えず、「交換」で手持ちの別の値に差し替える。スライダ(`valueSlider.ts`)は消さず、`PartDef.adjustable` の部品(将来の可変抵抗・可変コンデンサ)にだけ出す(T32。実装済み。5.4・8.3・8.6・8.9)。
 - **コストの目安**: プレイ中に「いまのコスト / 想定解」を出す(T32。実装済み。8.7)。
 - **ショップ**: 種類のタブと桁のタブで値を選んで買う。手持ちの欄から選んで売れる(T33。実装済み。8.7)。
 - **広い画面**: 幅 900 px 以上かつ高さ 560 px 以上では、左に盤・右の列にグラフとトレイの 2 列。シートは右の列の下部に出す。キー操作 T / F / + / − / Enter を足す(T34。実装済み。8.1)。
@@ -614,7 +617,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 2026-11-25 に決めた、素子と面の拡張と操作の改善。各チケットが実装したら、上の各節も書き換える。ここに書いた数値は、Opus が試作(区分線形の小さなシミュレータ)で発振・増幅を確かめたもの。
 
 - **値の格子とショップ**(T37): 桁のタブ + 値のチップの格子を部品 `ui/valueGrid.ts` にし、ショップ・交換・トレイからの購入で共通に使う。ショップは押したチップの行のすぐ下に「[−5] [−1] 手持ち N [＋1] [＋5]」の行を差し込み、押すたびに売り買いする(確認なし。±1 は長押しで連続)。下の固定の帯はなくす(実装済み。8.7)。
-- **部品のそばのツールバー**(T38): 選んだ部品・配線のすぐ横に `.part-toolbar`(回転・交換・調整・削除。配線は削除だけ)を出す。トレイは選択中も出したまま(`.editing` の切り替えをやめる)。トレイの品物を押すと選択を外して置く状態になる。
+- **部品のそばのツールバー**(T38): 選んだ部品・配線のすぐ横に `.part-toolbar`(回転・交換・調整・削除。配線は削除だけ)を出す。トレイは選択中も出したまま(`.editing` の切り替えをやめる)。トレイの品物を押すと選択を外して置く状態になる(実装済み。8.9)。
 - **交換のポップアップ**(T39): 「交換」で部品の近くに値の格子のポップアップ(`ui/popover.ts`)を出す。手持ちの値は「×N」、持っていない値は値段を出し、押すと 1 個買ってすぐ交換する(コイン不足は無効)。
 - **トレイ**(T40): 種類のタブ(`.tray-tabs`)に手持ちの値を並べ、タブの最後に「＋ 買う」(値の格子をショップと同じ −/＋ で出す)。
 - **テスターのミニ波形**(T41): 変化する点の吹き出しに、観測時間ぶんの小さな折れ線を描く。

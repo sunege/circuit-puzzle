@@ -56,6 +56,8 @@ export interface Gestures {
   /** 配線中ならその操作(プレビューを描くため)。 */
   wiring(): WireGesture | null;
   trayDrag: TraySink['trayDrag'];
+  /** 部品の移動中・パン中(選んだ部品のツールバーを隠す)。 */
+  moving(): boolean;
   /** マウスのホバーの印を付け直す(描き直しのあとに呼ぶ)。 */
   drawHover(): void;
   destroy(): void;
@@ -297,12 +299,18 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
 
   return {
     wiring: () => (gesture?.kind === 'wire' ? gesture : null),
+    moving: () => gesture?.kind === 'drag' || gesture?.kind === 'pan',
     drawHover: hover.draw,
     trayDrag(key, phase, clientX, clientY) {
       if (phase === 'cancel' || touches.size > 1) {
         ctx.ghost = null;
         render();
         return;
+      }
+      if (ctx.selected !== null || ctx.selectedWire !== null) {
+        // トレイからのドラッグを始めたら、部品・配線の選択は外す
+        ctx.selected = null;
+        ctx.selectedWire = null;
       }
       const inside = insideSvg(clientX, clientY);
       const w = toWorld(clientX, clientY);
