@@ -13,12 +13,17 @@ import stage12 from './data/stage12.json';
 import stage13 from './data/stage13.json';
 import stage14 from './data/stage14.json';
 import stage15 from './data/stage15.json';
+import stage16 from './data/stage16.json';
+import stage17 from './data/stage17.json';
+import stage18 from './data/stage18.json';
+import stage19 from './data/stage19.json';
+import stage20 from './data/stage20.json';
 import type { StageDef } from './types';
 import { validateStage } from './validate';
 
 const RAW: unknown[] = [
   stage01, stage02, stage03, stage04, stage05, stage06, stage07, stage08, stage09, stage10,
-  stage11, stage12, stage13, stage14, stage15,
+  stage11, stage12, stage13, stage14, stage15, stage16, stage17, stage18, stage19, stage20,
 ];
 
 let cache: StageDef[] | null = null;

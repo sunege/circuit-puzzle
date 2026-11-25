@@ -28,8 +28,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('15 面すべて validateStage を通り、id 順に 15 面を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  it('20 面すべて validateStage を通り、id 順に 20 面を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
   });
 
   it('存在しない面は例外', () => {

@@ -1,0 +1,126 @@
+{
+  "id": 18,
+  "title": "ゆれる",
+  "goal": "0.5 秒までに 5 V にためたコンデンサの電圧を、揺らしながら小さくしていく(約 5 Hz)。OUT で測る",
+  "durationS": 1.5,
+  "dtS": 0.0001,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 7
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 9,
+      "y": 10,
+      "rot": 90,
+      "value": 5,
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 9,
+      "y": 8,
+      "rot": 90,
+      "value": 10,
+      "fixed": true
+    },
+    {
+      "id": "s1",
+      "type": "spdt",
+      "x": 11,
+      "y": 7,
+      "rot": 180,
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "switchEvents": {
+    "spdt": [
+      {
+        "t": 0.5,
+        "to": "b"
+      }
+    ]
+  },
+  "hints": [
+    "コンデンサとインダクタは、電気をやり取りして揺れます(コンデンサの電気がインダクタの電流になり、また戻る)。",
+    "OUT と GND の間にコンデンサを。切替スイッチの上側の端子の先に、インダクタと抵抗を一列につないで GND へ。",
+    "揺れの速さは インダクタンス × 容量 で、減り方は抵抗で決まります。10 H と 100 µF で約 5 Hz、抵抗は 100 Ω。"
+  ],
+  "circuitName": "RLC 回路の減衰振動",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "capacitor",
+        "x": 11,
+        "y": 7,
+        "rot": 90,
+        "value": 0.0001
+      },
+      {
+        "id": "p2",
+        "type": "inductor",
+        "x": 9,
+        "y": 6,
+        "rot": 180,
+        "value": 10
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 7,
+        "y": 6,
+        "rot": 90,
+        "value": 100
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 11,
+          "y": 9
+        },
+        "to": {
+          "x": 11,
+          "y": 12
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 7,
+          "y": 8
+        },
+        "to": {
+          "x": 7,
+          "y": 12
+        }
+      }
+    ]
+  }
+}

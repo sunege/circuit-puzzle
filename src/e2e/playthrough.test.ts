@@ -1,4 +1,4 @@
-// ゲート 3: 初期データから、報酬だけで面 1〜15 を想定解でクリアできる(DOM なし)。
+// ゲート 3: 初期データから、報酬だけで面 1〜20 を想定解でクリアできる(DOM なし)。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
@@ -16,7 +16,7 @@ interface Playthrough {
   boughtAt: Record<number, Record<ItemKey, number>>; // 面ごとに買った品物
 }
 
-/** 面 1〜15 を順に、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
+/** 面 1〜20 を順に、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
 function playAll(policy: StarPolicy): Playthrough {
   let save = createInitialSave();
   const bought: Record<ItemKey, number> = {};
@@ -62,16 +62,21 @@ function playAll(policy: StarPolicy): Playthrough {
   return { save, bought, boughtAt };
 }
 
-/** 買う必要があるのは面 4 の 3 kΩ ×1 と、面 10 のダイオード ×3・330 µF ×1 だけ(面 11〜15 は支給と手持ちで足りる)。 */
+/**
+ * 買う必要があるのは面 4 の 3 kΩ ×1、面 10 のダイオード ×3・330 µF ×1、面 19 の 1 H ×1、面 20 の 1000 µF ×1 だけ
+ * (面 11〜18 は支給と手持ちで足りる)。
+ */
 const EXPECTED_PURCHASES = {
   4: { 'resistor:3000': 1 },
   10: { diode: 3, 'capacitor:0.00033': 1 },
+  19: { 'inductor:1': 1 },
+  20: { 'capacitor:0.001': 1 },
 };
 
-describe('ゲート 3: 報酬だけで面 1〜15 を通しでクリアする', () => {
-  it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4 と面 10 だけ', () => {
+describe('ゲート 3: 報酬だけで面 1〜20 を通しでクリアする', () => {
+  it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19・20 だけ', () => {
     const { save, boughtAt } = playAll((earned) => earned);
-    expect(allStages()).toHaveLength(15);
+    expect(allStages()).toHaveLength(20);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
@@ -82,6 +87,6 @@ describe('ゲート 3: 報酬だけで面 1〜15 を通しでクリアする', (
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
-    expect(bought).toEqual({ 'resistor:3000': 1, diode: 3, 'capacitor:0.00033': 1 });
+    expect(bought).toEqual({ 'resistor:3000': 1, diode: 3, 'capacitor:0.00033': 1, 'inductor:1': 1, 'capacitor:0.001': 1 });
   });
 });
