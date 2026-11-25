@@ -9,8 +9,10 @@ import type { Sheet } from '../sheet';
 export interface ResultOptions {
   stage: StageDef;
   result: JudgeResult;
-  /** 面 10 のように次がないとき true(「次の面へ」が「一覧へ」になる)。 */
+  /** 最後の面(面 30)のように次がないとき true(「次の面へ」が「一覧へ」になる)。 */
   isLast: boolean;
+  /** 全面クリアなどの一言(`finaleText`)。なければ出さない。 */
+  finale?: string | null;
   onNext(): void;
   /** このクリアで増えたコイン(0 なら受け取り済み)。 */
   coinsEarned: number;
@@ -62,6 +64,16 @@ export function remainingStarsText(cleared: boolean, stars: JudgeResult['stars']
   if (!cleared || !stars) return null;
   const rest = starItems(stars).filter((i) => !i.earned);
   return rest.length === 0 ? null : `あと: ${rest.map((i) => STAR_NAME[i.key]).join('・')}`;
+}
+
+/**
+ * 結果シートの締めの一言(T55)。このクリアで全面クリアになっていれば「全 30 面クリア!…」、
+ * 最後の面でまだ残りがあれば残りの面の数、それ以外は null。
+ */
+export function finaleText(isLast: boolean, clearedCount: number, stageCount: number): string | null {
+  if (clearedCount >= stageCount) return `全 ${stageCount} 面クリア! おめでとうございます`;
+  if (isLast) return `最後の面をクリア! まだクリアしていない面が ${stageCount - clearedCount} 面あります`;
+  return null;
 }
 
 /** たたんだ結果シートのバーの文(「クリア! ★★☆ +35 コイン」)。 */
@@ -120,6 +132,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
     },
     body: [
       peek,
+      ...(opts.finale ? [h('p', { class: 'result-finale' }, opts.finale)] : []),
       ...resultMetrics(stage, result).map((line) => h('p', { class: 'result-error' }, line)),
       stars,
       opts.coinsEarned > 0

@@ -1,12 +1,24 @@
-// ゲート 3: 初期データから、報酬だけで面 1〜30 を想定解でクリアできる(DOM なし)。
+// ゲート 3・7: 初期データから、報酬だけで面 1〜30 を想定解でクリアできる(DOM なし)。
+// 「先に遊べる解放」で 1 面飛ばしたときも詰まないことを確かめる(T55)。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { EMPTY_BOARD, withFixedParts } from '../board/model';
-import { applyClear, buy, canPlay, createInitialSave, enterStage, isCleared, placeableItemCount } from '../game/progress';
+import {
+  applyClear,
+  buy,
+  canPlay,
+  createInitialSave,
+  enterStage,
+  isCleared,
+  isPurchasable,
+  placeableItemCount,
+  unlockSources,
+} from '../game/progress';
 import type { SaveData, StageStars } from '../game/progress';
 import { evaluateBoard } from '../stages/evaluate';
-import { allStages } from '../stages';
+import { allStages, getStage } from '../stages';
+import type { StageDef } from '../stages/types';
 
 type StarPolicy = (earned: StageStars) => StageStars;
 
@@ -14,6 +26,61 @@ interface Playthrough {
   save: SaveData;
   bought: Record<ItemKey, number>; // 買った品物と数
   boughtAt: Record<number, Record<ItemKey, number>>; // 面ごとに買った品物
+  earned: number; // もらった報酬の合計
+  spent: number; // 買い物に使ったコインの合計
+  /** 面 n をクリアした直後のセーブ(添字 n。0 は初期データ)。 */
+  saves: SaveData[];
+}
+
+interface StageRun {
+  save: SaveData;
+  bought: Record<ItemKey, number>;
+  earned: number;
+  spent: number;
+}
+
+/** 面に入り、想定解に足りない品物だけを買い、想定解でクリアする。買えない・コインが足りない・クリアできないとテストが失敗する。 */
+function playStage(start: SaveData, stage: StageDef, policy: StarPolicy): StageRun {
+  expect(canPlay(start, stage.id), `面 ${stage.id} に入れる`).toBe(true);
+  let save = enterStage(start, stage).save;
+  const bought: Record<ItemKey, number> = {};
+  let spent = 0;
+
+  // 想定解に必要な品物(固定部品は数えない)
+  const need: Record<ItemKey, number> = {};
+  for (const p of stage.reference.parts) if (!p.fixed) need[partItemKey(p)] = (need[partItemKey(p)] ?? 0) + 1;
+
+  const empty = withFixedParts(stage.fixedParts, EMPTY_BOARD);
+  for (const [key, n] of Object.entries(need)) {
+    const missing = n - placeableItemCount(save, stage, empty, key);
+    if (missing > 0) expect(isPurchasable(save, key), `面 ${stage.id}: ${key} がショップで買える`).toBe(true);
+    for (let i = 0; i < missing; i++) {
+      // コインが足りなければ buy が例外を投げ、テストが失敗する
+      const before = save.coins;
+      save = buy(save, key);
+      spent += before - save.coins;
+      bought[key] = (bought[key] ?? 0) + 1;
+    }
+    expect(placeableItemCount(save, stage, empty, key), `面 ${stage.id}: ${key} が置ける`).toBeGreaterThanOrEqual(n);
+  }
+
+  // 想定解の部品を 1 つずつ置いていっても、置ける数が尽きない
+  let board = empty;
+  for (const p of stage.reference.parts) {
+    expect(placeableItemCount(save, stage, board, partItemKey(p)), `面 ${stage.id}: ${p.id}`).toBeGreaterThan(0);
+    board = { ...board, parts: [...board.parts, p] };
+  }
+  board = { ...board, wires: stage.reference.wires };
+
+  const ev = evaluateBoard(stage, board);
+  expect(ev.issues, `面 ${stage.id} の issues`).toEqual([]);
+  expect(ev.judge?.passed, `面 ${stage.id} がクリアできる`).toBe(true);
+  if (!ev.judge) throw new Error('judge がありません');
+
+  const cleared = applyClear(save, stage.id, policy(ev.judge.stars), board);
+  expect(isCleared(cleared.save, stage.id)).toBe(true);
+  expect(cleared.save.coins, `面 ${stage.id} の後のコイン`).toBeGreaterThanOrEqual(0);
+  return { save: cleared.save, bought, earned: cleared.coinsEarned, spent };
 }
 
 /** 面 1〜30 を順に、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
@@ -21,46 +88,27 @@ function playAll(policy: StarPolicy): Playthrough {
   let save = createInitialSave();
   const bought: Record<ItemKey, number> = {};
   const boughtAt: Record<number, Record<ItemKey, number>> = {};
+  const saves: SaveData[] = [save];
+  let earned = 0;
+  let spent = 0;
 
   for (const stage of allStages()) {
-    expect(canPlay(save, stage.id), `面 ${stage.id} に入れる`).toBe(true);
-    save = enterStage(save, stage).save;
-
-    // 想定解に必要な品物(固定部品は数えない)
-    const need: Record<ItemKey, number> = {};
-    for (const p of stage.reference.parts) if (!p.fixed) need[partItemKey(p)] = (need[partItemKey(p)] ?? 0) + 1;
-
-    const empty = withFixedParts(stage.fixedParts, EMPTY_BOARD);
-    for (const [key, n] of Object.entries(need)) {
-      const missing = n - placeableItemCount(save, stage, empty, key);
-      for (let i = 0; i < missing; i++) {
-        // コインが足りなければ buy が例外を投げ、テストが失敗する
-        save = buy(save, key);
-        bought[key] = (bought[key] ?? 0) + 1;
-        const here = (boughtAt[stage.id] ??= {});
-        here[key] = (here[key] ?? 0) + 1;
-      }
-      expect(placeableItemCount(save, stage, empty, key), `面 ${stage.id}: ${key} が置ける`).toBeGreaterThanOrEqual(n);
+    const run = playStage(save, stage, policy);
+    save = run.save;
+    earned += run.earned;
+    spent += run.spent;
+    for (const [key, n] of Object.entries(run.bought)) {
+      bought[key] = (bought[key] ?? 0) + n;
+      const here = (boughtAt[stage.id] ??= {});
+      here[key] = (here[key] ?? 0) + n;
     }
-
-    // 想定解の部品を 1 つずつ置いていっても、置ける数が尽きない
-    let board = empty;
-    for (const p of stage.reference.parts) {
-      expect(placeableItemCount(save, stage, board, partItemKey(p)), `面 ${stage.id}: ${p.id}`).toBeGreaterThan(0);
-      board = { ...board, parts: [...board.parts, p] };
-    }
-    board = { ...board, wires: stage.reference.wires };
-
-    const ev = evaluateBoard(stage, board);
-    expect(ev.issues, `面 ${stage.id} の issues`).toEqual([]);
-    expect(ev.judge?.passed, `面 ${stage.id} がクリアできる`).toBe(true);
-    if (!ev.judge) throw new Error('judge がありません');
-
-    save = applyClear(save, stage.id, policy(ev.judge.stars), board).save;
-    expect(isCleared(save, stage.id)).toBe(true);
+    saves[stage.id] = save;
   }
-  return { save, bought, boughtAt };
+  return { save, bought, boughtAt, earned, spent, saves };
 }
+
+const ALL_STARS: StarPolicy = (earned) => earned;
+const CLEAR_ONLY: StarPolicy = () => ({ clear: true, precision: false, cost: false });
 
 /**
  * 買う必要があるのは面 4 の 3 kΩ ×1、面 10 のダイオード ×3・330 µF ×1、面 19 の 1 H ×1、面 20 の 1000 µF ×1、
@@ -83,7 +131,7 @@ const EXPECTED_PURCHASES = {
 
 describe('ゲート 3: 報酬だけで面 1〜30 を通しでクリアする', () => {
   it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19〜22・24・25・27・30 だけ', () => {
-    const { save, boughtAt } = playAll((earned) => earned);
+    const { save, boughtAt } = playAll(ALL_STARS);
     expect(allStages()).toHaveLength(30);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
@@ -91,7 +139,7 @@ describe('ゲート 3: 報酬だけで面 1〜30 を通しでクリアする', (
   });
 
   it('クリアの星 1 つ分の報酬しか入らない進行でも詰まらない', () => {
-    const { save, bought, boughtAt } = playAll(() => ({ clear: true, precision: false, cost: false }));
+    const { save, bought, boughtAt } = playAll(CLEAR_ONLY);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
@@ -112,5 +160,42 @@ describe('ゲート 3: 報酬だけで面 1〜30 を通しでクリアする', (
       'resistor:10000': 1,
       'capacitor:0.000022': 1,
     });
+  });
+});
+
+describe('ゲート 7: 30 面の経済(T55)', () => {
+  it('報酬の合計 − 買った金額 = 最後のコイン(初期 0)', () => {
+    for (const policy of [ALL_STARS, CLEAR_ONLY]) {
+      const { save, earned, spent } = playAll(policy);
+      expect(save.coins).toBe(earned - spent);
+    }
+  });
+
+  it('星を全部取る進行は 報酬 1050・買い物 430・残り 620、クリアの星だけは 報酬 750・買い物 430・残り 320', () => {
+    const all = playAll(ALL_STARS);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([1050, 430, 620]);
+    const clearOnly = playAll(CLEAR_ONLY);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([750, 430, 320]);
+  });
+});
+
+describe('ゲート 7: 先に遊べる解放で 1 面飛ばしても詰まない(T55)', () => {
+  // 面 n−2 までを順にクリア(クリアの星だけ = いちばん報酬が少ない)し、面 n−1 を飛ばして面 n に入る
+  const { saves } = playAll(CLEAR_ONLY);
+  const skippable = allStages()
+    .map((s) => s.id)
+    .filter((n) => unlockSources(n).includes(n - 2));
+
+  it('飛ばせる面がある(初登場の面の次は飛ばせない)', () => {
+    expect(skippable.length).toBeGreaterThan(0);
+    expect(skippable).not.toContain(3); // 面 2 は抵抗の初登場
+    expect(skippable).not.toContain(27); // 面 26 はオペアンプの初登場
+  });
+
+  it.each(skippable)('面 %i: 面 n−2 から飛んで入っても、想定解に要る品物が買えてクリアできる', (n) => {
+    const start = saves[n - 2];
+    expect(isCleared(start, n - 1)).toBe(false);
+    const run = playStage(start, getStage(n), CLEAR_ONLY);
+    expect(run.save.coins).toBeGreaterThanOrEqual(0);
   });
 });

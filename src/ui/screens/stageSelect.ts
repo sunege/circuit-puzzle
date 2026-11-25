@@ -6,6 +6,8 @@ import { canPlay, isCleared, unlockSources } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
 import type { StageDef } from '../../stages/types';
+import { groupByWorld } from '../../stages/worlds';
+import type { WorldDef } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
 import type { Sheet } from '../sheet';
@@ -39,6 +41,21 @@ function starsEl(save: SaveData, stage: StageDef): HTMLElement {
   );
   const rest = remainingStarsText(isCleared(save, stage.id), stars);
   return h('span', { class: 'stage-progress' }, star, rest ? h('span', { class: 'stage-rest' }, rest) : null);
+}
+
+/** そのワールドで取った星の数と、取れる星の数(面の数 × 3)。 */
+export function worldStars(save: SaveData, stages: readonly StageDef[]): { got: number; total: number } {
+  let got = 0;
+  for (const stage of stages) {
+    const stars = save.stages[stage.id]?.stars;
+    got += STAR_KEYS.filter((k) => stars?.[k]).length;
+  }
+  return { got, total: stages.length * STAR_KEYS.length };
+}
+
+/** ワールドの見出しの星の文「★ 12 / 15」。 */
+export function worldStarsText(stars: { got: number; total: number }): string {
+  return `★ ${stars.got} / ${stars.total}`;
 }
 
 /** 新登場の種類(支給の品物のうち、その面が初登場の種類だけ。面 3 の 1.8 kΩ のような値の追加は出さない)。 */
@@ -94,13 +111,41 @@ function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLEle
   return h('li', {}, button);
 }
 
+/** ワールドの見出しと、その面のカードのグリッド(T55)。 */
+function worldSection(save: SaveData, world: WorldDef, stages: StageDef[], onPick: (stage: StageDef) => void): HTMLElement {
+  const stars = worldStars(save, stages);
+  const headId = `world-${world.id}`;
+  return h(
+    'section',
+    { class: 'stage-world', 'aria-labelledby': headId },
+    h(
+      'h2',
+      { class: 'stage-world-head', id: headId },
+      h('span', { class: 'stage-world-no' }, String(world.id)),
+      h('span', { class: 'stage-world-title' }, world.title),
+      h('span', { class: 'stage-world-range' }, `面 ${world.firstStage}〜${world.lastStage}`),
+      h(
+        'span',
+        {
+          class: stars.got === stars.total ? 'stage-world-stars complete' : 'stage-world-stars',
+          'aria-label': `星 ${stars.got} / ${stars.total}`,
+        },
+        worldStarsText(stars),
+      ),
+    ),
+    h('ul', { class: 'stage-grid' }, ...stages.map((stage) => stageCard(save, stage, () => onPick(stage)))),
+  );
+}
+
 export const mountStageSelect: MountScreen = (root, store) => {
-  const list = h('ul', { class: 'stage-grid' });
+  // スクロールするのはワールドをまとめた箱(描き直しても位置を保つ)
+  const list = h('div', { class: 'stage-worlds' });
 
   const renderList = (): void => {
     const t0 = performance.now();
     const save = store.getState().save;
-    list.replaceChildren(...allStages().map((stage) => stageCard(save, stage, () => gotoStage(store, stage.id))));
+    const pick = (stage: StageDef): void => gotoStage(store, stage.id);
+    list.replaceChildren(...groupByWorld(allStages()).map((g) => worldSection(save, g.world, g.stages, pick)));
     if (import.meta.env.DEV) console.debug(`一覧の描画 ${(performance.now() - t0).toFixed(1)} ms`);
   };
   renderList();

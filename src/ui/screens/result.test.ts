@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { remainingStarsText, resultBarText } from './result';
+import { finaleText, remainingStarsText, resultBarText } from './result';
 
 describe('remainingStarsText', () => {
   const stars = (clear: boolean, precision: boolean, cost: boolean) => ({ clear, precision, cost });
@@ -26,5 +26,18 @@ describe('resultBarText', () => {
   });
   it('コインが増えなければコインは書かない', () => {
     expect(resultBarText({ clear: true, precision: false, cost: false }, 0)).toBe('クリア! ★☆☆');
+  });
+});
+
+describe('finaleText(T55)', () => {
+  it('全面クリアになったら、どの面でも全面クリアの一言', () => {
+    expect(finaleText(true, 30, 30)).toBe('全 30 面クリア! おめでとうございます');
+    expect(finaleText(false, 30, 30)).toBe('全 30 面クリア! おめでとうございます');
+  });
+  it('最後の面で残りがあれば、残りの面の数', () => {
+    expect(finaleText(true, 28, 30)).toBe('最後の面をクリア! まだクリアしていない面が 2 面あります');
+  });
+  it('最後でない面で残りがあれば出さない', () => {
+    expect(finaleText(false, 12, 30)).toBeNull();
   });
 });

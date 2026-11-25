@@ -2,7 +2,7 @@ import { canRedo, canUndo } from '../../board/history';
 import { stageMarkers } from '../../stages/types';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState } from '../../board/model';
-import { applyClear, buy, sell } from '../../game/progress';
+import { applyClear, buy, isCleared, sell } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
 import { evaluateBoard } from '../../stages/evaluate';
 import type { Evaluation } from '../../stages/evaluate';
@@ -32,7 +32,7 @@ import { hintBody } from './hintSheet';
 import { createMeasureController } from './measureController';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { showReference } from './reference';
-import { showResult } from './result';
+import { finaleText, showResult } from './result';
 import { createZoomToggle } from './zoomToggle';
 
 const TOAST_MS = 3000;
@@ -190,12 +190,15 @@ export const mountPlay: MountScreen = (root, store) => {
         coinsEarned = applied.coinsEarned;
         return applied.save;
       });
+      const cleared = allStages().filter((x) => isCleared(store.getState().save, x.id)).length;
+      const finale = finaleText(isLast, cleared, allStages().length);
       const openResult = (): void =>
         openOverlay(() =>
           showResult(screen, {
             stage,
             result,
             isLast,
+            finale,
             coinsEarned,
             onNext: () => (isLast ? gotoStageSelect(store) : gotoStage(store, stage.id + 1)),
             onShop: () => gotoShop(store, stage.id),
