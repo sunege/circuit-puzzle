@@ -27,7 +27,7 @@ function ghostShape(g: Ghost): SVGElement {
   return s(
     'g',
     { class: g.valid ? 'part ghost' : 'part ghost invalid', transform: partTransform(g.x, g.y, g.rot) },
-    ...symbolShapes(g.type),
+    ...symbolShapes(g.type, undefined, g.rot),
   );
 }
 

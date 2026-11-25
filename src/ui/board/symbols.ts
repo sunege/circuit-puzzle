@@ -27,12 +27,21 @@ function waveGlyph(params: SourceParams | undefined, rot: Rot): SVGElement {
   return s('g', attrs, ...paths.map((d) => s('path', { d, class: 'thin' })));
 }
 
+/** オペアンプの − と + の印。部品を回しても − が横棒に見えるよう、印の中心 (cx, cy) で -rot だけ回し戻す。 */
+function signGlyph(d: string, cx: number, cy: number, rot: Rot): SVGElement {
+  const attrs: Record<string, string> = { d, class: 'thin' };
+  if (rot !== 0) attrs.transform = `rotate(${-rot} ${cx} ${cy})`;
+  return s('path', attrs);
+}
+
 /**
  * 回路図記号。端子 a(基準点)を原点、端子 b を (80, 0) とした rot 0 の局所座標で描く
  * (spdt だけ common が原点、a が (80, -40)、b が (80, 40)。npn はベースが原点、コレクタが (80, -40)、
- * エミッタが (80, 40)。pot は中点 w が (40, -40))。1 マス = 40 px。
+ * エミッタが (80, 40)。pot は中点 w が (40, -40)。opamp は基準点が端子でなく、− が (0, -40)、+ が (0, 40)、
+ * out が (120, 0))。1 マス = 40 px。
  * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
  * params と rot は acSource の波の印に使う(params 省略は正弦波。rot は印を回し戻す角度)。
+ * rot はオペアンプの − と + の印を回し戻すのにも使う。
  */
 export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0): SVGElement[] {
   const line = (x1: number, y1: number, x2: number, y2: number): SVGElement => s('line', { x1, y1, x2, y2 });
@@ -116,6 +125,16 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         line(36, -7, 80, -40),
         line(36, 7, 80, 40),
         poly('64,28 53,26 59,18', 'fill'),
+      ];
+    case 'opamp':
+      // 右向きの三角形。入力は − が上・+ が下、出力は右の頂点から
+      return [
+        line(0, -40, 20, -40),
+        line(0, 40, 20, 40),
+        poly('20,-56 20,56 106,0'),
+        line(106, 0, 120, 0),
+        signGlyph('M27 -40 h10', 32, -40, rot), // −
+        signGlyph('M27 40 h10 M32 35 v10', 32, 40, rot), // +
       ];
     case 'acSource':
       return [

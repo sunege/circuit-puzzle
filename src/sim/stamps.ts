@@ -144,3 +144,8 @@ export const ZENER_BREAKDOWN_OHMS = 2;
 export const NPN_BETA = 100;
 export const NPN_VCE_SAT = 0.2;
 export const NPN_SAT_OHMS = 1;
+
+/** オペアンプ(T48)の利得・出力抵抗 [Ω]・飽和電圧 [V]。電源は内蔵とみなし、出力は GND に対して出す */
+export const OPAMP_GAIN = 1e5;
+export const OPAMP_OUT_OHMS = 1;
+export const OPAMP_VSAT = 9;

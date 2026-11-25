@@ -49,9 +49,11 @@ export const REASON_LABEL: Record<AvailabilityReason, string> = {
 
 export function symbolIcon(type: PartType): SVGSVGElement {
   const tall = type === 'spdt' || type === 'npn' || type === 'pot';
+  // オペアンプは out が (120, 0) まで、三角形が ±56 まであるので広く取る
+  const viewBox = type === 'opamp' ? '-8 -60 136 120' : tall ? '-8 -46 96 92' : '-8 -24 96 48';
   return s(
     'svg',
-    { class: 'tray-symbol', viewBox: tall ? '-8 -46 96 92' : '-8 -24 96 48', 'aria-hidden': 'true' },
+    { class: 'tray-symbol', viewBox, 'aria-hidden': 'true' },
     s('g', { class: 'part' }, ...symbolShapes(type)),
   );
 }

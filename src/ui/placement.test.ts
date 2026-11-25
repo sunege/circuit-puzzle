@@ -325,3 +325,23 @@ describe('GND レール', () => {
     if (!r.ok) expect(r.reason).toBe(CONFLICT_RAIL);
   });
 });
+
+describe('オペアンプの回転(T48)', () => {
+  it('空の盤で、置けるどの位置・向きからでも回せる(端や GND レールのそばでも)', () => {
+    const rots = [0, 90, 180, 270] as const;
+    const { cols, rows } = stage8.board;
+    let tried = 0;
+    for (const rot of rots) {
+      for (let x = -3; x < cols + 3; x++) {
+        for (let y = -3; y < rows + 3; y++) {
+          if (!insideBoard({ type: 'opamp', x, y, rot }, cols, rows)) continue;
+          const b = addPart(EMPTY_BOARD, { type: 'opamp', x, y, rot });
+          if (placementConflict(b, b.parts[0], b.parts[0].id, stage8.ground.y)) continue;
+          tried++;
+          expect(rotateCheck(b, stage8, 'p1').ok, `${rot}° (${x}, ${y})`).toBe(true);
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(0);
+  });
+});

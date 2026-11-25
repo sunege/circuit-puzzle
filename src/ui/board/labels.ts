@@ -103,7 +103,12 @@ function obstaclesOf(board: BoardState, markers: Marker[]): Obstacle[] {
   for (const p of board.parts) {
     const t = terminalPositions(p);
     for (const q of t) out.push({ owner: p.id, kind: 'point', x: px(q.x), y: px(q.y) });
-    if (p.type === 'spdt' || p.type === 'npn') {
+    if (p.type === 'opamp') {
+      // オペアンプは 3 端子を結ぶ三角形の範囲に記号がある
+      for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) {
+        out.push({ owner: p.id, kind: 'seg', x0: px(t[i].x), y0: px(t[i].y), x1: px(t[j].x), y1: px(t[j].y) });
+      }
+    } else if (p.type === 'spdt' || p.type === 'npn') {
       // 切替スイッチ・トランジスタは、基準点から残りの 2 端子へ向かう範囲に記号がある
       for (const q of t.slice(1)) {
         out.push({ owner: p.id, kind: 'seg', x0: px(t[0].x), y0: px(t[0].y), x1: px(q.x), y1: px(q.y) });
@@ -199,7 +204,9 @@ export function layoutAnnotations(board: BoardState, markers: Marker[]): Map<str
       const lockCands: [number, number][] =
         part.type === 'spdt' || part.type === 'npn'
           ? [-labelSign, labelSign].map((sg) => [8, 14 * sg] as [number, number])
-          : [-labelSign, labelSign].map((sg) => [40, (round ? 30 : 25) * sg] as [number, number]);
+          : part.type === 'opamp'
+            ? [-labelSign, labelSign].map((sg) => [84, 28 * sg] as [number, number]) // 三角形の斜辺の外側
+            : [-labelSign, labelSign].map((sg) => [40, (round ? 30 : 25) * sg] as [number, number]);
       const rectOf = ([lx, ly]: [number, number]): Rect => {
         const [rx, ry] = rotatePx(lx, ly, part.rot);
         return { x0: ox + rx - LOCK_W / 2, y0: oy + ry - LOCK_H / 2, x1: ox + rx + LOCK_W / 2, y1: oy + ry + LOCK_H / 2 };

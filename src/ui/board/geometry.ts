@@ -76,6 +76,7 @@ export function contentBounds(board: BoardState, markers: readonly Marker[], col
  */
 export function selectionFrame(type: PlacedPart['type']): Rect {
   if (type === 'spdt' || type === 'npn') return { x: -12, y: -52, w: 104, h: 104 };
+  if (type === 'opamp') return { x: -12, y: -52, w: 144, h: 104 }; // − (0,-40)・+ (0,40)・out (120,0)
   if (type === 'pot') return { x: -12, y: -52, w: 104, h: 78 }; // 中点 w (40, -40) まで
   return { x: -12, y: -26, w: 104, h: 52 };
 }

@@ -26,6 +26,7 @@ export type ElementSpec =
   | { kind: 'led'; id: string; anode: NodeId; cathode: NodeId } // T46
   | { kind: 'zener'; id: string; anode: NodeId; cathode: NodeId; vz: number } // T46。vz = 降伏電圧 [V]
   | { kind: 'npn'; id: string; base: NodeId; collector: NodeId; emitter: NodeId } // T47
+  | { kind: 'opamp'; id: string; plus: NodeId; minus: NodeId; out: NodeId } // T48。出力は GND に対して出す
   | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
 
 export interface Netlist {

@@ -6,11 +6,15 @@ import {
   NPN_BETA,
   NPN_SAT_OHMS,
   NPN_VCE_SAT,
+  OPAMP_GAIN,
+  OPAMP_OUT_OHMS,
+  OPAMP_VSAT,
   ZENER_BREAKDOWN_OHMS,
   diodeCurrent,
   stampCurrent,
   stampDiode,
   stampDrop,
+  stampConductance,
   stampVccs,
 } from './stamps';
 import type { System } from './stamps';
@@ -51,12 +55,13 @@ export interface StatefulModel<E extends ElementSpec, S extends string> {
 }
 
 /** 状態を持つ素子の kind。新しい素子はここと MODELS に足す。 */
-export type DeviceKind = 'diode' | 'led' | 'zener' | 'npn';
+export type DeviceKind = 'diode' | 'led' | 'zener' | 'npn' | 'opamp';
 export type DeviceSpec = Extract<ElementSpec, { kind: DeviceKind }>;
 type DiodeSpec = Extract<ElementSpec, { kind: 'diode' }>;
 type LedSpec = Extract<ElementSpec, { kind: 'led' }>;
 type ZenerSpec = Extract<ElementSpec, { kind: 'zener' }>;
 type NpnSpec = Extract<ElementSpec, { kind: 'npn' }>;
+type OpampSpec = Extract<ElementSpec, { kind: 'opamp' }>;
 
 /** ダイオード: オン = 0.7 V + 10 Ω、オフ = 開放。初期はオフ。矛盾した素子はいっせいに切り替える。 */
 export const diodeModel: StatefulModel<DiodeSpec, 'off' | 'on'> = {
@@ -176,6 +181,37 @@ export const npnModel: StatefulModel<NpnSpec, NpnState> = {
   },
 };
 
+export type OpampState = 'linear' | 'high' | 'low';
+
+/**
+ * オペアンプ(T48): 出力は GND に対して出し、入力に電流は流れない。
+ * 線形: out–GND に 1 Ω と、GND → out へ A·(v₊ − v₋)/1 Ω の電圧制御電流源(A = 1e5)。上・下: out–GND に 1 Ω と ±9 V/1 Ω の電流源。
+ * 1 ステップの中で同じ飽和の状態に 2 回目に入ろうとしたら線形にする(負帰還で上下を行き来しないように)。
+ * 初期は上(全部 0 V から始まる発振器が動き出すように)。矛盾した素子はいっせいに切り替える。
+ */
+export const opampModel: StatefulModel<OpampSpec, OpampState> = {
+  initial: 'high',
+  flip: 'all',
+  stamp(sys, el, state) {
+    stampConductance(sys, el.out, 0, 1 / OPAMP_OUT_OHMS);
+    if (state === 'linear') stampVccs(sys, 0, el.out, el.plus, el.minus, OPAMP_GAIN / OPAMP_OUT_OHMS);
+    else stampCurrent(sys, 0, el.out, (state === 'high' ? OPAMP_VSAT : -OPAMP_VSAT) / OPAMP_OUT_OHMS);
+  },
+  next(el, state, v, history) {
+    let to: OpampState;
+    if (state === 'linear') {
+      const out = v(el.out);
+      to = out > OPAMP_VSAT ? 'high' : out < -OPAMP_VSAT ? 'low' : 'linear';
+    } else {
+      const drive = OPAMP_GAIN * (v(el.plus) - v(el.minus));
+      to = drive >= OPAMP_VSAT ? 'high' : drive <= -OPAMP_VSAT ? 'low' : 'linear';
+    }
+    // 同じ飽和の状態に 2 回目に入るなら線形(ステップ開始時の状態も 1 回目に数える)
+    if (to !== state && to !== 'linear' && history.includes(to)) return 'linear';
+    return to;
+  },
+};
+
 /** kind ごとのモデルの表 */
 export type ModelTable = { [K in DeviceKind]: StatefulModel<Extract<ElementSpec, { kind: K }>, string> };
 
@@ -185,6 +221,7 @@ export const MODELS: ModelTable = {
   led: ledModel,
   zener: zenerModel,
   npn: npnModel,
+  opamp: opampModel,
 };
 
 export function isDevice(el: ElementSpec): el is DeviceSpec {

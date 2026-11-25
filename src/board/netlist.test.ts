@@ -148,3 +148,16 @@ describe('boardToNetlist: トランジスタ(T47)', () => {
     expect(new Set([q.base, q.collector, q.emitter]).size).toBe(3);
   });
 });
+
+describe('boardToNetlist: オペアンプ(T48)', () => {
+  it('opamp は −・+・out の 3 端子で、+ の点を GND にすると plus が 0', () => {
+    // rot 0 で基準点 (2,2): minus (2,1)、plus (2,3)、out (5,2)
+    let b = addPart(EMPTY, { type: 'opamp', x: 2, y: 2, rot: 0 });
+    b = addWire(b, { x: 2, y: 3 }, { x: 2, y: 5 });
+    const { netlist } = boardToNetlist(b, { markers: [{ label: 'GND', x: 2, y: 5 }], probes: [] });
+    const [u] = netlist.elements;
+    expect(u).toMatchObject({ kind: 'opamp', id: 'p1', plus: 0 });
+    if (u.kind !== 'opamp') throw new Error('opamp ではない');
+    expect(new Set([u.plus, u.minus, u.out]).size).toBe(3);
+  });
+});

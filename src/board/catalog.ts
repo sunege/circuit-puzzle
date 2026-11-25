@@ -54,6 +54,7 @@ export const PART_TYPES: readonly PartType[] = [
   'led',
   'zener',
   'npn',
+  'opamp',
   'acSource',
   'ammeter',
 ];
@@ -198,6 +199,25 @@ export const CATALOG: Record<PartType, PartDef> = {
     ],
     body: [
       { dx: 1, dy: 0 },
+      { dx: 2, dy: 0 },
+    ],
+    valueKind: null,
+    placeable: true,
+    adjustable: false,
+  },
+  opamp: {
+    // オペアンプ(T48): − が上・+ が下の入力、out が右。本体は三角形が覆う点。電源は内蔵
+    type: 'opamp',
+    label: 'オペアンプ',
+    terminals: [
+      { name: 'minus', dx: 0, dy: -1 },
+      { name: 'plus', dx: 0, dy: 1 },
+      { name: 'out', dx: 3, dy: 0 },
+    ],
+    body: [
+      { dx: 1, dy: -1 },
+      { dx: 1, dy: 0 },
+      { dx: 1, dy: 1 },
       { dx: 2, dy: 0 },
     ],
     valueKind: null,
