@@ -293,7 +293,7 @@ export interface StageDef {
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(T31。例 { "resistor:1800": 2 })
-  hint: string;                     // 「式を見る」の中身
+  hints: string[];                  // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個。T36)
   circuitName: string;              // クリア後に明かす回路の名前
   reference: BoardState;            // 想定解(固定部品は含めない)
 }
@@ -307,6 +307,7 @@ export type StageProbe =
 - **GND レール**(T29): `stageMarkers(stage): Marker[]`(`types.ts`。ステージごとにメモ化)が `stage.markers` にレールの各格子点 `{ label: 'GND', x, y: ground.y, rail: true }`(x = 0..cols−1)を足して返す。**markers を受け取る関数(`connectionPoints` `pointInfo` `junctionPoints` `floatingEnds` `testerPoints` `renderBoard` `layoutAnnotations` `placeCallout` `contentBounds` など)には `stage.markers` ではなくこれを渡す**。`netlistContextOf(stage): NetlistContext` も `types.ts`。`validateStage` は「`ground` が必須で盤の中」「markers に GND がない」「マーカーがレールの行にない」「固定部品の本体がレールの行にない」を検証する。
 - 配置の目安(T29): OUT は x = 10 か 11、レールから 4 マス以上上。2 つの OUT は 3 マス以上離す。電池は x = 6 に縦置きで − をレールへ。
 - **電池の支給**(T31): 電圧を指定する面 2〜7 は、電池を固定部品(id `b1`、(6,8) rot 90。面 2〜5 は 9 V、面 6・7 は 5 V)にする。`limits.battery` と `allowedValues.battery` は持たず、`reference` に電池は入れない。面 1 だけは手持ちの電池から選ぶ。
+- **段階ヒント**(T36): `hints` は 1〜3 個の空でない文字列。`validateStage` は配列でない・空の配列・空文字・4 個以上を拒否する(旧形式の `hint` も拒否)。面 1 だけ 2 個、ほかは 3 個。
 - 支給(`debut`)の品物: 面 3 `resistor:1800` ×2 / 面 5 `switch` / 面 6 `capacitor:0.00001`・`capacitor:0.0001`・`capacitor:0.001` 各 1 / 面 7 `spdt` / 面 8 `diode`。`validateStage` はキーを `parseItemKey` で検証する。
 - JSON は `src/stages/data/stageNN.json`。`index.ts` で import し、`validate.ts` で検証してから返す。
 - 目標波形は `target.ts` が**実行時に**想定解をシミュレートして作り、ステージごとにメモ化する(手計算の値は使わない)。想定解がバンドルに含まれるのは MVP では許容する。
@@ -503,11 +504,12 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **交換(T32)**: 置いた部品の値は、操作パネルの「交換」で手持ちの別の値の品物に差し替える(`selection.ts` の `swapSelected` → `setPartValue`、履歴に 1 件。配線と位置はそのまま)。候補は `swapOptions`。押すと 2 行目(回転・削除・選択をやめる)がチップの一覧 `.swap-row`(`.swap-chip`「1 kΩ ×1」、横スクロール、「やめる」)に替わる(`.edit-panel.swapping`)。候補がなければボタンを無効にし「ほかの値を持っていません」(`.opbar-noswap`)。値のない部品には出さない。
 - `valueSlider.ts`(T32 から `PartDef.adjustable` の部品だけに出す。今は出る部品がない): 純粋な `valueCandidates(stage, type)`(allowedValues があればそれ、なければ `CATALOG[type].candidates`)・`nearestIndex(list, value)`(対数で近い添字)と、DOM の `createValueSlider(stage, { preview, commit }): ValueSlider { el; show(part|null); destroy() }`。候補の**添字**を動かす `<input type=range>`、現在値(`formatValue`)、抵抗だけ −/+ ボタン。候補が 1 つならスライダ・ボタンを出さず値だけ。`.valuebar` は操作パネルの 1 行目(部品名の右)に入る。
 - `board/interaction.ts`: スライダの `preview` は仮の盤面(`override`)で `draw` だけ、`commit`(`change` と −/+)で `pushBoard` を 1 回。操作バーの名前は「抵抗 10 kΩ」のように部品名と値(T32)。`isLocked?()` が true の間は Delete・R のキー操作を受け付けない(測定の演出中)。
+- `screens/hintSheet.ts`(T36): `hintBody(hints, shown, onReveal(n)): HTMLElement`(「ヒント k / n」`.hint-count`、`ol.hint-list` に開いた段 `.hint-step`(見出し「1. 方針」「2. 並べ方」「3. 値の目安」と本文)、「次のヒントを見る」`.hint-next`。前の段は残し、最後まで出したらボタンを消して「閉じる」にフォーカス)と純粋な `clampShown(total, shown)`。本文は `max-height: 55vh` でスクロール。
 - `sheet.ts`: `openSheet(host, { title, body, actions, className?, onDismiss?, interceptDismiss? }): Sheet { el; close() }`。`interceptDismiss(how: 'outside' | 'escape')` が true を返すと外側のタップ・Esc で閉じない(T35)。下端のシート(`.sheet-overlay` `.sheet`)。外側のタップ・Esc で閉じる。ヒントと結果で使う。広い画面の play では右の列の下部に出る(T34。8.1「広い画面」)。
 - `screens/result.ts`: `showResult(host, { stage, result, isLast, coinsEarned, onNext, onShop })`、`starItems(stars)`、`resultMetrics`、`resultBarText(stars, coinsEarned)`(「クリア! ★★☆ +35 コイン」。コインが 0 なら星まで)。シートのクラスは `.sheet.result`。
   - **たたむ(T35)**: シートの右上の「波形を見る ▾」(`.result-peek`)で、オーバーレイに `.peek` を付けて箱を隠し、下端の 1 行のバー `button.result-bar`(高さ 56 px。`.result-bar-text` と「結果 ▴」)を出す(背景は透明。盤とグラフが見える)。バーを押すと戻る。たたんでいる間もオーバーレイが残るので盤は編集できず、外側のタップでは閉じない(Esc は戻す)。広い画面(`.docked`)ではボタンもバーも出さない。CSS は `styles/clear.css`(`shop.css` と `wide.css` の間)。星は横 1 列(★/☆ と「獲得/まだ」の文字でも区別)で 0.25 秒間隔に 1 つずつ点き(reduced-motion では一度に)、ボタンは 1 行(続ける・ショップへ・次の面へ)。375×812 で画面の高さの 36% 以下。次の面がなければ「次の面へ」が「一覧へ」になる。
 - **クリア**: 「出力」で測定した結果が合格のとき(`measureController` の `onPass`)に `applyClear` して結果シートを出す(合格するたびに出る。2 回目以降は `coinsEarned` が 0)。確定した盤面が目標を満たしただけではクリアにならない。前回の盤面を復元して入っても、`loadReference` で想定解を読み込んでも、出力を押すまでクリアにならない。
-- `play.ts`: ヘッダーの「式を見る」で `stage.hint` のシート。画面を離れるときシートを閉じる。開発用に `window.__cp.measure()`(演出なしで測定して結果まで進める。`devHooks.ts` 経由)。
+- `play.ts`: ヘッダーの「ヒント」で `stage.hints` のシート(`.sheet.hints`。T36)。何段目まで開いたかは play のローカル変数 `hintsShown`(初期 1)で覚え、開き直したらそこまで出す。面を出たら 1 に戻る。セーブには入れず、星・報酬にも影響しない。画面を離れるときシートを閉じる。開発用に `window.__cp.measure()`(演出なしで測定して結果まで進める。`devHooks.ts` 経由)。
 
 ### 8.7 ショップと手持ちの連携(T16 で実装、T33 で値を選ぶ画面に変更)
 
@@ -603,4 +605,4 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **ショップ**: 種類のタブと桁のタブで値を選んで買う。手持ちの欄から選んで売れる(T33。実装済み。8.7)。
 - **広い画面**: 幅 900 px 以上かつ高さ 560 px 以上では、左に盤・右の列にグラフとトレイの 2 列。シートは右の列の下部に出す。キー操作 T / F / + / − / Enter を足す(T34。実装済み。8.1)。
 - **クリアの見せ場**: 合格したら「一致!」を出して約 1.2 秒待ってから結果を出す。結果シートはたたんで波形を見られる。ripple の面は判定区間を拡大して見られる(T35。実装済み。8.5・8.6・8.8)。
-- **ヒント**: `hint` を `hints: string[]`(方針 → 並べ方 → 値の目安)にし、1 つずつ開く。ボタンの名前は「ヒント」(T36)。
+- **ヒント**: `hint` を `hints: string[]`(方針 → 並べ方 → 値の目安)にし、1 つずつ開く。ボタンの名前は「ヒント」(T36。実装済み。6・8.6)。

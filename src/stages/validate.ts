@@ -143,6 +143,12 @@ function allowed(v: unknown, path: string): NonNullable<StageDef['allowedValues'
   return out;
 }
 
+function hints(v: unknown, path: string): string[] {
+  const list = arr(v, path).map((t, i) => str(t, `${path}[${i}]`));
+  if (list.length < 1 || list.length > 3) fail(path, 'は 1〜3 個でなければなりません');
+  return list;
+}
+
 function switchEvents(v: unknown, path: string): NonNullable<StageDef['switchEvents']> {
   const o = obj(v, path);
   const out: NonNullable<StageDef['switchEvents']> = {};
@@ -179,7 +185,7 @@ export function validateStage(raw: unknown): StageDef {
     fixedParts: arr(o.fixedParts, 'fixedParts').map((p, i) => part(p, `fixedParts[${i}]`)),
     probes: arr(o.probes, 'probes').map((p, i) => probe(p, `probes[${i}]`)),
     limits: counts(o.limits, 'limits'),
-    hint: str(o.hint, 'hint'),
+    hints: hints(o.hints, 'hints'),
     circuitName: str(o.circuitName, 'circuitName'),
     reference: board(o.reference, 'reference'),
   };

@@ -25,6 +25,7 @@ import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { createBoardBanner } from './boardBanner';
 import { createGraphStatus } from './graphStatus';
+import { hintBody } from './hintSheet';
 import { createMeasureController } from './measureController';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { showReference } from './reference';
@@ -47,7 +48,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
-  const hintButton = h('button', { class: 'btn', type: 'button' }, '式を見る');
+  const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
 
   const coins = createCoinChip(store.getState().save.coins);
   const header = h(
@@ -137,7 +138,11 @@ export const mountPlay: MountScreen = (root, store) => {
     e.preventDefault();
     openGoal();
   });
-  hintButton.addEventListener('click', () => openInfo('ヒント', [h('p', { class: 'sheet-text' }, stage.hint)]));
+  // 何段目まで開いたか(T36)。面を出たら戻る。セーブには入れない
+  let hintsShown = 1;
+  hintButton.addEventListener('click', () =>
+    openInfo('ヒント', [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n))], 'hints'),
+  );
   helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));
   // 広い画面ではグラフを畳まない(開閉ボタンは CSS で隠す)
   const stopWide = onWideChange((wide) => {

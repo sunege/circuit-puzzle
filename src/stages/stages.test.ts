@@ -47,6 +47,28 @@ describe('ステージ定義の検証', () => {
     expect(() => validateStage(gndMarker)).toThrow(/GND/);
   });
 
+  it('hints は 1〜3 個の空でない文字列で、空の配列・空文字・4 個以上は拒否する', () => {
+    for (const stage of allStages()) {
+      expect(stage.hints.length, `面 ${stage.id}`).toBeGreaterThanOrEqual(1);
+      expect(stage.hints.length, `面 ${stage.id}`).toBeLessThanOrEqual(3);
+    }
+    expect(getStage(1).hints).toHaveLength(2);
+    expect(getStage(6).hints).toHaveLength(3);
+    const empty = clone(stage02);
+    empty.hints = [];
+    expect(() => validateStage(empty)).toThrow(/hints/);
+    const blank = clone(stage02);
+    blank.hints = ['方針', ''];
+    expect(() => validateStage(blank)).toThrow(/hints\[1\]/);
+    const many = clone(stage02);
+    many.hints = ['a', 'b', 'c', 'd'];
+    expect(() => validateStage(many)).toThrow(/hints/);
+    const old = clone(stage02) as Record<string, unknown>;
+    delete old.hints;
+    old.hint = '旧形式';
+    expect(() => validateStage(old)).toThrow(/hints/);
+  });
+
   it('レールの上の OUT・本体がレールに乗る固定部品は拒否する', () => {
     const onRail = clone(stage02);
     onRail.markers[0].y = 12;

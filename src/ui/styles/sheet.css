@@ -209,3 +209,48 @@
 .screen.play {
   position: relative;
 }
+
+/* 段階ヒント(T36)。開いた分だけ下に足す。長くなったら本文だけをスクロールする */
+.hint-body {
+  max-height: 55vh;
+  overflow-y: auto;
+  margin-bottom: var(--space-3);
+}
+
+.hint-count {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.hint-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hint-step {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--accent);
+}
+
+.hint-label {
+  display: block;
+  font-size: var(--font-s);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.hint-text {
+  margin: var(--space-1) 0 0;
+  line-height: 1.6;
+}
+
+.hint-next {
+  margin-top: var(--space-3);
+  width: 100%;
+  min-height: var(--tap);
+}

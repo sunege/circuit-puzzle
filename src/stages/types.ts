@@ -21,7 +21,7 @@ export interface StageDef {
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
   debut?: Record<ItemKey, number>; // 初登場で無料支給する品物と個数
-  hint: string; // 「式を見る」の中身
+  hints: string[]; // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個)
   circuitName: string; // クリア後に明かす回路の名前
   reference: BoardState; // 想定解(固定部品は含めない)
 }
