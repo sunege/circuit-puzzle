@@ -1,0 +1,345 @@
+/* グラフ・オシロスコープの演出・ショートの警告 */
+
+.graph-area {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+/* 見出し行: 左に「出力」ボタン、測定の結果、右端に開閉ボタン */
+.graph-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+}
+
+.graph-run {
+  flex: none;
+  position: relative;
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.graph-run:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 測ったあとで回路が変わったことを示す小さな印 */
+.run-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f5b301;
+  border: 1.5px solid var(--surface);
+}
+
+.run-dot[hidden] {
+  display: none;
+}
+
+.graph-toggle {
+  flex: none;
+  width: var(--tap);
+  min-width: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--font-l);
+}
+
+.graph-body {
+  height: clamp(110px, 22dvh, 190px);
+  display: flex;
+  flex-direction: column;
+}
+
+.graph-info {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  font-size: var(--font-s);
+  min-width: 0;
+}
+
+.graph-error {
+  text-align: right;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.graph-error.ok {
+  color: var(--ok);
+}
+
+.graph-error .graph-metric {
+  display: inline-block;
+  white-space: nowrap;
+  margin-left: var(--space-2);
+  color: var(--text-dim);
+}
+
+.graph-error .graph-metric.ok {
+  color: var(--ok);
+}
+
+.graph-error .graph-metric.ng {
+  color: var(--danger);
+}
+
+.graph-error .graph-metric.ng.near {
+  color: var(--accent);
+}
+
+/* 外れたときの手がかり(見出し行の下) */
+.graph-hints {
+  flex: none;
+  padding: 0 var(--space-3) var(--space-1);
+  font-size: var(--font-s);
+  color: var(--text);
+}
+
+.graph-hints[hidden] {
+  display: none;
+}
+
+.graph-hints.dim {
+  opacity: 0.45;
+}
+
+.hint-close {
+  color: var(--accent);
+  margin-right: 2px;
+}
+
+.graph-area.collapsed .graph-hints {
+  display: none;
+}
+
+.graph-svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: block;
+}
+
+.graph-svg .g-line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.graph-svg .g-zero {
+  stroke: var(--text-dim);
+  stroke-width: 1;
+}
+
+.graph-svg .g-frame {
+  fill: none;
+  stroke: var(--border);
+}
+
+.graph-svg .g-tick,
+.graph-svg .g-unit,
+.graph-svg .g-legend text {
+  fill: var(--text-dim);
+  font-size: 10px;
+}
+
+.graph-svg .g-target {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.graph-svg .g-band {
+  fill: var(--accent);
+  fill-opacity: 0.18;
+  stroke: none;
+}
+
+.graph-svg .g-skip {
+  fill: var(--text);
+  fill-opacity: 0.08;
+}
+
+.graph-svg .g-skip-text {
+  fill: var(--text-dim);
+  font-size: 10px;
+}
+
+.graph-svg .g-ripple-limit {
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.graph-svg .g-switch {
+  stroke: var(--text-dim);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 3;
+}
+
+.graph-svg .g-switch-text {
+  fill: var(--text-dim);
+  font-size: 10px;
+}
+
+.graph-svg .g-out {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+/* 前回の測定(盤を変えたあと)は薄く残す */
+.graph-svg .g-out.ghost {
+  opacity: 0.35;
+}
+
+/* オシロスコープの輝点と、直近の明るい部分 */
+.graph-svg .g-out-hot {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graph-svg .g-out-hot.probe-1 {
+  stroke: var(--out-2);
+}
+
+.graph-svg .g-spot {
+  fill: #fff;
+  stroke: var(--out);
+  stroke-width: 2;
+}
+
+.graph-svg .g-spot.probe-1 {
+  stroke: var(--out-2);
+}
+
+.graph-svg .g-spot-halo {
+  fill: var(--out);
+  opacity: 0.8;
+}
+
+.graph-svg .g-spot-halo.probe-1 {
+  fill: var(--out-2);
+}
+
+/* 合格: 許容幅の帯を緑に光らせる */
+.graph-svg.glow .g-band {
+  animation: band-glow 0.6s ease-out;
+}
+
+@keyframes band-glow {
+  0% {
+    fill: var(--accent);
+    fill-opacity: 0.18;
+  }
+  45% {
+    fill: var(--ok);
+    fill-opacity: 0.6;
+  }
+  100% {
+    fill: var(--accent);
+    fill-opacity: 0.18;
+  }
+}
+
+/* 測定の間、配線に電源が入った印(流れる破線。電流の向き・大きさは表さない) */
+.board-svg.powered .wire {
+  stroke-dasharray: 8 7;
+  animation: wire-flow 0.5s linear infinite;
+}
+
+@keyframes wire-flow {
+  to {
+    stroke-dashoffset: -15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-svg.powered .wire {
+    animation: none;
+  }
+  .graph-svg.glow .g-band {
+    animation: none;
+  }
+}
+
+/* 2 本目のプローブは色と太さを変えて区別する */
+.graph-svg .g-out.probe-1 {
+  stroke: var(--out-2);
+  stroke-width: 1.8;
+}
+
+.graph-svg .g-band.probe-1 {
+  fill: var(--out-2);
+  fill-opacity: 0.14;
+}
+
+.graph-svg .g-label {
+  fill: var(--out);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.graph-svg .g-label.probe-1 {
+  fill: var(--out-2);
+}
+
+.graph-svg .g-issue {
+  fill: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.short-warning {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--danger);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--font-m);
+  pointer-events: none;
+  animation: short-shake 0.4s ease-in-out 2;
+}
+
+.short-warning[hidden] {
+  display: none;
+}
+
+@keyframes short-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .short-warning {
+    animation: none;
+  }
+}
+
+.graph-area.collapsed .graph-body {
+  display: none;
+}
+

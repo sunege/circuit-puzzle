@@ -1,4 +1,4 @@
-import './ui/styles.css';
+import './ui/styles/index.css';
 import { browserStorage, startApp } from './ui/app';
 import { runMeasureHook } from './ui/devHooks';
 import { addCoins, gotoStage, loadReference, resetSave } from './ui/state';

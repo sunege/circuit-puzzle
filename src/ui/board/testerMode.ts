@@ -1,0 +1,83 @@
+import type { BoardState, GridPoint } from '../../board/model';
+import { formatDifference, formatReading, pointKey, testerPoints, testerReading, togglePin } from '../tester';
+import { hitConnection } from '../wiring';
+import type { InteractionCtx } from './context';
+import { CELL } from './geometry';
+import { CALLOUT_H, calloutWidth, placeCallout } from './labels';
+import type { Rect } from './labels';
+import { s } from './svg';
+
+export interface TesterMode {
+  isOn(): boolean;
+  /** 入り切りの状態だけを変える。切るとピンは消える。 */
+  setOn(on: boolean): void;
+  /** 押した位置の、ピンを立てられる点(なければ null)。 */
+  pinAt(board: BoardState, wx: number, wy: number, scale: number): GridPoint | null;
+  /** 同じ点なら外し、違えば立てる(2 本を超えたら古いほうを消す)。 */
+  toggle(p: GridPoint): void;
+  /** ピンと吹き出しを svg に重ね、「2 点の差」が変わったら知らせる。 */
+  draw(shown: BoardState): void;
+}
+
+/** テスターのピンと吹き出し。値は今の(移動中・スライダ操作中は仮の)盤面の評価から読む。 */
+export function createTesterMode(ctx: InteractionCtx): TesterMode {
+  const { svg, stage, viewport } = ctx.opts;
+  let testerOn = false;
+  let pins: GridPoint[] = []; // テスターのピン(古い順)
+  let lastDiff: string | null = null;
+
+  function draw(shown: BoardState): void {
+    let diff: string | null = null;
+    if (testerOn && pins.length > 0) {
+      const view = viewport.getView();
+      const box = svg.getBoundingClientRect();
+      const visible: Rect = { x0: view.x + 4, y0: view.y + 4, x1: view.x + box.width / view.scale - 4, y1: view.y + box.height / view.scale - 4 };
+      const ev = ctx.opts.evaluate(shown);
+      const readings = pins.map((p) => testerReading(ev, p));
+      const taken: Rect[] = pins.map((p) => ({ x0: p.x * CELL - 8, y0: p.y * CELL - 8, x1: p.x * CELL + 8, y1: p.y * CELL + 8 }));
+      pins.forEach((p, i) => {
+        const text = formatReading(readings[i]);
+        const w = calloutWidth(text);
+        const at = { x: p.x * CELL, y: p.y * CELL };
+        const r = placeCallout(shown, stage.markers, at, w, taken, visible);
+        taken.push(r);
+        svg.append(
+          s(
+            'g',
+            { class: i === 0 ? 'tester-pin' : 'tester-pin second', 'data-pin': pointKey(p) },
+            // 吹き出しがピンから離れたときのために、ピンから吹き出しの一番近い点へ引き出し線を引く
+            s('line', {
+              x1: at.x,
+              y1: at.y,
+              x2: Math.min(Math.max(at.x, r.x0), r.x1),
+              y2: Math.min(Math.max(at.y, r.y0), r.y1),
+              class: 'tester-leader',
+            }),
+            s('rect', { x: r.x0, y: r.y0, width: w, height: CALLOUT_H, rx: 6, class: 'tester-callout' }),
+            s('text', { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 + 4.5, 'text-anchor': 'middle', class: 'tester-text' }, text),
+            s('circle', { cx: at.x, cy: at.y, r: 9, class: 'tester-ring' }),
+            s('circle', { cx: at.x, cy: at.y, r: 4, class: 'tester-dot' }),
+          ),
+        );
+      });
+      if (pins.length === 2) diff = formatDifference(readings[0], readings[1]);
+    }
+    if (diff !== lastDiff) {
+      lastDiff = diff;
+      ctx.opts.onTesterDiff(diff);
+    }
+  }
+
+  return {
+    isOn: () => testerOn,
+    setOn(on) {
+      testerOn = on;
+      if (!on) pins = [];
+    },
+    pinAt: (board, wx, wy, scale) => hitConnection(testerPoints(board, stage.markers), wx, wy, scale),
+    toggle(p) {
+      pins = togglePin(pins, p);
+    },
+    draw,
+  };
+}

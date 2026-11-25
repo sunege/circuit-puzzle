@@ -48,8 +48,10 @@ src/
     save.ts         localStorage・書き出し・読み込み
   e2e/              DOM なしの通しテスト(全面の想定解で進行を再現)
   ui/               画面(DOM を触ってよいのはここだけ)
-    store.ts  app.ts  screens/  board/  graph.ts  tray.ts  styles.css
-  main.ts
+    store.ts  app.ts  screens/  board/  graph.ts  tray.ts
+    board/interaction.ts  盤面の操作の組み立て(gesture / selection / testerMode / overlay / context に分割)
+    styles/         CSS(index.css が base → layout → board → graph → panels → sheet → screens の順に @import)
+  main.ts           styles/index.css を読み込んでアプリを起動
 ```
 
 テストは対象ファイルの隣に `*.test.ts` で置きます。
@@ -409,7 +411,8 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
 - `screens/play.ts` のクラス名: `.header` `.goal` `.board-area`(残りの高さを使う)`.graph-area`(見出し行 `.graph-head` = 左に「▶ 出力」ボタン `.graph-run`・測定結果 `.graph-info`・右端に 44 px 角の開閉ボタン `.graph-toggle`(▾/▸)と、`.graph-body`。`.collapsed` で本体だけ畳む)`.tray`(T21 から `.tray-body`(部品トレイ)と `.edit-panel`(操作パネル)を同じ場所に重ねる)。グラフの開閉状態は play 画面のローカル変数。グラフ本体の高さは `clamp(110px, 22dvh, 190px)`(375×812 でグラフを開いて部品を選んでも `.board-area` が 330 px 以上)。
 - ヘッダーの元に戻す/やり直す/全消去ボタン(T12 でつないだ。8.4 を参照)。
-- `styles.css`: 色・余白・角丸・文字サイズは `:root` の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
+- `styles/`(T27 で `styles.css` を分割): 入口は `styles/index.css`(`main.ts` が読み込む)。元のファイルを上から順に切り出したので、**`@import` の順を入れ替えない**(後勝ちの上書きがある)。`base.css`(変数・暗い配色・`#app`・ヘッダー・ボタン)→ `layout.css`(面の一覧の基本・play 画面の配置)→ `board.css`(盤の svg の中)→ `graph.css`(グラフ・オシロスコープ・ショートの警告)→ `panels.css`(トレイ・操作パネル・選択の枠と配線のプレビュー)→ `sheet.css`(ダイアログ・スライダ・シート・コイン)→ `screens.css`(面の一覧の星・ショップ・結果シート・テスターのピン・想定解)。主題がまたがる規則(例: `.header` の詰めは `sheet.css` と `screens.css`)もあるので、セレクタは grep で探す。新しい規則は、上書きしたい規則より後のファイルに足す。
+- 色・余白・角丸・文字サイズは `:root`(`styles/base.css`)の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
 
 ### 8.2 盤面の描画とズーム(T10 で実装済み)
 
@@ -420,7 +423,7 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - `board/symbols.ts`: 回路図記号(rot 0 の局所座標、端子 a が原点・b が (80, 0)。spdt は common が原点)。文字は回さず、render がワールド座標で置く。
 - `board/viewState.ts`(純粋): `ViewState { scale, x, y }`(x, y は表示領域の左上のワールド座標)、`fitView` `zoomAt` `panBy` `clampView`、`autoPanDelta(pointer, size)`(ドラッグ中の指が表示領域の端から `AUTO_PAN_EDGE_PX` = 32 px 以内のとき、`AUTO_PAN_STEP_PX` = 6 px の自動パン量を `panBy` に渡す向きで返す)。拡大率は 0.5〜3 倍。
 - `board/viewport.ts`: `createViewport(svg, bounds, fitBounds = () => bounds): Viewport { fit(); panBy(dxPx, dyPx); zoomBy(factor); getView(); destroy() }`。`bounds` は動かせる範囲(盤全体。`clampView` に渡す)、`fitBounds()` は `fit()` と「ユーザーが触るまで」の初期表示が合わせる範囲(play.ts は `contentBounds`)。svg の `viewBox` を管理し、ResizeObserver でサイズ変化に追従する。`panBy` は画面 px だけ内容を動かす(ドラッグした向きに内容がついてくる)、`zoomBy` は表示領域の中央を基準にする。2 本指のピンチ/ドラッグ、ホイール(**ctrl / ⌘ なしはパン**、ctrl / ⌘ 付きとトラックパッドのピンチは拡大縮小)、中ボタン/スペース + ドラッグ。**1 本指のドラッグは扱わない**(何もない所のパンは interaction が `panBy` で行う)。2 本指・中ボタン・スペース + ドラッグの `pointerdown` では `stopImmediatePropagation` するので、T11 以降の編集用ハンドラは `createViewport` の後に登録する。
-- 色は `styles.css` の `--part` `--part-fixed` `--wire` `--grid-dot` `--out` `--board-fill` `--board-edge`。盤面の svg は `.board-svg`(`touch-action: none`)。`.board-area` の上に高さ `--tools-h` の帯があり、そこに `.board-tools`(縮小 −・拡大 ＋(1.25 倍ずつ)・「回路に合わせる」`.board-fit`)を置く。svg はその下(`inset: var(--tools-h) 0 0 0`)なので、ボタンは回路に重ならない。
+- 色は `styles/base.css` の `--part` `--part-fixed` `--wire` `--grid-dot` `--out` `--board-fill` `--board-edge`。盤面の svg は `.board-svg`(`touch-action: none`)。`.board-area` の上に高さ `--tools-h` の帯があり、そこに `.board-tools`(縮小 −・拡大 ＋(1.25 倍ずつ)・「回路に合わせる」`.board-fit`)を置く。svg はその下(`inset: var(--tools-h) 0 0 0`)なので、ボタンは回路に重ならない。
 - `state.ts` の `loadReference(store, stageId)` が想定解(固定部品込み)を盤面に読み込む。`window.__cp.loadReference` から呼ぶ。
 
 ### 8.3 部品の配置と編集(T11 で実装済み)
@@ -429,6 +432,7 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 - `state.ts` の `pushBoard(store, board)`: 編集を履歴に 1 件積む。T12 以降の編集もこれを使う。
 - `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink): Tray { update(); destroy() }`。`TraySink` は `getArmed` / `setArmed` / `trayDrag`(盤面側の interaction が実装)。トレイをタップすると「選択中」になり、次に盤面をタップした位置へ置く。トレイからのドラッグは指を離した位置へ置く。
 - `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡して配線も追従して見せ、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指(`host` の capture で検出)で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
+  - **ファイルの分け方(T27)**: `interaction.ts` は公開の型と `createBoardInteraction`(組み立てと `render`・`setTester`)だけ。中身は `context.ts`(共有する可変の状態 `InteractionCtx`: 選択・トレイで選んだ部品・仮の盤面 `override`・影 `ghost`、と `present()` `render()`)、`gesture.ts`(`createGestures`: ポインタの押下・移動・離す、パン・自動パン・2 本目の指・トレイからのドラッグ。`Gesture` はここだけが持つ)、`selection.ts`(`createSelection`: 選択・操作パネル・値のスライダ・案内・置く・回す・消す・キー操作)、`testerMode.ts`(`createTesterMode`: ピンと吹き出し・「2 点の差」)、`overlay.ts`(`drawOverlay`: 選択の枠・選択中の配線・配線のプレビュー・影、と `wirePlan`)。
   - **パン(T19)**: 接続点・部品の本体の外から 6 px 以上ドラッグすると `Gesture.kind = 'pan'` で `viewport.panBy`(トレイで部品を選択中も同じ。6 px 未満のタップは今まで通り置く・選択)。部品の移動中・配線中は、指が svg の端から 32 px 以内に入ると、1 フレーム(requestAnimationFrame)6 px ずつ `viewport.panBy` で自動パンし、パンのたびに仮の盤面・プレビュー線を更新する(`updateDrag`)。
   - **重なり・ダブルタップ(T20)**: 置く位置・移動中の影は、置けない位置で赤(`--danger`)。移動は指を離すと元の位置へ戻る。タップで置けなかった理由は `.board-hint` に一時表示(`.warn`)、回せない理由は操作バーの名前欄。部品の本体のダブルタップ(300 ms 以内、同じ部品)で回す(`hit.ts` の `isDoubleTap`)。
   - **押した対象(T20)**: `hit.ts` の `pickTarget(board, markers, wx, wy, scale, {selectedId, armed})` → `{kind: 'point'|'part'|'wire'|'none'}`。選択中の部品の本体の上は部品優先。それ以外で接続点と本体の両方に当たるときは、接続点まで 0.35 マス以内なら接続点、そうでなければ部品。
@@ -501,7 +505,7 @@ parseSave(raw: unknown): SaveData | null           // version 1 も受け付け�
 
 - `tester.ts`(純粋): `testerReading(evaluation, point)` → `{ final, min, max } | null`(GND に対する電圧。`evaluation.pointNodes` から節点を引き、`sim.voltages` の全ステップから求める。節点がない点・`issues` がある盤・評価なしは null)、`formatReading(r)`(変化の小さい点 = max − min ≤ 0.02 V または ≤ 2% × max(|max|, |min|) は「3.00 V」、それ以外は「最後 3.00 V(0.00〜4.32 V)」、null は「—」)、`formatDifference(a, b)`(「2 点の差 1.50 V」。最後の時刻の差の絶対値。どちらかが null なら「2 点の差 —」)、`togglePin(pins, p)`(同じ点なら外す。立てて `MAX_PINS` = 2 を超えたら古いほうを消す)、`testerPoints(board, markers)`(ピンを立てられる点 = 接続点 + 配線の線分上のすべての格子点)。
 - `board/labels.ts` の `placeCallout(board, markers, pin, width, taken, visible?)`: 吹き出しの位置。右・左・上・下・斜め・ピンから離した位置の候補から、配線・端子・部品・マーカー・値の文字・先の吹き出し・表示範囲の外に最も重ならないものを選ぶ(離れたときはピンから引き出し線 `.tester-leader` を引く)。
-- `board/interaction.ts`: `setTester(on)` / `isTester()`。`InteractionOptions` に `evaluate(board)`(play.ts が、まだ評価していない盤面ならその場で評価して返す。同じ参照は再評価しない。ピンがあるときだけ呼ぶ)と `onTesterDiff(text | null)` を追加。テスター中は、部品の本体以外の格子点のタップでピンを立てる(`.tester-pin`。赤い輪と吹き出し `.tester-callout`、2 本目の吹き出しは破線)。配線を引く・部品を動かすドラッグはせず、どこからのドラッグもパン。部品の本体のタップは今まで通り選択(値のパネルが使え、値を変えるとピンの値がすぐ変わる)。オフにするとピンは消える。吹き出しは描くときに位置を決めるので、パンしても選び直さない。
+- `board/interaction.ts`: `setTester(on)` / `isTester()`(ピンと吹き出しを描くのは T27 から `board/testerMode.ts`)。`InteractionOptions` に `evaluate(board)`(play.ts が、まだ評価していない盤面ならその場で評価して返す。同じ参照は再評価しない。ピンがあるときだけ呼ぶ)と `onTesterDiff(text | null)` を追加。テスター中は、部品の本体以外の格子点のタップでピンを立てる(`.tester-pin`。赤い輪と吹き出し `.tester-callout`、2 本目の吹き出しは破線)。配線を引く・部品を動かすドラッグはせず、どこからのドラッグもパン。部品の本体のタップは今まで通り選択(値のパネルが使え、値を変えるとピンの値がすぐ変わる)。オフにするとピンは消える。吹き出しは描くときに位置を決めるので、パンしても選び直さない。
 - `play.ts`: `.board-tools` に「テスター」ボタン(`.board-tester`、`aria-pressed`、オンの間は `.on` で赤く強調)。「2 点の差」(`.tester-diff`)は `.graph-area` の見出し行の下に出す(盤の外)。テスターがオンの間は行を出しっぱなしにして(ピンが 2 本未満のときは薄い案内文)、ピンを立てるたびに盤の高さが変わらないようにしている。375×812 でも `.board-area` は 330 px 以上(実測 366 px)。クリアの判定には使わない。
 
 ### 8.11 上限の見せ方と想定解(T26 で実装済み)

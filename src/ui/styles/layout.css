@@ -1,0 +1,122 @@
+/* 面の一覧(基本)と play 画面の配置(目標・盤の枠・盤の隅のボタン・テスターの差) */
+
+/* ---- 面の一覧 ---- */
+.stage-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.stage-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  text-align: left;
+}
+
+.stage-no {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.stage-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- play 画面 ---- */
+.goal {
+  flex: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-s);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goal.notice {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.goal.notice.warn {
+  background: var(--danger);
+  color: #fff;
+}
+
+.board-area {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: var(--bg);
+}
+
+/* 盤の上に残すもの(ショートの警告・ズームと「回路に合わせる」)は右下の隅にまとめる */
+.board-corner {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.board-tools {
+  display: flex;
+  gap: var(--space-2);
+  opacity: 0.92;
+  pointer-events: auto;
+}
+
+.board-fit,
+.board-tester {
+  font-size: var(--font-s);
+}
+
+/* テスターがオンの間はボタンを強調する */
+.board-tester.on {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ピンが 2 本のときの「2 点の差」。盤の外(グラフの見出し行の下)に出す */
+.tester-diff {
+  flex: none;
+  padding: 2px var(--space-3);
+  font-size: var(--font-s);
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.tester-diff.dim {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.tester-diff[hidden] {
+  display: none;
+}
+

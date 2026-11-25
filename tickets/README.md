@@ -69,7 +69,7 @@
 
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
-| T27 | [大きいファイルの分割](T27-split-large-files.md) | T26 | 未着手 |
+| T27 | [大きいファイルの分割](T27-split-large-files.md) | T26 | 完了 |
 | T28 | [画面の高さを動かさない](T28-stable-layout.md) | T27 | 未着手 |
 | T29 | [GND レールと OUT の配置](T29-ground-rail.md) | T28 | 未着手 |
 | T30 | [ステージ選択のカードと目標波形](T30-stage-grid.md) | T29 | 未着手 |

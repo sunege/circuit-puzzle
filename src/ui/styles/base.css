@@ -1,0 +1,159 @@
+/* CSS 変数・暗い配色・#app・画面の枠・ヘッダー・ボタンなどの共通部品 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #e9ebef;
+  --text: #1c2330;
+  --text-dim: #5a6475;
+  --border: #cfd4dc;
+  --accent: #1f6feb;
+  --accent-text: #ffffff;
+  --part: #1c2330;
+  --part-fixed: #8a93a3;
+  --wire: #1f6feb;
+  --grid-dot: #b9c0cc;
+  --board-fill: #fbfbfd;
+  --board-edge: #cfd5df;
+  --out: #d9480f;
+  --out-text: #ffffff;
+  --out-2: #0b7a75;
+  --ok: #1a7f37;
+  --danger: #c62828;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --radius: 10px;
+  --font-s: 13px;
+  --font-m: 15px;
+  --font-l: 18px;
+  --tap: 44px;
+  --col-width: 520px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1218;
+    --surface: #1a1f29;
+    --surface-2: #262c38;
+    --text: #e8ebf1;
+    --text-dim: #9aa4b5;
+    --border: #3a4252;
+    --accent: #5b9bff;
+    --accent-text: #0b1220;
+    --part: #e8ebf1;
+    --part-fixed: #7d8798;
+    --wire: #5b9bff;
+    --grid-dot: #4a5365;
+    --board-fill: #151a23;
+    --board-edge: #353d4d;
+    --out: #ff8a4c;
+    --out-text: #1a1008;
+    --out-2: #4fd1c5;
+    --ok: #56d364;
+    --danger: #ef5350;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  font-size: var(--font-m);
+  overflow-x: hidden;
+}
+
+#app {
+  width: 100%;
+  max-width: var(--col-width);
+  height: 100dvh;
+  margin: 0 auto;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+@media (min-width: 521px) {
+  #app {
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ---- ヘッダー ---- */
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+
+.header-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0 var(--space-1);
+  font-size: var(--font-m);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- ボタン ---- */
+.btn,
+.graph-toggle,
+.stage-item {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.btn {
+  min-width: var(--tap);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+}
+
+.btn-icon {
+  padding: 0;
+  font-size: var(--font-l);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.placeholder {
+  color: var(--text-dim);
+  font-size: var(--font-s);
+}
+

@@ -1,0 +1,11 @@
+/*
+ * スタイルの入口。元の styles.css を上から順に切り出したもの。
+ * 後勝ちの上書きがあるので、読み込む順を入れ替えないこと。
+ */
+@import './base.css';
+@import './layout.css';
+@import './board.css';
+@import './graph.css';
+@import './panels.css';
+@import './sheet.css';
+@import './screens.css';

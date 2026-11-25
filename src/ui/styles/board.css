@@ -1,0 +1,137 @@
+/* 盤面の svg の中(部品・配線・マーカー) */
+
+/* ---- 盤面の SVG ---- */
+.board-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* ブラウザ自体のピンチズーム・スクロールと競合させない */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.board-svg.pan-ready {
+  cursor: grab;
+}
+
+.board-svg.panning {
+  cursor: grabbing;
+}
+
+.board-svg .board-frame {
+  fill: var(--board-fill);
+  stroke: var(--board-edge);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.board-svg .grid-dot {
+  fill: var(--grid-dot);
+}
+
+.board-svg .part {
+  fill: none;
+  stroke: var(--part);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board-svg .part .fill {
+  fill: var(--part);
+}
+
+.board-svg .part .thin {
+  stroke-width: 1.8;
+}
+
+.board-svg .part.fixed {
+  stroke: var(--part-fixed);
+}
+
+.board-svg .part.fixed .fill {
+  fill: var(--part-fixed);
+}
+
+.board-svg .terminal {
+  fill: var(--bg);
+  stroke: var(--part);
+  stroke-width: 2;
+}
+
+.board-svg .terminal.fixed {
+  stroke: var(--part-fixed);
+}
+
+.board-svg .wire {
+  stroke: var(--wire);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.board-svg .wire-end {
+  fill: var(--wire);
+}
+
+.board-svg .wire-end.floating {
+  fill: var(--board-fill);
+  stroke: var(--wire);
+  stroke-width: 1.5;
+}
+
+.board-svg .junction {
+  fill: var(--wire);
+  pointer-events: none;
+}
+
+.board-svg .label {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  dominant-baseline: central;
+}
+
+.board-svg .label.fixed {
+  fill: var(--text-dim);
+}
+
+.board-svg .label.letter {
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--part-fixed);
+}
+
+.board-svg .lock-arc {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.8;
+}
+
+.board-svg .lock-body {
+  fill: var(--text-dim);
+}
+
+.board-svg .marker.gnd line {
+  stroke: var(--text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.board-svg .marker-ring {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 3;
+}
+
+.board-svg .marker-tag {
+  fill: var(--out);
+}
+
+.board-svg .marker-text {
+  fill: var(--out-text);
+  font-size: 12px;
+  font-weight: 700;
+  dominant-baseline: central;
+}
+
