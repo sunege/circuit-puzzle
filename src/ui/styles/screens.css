@@ -1,6 +1,58 @@
 /* 面の一覧(星・ロック・データ)・ショップ・結果シート・テスターのピン・想定解のシート */
 
-/* ---- 面の一覧(星・ロック・データ) ---- */
+/* ---- 面の一覧(サムネイル・星・新登場・ロック・設定のシート) ---- */
+.stage-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 4px);
+  overflow: hidden;
+}
+
+.thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.thumb-zero {
+  stroke: var(--text-dim);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.thumb-judge {
+  fill: var(--accent);
+  fill-opacity: 0.1;
+}
+
+.thumb-line {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 2 本目のプローブは色と線種を変える */
+.thumb-line.probe-1 {
+  stroke: var(--out-2);
+  stroke-dasharray: 5 3;
+}
+
+.stage-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-height: 22px;
+}
+
 .stage-stars {
   flex: none;
   letter-spacing: 1px;
@@ -8,10 +60,9 @@
 }
 
 .stage-progress {
-  flex: none;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
 }
 
 .stage-rest {
@@ -28,48 +79,90 @@
   color: var(--text-dim);
 }
 
-.stage-title {
+.stage-debut {
   display: flex;
-  flex-direction: column;
-}
-
-.stage-lock-note {
-  font-size: var(--font-s);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-1);
+  font-size: 11px;
   color: var(--text-dim);
 }
 
-.stage-item.locked {
-  opacity: 0.6;
+.stage-debut-label {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.stage-debut-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text);
+}
+
+.stage-debut-item .tray-symbol {
+  width: 26px;
+  height: 14px;
+}
+
+/* クリア済みは縁を緑に */
+.stage-card.cleared {
+  border-color: var(--ok);
+  box-shadow: inset 0 0 0 1px var(--ok);
+}
+
+.stage-card.cleared .stage-no {
+  background: var(--ok);
+}
+
+/* 鍵のかかった面: 題名とサムネイルは薄く見せ、鍵の印と解放の条件を重ねる */
+.stage-card.locked {
   cursor: not-allowed;
   border-style: dashed;
 }
 
-.stage-item.locked .stage-no {
-  background: var(--surface-2);
-  font-size: var(--font-m);
+.stage-card.locked .stage-card-head,
+.stage-card.locked .thumb,
+.stage-card.locked .stage-debut {
+  opacity: 0.45;
 }
 
-.data-box {
-  flex: none;
-  margin: 0 var(--space-3) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: var(--font-s);
+.stage-card.locked .stage-no {
+  background: var(--text-dim);
 }
 
-.data-box summary {
-  min-height: var(--tap);
+.stage-lock {
+  position: absolute;
+  inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  cursor: pointer;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--space-1);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 35%, transparent);
+}
+
+.stage-lock-icon {
+  font-size: var(--font-l);
+}
+
+.data-sheet .data-body {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-s);
 }
 
 .data-body {
   display: grid;
   gap: var(--space-2);
-  padding-bottom: var(--space-2);
 }
 
 .data-label {

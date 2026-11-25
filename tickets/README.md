@@ -72,7 +72,7 @@
 | T27 | [大きいファイルの分割](T27-split-large-files.md) | T26 | 完了 |
 | T28 | [画面の高さを動かさない](T28-stable-layout.md) | T27 | 完了 |
 | T29 | [GND レールと OUT の配置](T29-ground-rail.md) | T28 | 完了 |
-| T30 | [ステージ選択のカードと目標波形](T30-stage-grid.md) | T29 | 未着手 |
+| T30 | [ステージ選択のカードと目標波形](T30-stage-grid.md) | T29 | 完了 |
 | T31 | [値ごとの手持ち(ロジックとデータ)](T31-items-by-value.md) | T30 | 未着手 |
 | T32 | [トレイと操作パネルを値ごとに](T32-tray-by-value.md) | T31 | 未着手 |
 | T33 | [ショップで値を選んで買う](T33-shop-by-value.md) | T32 | 未着手 |

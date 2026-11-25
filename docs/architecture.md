@@ -488,7 +488,7 @@ parseSave(raw: unknown): SaveData | null           // version 1・2 も受け付
 - `app.ts`: `startApp(root, storage)`。起動時に `loadSave`、`save` が変わるたびに `writeSave`(例外は握りつぶして続行)。`browserStorage()` は localStorage が使えなければ null。
 - `play.ts`: ヘッダーにコイン(`coins.ts` の `createCoinChip`)。面に入ると支給のトースト(`grantedMessage`、3 秒)。盤面が変わって 500 ms 後に `saveBoardNow`(画面を離れる・`pagehide` では即座)。クリアの瞬間に `applyClear`(結果シートに `+N コイン`)。復元した盤面が最初からクリア圏内でも結果シートは出さない。
 - `tray.ts`: `mountTray(..., sink, { getSave, onShop })`。残り個数は手持ち込み。上限に対して手持ちが足りず `isPurchasable` な種類があると「抵抗はショップで買えます ›」を出し、タップでショップへ。`symbolIcon` は export(ショップでも使う)。
-- `screens/stageSelect.ts`: 星 3 つ・ロック(`canPlay`)・コイン・ショップ。下の `<details>` に書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)。
+- `screens/stageSelect.ts`: 面のカードのグリッド(T30 で一覧から変更。8.11 を参照)・コイン・ショップ・設定(⚙)。書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)は T30 から設定のシート `screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)。
 - `screens/shop.ts`: `PRICES` にある種類を並べ、買える種類は 買う/売る(コイン不足・手持ち 0 は無効)。まだなら「面 N をクリアすると解放」。
 - `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。
 - 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
@@ -520,6 +520,8 @@ parseSave(raw: unknown): SaveData | null           // version 1・2 も受け付
 - `tray.ts`: 各部品に「残り N / 上限 M」を出し、置けないときは `REASON_LABEL`(「この面の上限」「手持ち不足」)を 1 語添える(`.tray-reason`、ボタンの `data-reason`)。ショップへの案内は従来どおり。
 - `screens/shop.ts`: 画面の上に「買った素子はすべての面で使えます。ただし面ごとに置ける数の上限があります。」(`.shop-intro`)。手持ちは各素子に「手持ち N 個」。
 - `screens/result.ts`: `ResultOptions.onReference`(結果シートの「想定解を見る」)と、一覧用の `remainingStarsText(cleared, stars)`(「あと: 精度・コスト」。クリア済みで星が欠けている面だけ。それ以外は null)。`screens/stageSelect.ts` が星の下に `.stage-rest` で出す。
+- **面の一覧(T30)**: `screens/stageSelect.ts` は `.stage-grid`(幅 520 px 以下は 2 列、それより広いと `repeat(auto-fill, minmax(200px, 1fr))`。一覧の間だけ `#app:has(> .stage-select)` で幅の上限を 1100 px に広げる)に `button.stage-card` を並べる。1 枚に 番号・題名・目標波形のサムネイル `.stage-thumb`・星と「あと: …」・新登場の素子(`stage.debut` の種類を `symbolIcon` + 名前、`.stage-debut`)。クリア済みは `.cleared`(縁と番号が `--ok`)、鍵のかかった面は `.locked`(`disabled`。題名とサムネイルを薄く、鍵の印と「面 N をクリアすると解放」`.stage-lock` を重ねる)。サムネイルは面ごとに 1 回作って複製する。
+- `thumb.ts`: `stageThumb(stage): SVGSVGElement`(`.thumb`、viewBox 150×100 で伸縮)。`getTarget(stage).samples` を折れ線 `.thumb-line.probe-N`(2 本目は `--out-2` の破線)で描き、0 V の基準線 `.thumb-zero` だけを薄く出す。ripple の面は fromS 以降を `.thumb-judge` で薄く塗る。純粋なヘルパ `thumbRange(series)`(0 と全点を含む範囲)・`thumbY`・`thumbPath(series, range)`(`M x,y L …`)も export。
 - `screens/reference.ts`: `showReference(host, { stage, board, onBack })`。`createReferenceSvg(stage)` が想定解(固定部品込み)を `renderBoard` で読み取り専用の svg に描き、viewBox は `contentBounds`。`costComparison` / `costVerdict` は「想定解 65 コイン / あなた 65 コイン」と一言。`play.ts` は結果シートから開き、「結果にもどる」で結果シートを開き直す。
 
 ## 9. 開発コマンド

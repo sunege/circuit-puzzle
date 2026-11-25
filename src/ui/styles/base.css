@@ -126,7 +126,7 @@ body {
 /* ---- ボタン ---- */
 .btn,
 .graph-toggle,
-.stage-item {
+.stage-card {
   font: inherit;
   color: var(--text);
   background: var(--surface-2);
