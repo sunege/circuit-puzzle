@@ -4,13 +4,18 @@ import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
 import { h } from '../dom';
 import { renderGraph } from '../graph';
+import type { GraphZoom } from '../graphRange';
 import { canMeasure, headParts, measureHints, measureOutcome, measureStatus } from '../measure';
 import type { HeadPart, MeasureHints, MeasureStatus, Measurement } from '../measure';
 import { playScope } from '../scope';
 import type { Scope } from '../scope';
 
-/** 合格したとき、帯を光らせる時間(この間に結果シートは出さない)。 */
+/** 合格したとき、帯を光らせる時間(CSS の band-glow と同じ)。 */
 export const GLOW_MS = 600;
+/** 合格して掃引が終わってから結果シートを出すまで(帯の光と「一致!」のスタンプを見せる)。 */
+export const PASS_HOLD_MS = 1200;
+/** reduced-motion のとき、スタンプを見せてから結果へ進むまで。 */
+export const PASS_HOLD_REDUCED_MS = 600;
 
 export interface MeasureControllerOptions {
   stage: StageDef;
@@ -33,8 +38,12 @@ export interface MeasureControllerOptions {
   evaluate(board: BoardState): Evaluation;
   /** グラフを畳んでいたら開く。 */
   ensureGraphOpen(): void;
-  /** 合格した(帯を光らせたあと)。クリアの記録と結果シートを出す。 */
+  /** 合格した(帯の光と「一致!」を見せたあと)。クリアの記録と結果シートを出す。 */
   onPass(measurement: Measurement): void;
+  /** グラフの見せ方(全体 / 判定区間の拡大)。 */
+  getZoom(): GraphZoom;
+  /** 見せ方の切り替えボタン。演出中は押せなくする。 */
+  zoomButton?: HTMLButtonElement | null;
 }
 
 export interface MeasureController {
@@ -64,11 +73,12 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let version = 0;
   let live: Evaluation | null = null;
   let scope: Scope | null = null;
-  let glowTimer = 0;
+  let holdTimer = 0;
   let skipping = false;
   let lastKey = '';
+  const stamp = h('div', { class: 'g-stamp', role: 'status' }, '一致!');
 
-  const busy = (): boolean => scope !== null || glowTimer !== 0;
+  const busy = (): boolean => scope !== null || holdTimer !== 0;
 
   /** 見出し行の項目を 1 行で出す。入りきらなければ短い表記 → 小さい文字 → 省略記号(CSS)の順に詰める。 */
   const renderInfo = (parts: HeadPart[], close: boolean): void => {
@@ -102,6 +112,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const syncButton = (status: MeasureStatus): void => {
     const blocked = busy() || live === null || live.issues.length > 0;
     runButton.disabled = blocked;
+    if (opts.zoomButton) opts.zoomButton.disabled = busy();
     dot.hidden = status !== 'stale';
     runButton.setAttribute('aria-label', status === 'stale' ? '出力(回路が変わりました)' : '出力');
   };
@@ -114,6 +125,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       issues,
       measured: status === 'none' ? null : (measurement?.evaluation ?? null),
       trace,
+      zoom: opts.getZoom(),
+      legendReserve: opts.zoomButton?.offsetWidth ?? 0,
     });
   };
 
@@ -124,7 +137,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       syncButton(status);
       return;
     }
-    const key = [status, version, (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight].join(':');
+    const key = [status, version, opts.getZoom(), (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       draw(status === 'fresh' ? 'solid' : 'ghost', status);
@@ -140,8 +153,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
 
   /** 演出が終わったあと(または演出なしで)結果へ進む。 */
   const conclude = (): void => {
-    glowTimer = 0;
+    holdTimer = 0;
     graphSvg.classList.remove('glow');
+    stamp.remove();
     lock(false);
     refresh(undefined, true);
     if (measurement && measureOutcome(measurement.evaluation) === 'pass') opts.onPass(measurement);
@@ -156,8 +170,14 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       conclude();
       return;
     }
+    holdPass(PASS_HOLD_MS);
+  };
+
+  /** 合格: 帯を光らせ「一致!」を出して、ms だけ待ってから結果へ進む(グラフのタップで飛ばせる)。 */
+  const holdPass = (ms: number): void => {
     graphSvg.classList.add('glow');
-    glowTimer = window.setTimeout(conclude, GLOW_MS);
+    opts.graphBody.append(stamp);
+    holdTimer = window.setTimeout(conclude, ms);
     syncButton('fresh');
   };
 
@@ -168,8 +188,20 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     if (!canMeasure(ev)) return;
     measurement = { board: present, evaluation: ev };
     version++;
-    if (!animate || reducedMotion()) {
+    if (!animate) {
       conclude();
+      return;
+    }
+    if (reducedMotion()) {
+      // 演出なしで線を描き、合格ならスタンプを動かさずに出して少し待つ
+      if (measureOutcome(ev) !== 'pass') {
+        conclude();
+        return;
+      }
+      opts.ensureGraphOpen();
+      lock(true);
+      refresh(undefined, true);
+      holdPass(PASS_HOLD_REDUCED_MS);
       return;
     }
     opts.ensureGraphOpen();
@@ -181,8 +213,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   };
 
   const skip = (): void => {
-    if (glowTimer) {
-      window.clearTimeout(glowTimer);
+    if (holdTimer) {
+      window.clearTimeout(holdTimer);
       conclude();
     } else if (scope) {
       skipping = true;
@@ -201,8 +233,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     destroy: () => {
       scope?.cancel();
       scope = null;
-      window.clearTimeout(glowTimer);
-      glowTimer = 0;
+      window.clearTimeout(holdTimer);
+      holdTimer = 0;
+      stamp.remove();
     },
   };
 }

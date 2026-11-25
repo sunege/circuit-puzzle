@@ -29,6 +29,7 @@ import { createMeasureController } from './measureController';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { showReference } from './reference';
 import { showResult } from './result';
+import { createZoomToggle } from './zoomToggle';
 
 const TOAST_MS = 3000;
 const BOARD_SAVE_MS = 500;
@@ -153,6 +154,9 @@ export const mountPlay: MountScreen = (root, store) => {
 
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
   const isLast = stage.id === Math.max(...allStages().map((x) => x.id));
+  // ripple の面だけ、グラフ本体の右上に「判定区間を拡大」(状態はこの画面の中だけ)
+  const zoom = createZoomToggle(stage, () => measure.refresh());
+  if (zoom.el) graphBody.append(zoom.el);
   const measure = createMeasureController({
     stage,
     runButton,
@@ -162,6 +166,8 @@ export const mountPlay: MountScreen = (root, store) => {
     graphBody,
     boardSvg: svg,
     lockEls: [header, board, trayEl],
+    getZoom: zoom.get,
+    zoomButton: zoom.el,
     getPresent: presentBoard,
     evaluate: (b) => (b === evaluatedBoard && lastEvaluation ? lastEvaluation : evaluateBoard(stage, b)),
     ensureGraphOpen: () => {

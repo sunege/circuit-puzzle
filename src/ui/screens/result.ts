@@ -59,7 +59,19 @@ export function remainingStarsText(cleared: boolean, stars: JudgeResult['stars']
   return rest.length === 0 ? null : `あと: ${rest.map((i) => STAR_NAME[i.key]).join('・')}`;
 }
 
-/** クリア時の結果シート。星・誤差・回路の名前を見せる。 */
+/** たたんだ結果シートのバーの文(「クリア! ★★☆ +35 コイン」)。 */
+export function resultBarText(stars: JudgeResult['stars'], coinsEarned: number): string {
+  const marks = starItems(stars)
+    .map((i) => (i.earned ? '★' : '☆'))
+    .join('');
+  return coinsEarned > 0 ? `クリア! ${marks} +${coinsEarned} コイン` : `クリア! ${marks}`;
+}
+
+/**
+ * クリア時の結果シート。星・誤差・回路の名前を見せる。
+ * 「波形を見る ▾」で下端の 1 行のバーにたため、バーを押すと戻る(T35。広い画面ではシートがグラフを隠さないので出さない)。
+ * たたんでいる間も外側のタップでは閉じない(Esc は元に戻す)。
+ */
 export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   const { stage, result, isLast } = opts;
   const stars = h(
@@ -77,10 +89,32 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
       ),
     ),
   );
-  return openSheet(host, {
+  let collapsed = false;
+  const peek = h('button', { class: 'btn result-peek', type: 'button', 'aria-label': '結果をたたんで波形を見る' }, '波形を見る ▾');
+  const bar = h(
+    'button',
+    { class: 'result-bar', type: 'button', 'aria-label': '結果を開く' },
+    h('span', { class: 'result-bar-text' }, resultBarText(result.stars, opts.coinsEarned)),
+    h('span', { class: 'result-bar-open' }, '結果 ▴'),
+  );
+  const setCollapsed = (on: boolean): void => {
+    collapsed = on;
+    sheet.el.classList.toggle('peek', on);
+    (on ? bar : peek).focus();
+  };
+  peek.addEventListener('click', () => setCollapsed(true));
+  bar.addEventListener('click', () => setCollapsed(false));
+
+  const sheet = openSheet(host, {
     title: 'クリア!',
     className: 'result',
+    interceptDismiss: (how) => {
+      if (!collapsed) return false;
+      if (how === 'escape') setCollapsed(false);
+      return true;
+    },
     body: [
+      peek,
       ...resultMetrics(stage, result).map((line) => h('p', { class: 'result-error' }, line)),
       stars,
       opts.coinsEarned > 0
@@ -95,4 +129,6 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
       { label: isLast ? '一覧へ' : '次の面へ', primary: true, onClick: opts.onNext },
     ],
   });
+  sheet.el.append(bar);
+  return sheet;
 }

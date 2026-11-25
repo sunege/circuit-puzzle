@@ -4,6 +4,11 @@ import type { Target } from '../judge/judge';
 import { readProbe, sampleUniform } from '../sim/probe';
 import type { StageDef } from '../stages/types';
 import { s } from './board/svg';
+import { clipSeries, JUDGE_TICKS, judgeYRange, sampleWindow, timeWindow } from './graphRange';
+import type { GraphZoom, Series } from './graphRange';
+
+/** 判定区間を拡大したときの出力の点数(判定区間 0.5 s を約 1.25 ms 刻み)。 */
+const JUDGE_POINTS = 400;
 
 /** 出力の線の見せ方。solid = 実線、ghost = 前回の測定として薄く、reserve = 描かず軸だけ合わせる(演出中)。 */
 export type TraceMode = 'solid' | 'ghost' | 'reserve';
@@ -16,6 +21,10 @@ export interface GraphInput {
   /** 出力の線の元になる、測定した評価。null なら出力は描かない。 */
   measured: Evaluation | null;
   trace: TraceMode;
+  /** 見せ方(T35)。'judge' は ripple の面だけ判定区間を拡大する(他の面では全体と同じ)。省略は 'full'。 */
+  zoom?: GraphZoom;
+  /** 凡例の行の右端から空けておく幅(px。拡大のトグルを置く)。入らなければ凡例を短い表記にする。 */
+  legendReserve?: number;
 }
 
 /** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
@@ -110,6 +119,7 @@ export function switchMarks(stage: StageDef): SwitchMark[] {
 }
 
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
+const LEGEND_Y = 8;
 
 function fmtTick(v: number): string {
   return String(Number(v.toPrecision(3)));
@@ -129,43 +139,71 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const issues = input.issues;
   const tolerance = stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
   const N = target.samples[0]?.length ?? 200;
-
-  // 出力(あれば 200 点に間引く)
-  const outputs: Float64Array[] = [];
-  if (measured?.sim) {
-    const sim = measured.sim;
-    measured.probes.forEach((p) => outputs.push(sampleUniform(sim.times, readProbe(sim, p), N)));
-  }
-
-  // 縦軸の範囲: 目標・帯・出力が収まり、0 を含む
-  let lo = 0;
-  let hi = 0;
-  const grow = (v: number): void => {
-    if (!Number.isFinite(v)) return;
-    if (v < lo) lo = v;
-    if (v > hi) hi = v;
-  };
-  const halves = target.samples.map((t) => (tolerance === null ? 0 : bandHalfWidth(t, tolerance)));
-  target.samples.forEach((t, i) => {
-    for (const v of t) {
-      grow((v - halves[i]) * k);
-      grow((v + halves[i]) * k);
-    }
-  });
   const ripple = stage.judge.type === 'ripple' ? stage.judge : null;
   const avg = target.average;
+  const judgeZoom = input.zoom === 'judge' && ripple !== null && avg !== undefined;
+  const win = timeWindow(stage, judgeZoom ? 'judge' : 'full');
+
+  // 目標と出力の点列(全体なら 200 点、拡大なら判定区間の中だけ)
+  const targets: Series[] = target.samples.map((t) =>
+    judgeZoom ? clipSeries(t, stage.durationS, win.t0) : { t0: 0, t1: stage.durationS, values: t },
+  );
+  const outputs: Series[] = [];
+  if (measured?.sim) {
+    const sim = measured.sim;
+    measured.probes.forEach((p) => {
+      const v = readProbe(sim, p);
+      outputs.push(
+        judgeZoom
+          ? { t0: win.t0, t1: win.t1, values: sampleWindow(sim.times, v, win.t0, win.t1, JUDGE_POINTS) }
+          : { t0: 0, t1: stage.durationS, values: sampleUniform(sim.times, v, N) },
+      );
+    });
+  }
+
+  const halves = target.samples.map((t) => (tolerance === null ? 0 : bandHalfWidth(t, tolerance)));
   const rippleHalf = ripple ? ripple.rippleMaxV / 2 : 0;
   const rippleBand = ripple && avg !== undefined ? ripple.tolerance * Math.abs(avg) : 0;
-  if (ripple && avg !== undefined) {
-    grow((avg + Math.max(rippleHalf, rippleBand)) * k);
-    grow((avg - Math.max(rippleHalf, rippleBand)) * k);
+
+  let lo = 0;
+  let hi = 0;
+  let yTicks: number[];
+  if (judgeZoom && ripple && avg !== undefined) {
+    // 判定区間の拡大: 平均のまわりに絞る(0 は含めない)
+    const r = judgeYRange({
+      average: avg,
+      rippleMaxV: ripple.rippleMaxV,
+      tolerance: ripple.tolerance,
+      ripple: measured?.judge?.ripple ?? null,
+      values: [...targets, ...outputs].map((x) => x.values),
+    });
+    lo = r.lo * k;
+    hi = r.hi * k;
+    yTicks = niceTicks(lo, hi, JUDGE_TICKS);
+  } else {
+    // 縦軸の範囲: 目標・帯・出力が収まり、0 を含む
+    const grow = (v: number): void => {
+      if (!Number.isFinite(v)) return;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    };
+    target.samples.forEach((t, i) => {
+      for (const v of t) {
+        grow((v - halves[i]) * k);
+        grow((v + halves[i]) * k);
+      }
+    });
+    if (ripple && avg !== undefined) {
+      grow((avg + Math.max(rippleHalf, rippleBand)) * k);
+      grow((avg - Math.max(rippleHalf, rippleBand)) * k);
+    }
+    for (const o of outputs) for (let i = 0; i < o.values.length; i++) grow(o.values[i] * k);
+    if (hi === lo) hi = lo + 1;
+    const pad = (hi - lo) * 0.06;
+    if (hi > 0) hi += pad;
+    if (lo < 0) lo -= pad;
+    yTicks = niceTicks(lo, hi, 5);
   }
-  for (const o of outputs) for (const v of o) grow(v * k);
-  if (hi === lo) hi = lo + 1;
-  const pad = (hi - lo) * 0.06;
-  if (hi > 0) hi += pad;
-  if (lo < 0) lo -= pad;
-  const yTicks = niceTicks(lo, hi, 5);
   if (yTicks.length > 1) {
     // 目盛りの端まで軸を伸ばして、一番上・下の目盛りが枠内に収まるようにする
     hi = Math.max(hi, yTicks[yTicks.length - 1]);
@@ -176,7 +214,11 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const x1 = W - MARGIN.right;
   const y0 = H - MARGIN.bottom; // 下端
   const y1 = MARGIN.top; // 上端
-  const X = (i: number): number => x0 + ((x1 - x0) * i) / Math.max(1, N - 1);
+  const span = Math.max(1e-12, win.t1 - win.t0);
+  const XT = (sec: number): number => x0 + ((x1 - x0) * (sec - win.t0)) / span;
+  /** 点列の i 番目の x 座標。 */
+  const XS = (series: Series, i: number): number =>
+    XT(series.t0 + ((series.t1 - series.t0) * i) / Math.max(1, series.values.length - 1));
   const Y = (v: number): number => y0 - ((y0 - y1) * (v * k - lo)) / (hi - lo);
 
   // 目盛り・格子
@@ -188,9 +230,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       s('text', { class: 'g-tick', x: x0 - 5, y, 'text-anchor': 'end', 'dominant-baseline': 'central' }, fmtTick(t)),
     );
   }
-  const xTicks = niceTicks(0, stage.durationS, 5);
-  for (const t of xTicks) {
-    const x = x0 + ((x1 - x0) * t) / stage.durationS;
+  for (const t of niceTicks(win.t0, win.t1, 5)) {
+    const x = XT(t);
     grid.append(
       s('line', { class: 'g-line v', x1: x, x2: x, y1, y2: y0 }),
       s('text', { class: 'g-tick', x, y: y0 + 12, 'text-anchor': 'middle' }, fmtTick(t)),
@@ -202,14 +243,16 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   );
   svg.append(grid);
 
-  const XT = (sec: number): number => x0 + ((x1 - x0) * sec) / stage.durationS;
-
   // ripple の面: 判定しない区間(fromS より前)を薄く塗り、判定区間に「平均 ± 許容」の帯とリップルの上限線を描く
   if (ripple && avg !== undefined) {
     const xf = Math.min(x1, Math.max(x0, XT(ripple.fromS)));
+    if (xf - x0 > 1) {
+      svg.append(
+        s('rect', { class: 'g-skip', x: x0, y: y1, width: xf - x0, height: y0 - y1 }),
+        s('text', { class: 'g-skip-text', x: (x0 + xf) / 2, y: y0 - 6, 'text-anchor': 'middle' }, '判定しない区間'),
+      );
+    }
     svg.append(
-      s('rect', { class: 'g-skip', x: x0, y: y1, width: xf - x0, height: y0 - y1 }),
-      s('text', { class: 'g-skip-text', x: (x0 + xf) / 2, y: y0 - 6, 'text-anchor': 'middle' }, '判定しない区間'),
       s('rect', {
         class: 'g-band probe-0',
         x: xf,
@@ -225,16 +268,16 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   }
 
   // 許容幅の帯 → 目標(破線) → 出力(実線)
-  const pts = (series: ArrayLike<number>, offset: number): string[] =>
-    Array.from({ length: series.length }, (_, i) => `${X(i).toFixed(1)},${Y(series[i] + offset).toFixed(1)}`);
-  target.samples.forEach((t, p) => {
+  const pts = (series: Series, offset: number): string[] =>
+    Array.from({ length: series.values.length }, (_, i) => `${XS(series, i).toFixed(1)},${Y(series.values[i] + offset).toFixed(1)}`);
+  targets.forEach((t, p) => {
     if (tolerance !== null) {
       const upper = pts(t, halves[p]);
       const lower = pts(t, -halves[p]).reverse();
       svg.append(s('polygon', { class: `g-band probe-${p}`, points: [...upper, ...lower].join(' ') }));
     }
   });
-  target.samples.forEach((t, p) => {
+  targets.forEach((t, p) => {
     svg.append(s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0).join(' ') }));
   });
   if (input.trace !== 'reserve') {
@@ -256,14 +299,14 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
 
   // プローブが複数のときは線の近くにラベル(目標の右端の少し左、出力があればその線の近く)
   if (probeCount > 1) {
-    target.samples.forEach((t, p) => {
+    targets.forEach((t, p) => {
       const series = outputs[p] ?? t;
-      const i = Math.round(N * 0.82);
-      const y = Y(series[i]) - 7;
+      const i = Math.round((series.values.length - 1) * 0.82);
+      const y = Y(series.values[i]) - 7;
       svg.append(
         s(
           'text',
-          { class: `g-label probe-${p}`, x: X(i), y: Math.max(y1 + 8, Math.min(y0 - 4, y)), 'text-anchor': 'middle' },
+          { class: `g-label probe-${p}`, x: XS(series, i), y: Math.max(y1 + 8, Math.min(y0 - 4, y)), 'text-anchor': 'middle' },
           stage.probes[p]?.label ?? `OUT${p + 1}`,
         ),
       );
@@ -278,27 +321,38 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     svg.append(s('text', { class: 'g-issue', x: (x0 + x1) / 2, y: (y0 + y1) / 2, 'text-anchor': 'middle' }, issues[0]));
   }
 
-  // 凡例(左上の小さな見本線 + 文字)
+  // 凡例(左上の小さな見本線 + 文字)。右端の予約(拡大のトグル)に届くなら短い表記にする
+  type LegendItem = { sample: (x: number) => SVGElement; text: string; width: number; short: string; shortWidth: number };
+  const items: LegendItem[] = [
+    { sample: (x) => s('line', { class: 'g-target', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: '目標', width: 34, short: '目標', shortWidth: 30 },
+  ];
+  if (tolerance !== null || ripple) {
+    items.push({ sample: (x) => s('rect', { class: 'g-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }), text: '許容幅', width: 46, short: '許容幅', shortWidth: 40 });
+  }
+  if (ripple) {
+    items.push({ sample: (x) => s('line', { class: 'g-ripple-limit', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: 'リップル上限', width: 66, short: '上限', shortWidth: 30 });
+  }
+  if (measured) {
+    items.push({ sample: (x) => s('line', { class: 'g-out', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: 'あなたの出力', width: 80, short: '出力', shortWidth: 30 });
+  }
+  const fullEnd = items.reduce((x, it) => x + 22 + it.width, x0);
+  const compact = fullEnd > W - (input.legendReserve ?? 0);
   const legend = s('g', { class: 'g-legend' });
   let lx = x0;
-  const ly = 8;
-  const item = (sample: SVGElement, text: string, width: number): void => {
-    legend.append(sample, s('text', { x: lx + 22, y: ly, 'dominant-baseline': 'central' }, text));
-    lx += 22 + width;
-  };
-  item(s('line', { class: 'g-target', x1: lx, x2: lx + 18, y1: ly, y2: ly }), '目標', 34);
-  if (tolerance !== null || ripple) item(s('rect', { class: 'g-band', x: lx, y: ly - 5, width: 18, height: 10 }), '許容幅', 46);
-  if (ripple) item(s('line', { class: 'g-ripple-limit', x1: lx, x2: lx + 18, y1: ly, y2: ly }), 'リップル上限', 66);
-  if (measured) item(s('line', { class: 'g-out', x1: lx, x2: lx + 18, y1: ly, y2: ly }), 'あなたの出力', 80);
+  for (const it of items) {
+    legend.append(it.sample(lx), s('text', { x: lx + 22, y: LEGEND_Y, 'dominant-baseline': 'central' }, compact ? it.short : it.text));
+    lx += 22 + (compact ? it.shortWidth : it.width);
+  }
   svg.append(legend);
 
   const paths = outputs.map((o) => {
-    const xy = new Float64Array(o.length * 2);
-    for (let i = 0; i < o.length; i++) {
-      xy[i * 2] = X(i);
-      xy[i * 2 + 1] = Y(o[i]);
+    const n = o.values.length;
+    const xy = new Float64Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      xy[i * 2] = XS(o, i);
+      xy[i * 2 + 1] = Y(o.values[i]);
     }
     return xy;
   });
-  return { n: N, paths };
+  return { n: outputs[0]?.values.length ?? N, paths };
 }

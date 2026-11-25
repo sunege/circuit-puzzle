@@ -1,0 +1,157 @@
+/* クリアの見せ場とグラフの拡大(T35): 「一致!」のスタンプ・判定区間の拡大のトグル・たためる結果シート */
+
+/* ---- 合格の「一致!」(グラフ本体の中央) ---- */
+.g-stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  padding: 2px 14px;
+  border: 3px solid var(--ok);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--ok);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  animation: stamp-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-8deg) scale(1.8);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-8deg) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-stamp {
+    animation: none;
+  }
+}
+
+/* ---- 判定区間を拡大(ripple の面だけ。グラフ本体の右上、見た目は小さくタップ領域は 44 px) ---- */
+.graph-zoom {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 2px 6px 0 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.graph-zoom-face {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.graph-zoom[aria-pressed='true'] .graph-zoom-face {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.graph-zoom:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.graph-zoom:focus-visible {
+  outline: none;
+}
+
+.graph-zoom:focus-visible .graph-zoom-face {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---- 結果シートをたたむ ---- */
+.sheet.result {
+  position: relative;
+}
+
+.result-peek {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  font-size: var(--font-s);
+}
+
+.result-bar {
+  display: none;
+}
+
+.sheet-overlay.peek {
+  background: transparent;
+}
+
+.sheet-overlay.peek > .sheet {
+  display: none;
+}
+
+.sheet-overlay.peek > .result-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--col-width);
+  min-height: 56px;
+  padding: 0 var(--space-4) env(safe-area-inset-bottom);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+  box-shadow: 0 -6px 18px rgb(0 0 0 / 0.25);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.result-bar-text {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-bar-open {
+  flex: none;
+  color: var(--accent);
+  font-size: var(--font-s);
+  font-weight: 700;
+}
+
+/* 広い画面(右の列に寄せたシート)はグラフを隠さないので、たたむボタンは出さない */
+.sheet-overlay.docked .result-peek,
+.sheet-overlay.docked > .result-bar {
+  display: none;
+}
+
+.sheet-overlay.docked.peek > .sheet {
+  display: block;
+}

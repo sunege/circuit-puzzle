@@ -16,6 +16,8 @@ export interface SheetOptions {
   actions: SheetAction[];
   /** 外側のタップ・Esc で閉じたときに呼ばれる(ボタンで閉じたときは呼ばれない)。 */
   onDismiss?(): void;
+  /** 外側のタップ・Esc で閉じる前に呼ぶ。true を返すと閉じない(結果シートをたたんでいる間など。T35)。 */
+  interceptDismiss?(how: 'outside' | 'escape'): boolean;
 }
 
 export interface Sheet {
@@ -54,8 +56,9 @@ export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
     undock();
     overlay.remove();
   };
-  const dismiss = (): void => {
+  const dismiss = (how: 'outside' | 'escape'): void => {
     if (closed) return;
+    if (opts.interceptDismiss?.(how)) return;
     close();
     opts.onDismiss?.();
   };
@@ -63,13 +66,13 @@ export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
-      dismiss();
+      dismiss('escape');
     } else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') {
       e.stopPropagation(); // 後ろの盤面のキー操作(Delete など)に渡さない
     }
   };
   overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) dismiss();
+    if (e.target === overlay) dismiss('outside');
   });
   window.addEventListener('keydown', onKey, true);
   host.append(overlay);
