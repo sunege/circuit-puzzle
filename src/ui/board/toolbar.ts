@@ -1,16 +1,10 @@
-import { formatValue, parseItemKey } from '../../board/items';
-import type { ItemKey } from '../../board/items';
 import type { PlacedPart } from '../../board/model';
 import { h } from '../dom';
-import type { SwapOption } from '../placement';
 import type { Rect } from './geometry';
 import { placeToolbar } from './toolbarPlace';
 
-/**
- * ツールバーに出す選択中のもの。部品か配線(配線は削除だけ)。
- * swaps は「交換」で差し替えられる品物(値のない部品は null で「交換」を出さない。空なら無効)。
- */
-export type ToolbarTarget = { kind: 'part'; part: PlacedPart; swaps: SwapOption[] | null } | { kind: 'wire' };
+/** ツールバーに出す選択中のもの。部品か配線(配線は削除だけ)。 */
+export type ToolbarTarget = { kind: 'part'; part: PlacedPart } | { kind: 'wire' };
 
 /** ツールバーのボタン 1 つ。並べる順に渡す(T45 の「調整」もこの形で足す)。 */
 export interface ToolbarAction {
@@ -28,7 +22,7 @@ export interface ToolbarAction {
 export interface PartToolbar {
   /** `.part-toolbar`。`.board-area` の中に入れる(絶対配置)。 */
   el: HTMLElement;
-  /** 選択中のものを表示する。null なら隠す。交換の一覧は閉じる。 */
+  /** 選択中のものを表示する。null なら隠す。 */
   show(target: ToolbarTarget | null): void;
   /**
    * 置き直す。anchor は選んだ部品の枠(表示領域の画面 px)、area は表示領域の大きさ、avoid は重ねない長方形。
@@ -37,19 +31,18 @@ export interface PartToolbar {
   place(anchor: Rect | null, area: { w: number; h: number }, avoid: readonly Rect[]): void;
   /** ドラッグ中・パン中などに一時的に隠す(場所は取ったまま)。 */
   conceal(on: boolean): void;
-  /** 交換の一覧の開閉。 */
-  toggleSwaps(open?: boolean): void;
+  /** ボタンが開いているもの(交換のポップアップなど)を示す(`aria-expanded`)。 */
+  setExpanded(id: string, on: boolean): void;
+  /** 今出している側(隠れている・表示領域の外なら null)。 */
+  side(): 'above' | 'below' | null;
   destroy(): void;
 }
 
-export const NO_SWAP_TEXT = 'ほかの値を持っていません';
-
 /**
- * 選んだ部品・配線のすぐ横に出す小さなツールバー。
- * ボタン(44 px 角のアイコン + 小さな文字)を 1 行に並べ、「交換」を押している間はその下に差し替えられる値のチップの一覧(横スクロール)を出す。
+ * 選んだ部品・配線のすぐ横に出す小さなツールバー。ボタン(44 px 角のアイコン + 小さな文字)を 1 行に並べる。
  * 位置は `place` で決める(上に入らなければ下、左右・避ける長方形は内側へ)。
  */
-export function createPartToolbar(actions: readonly ToolbarAction[], onSwap: (key: ItemKey) => void): PartToolbar {
+export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolbar {
   let target: ToolbarTarget | null = null;
   let lastPlace: { anchor: Rect | null; area: { w: number; h: number }; avoid: readonly Rect[] } | null = null;
 
@@ -66,48 +59,29 @@ export function createPartToolbar(actions: readonly ToolbarAction[], onSwap: (ke
     return { action: a, button };
   });
   const row = h('div', { class: 'tool-row', role: 'toolbar', 'aria-label': '選んだ部品の操作' }, ...buttons.map((b) => b.button));
-  const swapList = h('div', { class: 'swap-list', role: 'group', 'aria-label': '差し替える値' });
-  const swapRow = h('div', { class: 'swap-row', hidden: '' }, swapList);
-  const el = h('div', { class: 'part-toolbar', hidden: '' }, row, swapRow);
-
-  const swapButton = (): HTMLButtonElement | undefined => buttons.find((b) => b.action.id === 'swap')?.button;
+  const el = h('div', { class: 'part-toolbar', hidden: '' }, row);
+  let side: 'above' | 'below' | null = null;
 
   const relayout = (): void => {
     if (!lastPlace || el.hidden) return;
     const { anchor, area, avoid } = lastPlace;
     const spot = anchor ? placeToolbar(anchor, { w: el.offsetWidth, h: el.offsetHeight }, area, avoid) : null;
     el.classList.toggle('offscreen', spot === null);
+    side = spot?.side ?? null;
     if (!spot) return;
     el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;
     el.dataset.side = spot.side;
-  };
-
-  const toggleSwaps = (open?: boolean): void => {
-    const on = open ?? swapRow.hidden;
-    swapRow.hidden = !on;
-    swapButton()?.setAttribute('aria-expanded', String(on));
-    relayout();
-  };
-
-  const showSwaps = (swaps: SwapOption[] | null): void => {
-    swapList.replaceChildren(
-      ...(swaps ?? []).map((o) => {
-        const item = parseItemKey(o.key);
-        const text = item ? `${formatValue(item.type, item.value)} ×${o.left}` : o.key;
-        const chip = h('button', { class: 'btn swap-chip', type: 'button', 'data-key': o.key }, text);
-        chip.addEventListener('click', () => onSwap(o.key));
-        return chip;
-      }),
-    );
   };
 
   return {
     el,
     show(next) {
       target = next;
-      swapRow.hidden = true;
       el.hidden = next === null;
-      if (!next) return;
+      if (!next) {
+        side = null;
+        return;
+      }
       for (const { action, button } of buttons) {
         button.hidden = !action.visible(next);
         const reason = action.disabledReason?.(next) ?? null;
@@ -115,8 +89,6 @@ export function createPartToolbar(actions: readonly ToolbarAction[], onSwap: (ke
         button.title = reason ?? action.label;
         button.setAttribute('aria-label', reason ? `${action.label}(${reason})` : action.label);
       }
-      swapButton()?.setAttribute('aria-expanded', 'false');
-      showSwaps(next.kind === 'part' ? next.swaps : null);
       relayout();
     },
     place(anchor, area, avoid) {
@@ -126,7 +98,10 @@ export function createPartToolbar(actions: readonly ToolbarAction[], onSwap: (ke
     conceal(on) {
       el.classList.toggle('concealed', on);
     },
-    toggleSwaps,
+    setExpanded(id, on) {
+      buttons.find((b) => b.action.id === id)?.button.setAttribute('aria-expanded', String(on));
+    },
+    side: () => (el.hidden ? null : side),
     destroy() {
       el.remove();
     },

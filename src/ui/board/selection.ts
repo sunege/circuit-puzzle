@@ -1,12 +1,16 @@
-import { parseItemKey } from '../../board/items';
+import { hasItemValue, parseItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
 import { removePart, removeWire, setPartValue } from '../../board/model';
 import type { BoardState } from '../../board/model';
+import { buy } from '../../game/progress';
 import { placeCheck, rotateCheck, swapOptions } from '../placement';
-import { pushBoard } from '../state';
+import type { Popover } from '../popover';
+import { pushBoard, updateSave } from '../state';
 import type { InteractionCtx } from './context';
 import { partBox } from './geometry';
-import { createPartToolbar, NO_SWAP_TEXT } from './toolbar';
+import type { Rect } from './geometry';
+import { openSwapPopover } from './swapPopover';
+import { createPartToolbar } from './toolbar';
 import { wireAnchor, worldRectToScreen } from './toolbarPlace';
 
 export interface Selection {
@@ -24,11 +28,16 @@ export interface Selection {
 
 const HINT_TEXT = '盤面をタップして置く';
 
-/** 選択(部品・配線)と、そばのツールバー(回転・交換・削除)・案内・キー操作。 */
+/** 選択(部品・配線)と、そばのツールバー(回転・交換・削除)・交換のポップアップ・案内・キー操作。 */
 export function createSelection(ctx: InteractionCtx): Selection {
   const { opts } = ctx;
   const { store, stage } = opts;
   let barKey = '';
+  let moving = false;
+  /** 開いている交換のポップアップと、その部品の id。 */
+  let swapPop: { popover: Popover; partId: string; value: number | undefined } | null = null;
+  /** ポップアップがツールバーと同じ側(か表示領域いっぱい)に出ていて、ツールバーを隠しているか。 */
+  let barCovered = false;
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** トレイで選択中ならその案内、置けなかった理由の表示中ならそれを、盤の上端のバナーへ出す。 */
@@ -55,33 +64,78 @@ export function createSelection(ctx: InteractionCtx): Selection {
         id: 'swap',
         icon: '⇄',
         label: '交換',
-        visible: (t) => t.kind === 'part' && t.swaps !== null,
-        disabledReason: (t) => (t.kind === 'part' && t.swaps?.length === 0 ? NO_SWAP_TEXT : null),
-        onClick: () => toolbar.toggleSwaps(),
+        visible: (t) => t.kind === 'part' && hasItemValue(t.part.type),
+        onClick: () => (swapPop ? swapPop.popover.close() : openSwap()),
       },
       { id: 'delete', icon: '✕', label: '削除', visible: () => true, onClick: () => deleteSelected() },
     ],
-    (key) => swapSelected(key),
   );
   opts.host.append(toolbar.el);
 
-  /** ツールバーを選択中の部品(移動中は仮の盤面の位置)・配線のそばへ置き直す。 */
-  const layoutToolbar = (): void => {
-    if (toolbar.el.hidden) return;
-    const hostRect = opts.host.getBoundingClientRect();
+  /** 選択中の部品(移動中は仮の盤面の位置)・配線の枠(.board-area の px)。 */
+  const anchorInHost = (hostRect: DOMRect): Rect | null => {
     const svgRect = opts.svg.getBoundingClientRect();
     const origin = { x: svgRect.left - hostRect.left, y: svgRect.top - hostRect.top };
     const shown = ctx.override ?? ctx.present();
     const part = ctx.selected ? shown.parts.find((p) => p.id === ctx.selected) : undefined;
     const wire = !part && ctx.selectedWire ? shown.wires.find((w) => w.id === ctx.selectedWire) : undefined;
     const world = part ? partBox(part) : wire ? wireAnchor(wire) : null;
-    const anchor = world ? worldRectToScreen(world, opts.viewport.getView(), origin) : null;
+    return world ? worldRectToScreen(world, opts.viewport.getView(), origin) : null;
+  };
+
+  const applyConceal = (): void => toolbar.conceal(moving || (swapPop !== null && barCovered));
+
+  /** ツールバー(と交換のポップアップ)を選択中の部品・配線のそばへ置き直す。 */
+  const layoutToolbar = (): void => {
+    if (toolbar.el.hidden) return;
+    const hostRect = opts.host.getBoundingClientRect();
+    const anchor = anchorInHost(hostRect);
     const avoid = (opts.toolbarAvoid?.() ?? [])
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0)
       .map((r) => ({ x: r.left - hostRect.left, y: r.top - hostRect.top, w: r.width, h: r.height }));
     toolbar.place(anchor, { w: hostRect.width, h: hostRect.height }, avoid);
+    swapPop?.popover.reposition();
   };
+
+  /** 「交換」: 選んだ部品の種類の値の格子を、部品のそば(ツールバーの反対側を先に試す)に出す。 */
+  function openSwap(): void {
+    const board = ctx.present();
+    const part = ctx.selected ? board.parts.find((p) => p.id === ctx.selected) : undefined;
+    if (!part) return;
+    const popover = openSwapPopover({
+      host: opts.host,
+      anchor: () => {
+        const hostRect = opts.host.getBoundingClientRect();
+        const a = anchorInHost(hostRect);
+        return a ? { left: hostRect.left + a.x, top: hostRect.top + a.y, width: a.w, height: a.h } : null;
+      },
+      stage,
+      part,
+      save: () => store.getState().save,
+      board: ctx.present,
+      prefer: () => (toolbar.side() === 'below' ? 'above' : 'below'),
+      onPlace: (side) => {
+        const bar = toolbar.side();
+        barCovered = bar !== null && side !== (bar === 'below' ? 'above' : 'below');
+        applyConceal();
+      },
+      // 「交換」のボタンは自分で開閉する
+      ignoreOutside: (t) => toolbar.el.contains(t),
+      onClose: () => {
+        swapPop = null;
+        toolbar.setExpanded('swap', false);
+        applyConceal();
+      },
+      onSwap: (key, purchase) => {
+        if (purchase) updateSave(store, (save) => buy(save, key));
+        swapSelected(key);
+      },
+    });
+    swapPop = { popover, partId: part.id, value: part.value };
+    toolbar.setExpanded('swap', true);
+    applyConceal();
+  }
   const stopViewport = opts.viewport.onChange(layoutToolbar);
 
   /** 選択(部品・配線)を外す。 */
@@ -130,7 +184,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     pushBoard(store, r.board);
   }
 
-  /** 選択中の部品の値を、手持ちの別の値の品物に差し替える(配線と位置はそのまま。履歴に 1 件)。 */
+  /** 選択中の部品の値を、手持ちの別の値の品物に差し替える(配線と位置はそのまま。履歴に 1 件。買って交換も履歴はこの 1 件)。 */
   function swapSelected(key: ItemKey): void {
     const value = parseItemKey(key)?.value;
     if (!ctx.selected || value === undefined) return;
@@ -155,17 +209,18 @@ export function createSelection(ctx: InteractionCtx): Selection {
     ctx.render();
   }
 
-  const sync = (board: BoardState, moving: boolean): void => {
+  const sync = (board: BoardState, isMoving: boolean): void => {
+    moving = isMoving;
     const selWire = ctx.selectedWire ? board.wires.find((w) => w.id === ctx.selectedWire) : undefined;
     const base = ctx.selected ? board.parts.find((p) => p.id === ctx.selected) : undefined;
-    const swaps = base ? swapOptions(store.getState().save, stage, board, base) : null;
-    const swapKey = swaps ? swaps.map((o) => `${o.key}*${o.left}`).join(',') : '';
-    const key = base ? `p|${base.id}|${base.value ?? ''}|${swapKey}` : selWire ? `w|${selWire.id}` : '';
+    // 選択が変わった・部品がなくなった・値が変わった(キーで元に戻すなど)ら交換のポップアップを閉じる
+    if (swapPop && (swapPop.partId !== base?.id || swapPop.value !== base.value)) swapPop.popover.close();
+    const key = base ? `p|${base.id}|${base.value ?? ''}` : selWire ? `w|${selWire.id}` : '';
     if (key !== barKey) {
       barKey = key;
-      toolbar.show(base ? { kind: 'part', part: base, swaps } : selWire ? { kind: 'wire' } : null);
+      toolbar.show(base ? { kind: 'part', part: base } : selWire ? { kind: 'wire' } : null);
     }
-    toolbar.conceal(moving);
+    applyConceal();
     syncHint();
     layoutToolbar();
   };
@@ -193,6 +248,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     onKey,
     destroy() {
       stopViewport();
+      swapPop?.popover.close();
       toolbar.destroy();
       if (hintTimer !== undefined) clearTimeout(hintTimer);
     },

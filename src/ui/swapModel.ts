@@ -1,0 +1,59 @@
+// 交換のポップアップ(T39)で、値のチップをどう見せ、押したら何をするか。純粋な計算。
+import { parseItemKey, partItemKey } from '../board/items';
+import type { ItemKey } from '../board/items';
+import type { BoardState, PlacedPart } from '../board/model';
+import { isPurchasable, ownedCount, priceOf } from '../game/progress';
+import type { SaveData } from '../game/progress';
+import type { StageDef } from '../stages/types';
+import { placedItemCount } from './placement';
+import { usableInStage } from './shopModel';
+import type { ValueGridChipInfo } from './valueGrid';
+
+type StageLike = Pick<StageDef, 'limits' | 'allowedValues'>;
+
+/**
+ * 交換の候補 1 つの状態。
+ * - current: 今の値。
+ * - spare: 手持ちに余りがある(手持ち − 盤上のその品物 ≥ 1)。押すとそのまま交換する。
+ * - buy: 持っていない(余りがない)が買える。押すと 1 個買って交換する。
+ * - blocked: 押せない(short はチップの下の文字、title は詳しい理由)。
+ */
+export type SwapChoice =
+  | { kind: 'current' }
+  | { kind: 'spare'; left: number }
+  | { kind: 'buy'; price: number }
+  | { kind: 'blocked'; short: string; title: string };
+
+export const SWAP_UNUSABLE = { short: '使えません', title: 'この面では使えません' } as const;
+
+/** 置いた部品 part を key の品物に替えるとき、その品物はどの状態か。 */
+export function swapChoice(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart, key: ItemKey): SwapChoice {
+  const item = parseItemKey(key);
+  if (!item || item.type !== part.type) return { kind: 'blocked', ...SWAP_UNUSABLE };
+  if (key === partItemKey(part)) return { kind: 'current' };
+  if (!usableInStage(stage, item.type, item.value)) return { kind: 'blocked', ...SWAP_UNUSABLE };
+  const left = ownedCount(save, key) - placedItemCount(board, key);
+  if (left > 0) return { kind: 'spare', left };
+  const price = priceOf(item.type);
+  if (price === undefined || !isPurchasable(save, key)) {
+    return { kind: 'blocked', short: '買えません', title: 'まだショップで買えません' };
+  }
+  if (save.coins < price) {
+    return { kind: 'blocked', short: `${price} コイン`, title: `コインが足りません(${price} コイン必要)` };
+  }
+  return { kind: 'buy', price };
+}
+
+/** 値の格子のチップの中身。 */
+export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
+  switch (choice.kind) {
+    case 'current':
+      return { sub: 'いま', current: true, title: '今の値' };
+    case 'spare':
+      return { sub: `×${choice.left}`, emphasis: true, title: 'この値に交換' };
+    case 'buy':
+      return { sub: `${choice.price} コイン`, title: `1 個買って交換(${choice.price} コイン)` };
+    case 'blocked':
+      return { sub: choice.short, disabled: true, title: choice.title };
+  }
+}

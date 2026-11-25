@@ -33,3 +33,8 @@
 - トレイからの購入(T40)
 
 ## 実装メモ
+- ポップアップは `ui/popover.ts`(DOM)+ 純粋な位置計算 `ui/popoverPlace.ts`。交換の中身は `board/swapPopover.ts`、チップの判定は純粋な `ui/swapModel.ts`(`swapChoice` / `swapChipInfo`)。
+- パン・ピンチは外側の pointerdown で閉じる。ホイールのズームは閉じずに `reposition`。Esc はポップアップだけ閉じる(選択は残す)。
+- 置き方: ツールバーの反対側を先に試し、入らなければ同じ側(ツールバーを隠す)、どちらも入らなければ盤いっぱい(`fill`、中身をスクロール)。375×812 では面 4 の抵抗で `fill` になる。
+- 「交換」ボタンは値のある部品ならいつも押せる(買えるので)。`NO_SWAP_TEXT` と `ToolbarTarget.swaps` はなくした。コイン不足の値は値段のまま無効にし、title に理由。
+- 買って交換を元に戻しても、買った品物とコインは戻らない(履歴は盤面だけ)。
