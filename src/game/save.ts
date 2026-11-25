@@ -1,6 +1,9 @@
 // セーブの読み書き。localStorage に触れる唯一の場所だが、ストレージは引数で受け取る。
+import { parseItemKey } from '../board/items';
+import type { ItemKey } from '../board/items';
 import type { BoardState, GridPoint, PartType, PlacedPart, Rot, Wire } from '../board/model';
-import { createInitialSave, type SaveData, type StageProgress } from './progress';
+import { INITIAL_INVENTORY } from './economy';
+import { createInitialSave, priceOf, type SaveData, type StageProgress } from './progress';
 
 export const SAVE_KEY = 'circuit-puzzle:save:v1';
 
@@ -79,19 +82,49 @@ function parseStage(v: unknown, keepBoard: boolean): StageProgress | null {
   return out;
 }
 
+/** version 1〜3 の手持ち(種類ごと)を検証し、値段どおりのコインに換える。不正なら null。 */
+function oldInventoryCoins(v: Obj): number | null {
+  let coins = 0;
+  for (const [k, n] of Object.entries(v)) {
+    if (!PART_TYPES.includes(k) || !isCount(n)) return null;
+    coins += (priceOf(k as PartType) ?? 0) * n;
+  }
+  return coins;
+}
+
+/** version 4 の手持ち(品物ごと)を検証する。不正なら null。0 の項目は落とす。 */
+function parseInventory(v: Obj): Record<ItemKey, number> | null {
+  const out: Record<ItemKey, number> = {};
+  for (const [k, n] of Object.entries(v)) {
+    if (!parseItemKey(k) || !isCount(n)) return null;
+    if (n > 0) out[k] = n;
+  }
+  return out;
+}
+
 /**
- * 形を検証して SaveData(version 3)にする。不正なら null。
- * version 1・2 も受け付け、各面の lastBoard を捨てて version 3 で返す。
+ * 形を検証して SaveData(version 4)にする。不正なら null。
+ * version 1〜3 も受け付けて移行する: 古い手持ちはすべて値段どおりコインに換え、手持ちは初期の詰め合わせ、
+ * debutsGranted は空にする(面に入り直すと新しい支給を受け取る)。version 1・2 の lastBoard は捨てる。
  */
 export function parseSave(raw: unknown): SaveData | null {
-  if (!isObj(raw) || (raw.version !== 1 && raw.version !== 2 && raw.version !== 3) || !isCount(raw.coins)) return null;
-  const keepBoard = raw.version === 3;
+  if (!isObj(raw) || ![1, 2, 3, 4].includes(raw.version as number) || !isCount(raw.coins)) return null;
+  const old = raw.version !== 4;
+  // version 1・2 の盤面は座標が今の配置(13×13・GND レール)と合わないので捨てる
+  const keepBoard = raw.version === 3 || raw.version === 4;
   if (!isObj(raw.inventory) || !isObj(raw.stages) || !Array.isArray(raw.debutsGranted)) return null;
 
-  const inventory: Partial<Record<PartType, number>> = {};
-  for (const [k, n] of Object.entries(raw.inventory)) {
-    if (!PART_TYPES.includes(k) || !isCount(n)) return null;
-    inventory[k as PartType] = n;
+  let coins = raw.coins;
+  let inventory: Record<ItemKey, number>;
+  if (old) {
+    const refund = oldInventoryCoins(raw.inventory);
+    if (refund === null) return null;
+    coins += refund;
+    inventory = { ...INITIAL_INVENTORY };
+  } else {
+    const parsed = parseInventory(raw.inventory);
+    if (!parsed) return null;
+    inventory = parsed;
   }
   const stages: Record<number, StageProgress> = {};
   for (const [k, s] of Object.entries(raw.stages)) {
@@ -106,7 +139,7 @@ export function parseSave(raw: unknown): SaveData | null {
     if (!isCount(id)) return null;
     debutsGranted.push(id);
   }
-  return { version: 3, coins: raw.coins, inventory, stages, debutsGranted };
+  return { version: 4, coins, inventory, stages, debutsGranted: old ? [] : debutsGranted };
 }
 
 /** 読み込む。ない・壊れている・形が違うときは初期データ(例外は投げない)。 */

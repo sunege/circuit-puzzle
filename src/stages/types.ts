@@ -1,3 +1,4 @@
+import type { ItemKey } from '../board/items';
 import type { BoardConstraints, BoardState, Marker, PartType, PlacedPart, StageProbe } from '../board/model';
 import type { NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
@@ -19,7 +20,7 @@ export interface StageDef {
   limits: Partial<Record<PartType, number>>; // 書いていない種類は 0 個
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
-  debut?: Partial<Record<PartType, number>>; // 初登場で無料支給する素子と個数
+  debut?: Record<ItemKey, number>; // 初登場で無料支給する品物と個数
   hint: string; // 「式を見る」の中身
   circuitName: string; // クリア後に明かす回路の名前
   reference: BoardState; // 想定解(固定部品は含めない)

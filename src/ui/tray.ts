@@ -1,6 +1,7 @@
 import { CATALOG } from '../board/catalog';
 import type { BoardState, PartType } from '../board/model';
-import { isPurchasable } from '../game/progress';
+import { defaultItemKey } from '../board/items';
+import { isPurchasable, ownedTypeCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import type { StageDef } from '../stages/types';
 import { symbolShapes } from './board/symbols';
@@ -89,7 +90,7 @@ export function mountTray(
     for (const { type, button, count, reason } of items) {
       const left = availableCount(stage, board, type, save);
       // 面の上限に対して手持ちが足りず、ショップで買える種類
-      if ((save.inventory[type] ?? 0) < (stage.limits[type] ?? 0) && isPurchasable(save, type)) short.push(type);
+      if (ownedTypeCount(save, type) < (stage.limits[type] ?? 0) && isPurchasable(save, defaultItemKey(type))) short.push(type);
       const why = availabilityReason(save, stage, board, type);
       count.textContent = `残り ${left} / 上限 ${stage.limits[type] ?? 0}`;
       reason.textContent = REASON_LABEL[why];

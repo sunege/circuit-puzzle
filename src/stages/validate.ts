@@ -1,4 +1,6 @@
 import { PART_TYPES } from '../board/catalog';
+import { parseItemKey } from '../board/items';
+import type { ItemKey } from '../board/items';
 import { bodyPositions, terminalPositions, validateBoard } from '../board/model';
 import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, Wire } from '../board/model';
 import type { JudgeSpec } from '../judge/judge';
@@ -111,6 +113,16 @@ function counts(v: unknown, path: string): Partial<Record<PartType, number>> {
   return out;
 }
 
+function itemCounts(v: unknown, path: string): Record<ItemKey, number> {
+  const o = obj(v, path);
+  const out: Record<ItemKey, number> = {};
+  for (const [k, n] of Object.entries(o)) {
+    if (!parseItemKey(k)) fail(`${path}.${k}`, 'は品物のキー(resistor:1000、switch など)でなければなりません');
+    out[k] = int(n, `${path}.${k}`, 0);
+  }
+  return out;
+}
+
 function board(v: unknown, path: string): BoardState {
   const o = obj(v, path);
   return {
@@ -173,7 +185,7 @@ export function validateStage(raw: unknown): StageDef {
   };
   if (o.allowedValues !== undefined) stage.allowedValues = allowed(o.allowedValues, 'allowedValues');
   if (o.switchEvents !== undefined) stage.switchEvents = switchEvents(o.switchEvents, 'switchEvents');
-  if (o.debut !== undefined) stage.debut = counts(o.debut, 'debut');
+  if (o.debut !== undefined) stage.debut = itemCounts(o.debut, 'debut');
   checkConsistency(stage);
   return stage;
 }

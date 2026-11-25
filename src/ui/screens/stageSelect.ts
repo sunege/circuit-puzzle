@@ -1,4 +1,6 @@
 import { CATALOG } from '../../board/catalog';
+import { parseItemKey } from '../../board/items';
+import { PART_DEBUT_STAGE } from '../../game/economy';
 import type { PartType } from '../../board/model';
 import { canPlay, isCleared } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
@@ -39,8 +41,19 @@ function starsEl(save: SaveData, stage: StageDef): HTMLElement {
   return h('span', { class: 'stage-progress' }, star, rest ? h('span', { class: 'stage-rest' }, rest) : null);
 }
 
+/** 新登場の種類(支給の品物のうち、その面が初登場の種類だけ。面 3 の 1.8 kΩ のような値の追加は出さない)。 */
+function debutTypes(stage: StageDef): PartType[] {
+  const types: PartType[] = [];
+  for (const key of Object.keys(stage.debut ?? {})) {
+    const type = parseItemKey(key)?.type;
+    if (!type || types.includes(type)) continue;
+    if ((PART_DEBUT_STAGE as Partial<Record<PartType, number>>)[type] === stage.id) types.push(type);
+  }
+  return types;
+}
+
 function debutEl(stage: StageDef): HTMLElement | null {
-  const types = Object.keys(stage.debut ?? {}) as PartType[];
+  const types = debutTypes(stage);
   if (types.length === 0) return null;
   return h(
     'span',

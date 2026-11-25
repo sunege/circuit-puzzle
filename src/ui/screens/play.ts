@@ -1,8 +1,9 @@
 import { canRedo, canUndo } from '../../board/history';
 import { stageMarkers } from '../../stages/types';
-import { CATALOG } from '../../board/catalog';
+import { itemLabel, parseItemKey } from '../../board/items';
+import type { ItemKey } from '../../board/items';
 import { EMPTY_BOARD } from '../../board/model';
-import type { BoardState, PartType } from '../../board/model';
+import type { BoardState } from '../../board/model';
 import { applyClear } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
 import { evaluateBoard } from '../../stages/evaluate';
@@ -33,10 +34,14 @@ const BOARD_SAVE_MS = 500;
 const ZOOM_STEP = 1.25;
 
 /** 「コンデンサを 1 個もらった」のような支給の知らせ。 */
-export function grantedMessage(granted: Partial<Record<PartType, number>>): string {
-  const parts = (Object.entries(granted) as [PartType, number][])
+export function grantedMessage(granted: Record<ItemKey, number>): string {
+  const parts = Object.entries(granted)
     .filter(([, n]) => n > 0)
-    .map(([type, n]) => `${CATALOG[type].label}を ${n} 個`);
+    .map(([key, n]) => {
+      const label = itemLabel(key);
+      // 値つきの品物は「抵抗 1.8 kΩ を」、値なしは「スイッチを」
+      return `${label}${parseItemKey(key)?.value === undefined ? '' : ' '}を ${n} 個`;
+    });
   return parts.length === 0 ? '' : `${parts.join('、')}もらった`;
 }
 

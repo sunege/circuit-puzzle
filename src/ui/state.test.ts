@@ -49,9 +49,10 @@ describe('面に入る・ショップの行き来', () => {
 });
 
 describe('grantedMessage', () => {
-  it('「コンデンサを 1 個もらった」の形にする', () => {
-    expect(grantedMessage({ capacitor: 1 })).toBe('コンデンサを 1 個もらった');
-    expect(grantedMessage({ battery: 1, resistor: 2 })).toBe('電池を 1 個、抵抗を 2 個もらった');
+  it('「コンデンサ 100 µF を 1 個もらった」「スイッチを 1 個もらった」の形にする', () => {
+    expect(grantedMessage({ 'capacitor:0.0001': 1 })).toBe('コンデンサ 100 µF を 1 個もらった');
+    expect(grantedMessage({ switch: 1 })).toBe('スイッチを 1 個もらった');
+    expect(grantedMessage({ 'battery:1.5': 1, 'resistor:1800': 2 })).toBe('電池 1.5 V を 1 個、抵抗 1.8 kΩ を 2 個もらった');
     expect(grantedMessage({})).toBe('');
   });
 });

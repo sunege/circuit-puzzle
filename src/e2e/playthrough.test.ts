@@ -1,8 +1,9 @@
 // ゲート 3: 初期データから、報酬だけで面 1〜10 を想定解でクリアできる(DOM なし)。
 import { describe, expect, it } from 'vitest';
-import { withFixedParts } from '../board/model';
-import type { PartType } from '../board/model';
-import { applyClear, buy, canPlay, createInitialSave, enterStage, isCleared, placeableCount } from '../game/progress';
+import { partItemKey } from '../board/items';
+import type { ItemKey } from '../board/items';
+import { EMPTY_BOARD, withFixedParts } from '../board/model';
+import { applyClear, buy, canPlay, createInitialSave, enterStage, isCleared, placeableItemCount } from '../game/progress';
 import type { SaveData, StageStars } from '../game/progress';
 import { evaluateBoard } from '../stages/evaluate';
 import { allStages } from '../stages';
@@ -11,36 +12,45 @@ type StarPolicy = (earned: StageStars) => StageStars;
 
 interface Playthrough {
   save: SaveData;
-  bought: Partial<Record<PartType, number>>; // 買った数
-  shortage: Partial<Record<PartType, number>>; // 想定解に足りなかった数(型ごとの合計)
+  bought: Record<ItemKey, number>; // 買った品物と数
+  boughtAt: Record<number, Record<ItemKey, number>>; // 面ごとに買った品物
 }
 
-/** 面 1〜10 を順に、想定解でクリアしていく。足りない素子はその場でショップで買う。 */
+/** 面 1〜10 を順に、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
 function playAll(policy: StarPolicy): Playthrough {
   let save = createInitialSave();
-  const bought: Partial<Record<PartType, number>> = {};
-  const shortage: Partial<Record<PartType, number>> = {};
+  const bought: Record<ItemKey, number> = {};
+  const boughtAt: Record<number, Record<ItemKey, number>> = {};
 
   for (const stage of allStages()) {
     expect(canPlay(save, stage.id), `面 ${stage.id} に入れる`).toBe(true);
     save = enterStage(save, stage).save;
 
-    // 想定解に必要な個数(固定部品は数えない)
-    const need: Partial<Record<PartType, number>> = {};
-    for (const p of stage.reference.parts) if (!p.fixed) need[p.type] = (need[p.type] ?? 0) + 1;
+    // 想定解に必要な品物(固定部品は数えない)
+    const need: Record<ItemKey, number> = {};
+    for (const p of stage.reference.parts) if (!p.fixed) need[partItemKey(p)] = (need[partItemKey(p)] ?? 0) + 1;
 
-    for (const [type, n] of Object.entries(need) as [PartType, number][]) {
-      const missing = n - placeableCount(save, stage, type, 0);
+    const empty = withFixedParts(stage.fixedParts, EMPTY_BOARD);
+    for (const [key, n] of Object.entries(need)) {
+      const missing = n - placeableItemCount(save, stage, empty, key);
       for (let i = 0; i < missing; i++) {
         // コインが足りなければ buy が例外を投げ、テストが失敗する
-        save = buy(save, type);
-        bought[type] = (bought[type] ?? 0) + 1;
-        shortage[type] = (shortage[type] ?? 0) + 1;
+        save = buy(save, key);
+        bought[key] = (bought[key] ?? 0) + 1;
+        const here = (boughtAt[stage.id] ??= {});
+        here[key] = (here[key] ?? 0) + 1;
       }
-      expect(placeableCount(save, stage, type, 0), `面 ${stage.id}: ${type} が置ける`).toBeGreaterThanOrEqual(n);
+      expect(placeableItemCount(save, stage, empty, key), `面 ${stage.id}: ${key} が置ける`).toBeGreaterThanOrEqual(n);
     }
 
-    const board = withFixedParts(stage.fixedParts, stage.reference);
+    // 想定解の部品を 1 つずつ置いていっても、置ける数が尽きない
+    let board = empty;
+    for (const p of stage.reference.parts) {
+      expect(placeableItemCount(save, stage, board, partItemKey(p)), `面 ${stage.id}: ${p.id}`).toBeGreaterThan(0);
+      board = { ...board, parts: [...board.parts, p] };
+    }
+    board = { ...board, wires: stage.reference.wires };
+
     const ev = evaluateBoard(stage, board);
     expect(ev.issues, `面 ${stage.id} の issues`).toEqual([]);
     expect(ev.judge?.passed, `面 ${stage.id} がクリアできる`).toBe(true);
@@ -49,22 +59,29 @@ function playAll(policy: StarPolicy): Playthrough {
     save = applyClear(save, stage.id, policy(ev.judge.stars), board).save;
     expect(isCleared(save, stage.id)).toBe(true);
   }
-  return { save, bought, shortage };
+  return { save, bought, boughtAt };
 }
 
+/** 買う必要があるのは面 4 の 3 kΩ ×1 と、面 10 のダイオード ×3・330 µF ×1 だけ。 */
+const EXPECTED_PURCHASES = {
+  4: { 'resistor:3000': 1 },
+  10: { diode: 3, 'capacitor:0.00033': 1 },
+};
+
 describe('ゲート 3: 報酬だけで面 1〜10 を通しでクリアする', () => {
-  it('星を全部取る進行: 全面クリア、コイン 0 以上、不要な購入なし', () => {
-    const { save, bought, shortage } = playAll((earned) => earned);
+  it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4 と面 10 だけ', () => {
+    const { save, boughtAt } = playAll((earned) => earned);
     expect(allStages()).toHaveLength(10);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
-    expect(bought).toEqual(shortage); // 買った数 = 足りなかった数
+    expect(boughtAt).toEqual(EXPECTED_PURCHASES);
   });
 
   it('クリアの星 1 つ分の報酬しか入らない進行でも詰まらない', () => {
-    const { save, bought, shortage } = playAll(() => ({ clear: true, precision: false, cost: false }));
+    const { save, bought, boughtAt } = playAll(() => ({ clear: true, precision: false, cost: false }));
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
-    expect(bought).toEqual(shortage);
+    expect(boughtAt).toEqual(EXPECTED_PURCHASES);
+    expect(bought).toEqual({ 'resistor:3000': 1, diode: 3, 'capacitor:0.00033': 1 });
   });
 });

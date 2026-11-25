@@ -6,7 +6,6 @@ import { nearestIndex, valueCandidates } from './valueSlider';
 describe('valueCandidates', () => {
   it('allowedValues があればそれだけ', () => {
     expect(valueCandidates(getStage(3), 'resistor')).toEqual([1800]);
-    expect(valueCandidates(getStage(2), 'battery')).toEqual([9]);
     expect(valueCandidates(getStage(1), 'battery')).toEqual([1.5, 3, 5, 9]);
   });
 

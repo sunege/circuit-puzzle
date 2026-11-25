@@ -21,7 +21,17 @@
   "ground": {
     "y": 12
   },
-  "fixedParts": [],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 6,
+      "y": 8,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    }
+  ],
   "probes": [
     {
       "kind": "voltage",
@@ -30,14 +40,8 @@
     }
   ],
   "limits": {
-    "battery": 1,
     "resistor": 3,
     "switch": 1
-  },
-  "allowedValues": {
-    "battery": [
-      9
-    ]
   },
   "switchEvents": {
     "switch": [
@@ -54,14 +58,6 @@
   "circuitName": "スイッチ付き分圧回路",
   "reference": {
     "parts": [
-      {
-        "id": "p1",
-        "type": "battery",
-        "x": 6,
-        "y": 8,
-        "rot": 90,
-        "value": 9
-      },
       {
         "id": "p2",
         "type": "switch",

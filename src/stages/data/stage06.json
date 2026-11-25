@@ -21,7 +21,17 @@
   "ground": {
     "y": 12
   },
-  "fixedParts": [],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 6,
+      "y": 8,
+      "rot": 90,
+      "value": 5,
+      "fixed": true
+    }
+  ],
   "probes": [
     {
       "kind": "voltage",
@@ -30,15 +40,9 @@
     }
   ],
   "limits": {
-    "battery": 1,
     "resistor": 2,
     "capacitor": 1,
     "switch": 1
-  },
-  "allowedValues": {
-    "battery": [
-      5
-    ]
   },
   "switchEvents": {
     "switch": [
@@ -49,20 +53,14 @@
     ]
   },
   "debut": {
-    "capacitor": 1
+    "capacitor:0.00001": 1,
+    "capacitor:0.0001": 1,
+    "capacitor:0.001": 1
   },
   "hint": "τ = R × C 秒で、最終値の約 63% に届く",
   "circuitName": "RC 充電回路(ローパスフィルタ)",
   "reference": {
     "parts": [
-      {
-        "id": "p1",
-        "type": "battery",
-        "x": 6,
-        "y": 8,
-        "rot": 90,
-        "value": 5
-      },
       {
         "id": "p2",
         "type": "switch",

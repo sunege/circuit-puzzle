@@ -1,5 +1,6 @@
 import { EMPTY_BOARD, clearBoard, withFixedParts } from '../board/model';
-import type { BoardState, PartType } from '../board/model';
+import type { ItemKey } from '../board/items';
+import type { BoardState } from '../board/model';
 import { createInitialSave, enterStage, fitBoardToInventory, saveStageBoard } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { createHistory, push, redo, undo } from '../board/history';
@@ -15,7 +16,7 @@ export interface PlayState {
   stageId: number;
   history: History<BoardState>;
   /** 面に入ったときにもらった素子(トースト用。なければ {})。 */
-  granted: Partial<Record<PartType, number>>;
+  granted: Record<ItemKey, number>;
   /** 前回の盤面を復元して始めたか(復元した盤面がクリア圏内でも結果シートは出さない)。 */
   restored: boolean;
 }

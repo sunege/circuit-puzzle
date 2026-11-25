@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_BOARD, addPart, addWire, withFixedParts } from '../board/model';
+import type { BoardState } from '../board/model';
 import { allStages, getStage } from '../stages';
 import { PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
 import {
@@ -10,7 +11,10 @@ import {
   enterStage,
   fitBoardToInventory,
   isPurchasable,
+  ownedCount,
+  ownedTypeCount,
   placeableCount,
+  placeableItemCount,
   saveStageBoard,
   sell,
   type SaveData,
@@ -21,10 +25,21 @@ const ONE: StageStars = { clear: true, precision: false, cost: false };
 const THREE: StageStars = { clear: true, precision: true, cost: true };
 
 describe('初期データ', () => {
-  it('coins 0、電池 1、抵抗 2。面 1 だけ遊べる', () => {
+  it('coins 0、電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ。面 1 だけ遊べる', () => {
     const s = createInitialSave();
     expect(s.coins).toBe(0);
-    expect(s.inventory).toEqual({ battery: 1, resistor: 2 });
+    expect(s.inventory).toEqual({
+      'battery:1.5': 1,
+      'battery:9': 1,
+      'resistor:1000': 2,
+      'resistor:2000': 1,
+      'resistor:10000': 1,
+      'resistor:20000': 1,
+    });
+    expect(ownedCount(s, 'resistor:1000')).toBe(2);
+    expect(ownedCount(s, 'resistor:3000')).toBe(0);
+    expect(ownedTypeCount(s, 'resistor')).toBe(5);
+    expect(ownedTypeCount(s, 'battery')).toBe(2);
     expect(canPlay(s, 1)).toBe(true);
     expect(canPlay(s, 2)).toBe(false);
   });
@@ -75,6 +90,15 @@ describe('初登場の支給', () => {
     expect(b.save.inventory.switch).toBe(1);
   });
 
+  it('面 3 は 1.8 kΩ ×2、面 6 はコンデンサ 10・100・1000 µF を 1 個ずつ', () => {
+    const a = enterStage(createInitialSave(), getStage(3));
+    expect(a.granted).toEqual({ 'resistor:1800': 2 });
+    expect(ownedCount(a.save, 'resistor:1800')).toBe(2);
+    const b = enterStage(createInitialSave(), getStage(6));
+    expect(b.granted).toEqual({ 'capacitor:0.00001': 1, 'capacitor:0.0001': 1, 'capacitor:0.001': 1 });
+    expect(ownedTypeCount(b.save, 'capacitor')).toBe(3);
+  });
+
   it('debut のない面では何も起きない', () => {
     const s = createInitialSave();
     const r = enterStage(s, getStage(1));
@@ -87,27 +111,47 @@ describe('ショップ', () => {
   const cleared = (...ids: number[]): SaveData =>
     ids.reduce((s, id) => applyClear(s, id, ONE, EMPTY_BOARD).save, createInitialSave());
 
-  it('抵抗は面 2 クリア前は買えず、クリア後は 5 コインで買える', () => {
+  it('抵抗は面 2 クリア前は買えず、クリア後は値を選んで 5 コインで買える', () => {
     const s1 = { ...cleared(1), coins: 100 };
-    expect(isPurchasable(s1, 'resistor')).toBe(false);
-    expect(() => buy(s1, 'resistor')).toThrow(Error);
+    expect(isPurchasable(s1, 'resistor:3000')).toBe(false);
+    expect(() => buy(s1, 'resistor:3000')).toThrow(Error);
     const s2 = { ...cleared(1, 2), coins: 100 };
-    expect(isPurchasable(s2, 'resistor')).toBe(true);
-    const bought = buy(s2, 'resistor');
+    expect(isPurchasable(s2, 'resistor:3000')).toBe(true);
+    const bought = buy(s2, 'resistor:3000');
     expect(bought.coins).toBe(95);
-    expect(bought.inventory.resistor).toBe(3);
+    expect(ownedCount(bought, 'resistor:3000')).toBe(1);
+    expect(ownedCount(buy(bought, 'resistor:1000'), 'resistor:1000')).toBe(3);
+    expect(bought.coins - buy(s2, 'resistor:1000000').coins).toBe(0); // 値によらず同じ値段
+  });
+
+  it('電池は面 1 クリア後に電圧ごとに 10 コインで買える', () => {
+    const s = { ...cleared(1), coins: 100 };
+    const bought = buy(s, 'battery:5');
+    expect(bought.coins).toBe(90);
+    expect(ownedCount(bought, 'battery:5')).toBe(1);
+  });
+
+  it('不正なキー(候補にない値・値の要らない種類に値)は買えない', () => {
+    const s = { ...cleared(1, 2, 3, 4, 5, 6, 7, 8), coins: 1000 };
+    for (const key of ['resistor:1234', 'resistor', 'switch:1', 'capacitor:0.5', 'laser']) {
+      expect(isPurchasable(s, key), key).toBe(false);
+      expect(() => buy(s, key), key).toThrow(Error);
+    }
   });
 
   it('コイン不足で買うと Error', () => {
     const s = { ...cleared(1, 2), coins: 4 };
-    expect(() => buy(s, 'resistor')).toThrow(Error);
+    expect(() => buy(s, 'resistor:1000')).toThrow(Error);
   });
 
-  it('売ると 5 コイン戻る。持っていなければ Error', () => {
+  it('売ると同額が戻る。持っていない品物は Error。0 になった項目は消える', () => {
     const s = cleared(1, 2);
-    const sold = sell(s, 'resistor');
+    const sold = sell(s, 'resistor:1000');
     expect(sold.coins).toBe(s.coins + 5);
-    expect(sold.inventory.resistor).toBe(1);
+    expect(ownedCount(sold, 'resistor:1000')).toBe(1);
+    const gone = sell(s, 'resistor:2000');
+    expect('resistor:2000' in gone.inventory).toBe(false);
+    expect(() => sell(s, 'resistor:3000')).toThrow(Error);
     expect(() => sell(createInitialSave(), 'diode')).toThrow(Error);
   });
 
@@ -119,10 +163,43 @@ describe('ショップ', () => {
   });
 });
 
-describe('placeableCount', () => {
-  it('面 4(抵抗の上限 4)で手持ち 2・盤面 1 → 1', () => {
-    const s = createInitialSave();
+describe('placeableItemCount', () => {
+  const stage2 = getStage(2); // 抵抗の上限 2
+  const save = { ...createInitialSave(), inventory: { 'resistor:1000': 2, 'resistor:2000': 1 } };
+  const put = (board: BoardState, value: number, y: number): BoardState =>
+    addPart(board, { type: 'resistor', x: 1, y, value });
+
+  it('手持ち 1 kΩ ×2・上限 2: 1 本置くと 1 kΩ はあと 1、2 本置くと抵抗はどの値も 0', () => {
+    const base = withFixedParts(stage2.fixedParts, EMPTY_BOARD);
+    expect(placeableItemCount(save, stage2, base, 'resistor:1000')).toBe(2);
+    const one = put(base, 1000, 1);
+    expect(placeableItemCount(save, stage2, one, 'resistor:1000')).toBe(1);
+    expect(placeableItemCount(save, stage2, one, 'resistor:2000')).toBe(1);
+    const two = put(one, 1000, 4);
+    expect(placeableItemCount(save, stage2, two, 'resistor:1000')).toBe(0);
+    expect(placeableItemCount(save, stage2, two, 'resistor:2000')).toBe(0);
+  });
+
+  it('手持ちにない品物・上限のない種類・不正なキーは 0。固定部品は数えない', () => {
+    const base = withFixedParts(stage2.fixedParts, EMPTY_BOARD); // 9 V の電池は固定部品
+    expect(placeableItemCount(save, stage2, base, 'resistor:3000')).toBe(0);
+    expect(placeableItemCount({ ...save, inventory: { 'battery:9': 1 } }, stage2, base, 'battery:9')).toBe(0);
+    expect(placeableItemCount(save, stage2, base, 'resistor:1234')).toBe(0);
+  });
+
+  it('allowedValues にない値の品物は 0(面 3 は 1.8 kΩ だけ)', () => {
+    const stage3 = getStage(3);
+    const s = { ...save, inventory: { 'resistor:1000': 2, 'resistor:1800': 2 } };
+    expect(placeableItemCount(s, stage3, EMPTY_BOARD, 'resistor:1000')).toBe(0);
+    expect(placeableItemCount(s, stage3, EMPTY_BOARD, 'resistor:1800')).toBe(2);
+  });
+});
+
+describe('placeableCount(T32 までの互換)', () => {
+  it('面 4(抵抗の上限 4)で手持ち 1 kΩ ×2・盤面 1 → 1。値を問わず合計で数える', () => {
+    const s = { ...createInitialSave(), inventory: { 'resistor:1000': 2 } };
     expect(placeableCount(s, getStage(4), 'resistor', 1)).toBe(1);
+    expect(placeableCount(createInitialSave(), getStage(4), 'resistor', 1)).toBe(3); // 初期の抵抗は 5 本
   });
 
   it('0 未満にならない。上限のない種類は 0', () => {
@@ -148,24 +225,32 @@ describe('詰み防止', () => {
 });
 
 describe('fitBoardToInventory', () => {
-  const stage = getStage(4);
-  const three = (): ReturnType<typeof addPart> => {
+  const stage = getStage(4); // 抵抗の上限 4
+  const resistors = (...values: number[]): BoardState => {
     let b = withFixedParts(stage.fixedParts, EMPTY_BOARD);
-    for (let i = 0; i < 3; i++) b = addPart(b, { type: 'resistor', x: 1, y: i, value: 1000 });
+    values.forEach((value, i) => {
+      b = addPart(b, { type: 'resistor', x: 1, y: i, value });
+    });
     return addWire(b, { x: 0, y: 0 }, { x: 1, y: 0 });
   };
 
-  it('手持ちが足りない分の部品を外し、固定部品と配線は残す', () => {
-    const board = three();
-    const fitted = fitBoardToInventory(createInitialSave(), stage, board); // 抵抗は 2 個
-    expect(fitted.parts.filter((p) => p.type === 'resistor' && !p.fixed)).toHaveLength(2);
+  it('品物ごとの手持ちを超える部品を後ろから外し、固定部品と配線は残す', () => {
+    const board = resistors(1000, 3000, 1000, 1000); // 1 kΩ は 2 本、3 kΩ は 0 本しかない
+    const fitted = fitBoardToInventory(createInitialSave(), stage, board);
+    const left = fitted.parts.filter((p) => !p.fixed).map((p) => p.value);
+    expect(left).toEqual([1000, 1000]);
     expect(fitted.parts.filter((p) => p.fixed)).toHaveLength(stage.fixedParts.length);
     expect(fitted.wires).toHaveLength(1);
   });
 
+  it('種類ごとの上限も超えない', () => {
+    const save = { ...createInitialSave(), inventory: { 'resistor:1000': 9 } };
+    const fitted = fitBoardToInventory(save, stage, resistors(1000, 1000, 1000, 1000, 1000));
+    expect(fitted.parts.filter((p) => p.type === 'resistor' && !p.fixed)).toHaveLength(4);
+  });
+
   it('手持ちが十分なら同じ盤面を返す', () => {
-    const board = three();
-    const save = { ...createInitialSave(), inventory: { battery: 1, resistor: 3 } };
-    expect(fitBoardToInventory(save, stage, board)).toBe(board);
+    const board = resistors(1000, 2000, 10000);
+    expect(fitBoardToInventory(createInitialSave(), stage, board)).toBe(board);
   });
 });

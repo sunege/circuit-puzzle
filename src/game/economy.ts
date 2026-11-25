@@ -1,8 +1,19 @@
-// 進行と経済の定数(初期案。プレイテストで調整する)。進行ロジックは T15 で作る。
+// 進行と経済の定数(初期案。プレイテストで調整する)。
+import type { ItemKey } from '../board/items';
+
+/** 種類ごとの値段(値によらず同じ。T31)。 */
 export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40 } as const;
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5; // 新しく取った星 1 つごと(クリアの星も含む)
-export const INITIAL_INVENTORY = { battery: 1, resistor: 2 } as const;
+/** 初期の手持ち(品物ごと): 電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ。 */
+export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {
+  'battery:1.5': 1,
+  'battery:9': 1,
+  'resistor:1000': 2,
+  'resistor:2000': 1,
+  'resistor:10000': 1,
+  'resistor:20000': 1,
+};
 export const SELL_RATE = 1.0; // 買値と同額で売り戻せる
 
 /** 素子が初登場する面。この面をクリアするとショップで買える(交流電源・電流計は売らない)。 */

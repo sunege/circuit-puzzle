@@ -35,7 +35,7 @@ describe('availableCount / trayTypes', () => {
   });
 
   it('トレイには limits にある置ける部品だけが並ぶ', () => {
-    expect(trayTypes(stage2)).toEqual(['battery', 'resistor']);
+    expect(trayTypes(stage2)).toEqual(['resistor']); // 面 2 の電池は固定部品
     expect(trayTypes(stage8)).toEqual(['diode']); // 交流電源は固定部品なので並ばない
   });
 });
@@ -50,15 +50,16 @@ describe('availabilityReason', () => {
 
   it('面 2: 抵抗を上限(2)まで置くと「この面の上限」。手持ちを買い足しても変わらない', () => {
     expect(availabilityReason(save, stage2, twoResistors, 'resistor')).toBe('stageLimit');
-    const rich = buy({ ...save, coins: 100, stages: { 2: { cleared: true, stars: { clear: true, precision: false, cost: false } } } }, 'resistor');
-    expect(rich.inventory.resistor).toBe(3);
+    const rich = buy({ ...save, coins: 100, stages: { 2: { cleared: true, stars: { clear: true, precision: false, cost: false } } } }, 'resistor:1000');
+    expect(rich.inventory['resistor:1000']).toBe(3);
     expect(availabilityReason(rich, stage2, twoResistors, 'resistor')).toBe('stageLimit');
   });
 
   it('面 4: 上限(4)に届く前に手持ち(2)が尽きると「手持ち不足」。買うと ok に戻る', () => {
     const stage4 = getStage(4);
-    expect(availabilityReason(save, stage4, twoResistors, 'resistor')).toBe('inventory');
-    const bought = buy({ ...save, coins: 100, stages: { 2: { cleared: true, stars: { clear: true, precision: false, cost: false } } } }, 'resistor');
+    const two = { ...save, inventory: { 'resistor:1000': 2 } };
+    expect(availabilityReason(two, stage4, twoResistors, 'resistor')).toBe('inventory');
+    const bought = buy({ ...two, coins: 100, stages: { 2: { cleared: true, stars: { clear: true, precision: false, cost: false } } } }, 'resistor:3000');
     expect(availabilityReason(bought, stage4, twoResistors, 'resistor')).toBe('ok');
   });
 

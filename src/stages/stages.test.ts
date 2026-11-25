@@ -104,8 +104,8 @@ describe('ステージ定義の検証', () => {
     const tooMany = clone(stage02);
     tooMany.limits.resistor = 1;
     expect(() => validateStage(tooMany)).toThrow(/想定解/);
-    const badValue = clone(stage02);
-    badValue.allowedValues = { battery: [5] };
+    const badValue = clone(stage02) as Record<string, unknown>;
+    badValue.allowedValues = { resistor: [1000] };
     expect(() => validateStage(badValue)).toThrow(/想定解/);
   });
 
@@ -150,8 +150,8 @@ describe('目標波形の仕様値', () => {
     expect(close(last(s), 3.0)).toBe(true);
   });
 
-  it('参照コスト: 面 1 = 10、面 2 = 20、面 3 = 20、面 4 = 25、面 5 = 40', () => {
-    expect([1, 2, 3, 4, 5].map((id) => getTarget(getStage(id)).referenceCost)).toEqual([10, 20, 20, 25, 40]);
+  it('参照コスト: 面 1 = 10、面 2 = 10、面 3 = 10、面 4 = 15、面 5 = 30(面 2〜7 の電池は固定部品で数えない)', () => {
+    expect([1, 2, 3, 4, 5].map((id) => getTarget(getStage(id)).referenceCost)).toEqual([10, 10, 10, 15, 30]);
   });
 
   it('同じステージの getTarget は同じオブジェクトを返す(メモ化)', () => {
@@ -179,19 +179,31 @@ describe('想定解の評価', () => {
 });
 
 describe('抜け道と上限', () => {
-  it('面 2: 3 V の電池は issues が出る', () => {
-    const stage = getStage(2);
-    const board = setPartValue(solution(stage), 'p1', 3);
-    const ev = evaluateBoard(stage, board);
-    expect(ev.issues.length).toBeGreaterThan(0);
-    expect(ev.judge).toBeNull();
-    expect(ev.sim).toBeNull();
+  it('面 2〜7: 電池は電圧つきの固定部品(面 2〜5 は 9 V、面 6・7 は 5 V)で、値を変えられない', () => {
+    for (const id of [2, 3, 4, 5, 6, 7]) {
+      const stage = getStage(id);
+      const battery = stage.fixedParts.filter((p) => p.type === 'battery');
+      expect(battery, `面 ${id}`).toHaveLength(1);
+      expect(battery[0].value, `面 ${id}`).toBe(id <= 5 ? 9 : 5);
+      expect(stage.limits.battery, `面 ${id}`).toBeUndefined();
+      expect(stage.allowedValues?.battery, `面 ${id}`).toBeUndefined();
+      expect(stage.reference.parts.some((p) => p.type === 'battery'), `面 ${id}`).toBe(false);
+      const board = solution(stage);
+      expect(setPartValue(board, battery[0].id, 3)).toBe(board);
+    }
+    // 面 1 だけは手持ちの電池から選ぶ
+    expect(getStage(1).fixedParts).toEqual([]);
+    expect(getStage(1).limits.battery).toBe(1);
   });
 
-  it('面 5: 3 V の電池は issues が出る', () => {
-    const stage = getStage(5);
-    const ev = evaluateBoard(stage, setPartValue(solution(stage), 'p1', 3));
-    expect(ev.issues.length).toBeGreaterThan(0);
+  it('面 2〜7: 電池をもう 1 つ置くと上限超えで issues が出る', () => {
+    for (const id of [2, 3, 4, 5, 6, 7]) {
+      const stage = getStage(id);
+      const ev = evaluateBoard(stage, addPart(solution(stage), { type: 'battery', x: 1, y: 1, value: 3 }));
+      expect(ev.issues.some((m) => m.includes('電池')), `面 ${id}`).toBe(true);
+      expect(ev.judge, `面 ${id}`).toBeNull();
+      expect(ev.sim, `面 ${id}`).toBeNull();
+    }
   });
 
   it('面 3: 910 Ω の抵抗は issues が出る', () => {
@@ -364,15 +376,6 @@ describe('面 6〜10 の抜け道', () => {
     // p2(ac 正側 → OUT)だけ残し、ac の負側をレールにつなぐ。正の半周期だけ通る半波整流
     board = { ...board, wires: [...board.wires, { id: 'w11', from: { x: 4, y: 10 }, to: { x: 4, y: 12 } }] };
     notPassed(stage, board);
-  });
-
-  it('面 6・7: 9 V の電池は issues が出る', () => {
-    for (const id of [6, 7]) {
-      const stage = getStage(id);
-      const ev = evaluateBoard(stage, setPartValue(solution(stage), 'p1', 9));
-      expect(ev.issues.length).toBeGreaterThan(0);
-      expect(ev.judge).toBeNull();
-    }
   });
 
   it('面 8: 電池を置くと issues が出る', () => {

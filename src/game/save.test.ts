@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardState } from '../board/model';
+import { INITIAL_INVENTORY } from './economy';
 import { applyClear, createInitialSave } from './progress';
 import { exportSave, importSave, loadSave, parseSave, SAVE_KEY, writeSave, type KeyValueStorage } from './save';
 
@@ -62,46 +63,60 @@ describe('セーブ', () => {
 });
 
 describe('古い version のセーブ', () => {
-  const old = (version: number): Record<string, unknown> => {
+  /** version 1〜3 の形(手持ちは種類ごと)。 */
+  const old = (version: number, inventory: Record<string, number> = { battery: 1, resistor: 2 }): Record<string, unknown> => {
     const base = JSON.parse(exportSave(playedSave())) as Record<string, unknown>;
-    return { ...base, version };
+    return { ...base, version, inventory };
   };
 
-  for (const version of [1, 2]) {
-    it(`version ${version}: コイン・手持ち・星・支給済みは残し、lastBoard を捨てて version 3 で返す`, () => {
+  it('受け入れ: version 2 の { coins: 10, inventory: { resistor: 3, switch: 1 } } → コイン 45、初期の詰め合わせ、debutsGranted 空', () => {
+    const parsed = parseSave({ version: 2, coins: 10, inventory: { resistor: 3, switch: 1 }, stages: {}, debutsGranted: [5] });
+    expect(parsed).not.toBeNull();
+    expect(parsed?.version).toBe(4);
+    expect(parsed?.coins).toBe(10 + 15 + 20);
+    expect(parsed?.inventory).toEqual(INITIAL_INVENTORY);
+    expect(parsed?.debutsGranted).toEqual([]);
+  });
+
+  for (const version of [1, 2, 3]) {
+    it(`version ${version}: 手持ちをコインに換え、星・クリアは残して version 4 で返す`, () => {
       const parsed = parseSave(old(version));
       const cur = playedSave();
-      expect(parsed).not.toBeNull();
-      expect(parsed?.version).toBe(3);
-      expect(parsed?.coins).toBe(cur.coins);
-      expect(parsed?.inventory).toEqual(cur.inventory);
-      expect(parsed?.debutsGranted).toEqual(cur.debutsGranted);
+      expect(parsed?.version).toBe(4);
+      expect(parsed?.coins).toBe(cur.coins + 10 + 2 * 5);
+      expect(parsed?.inventory).toEqual(createInitialSave().inventory);
+      expect(parsed?.debutsGranted).toEqual([]);
       expect(parsed?.stages[1].cleared).toBe(true);
       expect(parsed?.stages[1].stars).toEqual({ clear: true, precision: true, cost: false });
-      expect(parsed?.stages[1].lastBoard).toBeUndefined();
-      expect(cur.stages[1].lastBoard).toBeDefined();
     });
   }
 
-  it('loadSave でも同じ(保存キーは v1 のまま)', () => {
-    const storage = memoryStorage({ [SAVE_KEY]: JSON.stringify(old(2)) });
+  it('version 1・2 は lastBoard を捨て、version 3 は残す', () => {
+    expect(parseSave(old(1))?.stages[1].lastBoard).toBeUndefined();
+    expect(parseSave(old(2))?.stages[1].lastBoard).toBeUndefined();
+    expect(parseSave(old(3))?.stages[1].lastBoard).toEqual(board);
+    expect(playedSave().stages[1].lastBoard).toBeDefined();
+  });
+
+  it('loadSave と importSave でも同じ移行(保存キーは v1 のまま)', () => {
+    const storage = memoryStorage({ [SAVE_KEY]: JSON.stringify(old(2, { resistor: 3, switch: 1 })) });
     const loaded = loadSave(storage);
-    expect(loaded.version).toBe(3);
+    expect(loaded.version).toBe(4);
+    expect(loaded.coins).toBe(playedSave().coins + 35);
     expect(loaded.stages[1].lastBoard).toBeUndefined();
     expect(loaded.stages[1].cleared).toBe(true);
+    expect(importSave(JSON.stringify(old(3)))).toEqual(parseSave(old(3)));
   });
 
-  it('createInitialSave は version 3', () => {
-    expect(createInitialSave().version).toBe(3);
-  });
-
-  it('version 3 は lastBoard を残す', () => {
-    expect(parseSave(old(3))?.stages[1].lastBoard).toEqual(board);
+  it('createInitialSave は version 4', () => {
+    expect(createInitialSave().version).toBe(4);
   });
 
   it('古い version でも中身が壊れていれば拒否する', () => {
     expect(parseSave({ ...old(1), coins: -1 })).toBeNull();
     expect(parseSave({ ...old(2), coins: -1 })).toBeNull();
+    expect(parseSave(old(3, { laser: 1 }))).toBeNull();
+    expect(parseSave(old(3, { 'resistor:1000': 1 }))).toBeNull(); // 古い版に品物のキーはない
   });
 });
 
@@ -109,8 +124,11 @@ describe('parseSave', () => {
   it('中身の型が違うものを拒否する', () => {
     const base = JSON.parse(exportSave(playedSave())) as Record<string, unknown>;
     expect(parseSave(base)).not.toBeNull();
-    expect(parseSave({ ...base, inventory: { battery: 1.5 } })).toBeNull();
+    expect(parseSave({ ...base, inventory: { 'battery:9': 1.5 } })).toBeNull();
     expect(parseSave({ ...base, inventory: { laser: 1 } })).toBeNull();
+    expect(parseSave({ ...base, inventory: { battery: 1 } })).toBeNull(); // version 4 の電池は電圧つき
+    expect(parseSave({ ...base, inventory: { 'resistor:1234': 1 } })).toBeNull();
+    expect(parseSave({ ...base, inventory: { 'resistor:1000': 0, switch: 2 } })?.inventory).toEqual({ switch: 2 });
     expect(parseSave({ ...base, stages: { x: { cleared: true, stars: { clear: true, precision: true, cost: true } } } })).toBeNull();
     expect(parseSave({ ...base, stages: { 1: { cleared: true, stars: { clear: true } } } })).toBeNull();
     expect(parseSave({ ...base, stages: { 1: { cleared: true, stars: { clear: true, precision: true, cost: true }, lastBoard: { parts: [{}], wires: [] } } } })).toBeNull();

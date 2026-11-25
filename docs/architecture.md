@@ -263,6 +263,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`BATTERY_VALUES`。
 - `model.ts`: 5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef がこの形を満たす)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
 - `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`。T29 から `StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
+- `items.ts`(T31): 手持ちの品物のキー `ItemKey = string`。値を持つ種類(battery / resistor / capacitor)は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`capacitor:0.0001`、`battery:1.5`)、持たない種類は `type` だけ(`switch`)。`itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`(`CATALOG` の既定値の品物)、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。`ui/format.ts` はこれを再エクスポートする)。
 - `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 100 件(= 100 回戻れる)。
 
 ### 5.3 値の候補
@@ -272,6 +273,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - 電池: 1.5 / 3 / 5 / 9 V。
 - ステージの `allowedValues` があれば、その値だけに絞る。
 - 浮動小数の誤差を避けるため、値は候補リストの要素そのもの(同じ number)を使う。
+- 手持ちは値ごとの品物(`items.ts` の `ItemKey`)で数える(T31)。キーの値も候補リストの要素そのもので、`String` と `Number` の往復で同じ数に戻る。
 
 ## 6. ステージ定義(src/stages)
 
@@ -290,7 +292,7 @@ export interface StageDef {
   limits: Partial<Record<PartType, number>>;           // 書いていない種類は 0 個
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
-  debut?: Partial<Record<PartType, number>>;           // 初登場で無料支給する素子と個数
+  debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(T31。例 { "resistor:1800": 2 })
   hint: string;                     // 「式を見る」の中身
   circuitName: string;              // クリア後に明かす回路の名前
   reference: BoardState;            // 想定解(固定部品は含めない)
@@ -304,6 +306,8 @@ export type StageProbe =
 - `StageProbe` は T06 で `src/board/model.ts` に置き、`src/stages/types.ts` から再エクスポートする(board が stages に依存しないように)。
 - **GND レール**(T29): `stageMarkers(stage): Marker[]`(`types.ts`。ステージごとにメモ化)が `stage.markers` にレールの各格子点 `{ label: 'GND', x, y: ground.y, rail: true }`(x = 0..cols−1)を足して返す。**markers を受け取る関数(`connectionPoints` `pointInfo` `junctionPoints` `floatingEnds` `testerPoints` `renderBoard` `layoutAnnotations` `placeCallout` `contentBounds` など)には `stage.markers` ではなくこれを渡す**。`netlistContextOf(stage): NetlistContext` も `types.ts`。`validateStage` は「`ground` が必須で盤の中」「markers に GND がない」「マーカーがレールの行にない」「固定部品の本体がレールの行にない」を検証する。
 - 配置の目安(T29): OUT は x = 10 か 11、レールから 4 マス以上上。2 つの OUT は 3 マス以上離す。電池は x = 6 に縦置きで − をレールへ。
+- **電池の支給**(T31): 電圧を指定する面 2〜7 は、電池を固定部品(id `b1`、(6,8) rot 90。面 2〜5 は 9 V、面 6・7 は 5 V)にする。`limits.battery` と `allowedValues.battery` は持たず、`reference` に電池は入れない。面 1 だけは手持ちの電池から選ぶ。
+- 支給(`debut`)の品物: 面 3 `resistor:1800` ×2 / 面 5 `switch` / 面 6 `capacitor:0.00001`・`capacitor:0.0001`・`capacitor:0.001` 各 1 / 面 7 `spdt` / 面 8 `diode`。`validateStage` はキーを `parseItemKey` で検証する。
 - JSON は `src/stages/data/stageNN.json`。`index.ts` で import し、`validate.ts` で検証してから返す。
 - 目標波形は `target.ts` が**実行時に**想定解をシミュレートして作り、ステージごとにメモ化する(手計算の値は使わない)。想定解がバンドルに含まれるのは MVP では許容する。
 - 公開関数(T07 で実装済み):
@@ -342,10 +346,12 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
 
 ```ts
 // economy.ts(初期案。プレイテストで調整)
-export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40 } as const;
+export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40 } as const; // 種類ごと(値によらない)
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5;          // 新しく取った星 1 つごと(クリアの星も含む)
-export const INITIAL_INVENTORY = { battery: 1, resistor: 2 } as const;
+export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {   // T31: 品物ごと
+  'battery:1.5': 1, 'battery:9': 1, 'resistor:1000': 2, 'resistor:2000': 1, 'resistor:10000': 1, 'resistor:20000': 1,
+};
 export const SELL_RATE = 1.0;              // 買値と同額で売り戻せる
 export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8 } as const; // この面をクリアするとショップで買える
 ```
@@ -353,21 +359,22 @@ export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor:
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
 - 面 n は「n = 1」または「面 n−1 をクリア済み」で遊べる。
 - 素子は、その素子が初登場する面をクリアするとショップで買える(電池・抵抗は面 1・2)。
-- 初登場の面に初めて入ったとき、`debut` の個数を手持ちに加える(1 回だけ)。
-- 盤面に置ける数 = min(面の上限, 手持ち)。
+- 初登場の面に初めて入ったとき、`debut` の品物を手持ちに加える(1 回だけ)。
+- 手持ちは**品物ごと**、面の上限は**種類ごと**(T31)。盤面に置ける数 = min(種類の上限 − 盤上のその種類, 手持ちのその品物 − 盤上のその品物)。`allowedValues` にない値の品物は 0。
+- 値段は種類ごと(値によらず同じ)。売値は同額。
 - 報酬: 初回クリアで REWARD_FIRST_CLEAR。さらに、その面でこれまで持っていなかった星 1 つごとに REWARD_PER_STAR。
 
 ```ts
 export interface SaveData {
-  version: 3;
+  version: 4;
   coins: number;
-  inventory: Partial<Record<PartType, number>>;
+  inventory: Record<ItemKey, number>;   // 品物ごと(0 の項目はなくてよい)
   stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
   debutsGranted: number[];   // debut を支給済みの面 id
 }
 ```
 
-- 保存キー: `circuit-puzzle:save:v1`(version が上がっても変えない)。version 1・2 のデータも読める(7.1 を参照)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
+- 保存キー: `circuit-puzzle:save:v1`(version が上がっても変えない)。version 1〜3 のデータも読める(7.1 を参照)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
 - 書き出し: SaveData を JSON 文字列にする。読み込み: 検証して不正なら拒否。
 
 ### 7.1 進行ロジックとセーブ(T15 で実装済み)
@@ -379,13 +386,16 @@ export interface SaveData {
 createInitialSave(): SaveData
 isCleared(save, stageId): boolean
 canPlay(save, stageId): boolean                       // 面 1、または前の面がクリア済み
-enterStage(save, stage): { save; granted }            // debut を 1 回だけ支給。granted は UI 表示用(なければ {})
+ownedCount(save, key) / ownedTypeCount(save, type)     // 品物の手持ち / その種類の品物の合計(T31)
+enterStage(save, stage): { save; granted }            // debut を 1 回だけ支給。granted: Record<ItemKey, number> は UI 表示用(なければ {})
 applyClear(save, stageId, stars, board): { save; coinsEarned }  // 星は論理和、lastBoard も保存
 saveStageBoard(save, stageId, board): SaveData        // 未クリアでも途中の盤面を保存
-isPurchasable(save, type): boolean                    // PART_DEBUT_STAGE の面がクリア済み、かつ PRICES にある
-buy(save, type) / sell(save, type): SaveData          // 不可なら Error
-placeableCount(save, stage, type, placedCount): number // min(面の上限, 手持ち) − placedCount、下限 0
-fitBoardToInventory(save, stage, board): BoardState   // 前回の盤面を手持ちに合わせる(超えた部品を後ろから外す。固定部品・配線は残す)
+priceOf(type): number | undefined                     // PRICES の値段
+isPurchasable(save, key): boolean                     // キーが正しく、種類の PART_DEBUT_STAGE の面がクリア済み、かつ PRICES にある
+buy(save, key) / sell(save, key): SaveData            // 1 個ずつ。不可なら Error。売って 0 になった項目は消す
+placeableItemCount(save, stage, board, key): number   // 7 の式。固定部品は数えない(T31)
+placeableCount(save, stage, type, placedCount): number // 互換(T32 で消す): min(面の上限, その種類の手持ちの合計) − placedCount、下限 0
+fitBoardToInventory(save, stage, board): BoardState   // 前回の盤面を、品物ごとの手持ちと種類ごとの上限に合わせる(超えた部品を後ろから外す。固定部品・配線は残す)
 
 // src/game/save.ts
 interface KeyValueStorage { getItem(key): string | null; setItem(key, value): void }
@@ -393,7 +403,10 @@ SAVE_KEY = 'circuit-puzzle:save:v1'
 loadSave(storage): SaveData        // ない・壊れ・形違い・getItem の例外は createInitialSave()
 writeSave(storage, save): void
 exportSave(save): string / importSave(text): SaveData   // 不正なら Error
-parseSave(raw: unknown): SaveData | null           // version 1・2 も受け付け、各面の lastBoard を捨てて version 3 で返す(盤の座標が変わったため。v1 → 13×13、v2 → GND レール)。返り値は常に version 3
+parseSave(raw: unknown): SaveData | null           // 返り値は常に version 4。version 4 の手持ちのキーは parseItemKey で検証する
+// 移行(T31): version 1〜3 の手持ち(種類ごと)は PRICES の値段でコインに換えて返し、手持ちは INITIAL_INVENTORY、
+// debutsGranted は空にする(面に入り直すと新しい支給を受け取る)。コイン・星・クリアは残す。
+// version 1・2 の lastBoard は捨てる(盤の座標が変わったため。v1 → 13×13、v2 → GND レール)。version 3 の lastBoard は残す
 ```
 
 ## 8. UI(src/ui)
@@ -490,6 +503,7 @@ parseSave(raw: unknown): SaveData | null           // version 1・2 も受け付
 - `tray.ts`: `mountTray(..., sink, { getSave, onShop })`。残り個数は手持ち込み。上限に対して手持ちが足りず `isPurchasable` な種類があると「抵抗はショップで買えます ›」を出し、タップでショップへ。`symbolIcon` は export(ショップでも使う)。
 - `screens/stageSelect.ts`: 面のカードのグリッド(T30 で一覧から変更。8.11 を参照)・コイン・ショップ・設定(⚙)。書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)は T30 から設定のシート `screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)。
 - `screens/shop.ts`: `PRICES` にある種類を並べ、買える種類は 買う/売る(コイン不足・手持ち 0 は無効)。まだなら「面 N をクリアすると解放」。
+- T31 の暫定(T32・T33 で置き換える): ショップは種類ごとに `defaultItemKey(type)` の品物(抵抗 1 kΩ など)を売り買いする。トレイの残り個数は互換の `placeableCount`(その種類の品物の合計)で、置いた部品の値はまだスライダで自由に変えられる。`grantedMessage` は「抵抗 1.8 kΩ を 2 個、スイッチを 1 個もらった」。ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
 - `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。
 - 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
 
@@ -566,8 +580,8 @@ parseSave(raw: unknown): SaveData | null           // version 1・2 も受け付
 - **高さを変えない**: プレイ中に `.graph-area` と `.board-area` の高さが変わらないようにする。手がかり・テスターの差は 1 行の `.graph-status` に入れ、あふれた分は重ねて出す。知らせは目標文を置き換えず盤の上端のバナーに出す。表示の初期位置と「回路に合わせる」は右下のボタン群を避ける(T28。実装済み。8.1・8.5・8.9・8.10)。
 - **GND レール**: 盤の最下段の行全体を GND にする(`StageDef.ground: { y }`)。markers に GND は書かない。`stageMarkers(stage)` が GND をレールの各点のマーカー(`rail: true`)に展開し、markers を受け取る関数にはこれを渡す。部品の本体はレールに置けない。OUT は盤の右寄りに置く。座標が変わるので SaveData を version 3 にして `lastBoard` を捨てる(T29。実装済み。5.2・5.4・6・7・8.2)。
 - **ステージ選択**: 目標波形のサムネイル付きのカードをグリッドに並べる。鍵のかかった面も薄く見せる。書き出し・読み込みは設定のシートへ(T30)。
-- **値ごとの手持ち**: 手持ちは品物のキー(`resistor:10000`、`switch` など)ごとに数える。値段は種類ごとのまま、売値は同額のまま。初期は電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ の詰め合わせ。支給(`debut`)も品物で、面 3 は 1.8 kΩ ×2、面 6 はコンデンサ 10・100・1000 µF を 1 個ずつ。面の上限は種類ごとのまま。SaveData version 4 で、古い手持ちは値段どおりコインに換えて返し、初期の詰め合わせから始め直す(T31)。
-- **電池**: 電圧を指定する面(2〜7)は、電池を面の固定部品(支給品)にする。面 1 だけは手持ちの電池から選ぶ。電池もショップで電圧ごとに買える(T31・T33)。
+- **値ごとの手持ち**: 手持ちは品物のキー(`resistor:10000`、`switch` など)ごとに数える。値段は種類ごとのまま、売値は同額のまま。初期は電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ の詰め合わせ。支給(`debut`)も品物で、面 3 は 1.8 kΩ ×2、面 6 はコンデンサ 10・100・1000 µF を 1 個ずつ。面の上限は種類ごとのまま。SaveData version 4 で、古い手持ちは値段どおりコインに換えて返し、初期の詰め合わせから始め直す(T31。実装済み。5.3・5.4・6・7・7.1)。
+- **電池**: 電圧を指定する面(2〜7)は、電池を面の固定部品(支給品)にする。面 1 だけは手持ちの電池から選ぶ。電池もショップで電圧ごとに買える(T31 で実装済み。ショップの画面は T33)。
 - **値の変更**: 置いた部品の値はスライダで変えず、操作パネルの「交換」で手持ちの別の値に差し替える。スライダ(`valueSlider.ts`)は消さず、`PartDef.adjustable` の部品(将来の可変抵抗・可変コンデンサ)にだけ出す(T32)。
 - **コストの目安**: プレイ中に「いまのコスト / 想定解」を出す(T32)。
 - **ショップ**: 種類のタブと桁のタブで値を選んで買う。手持ちの欄から選んで売れる(T33)。

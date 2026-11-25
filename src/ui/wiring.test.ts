@@ -95,9 +95,10 @@ describe('hitWire / distanceToSegment', () => {
 
 describe('面 2 を部品の配置と配線だけで組む', () => {
   it('OUT が 3 V になる', () => {
-    // 想定解と同じ部品の位置。配線は接続点から接続点への直線だけで足す(角の点は作れないので斜めを使う)
+    // 想定解と同じ部品の位置。電池は面の固定部品((6,8) が +、(6,10) が −)。
+    // 配線は接続点から接続点への直線だけで足す(角の点は作れないので斜めを使う)
     let b: BoardState = withFixedParts(stage2.fixedParts, EMPTY_BOARD);
-    const place = (type: 'battery' | 'resistor', x: number, y: number, value: number): void => {
+    const place = (type: 'resistor', x: number, y: number, value: number): void => {
       const placed = tryPlace(b, stage2, type, x, y);
       if (!placed) throw new Error('置けない');
       const last = placed.parts[placed.parts.length - 1];
@@ -106,7 +107,6 @@ describe('面 2 を部品の配置と配線だけで組む', () => {
         parts: placed.parts.map((p) => (p.id === last.id ? { ...p, rot: 90 as const, value } : p)),
       };
     };
-    place('battery', 6, 4, 9);
     place('resistor', 10, 4, 20000);
     place('resistor', 10, 6, 10000);
     const wire = (from: { x: number; y: number }, to: { x: number; y: number }): void => {
@@ -114,8 +114,8 @@ describe('面 2 を部品の配置と配線だけで組む', () => {
       if (!next) throw new Error('配線できない');
       b = next;
     };
-    wire({ x: 6, y: 4 }, { x: 10, y: 4 }); // 電池の + → 上の抵抗
-    wire({ x: 6, y: 6 }, { x: 3, y: 12 }); // 電池の − → GND レール(斜め)
+    wire({ x: 6, y: 8 }, { x: 10, y: 4 }); // 電池の + → 上の抵抗(斜め)
+    wire({ x: 6, y: 10 }, { x: 3, y: 12 }); // 電池の − → GND レール(斜め)
     wire({ x: 10, y: 8 }, { x: 10, y: 12 }); // 下の抵抗 → GND レール
     const { netlist, markerNodes, probes } = boardToNetlist(b, netlistContextOf(stage2));
     const sim = simulate(netlist, { duration: stage2.durationS });

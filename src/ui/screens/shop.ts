@@ -1,7 +1,8 @@
-import { CATALOG, PART_TYPES } from '../../board/catalog';
+import { PART_TYPES } from '../../board/catalog';
+import { defaultItemKey, itemLabel } from '../../board/items';
 import type { PartType } from '../../board/model';
 import { PART_DEBUT_STAGE, PRICES } from '../../game/economy';
-import { buy, isPurchasable, sell } from '../../game/progress';
+import { buy, isPurchasable, ownedCount, sell } from '../../game/progress';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
 import { leaveShop, updateSave } from '../state';
@@ -10,6 +11,8 @@ import { symbolIcon } from '../tray';
 
 const SHOP_TYPES: PartType[] = PART_TYPES.filter((t) => t in PRICES);
 
+// T31 の暫定: 種類ごとに既定の値の品物(抵抗 1 kΩ など)を売り買いする。値を選んで買う画面は T33。
+
 export const mountShop: MountScreen = (root, store) => {
   const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '戻る' }, '←');
   back.addEventListener('click', () => leaveShop(store));
@@ -17,10 +20,11 @@ export const mountShop: MountScreen = (root, store) => {
 
   const rows = SHOP_TYPES.map((type) => {
     const price = (PRICES as Record<string, number>)[type];
+    const key = defaultItemKey(type);
     const buyBtn = h('button', { class: 'btn btn-primary', type: 'button' }, '買う');
     const sellBtn = h('button', { class: 'btn', type: 'button' }, '売る');
-    buyBtn.addEventListener('click', () => updateSave(store, (s) => buy(s, type)));
-    sellBtn.addEventListener('click', () => updateSave(store, (s) => sell(s, type)));
+    buyBtn.addEventListener('click', () => updateSave(store, (s) => buy(s, key)));
+    sellBtn.addEventListener('click', () => updateSave(store, (s) => sell(s, key)));
     const have = h('span', { class: 'shop-have' });
     const note = h('span', { class: 'shop-note' });
     const li = h(
@@ -30,7 +34,7 @@ export const mountShop: MountScreen = (root, store) => {
       h(
         'span',
         { class: 'shop-info' },
-        h('span', { class: 'shop-name' }, CATALOG[type].label),
+        h('span', { class: 'shop-name' }, itemLabel(key)),
         h('span', { class: 'shop-price' }, `${price} コイン`),
         have,
         note,
@@ -39,8 +43,8 @@ export const mountShop: MountScreen = (root, store) => {
     );
     const update = (): void => {
       const save = store.getState().save;
-      const open = isPurchasable(save, type);
-      const n = save.inventory[type] ?? 0;
+      const open = isPurchasable(save, key);
+      const n = ownedCount(save, key);
       li.classList.toggle('locked', !open);
       have.textContent = `手持ち ${n} 個`;
       note.textContent = open ? '' : `面 ${(PART_DEBUT_STAGE as Record<string, number>)[type]} をクリアすると解放`;

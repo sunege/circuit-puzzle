@@ -21,7 +21,17 @@
   "ground": {
     "y": 12
   },
-  "fixedParts": [],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 6,
+      "y": 8,
+      "rot": 90,
+      "value": 5,
+      "fixed": true
+    }
+  ],
   "probes": [
     {
       "kind": "voltage",
@@ -30,15 +40,9 @@
     }
   ],
   "limits": {
-    "battery": 1,
     "resistor": 2,
     "capacitor": 1,
     "spdt": 1
-  },
-  "allowedValues": {
-    "battery": [
-      5
-    ]
   },
   "switchEvents": {
     "spdt": [
@@ -55,14 +59,6 @@
   "circuitName": "RC 充放電回路",
   "reference": {
     "parts": [
-      {
-        "id": "p1",
-        "type": "battery",
-        "x": 6,
-        "y": 8,
-        "rot": 90,
-        "value": 5
-      },
       {
         "id": "p2",
         "type": "spdt",

@@ -17,6 +17,15 @@
   },
   "fixedParts": [
     {
+      "id": "b1",
+      "type": "battery",
+      "x": 6,
+      "y": 8,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
       "id": "a1",
       "type": "ammeter",
       "x": 10,
@@ -33,29 +42,20 @@
     }
   ],
   "limits": {
-    "battery": 1,
     "resistor": 2
   },
   "allowedValues": {
-    "battery": [
-      9
-    ],
     "resistor": [
       1800
     ]
+  },
+  "debut": {
+    "resistor:1800": 2
   },
   "hint": "電流 = 電圧 ÷ 抵抗。並列にすると 1/R = 1/R₁ + 1/R₂ で抵抗が小さくなる",
   "circuitName": "オームの法則と並列抵抗",
   "reference": {
     "parts": [
-      {
-        "id": "p1",
-        "type": "battery",
-        "x": 6,
-        "y": 8,
-        "rot": 90,
-        "value": 9
-      },
       {
         "id": "p2",
         "type": "resistor",
