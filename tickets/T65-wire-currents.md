@@ -50,3 +50,7 @@
 - 画面への表示(T66)
 
 ## 実装メモ
+- 抵抗・コンデンサ・スイッチ・切替スイッチ・オペアンプ(`<id>:out`)の電流を `SimResult.currents` に追加。既存のキー・値は変えていない。
+- 仕様との差: オペアンプは GND に対して出すので、out へ出た電流は GND から引き込まれる。これを入れないと面 26 などで残差 3.4e-4 A になる。`opampGroundReturns` を足し、out に最も近い GND マーカーの点から配線へ入る電流として `wireFlows` に加えた(architecture.md 5.5)。
+- キルヒホッフ残差の最大は 3.6e-11 A(30 面 × 10 か所、GND の点も個別に検査)。面 2 の電池 + から出る配線は 0.29999900 mA。`npm run check` は 719 テストで約 3 秒(増加は無視できる)。
+- T66 は `wireFlows` に `stageMarkers(stage)`(レール込み)と `evaluation.pointNodes` を渡す。部品の本体の点は考えない。

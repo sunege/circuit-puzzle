@@ -83,15 +83,15 @@ src/
 | `resistor` | a, b | コンダクタンス 1/R |
 | `battery` | pos, neg | ノートン等価、r = 0.1 Ω |
 | `acSource` | pos, neg | ノートン等価、r = 0.1 Ω、起電力は 3.2 の信号源の式(正弦波・方形波・三角波・混ざった波) |
-| `capacitor` | a, b | コンダクタンス C/Δt と電流源 (C/Δt)·v_prev |
+| `capacitor` | a, b | コンダクタンス C/Δt と電流源 (C/Δt)·v_prev。電流(a→b)= C·(v_n − v_{n−1})/Δt(n = 0 の直前は 0 V)を `currents` に記録(T65) |
 | `inductor` | a, b | コンダクタンス Δt/L と、a→b へ流す電流源 i_prev(T44)。解いたあと i_n = i_prev + (Δt/L)·(v_a − v_b)。初期電流 0。電流(a→b)を `currents` に記録 |
-| `switch` | a, b | 閉 = 1 mΩ、開 = 1 GΩ。初期は開 |
-| `spdt` | common, a, b | common–a と common–b の 2 つのスイッチ。初期は common–a が閉 |
+| `switch` | a, b | 閉 = 1 mΩ、開 = 1 GΩ。初期は開。電流(a→b)を記録(T65) |
+| `spdt` | common, a, b | common–a と common–b の 2 つのスイッチ。初期は common–a が閉。common → a・common → b の電流を `<id>:a`・`<id>:b` に記録(T65) |
 | `diode` | anode, cathode | 区分線形。オン: 0.7 V の起電力 + 10 Ω(ノートン等価)。オフ: 開放。電流(アノード → カソード)を `currents` に記録 |
 | `led` | anode, cathode | ダイオードと同じ 2 状態で、降下 2.0 V・オン抵抗 10 Ω(T46)。電流を記録 |
 | `zener` | anode, cathode | オフ・順(ダイオードと同じ 0.7 V + 10 Ω)・降伏(カソード → アノードへ (v_ka − vz)/2 Ω)(T46)。電流(アノード → カソード。降伏中は負)を記録 |
 | `npn` | base, collector, emitter | 区分線形の 3 状態(T47)。遮断: 何も書かない。能動: B–E は 0.7 V + 10 Ω、C → E に β·(v_BE − 0.7)/10 の電圧制御電流源(β = 100)。飽和: B–E は同じ、C–E は 0.2 V + 1 Ω。コレクタ・ベースへ流れ込む電流を `<id>:c`・`<id>:b` に記録 |
-| `opamp` | plus, minus, out | 区分線形の 3 状態(T48)。電源は内蔵とみなし、出力は GND に対して出す。入力に電流は流れない。線形: out–GND に 1 Ω と、GND → out に A·(v₊ − v₋)/1 Ω の電圧制御電流源(A = 1e5)。上: out–GND に 1 Ω と +9 V/1 Ω の電流源。下: −9 V。電流は記録しない |
+| `opamp` | plus, minus, out | 区分線形の 3 状態(T48)。電源は内蔵とみなし、出力は GND に対して出す。入力に電流は流れない。線形: out–GND に 1 Ω と、GND → out に A·(v₊ − v₋)/1 Ω の電圧制御電流源(A = 1e5)。上: out–GND に 1 Ω と +9 V/1 Ω の電流源。下: −9 V。オペアンプから out へ流れ出る電流 (目標 − v_out)/1 Ω(目標は線形 A·(v₊ − v₋)・上 +9・下 −9)を `<id>:out` に記録(T65) |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
 状態を持つ素子の反復(T42。`src/sim/devices.ts`): ダイオードなど「状態ごとに線形な素子」は `StatefulModel` で表し、`DeviceBank` が 1 ステップの中で「今の状態でスタンプ → 解く → `next` で矛盾を調べて切り替える」を収束するまで繰り返す。前ステップの状態から始める。上限は `MAX_DEVICE_ITERATIONS` = 40 回。収束しなければ最後に解いた状態のまま進め、`warnings` に 1 件(`devices did not converge at t=…`)記録する。
@@ -172,7 +172,7 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array;               // 長さ S+1
   voltages: Float64Array[];          // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタは `<id>:c`・`<id>:b`(T47)
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタは `<id>:c`・`<id>:b`(T47)。T65 で抵抗・コンデンサ・スイッチ(a→b。可変抵抗は `<id>:aw`・`<id>:wb`)、切替スイッチの `<id>:a`・`<id>:b`(common → a・b)、オペアンプの `<id>:out`(out へ流れ出る向き)を足した
   short: { t: number; elementId: string; amps: number } | null;
   spark: { t: number; volts: number } | null; // T44。どこかの節点が初めて |v| > 1000 V になった時刻
   warnings: string[];
@@ -354,6 +354,22 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`。T29 から `StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
 - `items.ts`(T31): 手持ちの品物のキー `ItemKey = string`。値を持つ種類(battery / resistor / capacitor / inductor / pot / varcap / zener)は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`capacitor:0.0001`、`battery:1.5`、`pot:10000`、`varcap:0.0001`)、持たない種類は `type` だけ(`switch`)。`itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`(`CATALOG` の既定値の品物)、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。インダクタは「1 mH」「470 mH」「10 H」、ツェナーは電池と同じ「5.1 V」。`ui/format.ts` はこれを再エクスポートする)。
 - `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 100 件(= 100 回戻れる)。
+
+### 5.5 配線ごとの電流(T65 で実装済み)
+
+`src/board/wireFlow.ts`(純粋)。T66 が破線の向き・大きさに使う。
+
+```ts
+export interface SegmentFlow { wireId: string; from: GridPoint; to: GridPoint; amps: number } // amps > 0 は from → to。GND レールの区間は wireId = 'rail'
+export function sampleIndex(sim: Pick<SimResult, 'times'>, t: number): number;   // 時刻 t に最も近いステップ
+export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number): number[]; // 端子ごとの、配線から部品へ入る電流。並びは terminalPositions(part)
+export function wireFlows(board, markers, sim, pointNodes, n): SegmentFlow[];
+export function opampGroundReturns(board, markers, sim, n): { x: number; y: number; amps: number }[];
+```
+
+- 配線を、線分上のうち 5.1 の規則でつながりが起きる点(両端・端子・マーカー・他の配線の端点)で区間に分け、GND レールの隣り合う格子点も区間にする(`rail`)。区間をすべて 1 Ω とみなした網に、端子から配線へ入る電流を流し込み、つながった成分ごとにラプラシアン L·φ = s を解く。区間の電流 = φ_from − φ_to(網が木なら一意、輪があれば全体で最も小さい流れ方)。`pointNodes` に点が 1 つもない成分は 0。
+- オペアンプの out は GND に対して出る(3.3)ので、`<id>:out` と同じ量が GND から引き込まれる。`opampGroundReturns` は、その分を out にいちばん近い GND マーカーの点から配線へ入る電流として返す(`wireFlows` が足す)。
+- `partTerminalCurrents` の約束: 電池・信号源は + から出る向きが記録の正。ダイオード類は anode → cathode。トランジスタは c・b が入る向きで e = −(c + b)。オペアンプの − と + は 0、out は −`<id>:out`。可変抵抗の w は `<id>:wb` − `<id>:aw`。
 
 ### 5.3 値の候補
 

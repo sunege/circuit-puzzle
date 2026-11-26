@@ -4,6 +4,8 @@ import { sourceEmf } from './source';
 import {
   AMMETER_RESISTANCE,
   SOURCE_RESISTANCE,
+  SWITCH_CLOSED_OHMS,
+  SWITCH_OPEN_OHMS,
   createSystem,
   stampAmmeter,
   stampCapacitor,
@@ -93,6 +95,11 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   for (const el of elements) {
     if (el.kind === 'battery' || el.kind === 'acSource' || el.kind === 'ammeter' || el.kind === 'inductor') {
       currents[el.id] = new Float64Array(steps + 1);
+    } else if (el.kind === 'resistor' || el.kind === 'capacitor' || el.kind === 'switch') {
+      currents[el.id] = new Float64Array(steps + 1); // T65: 配線ごとの電流の計算用(a → b)
+    } else if (el.kind === 'spdt') {
+      currents[`${el.id}:a`] = new Float64Array(steps + 1); // common → a
+      currents[`${el.id}:b`] = new Float64Array(steps + 1); // common → b
     }
   }
   // コンデンサの直前の両端電圧(a − b)。n = 0 の直前は 0 V
@@ -175,8 +182,20 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
         if (short === null && Math.abs(amps) > SHORT_AMPS) short = { t, elementId: el.id, amps: Math.abs(amps) };
       } else if (el.kind === 'ammeter') {
         currents[el.id][n] = (v(el.a) - v(el.b)) / AMMETER_RESISTANCE;
+      } else if (el.kind === 'resistor') {
+        currents[el.id][n] = (v(el.a) - v(el.b)) / el.ohms;
+      } else if (el.kind === 'switch') {
+        const ohms = switchClosed(el.events, t) ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS;
+        currents[el.id][n] = (v(el.a) - v(el.b)) / ohms;
+      } else if (el.kind === 'spdt') {
+        const to = spdtTo(el.events, t);
+        currents[`${el.id}:a`][n] = (v(el.common) - v(el.a)) / (to === 'a' ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS);
+        currents[`${el.id}:b`][n] = (v(el.common) - v(el.b)) / (to === 'b' ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS);
       } else if (el.kind === 'capacitor') {
-        capVoltage.set(el.id, v(el.a) - v(el.b));
+        const vab = v(el.a) - v(el.b);
+        // 後退オイラーと同じ式 C·(v_n − v_{n−1})/Δt(n = 0 の直前は 0 V)
+        currents[el.id][n] = (el.farads * (vab - (capVoltage.get(el.id) ?? 0))) / dt;
+        capVoltage.set(el.id, vab);
       } else if (el.kind === 'inductor') {
         const amps = inductorCurrent(el.henries, dt, indCurrent.get(el.id) ?? 0, v(el.a) - v(el.b));
         indCurrent.set(el.id, amps);

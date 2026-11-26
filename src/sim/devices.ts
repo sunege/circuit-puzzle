@@ -197,6 +197,15 @@ export const opampModel: StatefulModel<OpampSpec, OpampState> = {
     if (state === 'linear') stampVccs(sys, 0, el.out, el.plus, el.minus, OPAMP_GAIN / OPAMP_OUT_OHMS);
     else stampCurrent(sys, 0, el.out, (state === 'high' ? OPAMP_VSAT : -OPAMP_VSAT) / OPAMP_OUT_OHMS);
   },
+  // `<id>:out`(T65): オペアンプから out の節点へ流れ出る電流 = (出力の目標 − v_out)/出力抵抗
+  terminalCurrents: {
+    suffixes: ['out'],
+    of(el, state, v) {
+      const target =
+        state === 'linear' ? OPAMP_GAIN * (v(el.plus) - v(el.minus)) : state === 'high' ? OPAMP_VSAT : -OPAMP_VSAT;
+      return [(target - v(el.out)) / OPAMP_OUT_OHMS];
+    },
+  },
   next(el, state, v, history) {
     let to: OpampState;
     if (state === 'linear') {
