@@ -676,6 +676,13 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `thumb.ts`: `stageThumb(stage): SVGSVGElement`(`.thumb`、viewBox 150×100 で伸縮)。`getTarget(stage).samples` を折れ線 `.thumb-line.probe-N`(2 本目は `--out-2` の破線)で描き、0 V の基準線 `.thumb-zero` だけを薄く出す。ripple の面は fromS 以降を `.thumb-judge` で薄く塗る。純粋なヘルパ `thumbRange(series)`(0 と全点を含む範囲)・`thumbY`・`thumbPath(series, range)`(`M x,y L …`)も export。
 - `screens/reference.ts`: `showReference(host, { stage, board, onBack })`。`createReferenceSvg(stage)` が想定解(固定部品込み)を `renderBoard` で読み取り専用の svg に描き、viewBox は `contentBounds`。`costComparison` / `costVerdict` は「想定解 65 コイン / あなた 65 コイン」と一言。`play.ts` は結果シートから開き、「結果にもどる」で結果シートを開き直す。
 
+### 8.12 部品カードと次の面の予告(T62 で実装済み)
+
+- `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`。`DemoSpec = { netlist, durationS, dt?, probe, caption }`)。波形は `demoSeries(demo, n)` が `simulate` でその場で解く(コンデンサ・インダクタ・ダイオード・ツェナーの 4 種)。`debutCardType(granted, stageId)` は支給に `PART_DEBUT_STAGE` がこの面の種類があれば最初の 1 つ、`nextPreview(stageId)` は `{ id, title, newPart }`(次の面は `stageId + 1`。最後の面は null。T73 で面の順の関数に替える)。
+- `screens/partCard.ts`: `openPartCard(host, type): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`)。
+- 開く場所: 初登場の面に入ったとき(`play.ts`)、トレイの「? 説明」(`.tray-help`。`TrayContext.openCard(type)`)、固定部品の本体のタップ(`InteractionOptions.onFixedPartTap`。`board/fixedTap.ts` の `tapFixedPart`。固定部品は `hitPart(…, withFixed = true)` でだけ当たる)。
+- `ResultOptions.next`(`NextPreview | null`)があると、結果シートの「実は…」の下に 1 行「次は: 面 N『題名』」と、新しい部品があれば記号つきの「新しい部品: 名前」(`.result-next`)。1 行に収めて 375×812 で高さ 35% 以下。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |

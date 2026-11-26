@@ -1,5 +1,5 @@
 import { EMPTY_BOARD } from '../../board/model';
-import type { BoardState } from '../../board/model';
+import type { BoardState, PartType } from '../../board/model';
 import type { Evaluation } from '../../stages/evaluate';
 import type { StageDef } from '../../stages/types';
 import type { AppStore } from '../state';
@@ -35,6 +35,8 @@ export interface InteractionOptions {
   onToolChange(): void;
   /** テスターのピンが 2 本のときの「2 点の差」の文字(それ以外は null)。変わったときだけ呼ばれる。 */
   onTesterDiff(text: string | null): void;
+  /** 固定部品の本体をタップしたとき(部品カードを開く。T62)。 */
+  onFixedPartTap?(type: PartType): void;
 }
 
 export interface BoardInteraction extends TraySink {

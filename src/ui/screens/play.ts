@@ -1,7 +1,7 @@
 import { canRedo, canUndo } from '../../board/history';
 import { stageMarkers } from '../../stages/types';
 import { EMPTY_BOARD } from '../../board/model';
-import type { BoardState } from '../../board/model';
+import type { BoardState, PartType } from '../../board/model';
 import { applyClear, buy, isCleared, sell } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
 import { evaluateBoard } from '../../stages/evaluate';
@@ -14,6 +14,7 @@ import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
 import { grantedMessage } from '../granted';
+import { debutCardType, nextPreview } from '../partCards';
 import { onWideChange } from '../layout';
 import { createCoinChip } from '../coins';
 import { createCostLine } from '../costLine';
@@ -29,6 +30,7 @@ import { createBoardBanner } from './boardBanner';
 import { createBoardSaver } from './boardSaver';
 import { createGraphStatus } from './graphStatus';
 import { hintBody } from './hintSheet';
+import { openPartCard } from './partCard';
 import { createMeasureController } from './measureController';
 import { attachBoardTools, createBoardToolButtons } from './playBoardTools';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
@@ -142,6 +144,8 @@ export const mountPlay: MountScreen = (root, store) => {
   hintButton.addEventListener('click', () =>
     openInfo('ヒント', [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n))], 'hints'),
   );
+  /** 部品カード(初登場の面・トレイの「? 説明」・固定部品のタップ。T62)。 */
+  const openCard = (type: PartType): void => openOverlay(() => openPartCard(screen, type));
   helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));
   // 広い画面ではグラフを畳まない(開閉ボタンは CSS で隠す)
   const stopWide = onWideChange((wide) => {
@@ -196,6 +200,7 @@ export const mountPlay: MountScreen = (root, store) => {
             result,
             isLast,
             finale,
+            next: nextPreview(stage.id),
             coinsEarned,
             onNext: () => (isLast ? gotoStageSelect(store) : gotoStage(store, stage.id + 1)),
             onShop: () => gotoShop(store, stage.id),
@@ -287,6 +292,7 @@ export const mountPlay: MountScreen = (root, store) => {
     },
     onToolChange: () => boardTools.sync(),
     onTesterDiff: (text) => boardTools.setTesterDiff(text),
+    onFixedPartTap: openCard,
   });
   // テスターの「2 点の差」と案内は状態の行に出す
   const boardTools = attachBoardTools(toolButtons, interaction, (on, diff) => status.setTester(on, diff));
@@ -300,7 +306,12 @@ export const mountPlay: MountScreen = (root, store) => {
         return next;
       }),
     popoverHost: screen,
+    openCard,
   });
+
+  // 初登場の素子をもらった面では、その部品のカードを 1 枚開く(T62)
+  const debutType = debutCardType(play.granted, stage.id);
+  if (debutType) openCard(debutType);
 
   // 盤面の保存(500 ms まとめて書く。離れるとき・ページを閉じるときは即座に)
   const saver = createBoardSaver(store, stage.id);

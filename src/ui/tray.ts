@@ -38,6 +38,8 @@ export interface TrayContext {
   trade(key: ItemKey, n: number): void;
   /** 「＋ 買う」のポップアップを重ねる要素(play の画面)。 */
   popoverHost: HTMLElement;
+  /** 「? 説明」: 選んでいるタブの種類の部品カードを開く(T62)。 */
+  openCard(type: PartType): void;
 }
 
 const DRAG_START_PX = 8;
@@ -174,7 +176,11 @@ export function mountTray(
     h('span', { class: 'tray-buy-plus', 'aria-hidden': 'true' }, '＋'),
     h('span', { class: 'tray-buy-label' }, '買う'),
   );
-  const row = h('div', { class: 'tray-row' }, cardsEl, buyButton);
+  const helpButton = h('button', { class: 'tray-help', type: 'button', 'aria-label': '部品の説明' }, '? 説明');
+  helpButton.addEventListener('click', () => {
+    if (active) ctx.openCard(active);
+  });
+  const row = h('div', { class: 'tray-row' }, cardsEl, buyButton, helpButton);
   const rowScroller = createScroller(row, 'row-scroller');
   wheelToHorizontal(tabRow);
   wheelToHorizontal(row);
@@ -324,6 +330,7 @@ export function mountTray(
     buyButton.hidden = !(active && isPurchasable(save, defaultItemKey(active)));
     if (buyButton.hidden) buyPop?.close();
     buyPop?.update();
+    helpButton.hidden = active === null;
 
     allButton.hidden = types.length === 0;
     tabScroller.refresh();

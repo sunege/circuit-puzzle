@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { PART_TYPES } from '../board/catalog';
+import { simulate } from '../sim/transient';
+import { readProbe } from '../sim/probe';
+import { debutCardType, demoSeries, nextPreview, PART_CARDS } from './partCards';
+import type { DemoSpec } from './partCards';
+
+const demoOf = (type: keyof typeof PART_CARDS): DemoSpec => {
+  const d = PART_CARDS[type].demo;
+  if (!d) throw new Error('demo がない');
+  return d;
+};
+
+const valueAt = (d: DemoSpec, t: number): number => {
+  const r = simulate(d.netlist, { duration: d.durationS, dt: d.dt });
+  const v = readProbe(r, d.probe);
+  return v[Math.round(t / (d.dt ?? 1e-3))];
+};
+
+describe('PART_CARDS', () => {
+  it('全種類のカードがあり、lead と points が空でない', () => {
+    for (const type of PART_TYPES) {
+      expect(PART_CARDS[type].lead.length).toBeGreaterThan(0);
+      expect(PART_CARDS[type].points.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('コンデンサ: 1 秒で約 63%(3.16 V)', () => {
+    expect(valueAt(demoOf('capacitor'), 1)).toBeGreaterThan(3.16 * 0.98);
+    expect(valueAt(demoOf('capacitor'), 1)).toBeLessThan(3.16 * 1.02);
+  });
+
+  it('インダクタ: 0.1 秒で 31.6 mA', () => {
+    const i = valueAt(demoOf('inductor'), 0.1);
+    expect(i).toBeGreaterThan(0.0316 * 0.97);
+    expect(i).toBeLessThan(0.0316 * 1.03);
+  });
+
+  it('ダイオード: 正の半分だけが残る', () => {
+    const s = demoSeries(demoOf('diode'));
+    expect(Math.max(...s)).toBeGreaterThan(4);
+    expect(Math.min(...s)).toBeGreaterThan(-0.1);
+  });
+
+  it('ツェナー: 最大 5.1〜5.3 V', () => {
+    const max = Math.max(...demoSeries(demoOf('zener'), 400));
+    expect(max).toBeGreaterThanOrEqual(5.1);
+    expect(max).toBeLessThanOrEqual(5.3);
+  });
+});
+
+describe('debutCardType / nextPreview', () => {
+  it('初登場の面の支給だけカードを開く', () => {
+    expect(debutCardType({ 'capacitor:0.0001': 1 }, 6)).toBe('capacitor');
+    expect(debutCardType({ 'capacitor:0.0001': 1 }, 7)).toBeNull();
+    expect(debutCardType({}, 6)).toBeNull();
+  });
+
+  it('面 5 の次は面 6 とコンデンサ。最後の面は出さない', () => {
+    expect(nextPreview(5)?.id).toBe(6);
+    expect(nextPreview(5)?.newPart).toBe('capacitor');
+    expect(nextPreview(30)).toBeNull();
+  });
+});

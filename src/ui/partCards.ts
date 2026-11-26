@@ -1,0 +1,183 @@
+import type { PartType } from '../board/model';
+import { parseItemKey } from '../board/items';
+import type { ItemKey } from '../board/items';
+import { PART_DEBUT_STAGE } from '../game/economy';
+import { readProbe, sampleUniform } from '../sim/probe';
+import type { Probe } from '../sim/probe';
+import { simulate } from '../sim/transient';
+import type { Netlist } from '../sim/types';
+import { allStages, getStage } from '../stages';
+
+/** 部品カードの中の小さな波形。シミュレータでその場で解く。 */
+export interface DemoSpec {
+  netlist: Netlist;
+  durationS: number;
+  dt?: number;
+  probe: Probe;
+  caption: string;
+}
+
+export interface PartCard {
+  lead: string;
+  points: string[];
+  demo?: DemoSpec;
+}
+
+export const PART_CARDS: Record<PartType, PartCard> = {
+  battery: {
+    lead: '決まった電圧を出し続ける電源。',
+    points: ['端子は + と −。− を GND に、+ から回路へつなぐ。', '電圧は 1.5・3・5・9 V。'],
+  },
+  resistor: {
+    lead: '電流を流れにくくする部品。',
+    points: [
+      '電流 = 電圧 ÷ 抵抗。',
+      '一列(直列)につなぐと足し算、並べて両端どうしをつなぐ(並列)と小さくなる。',
+      '2 本を一列にすると、つなぎ目に電圧を分けて出せる(分圧)。',
+    ],
+  },
+  capacitor: {
+    lead: '電気をためる部品。電圧はゆっくりしか変わらない。',
+    points: [
+      '抵抗を通して充電すると、抵抗 × 容量(秒)で最後の電圧の約 63% に届く。',
+      '速い変化は通し、変わらない電圧(直流)は通さない。',
+    ],
+    demo: {
+      netlist: {
+        nodeCount: 3,
+        elements: [
+          { kind: 'battery', id: 'V', pos: 1, neg: 0, volts: 5 },
+          { kind: 'resistor', id: 'R', a: 1, b: 2, ohms: 10_000 },
+          { kind: 'capacitor', id: 'C', a: 2, b: 0, farads: 100e-6 },
+        ],
+      },
+      durationS: 3,
+      probe: { kind: 'voltage', node: 2 },
+      caption: '10 kΩ × 100 µF = 1 秒で約 63%',
+    },
+  },
+  inductor: {
+    lead: '電流の急な変化を嫌う部品(コイル)。',
+    points: [
+      'スイッチを入れても、電流はインダクタンス ÷ 抵抗(秒)の速さでしか増えない。',
+      '流れている電流を急に切ると、大きな電圧(火花)が出る。',
+    ],
+    demo: {
+      netlist: {
+        nodeCount: 3,
+        elements: [
+          { kind: 'battery', id: 'V', pos: 1, neg: 0, volts: 5 },
+          { kind: 'resistor', id: 'R', a: 1, b: 2, ohms: 100 },
+          { kind: 'inductor', id: 'L', a: 2, b: 0, henries: 10 },
+        ],
+      },
+      durationS: 0.5,
+      probe: { kind: 'current', elementId: 'L' },
+      caption: '10 H ÷ 100 Ω = 0.1 秒',
+    },
+  },
+  pot: {
+    lead: '抵抗の途中に 3 本目の端子(中点 w)がある部品。',
+    points: ['両端を電源と GND に、w から分けた電圧を取り出す。', '置いたあと「調整」で w の位置を変える。'],
+  },
+  varcap: {
+    lead: '容量を「調整」で変えられるコンデンサ。',
+    points: ['最大の容量の 1/10〜最大のあいだで変えられる。'],
+  },
+  switch: {
+    lead: '回路をつないだり切ったりする部品。',
+    points: ['閉じているときだけ電流が通る。', '閉じる・開く時刻は、面の説明とグラフの縦の点線で分かる。'],
+  },
+  spdt: {
+    lead: '左の端子を、右の 2 つの端子のどちらかにつなぎ替える部品。',
+    points: ['最初は上側、決まった時刻に下側へ切り替わる。'],
+  },
+  diode: {
+    lead: '記号の ▶ の向きにだけ電流を通す部品。',
+    points: ['通すときに約 0.7 V 下がる。', '交流の片側の半分だけを通せる(整流)。'],
+    demo: {
+      netlist: {
+        nodeCount: 3,
+        elements: [
+          { kind: 'acSource', id: 'S', pos: 1, neg: 0, amplitude: 5, hz: 1 },
+          { kind: 'diode', id: 'D', anode: 1, cathode: 2 },
+          { kind: 'resistor', id: 'R', a: 2, b: 0, ohms: 1000 },
+        ],
+      },
+      durationS: 2,
+      probe: { kind: 'voltage', node: 2 },
+      caption: '正の半分だけが残る',
+    },
+  },
+  led: {
+    lead: '光るダイオード。',
+    points: ['約 2 V を使って光る。電流が多いほど明るい(20 mA で最大)。', '抵抗と一列にして電流を決める。'],
+  },
+  zener: {
+    lead: '逆向きにつなぐと、決まった電圧より上がらないダイオード。',
+    points: ['カソード(線の側)を + 側に向けてつなぐ。', '値は上がらない電圧(降伏電圧)。'],
+    demo: {
+      netlist: {
+        nodeCount: 3,
+        elements: [
+          { kind: 'acSource', id: 'S', pos: 1, neg: 0, amplitude: 9, hz: 1 },
+          { kind: 'resistor', id: 'R', a: 1, b: 2, ohms: 470 },
+          { kind: 'zener', id: 'Z', anode: 0, cathode: 2, vz: 5.1 },
+        ],
+      },
+      durationS: 2,
+      probe: { kind: 'voltage', node: 2 },
+      caption: '上は 5.1 V で止まる',
+    },
+  },
+  npn: {
+    lead: 'ベースに少し電流を流すと、コレクタからエミッタへ大きな電流(約 100 倍)を流す部品(トランジスタ)。',
+    points: ['電気で開け閉めできるスイッチになる。', '半分だけ開けて使うと、小さな揺れを大きくできる(増幅)。'],
+  },
+  opamp: {
+    lead: '+ と − の電圧の差を、とても大きくして出す部品(オペアンプ)。',
+    points: ['出力は ±9 V まで。', '出力を抵抗で − に戻すと、+ と − が等しくなるように出力が動く(倍率を決められる)。'],
+  },
+  acSource: {
+    lead: '時間とともに電圧が変わる電源(信号源)。',
+    points: ['波の形・大きさ・速さは、部品の横の文字に書いてある。'],
+  },
+  ammeter: {
+    lead: '通る電流を測る部品(電流計)。',
+    points: ['測りたい道に一列に入れる。'],
+  },
+};
+
+/** デモの波形(等間隔 n 点)。数値は手で書かず、その場で解く。 */
+export function demoSeries(demo: DemoSpec, n = 120): Float64Array {
+  const result = simulate(demo.netlist, { duration: demo.durationS, dt: demo.dt });
+  return sampleUniform(result.times, readProbe(result, demo.probe), n);
+}
+
+/**
+ * 面に入ったときの支給(`granted`)に、この面が初登場の種類が含まれていれば、その種類
+ * (2 種類以上なら最初の 1 つ)。なければ null。
+ */
+export function debutCardType(granted: Record<ItemKey, number>, stageId: number): PartType | null {
+  for (const [key, n] of Object.entries(granted)) {
+    if (n <= 0) continue;
+    const type = parseItemKey(key)?.type;
+    if (type && (PART_DEBUT_STAGE as Partial<Record<PartType, number>>)[type] === stageId) return type;
+  }
+  return null;
+}
+
+export interface NextPreview {
+  id: number;
+  title: string;
+  /** 次の面が初登場の素子(複数なら最初の 1 つ)。 */
+  newPart: PartType | null;
+}
+
+/** 結果シートの「次は: 面 N『題名』」。次の面は `stageId + 1`(play の onNext と同じ)。最後の面は null。 */
+export function nextPreview(stageId: number): NextPreview | null {
+  if (stageId >= Math.max(...allStages().map((x) => x.id))) return null;
+  const next = getStage(stageId + 1);
+  const debuts = (Object.entries(PART_DEBUT_STAGE) as [PartType, number][]).filter(([, id]) => id === next.id);
+  return { id: next.id, title: next.title, newPart: debuts[0]?.[0] ?? null };
+}

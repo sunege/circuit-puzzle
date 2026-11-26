@@ -3,6 +3,9 @@ import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
 import { oscillationParts, oscillationProbeLine, oscillationSummaries } from '../oscillationParts';
 import { h } from '../dom';
+import { symbolIcon } from '../tray';
+import type { NextPreview } from '../partCards';
+import { CATALOG } from '../../board/catalog';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 
@@ -13,6 +16,8 @@ export interface ResultOptions {
   isLast: boolean;
   /** 全面クリアなどの一言(`finaleText`)。なければ出さない。 */
   finale?: string | null;
+  /** 次の面の予告(`nextPreview`)。最後の面や渡さないときは出さない。 */
+  next?: NextPreview | null;
   onNext(): void;
   /** このクリアで増えたコイン(0 なら受け取り済み)。 */
   coinsEarned: number;
@@ -145,6 +150,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
         ? h('p', { class: 'result-coins' }, `+${opts.coinsEarned} コイン`)
         : h('p', { class: 'result-coins none' }, '新しいコインはありません(星を増やすともらえます)'),
       h('p', { class: 'result-name' }, '実はこれは『', h('strong', {}, stage.circuitName), '』です'),
+      ...(opts.next ? [nextLine(opts.next)] : []),
     ],
     actions: [
       { label: '続ける', onClick: () => {} },
@@ -155,4 +161,16 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   });
   sheet.el.append(bar);
   return sheet;
+}
+
+/** 「次は: 面 6『ゆっくり上がる』」と、新しい素子があれば記号つきの「新しい部品: コンデンサ」(T62)。 */
+function nextLine(next: NextPreview): HTMLElement {
+  return h(
+    'p',
+    { class: 'result-next' },
+    h('span', {}, `次は: 面 ${next.id}『${next.title}』`),
+    next.newPart
+      ? h('span', { class: 'result-next-new' }, symbolIcon(next.newPart), `新しい部品: ${CATALOG[next.newPart].label}`)
+      : null,
+  );
 }

@@ -8,6 +8,7 @@ import type { TraySink } from '../tray';
 import { connectedWires, leadAxis, tryWirePath } from '../wiring';
 import type { WireAxis } from '../wiring';
 import type { InteractionCtx } from './context';
+import { tapFixedPart } from './fixedTap';
 import { CELL } from './geometry';
 import { createHover } from './hover';
 import { isEmptySelection, rectFromPoints, removeWires, selectInRect, wiresAlong } from './multiSelect';
@@ -43,13 +44,7 @@ type Gesture =
       axis: WireAxis | null;
     }
   | { kind: 'pan'; pointerId: number; last: { x: number; y: number } }
-  | {
-      kind: 'drag';
-      pointerId: number;
-      part: PlacedPart;
-      startWorld: { x: number; y: number };
-      base: BoardState;
-    };
+  | { kind: 'drag'; pointerId: number; part: PlacedPart; startWorld: { x: number; y: number }; base: BoardState };
 
 /** 配線中の操作。 */
 export type WireGesture = Extract<Gesture, { kind: 'wire' }>;
@@ -319,6 +314,8 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       const w = toWorld(e.clientX, e.clientY);
       const at = snapPlacement(w.x, w.y);
       selection.place(ctx.armed, at.x, at.y);
+    } else if (!g.partId && !g.wireId && !g.point && tapFixedPart(ctx, toWorld(e.clientX, e.clientY), viewport.getView().scale)) {
+      // 固定部品のタップは部品カードを開く(T62)。選択はしない
     } else {
       ctx.selected = g.partId;
       ctx.selectedWire = g.wireId;
