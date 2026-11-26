@@ -5,6 +5,7 @@ import { removePart, removeWire, setPartSetting, setPartValue } from '../../boar
 import type { BoardState } from '../../board/model';
 import { buy } from '../../game/progress';
 import { placeCheck, rotateCheck, swapOptions } from '../placement';
+import { stageMarkers } from '../../stages/types';
 import type { Popover } from '../popover';
 import { pushBoard, updateSave } from '../state';
 import { stepSetting } from '../valueSlider';
@@ -15,7 +16,7 @@ import { partBox } from './geometry';
 import type { Rect } from './geometry';
 import { openSwapPopover } from './swapPopover';
 import { createPartToolbar } from './toolbar';
-import { wireAnchor, worldRectToScreen } from './toolbarPlace';
+import { partAvoidRects, wireAnchor, worldRectToScreen } from './toolbarPlace';
 
 export interface Selection {
   /** トレイで選んだ品物を変える(変わったときだけ描き直してトレイに知らせる)。 */
@@ -112,10 +113,18 @@ export function createSelection(ctx: InteractionCtx): Selection {
     if (toolbar.el.hidden) return;
     const hostRect = opts.host.getBoundingClientRect();
     const anchor = anchorInHost(hostRect);
+    const svgRect = opts.svg.getBoundingClientRect();
+    const shown = ctx.override ?? ctx.present();
+    const selPart = ctx.selected ? shown.parts.find((p) => p.id === ctx.selected) : undefined;
+    // 選んだ部品の近くのタグと端子の点も避ける(T58)
+    const near = selPart
+      ? partAvoidRects(selPart, stageMarkers(stage), opts.viewport.getView(), { x: svgRect.left - hostRect.left, y: svgRect.top - hostRect.top })
+      : [];
     const avoid = (opts.toolbarAvoid?.() ?? [])
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0)
-      .map((r) => ({ x: r.left - hostRect.left, y: r.top - hostRect.top, w: r.width, h: r.height }));
+      .map((r) => ({ x: r.left - hostRect.left, y: r.top - hostRect.top, w: r.width, h: r.height }))
+      .concat(near);
     toolbar.place(anchor, { w: hostRect.width, h: hostRect.height }, avoid);
     pop?.popover.reposition();
   };

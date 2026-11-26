@@ -1,5 +1,6 @@
 import { terminalPositions } from '../../board/model';
 import type { BoardState, GridPoint, Marker, PlacedPart } from '../../board/model';
+import { LOCK_H, LOCK_W, boardRect, labelSize, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
 
 /** 1 マスの大きさ(拡大率 1 のときの px)。盤面の描画はこの単位の「ワールド座標」で行う。 */
 export const CELL = 40;
@@ -37,9 +38,40 @@ function fitInside(lo: number, hi: number, min: number, max: number): [number, n
   return [start, start + size];
 }
 
+/** 接地記号の「GND」の文字まで含めた、記号の左右の広がり(px。記号の縦線の x から)。 */
+const RAIL_SYMBOL_LEFT = 14;
+const RAIL_SYMBOL_RIGHT = 14;
+/** 回路の左端がこの x(格子点)以下なら、GND レール左端の接地記号も範囲に入れる。 */
+const RAIL_SYMBOL_NEAR_X = 3;
+
+/** 回路の範囲に入れる、値の文字・鍵・マーカーのタグ・接地記号(ワールド座標の長方形)。 */
+function extraRects(board: BoardState, markers: readonly Marker[], cols: number, rows: number, withRailSymbol: boolean): Rect[] {
+  const out: Rect[] = [];
+  const add = (x0: number, y0: number, x1: number, y1: number): void => {
+    out.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+  };
+  for (const ann of layoutAnnotations(board, [...markers], boardRect(cols, rows)).values()) {
+    if (ann.label) {
+      const { w, h } = labelSize(ann.label.text);
+      const x0 = ann.label.anchor === 'start' ? ann.label.x : ann.label.anchor === 'end' ? ann.label.x - w : ann.label.x - w / 2;
+      add(x0, ann.label.y - h / 2, x0 + w, ann.label.y + h / 2);
+    }
+    if (ann.lock) add(ann.lock.x - LOCK_W / 2, ann.lock.y - LOCK_H / 2, ann.lock.x + LOCK_W / 2, ann.lock.y + LOCK_H / 2);
+  }
+  for (const m of markers) {
+    if (m.rail) continue;
+    const t = markerTagRect(m, markers);
+    add(t.x0, t.y0, t.x1, t.y1);
+  }
+  const sym = railSymbolAt(markers.filter((m) => m.rail));
+  if (sym && withRailSymbol) add(sym.x - RAIL_SYMBOL_LEFT, sym.y - 18, sym.x + RAIL_SYMBOL_RIGHT, sym.y + 20);
+  return out;
+}
+
 /**
  * 回路の範囲(ワールド座標)。マーカー・部品の端子・配線の端点を囲む長方形に FIT_PAD_CELLS の余白を足す。
  * GND レールのマーカー(rail)は y だけを含める。
+ * 値の文字・鍵・マーカーのタグ(T58)と、回路の左端が x ≤ 3 のとき、または何も置いていないときの GND の接地記号も含める。
  * 最小 FIT_MIN_CELLS × FIT_MIN_CELLS マス(中心は回路の中心)で、盤面(boardBounds)の内側に収める。
  * 何もなければ盤面全体。
  */
@@ -52,11 +84,15 @@ export function contentBounds(board: BoardState, markers: readonly Marker[], col
   const railYs = markers.filter((m) => m.rail).map((m) => m.y);
   if (pts.length === 0) return whole;
 
-  const xs = pts.map((p) => p.x);
-  const ys = [...pts.map((p) => p.y), ...railYs];
+  // 回路の左端が近いとき、または何も置いていないとき(固定部品とマーカーだけ)は、GND の記号まで見せる
+  const empty = board.wires.length === 0 && board.parts.every((p) => p.fixed);
+  const extras = extraRects(board, markers, cols, rows, empty || Math.min(...pts.map((p) => p.x)) <= RAIL_SYMBOL_NEAR_X);
+  // 格子点はマス、文字などの長方形は px で持つので、すべて px にそろえる
+  const xs = [...pts.map((p) => p.x * CELL), ...extras.flatMap((r) => [r.x, r.x + r.w])];
+  const ys = [...pts.map((p) => p.y * CELL), ...railYs.map((y) => y * CELL), ...extras.flatMap((r) => [r.y, r.y + r.h])];
   const span = (vals: number[], min: number, max: number): [number, number] => {
-    let lo = (Math.min(...vals) - FIT_PAD_CELLS) * CELL;
-    let hi = (Math.max(...vals) + FIT_PAD_CELLS) * CELL;
+    let lo = Math.min(...vals) - FIT_PAD_CELLS * CELL;
+    let hi = Math.max(...vals) + FIT_PAD_CELLS * CELL;
     const least = FIT_MIN_CELLS * CELL;
     if (hi - lo < least) {
       const mid = (lo + hi) / 2;

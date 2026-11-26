@@ -3,6 +3,7 @@ import { EMPTY_BOARD, addPart, addWire } from '../../board/model';
 import { allStages } from '../../stages';
 import { stageMarkers } from '../../stages/types';
 import { withFixedParts } from '../../board/model';
+import { boardRect, layoutAnnotations, labelSize, markerTagRect, railSymbolAt } from './labels';
 import { CELL, FIT_MIN_CELLS, boardBounds, contentBounds } from './geometry';
 
 const inside = (r: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean =>
@@ -21,7 +22,7 @@ describe('contentBounds', () => {
     expect(r.w).toBeCloseTo(FIT_MIN_CELLS * CELL);
     expect(r.h).toBeCloseTo(FIT_MIN_CELLS * CELL);
     expect(r.x + r.w / 2).toBeCloseTo(6 * CELL);
-    expect(r.y + r.h / 2).toBeCloseTo(6 * CELL);
+    expect(Math.abs(r.y + r.h / 2 - 6 * CELL)).toBeLessThan(CELL); // 値の文字の分だけ縦にずれてよい
   });
 
   it('大きい回路は 1.5 マスの余白を足す', () => {
@@ -31,8 +32,8 @@ describe('contentBounds', () => {
     ];
     const r = contentBounds(EMPTY_BOARD, markers, 13, 13);
     expect(r.x).toBeCloseTo(0.5 * CELL);
-    expect(r.y).toBeCloseTo(0.5 * CELL);
-    expect(r.x + r.w).toBeCloseTo(11.5 * CELL);
+    expect(r.y).toBeCloseTo(0.5 * CELL - 21); // OUT のタグ(点の 21 px 上)の分だけ上へ広がる
+    expect(r.x + r.w).toBeCloseTo(10 * CELL + 10 + (8 + 3 * 8) + 1.5 * CELL); // GND のタグの右端 + 余白
     expect(r.y + r.h).toBeCloseTo(12.5 * CELL);
   });
 
@@ -87,5 +88,37 @@ describe('contentBounds', () => {
         }
       }
     }
+  });
+
+  it('面 1〜30 の想定解の値の文字・タグを含む', () => {
+    for (const stage of allStages()) {
+      const markers = stageMarkers(stage);
+      const full = withFixedParts(stage.fixedParts, stage.reference);
+      const r = contentBounds(full, markers, stage.board.cols, stage.board.rows);
+      const has = (x0: number, y0: number, x1: number, y1: number): boolean =>
+        x0 >= r.x - 1e-9 && y0 >= r.y - 1e-9 && x1 <= r.x + r.w + 1e-9 && y1 <= r.y + r.h + 1e-9;
+      for (const a of layoutAnnotations(full, markers, boardRect(stage.board.cols, stage.board.rows)).values()) {
+        if (!a.label) continue;
+        const { w, h } = labelSize(a.label.text);
+        const x0 = a.label.anchor === 'start' ? a.label.x : a.label.anchor === 'end' ? a.label.x - w : a.label.x - w / 2;
+        expect(has(x0, a.label.y - h / 2, x0 + w, a.label.y + h / 2), `面 ${stage.id} の文字`).toBe(true);
+      }
+      for (const m of markers) {
+        if (m.rail) continue;
+        const t = markerTagRect(m, markers);
+        expect(has(t.x0, t.y0, t.x1, t.y1), `面 ${stage.id} のタグ ${m.label}`).toBe(true);
+      }
+    }
+  });
+
+  it('面 1 の空の盤の範囲は、GND の記号より左まで届く', () => {
+    const stage = allStages()[0];
+    const markers = stageMarkers(stage);
+    const board = withFixedParts(stage.fixedParts, EMPTY_BOARD);
+    const r = contentBounds(board, markers, stage.board.cols, stage.board.rows);
+    const sym = railSymbolAt(markers.filter((m) => m.rail));
+    expect(sym).not.toBeNull();
+    expect(r.x).toBeLessThanOrEqual((sym?.x ?? 0) - 12);
+    expect(r.x).toBeCloseTo(boardBounds(stage.board.cols, stage.board.rows).x);
   });
 });

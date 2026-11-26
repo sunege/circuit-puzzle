@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partBox } from './geometry';
-import { placeToolbar, TOOLBAR_GAP, TOOLBAR_PAD, wireAnchor, worldRectToScreen } from './toolbarPlace';
+import { partAvoidRects, placeToolbar, TOOLBAR_GAP, TOOLBAR_PAD, wireAnchor, worldRectToScreen } from './toolbarPlace';
 
 const area = { w: 375, h: 400 };
 const size = { w: 150, h: 50 };
@@ -72,5 +72,39 @@ describe('placeToolbar', () => {
   it('基準が表示領域の外なら出さない', () => {
     expect(placeToolbar({ x: -200, y: 100, w: 100, h: 50 }, size, area)).toBeNull();
     expect(placeToolbar({ x: 100, y: 500, w: 100, h: 50 }, size, area)).toBeNull();
+  });
+});
+
+describe('placeToolbar と近くのタグ・端子', () => {
+  it('上のタグを避けて下に出す', () => {
+    const anchor = { x: 100, y: 200, w: 104, h: 52 };
+    const tag = { x: 110, y: 130, w: 40, h: 20 }; // ツールバーが上に出る位置(y 142〜192)に重なる
+    const spot = placeToolbar(anchor, size, area, [tag]);
+    expect(spot).not.toBeNull();
+    const r = { x: spot?.x ?? 0, y: spot?.y ?? 0, w: size.w, h: size.h };
+    const hit = r.x < tag.x + tag.w && tag.x < r.x + r.w && r.y < tag.y + tag.h && tag.y < r.y + r.h;
+    expect(hit).toBe(false);
+  });
+
+  it('上下とも避けられないときは部品の左右に出す', () => {
+    const anchor = { x: 150, y: 200, w: 60, h: 40 };
+    const above = { x: 100, y: 130, w: 200, h: 60 };
+    const below = { x: 100, y: 250, w: 200, h: 60 };
+    const spot = placeToolbar(anchor, { w: 100, h: 50 }, area, [above, below]);
+    expect(spot).not.toBeNull();
+    expect((spot?.x ?? 0) + 100 <= anchor.x || (spot?.x ?? 0) >= anchor.x + anchor.w).toBe(true);
+    expect(spot?.y).toBeCloseTo(anchor.y + anchor.h / 2 - 25);
+  });
+});
+
+describe('partAvoidRects', () => {
+  const view = { scale: 1, x: 0, y: 0 };
+  it('近いタグと端子の点を返し、遠いタグは返さない', () => {
+    const part = { type: 'resistor' as const, x: 3, y: 3, rot: 0 as const };
+    const near = { label: 'OUT', x: 3, y: 5 };
+    const far = { label: 'IN', x: 11, y: 11 };
+    const rects = partAvoidRects(part, [near, far], view);
+    expect(rects).toHaveLength(3); // タグ 1 + 端子 2
+    expect(rects.filter((r) => r.w === 24)).toHaveLength(2);
   });
 });
