@@ -46,6 +46,14 @@ export interface MeasureControllerOptions {
   getZoom(): GraphZoom;
   /** 見せ方の切り替えボタン。演出中は押せなくする。 */
   zoomButton?: HTMLButtonElement | null;
+  /** 試しの切り替えボタン(T67)。演出中は押せなくする。 */
+  liveButton?: HTMLButtonElement | null;
+  /** 試し(いまの回路の点線)を出す設定か。 */
+  getLive?(): boolean;
+  /** 凡例の左端をずらす幅(px。試しの札の右から始める)。 */
+  getLiveInset?(): number;
+  /** いま盤に出している盤面(調整・移動の途中の仮の盤面を含む)。測定した盤面と同じなら試しの線は出さない。 */
+  getShown?(): BoardState;
   /** 「出力」を押したときに呼ばれる(はじめの案内が段階を見直す。T63)。 */
   onChange?(): void;
 }
@@ -85,6 +93,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let holdTimer = 0;
   let skipping = false;
   let lastKey = '';
+  let liveSerial = 0; // 試しの線の元の評価が変わるたびに増える(描き直しの判定用)
   const flow = createFlowLayer(opts.boardSvg);
   let flowOn = false;
   const stopFlow = (): void => {
@@ -128,9 +137,17 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const blocked = busy() || live === null || live.issues.length > 0;
     runButton.disabled = blocked;
     if (opts.zoomButton) opts.zoomButton.disabled = busy();
+    if (opts.liveButton) opts.liveButton.disabled = busy();
     dot.hidden = status !== 'stale';
     runButton.setAttribute('aria-label', status === 'stale' ? '出力(回路が変わりました)' : '出力');
   };
+
+  /** 試しの線を描くか。オン・グラフが開いている・今の盤面が測定した盤面と違う(同じなら実線と重なるだけ)ときだけ。 */
+  const liveShown = (): boolean =>
+    live !== null &&
+    (opts.getLive?.() ?? false) &&
+    graphSvg.clientWidth > 0 &&
+    (measurement === null || measurement.board !== (opts.getShown?.() ?? opts.getPresent()));
 
   const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus) => {
     const issues = live?.issues ?? [];
@@ -140,13 +157,18 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       issues,
       measured: status === 'none' ? null : (measurement?.evaluation ?? null),
       trace,
+      live: trace !== 'reserve' && liveShown() ? live : null,
+      legendLeft: opts.getLiveInset?.() ?? 0,
       zoom: opts.getZoom(),
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,
     });
   };
 
   const refresh = (ev?: Evaluation | null, force = false): void => {
-    if (ev !== undefined) live = ev;
+    if (ev !== undefined && ev !== live) {
+      live = ev;
+      liveSerial++;
+    }
     const status = measureStatus(measurement, opts.getPresent());
     if (busy()) {
       syncButton(status);
@@ -156,7 +178,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       if (status === 'fresh') flow.reattach();
       else stopFlow();
     }
-    const key = [status, version, opts.getZoom(), (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight].join(':');
+    const key = [status, version, opts.getZoom(), (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, liveShown() ? liveSerial : 0].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       draw(status === 'fresh' ? 'solid' : 'ghost', status);

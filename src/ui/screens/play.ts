@@ -4,7 +4,6 @@ import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState, PartType } from '../../board/model';
 import { applyClear, buy, isCleared, sell } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
-import { evaluateBoard } from '../../stages/evaluate';
 import type { Evaluation } from '../../stages/evaluate';
 import { h } from '../dom';
 import { boardBounds, contentBounds } from '../board/geometry';
@@ -33,6 +32,8 @@ import { createGhost } from './ghostController';
 import { createGraphStatus } from './graphStatus';
 import { hintBody } from './hintSheet';
 import { openPartCard } from './partCard';
+import { createEvalScheduler } from './evalScheduler';
+import { createLiveToggle } from './liveToggle';
 import { createMeasureController } from './measureController';
 import { attachBoardTools, createBoardToolButtons } from './playBoardTools';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
@@ -154,20 +155,27 @@ export const mountPlay: MountScreen = (root, store) => {
     if (wide && !open) toggle.click();
   });
 
-  // 再計算: 盤面が変わるたびに評価し直す(検証エラーとショートの警告のため)。連続操作中は 1 フレーム 1 回にまとめる。
+  // 再計算: 盤面が変わるたびに評価し直す(検証エラー・ショートの警告・試しの線のため)。連続操作中は 1 フレーム 1 回にまとめる(evalScheduler)。
   // 出力の線とクリアは「出力」で測定したときだけ(measureController)
-  let lastEvaluation: Evaluation | null = null;
-  let evaluatedBoard: BoardState | null = null;
   let drawnBoard: BoardState | null = null; // 今 svg に描いてある盤面(LED の光を重ねる先)
-  let pendingBoard: BoardState | null = null;
-  let frame = 0;
   const presentBoard = (): BoardState => store.getState().play?.history.present ?? EMPTY_BOARD;
+  const evals = createEvalScheduler({
+    stage,
+    isPreview: (b) => b !== presentBoard(),
+    onEvaluated: (ev) => {
+      showEvaluation(ev);
+      if (drawnBoard) renderLedGlows(svg, ledGlows(drawnBoard, ev)); // LED の光(T46)
+    },
+  });
 
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
   const isLast = stage.id === Math.max(...allStages().map((x) => x.id));
   // ripple の面だけ、グラフ本体の右上に「判定区間を拡大」(状態はこの画面の中だけ)
   const zoom = createZoomToggle(stage, () => measure.refresh());
   if (zoom.el) graphBody.append(zoom.el);
+  // 試し(いまの回路の点線)のオン・オフ(T67)
+  const live = createLiveToggle(() => measure.refresh());
+  graphBody.append(live.el);
   const measure = createMeasureController({
     stage,
     runButton,
@@ -179,9 +187,13 @@ export const mountPlay: MountScreen = (root, store) => {
     lockEls: [header, board, trayEl],
     getZoom: zoom.get,
     zoomButton: zoom.el,
+    liveButton: live.el,
+    getLive: live.get,
+    getLiveInset: () => (live.faceWidth() > 0 ? live.faceWidth() + 10 : 0),
+    getShown: () => drawnBoard ?? presentBoard(),
     getPresent: presentBoard,
     onChange: () => coach.update(),
-    evaluate: (b) => (b === evaluatedBoard && lastEvaluation ? lastEvaluation : evaluateBoard(stage, b)),
+    evaluate: (b) => evals.peek(b),
     ensureGraphOpen: () => {
       if (!open) toggle.click();
     },
@@ -232,27 +244,6 @@ export const mountPlay: MountScreen = (root, store) => {
     }
   };
 
-  const runEvaluation = (b: BoardState): void => {
-    evaluatedBoard = b;
-    const t0 = performance.now();
-    lastEvaluation = evaluateBoard(stage, b);
-    if (import.meta.env.DEV) console.log(`[eval] 面 ${stage.id}: ${(performance.now() - t0).toFixed(1)} ms`);
-    showEvaluation(lastEvaluation);
-    if (drawnBoard) renderLedGlows(svg, ledGlows(drawnBoard, lastEvaluation)); // LED の光(T46)
-  };
-
-  function scheduleEvaluate(b: BoardState): void {
-    if (b === evaluatedBoard || b === pendingBoard) return;
-    pendingBoard = b;
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      const next = pendingBoard;
-      pendingBoard = null;
-      if (next && next !== evaluatedBoard) runEvaluation(next);
-    });
-  }
-
   // グラフの大きさが変わったら(開閉・回転)描き直す
   const graphObserver = new ResizeObserver(() => {
     if (graphSvg.clientWidth > 0) measure.refresh();
@@ -265,8 +256,8 @@ export const mountPlay: MountScreen = (root, store) => {
     renderBoard(svg, b, stageMarkers(stage), view);
     drawnBoard = b;
     ghost.redraw();
-    renderLedGlows(svg, ledGlows(b, lastEvaluation)); // 位置は今の盤、明るさは直前の評価(次の評価で合う)
-    scheduleEvaluate(b);
+    renderLedGlows(svg, ledGlows(b, evals.last())); // 位置は今の盤、明るさは直前の評価(次の評価で合う)
+    evals.schedule(b);
   };
   draw(store.getState().play?.history.present ?? EMPTY_BOARD);
   // 表示は盤全体ではなく回路の範囲に合わせる(動かせる範囲は盤全体)
@@ -295,10 +286,7 @@ export const mountPlay: MountScreen = (root, store) => {
     onHint: (message, warn) => banner.setHint(message, warn),
     isLocked: measure.busy,
     // テスターの読み取りは、盤面が変わった直後でも合うように、まだ評価していなければその場で評価する
-    evaluate: (b) => {
-      if (b !== evaluatedBoard || !lastEvaluation) runEvaluation(b);
-      return lastEvaluation ?? evaluateBoard(stage, b);
-    },
+    evaluate: (b) => evals.evaluateNow(b),
     onToolChange: () => boardTools.sync(),
     onTesterDiff: (text) => boardTools.setTesterDiff(text),
     onFixedPartTap: openCard,
@@ -387,7 +375,7 @@ export const mountPlay: MountScreen = (root, store) => {
     unsubscribe();
     saver.destroy();
     sheet?.close();
-    if (frame) cancelAnimationFrame(frame);
+    evals.destroy();
     setMeasureHook(null);
     measure.destroy();
     graphObserver.disconnect();

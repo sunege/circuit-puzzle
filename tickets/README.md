@@ -136,7 +136,7 @@
 | T64 | [置き場所のヒント(想定解を盤に薄く出す)](T64-layout-hint.md) | T63 | 完了 |
 | T65 | [配線ごとの電流(計算)](T65-wire-currents.md) | T64 | 完了 |
 | T66 | [電流の流れを見せる](T66-current-flow-display.md) | T65 | 完了 |
-| T67 | [試し表示(いまの回路の線を薄く出す)](T67-live-preview.md) | T66 | 未着手 |
+| T67 | [試し表示(いまの回路の線を薄く出す)](T67-live-preview.md) | T66 | 完了 |
 | T68 | [近づいたかが分かる表示](T68-closer-or-farther.md) | T67 | 未着手 |
 | T69 | [つながっていない端子の印](T69-open-terminals.md) | T68 | 未着手 |
 | T70 | [スイッチのタイミングを決める](T70-switch-timing.md) | T69 | 未着手 |

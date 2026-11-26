@@ -89,6 +89,55 @@
   outline-offset: 1px;
 }
 
+/* ---- 試し(T67。グラフ本体の左上。判定区間の拡大と同じ見た目) ---- */
+.graph-live {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 2px 0 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+
+.graph-live-face {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.graph-live[aria-pressed='true'] .graph-live-face {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.graph-live:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.graph-live:focus-visible {
+  outline: none;
+}
+
+.graph-live:focus-visible .graph-live-face {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* ---- 結果シートをたたむ ---- */
 .sheet.result {
   position: relative;

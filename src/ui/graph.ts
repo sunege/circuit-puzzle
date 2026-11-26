@@ -5,6 +5,8 @@ import { readProbe, sampleUniform } from '../sim/probe';
 import type { StageDef } from '../stages/types';
 import { s } from './board/svg';
 import { formatQuantity } from './format';
+export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
+export type { RippleSummary } from './graphSummary';
 import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, sampleWindow, timeWindow } from './graphRange';
 import type { GraphZoom, Series } from './graphRange';
 
@@ -26,6 +28,10 @@ export interface GraphInput {
   zoom?: GraphZoom;
   /** 凡例の行の右端から空けておく幅(px。拡大のトグルを置く)。入らなければ凡例を短い表記にする。 */
   legendReserve?: number;
+  /** 試し表示(T67): いまの盤面(仮の盤面を含む)の評価。あれば点線で薄く重ねる。issues・ショート・シミュレーションなしのときは描かない。 */
+  live?: Evaluation | null;
+  /** 凡例の行の左端(画面の x)。試しトグルが左上にあるとき、その右から始める。省略は軸の左端。 */
+  legendLeft?: number;
 }
 
 /** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
@@ -64,46 +70,6 @@ export function niceTicks(lo: number, hi: number, maxCount = 5): number[] {
 export function bandHalfWidth(target: ArrayLike<number>, tolerance: number): number {
   if (target.length === 0) return 0;
   return tolerance * errorDenominator(target).denom;
-}
-
-export interface RippleSummary {
-  average: number;
-  targetAverage: number;
-  ripple: number;
-  rippleMax: number;
-  averageOk: boolean;
-  rippleOk: boolean;
-}
-
-/** ripple の面の「平均」と「リップル」の表示用の値。ripple でない面・判定がない(検証エラー)ときは null。 */
-export function rippleSummary(stage: StageDef, target: Target, evaluation: Evaluation): RippleSummary | null {
-  const spec = stage.judge;
-  const result = evaluation.judge;
-  if (spec.type !== 'ripple' || !result || target.average === undefined) return null;
-  if (result.average === undefined || result.ripple === undefined) return null;
-  return {
-    average: result.average,
-    targetAverage: target.average,
-    ripple: result.ripple,
-    rippleMax: spec.rippleMaxV,
-    averageOk: result.error <= spec.tolerance,
-    rippleOk: result.ripple <= spec.rippleMaxV,
-  };
-}
-
-/** 「平均 4.05 V(目標 4.06 V)✓」「リップル 0.33 V(上限 0.4 V)✓」の 2 項目。条件を満たした項目に ✓、満たさない項目に ✗。 */
-export function rippleParts(r: RippleSummary): { text: string; ok: boolean }[] {
-  const v = (x: number): string => `${Number(x.toPrecision(3))} V`;
-  return [
-    { text: `平均 ${v(r.average)}(目標 ${v(r.targetAverage)})${r.averageOk ? '✓' : '✗'}`, ok: r.averageOk },
-    { text: `リップル ${v(r.ripple)}(上限 ${v(r.rippleMax)})${r.rippleOk ? '✓' : '✗'}`, ok: r.rippleOk },
-  ];
-}
-
-export function formatRippleSummary(r: RippleSummary): string {
-  return rippleParts(r)
-    .map((p) => p.text)
-    .join('・');
 }
 
 export interface SwitchMark {
@@ -172,6 +138,20 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     });
   }
 
+  // 試しの線(T67)。出力と同じ取り方
+  const lives: Series[] = [];
+  const lv = input.live;
+  if (lv?.sim && issues.length === 0 && lv.judge?.short !== true) {
+    const sim = lv.sim;
+    lv.probes.forEach((p) => {
+      const v = readProbe(sim, p);
+      lives.push(
+        judgeZoom
+          ? { t0: win.t0, t1: win.t1, values: sampleWindow(sim.times, v, win.t0, win.t1, JUDGE_POINTS) }
+          : { t0: 0, t1: stage.durationS, values: sampleUniform(sim.times, v, N) },
+      );
+    });
+  }
   const halves = target.samples.map((t) => (tolerance === null ? 0 : bandHalfWidth(t.subarray(bandFrom), tolerance)));
   const rippleHalf = ripple ? ripple.rippleMaxV / 2 : 0;
   const rippleBand = ripple && avg !== undefined ? ripple.tolerance * Math.abs(avg) : 0;
@@ -187,7 +167,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       rippleMaxV: ripple.rippleMaxV,
       tolerance: ripple.tolerance,
       ripple: measured?.judge?.ripple ?? null,
-      values: [...targets, ...outputs].map((x) => x.values),
+      values: [...targets, ...outputs, ...lives].map((x) => x.values),
     });
     lo = r.lo * k;
     hi = r.hi * k;
@@ -213,7 +193,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     // 出力が大きく外れるときは軸を切り、はみ出しを端の札で示す(T49)
     const fit = fitOutputRange(
       { lo, hi },
-      outputs.map((o) => Float64Array.from(o.values, (v) => v * k)),
+      [...outputs, ...lives].map((o) => Float64Array.from(o.values, (v) => v * k)),
     );
     ({ lo, hi } = fit);
     clip = { over: fit.overMax, under: fit.underMin };
@@ -312,8 +292,12 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, YC).join(' ') }));
     });
   }
+  // 試しの線(点線)。測定の線の上に重ねる
+  lives.forEach((o, p) => {
+    svg.append(s('polyline', { class: `g-live probe-${p}`, points: pts(o, 0, YC).join(' ') }));
+  });
   // 縦軸を切ったときの札(「↑ 1.2 kV」)。測定があれば演出中も出す
-  if (outputs.length > 0) {
+  if (outputs.length > 0 || lives.length > 0) {
     const unitKey = unit.label === 'mA' ? 'mA' : 'V';
     for (const [v, y, mark] of [
       [clip.over, y1 + 10, '↑'],
@@ -373,10 +357,14 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (measured) {
     items.push({ sample: (x) => s('line', { class: 'g-out', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: 'あなたの出力', width: 80, short: '出力', shortWidth: 30 });
   }
-  const fullEnd = items.reduce((x, it) => x + 22 + it.width, x0);
+  if (lives.length > 0) {
+    items.push({ sample: (x) => s('line', { class: 'g-live', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26 });
+  }
+  const legendX = Math.max(x0, input.legendLeft ?? 0);
+  const fullEnd = items.reduce((x, it) => x + 22 + it.width, legendX);
   const compact = fullEnd > W - (input.legendReserve ?? 0);
   const legend = s('g', { class: 'g-legend' });
-  let lx = x0;
+  let lx = legendX;
   for (const it of items) {
     legend.append(it.sample(lx), s('text', { x: lx + 22, y: LEGEND_Y, 'dominant-baseline': 'central' }, compact ? it.short : it.text));
     lx += 22 + (compact ? it.shortWidth : it.width);
