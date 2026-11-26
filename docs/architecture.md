@@ -626,7 +626,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 ### 8.5b 電流の流れの表示(T66 で実装済み)
 
 - `ui/board/flowModel.ts`(純粋): `flowFrames(stage, board, evaluation, steps = FLOW_STEPS(60)): SegmentFlow[][] | null`(固定部品込みの盤面と `stageMarkers` で、観測時間を最初と最後を含めて等分した時刻の `wireFlows`)、`maxFlow` `minFlow(I_max)`(= max(1 µA, I_max × 1e-3))、`flowSpeed(amps, iMax)`(= 20 + 100 × clamp(log10(|I|/I_min)/log10(I_max/I_min), 0, 1) px/s。I_min 未満は 0)、`frameIndex(t, durationS, steps)`(最も近い時刻の添字)。
-- `ui/board/flowLayer.ts`: `createFlowLayer(svg): FlowLayer { show(frames, durationS); setTime(t); reattach(); stop(); destroy() }`。区間ごとに `line.flow-seg`(破線 `8 7`、色 `--accent`、止まっている区間は `.idle` で薄く)を、最初の `.part` の前(配線の上・部品の下)の層 `.flow-layer` に置く。requestAnimationFrame で `stroke-dashoffset` を動かす(from → to が正の向き)。`prefers-reduced-motion` では動かさず、流れている区間の中ほどに `polygon.flow-arrow` を置く(向きは `setTime` で更新)。
+- `ui/board/flowLayer.ts`: `createFlowLayer(svg): FlowLayer { show(frames, durationS); setTime(t); reattach(); stop(); destroy() }`。区間ごとに `line.flow-seg`(破線 `8 7`、色 `--flow`(白。`base.css`)、止まっている区間は `.idle` で薄く)を、最初の `.part` の前(配線の上・部品の下)の層 `.flow-layer` に置く。requestAnimationFrame で `stroke-dashoffset` を動かす(from → to が正の向き)。`prefers-reduced-motion` では動かさず、流れている区間の中ほどに `polygon.flow-arrow` を置く(向きは `setTime` で更新)。
 
 ### 8.6 値の変更とクリア(T14 で実装、T23 で「出力」式に変更)
 
