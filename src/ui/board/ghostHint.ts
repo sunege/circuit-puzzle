@@ -1,5 +1,5 @@
 import type { BoardState } from '../../board/model';
-import { CELL } from './geometry';
+import { CELL, selectionFrame } from './geometry';
 import { symbolShapes } from './symbols';
 import { s } from './svg';
 
@@ -16,14 +16,15 @@ export function renderGhostHint(svg: SVGSVGElement, reference: BoardState): void
   const wires = reference.wires.map((w) =>
     s('line', { x1: w.from.x * CELL, y1: w.from.y * CELL, x2: w.to.x * CELL, y2: w.to.y * CELL, class: 'ghost-wire' }),
   );
-  const parts = reference.parts.map((p) =>
-    s(
+  const parts = reference.parts.map((p) => {
+    const f = selectionFrame(p.type); // 部品ごとの選択枠に合わせる(オペアンプ・トランジスタは大きい)
+    return s(
       'g',
       { class: 'ghost-part', transform: `translate(${p.x * CELL} ${p.y * CELL}) rotate(${p.rot})`, 'data-ghost': p.id },
-      s('rect', { x: -8, y: -22, width: 96, height: 44, rx: 8, class: 'ghost-frame' }),
+      s('rect', { x: f.x, y: f.y, width: f.w, height: f.h, rx: 8, class: 'ghost-frame' }),
       ...symbolShapes(p.type, p.params, p.rot),
-    ),
-  );
+    );
+  });
   const layer = s('g', { class: GHOST_LAYER_CLASS }, ...wires, ...parts);
   const grid = svg.firstElementChild;
   if (grid) grid.after(layer);
