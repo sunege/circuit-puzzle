@@ -1,4 +1,4 @@
-import { EMPTY_BOARD, clearBoard, withFixedParts } from '../board/model';
+import { EMPTY_BOARD, clearBoard, normalizeWires, withFixedParts } from '../board/model';
 import type { ItemKey } from '../board/items';
 import type { BoardState } from '../board/model';
 import { createInitialSave, enterStage, fitBoardToInventory, saveStageBoard } from '../game/progress';
@@ -63,7 +63,7 @@ export function gotoStage(store: AppStore, stageId: number): void {
   store.setState((s) => {
     const { save, granted } = enterStage(s.save, stage);
     const last = save.stages[stageId]?.lastBoard;
-    const base = last ? fitBoardToInventory(save, stage, last) : EMPTY_BOARD;
+    const base = last ? normalizeWires(fitBoardToInventory(save, stage, last)) : EMPTY_BOARD;
     return {
       screen: 'play',
       shopFrom: null,

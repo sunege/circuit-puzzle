@@ -5,6 +5,7 @@ import {
   addWire,
   clearBoard,
   movePart,
+  normalizeWires,
   removePart,
   removeWire,
   rotatePart,
@@ -126,6 +127,29 @@ describe('編集操作', () => {
     b = addPart(b, { type: 'diode', x: 0, y: 2 });
     expect(setPartValue(b, 'p1', 4700).parts[0].value).toBe(4700);
     expect(setPartValue(b, 'p2', 5)).toBe(b); // 値を持たない部品
+  });
+});
+
+describe('normalizeWires(T56)', () => {
+  it('動かして長さ 0 になった配線は消える', () => {
+    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 }); // a(2,2) b(4,2)
+    b = addWire(b, { x: 2, y: 2 }, { x: 4, y: 3 }); // w1
+    b = addWire(b, { x: 2, y: 2 }, { x: 4, y: 0 }); // w2
+    const moved = movePart(b, 'p1', 4, 3); // a が (4,3) へ → w1 は長さ 0
+    expect(moved.wires.map((w) => w.id)).toEqual(['w2']);
+    expect(b.wires).toHaveLength(2);
+  });
+  it('回して同じ 2 点を結ぶ配線が 2 本になると 1 本(最初)だけ残る', () => {
+    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 }); // a(2,2) b(4,2)
+    b = addWire(b, { x: 4, y: 2 }, { x: 3, y: 1 }); // w1: b から
+    b = addWire(b, { x: 3, y: 1 }, { x: 3, y: 3 }); // w2: 回した後の同じ 2 点(逆向き)
+    const r = rotatePart(b, 'p1'); // a(3,1) b(3,3)
+    expect(r.wires.map((w) => w.id)).toEqual(['w1']);
+  });
+  it('何も消さなければ同じ参照', () => {
+    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 });
+    b = addWire(b, { x: 0, y: 0 }, { x: 1, y: 0 });
+    expect(normalizeWires(b)).toBe(b);
   });
 });
 

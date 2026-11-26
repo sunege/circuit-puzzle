@@ -140,6 +140,24 @@ function followTerminals(
   return wires.map((w) => ({ ...w, from: remap(w.from), to: remap(w.to) }));
 }
 
+/**
+ * 長さ 0 の配線と、同じ 2 点を結ぶ配線(逆向きも)の 2 本目以降を消す。
+ * 何も消さなければ同じ参照を返す。
+ */
+export function normalizeWires(board: BoardState): BoardState {
+  const seen = new Set<string>();
+  const wires = board.wires.filter((w) => {
+    if (samePoint(w.from, w.to)) return false;
+    const a = `${w.from.x},${w.from.y}`;
+    const b = `${w.to.x},${w.to.y}`;
+    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return wires.length === board.wires.length ? board : { ...board, wires };
+}
+
 export interface NewPart {
   type: PartType;
   x: number;
@@ -178,10 +196,10 @@ export function movePart(board: BoardState, id: string, x: number, y: number): B
   if (!part || part.fixed) return board;
   if (part.x === x && part.y === y) return board;
   const moved = { ...part, x, y };
-  return {
+  return normalizeWires({
     parts: board.parts.map((p) => (p.id === id ? moved : p)),
     wires: followTerminals(board.wires, terminalPositions(part), terminalPositions(moved)),
-  };
+  });
 }
 
 /**
@@ -196,10 +214,10 @@ export function rotatePart(board: BoardState, id: string, shift: { dx: number; d
   const rot = ((part.rot + 90) % 360) as Rot;
   const [nx, ny] = rotateOffset(1, 0, rot);
   const rotated: PlacedPart = { ...part, rot, x: part.x + cx - nx + shift.dx, y: part.y + cy - ny + shift.dy };
-  return {
+  return normalizeWires({
     parts: board.parts.map((p) => (p.id === id ? rotated : p)),
     wires: followTerminals(board.wires, terminalPositions(part), terminalPositions(rotated)),
-  };
+  });
 }
 
 /** 部品を消す。端子だけにつながっていた配線は残す。 */

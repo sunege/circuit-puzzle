@@ -2,6 +2,7 @@
 import { CATALOG, PART_TYPES as CATALOG_PART_TYPES } from '../board/catalog';
 import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
+import { normalizeWires } from '../board/model';
 import type { BoardState, GridPoint, PartType, PlacedPart, Rot, Wire } from '../board/model';
 import { readSourceParams } from '../sim/source';
 import type { SourceParams } from '../sim/types';
@@ -90,7 +91,8 @@ function parseBoard(v: unknown): BoardState | null {
     if (!w) return null;
     wires.push(w);
   }
-  return { parts, wires };
+  // 長さ 0・重複の配線は掃除して受け入れる(詰んだ盤面の救済)
+  return normalizeWires({ parts, wires });
 }
 
 function parseStage(v: unknown, keepBoard: boolean): StageProgress | null {

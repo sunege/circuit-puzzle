@@ -37,6 +37,22 @@ describe('セーブ', () => {
     expect(loadSave(storage)).toEqual(save);
   });
 
+  it('長さ 0・重複の配線を含む lastBoard は掃除して受け入れる(T56)', () => {
+    const dirty: BoardState = {
+      parts: board.parts,
+      wires: [
+        { id: 'w1', from: { x: 1, y: 2 }, to: { x: 1, y: 2 } },
+        { id: 'w2', from: { x: 1, y: 2 }, to: { x: 3, y: 2 } },
+        { id: 'w3', from: { x: 3, y: 2 }, to: { x: 1, y: 2 } },
+      ],
+    };
+    const save = { ...playedSave() };
+    save.stages = { ...save.stages, 1: { ...save.stages[1], lastBoard: dirty } };
+    const parsed = parseSave(JSON.parse(JSON.stringify(save)));
+    expect(parsed).not.toBeNull();
+    expect(parsed?.stages[1].lastBoard?.wires.map((w) => w.id)).toEqual(['w2']);
+  });
+
   it('インダクタを含む盤面と手持ちも読める(T44)', () => {
     const withCoil: BoardState = {
       parts: [...board.parts, { id: 'p3', type: 'inductor', x: 5, y: 2, rot: 0, value: 0.47 }],

@@ -29,3 +29,6 @@
 - 斜めになった配線を L 字に直すこと(斜めの配線は今も読める・つながる)
 
 ## 実装メモ
+- `normalizeWires` を `model.ts` に追加し、`movePart`/`rotatePart`・`parseSave`(parseBoard)・`gotoStage` で通す。
+- `parseSave` は元から長さ 0 の配線を拒否していなかった(形だけ検証)ので、掃除だけ足した。
+- 純ロジックのみの変更のため、ブラウザでの目視確認は省略(テストで確認)。
