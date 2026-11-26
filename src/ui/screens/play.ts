@@ -30,6 +30,7 @@ import { createBoardSaver } from './boardSaver';
 import { createGraphStatus } from './graphStatus';
 import { hintBody } from './hintSheet';
 import { createMeasureController } from './measureController';
+import { attachBoardTools, createBoardToolButtons } from './playBoardTools';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { showReference } from './reference';
 import { finaleText, showResult } from './result';
@@ -71,24 +72,10 @@ export const mountPlay: MountScreen = (root, store) => {
   const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる', title: `回路に合わせる (${SHORTCUTS.fit})` }, '全体');
   const zoomOut = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '縮小', title: `縮小 (${SHORTCUTS.zoomOut})` }, '−');
   const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大', title: `拡大 (${SHORTCUTS.zoomIn})` }, '＋');
-  const testerButton = h(
-    'button',
-    { class: 'btn board-tester', type: 'button', 'aria-pressed': 'false', 'aria-label': 'テスター(点の電圧を測る)', title: `テスター (${SHORTCUTS.tester})` },
-    'テスター',
-  );
-  const selectButton = h(
-    'button',
-    { class: 'btn board-select', type: 'button', 'aria-pressed': 'false', 'aria-label': '範囲選択(囲んだ部品と配線をまとめて選ぶ)', title: '範囲選択 (Shift+ドラッグ)' },
-    '範囲',
-  );
-  const eraseButton = h(
-    'button',
-    { class: 'btn board-erase', type: 'button', 'aria-pressed': 'false', 'aria-label': '消しゴム(なぞった配線を消す)', title: '消しゴム (なぞった配線を消す)' },
-    '消す',
-  );
+  const toolButtons = createBoardToolButtons();
   // 広い画面だけに出す操作の一覧(T34)
   const helpButton = h('button', { class: 'btn board-help wide-only', type: 'button', 'aria-label': '操作の一覧' }, '? 操作');
-  const tools = h('div', { class: 'board-tools' }, helpButton, zoomOut, zoomIn, fit, testerButton, selectButton, eraseButton);
+  const tools = h('div', { class: 'board-tools' }, helpButton, zoomOut, zoomIn, fit, toolButtons.tester, toolButtons.select, toolButtons.erase);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
   // 盤の上に重ねるのは右下の隅の警告とボタン・上端のバナー・選んだ部品のツールバー
   const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
@@ -280,11 +267,6 @@ export const mountPlay: MountScreen = (root, store) => {
   zoomIn.addEventListener('click', () => viewport.zoomBy(ZOOM_STEP));
   zoomOut.addEventListener('click', () => viewport.zoomBy(1 / ZOOM_STEP));
 
-  // テスターの「2 点の差」と案内は状態の行に出す
-  let testerOn = false;
-  let testerDiff: string | null = null;
-  const syncTesterRow = (): void => status.setTester(testerOn, testerDiff);
-
   // 編集用のハンドラは viewport より後に登録する(2 本指の操作を先に viewport が受けるため)
   let tray: ReturnType<typeof mountTray> | null = null;
   const interaction = createBoardInteraction({
@@ -303,40 +285,11 @@ export const mountPlay: MountScreen = (root, store) => {
       if (b !== evaluatedBoard || !lastEvaluation) runEvaluation(b);
       return lastEvaluation ?? evaluateBoard(stage, b);
     },
-    onToolChange: () => syncToolButtons(),
-    onTesterDiff: (text) => {
-      testerDiff = text;
-      syncTesterRow();
-    },
+    onToolChange: () => boardTools.sync(),
+    onTesterDiff: (text) => boardTools.setTesterDiff(text),
   });
-  // テスター・範囲・消すは同時にオンにならない(1 つをオンにすると他はオフ)
-  const syncToolButtons = (): void => {
-    const tool = interaction.getTool();
-    for (const [button, on] of [
-      [testerButton, interaction.isTester()],
-      [selectButton, tool === 'select'],
-      [eraseButton, tool === 'erase'],
-    ] as const) {
-      button.classList.toggle('on', on);
-      button.setAttribute('aria-pressed', String(on));
-    }
-  };
-  const setTester = (on: boolean): void => {
-    if (on) interaction.setTool(null);
-    testerOn = on;
-    interaction.setTester(on);
-    syncTesterRow();
-    syncToolButtons();
-  };
-  const toggleTool = (tool: 'select' | 'erase'): void => {
-    const on = interaction.getTool() !== tool;
-    if (on && interaction.isTester()) setTester(false);
-    interaction.setTool(on ? tool : null);
-    syncToolButtons();
-  };
-  testerButton.addEventListener('click', () => setTester(!interaction.isTester()));
-  selectButton.addEventListener('click', () => toggleTool('select'));
-  eraseButton.addEventListener('click', () => toggleTool('erase'));
+  // テスターの「2 点の差」と案内は状態の行に出す
+  const boardTools = attachBoardTools(toolButtons, interaction, (on, diff) => status.setTester(on, diff));
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
     // トレイの「＋ 買う」(T40)。ショップと同じく押すたびにすぐ売り買いする
@@ -379,7 +332,7 @@ export const mountPlay: MountScreen = (root, store) => {
     isBlocked: () => confirming || measure.busy() || screen.querySelector('.sheet-overlay, .dialog-overlay') !== null,
     undo: () => undoBoard(store),
     redo: () => redoBoard(store),
-    toggleTester: () => testerButton.click(),
+    toggleTester: () => toolButtons.tester.click(),
     zoomIn: () => viewport.zoomBy(ZOOM_STEP),
     zoomOut: () => viewport.zoomBy(1 / ZOOM_STEP),
     fit: () => viewport.fit(),
