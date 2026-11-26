@@ -56,7 +56,8 @@ export function createGraphStatus(opts: GraphStatusOptions): GraphStatus {
     }
     const h0 = hints;
     const lines = h0.lines.length > 0 ? h0.lines : [''];
-    full.replaceChildren(...lines.map((line, i) => h('div', { class: 'graph-hint' }, ...hintLine(h0, line, i === 0))));
+    const note = h0.note ? [h('div', { class: 'graph-hint graph-trend' }, h0.note)] : [];
+    full.replaceChildren(...lines.map((line, i) => h('div', { class: 'graph-hint' }, ...hintLine(h0, line, i === 0))), ...note);
     full.classList.toggle('dim', h0.dim);
   };
 

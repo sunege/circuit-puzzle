@@ -79,3 +79,22 @@
 .graph-area.collapsed .graph-status {
   display: none;
 }
+
+/* 前の測定との比べ(T68)。見出し行の誤差の後ろに付ける印 */
+.graph-metric .trend {
+  margin-left: var(--space-1);
+  font-weight: 600;
+}
+
+.graph-metric .trend.better {
+  color: var(--ok);
+}
+
+.graph-metric .trend.worse {
+  color: var(--danger);
+}
+
+.graph-metric .trend.same {
+  color: var(--text-dim);
+  opacity: 0.6;
+}

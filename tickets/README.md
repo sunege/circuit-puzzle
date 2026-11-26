@@ -137,7 +137,7 @@
 | T65 | [配線ごとの電流(計算)](T65-wire-currents.md) | T64 | 完了 |
 | T66 | [電流の流れを見せる](T66-current-flow-display.md) | T65 | 完了 |
 | T67 | [試し表示(いまの回路の線を薄く出す)](T67-live-preview.md) | T66 | 完了 |
-| T68 | [近づいたかが分かる表示](T68-closer-or-farther.md) | T67 | 未着手 |
+| T68 | [近づいたかが分かる表示](T68-closer-or-farther.md) | T67 | 完了 |
 | T69 | [つながっていない端子の印](T69-open-terminals.md) | T68 | 未着手 |
 | T70 | [スイッチのタイミングを決める](T70-switch-timing.md) | T69 | 未着手 |
 | T71 | [スイッチの開け閉めを回路図に見せる](T71-switch-state-display.md) | T70 | 未着手 |

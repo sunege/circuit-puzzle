@@ -1,4 +1,5 @@
 import type { BoardState } from '../board/model';
+import type { JudgeResult } from '../judge/judge';
 import type { Evaluation } from '../stages/evaluate';
 import type { StageDef } from '../stages/types';
 import { diagnose } from '../stages/diagnose';
@@ -52,6 +53,52 @@ export interface HeadPart {
   ok: boolean | null;
   /** 1 行に入りきらないときの短い表記(ripple の面の「平均 4.05 V✓」など)。なければ text のまま。 */
   short?: string;
+  /** 前の測定との比べ(T68)。見出し行の最初の項目の後ろに印を付ける。 */
+  trend?: Trend;
+}
+
+/** 前の測定との比べ。kind は近づいた / 遠ざかった / ほぼ同じ、from・to は誤差の表記(「12.0%」)。 */
+export interface Trend {
+  kind: 'better' | 'worse' | 'same';
+  from: string;
+  to: string;
+}
+
+export const TREND_BETTER = 0.9;
+export const TREND_WORSE = 1.1;
+
+/** 近さの数。小さいほど目標に近く、1 以下なら合格の範囲。ショートは Infinity。 */
+export function closeness(stage: StageDef, result: JudgeResult): number {
+  if (result.short) return Infinity;
+  const spec = stage.judge;
+  const e = result.error / spec.tolerance;
+  if (spec.type === 'ripple') return Math.max(e, (result.ripple ?? 0) / spec.rippleMaxV);
+  return e;
+}
+
+/** 近さの変わり方。0.9 倍未満は近づいた、1.1 倍を超えたら遠ざかった。 */
+export function trendKind(prev: number, now: number): Trend['kind'] {
+  if (!Number.isFinite(prev)) return Number.isFinite(now) ? 'better' : 'same';
+  if (now < prev * TREND_BETTER) return 'better';
+  if (now > prev * TREND_WORSE) return 'worse';
+  return 'same';
+}
+
+const errText = (r: JudgeResult): string => (r.short ? 'ショート' : `${(r.error * 100).toFixed(1)}%`);
+
+/** 今の測定が不合格で、前の測定があるときの比べ。なければ null。 */
+export function measureTrend(stage: StageDef, prev: Measurement | null, now: Measurement): Trend | null {
+  const a = prev?.evaluation.judge;
+  const b = now.evaluation.judge;
+  if (!a || !b || measureOutcome(now.evaluation) !== 'fail') return null;
+  return { kind: trendKind(closeness(stage, a), closeness(stage, b)), from: errText(a), to: errText(b) };
+}
+
+export const TREND_LABEL: Record<Trend['kind'], string> = { better: '↓ 近い', worse: '↑ 遠い', same: '→' };
+export const TREND_ARROW: Record<Trend['kind'], string> = { better: '↓', worse: '↑', same: '→' };
+
+export function trendTitle(t: Trend): string {
+  return `前回 誤差 ${t.from} → 今回 ${t.to}`;
 }
 
 export const HEAD_BEFORE = '▶ 出力 で測定';
@@ -99,9 +146,11 @@ export function measureHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
 }
 
 /** 見出し行の項目全体。測定前は案内、盤が変わったあとは先頭に「前回:」を付ける。 */
-export function headParts(stage: StageDef, measurement: Measurement | null, status: MeasureStatus): HeadPart[] {
+export function headParts(stage: StageDef, measurement: Measurement | null, status: MeasureStatus, trend: Trend | null = null): HeadPart[] {
   if (!measurement || status === 'none') return [{ text: HEAD_BEFORE, ok: null }];
   const parts = measureHeadParts(stage, measurement);
+  const [first, ...rest] = parts;
+  if (status === 'fresh' && trend && first && measureOutcome(measurement.evaluation) === 'fail') return [{ ...first, trend }, ...rest];
   if (status === 'stale') return [{ text: '前回:', ok: null }, ...parts.map((p) => ({ ...p, ok: null }))];
   return parts;
 }
@@ -111,17 +160,21 @@ export interface MeasureHints {
   lines: string[];
   close: boolean;
   dim: boolean;
+  /** 前回より近づいたときの 1 行(全文の最後に出す。T68)。 */
+  note?: string;
 }
 
 export const CLOSE_TEXT = 'おしい!';
 
 /** 不合格の測定(fresh・stale)の手がかり。測定前・合格・ショート・検証エラーでは null。 */
-export function measureHints(stage: StageDef, measurement: Measurement | null, status: MeasureStatus): MeasureHints | null {
+export function measureHints(stage: StageDef, measurement: Measurement | null, status: MeasureStatus, trend: Trend | null = null): MeasureHints | null {
   if (!measurement || status === 'none') return null;
   if (measureOutcome(measurement.evaluation) !== 'fail') return null;
   const d = diagnose(stage, getTarget(stage), measurement.evaluation);
   if (d.messages.length === 0 && !d.close) return null;
-  return { lines: d.messages, close: d.close, dim: status === 'stale' };
+  const hints: MeasureHints = { lines: d.messages, close: d.close, dim: status === 'stale' };
+  if (status === 'fresh' && trend?.kind === 'better') hints.note = `前回より近づきました(誤差 ${trend.from} → ${trend.to})`;
+  return hints;
 }
 
 /** 掃引の進み具合(0〜1)。経過時間 / 全体の時間。 */

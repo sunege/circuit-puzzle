@@ -7,8 +7,8 @@ import { flowFrames } from '../board/flowModel';
 import { h } from '../dom';
 import { renderGraph } from '../graph';
 import type { GraphZoom } from '../graphRange';
-import { canMeasure, headParts, measureHints, measureOutcome, measureStatus } from '../measure';
-import type { HeadPart, MeasureHints, MeasureStatus, Measurement } from '../measure';
+import { TREND_ARROW, TREND_LABEL, canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend, trendTitle } from '../measure';
+import type { HeadPart, MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
 import { playScope } from '../scope';
 import type { Scope } from '../scope';
 
@@ -87,6 +87,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
 
   let measurement: Measurement | null = null;
   let ran = false;
+  let trend: Trend | null = null; // 今の測定と 1 つ前の測定の比べ(この面にいる間だけ)
   let version = 0;
   let live: Evaluation | null = null;
   let scope: Scope | null = null;
@@ -110,7 +111,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       infoEl.replaceChildren(
         ...parts.map((p) => {
           const cls = p.ok === null ? 'graph-metric' : p.ok ? 'graph-metric ok' : close ? 'graph-metric ng near' : 'graph-metric ng';
-          return h('span', { class: cls, title: p.text }, useShort && p.short ? p.short : p.text);
+          const t = p.trend;
+          const mark = t ? [h('span', { class: `trend ${t.kind}`, title: trendTitle(t) }, useShort ? TREND_ARROW[t.kind] : TREND_LABEL[t.kind])] : [];
+          return h('span', { class: cls, title: p.text }, useShort && p.short ? p.short : p.text, ...mark);
         }),
       );
     };
@@ -128,8 +131,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       opts.onHints(null);
       return;
     }
-    const hints = measureHints(stage, measurement, status);
-    renderInfo(headParts(stage, measurement, status), hints?.close === true);
+    const hints = measureHints(stage, measurement, status, trend);
+    renderInfo(headParts(stage, measurement, status, trend), hints?.close === true);
     opts.onHints(hints);
   };
 
@@ -235,7 +238,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const present = opts.getPresent();
     const ev = opts.evaluate(present);
     if (!canMeasure(ev)) return;
-    measurement = { board: present, evaluation: ev };
+    const next: Measurement = { board: present, evaluation: ev };
+    trend = measureTrend(stage, measurement, next);
+    measurement = next;
     ran = true;
     opts.onChange?.();
     version++;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getStage } from '../stages';
 import { evaluateBoard } from '../stages/evaluate';
 import { EMPTY_BOARD, setPartValue, withFixedParts } from '../board/model';
-import { HEAD_BEFORE, boardWarningText, canMeasure, headParts, measureHeadParts, measureHints, measureOutcome, measureStatus, sweepProgress } from './measure';
+import { HEAD_BEFORE, boardWarningText, canMeasure, closeness, headParts, measureHeadParts, measureHints, measureOutcome, measureStatus, measureTrend, sweepProgress, trendKind } from './measure';
 import type { Measurement } from './measure';
 
 const refMeasurement = (id: number): Measurement => {
@@ -146,5 +146,53 @@ describe('boardWarningText(T44)', () => {
   });
   it('ショートが優先', () => {
     expect(boardWarningText({ sim: sim({ t: 0.5, volts: 1234 }), judge: judged(true) })).toBe('ショートしています');
+  });
+});
+
+describe('closeness / 近づいた判定(T68)', () => {
+  const judgeOf = (m: Measurement) => {
+    const j = m.evaluation.judge;
+    if (!j) throw new Error('judge なし');
+    return j;
+  };
+  it('waveform は error / tolerance、想定解は 1 以下', () => {
+    const stage = getStage(2);
+    const j = judgeOf(refMeasurement(2));
+    if (stage.judge.type !== 'waveform') throw new Error('waveform の面');
+    expect(closeness(stage, j)).toBeCloseTo(j.error / stage.judge.tolerance, 10);
+    expect(closeness(stage, j)).toBeLessThanOrEqual(1);
+    expect(closeness(stage, { ...j, error: stage.judge.tolerance * 3 })).toBeCloseTo(3, 10);
+  });
+  it('ripple は誤差とリップルの大きいほう', () => {
+    const stage = getStage(9);
+    const j = judgeOf(refMeasurement(9));
+    if (stage.judge.type !== 'ripple') throw new Error('ripple の面');
+    const { tolerance, rippleMaxV } = stage.judge;
+    expect(closeness(stage, { ...j, error: tolerance * 0.5, ripple: rippleMaxV * 2 })).toBeCloseTo(2, 10);
+    expect(closeness(stage, { ...j, error: tolerance * 3, ripple: rippleMaxV * 0.1 })).toBeCloseTo(3, 10);
+  });
+  it('oscillation は error / tolerance、ショートは Infinity', () => {
+    const stage = getStage(2);
+    const j = judgeOf(refMeasurement(2));
+    expect(closeness(stage, { ...j, short: true })).toBe(Infinity);
+    const osc = { ...stage, judge: { type: 'oscillation' as const, fromS: 0, tolerance: 0.1 } };
+    expect(closeness(osc, { ...j, error: 0.25 })).toBeCloseTo(2.5, 10);
+  });
+  it('矢印は 0.9 倍未満で better、1.1 倍超で worse、その間は same', () => {
+    expect(trendKind(10, 8.99)).toBe('better');
+    expect(trendKind(10, 9)).toBe('same');
+    expect(trendKind(10, 11)).toBe('same');
+    expect(trendKind(10, 11.01)).toBe('worse');
+    expect(trendKind(Infinity, 3)).toBe('better');
+  });
+  it('measureTrend: 合格・前回なしは null、不合格は誤差の表記つき', () => {
+    const stage = getStage(2);
+    const far = { ...refMeasurement(2) };
+    const farJ = judgeOf(far);
+    const mk = (error: number): Measurement => ({ board: far.board, evaluation: { ...far.evaluation, judge: { ...farJ, passed: false, error } } });
+    expect(measureTrend(stage, null, mk(0.5))).toBeNull();
+    expect(measureTrend(stage, mk(0.5), refMeasurement(2))).toBeNull();
+    expect(measureTrend(stage, mk(0.12), mk(0.06))).toEqual({ kind: 'better', from: '12.0%', to: '6.0%' });
+    expect(measureTrend(stage, mk(0.06), mk(0.12))?.kind).toBe('worse');
   });
 });

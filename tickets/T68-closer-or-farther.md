@@ -34,3 +34,7 @@
 - 測定の履歴の一覧
 
 ## 実装メモ
+- `closeness`・`trendKind`・`measureTrend` は `measure.ts`。印は `HeadPart.trend`、全文の 1 行は `MeasureHints.note`(手がかりが出ない不合格では note も出ない)。CSS は `graph-status.css` の末尾。
+- 「1 つ前」は直前の測定(stale になった盤面でも、同じ盤面の測り直しでも)。前回がショートなら今回は better(誤差の表記は「ショート」)。印は fresh のときだけ(stale の「前回:」には付けない)。
+- 375×812 の面 2 で、50% → 20% で「↓ 近い」、20% → 50% で「↑ 遠い」が 1 行に収まることを確認。ripple・oscillation は単体テストのみ。
+
