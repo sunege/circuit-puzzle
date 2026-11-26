@@ -192,3 +192,54 @@
   stroke: var(--accent);
   stroke-width: 2.5;
 }
+
+/* 置き場所のヒント(T64): 想定解の部品と配線を薄く重ねる。操作は下の盤へ通す */
+.ghost-hint-layer {
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+.ghost-part {
+  fill: none;
+  stroke: var(--ghost);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ghost-part .fill {
+  fill: var(--ghost);
+}
+
+.ghost-part .thin {
+  stroke-width: 1.8;
+}
+
+.ghost-frame {
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.ghost-wire {
+  stroke: var(--ghost);
+  stroke-width: 3;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+}
+
+.ghost-hint-off {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 3;
+  font-size: var(--font-s);
+  padding: var(--space-1) var(--space-2);
+}
+
+.ghost-hint-off[hidden] {
+  display: none;
+}
+
+.hint-ghost-on {
+  margin-top: var(--space-2);
+}

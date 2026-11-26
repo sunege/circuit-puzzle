@@ -11,14 +11,22 @@ export function clampShown(total: number, shown: number): number {
 /**
  * 「ヒント」シートの本文(T36)。`shown` 段目までを出し、「次のヒントを見る」で 1 つずつ足す。
  * 前のヒントは残し、最後まで出したらボタンを消す。足すたびに `onReveal(新しい段数)` を呼ぶ。
+ * `onGhost` があれば、最後まで出したところで「盤に置き場所を出す」(`.hint-ghost-on`。T64)に替わる。
  */
-export function hintBody(hints: readonly string[], shown: number, onReveal: (shown: number) => void): HTMLElement {
+export function hintBody(
+  hints: readonly string[],
+  shown: number,
+  onReveal: (shown: number) => void,
+  onGhost?: () => void,
+): HTMLElement {
   const total = hints.length;
   let count = clampShown(total, shown);
 
   const counter = h('p', { class: 'hint-count', 'aria-live': 'polite' });
   const list = h('ol', { class: 'hint-list' });
   const next = h('button', { class: 'btn hint-next', type: 'button' }, '次のヒントを見る');
+  const ghost = h('button', { class: 'btn hint-ghost-on', type: 'button' }, '盤に置き場所を出す');
+  ghost.addEventListener('click', () => onGhost?.());
   const root = h('div', { class: 'hint-body' }, counter, list, next);
 
   const item = (i: number): HTMLElement =>
@@ -26,7 +34,10 @@ export function hintBody(hints: readonly string[], shown: number, onReveal: (sho
 
   const sync = (): void => {
     counter.textContent = `ヒント ${count} / ${total}`;
-    if (count >= total) next.remove();
+    if (count >= total) {
+      next.remove();
+      if (onGhost && !ghost.isConnected) root.append(ghost);
+    }
   };
 
   for (let i = 0; i < count; i++) list.append(item(i));
@@ -39,8 +50,8 @@ export function hintBody(hints: readonly string[], shown: number, onReveal: (sho
     sync();
     onReveal(count);
     if (count >= total) {
-      // ボタンが消えるので、フォーカスをシートの「閉じる」へ移す
-      root.closest('.sheet')?.querySelector<HTMLElement>('.sheet-actions .btn')?.focus();
+      // ボタンが消えるので、フォーカスを「置き場所」(なければシートの「閉じる」)へ移す
+      (onGhost ? ghost : root.closest('.sheet')?.querySelector<HTMLElement>('.sheet-actions .btn'))?.focus();
     } else {
       next.focus();
     }

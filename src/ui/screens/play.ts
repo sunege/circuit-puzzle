@@ -29,6 +29,7 @@ import { mountTray } from '../tray';
 import { createBoardBanner } from './boardBanner';
 import { createCoach } from './coachController';
 import { createBoardSaver } from './boardSaver';
+import { createGhost } from './ghostController';
 import { createGraphStatus } from './graphStatus';
 import { hintBody } from './hintSheet';
 import { openPartCard } from './partCard';
@@ -84,7 +85,8 @@ export const mountPlay: MountScreen = (root, store) => {
   const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
   // 知らせと案内は目標文を置き換えず、盤の上端中央に重ねる
   const banner = createBoardBanner();
-  const board = h('div', { class: 'board-area' }, svg, banner.el, corner);
+  const ghost = createGhost(stage, svg); // 置き場所のヒント(T64)
+  const board = h('div', { class: 'board-area' }, svg, banner.el, ghost.el, corner);
 
   // グラフ(折りたたみ可)。見出し行に「出力」ボタン(左)・測定の結果・開閉ボタン(右端)、その下にグラフ本体の svg
   const errorEl = h('span', { class: 'graph-error' });
@@ -140,11 +142,10 @@ export const mountPlay: MountScreen = (root, store) => {
     e.preventDefault();
     openGoal();
   });
-  // 何段目まで開いたか(T36)。面を出たら戻る。セーブには入れない
-  let hintsShown = 1;
-  hintButton.addEventListener('click', () =>
-    openInfo('ヒント', [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n))], 'hints'),
-  );
+  let hintsShown = 1; // 何段目まで開いたか(T36)。面を出たら戻る
+  const showGhost = (): void => (sheet?.close(), ghost.show());
+  const hints = (): Node[] => [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n), showGhost)];
+  hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
   /** 部品カード(初登場の面・トレイの「? 説明」・固定部品のタップ。T62)。 */
   const openCard = (type: PartType): void => openOverlay(() => openPartCard(screen, type));
   helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));
@@ -263,6 +264,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const draw = (b: BoardState): void => {
     renderBoard(svg, b, stageMarkers(stage), view);
     drawnBoard = b;
+    ghost.redraw();
     renderLedGlows(svg, ledGlows(b, lastEvaluation)); // 位置は今の盤、明るさは直前の評価(次の評価で合う)
     scheduleEvaluate(b);
   };

@@ -22,6 +22,7 @@
   --ok: #1a7f37;
   --danger: #c62828;
   --led-glow: #ff3b30;
+  --ghost: #1f6feb;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -47,6 +48,7 @@
     --accent-text: #0b1220;
     --part: #e8ebf1;
     --led-glow: #ff6b5e;
+    --ghost: #5b9bff;
     --part-fixed: #7d8798;
     --wire: #5b9bff;
     --grid-dot: #4a5365;
