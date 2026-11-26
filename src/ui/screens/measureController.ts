@@ -44,6 +44,8 @@ export interface MeasureControllerOptions {
   getZoom(): GraphZoom;
   /** 見せ方の切り替えボタン。演出中は押せなくする。 */
   zoomButton?: HTMLButtonElement | null;
+  /** 「出力」を押したときに呼ばれる(はじめの案内が段階を見直す。T63)。 */
+  onChange?(): void;
 }
 
 export interface MeasureController {
@@ -51,6 +53,8 @@ export interface MeasureController {
   start(animate?: boolean): void;
   /** 演出中なら飛ばして結果へ進む。 */
   skip(): void;
+  /** 一度でも「出力」したか(この画面の中だけ)。 */
+  hasRun(): boolean;
   /** 演出中か(盤の編集・元に戻すなどを止める)。 */
   busy(): boolean;
   /** 盤面の評価が変わった・確定した盤面が変わった・グラフの大きさが変わったときに呼ぶ。ev を渡すと今の盤面の評価を更新する。 */
@@ -70,6 +74,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   runButton.replaceChildren('▶ 出力', dot);
 
   let measurement: Measurement | null = null;
+  let ran = false;
   let version = 0;
   let live: Evaluation | null = null;
   let scope: Scope | null = null;
@@ -187,6 +192,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const ev = opts.evaluate(present);
     if (!canMeasure(ev)) return;
     measurement = { board: present, evaluation: ev };
+    ran = true;
+    opts.onChange?.();
     version++;
     if (!animate) {
       conclude();
@@ -229,6 +236,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     start,
     skip,
     busy,
+    hasRun: () => ran,
     refresh: (ev) => refresh(ev),
     destroy: () => {
       scope?.cancel();

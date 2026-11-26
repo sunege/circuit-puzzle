@@ -27,6 +27,7 @@ import { clearAll, gotoShop, gotoStage, gotoStageSelect, redoBoard, undoBoard, u
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { createBoardBanner } from './boardBanner';
+import { createCoach } from './coachController';
 import { createBoardSaver } from './boardSaver';
 import { createGraphStatus } from './graphStatus';
 import { hintBody } from './hintSheet';
@@ -178,6 +179,7 @@ export const mountPlay: MountScreen = (root, store) => {
     getZoom: zoom.get,
     zoomButton: zoom.el,
     getPresent: presentBoard,
+    onChange: () => coach.update(),
     evaluate: (b) => (b === evaluatedBoard && lastEvaluation ? lastEvaluation : evaluateBoard(stage, b)),
     ensureGraphOpen: () => {
       if (!open) toggle.click();
@@ -211,6 +213,11 @@ export const mountPlay: MountScreen = (root, store) => {
       openResult();
     },
   });
+  // はじめの案内(面 1 でまだクリアしていないときだけ。T63)
+  const coach = createCoach(
+    { stage, svg, banner, runButton, getBoard: presentBoard, hasRun: () => measure.hasRun(), isBusy: () => measure.busy() },
+    !isCleared(store.getState().save, stage.id),
+  );
   setMeasureHook(() => measure.start(false));
   measure.refresh();
 
@@ -293,7 +300,9 @@ export const mountPlay: MountScreen = (root, store) => {
     onToolChange: () => boardTools.sync(),
     onTesterDiff: (text) => boardTools.setTesterDiff(text),
     onFixedPartTap: openCard,
+    onRendered: (state) => coach.update(state),
   });
+  coach.update();
   // テスターの「2 点の差」と案内は状態の行に出す
   const boardTools = attachBoardTools(toolButtons, interaction, (on, diff) => status.setTester(on, diff));
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {

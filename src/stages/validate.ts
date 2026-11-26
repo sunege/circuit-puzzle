@@ -201,6 +201,10 @@ export function validateStage(raw: unknown): StageDef {
   if (o.allowedValues !== undefined) stage.allowedValues = allowed(o.allowedValues, 'allowedValues');
   if (o.switchEvents !== undefined) stage.switchEvents = switchEvents(o.switchEvents, 'switchEvents');
   if (o.debut !== undefined) stage.debut = itemCounts(o.debut, 'debut');
+  if (o.coach !== undefined) {
+    if (o.coach !== true) fail('coach', 'は省略か true でなければなりません');
+    stage.coach = true;
+  }
   checkConsistency(stage);
   return stage;
 }

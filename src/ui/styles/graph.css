@@ -349,3 +349,25 @@
   display: none;
 }
 
+
+/* はじめの案内(T63): 「出力」ボタンをゆっくり光らせる */
+.graph-run.coach {
+  animation: coach-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes coach-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-run.coach {
+    animation: none;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+}

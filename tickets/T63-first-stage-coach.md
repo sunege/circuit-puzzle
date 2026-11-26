@@ -34,3 +34,7 @@
 - 面 1 以外の操作の案内(新しい素子の説明は T62 のカード)
 
 ## 実装メモ
+- `coachStep` は第 4 引数 `ran`(出力済みか)を足した。クリア済みの判定は呼ぶ側(`createCoach` の `enabled`)。「出力した」は画面の中だけ覚える(再入場で忘れる)。
+- 点線の L 字は `coachPlan` が部品の本体を通らない向きを選ぶ(電池が横置きだと、上へ出てから横へ)。指の印は SMIL の `animateMotion`、reduced-motion では始点に止める。
+- 変更: `StageDef.coach`、`InteractionOptions.onRendered`、`MeasureController.onChange/hasRun`、`BoardBanner.setCoach`。play.ts は 397 行。
+- 確認: 実ドラッグのツールでは配線が始まらなかったため、配線だけ PointerEvent を JS で送って確かめた。

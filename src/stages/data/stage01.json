@@ -3,6 +3,7 @@
   "title": "電池をつなぐ",
   "goal": "OUT に 1.5 V の直流を出す",
   "durationS": 1,
+  "coach": true,
   "board": {
     "cols": 13,
     "rows": 13

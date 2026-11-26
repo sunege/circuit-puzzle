@@ -32,6 +32,13 @@ describe('ステージ定義の検証', () => {
     expect(allStages().map((s) => s.id)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
   });
 
+  it('coach は面 1 だけ。省略か true だけ受け付ける', () => {
+    expect(getStage(1).coach).toBe(true);
+    expect(allStages().filter((s) => s.coach).map((s) => s.id)).toEqual([1]);
+    expect(validateStage(clone(stage02)).coach).toBeUndefined();
+    expect(() => validateStage({ ...clone(stage02), coach: false })).toThrow(/coach/);
+  });
+
   it('存在しない面は例外', () => {
     expect(() => getStage(99)).toThrow();
   });

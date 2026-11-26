@@ -390,6 +390,7 @@ export interface StageDef {
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(T31。例 { "resistor:1800": 2 })
+  coach?: true;                     // はじめの案内を出す面(T63。面 1 だけ。validateStage は省略か true だけ受け付ける)
   hints: string[];                  // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個。T36)
   circuitName: string;              // クリア後に明かす回路の名前
   reference: BoardState;            // 想定解(固定部品は含めない)
@@ -682,6 +683,12 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `screens/partCard.ts`: `openPartCard(host, type): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`)。
 - 開く場所: 初登場の面に入ったとき(`play.ts`)、トレイの「? 説明」(`.tray-help`。`TrayContext.openCard(type)`)、固定部品の本体のタップ(`InteractionOptions.onFixedPartTap`。`board/fixedTap.ts` の `tapFixedPart`。固定部品は `hitPart(…, withFixed = true)` でだけ当たる)。
 - `ResultOptions.next`(`NextPreview | null`)があると、結果シートの「実は…」の下に 1 行「次は: 面 N『題名』」と、新しい部品があれば記号つきの「新しい部品: 名前」(`.result-next`)。1 行に収めて 375×812 で高さ 35% 以下。
+
+### 8.13 はじめの案内(T63 で実装済み)
+
+- `coach.ts`(純粋): `coachStep(stage, board, markers, ran = false): 'place' | 'wire' | 'run' | null`(`stage.coach` のない面・出力済みは null。電池が盤になければ place、`boardToNetlist` の節点で + が OUT・− が GND につながっていなければ wire、つながれば run)、`coachWire(stage, board, markers): { from, to } | null`(+ が OUT へ、つながったら − が GND レールへの線。電池の向きに関わらず + の端子から)、`coachPlan(board, wire)`(部品の本体を通らない向きの `planWire`)。
+- `screens/coachController.ts`: `createCoach(opts, enabled): { update(state?) }`。`enabled` は面 1 をクリアしていないとき。バナーの `setCoach`(知らせ・盤面の案内より弱い)、`.graph-run.coach`(run のとき光る)、盤の svg 末尾の `.coach-layer`(wire のとき点線・矢印・`.coach-finger`(SMIL の `animateMotion` で 1.4 秒くり返し。reduced-motion では動かさず始点に置く)。部品を選んでいる間・配線中・測定の演出中は外す。同じ線の層は使い回す)。
+- `InteractionOptions.onRendered({ armed, wiring })`(描き終えるたびに案内を更新)、`MeasureControllerOptions.onChange()`(「出力」を押したとき)、`MeasureController.hasRun()`(この画面で一度でも出力したか。再入場すると忘れる)。
 
 ## 9. 開発コマンド
 

@@ -162,3 +162,33 @@
   dominant-baseline: central;
 }
 
+
+/* はじめの案内(面 1。T63): 引いてほしい線の点線と、なぞって動く指の印。タップは下の盤へ通す */
+.coach-layer {
+  pointer-events: none;
+}
+
+.coach-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+
+.coach-arrow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.coach-finger {
+  fill: var(--accent);
+  fill-opacity: 0.35;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}

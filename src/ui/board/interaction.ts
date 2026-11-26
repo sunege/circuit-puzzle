@@ -37,6 +37,8 @@ export interface InteractionOptions {
   onTesterDiff(text: string | null): void;
   /** 固定部品の本体をタップしたとき(部品カードを開く。T62)。 */
   onFixedPartTap?(type: PartType): void;
+  /** 盤面と重ね描きを描き終えるたびに(はじめの案内の層を足す。T63)。部品を選んでいる・配線中かを渡す。 */
+  onRendered?(state: { armed: boolean; wiring: boolean }): void;
 }
 
 export interface BoardInteraction extends TraySink {
@@ -102,6 +104,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     tester.draw(shown);
     gestures.drawHover();
     selection.sync(board, gestures.moving());
+    opts.onRendered?.({ armed: ctx.armed !== null, wiring: gestures.wiring() !== null });
   }
 
   function setTester(on: boolean): void {
