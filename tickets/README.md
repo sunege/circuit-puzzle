@@ -126,7 +126,7 @@
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
 | T56 | [配線の掃除(長さ 0・重なった配線で詰まない)](T56-wire-cleanup.md) | T55 | 完了 |
-| T57 | [値の文字と鍵の印の置き場所](T57-label-placement.md) | T56 | 未着手 |
+| T57 | [値の文字と鍵の印の置き場所](T57-label-placement.md) | T56 | 完了 |
 | T58 | [盤の初期表示とツールバーの位置](T58-initial-view-and-toolbar.md) | T57 | 未着手 |
 | T59 | [測定点が 2 つの面の表示](T59-multi-probe-status.md) | T58 | 未着手 |
 | T60 | [トレイのタブ(作り直しとあふれ)](T60-tray-tabs-overflow.md) | T59 | 未着手 |

@@ -8,7 +8,7 @@ import { thumbPath, thumbY } from '../thumb';
 import { hitConnection } from '../wiring';
 import type { InteractionCtx } from './context';
 import { CELL } from './geometry';
-import { CALLOUT_H, calloutWidth, placeCallout } from './labels';
+import { CALLOUT_H, boardRect, calloutWidth, placeCallout } from './labels';
 import type { Rect } from './labels';
 import { s } from './svg';
 
@@ -80,7 +80,7 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
       pins.forEach((p, i) => {
         const { text, w, h, spark } = calloutBody(ev, p, readings[i]);
         const at = { x: p.x * CELL, y: p.y * CELL };
-        const r = placeCallout(shown, stageMarkers(stage), at, w, taken, visible, h);
+        const r = placeCallout(shown, stageMarkers(stage), at, w, taken, visible, h, boardRect(stage.board.cols, stage.board.rows));
         taken.push(r);
         const cx = (r.x0 + r.x1) / 2;
         if (spark) spark.setAttribute('transform', `translate(${cx - SPARK_W / 2},${r.y0 + CALLOUT_H})`);

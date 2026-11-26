@@ -3,7 +3,7 @@ import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { CELL, rotatePx } from './geometry';
 import { junctionDot } from './junction';
-import { LINE_H, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
+import { LINE_H, boardRect, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
 import type { Annotation } from './labels';
 import { SYMBOL_LETTER, lockShape, symbolShapes } from './symbols';
 import { s } from './svg';
@@ -149,7 +149,7 @@ export function renderBoard(svg: SVGSVGElement, board: BoardState, markers: Mark
     );
   }
 
-  const notes = layoutAnnotations(board, markers);
+  const notes = layoutAnnotations(board, markers, boardRect(view.cols, view.rows));
   const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id)));
   const dots = junctionPoints(board, markers).map(junctionDot);
   const marks = markers.flatMap((m) => renderMarker(m, markers));
