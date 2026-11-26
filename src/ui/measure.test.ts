@@ -68,6 +68,30 @@ describe('headParts', () => {
   });
 });
 
+describe('測定点が 2 つの面(T59)', () => {
+  it('面 30(oscillation)は測定点ごとの項目', () => {
+    const parts = measureHeadParts(getStage(30), refMeasurement(30));
+    expect(parts).toHaveLength(2);
+    expect(parts[0].text).toMatch(/^OUT1 [\d.]+ Hz・[\d.]+ V✓$/);
+    expect(parts[1].text).toMatch(/^OUT2 [\d.]+ Hz・[\d.]+ V✓$/);
+    expect(parts.map((p) => p.short)).toEqual(['OUT1✓', 'OUT2✓']);
+  });
+  it('面 4(waveform)は測定点ごとの誤差で、外れた側が ✗', () => {
+    const parts = measureHeadParts(getStage(4), refMeasurement(4));
+    expect(parts.map((p) => p.text.replace(/[\d.]+%/, 'N%'))).toEqual(['OUT1 誤差 N%✓', 'OUT2 誤差 N%✓']);
+    expect(parts[0].short).toMatch(/^OUT1 [\d.]+%✓$/);
+    // OUT2 だけ許容(5%)を超えた判定にすると、OUT2 だけ ✗
+    const m = refMeasurement(4);
+    if (!m.evaluation.judge) throw new Error('judge');
+    const judge = { ...m.evaluation.judge, perProbe: [0.012, 0.12], error: 0.12, passed: false };
+    const bad = measureHeadParts(getStage(4), { board: m.board, evaluation: { ...m.evaluation, judge } });
+    expect(bad.map((p) => [p.text, p.ok])).toEqual([
+      ['OUT1 誤差 1.2%✓', true],
+      ['OUT2 誤差 12.0%✗', false],
+    ]);
+  });
+});
+
 describe('sweepProgress', () => {
   it('0〜1 に収める', () => {
     expect(sweepProgress(0, 1200)).toBe(0);

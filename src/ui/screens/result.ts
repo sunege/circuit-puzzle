@@ -1,7 +1,7 @@
 import type { JudgeResult } from '../../judge/judge';
 import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
-import { oscillationParts, oscillationSummary } from '../oscillationParts';
+import { oscillationParts, oscillationProbeLine, oscillationSummaries } from '../oscillationParts';
 import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
@@ -24,8 +24,13 @@ export interface ResultOptions {
 /** 結果シートの数値の行。ripple の面は誤差の代わりに平均とリップル、oscillation の面は周波数と振れ幅を出す。 */
 export function resultMetrics(stage: StageDef, result: JudgeResult): string[] {
   if (stage.judge.type === 'oscillation') {
-    const osc = oscillationSummary(stage, getTarget(stage), result);
-    if (osc) return oscillationParts(osc).map((p) => p.text);
+    const oscs = oscillationSummaries(stage, getTarget(stage), result);
+    const [first, second] = oscs;
+    if (first && second) return oscs.map(oscillationProbeLine); // 測定点ごとに 1 行(T59)
+    if (first) return oscillationParts(first).map((p) => p.text);
+  }
+  if (stage.judge.type === 'waveform' && result.perProbe.length >= 2) {
+    return result.perProbe.map((e, k) => `${stage.probes[k]?.label ?? `OUT${k + 1}`} 誤差 ${(e * 100).toFixed(1)}%`);
   }
   if (stage.judge.type !== 'ripple') return [`誤差 ${(result.error * 100).toFixed(1)}%`];
   const average = getTarget(stage).average;
@@ -133,7 +138,8 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
     body: [
       peek,
       ...(opts.finale ? [h('p', { class: 'result-finale' }, opts.finale)] : []),
-      ...resultMetrics(stage, result).map((line) => h('p', { class: 'result-error' }, line)),
+      // 測定点が 2 つの面は行が長いので、1 段小さい文字にして高さを抑える(T59)
+      ...resultMetrics(stage, result).map((line) => h('p', { class: stage.probes.length > 1 ? 'result-error multi' : 'result-error' }, line)),
       stars,
       opts.coinsEarned > 0
         ? h('p', { class: 'result-coins' }, `+${opts.coinsEarned} コイン`)

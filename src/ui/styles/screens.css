@@ -246,6 +246,12 @@
   margin-bottom: var(--space-1);
 }
 
+.sheet.result .result-error.multi {
+  font-size: 11px;
+  line-height: 1.2;
+  margin-bottom: 0;
+}
+
 .sheet.result .result-name {
   margin-bottom: var(--space-3);
 }

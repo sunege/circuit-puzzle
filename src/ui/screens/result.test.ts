@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { finaleText, remainingStarsText, resultBarText } from './result';
+import { getStage } from '../../stages';
+import { evaluateBoard } from '../../stages/evaluate';
+import { withFixedParts } from '../../board/model';
+import { finaleText, remainingStarsText, resultBarText, resultMetrics } from './result';
+
+describe('resultMetrics(T59)', () => {
+  const lines = (id: number): string[] => {
+    const stage = getStage(id);
+    const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference));
+    if (!ev.judge) throw new Error('judge');
+    return resultMetrics(stage, ev.judge);
+  };
+  it('面 30 は測定点ごとに周波数と振れ幅の 1 行', () => {
+    const l = lines(30);
+    expect(l).toHaveLength(2);
+    expect(l[0]).toMatch(/^OUT1 周波数 [\d.]+ Hz\(目標 [\d.]+\)・振れ幅 [\d.]+ V\(目標 [\d.]+\)$/);
+    expect(l[1]).toMatch(/^OUT2 周波数/);
+  });
+  it('面 4 は測定点ごとの誤差、1 つの面は今のまま', () => {
+    expect(lines(4).map((x) => x.slice(0, 8))).toEqual(['OUT1 誤差 ', 'OUT2 誤差 ']);
+    expect(lines(2)).toHaveLength(1);
+    expect(lines(2)[0]).toMatch(/^誤差 /);
+  });
+});
 
 describe('remainingStarsText', () => {
   const stars = (clear: boolean, precision: boolean, cost: boolean) => ({ clear, precision, cost });

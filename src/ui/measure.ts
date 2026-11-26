@@ -4,7 +4,7 @@ import type { StageDef } from '../stages/types';
 import { diagnose } from '../stages/diagnose';
 import { getTarget } from '../stages/target';
 import { rippleParts, rippleSummary } from './graph';
-import { oscillationParts, oscillationSummary } from './oscillationParts';
+import { oscillationParts, oscillationProbePart, oscillationSummaries } from './oscillationParts';
 
 /** 「出力」で測定した結果。測定した盤面(固定部品込み)と、その評価。 */
 export interface Measurement {
@@ -56,7 +56,7 @@ export interface HeadPart {
 
 export const HEAD_BEFORE = '▶ 出力 で測定';
 
-/** 測定結果の見出し行の項目。ripple の面は 平均・リップル、oscillation の面は 周波数・振れ幅 の 2 項目、ショートは「ショート」。 */
+/** 測定結果の見出し行の項目。ripple の面は 平均・リップル、oscillation の面は 周波数・振れ幅 の 2 項目、測定点が 2 つ以上の oscillation・waveform の面は測定点ごとの項目、ショートは「ショート」。 */
 export function measureHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
   const outcome = measureOutcome(m.evaluation);
   if (outcome === 'short') return [{ text: 'ショート', ok: false }];
@@ -69,11 +69,30 @@ export function measureHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
     const shorts = [`平均 ${v(ripple.average)}`, `リップル ${v(ripple.ripple)}`];
     return rippleParts(ripple).map((p, i) => ({ ...p, short: `${shorts[i]}${p.ok ? '✓' : '✗'}` }));
   }
-  const osc = oscillationSummary(stage, getTarget(stage), result);
-  if (osc) {
-    return oscillationParts(osc).map((p) => {
+  const oscs = oscillationSummaries(stage, getTarget(stage), result);
+  const [first, second] = oscs;
+  if (first && second) {
+    // 測定点が 2 つ以上の面は、測定点ごとに 1 項目(T59)
+    return oscs.map((o) => {
+      const p = oscillationProbePart(o);
       const mark = p.ok ? '✓' : '✗';
       return { text: `${p.text}${mark}`, short: `${p.short}${mark}`, ok: p.ok };
+    });
+  }
+  if (first) {
+    return oscillationParts(first).map((p) => {
+      const mark = p.ok ? '✓' : '✗';
+      return { text: `${p.text}${mark}`, short: `${p.short}${mark}`, ok: p.ok };
+    });
+  }
+  if (stage.judge.type === 'waveform' && result.perProbe.length >= 2) {
+    const tol = stage.judge.tolerance;
+    return result.perProbe.map((e, k) => {
+      const ok = e <= tol;
+      const mark = ok ? '✓' : '✗';
+      const label = stage.probes[k]?.label ?? `OUT${k + 1}`;
+      const pct = `${(e * 100).toFixed(1)}%`;
+      return { text: `${label} 誤差 ${pct}${mark}`, short: `${label} ${pct}${mark}`, ok };
     });
   }
   return [{ text: `誤差 ${(result.error * 100).toFixed(1)}%`, ok: result.passed }];
