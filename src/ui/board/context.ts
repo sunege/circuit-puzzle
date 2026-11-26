@@ -1,6 +1,8 @@
 import type { ItemKey } from '../../board/items';
 import type { BoardState, PartType, Rot } from '../../board/model';
+import type { Rect } from './geometry';
 import type { InteractionOptions } from './interaction';
+import type { MultiSelection } from './multiSelect';
 
 /** 置く位置・移動先の影(置けない位置では赤)。 */
 export interface Ghost {
@@ -22,6 +24,14 @@ export interface InteractionCtx {
   selected: string | null;
   /** 選択中の配線の id。 */
   selectedWire: string | null;
+  /** まとめて選んだ部品と配線(範囲選択・つながった配線)。 */
+  multi: MultiSelection | null;
+  /** 「範囲」「消す」の入り切り(テスターとは別。同時にはオンにならない)。 */
+  tool: 'select' | 'erase' | null;
+  /** 範囲選択の長方形を引いている間の、その長方形(ワールド座標)。 */
+  rect: Rect | null;
+  /** 消しゴムでなぞっている間に、指が通った配線の id。 */
+  erasing: ReadonlySet<string> | null;
   /** トレイで選んだ品物。 */
   armed: ItemKey | null;
   /** 移動中・スライダ操作中の仮の盤面(履歴には積まない)。 */

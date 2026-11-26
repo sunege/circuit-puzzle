@@ -47,7 +47,7 @@ export function createHover(ctx: InteractionCtx): Hover {
   return {
     move(world, testerOn) {
       // トレイで品物を選んでいる間は「置く」操作なので、ホバーの印は出さない
-      if (ctx.armed) {
+      if (ctx.armed || ctx.tool) {
         set('', null, null);
         return;
       }

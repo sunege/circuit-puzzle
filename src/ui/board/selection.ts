@@ -14,6 +14,7 @@ import { openAdjustPopover } from './adjustPopover';
 import type { InteractionCtx } from './context';
 import { partBox } from './geometry';
 import type { Rect } from './geometry';
+import { removeSelection, selectionBounds } from './multiSelect';
 import { openSwapPopover } from './swapPopover';
 import { createPartToolbar } from './toolbar';
 import { partAvoidRects, wireAnchor, worldRectToScreen } from './toolbarPlace';
@@ -90,7 +91,14 @@ export function createSelection(ctx: InteractionCtx): Selection {
         visible: (t) => t.kind === 'part' && CATALOG[t.part.type].adjustable,
         onClick: () => togglePop('adjust'),
       },
-      { id: 'delete', icon: '✕', label: '削除', visible: () => true, onClick: () => deleteSelected() },
+      {
+        id: 'delete',
+        icon: '✕',
+        label: '削除',
+        text: (t) => (t.kind === 'multi' ? `削除(${t.count} ${t.wiresOnly ? '本' : '個'})` : '削除'),
+        visible: () => true,
+        onClick: () => deleteSelected(),
+      },
     ],
   );
   opts.host.append(toolbar.el);
@@ -100,6 +108,10 @@ export function createSelection(ctx: InteractionCtx): Selection {
     const svgRect = opts.svg.getBoundingClientRect();
     const origin = { x: svgRect.left - hostRect.left, y: svgRect.top - hostRect.top };
     const shown = ctx.override ?? ctx.present();
+    if (ctx.multi) {
+      const box = selectionBounds(shown, ctx.multi);
+      return box ? worldRectToScreen(box, opts.viewport.getView(), origin) : null;
+    }
     const part = ctx.selected ? shown.parts.find((p) => p.id === ctx.selected) : undefined;
     const wire = !part && ctx.selectedWire ? shown.wires.find((w) => w.id === ctx.selectedWire) : undefined;
     const world = part ? partBox(part) : wire ? wireAnchor(wire) : null;
@@ -223,16 +235,23 @@ export function createSelection(ctx: InteractionCtx): Selection {
   function clearSelection(): void {
     ctx.selected = null;
     ctx.selectedWire = null;
+    ctx.multi = null;
     ctx.render();
   }
 
   const setArmed = (key: ItemKey | null): void => {
     // トレイの品物を選んだら、部品・配線の選択は外す(選んだままトレイから次の部品を置ける)
-    const unselect = key !== null && (ctx.selected !== null || ctx.selectedWire !== null);
-    if (ctx.armed === key && !unselect) return;
+    const unselect = key !== null && (ctx.selected !== null || ctx.selectedWire !== null || ctx.multi !== null);
+    const toolOff = key !== null && ctx.tool !== null; // 「範囲」「消す」はトレイの品物を選ぶとオフ
+    if (ctx.armed === key && !unselect && !toolOff) return;
     if (unselect) {
       ctx.selected = null;
       ctx.selectedWire = null;
+      ctx.multi = null;
+    }
+    if (toolOff) {
+      ctx.tool = null;
+      opts.onToolChange();
     }
     ctx.armed = key;
     ctx.render();
@@ -276,7 +295,11 @@ export function createSelection(ctx: InteractionCtx): Selection {
   }
 
   function deleteSelected(): void {
-    if (ctx.selected) {
+    if (ctx.multi) {
+      const next = removeSelection(ctx.present(), ctx.multi);
+      ctx.multi = null;
+      if (next !== ctx.present()) pushBoard(store, next);
+    } else if (ctx.selected) {
       const next = removePart(ctx.present(), ctx.selected);
       ctx.selected = null;
       pushBoard(store, next);
@@ -301,10 +324,25 @@ export function createSelection(ctx: InteractionCtx): Selection {
       pop.setting = base.setting;
       pop.slider?.show(base);
     }
-    const key = base ? `p|${base.id}|${base.value ?? ''}` : selWire ? `w|${selWire.id}` : '';
+    const multi = ctx.multi;
+    const key = multi
+      ? `m|${multi.parts.join(',')}|${multi.wires.join(',')}`
+      : base
+        ? `p|${base.id}|${base.value ?? ''}`
+        : selWire
+          ? `w|${selWire.id}`
+          : '';
     if (key !== barKey) {
       barKey = key;
-      toolbar.show(base ? { kind: 'part', part: base } : selWire ? { kind: 'wire' } : null);
+      toolbar.show(
+        multi
+          ? { kind: 'multi', count: multi.parts.length + multi.wires.length, wiresOnly: multi.parts.length === 0 }
+          : base
+            ? { kind: 'part', part: base }
+            : selWire
+              ? { kind: 'wire' }
+              : null,
+      );
     }
     applyConceal();
     syncHint();
@@ -317,8 +355,12 @@ export function createSelection(ctx: InteractionCtx): Selection {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === 'Escape') {
       setArmed(null);
+      if (ctx.tool) {
+        ctx.tool = null;
+        opts.onToolChange();
+      }
       clearSelection();
-    } else if ((ctx.selected || ctx.selectedWire) && (e.key === 'Delete' || e.key === 'Backspace')) {
+    } else if ((ctx.selected || ctx.selectedWire || ctx.multi) && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault();
       deleteSelected();
     } else if (ctx.selected && (e.key === 'r' || e.key === 'R')) {

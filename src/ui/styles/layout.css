@@ -204,9 +204,20 @@
 }
 
 .board-fit,
-.board-tester {
+.board-tester,
+.board-select,
+.board-erase {
   font-size: var(--font-s);
   padding: 0 var(--space-2);
+}
+
+/* 範囲・消すがオンの間も強調する */
+.board-select.on,
+.board-erase.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
 }
 
 /* テスターがオンの間はボタンを強調する */

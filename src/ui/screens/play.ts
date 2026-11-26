@@ -76,9 +76,19 @@ export const mountPlay: MountScreen = (root, store) => {
     { class: 'btn board-tester', type: 'button', 'aria-pressed': 'false', 'aria-label': 'テスター(点の電圧を測る)', title: `テスター (${SHORTCUTS.tester})` },
     'テスター',
   );
+  const selectButton = h(
+    'button',
+    { class: 'btn board-select', type: 'button', 'aria-pressed': 'false', 'aria-label': '範囲選択(囲んだ部品と配線をまとめて選ぶ)', title: '範囲選択 (Shift+ドラッグ)' },
+    '範囲',
+  );
+  const eraseButton = h(
+    'button',
+    { class: 'btn board-erase', type: 'button', 'aria-pressed': 'false', 'aria-label': '消しゴム(なぞった配線を消す)', title: '消しゴム (なぞった配線を消す)' },
+    '消す',
+  );
   // 広い画面だけに出す操作の一覧(T34)
   const helpButton = h('button', { class: 'btn board-help wide-only', type: 'button', 'aria-label': '操作の一覧' }, '? 操作');
-  const tools = h('div', { class: 'board-tools' }, helpButton, zoomOut, zoomIn, fit, testerButton);
+  const tools = h('div', { class: 'board-tools' }, helpButton, zoomOut, zoomIn, fit, testerButton, selectButton, eraseButton);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
   // 盤の上に重ねるのは右下の隅の警告とボタン・上端のバナー・選んだ部品のツールバー
   const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
@@ -293,19 +303,40 @@ export const mountPlay: MountScreen = (root, store) => {
       if (b !== evaluatedBoard || !lastEvaluation) runEvaluation(b);
       return lastEvaluation ?? evaluateBoard(stage, b);
     },
+    onToolChange: () => syncToolButtons(),
     onTesterDiff: (text) => {
       testerDiff = text;
       syncTesterRow();
     },
   });
-  testerButton.addEventListener('click', () => {
-    const on = !interaction.isTester();
+  // テスター・範囲・消すは同時にオンにならない(1 つをオンにすると他はオフ)
+  const syncToolButtons = (): void => {
+    const tool = interaction.getTool();
+    for (const [button, on] of [
+      [testerButton, interaction.isTester()],
+      [selectButton, tool === 'select'],
+      [eraseButton, tool === 'erase'],
+    ] as const) {
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-pressed', String(on));
+    }
+  };
+  const setTester = (on: boolean): void => {
+    if (on) interaction.setTool(null);
     testerOn = on;
     interaction.setTester(on);
     syncTesterRow();
-    testerButton.classList.toggle('on', on);
-    testerButton.setAttribute('aria-pressed', String(on));
-  });
+    syncToolButtons();
+  };
+  const toggleTool = (tool: 'select' | 'erase'): void => {
+    const on = interaction.getTool() !== tool;
+    if (on && interaction.isTester()) setTester(false);
+    interaction.setTool(on ? tool : null);
+    syncToolButtons();
+  };
+  testerButton.addEventListener('click', () => setTester(!interaction.isTester()));
+  selectButton.addEventListener('click', () => toggleTool('select'));
+  eraseButton.addEventListener('click', () => toggleTool('erase'));
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
     // トレイの「＋ 買う」(T40)。ショップと同じく押すたびにすぐ売り買いする

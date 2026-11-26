@@ -4,6 +4,8 @@ import type { StageDef } from '../../stages/types';
 import { connectionPoints, planBlocked, planWire, wireTarget } from '../wiring';
 import type { Ghost } from './context';
 import { CELL, selectionFrame } from './geometry';
+import type { Rect } from './geometry';
+import type { MultiSelection } from './multiSelect';
 import type { WireGesture } from './gesture';
 import { symbolShapes } from './symbols';
 import { s } from './svg';
@@ -58,6 +60,12 @@ export interface OverlayState {
   /** 配線中ならその操作。 */
   wiring: WireGesture | null;
   ghost: Ghost | null;
+  /** まとめて選んだもの。 */
+  multi?: MultiSelection | null;
+  /** 範囲選択の長方形(ワールド座標)。 */
+  rect?: Rect | null;
+  /** 消しゴムで通った配線(薄く見せる)。 */
+  erasing?: ReadonlySet<string> | null;
 }
 
 /**
@@ -71,6 +79,19 @@ export function drawOverlay(svg: SVGSVGElement, stage: StageDef, o: OverlayState
   if (selWire) {
     svg.append(wireLine(selWire.from, { x: selWire.to.x * CELL, y: selWire.to.y * CELL }, 'wire selected'));
   }
+  for (const id of o.multi?.parts ?? []) {
+    const p = shown.parts.find((q) => q.id === id);
+    if (p) svg.append(selectionShape(p));
+  }
+  for (const id of o.multi?.wires ?? []) {
+    const w = shown.wires.find((q) => q.id === id);
+    if (w) svg.append(wireLine(w.from, { x: w.to.x * CELL, y: w.to.y * CELL }, 'wire selected'));
+  }
+  for (const id of o.erasing ?? []) {
+    const w = shown.wires.find((q) => q.id === id);
+    if (w) svg.append(wireLine(w.from, { x: w.to.x * CELL, y: w.to.y * CELL }, 'wire erasing'));
+  }
+  if (o.rect) svg.append(s('rect', { x: o.rect.x, y: o.rect.y, width: o.rect.w, height: o.rect.h, class: 'select-rect' }));
   if (o.wiring) svg.append(...wiringShapes(o.wiring, board, stage));
   if (o.ghost) svg.append(ghostShape(o.ghost));
 }

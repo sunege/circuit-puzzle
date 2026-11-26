@@ -1,4 +1,4 @@
-import { wireBlocked, wireInteriorPoints } from '../board/layout';
+import { wireBlocked, wireGridPoints, wireInteriorPoints } from '../board/layout';
 import { addWire, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, Marker } from '../board/model';
 import type { StageDef } from '../stages/types';
@@ -172,4 +172,36 @@ export function hitWire(board: BoardState, wx: number, wy: number, scale: number
     if (d <= reach && (!best || d < best.d)) best = { id: w.id, d };
   }
   return best ? best.id : null;
+}
+
+/**
+ * `wireId` の配線と、配線どうしの接続でつながっている配線の id(その配線を含む。盤面の順)。
+ * つながり = 一方の端点が、もう一方の配線の通る格子点(端点か途中。T22 の規則)にあること。
+ * 途中どうしの交差はつながらない。部品の端子・GND レールの点は越えない(そこでは配線どうしをつなげない)。
+ * `wireId` がなければ空。
+ */
+export function connectedWires(board: BoardState, markers: readonly Marker[], wireId: string): string[] {
+  const start = board.wires.findIndex((w) => w.id === wireId);
+  if (start < 0) return [];
+  const rail = new Set(markers.filter((m) => m.rail).map((m) => `${m.x},${m.y}`));
+  const key = (p: GridPoint): string => `${p.x},${p.y}`;
+  const points = board.wires.map((w) => new Set(wireGridPoints(w).map(key)));
+  const linked = (a: number, b: number): boolean => {
+    for (const p of [board.wires[a].from, board.wires[a].to]) {
+      if (!rail.has(key(p)) && points[b].has(key(p))) return true;
+    }
+    return false;
+  };
+  const seen = new Set<number>([start]);
+  const queue = [start];
+  while (queue.length > 0) {
+    const a = queue.pop() as number;
+    for (let b = 0; b < board.wires.length; b++) {
+      if (!seen.has(b) && (linked(a, b) || linked(b, a))) {
+        seen.add(b);
+        queue.push(b);
+      }
+    }
+  }
+  return board.wires.filter((_, i) => seen.has(i)).map((w) => w.id);
 }

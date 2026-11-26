@@ -6,6 +6,7 @@ import type { AppStore } from '../state';
 import type { TraySink } from '../tray';
 import type { InteractionCtx } from './context';
 import { createGestures } from './gesture';
+import { pruneSelection } from './multiSelect';
 import { drawOverlay } from './overlay';
 import { createSelection } from './selection';
 import { createTesterMode } from './testerMode';
@@ -30,6 +31,8 @@ export interface InteractionOptions {
   isLocked?(): boolean;
   /** テスター用: 盤面(固定部品込み)の評価。同じ盤面の参照なら再計算しない実装を渡す。 */
   evaluate(board: BoardState): Evaluation;
+  /** 「範囲」「消す」が(1 回きりの範囲選択の終わりやトレイの選択などで)内部から切り替わったとき呼ばれる。ボタンの見た目を直す。 */
+  onToolChange(): void;
   /** テスターのピンが 2 本のときの「2 点の差」の文字(それ以外は null)。変わったときだけ呼ばれる。 */
   onTesterDiff(text: string | null): void;
 }
@@ -40,6 +43,9 @@ export interface BoardInteraction extends TraySink {
   /** テスターの入り切り。切るとピンは消える。 */
   setTester(on: boolean): void;
   isTester(): boolean;
+  /** 「範囲」(select)・「消す」(erase)の入り切り。入れると選択・トレイの選択は外れる。null で切る。 */
+  setTool(tool: 'select' | 'erase' | null): void;
+  getTool(): 'select' | 'erase' | null;
   destroy(): void;
 }
 
@@ -48,6 +54,8 @@ export interface BoardInteraction extends TraySink {
  * - 1 本指/マウス: 部品の本体をタップで選択、ドラッグで移動(格子点にスナップ)。
  *   何もない所からのドラッグは盤面のパン(トレイで選択中も同じ。6 px 未満はタップ)。
  *   部品・配線のドラッグ中は、指が表示領域の端から 32 px 以内に入ると、その向きへ自動でパンする。
+ * - 「範囲」がオン、または Shift + ドラッグ: 何もない所からのドラッグで長方形を引き、完全に入った部品と配線をまとめて選ぶ。
+ *   配線のダブルタップ: つながった配線をまとめて選ぶ。「消す」がオン: なぞった配線をまとめて消す(部品は消さない)。
  * - トレイからのドラッグ、またはトレイをタップして盤面をタップで置く。
  * - 2 本目の指が触れたら 1 本指の操作を取り消す(ピンチ・スクロールは viewport が扱う)。
  * 編集は 1 操作ごとに履歴へ 1 回積む。createViewport より後に作ること(登録順に依存する)。
@@ -63,6 +71,10 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     render: () => render(),
     selected: null,
     selectedWire: null,
+    multi: null,
+    tool: null,
+    rect: null,
+    erasing: null,
     armed: null,
     override: null,
     ghost: null,
@@ -75,12 +87,13 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     const board = ctx.present();
     if (ctx.selected && !board.parts.some((p) => p.id === ctx.selected && !p.fixed)) ctx.selected = null;
     if (ctx.selectedWire && !board.wires.some((w) => w.id === ctx.selectedWire)) ctx.selectedWire = null;
+    if (ctx.multi) ctx.multi = pruneSelection(board, ctx.multi);
     const shown = ctx.override ?? board;
     opts.draw(shown);
     drawOverlay(
       svg,
       stage,
-      { selected: ctx.selected, selectedWire: ctx.selectedWire, wiring: gestures.wiring(), ghost: ctx.ghost },
+      { selected: ctx.selected, selectedWire: ctx.selectedWire, wiring: gestures.wiring(), ghost: ctx.ghost, multi: ctx.multi, rect: ctx.rect, erasing: ctx.erasing },
       board,
       shown,
     );
@@ -96,6 +109,19 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       // テスター中は選択とツールバーを出さない
       ctx.selected = null;
       ctx.selectedWire = null;
+      ctx.multi = null;
+      selection.setArmed(null);
+    }
+    render();
+  }
+
+  function setTool(tool: 'select' | 'erase' | null): void {
+    if (ctx.tool === tool) return;
+    ctx.tool = tool;
+    if (tool) {
+      ctx.selected = null;
+      ctx.selectedWire = null;
+      ctx.multi = null;
       selection.setArmed(null);
     }
     render();
@@ -109,6 +135,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     render,
     setTester,
     isTester: () => tester.isOn(),
+    setTool,
+    getTool: () => ctx.tool,
     getArmed: () => ctx.armed,
     setArmed: selection.setArmed,
     trayDrag: gestures.trayDrag,

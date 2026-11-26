@@ -20,6 +20,10 @@
   display: none;
 }
 
+.part-toolbar.settling {
+  pointer-events: none;
+}
+
 /* 部品のドラッグ中・パン中・測定の演出中は隠す(場所は取ったまま) */
 .part-toolbar.concealed,
 .part-toolbar.offscreen,

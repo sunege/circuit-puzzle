@@ -5,11 +5,12 @@ import { isDoubleTap, pickTarget } from '../hit';
 import { moveCheck, placeCheck, snapPlacement } from '../placement';
 import { pushBoard } from '../state';
 import type { TraySink } from '../tray';
-import { leadAxis, tryWirePath } from '../wiring';
+import { connectedWires, leadAxis, tryWirePath } from '../wiring';
 import type { WireAxis } from '../wiring';
 import type { InteractionCtx } from './context';
 import { CELL } from './geometry';
 import { createHover } from './hover';
+import { isEmptySelection, rectFromPoints, removeWires, selectInRect, wiresAlong } from './multiSelect';
 import { wirePlan } from './overlay';
 import type { Selection } from './selection';
 import type { TesterMode } from './testerMode';
@@ -26,7 +27,11 @@ type Gesture =
       point: GridPoint | null;
       /** テスター中に押した位置のピンを立てられる点。 */
       pin: GridPoint | null;
+      /** 何もない所からのドラッグが範囲選択になる(「範囲」がオン、または Shift)。 */
+      select: boolean;
     }
+  | { kind: 'select'; pointerId: number; start: { x: number; y: number } }
+  | { kind: 'erase'; pointerId: number; ids: Set<string>; last: { x: number; y: number } }
   | {
       kind: 'wire';
       pointerId: number;
@@ -93,6 +98,8 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
   const abort = (): void => {
     if (!gesture && !ctx.override && !ctx.ghost) return;
     gesture = null;
+    ctx.rect = null;
+    ctx.erasing = null;
     stopAutoPan();
     endPan();
     ctx.override = null;
@@ -115,6 +122,15 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     const board = ctx.present();
     const scale = viewport.getView().scale;
     const testerOn = tester.isOn();
+    if (ctx.tool === 'erase') {
+      // 消しゴム: なぞった配線を薄くして、離すとまとめて消す(押しただけならその 1 本)
+      const ids = new Set<string>(wiresAlong(board, w, w, scale));
+      gesture = { kind: 'erase', pointerId: e.pointerId, ids, last: w };
+      ctx.erasing = ids;
+      svg.setPointerCapture(e.pointerId);
+      render();
+      return;
+    }
     const hit = pickTarget(board, stageMarkers(stage), w.x, w.y, scale, { selectedId: ctx.selected, armed: ctx.armed !== null });
     // 接続点、または既存の配線の途中の格子点(分岐)からのドラッグで配線が始まる
     // テスター中は配線も部品の移動も始めない(ドラッグはパン)。格子点はピンを立てる対象で、
@@ -136,6 +152,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       wireId,
       point,
       pin,
+      select: hit.kind === 'none' && !testerOn && !ctx.armed && (ctx.tool === 'select' || (e.shiftKey && e.pointerType === 'mouse')),
     };
     svg.setPointerCapture(e.pointerId);
   };
@@ -191,6 +208,18 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     if (!gesture && e.pointerType === 'mouse' && e.buttons === 0) hover.move(toWorld(e.clientX, e.clientY), tester.isOn());
     if (!gesture || e.pointerId !== gesture.pointerId) return;
     lastClient = { x: e.clientX, y: e.clientY };
+    if (gesture.kind === 'erase') {
+      const to = toWorld(e.clientX, e.clientY);
+      for (const id of wiresAlong(ctx.present(), gesture.last, to, viewport.getView().scale)) gesture.ids.add(id);
+      gesture.last = to;
+      render();
+      return;
+    }
+    if (gesture.kind === 'select') {
+      ctx.rect = rectFromPoints(gesture.start, toWorld(e.clientX, e.clientY));
+      render();
+      return;
+    }
     if (gesture.kind === 'press') {
       const moved = Math.hypot(e.clientX - gesture.startClient.x, e.clientY - gesture.startClient.y);
       if (moved <= DRAG_START_PX) return;
@@ -213,6 +242,15 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
         return;
       }
       const part = !ctx.armed && !tester.isOn() && partId ? board.parts.find((p) => p.id === partId) : undefined;
+      if (!part && gesture.select) {
+        gesture = { kind: 'select', pointerId: e.pointerId, start: toWorld(gesture.startClient.x, gesture.startClient.y) };
+        ctx.selected = null;
+        ctx.selectedWire = null;
+        ctx.multi = null;
+        ctx.rect = rectFromPoints(gesture.start, toWorld(e.clientX, e.clientY));
+        render();
+        return;
+      }
       if (!part) {
         // 何もない所(部品・接続点の外。選択中のトレイの部品があっても同じ)のドラッグ = パン
         gesture = { kind: 'pan', pointerId: e.pointerId, last: gesture.startClient };
@@ -220,6 +258,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       } else {
         ctx.selected = part.id;
         ctx.selectedWire = null;
+        ctx.multi = null;
         gesture = {
           kind: 'drag',
           pointerId: e.pointerId,
@@ -245,7 +284,21 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     stopAutoPan();
     endPan();
     if (g.kind === 'pan') return;
-    if (g.kind === 'wire') {
+    if (g.kind === 'erase') {
+      const board = ctx.present();
+      ctx.erasing = null;
+      const next = removeWires(board, g.ids);
+      if (next !== board) pushBoard(store, next);
+    } else if (g.kind === 'select') {
+      const rect = rectFromPoints(g.start, toWorld(e.clientX, e.clientY));
+      ctx.rect = null;
+      const sel = selectInRect(ctx.present(), rect);
+      ctx.multi = isEmptySelection(sel) ? null : sel;
+      if (ctx.tool === 'select') {
+        ctx.tool = null; // 範囲選択は 1 回きり
+        ctx.opts.onToolChange();
+      }
+    } else if (g.kind === 'wire') {
       const board = ctx.present();
       g.world = toWorld(e.clientX, e.clientY);
       g.axis ??= leadAxis(g.start.x, g.start.y, g.world.x, g.world.y);
@@ -269,7 +322,16 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     } else {
       ctx.selected = g.partId;
       ctx.selectedWire = g.wireId;
-      if (g.partId) {
+      ctx.multi = null;
+      if (g.wireId && isDoubleTap(lastTap, g.wireId, e.timeStamp)) {
+        // 配線のダブルタップ: つながった配線をまとめて選ぶ
+        lastTap = null;
+        const ids = connectedWires(ctx.present(), stageMarkers(stage), g.wireId);
+        ctx.selectedWire = null;
+        ctx.multi = ids.length > 0 ? { parts: [], wires: ids } : null;
+      } else if (g.wireId) {
+        lastTap = { id: g.wireId, time: e.timeStamp };
+      } else if (g.partId) {
         // 部品の本体のダブルタップ(300 ms 以内)で回す
         if (isDoubleTap(lastTap, g.partId, e.timeStamp)) {
           lastTap = null;
@@ -299,7 +361,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
 
   return {
     wiring: () => (gesture?.kind === 'wire' ? gesture : null),
-    moving: () => gesture?.kind === 'drag' || gesture?.kind === 'pan',
+    moving: () => gesture?.kind === 'drag' || gesture?.kind === 'pan' || gesture?.kind === 'select' || gesture?.kind === 'erase',
     drawHover: hover.draw,
     trayDrag(key, phase, clientX, clientY) {
       if (phase === 'cancel' || touches.size > 1) {
@@ -312,6 +374,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
         ctx.selected = null;
         ctx.selectedWire = null;
       }
+      ctx.multi = null;
       const inside = insideSvg(clientX, clientY);
       const w = toWorld(clientX, clientY);
       const at = snapPlacement(w.x, w.y);

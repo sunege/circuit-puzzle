@@ -1,10 +1,15 @@
 import type { PlacedPart } from '../../board/model';
 import { h } from '../dom';
+import { DOUBLE_TAP_MS } from '../hit';
 import type { Rect } from './geometry';
 import { placeToolbar } from './toolbarPlace';
 
 /** ツールバーに出す選択中のもの。部品か配線(配線は削除だけ)。 */
-export type ToolbarTarget = { kind: 'part'; part: PlacedPart } | { kind: 'wire' };
+export type ToolbarTarget =
+  | { kind: 'part'; part: PlacedPart }
+  | { kind: 'wire' }
+  /** まとめて選んだもの(削除だけ)。count は部品+配線の数、wiresOnly は配線だけか。 */
+  | { kind: 'multi'; count: number; wiresOnly: boolean };
 
 /** ツールバーのボタン 1 つ。並べる順に渡す(T45 の「調整」もこの形で足す)。 */
 export interface ToolbarAction {
@@ -12,6 +17,8 @@ export interface ToolbarAction {
   id: string;
   icon: string;
   label: string;
+  /** 対象によって文字を変えるとき(例: 「削除(3 個)」)。なければ label。 */
+  text?(target: ToolbarTarget): string;
   /** このボタンを出すか。 */
   visible(target: ToolbarTarget): boolean;
   /** 押せないとき、その理由(title・aria-label に添える)。押せるなら null。 */
@@ -47,20 +54,22 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
   let lastPlace: { anchor: Rect | null; area: { w: number; h: number }; avoid: readonly Rect[] } | null = null;
 
   const buttons = actions.map((a) => {
+    const text = h('span', { class: 'tool-label' }, a.label);
     const button = h(
       'button',
       { class: 'tool-btn', type: 'button', 'data-action': a.id, 'aria-label': a.label },
       h('span', { class: 'tool-icon', 'aria-hidden': 'true' }, a.icon),
-      h('span', { class: 'tool-label' }, a.label),
+      text,
     );
     button.addEventListener('click', () => {
       if (target) a.onClick(target);
     });
-    return { action: a, button };
+    return { action: a, button, text };
   });
   const row = h('div', { class: 'tool-row', role: 'toolbar', 'aria-label': '選んだ部品の操作' }, ...buttons.map((b) => b.button));
   const el = h('div', { class: 'part-toolbar', hidden: '' }, row);
   let side: 'above' | 'below' | null = null;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
   const relayout = (): void => {
     if (!lastPlace || el.hidden) return;
@@ -77,17 +86,23 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
     el,
     show(next) {
       target = next;
+      // 配線を選んだ直後(ダブルタップの 2 回目が、配線の真ん中のツールバーに当たらないよう)は、触れても下の盤面に通す
+      clearTimeout(settleTimer);
+      el.classList.toggle('settling', next?.kind === 'wire');
+      if (next?.kind === 'wire') settleTimer = setTimeout(() => el.classList.remove('settling'), DOUBLE_TAP_MS + 30);
       el.hidden = next === null;
       if (!next) {
         side = null;
         return;
       }
-      for (const { action, button } of buttons) {
+      for (const { action, button, text } of buttons) {
         button.hidden = !action.visible(next);
         const reason = action.disabledReason?.(next) ?? null;
         button.disabled = reason !== null;
-        button.title = reason ?? action.label;
-        button.setAttribute('aria-label', reason ? `${action.label}(${reason})` : action.label);
+        const label = action.text?.(next) ?? action.label;
+        text.textContent = label;
+        button.title = reason ?? label;
+        button.setAttribute('aria-label', reason ? `${label}(${reason})` : label);
       }
       relayout();
     },
@@ -103,6 +118,7 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
     },
     side: () => (el.hidden ? null : side),
     destroy() {
+      clearTimeout(settleTimer);
       el.remove();
     },
   };
