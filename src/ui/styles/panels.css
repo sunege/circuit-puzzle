@@ -66,6 +66,136 @@
   display: none;
 }
 
+/* タブの行 = スクロールする行 + 右端の「▾」(全種類の一覧)。高さは 32 px のまま */
+.tray-tabs-wrap {
+  flex: none;
+  display: flex;
+  height: 32px;
+  min-width: 0;
+}
+
+.tray-scroller {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* あふれて続きがあるとき、その端を薄くぼかす */
+.tray-tabs.more-left,
+.tray-row.more-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px);
+  mask-image: linear-gradient(to right, transparent 0, #000 24px);
+}
+
+.tray-tabs.more-right,
+.tray-row.more-right {
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 24px);
+  mask-image: linear-gradient(to left, transparent 0, #000 24px);
+}
+
+.tray-tabs.more-left.more-right,
+.tray-row.more-left.more-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+}
+
+.tray-scroll {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  padding: 0;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  opacity: 0.92;
+  cursor: pointer;
+}
+
+.tray-scroll.left {
+  left: 0;
+}
+
+.tray-scroll.right {
+  right: 0;
+}
+
+.tray-scroll[hidden] {
+  display: none;
+}
+
+.tray-all {
+  flex: none;
+  width: 28px;
+  height: 32px;
+  margin-left: var(--space-1);
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-dim);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.tray-all.open {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.tray-all[hidden] {
+  display: none;
+}
+
+.tray-all-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tray-all-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: var(--font-s);
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.tray-all-item[aria-selected='true'] {
+  font-weight: 700;
+  background: var(--surface-2);
+  border-color: var(--accent);
+}
+
+.tray-all-item .tray-symbol {
+  width: 32px;
+  height: 16px;
+  flex: none;
+}
+
+.tray-all-name {
+  flex: 1;
+}
+
+.tray-all-count {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
 .tray-tab {
   flex: none;
   position: relative;

@@ -126,7 +126,28 @@
     overflow-y: auto;
   }
 
-  /* タブも品物も折り返して並べる */
+  /* タブも品物も折り返して並べる(‹ › と「▾」は要らない) */
+  .tray-tabs-wrap {
+    display: contents;
+  }
+
+  .tray-scroller {
+    display: contents;
+  }
+
+  .tray-scroll,
+  .tray-all {
+    display: none;
+  }
+
+  .tray-tabs.more-left,
+  .tray-tabs.more-right,
+  .tray-row.more-left,
+  .tray-row.more-right {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
   .tray-tabs {
     flex-wrap: wrap;
     height: auto;

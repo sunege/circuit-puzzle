@@ -10,6 +10,8 @@ import { s } from './board/svg';
 import { h } from './dom';
 import { availableCount, placedItemCount, trayItems, trayTypes } from './placement';
 import type { AvailabilityReason } from './placement';
+import { openPopover } from './popover';
+import type { Popover } from './popover';
 import { openTrayBuy } from './trayBuy';
 import type { TrayBuy } from './trayBuy';
 import { initialTrayType, tabCountText, trayTypeReason } from './trayModel';
@@ -91,6 +93,35 @@ function wheelToHorizontal(el: HTMLElement): void {
   );
 }
 
+/** 行の両端に重ねる ‹ › ボタン(`.tray-scroll`)と、続きがあることを示すぼかし。広い画面では折り返すので出ない。 */
+function createScroller(scrollEl: HTMLElement, className: string): { el: HTMLElement; refresh(): void; destroy(): void } {
+  const mk = (dir: -1 | 1): HTMLButtonElement => {
+    const b = h(
+      'button',
+      { class: `tray-scroll ${dir < 0 ? 'left' : 'right'}`, type: 'button', 'aria-label': dir < 0 ? '左へ' : '右へ', hidden: '' },
+      dir < 0 ? '‹' : '›',
+    );
+    b.addEventListener('click', () => scrollEl.scrollBy({ left: dir * scrollEl.clientWidth * 0.8, behavior: 'smooth' }));
+    return b;
+  };
+  const left = mk(-1);
+  const right = mk(1);
+  const el = h('div', { class: `tray-scroller ${className}` }, scrollEl, left, right);
+  const refresh = (): void => {
+    const max = scrollEl.scrollWidth - scrollEl.clientWidth;
+    const moreL = max > 1 && scrollEl.scrollLeft > 1;
+    const moreR = max > 1 && scrollEl.scrollLeft < max - 1;
+    left.hidden = !moreL;
+    right.hidden = !moreR;
+    scrollEl.classList.toggle('more-left', moreL);
+    scrollEl.classList.toggle('more-right', moreR);
+  };
+  scrollEl.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(refresh).observe(scrollEl);
+  return { el, refresh, destroy: () => window.removeEventListener('resize', refresh) };
+}
+
 /**
  * 部品トレイ(T40 でタブに)。1 段目にその面で置ける種類のタブ(右肩に「盤上の数/上限」)、
  * 2 段目に選んだ種類の手持ちの品物のカード(値と残り「×N」)と、最後に「＋ 買う」。はみ出すと横スクロール。
@@ -102,14 +133,22 @@ export function mountTray(
   sink: TraySink,
   ctx: TrayContext,
 ): Tray {
-  const types = trayTypes(stage, ctx.getSave());
+  let types = trayTypes(stage, ctx.getSave());
   let active: PartType | null = initialTrayType(ctx.getSave(), stage, getBoard());
   let cards: Card[] = [];
   /** いま並べているカードの種類とキー(手持ちかタブが変わったら作り直す)。 */
   let signature = '';
   let buyPop: TrayBuy | null = null;
+  let allPop: Popover | null = null;
 
-  const tabs: Tab[] = types.map((type) => {
+  const selectType = (type: PartType): void => {
+    if (active === type) return;
+    active = type;
+    buyPop?.close();
+    update();
+  };
+
+  const makeTab = (type: PartType): Tab => {
     const count = h('span', { class: 'tray-tab-count' });
     const reason = h('span', { class: 'tray-reason', hidden: '' });
     const button = h(
@@ -120,15 +159,14 @@ export function mountTray(
       reason,
       count,
     );
-    button.addEventListener('click', () => {
-      if (active === type) return;
-      active = type;
-      buyPop?.close();
-      update();
-    });
+    button.addEventListener('click', () => selectType(type));
     return { type, button, count, reason };
-  });
+  };
+  let tabs: Tab[] = types.map(makeTab);
   const tabRow = h('div', { class: 'tray-tabs', role: 'tablist', 'aria-label': '部品の種類' }, ...tabs.map((t) => t.button));
+  const tabScroller = createScroller(tabRow, 'tabs-scroller');
+  const allButton = h('button', { class: 'tray-all', type: 'button', 'aria-label': '種類の一覧', 'aria-haspopup': 'dialog' }, '▾');
+  const tabWrap = h('div', { class: 'tray-tabs-wrap' }, tabScroller.el, allButton);
   const cardsEl = h('div', { class: 'tray-cards', role: 'tabpanel' });
   const buyButton = h(
     'button',
@@ -137,9 +175,60 @@ export function mountTray(
     h('span', { class: 'tray-buy-label' }, '買う'),
   );
   const row = h('div', { class: 'tray-row' }, cardsEl, buyButton);
+  const rowScroller = createScroller(row, 'row-scroller');
   wheelToHorizontal(tabRow);
   wheelToHorizontal(row);
-  el.replaceChildren(tabRow, row);
+  el.replaceChildren(tabWrap, rowScroller.el);
+
+  /** 選んだタブが見えるようにタブの行をスクロールする。 */
+  const revealActive = (): void => {
+    const t = tabs.find((x) => x.type === active);
+    if (!t) return;
+    const left = t.button.offsetLeft - tabRow.offsetLeft;
+    const target = left - (tabRow.clientWidth - t.button.offsetWidth) / 2;
+    tabRow.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  };
+
+  const openAll = (): void => {
+    if (allPop) {
+      allPop.close();
+      return;
+    }
+    const save = ctx.getSave();
+    const board = getBoard();
+    const list = h('div', { class: 'tray-all-list', role: 'listbox', 'aria-label': '部品の種類' });
+    for (const type of types) {
+      const why = trayTypeReason(save, stage, board, type);
+      const b = h(
+        'button',
+        { class: 'tray-all-item', type: 'button', role: 'option', 'aria-selected': String(type === active) },
+        symbolIcon(type),
+        h('span', { class: 'tray-all-name' }, CATALOG[type].label),
+        h('span', { class: 'tray-all-count' }, `${tabCountText(stage, board, type)}${why === 'ok' ? '' : ` ${REASON_LABEL[why]}`}`),
+      );
+      b.addEventListener('click', () => {
+        allPop?.close();
+        selectType(type);
+        revealActive();
+      });
+      list.append(b);
+    }
+    allPop = openPopover(ctx.popoverHost, () => (allButton.isConnected ? allButton.getBoundingClientRect() : null), list, {
+      title: '部品の種類',
+      className: 'tray-all-popover',
+      width: 260,
+      prefer: () => 'above',
+      ignoreOutside: (n) => allButton.contains(n),
+      onClose: () => {
+        allPop = null;
+        allButton.classList.remove('open');
+        allButton.setAttribute('aria-expanded', 'false');
+      },
+    });
+    allButton.classList.add('open');
+    allButton.setAttribute('aria-expanded', 'true');
+  };
+  allButton.addEventListener('click', openAll);
 
   const setBuyOpen = (on: boolean): void => {
     buyButton.setAttribute('aria-expanded', String(on));
@@ -186,6 +275,20 @@ export function mountTray(
     const board = getBoard();
     const save = ctx.getSave();
     const armed = sink.getArmed();
+    // 手持ちが変わって種類が増減したら、タブの行を作り直す(選んでいた種類が残っていればそのまま)
+    const nextTypes = trayTypes(stage, save);
+    if (nextTypes.join() !== types.join()) {
+      types = nextTypes;
+      const old = new Map(tabs.map((t) => [t.type, t]));
+      tabs = types.map((type) => old.get(type) ?? makeTab(type));
+      tabRow.replaceChildren(...tabs.map((t) => t.button));
+      if (active === null || !types.includes(active)) {
+        active = initialTrayType(save, stage, board);
+        buyPop?.close();
+      }
+      signature = '';
+      allPop?.close();
+    }
     for (const t of tabs) {
       const why = trayTypeReason(save, stage, board, t.type);
       t.button.setAttribute('aria-selected', String(t.type === active));
@@ -203,7 +306,8 @@ export function mountTray(
       signature = sig;
       cards = keys.map(makeCard);
       cardsEl.replaceChildren(...cards.map((c) => c.button));
-      if (cards.length === 0) cardsEl.append(h('span', { class: 'tray-empty' }, '持っていません'));
+      if (active === null) cardsEl.append(h('span', { class: 'tray-empty' }, 'この面は配線だけで解きます'));
+      else if (cards.length === 0) cardsEl.append(h('span', { class: 'tray-empty' }, '持っていません'));
     }
     const full = active !== null && trayTypeReason(save, stage, board, active) === 'stageLimit';
     cardsEl.classList.toggle('full', full);
@@ -221,6 +325,10 @@ export function mountTray(
     if (buyButton.hidden) buyPop?.close();
     buyPop?.update();
 
+    allButton.hidden = types.length === 0;
+    tabScroller.refresh();
+    rowScroller.refresh();
+
     if (armed && availableCount(stage, board, armed, save) <= 0) sink.setArmed(null);
   }
 
@@ -229,6 +337,9 @@ export function mountTray(
     update,
     destroy() {
       buyPop?.close();
+      allPop?.close();
+      tabScroller.destroy();
+      rowScroller.destroy();
       el.replaceChildren();
     },
   };

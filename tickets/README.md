@@ -129,7 +129,7 @@
 | T57 | [値の文字と鍵の印の置き場所](T57-label-placement.md) | T56 | 完了 |
 | T58 | [盤の初期表示とツールバーの位置](T58-initial-view-and-toolbar.md) | T57 | 完了 |
 | T59 | [測定点が 2 つの面の表示](T59-multi-probe-status.md) | T58 | 完了 |
-| T60 | [トレイのタブ(作り直しとあふれ)](T60-tray-tabs-overflow.md) | T59 | 未着手 |
+| T60 | [トレイのタブ(作り直しとあふれ)](T60-tray-tabs-overflow.md) | T59 | 完了 |
 | T61 | [まとめて選んで消す(範囲選択・つながった配線・消しゴム)](T61-bulk-select-and-erase.md) | T60 | 未着手 |
 | T62 | [部品カードと、次の面の予告](T62-part-cards-and-next-preview.md) | T61 | 未着手 |
 | T63 | [はじめの案内(面 1)](T63-first-stage-coach.md) | T62 | 未着手 |
