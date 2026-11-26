@@ -54,6 +54,8 @@ export interface ScopeOptions {
   durationMs?: number;
   /** 演出が終わった(または飛ばされた)とき 1 回だけ呼ばれる。呼ばれる前に輝点の層は片づけてある。 */
   onDone(): void;
+  /** 毎フレーム、掃引の進み具合 f(0〜1)で呼ばれる(盤の電流の流れを輝点の時刻に合わせるのに使う)。 */
+  onProgress?(f: number): void;
 }
 
 /** 目標のグラフの上で、輝点が左から右へ走って出力の線を描く演出。描画は svg の上に重ねた層で行う。 */
@@ -97,6 +99,7 @@ export function playScope(svg: SVGSVGElement, geometry: GraphGeometry, opts: Sco
     frame = 0;
     const f = sweepProgress(now - start, duration);
     draw(f);
+    opts.onProgress?.(f);
     if (f >= 1) finish();
     else frame = requestAnimationFrame(tick);
   };

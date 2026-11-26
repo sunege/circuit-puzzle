@@ -34,3 +34,7 @@
 - 電流の大きさを数値で出すこと(テスターは電圧のまま)
 
 ## 実装メモ
+- `show(frames, durationS)` に変更(spec の `show(segments, view)` は、60 時刻の前計算を渡すため)。前計算は `ui/board/flowModel.ts` の `flowFrames`(固定部品込み)。`.powered` は盤の道具を隠す用に残し、配線の破線 CSS は廃止。
+- 破線は配線と同系色で見えないため、白(`--flow`)に。`renderBoard` が層を消すので、fresh のままなら `refresh` が `reattach()`。`playScope` に `onProgress` を追加。テスターオンは play.ts が `stopFlow()`(399 行のまま)。
+- 前計算 2〜4 ms(開発 console `[flow]`、デスクトップ。375 幅エミュレーション)。ブラウザペインの rAF は約 3 fps で、実時間の動きは確かめられず、`flowFrames` の出力と dashoffset の符号で向きを確認。
+

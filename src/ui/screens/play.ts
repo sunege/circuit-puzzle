@@ -306,7 +306,7 @@ export const mountPlay: MountScreen = (root, store) => {
   });
   coach.update();
   // テスターの「2 点の差」と案内は状態の行に出す
-  const boardTools = attachBoardTools(toolButtons, interaction, (on, diff) => status.setTester(on, diff));
+  const boardTools = attachBoardTools(toolButtons, interaction, (on, diff) => { status.setTester(on, diff); if (on) measure.stopFlow(); });
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
     // トレイの「＋ 買う」(T40)。ショップと同じく押すたびにすぐ売り買いする

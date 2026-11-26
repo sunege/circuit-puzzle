@@ -263,22 +263,27 @@
   }
 }
 
-/* 測定の間、配線に電源が入った印(流れる破線。電流の向き・大きさは表さない) */
-.board-svg.powered .wire {
-  stroke-dasharray: 8 7;
-  animation: wire-flow 0.5s linear infinite;
+/* 電流の流れ(T66): 区間ごとの破線。向きと速さは flowLayer.ts が属性で動かす */
+.board-svg .flow-seg {
+  stroke: var(--flow);
+  stroke-width: 3;
+  stroke-linecap: butt;
+  fill: none;
+  pointer-events: none;
 }
 
-@keyframes wire-flow {
-  to {
-    stroke-dashoffset: -15;
-  }
+.board-svg .flow-seg.idle {
+  opacity: 0.2;
+}
+
+.board-svg .flow-arrow {
+  fill: var(--flow);
+  stroke: var(--wire);
+  stroke-width: 1;
+  pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .board-svg.powered .wire {
-    animation: none;
-  }
   .graph-svg.glow .g-band {
     animation: none;
   }

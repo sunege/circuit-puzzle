@@ -26,7 +26,7 @@ export interface PartCard {
 export const PART_CARDS: Record<PartType, PartCard> = {
   battery: {
     lead: '決まった電圧を出し続ける電源。',
-    points: ['端子は + と −。− を GND に、+ から回路へつなぐ。', '電圧は 1.5・3・5・9 V。'],
+    points: ['端子は + と −。− を GND に、+ から回路へつなぐ。', '電圧は 1.5・3・5・9 V。', 'OUT は電圧を測るだけで、電流は流れない。'],
   },
   resistor: {
     lead: '電流を流れにくくする部品。',

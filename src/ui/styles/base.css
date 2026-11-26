@@ -23,6 +23,7 @@
   --danger: #c62828;
   --led-glow: #ff3b30;
   --ghost: #1f6feb;
+  --flow: #fff; /* 電流の流れの破線(配線の上) */
 
   --space-1: 4px;
   --space-2: 8px;

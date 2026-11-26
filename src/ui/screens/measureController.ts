@@ -2,6 +2,8 @@ import type { BoardState } from '../../board/model';
 import type { Evaluation } from '../../stages/evaluate';
 import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
+import { createFlowLayer } from '../board/flowLayer';
+import { flowFrames } from '../board/flowModel';
 import { h } from '../dom';
 import { renderGraph } from '../graph';
 import type { GraphZoom } from '../graphRange';
@@ -28,7 +30,7 @@ export interface MeasureControllerOptions {
   graphSvg: SVGSVGElement;
   /** グラフ本体。演出中にタップすると飛ばす。 */
   graphBody: HTMLElement;
-  /** 盤の svg。演出中は配線に電源が入った印(.powered)を付ける。 */
+  /** 盤の svg。演出中は .powered を付け(盤の道具を隠す)、配線に電流の流れ(flowLayer)を重ねる。 */
   boardSvg: SVGSVGElement;
   /** 演出中に編集を受け付けない要素(inert にする)。 */
   lockEls: HTMLElement[];
@@ -59,6 +61,8 @@ export interface MeasureController {
   busy(): boolean;
   /** 盤面の評価が変わった・確定した盤面が変わった・グラフの大きさが変わったときに呼ぶ。ev を渡すと今の盤面の評価を更新する。 */
   refresh(ev?: Evaluation | null): void;
+  /** 盤の電流の流れを止める(テスターをオンにしたとき。次の「出力」まで戻らない)。 */
+  stopFlow(): void;
   destroy(): void;
 }
 
@@ -81,6 +85,12 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let holdTimer = 0;
   let skipping = false;
   let lastKey = '';
+  const flow = createFlowLayer(opts.boardSvg);
+  let flowOn = false;
+  const stopFlow = (): void => {
+    flowOn = false;
+    flow.stop();
+  };
   const stamp = h('div', { class: 'g-stamp', role: 'status' }, '一致!');
 
   const busy = (): boolean => scope !== null || holdTimer !== 0;
@@ -142,6 +152,10 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       syncButton(status);
       return;
     }
+    if (flowOn) {
+      if (status === 'fresh') flow.reattach();
+      else stopFlow();
+    }
     const key = [status, version, opts.getZoom(), (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
@@ -186,6 +200,14 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     syncButton('fresh');
   };
 
+  /** 測定した盤面の電流を 60 時刻ぶん求めて、盤に流れを出す(時刻は 0 から)。 */
+  const startFlow = (m: Measurement): void => {
+    const frames = flowFrames(stage, m.board, m.evaluation);
+    flow.stop();
+    flowOn = frames !== null;
+    if (frames) flow.show(frames, stage.durationS);
+  };
+
   const start = (animate = true): void => {
     if (busy()) return;
     const present = opts.getPresent();
@@ -195,6 +217,10 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     ran = true;
     opts.onChange?.();
     version++;
+    const t0 = performance.now();
+    startFlow(measurement);
+    if (import.meta.env.DEV) console.log(`[flow] 面 ${stage.id}: 電流の前計算 ${(performance.now() - t0).toFixed(1)} ms`);
+    flow.setTime(stage.durationS); // 掃引しないとき・掃引のあとは最後の時刻の流れ
     if (!animate) {
       conclude();
       return;
@@ -215,7 +241,11 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     lock(true);
     setHead('測定中…', 'fresh');
     const geometry = draw('reserve', 'fresh');
-    scope = playScope(graphSvg, geometry, { onDone: onSweepDone });
+    flow.setTime(0);
+    scope = playScope(graphSvg, geometry, {
+      onDone: onSweepDone,
+      onProgress: (f) => flow.setTime(f * stage.durationS),
+    });
     syncButton('fresh');
   };
 
@@ -238,7 +268,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     busy,
     hasRun: () => ran,
     refresh: (ev) => refresh(ev),
+    stopFlow,
     destroy: () => {
+      flow.destroy();
       scope?.cancel();
       scope = null;
       window.clearTimeout(holdTimer);
