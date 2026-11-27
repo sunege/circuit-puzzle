@@ -284,7 +284,8 @@ export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?:
       const { cand, rect } = pick(cands, (c) => c.rect, obstacles, part.id, bounds);
       ann.label = cand.placement;
       labelSign = cand.sign;
-      obstacles.push({ owner: part.id, kind: 'rect', r: rect });
+      // 自分の鍵の印からは避けられるように、持ち主を分ける(部品の本体・端子は自分の部品として無視されたまま)
+      obstacles.push({ owner: `${part.id}:label`, kind: 'rect', r: rect });
     }
 
     if (part.fixed) {
@@ -293,7 +294,11 @@ export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?:
           ? [-labelSign, labelSign].map((sg) => [8, 14 * sg] as [number, number])
           : part.type === 'opamp'
             ? [-labelSign, labelSign].map((sg) => [84, 28 * sg] as [number, number]) // 三角形の斜辺の外側
-            : [-labelSign, labelSign].map((sg) => [40, (round ? 30 : 25) * sg] as [number, number]);
+            : [
+                ...[-labelSign, labelSign].map((sg) => [40, (round ? 30 : 25) * sg] as [number, number]),
+                // 両側がふさがる(盤の端で片側が枠の外、もう片側に値の文字)ときは、文字のさらに外側に置く(T78)
+                ...Array.from({ length: 14 }, (_, k) => [40, labelSign * ((round ? 30 : 25) + 6 * (k + 1))] as [number, number]),
+              ];
       const rectOf = ([lx, ly]: [number, number]): Rect => {
         const [rx, ry] = rotatePx(lx, ly, part.rot);
         return { x0: ox + rx - LOCK_W / 2, y0: oy + ry - LOCK_H / 2, x1: ox + rx + LOCK_W / 2, y1: oy + ry + LOCK_H / 2 };

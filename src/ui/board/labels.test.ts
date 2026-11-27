@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getStage } from '../../stages';
+import { LAB_STAGE } from '../../stages/lab';
 import { addPart, withFixedParts } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { CELL, partBox } from './geometry';
@@ -74,7 +75,7 @@ describe('信号源の文字(T43)', () => {
 
 // ---- T57: 盤の枠と部品の記号を避ける ----
 
-const STAGE_IDS = Array.from({ length: 30 }, (_, i) => i + 1);
+const STAGE_IDS = Array.from({ length: 39 }, (_, i) => i + 1);
 
 function stageCase(id: number): { board: BoardState; markers: Marker[]; bounds: Rect } {
   const stage = getStage(id);
@@ -97,7 +98,7 @@ const strictOverlap = (a: Rect, b: Rect): boolean => a.x0 < b.x1 && a.x1 > b.x0 
 const within = (r: Rect, b: Rect): boolean => r.x0 >= b.x0 && r.y0 >= b.y0 && r.x1 <= b.x1 && r.y1 <= b.y1;
 
 describe('枠と記号を避ける(T57)', () => {
-  it('30 面すべてで、値の文字と鍵の印が盤の枠の内側に入る', () => {
+  it('39 面すべてで、値の文字と鍵の印が盤の枠の内側に入る', () => {
     for (const id of STAGE_IDS) {
       const { board, markers, bounds } = stageCase(id);
       for (const [pid, ann] of layoutAnnotations(board, markers, bounds)) {
@@ -105,6 +106,19 @@ describe('枠と記号を避ける(T57)', () => {
         if (ann.lock) expect(within(lockRect(ann.lock), bounds), `面 ${id} ${pid} の鍵`).toBe(true);
       }
     }
+  });
+
+  it('値の文字と鍵の印は、39 面と実験室のどの部品でも重ならない(実験室の電池は盤の左端で、鍵を文字の外側に置く。T78)', () => {
+    const cases = [...STAGE_IDS.map(stageCase), {
+      board: withFixedParts(LAB_STAGE.fixedParts, { parts: [], wires: [] }),
+      markers: stageMarkers(LAB_STAGE),
+      bounds: boardRect(LAB_STAGE.board.cols, LAB_STAGE.board.rows),
+    }];
+    cases.forEach(({ board, markers, bounds }, i) => {
+      for (const [pid, ann] of layoutAnnotations(board, markers, bounds)) {
+        if (ann.label && ann.lock) expect(strictOverlap(labelRect(ann.label), lockRect(ann.lock)), `ケース ${i} ${pid}`).toBe(false);
+      }
+    });
   });
 
   it('面 10・20 の交流電源の文字は、どのダイオードの記号の枠とも重ならない', () => {

@@ -37,7 +37,7 @@ src/
     history.ts      元に戻す/やり直す
   stages/           ステージ定義(DOM 禁止)
     types.ts        StageDef
-    data/stage01.json … stage10.json
+    data/stage01.json … stage39.json
     index.ts        getStage() / allStages()
     validate.ts     StageDef の実行時検証
     target.ts       想定解から目標波形を作る
@@ -440,7 +440,7 @@ export type StageProbe =
   - `index.ts`: `allStages(): StageDef[]`(検証済み・id 昇順。初回呼び出しで検証)、`getStage(id)`(なければ `Error`)。
   - `validate.ts`: `validateStage(raw: unknown): StageDef`。不正なら `ステージ定義が不正です: <場所> <理由>` の `Error`。判定の `fromS`(waveform は省略可)は 0 以上 durationS 未満(T49)。oscillation の面は `getTarget` で想定解を解き、判定区間に 2 周期以上(hz × (durationS − fromS) ≥ 2)発振していなければ拒否する。
   - `target.ts`: `getTarget(stage): Target`(`WeakMap` でメモ化)。想定解 + 固定部品をシミュレートし、プローブごとに 200 点へ間引く。ripple の面は `fromS` 以降の全ステップの平均を `average` に入れる。oscillation の面は `measureOscillation` の値を `oscillation` に入れる(発振していなければ Error)。
-  - `worlds.ts`(T55、T73): `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[] }`。`stages` はそのワールドの面の id を並び順に。1 直流と時間 1〜10・2 波の形を変える 11〜15・3 コイル 16〜20・4 半導体 21〜25・5 オペアンプ 26〜30)。面の id はセーブのキーで不変、**並び順と表示の番号はここから決める**。純粋関数(末尾の引数 `worlds = WORLDS` でテスト用に並びを差し替えられる): `stageOrder()`(全ワールドをつないだ id の列)、`orderIndex(id)`(0 から、なければ −1)、`displayNo(id)`(1 から。表示の「面 N」。なければ 0)、`nextStageId(id)`(最後・なければ null)、`worldOf(id)`、`groupByWorld(stages)`(ワールドの順・ワールド内は並び順に `{ world; stages }`。面のないワールドは出さない)。`StageDef.practice?: true` は練習の面で、一覧のカードと play のヘッダーに `ui/practiceTag.ts` の `.practice-tag`「練習」を出す。goal・hints に「面 N」と書くと `validateStage` が拒否する(題名で言い換える)。
+  - `worlds.ts`(T55、T73): `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[] }`。`stages` はそのワールドの面の id を並び順に。1 直流と時間 `[1,31,2,32,3,4,5,38,6,7,39,8,9,33,10]`(15 面)・2 波の形を変える 11〜15・3 コイル `[16,17,34,18,19,20]`・4 半導体 `[21,22,23,35,24,36,25]`・5 オペアンプ `[26,27,28,29,37,30]`。全 39 面。T73〜T77)。面の id はセーブのキーで不変、**並び順と表示の番号はここから決める**。純粋関数(末尾の引数 `worlds = WORLDS` でテスト用に並びを差し替えられる): `stageOrder()`(全ワールドをつないだ id の列)、`orderIndex(id)`(0 から、なければ −1)、`displayNo(id)`(1 から。表示の「面 N」。なければ 0)、`nextStageId(id)`(最後・なければ null)、`worldOf(id)`、`groupByWorld(stages)`(ワールドの順・ワールド内は並び順に `{ world; stages }`。面のないワールドは出さない)。`StageDef.practice?: true` は練習の面で、一覧のカードと play のヘッダーに `ui/practiceTag.ts` の `.practice-tag`「練習」を出す。goal・hints に「面 N」と書くと `validateStage` が拒否する(題名で言い換える)。
   - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(`PRICES` にない種類は 0)。
   - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない。自由な面は全種類の上限の記録を入れる)、`isFreeStage(stage)`・`typeLimitOf(stage, type)`(T50)、`isTimingLocked(stage)`(T70。`switchEvents` があるか。`constraintsOf` は `durationS` も渡す)。`validateStage` は `reference` の timing の形を調べ、時刻が決まっている面の `reference` が timing を持てば拒否する。
 - 盤面の評価は 1 つの関数にまとめ、UI もテストもこれを使う:
@@ -582,7 +582,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `board/geometry.ts`: `CELL = 40`(1 マスの px。描画は「ワールド座標」= 拡大率 1 の px で行う)、`boardBounds(cols, rows)`(格子点の外側に 0.75 マスの余白を付けた `Rect`)、`rotatePx`、`contentBounds(board, markers, cols, rows)`(**回路の範囲**。マーカー・端子・配線の端点を囲む長方形 + 余白 `FIT_PAD_CELLS` = 1.5 マス。`rail` のマーカーは y だけを含める(T29)。最小 `FIT_MIN_CELLS` = 7 マス四方で、`boardBounds` の内側に収める。何もなければ盤全体)。T58: 値の文字・鍵(`layoutAnnotations`)とマーカーのタグ(`markerTagRect`)も範囲に含め、回路の左端が x ≤ 3 のとき、または何も置いていないとき(固定部品とマーカーだけ)は GND レール左端の接地記号と「GND」の文字(`railSymbolAt` の周り)も含める。
 - `board/render.ts`: `renderBoard(svg, board, markers, view: BoardView{cols, rows})`。svg の中身を毎回作り直す(viewBox は触らない)。盤の範囲(格子点の外側 0.6 マス)に `.board-frame`(`--board-fill` で薄く塗り、`--board-edge` の枠)を最初に描く。要素に `data-part` / `data-wire` / `data-marker` を付けてある。
 - スイッチの開け閉めの記号(T71): `symbolShapes(type, params?, rot?, state?: SwitchState)`(`SwitchState = { closed?: boolean; to?: 'a' | 'b' }` は `board/switchState.ts`。省略は開・a で、トレイ・ドラッグの影はこのまま)。switch の閉は可動の線を b の端子まで倒し、spdt の b は a の記号を上下に折り返した線。`renderBoard(..., movingIds, switchAt?: SwitchAt)` の `SwitchAt = (part) => SwitchState | undefined` で部品ごとの状態を渡し、`updateSwitchSymbols(svg, board, switchAt, changed?)` で記号だけを描き直す。値の文字・鍵の位置(`layoutAnnotations`)は状態によらない。純粋な `switchStateAt(part, ctx, t)`(`board/switchState.ts`。`partSwitchEvents` から t + 1e-9 以下のイベントを適用、イベントなしは開・a、switch・spdt 以外は undefined)。画面側は `screens/switchSymbols.ts` の `createSwitchClock(ctx)`(`at` `reset(t)` `set(t, svg, drawn)`)が時刻を持つ。
-- `board/labels.ts`: `layoutAnnotations(board, markers, bounds?)`(T57)。値の文字と固定部品の鍵の印を、候補を順に試して減点が最も少ないものに置く(同点は前の候補)。文字の候補は 記号の両側 → 2 行に分けた両側(信号源だけ。種類と大きさの間で改行)→ 軸の向きの外側(端子の先)→ 両側を 20 px ずつ遠ざけた位置。減点は 配線・端子・マーカー・先の文字との重なり 1 つ 10、ほかの部品の `partBox` との重なり 30、盤の枠 `bounds`(`boardRect(cols, rows)` = `boardBounds` を x0/y0/x1/y1 にしたもの)からのはみ出し 100。`placeCallout` も末尾に `bounds?` を受け取る。`render.ts` と `testerMode.ts` が渡す。T29: `markerTagRect(m, markers)`(OUT などのタグの長方形。ふつうは右上、盤の枠(レールの右端 + 0.6 マス)を越えるなら左上)、`railSymbolAt(rail)`(レール左端の外側の接地記号の位置)。
+- `board/labels.ts`: `layoutAnnotations(board, markers, bounds?)`(T57)。値の文字と固定部品の鍵の印を、候補を順に試して減点が最も少ないものに置く(同点は前の候補)。鍵の印は文字の反対側を先に試し、両側がふさがる(盤の左端の電池など)ときは文字のさらに外側へ 6 px ずつ遠ざけた候補も試す(自分の文字には持ち主を分けて避ける。T78)。文字の候補は 記号の両側 → 2 行に分けた両側(信号源だけ。種類と大きさの間で改行)→ 軸の向きの外側(端子の先)→ 両側を 20 px ずつ遠ざけた位置。減点は 配線・端子・マーカー・先の文字との重なり 1 つ 10、ほかの部品の `partBox` との重なり 30、盤の枠 `bounds`(`boardRect(cols, rows)` = `boardBounds` を x0/y0/x1/y1 にしたもの)からのはみ出し 100。`placeCallout` も末尾に `bounds?` を受け取る。`render.ts` と `testerMode.ts` が渡す。T29: `markerTagRect(m, markers)`(OUT などのタグの長方形。ふつうは右上、盤の枠(レールの右端 + 0.6 マス)を越えるなら左上)、`railSymbolAt(rail)`(レール左端の外側の接地記号の位置)。
 - GND レールの描画(T29): `render.ts` がレールの行の左端から右端まで太い線 `.gnd-rail`(`.gnd-rail-line`)を描き、左端の外側に接地記号と「GND」(`.gnd-rail-text`)を 1 つだけ出す。レールの各点には GND 記号も●も描かない。配線中の `.conn-point` はレールの各点にも出る。
 - `board/symbols.ts`: 回路図記号(rot 0 の局所座標、端子 a が原点・b が (80, 0)。spdt は common が原点)。文字は回さず、render がワールド座標で置く。LED はダイオードに外向きの細い矢印 2 本、ツェナーはカソードの線の両端を逆向きに曲げた記号(T46)。
 - LED の光(T46。`board/ledGlow.ts`): `tailMean(times, values, fraction = 0.2)`(観測時間の最後の 20% の平均)、`ledBrightness(amps)`(0 mA 以下で 0、`LED_FULL_AMPS` = 20 mA 以上で 1、その間は比例)、`ledGlows(board, evaluation)`(LED ごとの `{ id, x, y, level }`。位置は渡した盤面の記号の中央、電流は `evaluation.sim.currents[部品 id]`。評価がない・`issues` がある盤は空)、`renderLedGlows(svg, glows)`(svg の末尾の `.led-glow-layer`(pointer-events なし)を描き直す。ぼかした円 `.led-glow`、色は `--led-glow`、明るさで半径と opacity を変える)。`play.ts` は `draw` のたび(位置は今の盤、明るさは直前の評価)と評価のたびに呼ぶ。
@@ -680,7 +680,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `shopModel.ts`(T33、純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 1 mH台・10 mH台・100 mH台・1 H台 + 10 H(T44)、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`(種類ごと・値の小さい順)、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限(`typeLimitOf`)が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`(使える品物の手持ちの合計が上限に届かない最初の種類、なければ先頭。自由な面は上限が無制限なので抵抗)。
 - 盤の右下の警告(T44): `measure.ts` の `boardWarningText(ev)` が「ショートしています」(優先)か「火花が飛びそうです(1.2 kV)」(`sim.spark`、kV で有効数字 2 桁)か null を返し、play は `.short-warning` の文を入れ替えて出す。火花は判定に使わない。インダクタの記号は半円 4 つのコイル。
 - ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
-- `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。T55 で `finale?: string | null`(シートの先頭に `.result-finale` で出す)と純粋な `finaleText(isLast, clearedCount, stageCount)`(全面クリアなら「全 30 面クリア! おめでとうございます」、最後の面で残りがあれば「最後の面をクリア! まだクリアしていない面が N 面あります」、ほかは null)。`isLast` は play が `nextStageId(stage.id) === null`(並びの最後の面)で決める(最後の面で「一覧へ」)。「次の面へ」の行き先は `nextStageId`。
+- `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。T55 で `finale?: string | null`(シートの先頭に `.result-finale` で出す)と純粋な `finaleText(isLast, clearedCount, stageCount)`(全面クリアなら「全 39 面クリア! おめでとうございます」(N は面の数)、最後の面で残りがあれば「最後の面をクリア! まだクリアしていない面が N 面あります」、ほかは null)。`isLast` は play が `nextStageId(stage.id) === null`(並びの最後の面)で決める(最後の面で「一覧へ」)。「次の面へ」の行き先は `nextStageId`。
 - 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
 
 ### 8.8 面 6〜10 のプレイ対応(T17 で実装済み)
@@ -719,7 +719,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `tray.ts`: T40 から、種類のタブの右肩に「2/3」(盤上の数/上限)を出し、どのカードも置けないときはタブに `REASON_LABEL`(「この面の上限」「手持ち不足」)を 1 語添える(`.tray-reason`、タブの `data-reason`)。上限に達したらタブを薄くし(`.tray-tab.full`。押してカードや「＋ 買う」は見られる)、カードも薄くする(`.tray-cards.full`)。カードは品物ごとに置けなければ無効。
 - `screens/shop.ts`: 画面の上に「買った素子はすべての面で使えます。練習の面では、置ける数に上限があります。」(`.shop-intro`。T50 で文言を変更)。手持ちの数は T33 からチップの「×N」と帯の「手持ち N」。
 - `screens/result.ts`: `ResultOptions.onReference`(結果シートの「想定解を見る」)と、一覧用の `remainingStarsText(cleared, stars)`(「あと: 精度・コスト」。クリア済みで星が欠けている面だけ。それ以外は null)。`screens/stageSelect.ts` が星の下に `.stage-rest` で出す。
-- **面の一覧(T30、T55 でワールドに分けた)**: `screens/stageSelect.ts` はスクロールする箱 `.stage-worlds` に、ワールド(`stages/worlds.ts` の `groupByWorld`)ごとの `section.stage-world` を並べる。見出し `h2.stage-world-head` は 番号・題・「面 1〜10」(`displayNo` の最初〜最後)・右端に `worldStarsText(worldStars(save, stages))` の「★ 12 / 15」(`.stage-world-stars`、全部取ると `.complete`)。その下の `.stage-grid`(幅 520 px 以下は 2 列、それより広いと `repeat(auto-fill, minmax(200px, 1fr))`。一覧の間だけ `#app:has(> .stage-select)` で幅の上限を 1100 px に広げる)に `button.stage-card` を並べる。1 枚に 番号・題名・目標波形のサムネイル `.stage-thumb`・星と「あと: …」・新登場の素子(`stage.debut` の種類を `symbolIcon` + 名前、`.stage-debut`)。クリア済みは `.cleared`(縁と番号が `--ok`)、鍵のかかった面は `.locked`(`disabled`。題名とサムネイルを薄く、鍵の印と `lockText(id)` の「面 N をクリアすると解放」(N は `displayNo`)(条件が 2 つなら「面 N か面 M をクリアすると解放」。T50。`unlockSources` から作る)`.stage-lock` を重ねる)。サムネイルは面ごとに 1 回作って複製する。
+- **面の一覧(T30、T55 でワールドに分けた)**: `screens/stageSelect.ts` はスクロールする箱 `.stage-worlds` に、ワールド(`stages/worlds.ts` の `groupByWorld`)ごとの `section.stage-world` を並べる。見出し `h2.stage-world-head` は 番号・題・「面 1〜15」のような表示の番号の範囲(`displayNo` の最初〜最後。ワールド 1 なら 1〜15)・右端に `worldStarsText(worldStars(save, stages))` の「★ 12 / 15」(`.stage-world-stars`、全部取ると `.complete`)。その下の `.stage-grid`(幅 520 px 以下は 2 列、それより広いと `repeat(auto-fill, minmax(200px, 1fr))`。一覧の間だけ `#app:has(> .stage-select)` で幅の上限を 1100 px に広げる)に `button.stage-card` を並べる。1 枚に 番号・題名・目標波形のサムネイル `.stage-thumb`・星と「あと: …」・新登場の素子(`stage.debut` の種類を `symbolIcon` + 名前、`.stage-debut`)。クリア済みは `.cleared`(縁と番号が `--ok`)、鍵のかかった面は `.locked`(`disabled`。題名とサムネイルを薄く、鍵の印と `lockText(id)` の「面 N をクリアすると解放」(N は `displayNo`)(条件が 2 つなら「面 N か面 M をクリアすると解放」。T50。`unlockSources` から作る)`.stage-lock` を重ねる)。サムネイルは面ごとに 1 回作って複製する。
 - `thumb.ts`: `stageThumb(stage): SVGSVGElement`(`.thumb`、viewBox 150×100 で伸縮)。`getTarget(stage).samples` を折れ線 `.thumb-line.probe-N`(2 本目は `--out-2` の破線)で描き、0 V の基準線 `.thumb-zero` だけを薄く出す。ripple の面は fromS 以降を `.thumb-judge` で薄く塗る。純粋なヘルパ `thumbRange(series)`(0 と全点を含む範囲)・`thumbY`・`thumbPath(series, range)`(`M x,y L …`)も export。
 - `screens/reference.ts`: `showReference(host, { stage, board, onBack })`。`createReferenceSvg(stage)` が想定解(固定部品込み)を `renderBoard` で読み取り専用の svg に描き、viewBox は `contentBounds`。`costComparison` / `costVerdict` は「想定解 65 コイン / あなた 65 コイン」と一言。`play.ts` は結果シートから開き、「結果にもどる」で結果シートを開き直す。
 
@@ -816,32 +816,33 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **解放**(T50): 面 n は「n = 1」「面 n−1 をクリア済み」「面 n−2 をクリア済みで、面 n−1 が新しい種類の初登場(`PART_DEBUT_STAGE`)の面でない」のどれかで遊べる(実装済み。7・7.1・8.11)。
 - **値段と初登場の面**(T44〜T48): 可変抵抗 30(面 11)、可変コンデンサ 40(面 14)、インダクタ 40(面 16)、LED 15(面 21)、ツェナー 40(面 22)、トランジスタ 50(面 23)、オペアンプ 60(面 26)。
 - **面 11〜30**(T51〜T54): 一覧は spec.md の「面 11〜30」。盤は 13×13 を基本に、入りきらない面だけ広げる。面 11〜15 は実装済み(T51。練習の面 11・14 だけ `limits`、方形波源は固定部品 `v1` (6,10) rot 90。面 12・13・15 の OUT は x = 11 にして、信号源の文字が右に出るように x = 7〜10 の下側を空けている)。面 16〜20 は実装済み(T52。練習の面 16 だけ `limits`。面 17 は電池・スイッチ・インダクタ・電流計・100 Ω を端子の共有で一列に固定し `dtS` 5e-4(切ったときの電圧が 1000 V を超えて `spark` が出る)。面 18 は「電池 + → 固定の 10 Ω → 切替スイッチの a」を端子の共有で固定(10 Ω がないと t = 0 の充電でショート)。固定の配線の仕組みはない)。面 21〜25 は実装済み(T53。練習の面 21〜23 だけ `limits`。面 23・24 は電池を (2,8) rot 90、信号源を (6,10) rot 90 に固定。面 24 の負荷 10 kΩ は OUT (11,8) から下へ固定し、GND へはプレイヤーが配線する(面 10 と同じ)。面 25 は電池を (0,8) rot 90 に固定し、13×13 のまま)。面 26〜30 は実装済み(T54。練習の面 26 だけ `limits`。信号源は面 26 が (6,10)、面 27 が (1,10)・(6,10)(信号源の文字が重ならないように離す)、面 28 が (2,10)、面 29 が (3,10)、いずれも rot 90 で − がレール。面 30 は固定部品なしの 15×13 で、OUT1 (12,3)・OUT2 (12,8)。想定解には配線の交差(つながらない)が 1 か所ある)。
-- **30 面の仕上げ**(T55。実装済み。6・8.7・8.11): 一覧をワールド 5 つに分け、見出しに星の数。面 30 の結果シートは「一覧へ」と全面クリアの一言。e2e(`src/e2e/playthrough.test.ts`)は面 1〜30 の通し・報酬と買い物の合計・面 n−1 を飛ばして面 n に入る場合を確かめる。
+- **30 面の仕上げ**(T55。実装済み。6・8.7・8.11): 一覧をワールド 5 つに分け、見出しに星の数。面 30 の結果シートは「一覧へ」と全面クリアの一言。e2e(`src/e2e/playthrough.test.ts`)は面の通し・報酬と買い物の合計・面 n−1 を飛ばして面 n に入る場合を確かめる(T78 で 39 面と練習なしの進行に広げた)。
 
 ### 第 4 回の改善(フェーズ 3.8、T56〜T78)
 
 2026-11-27 のプレイテストを受けて決めたこと。各チケットが実装したら、上の各節も書き換える。練習の面・タイミングの面・電流の計算の数値は、Opus が実際のシミュレータを使った試作で確かめたもの。
 
-- **配線の掃除**(T56): 部品を動かす・回したあとに、長さ 0 の配線と同じ 2 点を結ぶ配線を自動で消す。保存済みの盤面も読み込むときに掃除する(詰んだ盤面がセーブに残っていても入れる)。
-- **文字と鍵の置き場所**(T57): 盤の枠をはみ出す候補を強く減点し、他の部品の記号との重なりを配線より重く数える。候補に 2 行の書き方と軸の向きの外側を足す。
-- **初期表示とツールバー**(T58): 表示の範囲に値の文字・マーカーのタグ・(左寄りの回路なら)GND の記号を含める。ツールバーはマーカーのタグと選んだ部品の端子を避ける。
-- **測定点が 2 つの面**(T59): 見出し行と結果シートに測定点ごとの結果を出す。
-- **トレイ**(T60): 手持ちが変わるたびに種類のタブを作り直す。あふれたら ‹ ›・ホイール・「▾」の一覧で届くようにする(375×812 の高さ 123 px は変えない)。
-- **まとめて消す**(T61): 範囲選択・配線のダブルタップでつながった配線を選ぶ・消しゴム。どれも履歴に 1 件。
-- **部品カード**(T62): 部品ごとの説明カード(小さな波形はシミュレータで出す)。初登場の面で自動で開き、トレイの「? 説明」からいつでも開ける。結果シートに次の面の予告。
-- **はじめの案内**(T63): 面 1 だけ、置く → 線を引く → 出力 を順に見せる(`StageDef.coach`)。
-- **置き場所のヒント**(T64): 文章のヒントの最後に、想定解を盤に薄く重ねる段を足す(値は出さない。星に影響しない)。
-- **電流の向き**(T65・T66): シミュレータがすべての素子の電流を記録する(オペアンプは `<id>:out`)。配線を区間に分け、区間を 1 Ω とみなした網で区間ごとの電流を求める。「出力」の演出では、破線を電流の向き・大きさで流す(電源が入った印の `.powered` はやめる)。
-- **試し表示**(T67): T23 の「測定前のグラフに出力の線は出さない」を改め、いまの回路の線を薄い点線で出す(既定オン。トグルで消せる)。判定・誤差・クリアは今までどおり「出力」だけ。
-- **近づいたか**(T68): 前回の測定と比べた矢印(↓ 近い・↑ 遠い・→)。
-- **つながっていない端子**(T69): 黄色の輪と、外れたときの手がかりの先頭の文。
-- **スイッチのタイミング**(T70・T71): 部品ごとに `timing: { start: 0 | 1; flips: number[] }`(0.1 秒刻み・最大 4 回)。`switchEvents` を持つ面は時刻が決まっている面(今までどおり)、持たない面は時刻を決められる面。記号は再生の時刻の状態で描く。
-- **実験室**(T72): 面 10 クリアで開く、判定のない自由な面(id 900、`allStages()` に入れない。盤面と信号源の設定は `SaveData.lab`。version は上げない)。
-- **面の並び**(T73): 面の id はセーブのキーとして変えない。並び順と表示の番号は `worlds.ts` の `WorldDef.stages` から決める。解放の規則(1 つ前・2 つ前)も並び順で見る。goal・hints に「面 N」と書かない。
-- **練習の面 31〜33**(T75): 面 31 分圧(10 kΩ だけ置く)・32 電流(1 kΩ だけ置く)・33 全波整流(ダイオード 2 個を足す)。`practice: true`、固定の配線・置き場所の印つき。ワールド 1 の並びは `[1, 31, 2, 32, 3, 4, 5, 6, 7, 8, 9, 33, 10]`(表示の番号は 1〜13)。報酬・買い物は 33 面の通しで、星全部 報酬 1155・買い物 390、クリアの星だけ 報酬 825・買い物 390(面 10 で買うダイオードは 3 → 2 個)。
-- **練習の面 34〜37**(T76): 面 34 LC の揺れ(コンデンサだけ置く。10 µF)・35 増幅(コレクタの抵抗だけ。2 kΩ)・36 マルチバイブレータ(コンデンサ 2 個。ベースの抵抗は 22 kΩ で固定、`debut` で 10 µF を 1 個支給)・37 発振器(部品はすべて固定、配線 2 本だけ引く。`limits: {}`、`reference.parts` は空、`slots` なし。コンデンサ 10 µF)。固定部品の id は `f1`〜、元の面の想定解から置く部品を除いたもの。並びはワールド 3 `[16,17,34,18,19,20]`・4 `[21,22,23,35,24,36,25]`・5 `[26,27,28,29,37,30]`。全 37 面の通しは、星全部 報酬 1295・買い物 360、クリアの星だけ 報酬 925・買い物 360(面 36 の支給で面 25 の 10 µF を買わなくなった)。テストは `stages34to37.test.ts`。
-- **タイミングの面 38・39**(T77): 時刻を決められる面(`switchEvents` なし、13×13、OUT は (10,6)、`practice` なし)。面 38「スイッチ 2 つで階段」は 9 V・3 秒・`limits {switch 2, resistor 3}`・`debut {switch 1, resistor:20000 1}`(スイッチ → 20 kΩ の道 2 本が OUT に集まり、OUT から 10 kΩ で GND。timing は 1 秒・2 秒で閉じる)。面 39「充電と放電をくり返す」は 5 V・4 秒・`limits {spdt 1, resistor 1, capacitor 1}`(面 7 と同じ回路、切替スイッチの timing は `{ start: 0, flips: [1, 2, 3] }`)。想定解の部品に `timing` を書く。ワールド 1 の並びは `[1,31,2,32,3,4,5,38,6,7,39,8,9,33,10]`。面 5・7 が初登場の面なので、面 38 は面 5 だけで、面 39 は面 7 だけで遊べ、面 6 は面 5 か 38、面 8 は面 7 か 39 で解放される。全 39 面の通しは、星全部 報酬 1365・買い物 355・残り 1010、クリアの星だけ 報酬 975・買い物 355・残り 620(面 38 が 20 kΩ を支給するので面 27 の 20 kΩ を買わなくなった)。テストは `stages38to39.test.ts`。
-- **固定の配線と置き場所の印**(T74): `StageDef.fixedWires`・`Wire.fixed`・`StageDef.slots`。練習の面の穴埋めに使う。
+- **配線の掃除**(T56。実装済み): 部品を動かす・回したあとに、長さ 0 の配線と同じ 2 点を結ぶ配線を自動で消す。保存済みの盤面も読み込むときに掃除する(詰んだ盤面がセーブに残っていても入れる)。
+- **文字と鍵の置き場所**(T57。実装済み): 盤の枠をはみ出す候補を強く減点し、他の部品の記号との重なりを配線より重く数える。候補に 2 行の書き方と軸の向きの外側を足す。
+- **初期表示とツールバー**(T58。実装済み): 表示の範囲に値の文字・マーカーのタグ・(左寄りの回路なら)GND の記号を含める。ツールバーはマーカーのタグと選んだ部品の端子を避ける。
+- **測定点が 2 つの面**(T59。実装済み): 見出し行と結果シートに測定点ごとの結果を出す。
+- **トレイ**(T60。実装済み): 手持ちが変わるたびに種類のタブを作り直す。あふれたら ‹ ›・ホイール・「▾」の一覧で届くようにする(375×812 の高さ 123 px は変えない)。
+- **まとめて消す**(T61。実装済み): 範囲選択・配線のダブルタップでつながった配線を選ぶ・消しゴム。どれも履歴に 1 件。
+- **部品カード**(T62。実装済み): 部品ごとの説明カード(小さな波形はシミュレータで出す)。初登場の面で自動で開き、トレイの「? 説明」からいつでも開ける。結果シートに次の面の予告。
+- **はじめの案内**(T63。実装済み): 面 1 だけ、置く → 線を引く → 出力 を順に見せる(`StageDef.coach`)。
+- **置き場所のヒント**(T64。実装済み): 文章のヒントの最後に、想定解を盤に薄く重ねる段を足す(値は出さない。星に影響しない)。
+- **電流の向き**(T65・T66。実装済み): シミュレータがすべての素子の電流を記録する(オペアンプは `<id>:out`)。配線を区間に分け、区間を 1 Ω とみなした網で区間ごとの電流を求める。「出力」の演出では、破線を電流の向き・大きさで流す(電源が入った印の `.powered` はやめる)。
+- **試し表示**(T67。実装済み): T23 の「測定前のグラフに出力の線は出さない」を改め、いまの回路の線を薄い点線で出す(既定オン。トグルで消せる)。判定・誤差・クリアは今までどおり「出力」だけ。
+- **近づいたか**(T68。実装済み): 前回の測定と比べた矢印(↓ 近い・↑ 遠い・→)。
+- **つながっていない端子**(T69。実装済み): 黄色の輪と、外れたときの手がかりの先頭の文。
+- **スイッチのタイミング**(T70・T71。実装済み): 部品ごとに `timing: { start: 0 | 1; flips: number[] }`(0.1 秒刻み・最大 4 回)。`switchEvents` を持つ面は時刻が決まっている面(今までどおり)、持たない面は時刻を決められる面。記号は再生の時刻の状態で描く。
+- **実験室**(T72。実装済み): 面 10 クリアで開く、判定のない自由な面(id 900、`allStages()` に入れない。盤面と信号源の設定は `SaveData.lab`。version は上げない)。
+- **面の並び**(T73。実装済み): 面の id はセーブのキーとして変えない。並び順と表示の番号は `worlds.ts` の `WorldDef.stages` から決める。解放の規則(1 つ前・2 つ前)も並び順で見る。goal・hints に「面 N」と書かない。
+- **練習の面 31〜33**(T75。実装済み): 面 31 分圧(10 kΩ だけ置く)・32 電流(1 kΩ だけ置く)・33 全波整流(ダイオード 2 個を足す)。`practice: true`、固定の配線・置き場所の印つき。このときのワールド 1 の並びは `[1, 31, 2, 32, 3, 4, 5, 6, 7, 8, 9, 33, 10]`(T77 で面 38・39 が入り、いまは下の並び)。報酬・買い物は 33 面の通しで、星全部 報酬 1155・買い物 390、クリアの星だけ 報酬 825・買い物 390(面 10 で買うダイオードは 3 → 2 個)。
+- **練習の面 34〜37**(T76。実装済み): 面 34 LC の揺れ(コンデンサだけ置く。10 µF)・35 増幅(コレクタの抵抗だけ。2 kΩ)・36 マルチバイブレータ(コンデンサ 2 個。ベースの抵抗は 22 kΩ で固定、`debut` で 10 µF を 1 個支給)・37 発振器(部品はすべて固定、配線 2 本だけ引く。`limits: {}`、`reference.parts` は空、`slots` なし。コンデンサ 10 µF)。固定部品の id は `f1`〜、元の面の想定解から置く部品を除いたもの。並びはワールド 3 `[16,17,34,18,19,20]`・4 `[21,22,23,35,24,36,25]`・5 `[26,27,28,29,37,30]`。全 37 面の通しは、星全部 報酬 1295・買い物 360、クリアの星だけ 報酬 925・買い物 360(面 36 の支給で面 25 の 10 µF を買わなくなった)。テストは `stages34to37.test.ts`。
+- **タイミングの面 38・39**(T77。実装済み): 時刻を決められる面(`switchEvents` なし、13×13、OUT は (10,6)、`practice` なし)。面 38「スイッチ 2 つで階段」は 9 V・3 秒・`limits {switch 2, resistor 3}`・`debut {switch 1, resistor:20000 1}`(スイッチ → 20 kΩ の道 2 本が OUT に集まり、OUT から 10 kΩ で GND。timing は 1 秒・2 秒で閉じる)。面 39「充電と放電をくり返す」は 5 V・4 秒・`limits {spdt 1, resistor 1, capacitor 1}`(面 7 と同じ回路、切替スイッチの timing は `{ start: 0, flips: [1, 2, 3] }`)。想定解の部品に `timing` を書く。ワールド 1 の並びは `[1,31,2,32,3,4,5,38,6,7,39,8,9,33,10]`。面 5・7 が初登場の面なので、面 38 は面 5 だけで、面 39 は面 7 だけで遊べ、面 6 は面 5 か 38、面 8 は面 7 か 39 で解放される。全 39 面の通しは、星全部 報酬 1365・買い物 355・残り 1010、クリアの星だけ 報酬 975・買い物 355・残り 620(面 38 が 20 kΩ を支給するので面 27 の 20 kΩ を買わなくなった)。テストは `stages38to39.test.ts`。
+- **固定の配線と置き場所の印**(T74。実装済み): `StageDef.fixedWires`・`Wire.fixed`・`StageDef.slots`。練習の面の穴埋めに使う。
+- **39 面の仕上げ**(T78。実装済み。6・7・8.11): e2e は 39 面を 3 通りで確かめる(星全部・クリアの星だけ・練習の面 31〜37 をすべて飛ばす)。星全部 報酬 1365・買い物 355・残り 1010、クリアの星だけ 報酬 975・買い物 355・残り 620、練習なし(クリアの星だけ)報酬 800・買い物 425・残り 375(星全部は 報酬 1120・残り 695。面 33 のダイオード 40 と面 36 の 10 µF 30 を買う分)。spec.md に練習の面・タイミングの面・並びを足した。
 - **練習の面とタイミングの面**(T75〜T77): 練習の面(`practice: true`)は id 31〜37、タイミングの面は id 38・39。並びは次のとおりで、全 39 面になる。
   - ワールド 1: 1, 31, 2, 32, 3, 4, 5, 38, 6, 7, 39, 8, 9, 33, 10
   - ワールド 2: 11〜15

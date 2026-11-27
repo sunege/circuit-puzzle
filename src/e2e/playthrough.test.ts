@@ -1,5 +1,5 @@
-// ゲート 3・7: 初期データから、報酬だけで面 1〜30 を想定解でクリアできる(DOM なし)。
-// 「先に遊べる解放」で 1 面飛ばしたときも詰まないことを確かめる(T55)。
+// ゲート 3・7: 初期データから、報酬だけで39 面を想定解でクリアできる(DOM なし)。
+// 「先に遊べる解放」で 1 面飛ばしたとき(T55)と、練習の面をすべて飛ばしたとき(T78)も詰まらないことを確かめる。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
@@ -85,7 +85,7 @@ function playStage(start: SaveData, stage: StageDef, policy: StarPolicy): StageR
 }
 
 /** 面 1〜39 を並びどおりに、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
-function playAll(policy: StarPolicy): Playthrough {
+function playAll(policy: StarPolicy, skip: ReadonlySet<number> = new Set()): Playthrough {
   let save = createInitialSave();
   const bought: Record<ItemKey, number> = {};
   const boughtAt: Record<number, Record<ItemKey, number>> = {};
@@ -94,6 +94,7 @@ function playAll(policy: StarPolicy): Playthrough {
   let spent = 0;
 
   for (const stage of stageOrder().map(getStage)) {
+    if (skip.has(stage.id)) continue; // 飛ばす面は入らず、クリアもしない(saves には前の状態をそのまま積む)
     const run = playStage(save, stage, policy);
     save = run.save;
     earned += run.earned;
@@ -109,6 +110,8 @@ function playAll(policy: StarPolicy): Playthrough {
 }
 
 const ALL_STARS: StarPolicy = (earned) => earned;
+/** 練習の面(practice: true)の id。 */
+const PRACTICE_IDS = new Set(allStages().filter((s) => s.practice).map((s) => s.id));
 const CLEAR_ONLY: StarPolicy = () => ({ clear: true, precision: false, cost: false });
 
 /**
@@ -127,6 +130,13 @@ const EXPECTED_PURCHASES = {
   24: { 'resistor:4700': 1 },
   25: { npn: 1, 'resistor:47000': 2 },
   30: { opamp: 1, 'resistor:10000': 1, 'capacitor:0.000022': 1 },
+};
+
+/** 練習の面を飛ばすと、面 10 のダイオードは 3 個(面 8 の 1 個 + 2 個買う → 面 33 の支給がない分 +1)、面 25 の 10 µF も買う。 */
+const EXPECTED_PURCHASES_NO_PRACTICE = {
+  ...EXPECTED_PURCHASES,
+  10: { diode: 3, 'capacitor:0.00033': 1 },
+  25: { npn: 1, 'resistor:47000': 2, 'capacitor:0.00001': 1 },
 };
 
 describe('ゲート 3: 報酬だけで面 1〜39 を通しでクリアする', () => {
@@ -197,5 +207,30 @@ describe('ゲート 7: 先に遊べる解放で 1 面飛ばしても詰まない
     expect(isCleared(start, order[i - 1])).toBe(false);
     const run = playStage(start, getStage(id), CLEAR_ONLY);
     expect(run.save.coins).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('ゲート 7: 練習の面をすべて飛ばしても詰まない(T78)', () => {
+  it('練習の面は 31〜37 の 7 面', () => {
+    expect([...PRACTICE_IDS].sort((a, b) => a - b)).toEqual([31, 32, 33, 34, 35, 36, 37]);
+  });
+
+  it.each([
+    ['星を全部取る', ALL_STARS],
+    ['クリアの星だけ', CLEAR_ONLY],
+  ] as const)('%s進行: 本番の 32 面がすべて遊べてクリアでき、練習の面は未クリアのまま', (_name, policy) => {
+    const { save, boughtAt } = playAll(policy, PRACTICE_IDS);
+    for (const stage of allStages()) expect(isCleared(save, stage.id), `面 ${stage.id}`).toBe(!stage.practice);
+    expect(save.coins).toBeGreaterThanOrEqual(0);
+    // 練習の面の支給(面 33 のダイオード、面 36 の 10 µF)を受けない分を買う
+    expect(boughtAt).toEqual(EXPECTED_PURCHASES_NO_PRACTICE);
+  });
+
+  it('練習なしは 星全部 報酬 1120・買い物 425・残り 695、クリアの星だけ 報酬 800・買い物 425・残り 375', () => {
+    const all = playAll(ALL_STARS, PRACTICE_IDS);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([1120, 425, 695]);
+    const clearOnly = playAll(CLEAR_ONLY, PRACTICE_IDS);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([800, 425, 375]);
+    expect(clearOnly.save.coins).toBe(clearOnly.earned - clearOnly.spent);
   });
 });
