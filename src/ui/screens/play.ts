@@ -1,5 +1,5 @@
-import { netlistContextOf, stageMarkers } from '../../stages/types';
-import { createSwitchClock } from './switchSymbols';
+import { stageMarkers } from '../../stages/types';
+import { createBoardTime } from './boardTime';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState, PartType } from '../../board/model';
 import { applyClear, buy, isCleared, sell } from '../../game/progress';
@@ -11,7 +11,6 @@ import type { Evaluation } from '../../stages/evaluate';
 import { h } from '../dom';
 import { boardBounds, contentBounds } from '../board/geometry';
 import { createBoardInteraction } from '../board/interaction';
-import { ledGlows, renderLedGlows } from '../board/ledGlow';
 import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
@@ -173,16 +172,16 @@ export const mountPlay: MountScreen = (root, store) => {
 
   // 再計算: 盤面が変わるたびに評価し直す(検証エラー・ショートの警告・試しの線のため)。連続操作中は 1 フレーム 1 回にまとめる(evalScheduler)。
   // 出力の線とクリアは「出力」で測定したときだけ(measureController)
-  // スイッチ記号を描く時刻(T71)。ふだんは 0、演出中は掃引の時刻、測定した盤面のままなら観測時間の最後
-  const switchClock = createSwitchClock(netlistContextOf(stage));
+  // スイッチ記号と LED の光の時刻(T71・T83)。ふだんは 0、再生中は再生の時刻、測定した盤面のままなら観測時間の最後
   let drawnBoard: BoardState | null = null; // 今 svg に描いてある盤面(LED の光を重ねる先)
+  const boardTime = createBoardTime(stage, svg, () => drawnBoard);
   const presentBoard = (): BoardState => store.getState().play?.history.present ?? EMPTY_BOARD;
   const evals = createEvalScheduler({
     stage,
     isPreview: (b) => b !== presentBoard(),
     onEvaluated: (ev) => {
       showEvaluation(ev);
-      if (drawnBoard) renderLedGlows(svg, ledGlows(drawnBoard, ev)); // LED の光(T46)
+      boardTime.glow(ev); // LED の光(T46)
     },
   });
 
@@ -210,7 +209,11 @@ export const mountPlay: MountScreen = (root, store) => {
     getLive: live.get,
     getLiveInset: () => (live.faceWidth() > 0 ? live.faceWidth() + 10 : 0),
     getShown: () => drawnBoard ?? presentBoard(),
-    onSwitchTime: (t) => switchClock.set(t, svg, drawnBoard),
+    onSwitchTime: (t) => boardTime.setSwitchTime(t),
+    onPlayback: (v) => boardTime.setPlayback(v),
+    corner,
+    tools,
+    tester: toolButtons.tester,
     getPresent: presentBoard,
     onChange: () => coach.update(),
     evaluate: (b) => evals.peek(b),
@@ -274,11 +277,12 @@ export const mountPlay: MountScreen = (root, store) => {
   // 盤面の描画。サイズが決まってから(DOM に載せてから)ビューポートを作る
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const draw = (b: BoardState, movingIds?: ReadonlySet<string>): void => {
-    if (!measure.busy()) switchClock.reset(measure.measuredBoard() === b ? stage.durationS : 0);
-    renderBoard(svg, b, stageMarkers(stage), view, movingIds, switchClock.at, stage.slots);
+    if (!measure.busy()) boardTime.reset(measure.boardTime(b));
+    renderBoard(svg, b, stageMarkers(stage), view, movingIds, boardTime.at, stage.slots);
+    measure.reattach(); // 電流の流れの層は描き直すと外れる
     drawnBoard = b;
     ghost.redraw();
-    renderLedGlows(svg, ledGlows(b, evals.last())); // 位置は今の盤、明るさは直前の評価(次の評価で合う)
+    boardTime.glow(evals.last()); // 位置は今の盤、明るさは直前の評価(次の評価で合う)
     evals.schedule(b);
   };
   draw(store.getState().play?.history.present ?? EMPTY_BOARD);
@@ -316,7 +320,7 @@ export const mountPlay: MountScreen = (root, store) => {
   });
   coach.update();
   // テスターの「2 点の差」と案内は状態の行に出す
-  const boardTools = attachBoardTools(toolButtons, interaction, (on, diff) => { status.setTester(on, diff); if (on) measure.stopFlow(); });
+  const boardTools = attachBoardTools(toolButtons, interaction, (on, diff) => { status.setTester(on, diff); if (on && !measure.playback()) measure.stopFlow(); }); // 再生の行のテスターは流れを止めない
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
     // トレイの「＋ 買う」(T40)。ショップと同じく押すたびにすぐ売り買いする

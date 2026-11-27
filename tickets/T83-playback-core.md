@@ -48,3 +48,8 @@
 - 電位の色(T85)・電流の数値と時刻 t のテスター(T86)
 
 ## 実装メモ
+- 再生は `screens/playbackController.ts`(段階・時計・時刻の線・再生の行)に分け、`measureController` は測定と合否だけ。後続の入口は `MeasureController.playback(): PlaybackView | null`(`{ phase, t }`)と option の `onPlayback(view | null)`(時刻・段階が変わるたび。再生の行を閉じた・古くなったら null)。
+- 流れの速さの基準 iMax は前計算をやめたので、配線の電流の最大ではなく部品の端子の電流の |最大|(`terminalCurrentMax`)にした。見た目の速さは前とほぼ同じ。
+- 速さは画面の中だけ保ち、1 回目の再生もその速さで流す。測定が古くなって道具の行に戻ったあと、元に戻して同じ盤面になっても再生の行は次の「出力」まで出さない。
+- 盤を描き直すと流れの層が外れるので、play.ts の `draw` が `measure.reattach()` を呼ぶ(再生の行のテスターの切り替えで外れていた)。シークバーは step(durationS/200)に丸まる(0.025 → 0.0255)。
+- reduced-motion の動き(⏯ を出さない)はプレビューで切り替えられず、コードでだけ確かめた。

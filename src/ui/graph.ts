@@ -46,6 +46,10 @@ export interface GraphGeometry {
   n: number;
   /** プローブごとの出力の点(画面座標 [x0, y0, x1, y1, …])。測定がなければ空。 */
   paths: Float64Array[];
+  /** 時刻 [s] → 画面の x(T83。時刻の線を重ねるのに使う)。 */
+  xAt(t: number): number;
+  /** 描画の枠(画面座標。y0 が下端、y1 が上端)。 */
+  box: { x0: number; x1: number; y0: number; y1: number };
 }
 
 /** 縦軸の単位。電流プローブ(面 3)は mA、電圧は V。 */
@@ -384,5 +388,5 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     }
     return xy;
   });
-  return { n: outputs[0]?.values.length ?? N, paths };
+  return { n: outputs[0]?.values.length ?? N, paths, xAt: XT, box: { x0, x1, y0, y1 } };
 }

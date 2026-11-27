@@ -1,18 +1,18 @@
 import type { SegmentFlow } from '../../board/wireFlow';
+import type { FlowSource } from './flowModel';
 import { CELL } from './geometry';
-import { flowSpeed, frameIndex, maxFlow, minFlow } from './flowModel';
+import { flowSpeed, minFlow } from './flowModel';
 import { s } from './svg';
 
 export const FLOW_LAYER_CLASS = 'flow-layer';
 
 export interface FlowLayer {
-  /**
-   * 前計算した電流(frames[k] は k 番目の時刻の全区間。並びはどの k でも同じ)を受け取って、
-   * 盤の svg に層を作る。`FLOW_STEPS` 個の時刻は観測時間 durationS を最初と最後を含めて等分したもの。
-   */
-  show(frames: readonly (readonly SegmentFlow[])[], durationS: number): void;
-  /** その時刻 t [s] に最も近い前計算の電流に、向き・速さを合わせる。 */
+  /** 測定した盤面の電流の元を受け取って、盤の svg に層を作る(時刻 0 の流れ)。 */
+  show(source: FlowSource): void;
+  /** その時刻 t [s] の電流に、向き・速さを合わせる(T83 から `sampleIndex` のステップの値)。 */
   setTime(t: number): void;
+  /** 破線の動きを止める・動かす(一時停止の間。T83)。 */
+  freeze(on: boolean): void;
   /** 盤を描き直して層が外れていたら付け直す(流れている間だけ)。 */
   reattach(): void;
   /** 層を消して止める。 */
@@ -33,10 +33,10 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
   let layer: SVGGElement | null = null;
   let lines: SVGLineElement[] = [];
   let arrows: SVGPolygonElement[] = [];
-  let frames: readonly (readonly SegmentFlow[])[] = [];
-  let durationS = 1;
+  let source: FlowSource | null = null;
+  let frame: readonly SegmentFlow[] = [];
   let iMax = 0;
-  let index = 0;
+  let frozen = false;
   let speeds: number[] = []; // 区間ごとの、今の向き付きの速さ [px/s](正 = from → to)
   let offsets: number[] = [];
   let raf = 0;
@@ -51,7 +51,6 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
   };
 
   const apply = (): void => {
-    const frame = frames[index] ?? [];
     const iMin = minFlow(iMax);
     frame.forEach((seg, i) => {
       const v = flowSpeed(seg.amps, iMax);
@@ -83,26 +82,35 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
     raf = requestAnimationFrame(tick);
   };
 
-  const clear = (): void => {
+  const halt = (): void => {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
+  };
+  const run = (): void => {
+    if (raf || reduced || frozen || !layer) return;
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  };
+  const clear = (): void => {
+    halt();
     layer?.remove();
     layer = null;
     lines = [];
     arrows = [];
-    frames = [];
+    source = null;
+    frame = [];
   };
 
   return {
-    show(next, duration) {
+    show(next) {
       clear();
-      if (next.length === 0) return;
-      frames = next;
-      durationS = duration;
-      iMax = maxFlow(next);
-      index = 0;
+      if (next.segments.length === 0) return;
+      source = next;
+      frame = next.segments;
+      iMax = next.iMax;
+      frozen = false;
       reduced = reducedMotion();
-      const segs = next[0];
+      const segs = next.segments;
       speeds = segs.map(() => 0);
       offsets = segs.map(() => 0);
       lines = segs.map((seg) =>
@@ -119,17 +127,19 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
       layer = s('g', { class: FLOW_LAYER_CLASS, 'aria-hidden': 'true' }, ...lines, ...arrows);
       insert();
       apply();
-      if (!reduced) {
-        last = performance.now();
-        raf = requestAnimationFrame(tick);
-      }
+      run();
     },
     setTime(t) {
-      if (!layer) return;
-      const k = frameIndex(t, durationS, frames.length);
-      if (k === index) return;
-      index = k;
+      if (!layer || !source) return;
+      const next = source.at(t);
+      if (next === frame) return;
+      frame = next;
       apply();
+    },
+    freeze(on) {
+      frozen = on;
+      if (on) halt();
+      else run();
     },
     reattach() {
       if (layer && !layer.isConnected) insert();

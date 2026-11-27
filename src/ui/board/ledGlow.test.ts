@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../../board/model';
 import type { SimResult } from '../../sim/types';
 import { CELL } from './geometry';
-import { LED_FULL_AMPS, ledBrightness, ledGlows, tailMean } from './ledGlow';
+import { LED_FULL_AMPS, ledBrightness, ledGlows, meanAround, tailMean } from './ledGlow';
 
 describe('tailMean', () => {
   it('最後の 20% の時刻の点だけを平均する', () => {
@@ -60,5 +60,23 @@ describe('ledGlows', () => {
     expect(ledGlows(board, null)).toEqual([]);
     expect(ledGlows(board, { issues: ['上限を超えています'], sim })).toEqual([]);
     expect(ledGlows(board, { issues: [], sim: null })).toEqual([]);
+  });
+});
+
+describe('meanAround', () => {
+  const times = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0];
+  it('t の前後 half の点を平均する', () => {
+    expect(meanAround(times, times, 0.5, 0.1)).toBeCloseTo(0.5, 9); // 0.4・0.5・0.6
+    expect(meanAround(times, times.map((t) => (t >= 0.5 ? 1 : 0)), 0.5, 0.1)).toBeCloseTo(2 / 3, 9);
+  });
+  it('端では窓を切って片側だけ平均する', () => {
+    expect(meanAround(times, times, 0, 0.2)).toBeCloseTo(0.1, 9); // 0・0.1・0.2
+    expect(meanAround(times, times, 1, 0.2)).toBeCloseTo(0.9, 9); // 0.8・0.9・1.0
+    expect(meanAround(times, times, 1.5, 0.2)).toBeCloseTo(1, 9); // 窓に点がない → 最も近い点
+  });
+  it('窓が刻みより狭ければ最も近い点、点がなければ 0', () => {
+    expect(meanAround(times, times, 0.33, 0.01)).toBeCloseTo(0.3, 9);
+    expect(meanAround(times, times, 0.37, 0.01)).toBeCloseTo(0.4, 9);
+    expect(meanAround([], [], 0.5, 0.1)).toBe(0);
   });
 });

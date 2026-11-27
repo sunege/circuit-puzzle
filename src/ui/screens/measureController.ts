@@ -3,14 +3,14 @@ import type { Evaluation } from '../../stages/evaluate';
 import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
 import { createFlowLayer } from '../board/flowLayer';
-import { flowFrames } from '../board/flowModel';
+import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
 import { renderGraph, switchMarks } from '../graph';
 import type { GraphZoom } from '../graphRange';
 import { TREND_ARROW, TREND_LABEL, canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend, trendTitle } from '../measure';
 import type { HeadPart, MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
-import { playScope } from '../scope';
-import type { Scope } from '../scope';
+import type { PlaybackView } from '../playback';
+import { createPlaybackController } from './playbackController';
 
 /** 合格したとき、帯を光らせる時間(CSS の band-glow と同じ)。 */
 export const GLOW_MS = 600;
@@ -54,8 +54,14 @@ export interface MeasureControllerOptions {
   getLiveInset?(): number;
   /** いま盤に出している盤面(調整・移動の途中の仮の盤面を含む)。測定した盤面と同じなら試しの線は出さない。 */
   getShown?(): BoardState;
-  /** 回路図のスイッチ記号を描く時刻が変わった(演出中は掃引の時刻、測定した盤面のままなら観測時間の最後、それ以外は 0。T71)。 */
+  /** 回路図のスイッチ記号を描く時刻が変わった(再生の行を出している間は再生の時刻、測定した盤面のままなら観測時間の最後、それ以外は 0。T71・T83)。 */
   onSwitchTime?(t: number): void;
+  /** 再生の段階と時刻が変わった(再生の行を閉じた・測定が古くなったら null。T83)。 */
+  onPlayback?(view: PlaybackView | null): void;
+  /** 盤の右下の隅・道具の行・テスターのボタン(再生の行と入れ替える。T83)。 */
+  corner?: HTMLElement | null;
+  tools?: HTMLElement | null;
+  tester?: HTMLButtonElement | null;
   /** 「出力」を押したときに呼ばれる(はじめの案内が段階を見直す。T63)。 */
   onChange?(): void;
 }
@@ -73,8 +79,14 @@ export interface MeasureController {
   busy(): boolean;
   /** 盤面の評価が変わった・確定した盤面が変わった・グラフの大きさが変わったときに呼ぶ。ev を渡すと今の盤面の評価を更新する。 */
   refresh(ev?: Evaluation | null): void;
-  /** 盤の電流の流れを止める(テスターをオンにしたとき。次の「出力」まで戻らない)。 */
+  /** 盤の電流の流れを止める(道具の行のテスターをオンにしたとき。次の「出力」まで戻らない)。 */
   stopFlow(): void;
+  /** 再生の行を出している間の段階と時刻(出していなければ null。T83)。 */
+  playback(): PlaybackView | null;
+  /** 盤を描き直したあとに呼ぶ(電流の流れの層が外れていたら付け直す)。 */
+  reattach(): void;
+  /** 盤面 board のスイッチ記号を描く時刻(再生中なら再生の時刻、測定した盤面なら最後、違えば 0)。 */
+  boardTime(board: BoardState): number;
   destroy(): void;
 }
 
@@ -94,7 +106,6 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let trend: Trend | null = null; // 今の測定と 1 つ前の測定の比べ(この面にいる間だけ)
   let version = 0;
   let live: Evaluation | null = null;
-  let scope: Scope | null = null;
   let holdTimer = 0;
   let skipping = false;
   let lastKey = '';
@@ -110,7 +121,36 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   /** 合格か(実験室は判定しない。T72)。 */
   const passed = (ev: Evaluation): boolean => !stage.lab && measureOutcome(ev) === 'pass';
 
-  const busy = (): boolean => scope !== null || holdTimer !== 0;
+  const busy = (): boolean => playback.inFirst() || holdTimer !== 0;
+
+  // 再生(T83)。時刻が変わるたびに盤の流れ・スイッチの記号・LED の光(onPlayback)を合わせる
+  const playback = createPlaybackController({
+    durationS: stage.durationS,
+    graphSvg,
+    corner: opts.corner,
+    tools: opts.tools,
+    tester: opts.tester,
+    reduced: reducedMotion(),
+    onTime: (view) => {
+      flow.setTime(view.t);
+      flow.freeze(view.phase === 'paused');
+      opts.onSwitchTime?.(view.t);
+      opts.onPlayback?.(view);
+    },
+    onFirstEnd: () => onSweepDone(),
+    onClose: () => {
+      flow.freeze(false);
+      flow.setTime(stage.durationS);
+      opts.onSwitchTime?.(stage.durationS);
+      opts.onPlayback?.(null);
+    },
+  });
+  /** 測定が古くなったら再生の行を閉じる。 */
+  const deactivate = (): void => {
+    if (!playback.view()) return;
+    playback.deactivate();
+    opts.onPlayback?.(null);
+  };
 
   /** 見出し行の項目を 1 行で出す。入りきらなければ短い表記 → 小さい文字 → 省略記号(CSS)の順に詰める。 */
   const renderInfo = (parts: HeadPart[], close: boolean): void => {
@@ -191,7 +231,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       syncButton(status);
       return;
     }
-    opts.onSwitchTime?.(status === 'fresh' ? stage.durationS : 0);
+    if (status !== 'fresh') deactivate();
+    opts.onSwitchTime?.(playback.view()?.t ?? (status === 'fresh' ? stage.durationS : 0));
     if (flowOn) {
       if (status === 'fresh') flow.reattach();
       else stopFlow();
@@ -199,7 +240,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const key = [status, version, opts.getZoom(), (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, liveShown() ? liveSerial : 0, markKey()].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
-      draw(status === 'fresh' ? 'solid' : 'ghost', status);
+      playback.redrawn(draw(status === 'fresh' ? 'solid' : 'ghost', status));
     }
     setHead(null, status);
     syncButton(status);
@@ -221,7 +262,6 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   };
 
   const onSweepDone = (): void => {
-    scope = null;
     refresh(undefined, true);
     if (!measurement) return;
     if (skipping || !passed(measurement.evaluation)) {
@@ -240,12 +280,12 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     syncButton('fresh');
   };
 
-  /** 測定した盤面の電流を 60 時刻ぶん求めて、盤に流れを出す(時刻は 0 から)。 */
+  /** 測定した盤面の電流の元を作って、盤に流れを出す(時刻ごとの電流は setTime でその場で求める)。 */
   const startFlow = (m: Measurement): void => {
-    const frames = flowFrames(stage, m.board, m.evaluation);
+    const source = flowSource(stage, m.board, m.evaluation);
     flow.stop();
-    flowOn = frames !== null;
-    if (frames) flow.show(frames, stage.durationS);
+    flowOn = source !== null;
+    if (source) flow.show(source);
   };
 
   const start = (animate = true): void => {
@@ -259,16 +299,15 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     ran = true;
     opts.onChange?.();
     version++;
-    const t0 = performance.now();
     startFlow(measurement);
-    if (import.meta.env.DEV) console.log(`[flow] 面 ${stage.id}: 電流の前計算 ${(performance.now() - t0).toFixed(1)} ms`);
-    flow.setTime(stage.durationS); // 掃引しないとき・掃引のあとは最後の時刻の流れ
     if (!animate) {
+      playback.begin(null);
       conclude();
       return;
     }
     if (reducedMotion()) {
       // 演出なしで線を描き、合格ならスタンプを動かさずに出して少し待つ
+      playback.begin(null);
       if (!passed(ev)) {
         conclude();
         return;
@@ -282,16 +321,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     opts.ensureGraphOpen();
     lock(true);
     setHead('測定中…', 'fresh');
-    const geometry = draw('reserve', 'fresh');
-    flow.setTime(0);
-    opts.onSwitchTime?.(0);
-    scope = playScope(graphSvg, geometry, {
-      onDone: onSweepDone,
-      onProgress: (f) => {
-        flow.setTime(f * stage.durationS);
-        opts.onSwitchTime?.(f * stage.durationS);
-      },
-    });
+    playback.begin(draw('reserve', 'fresh'));
     syncButton('fresh');
   };
 
@@ -299,9 +329,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     if (holdTimer) {
       window.clearTimeout(holdTimer);
       conclude();
-    } else if (scope) {
+    } else if (playback.inFirst()) {
       skipping = true;
-      scope.skip();
+      playback.skipFirst();
     }
   };
 
@@ -316,10 +346,14 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     hasRun: () => ran,
     refresh: (ev) => refresh(ev),
     stopFlow,
+    playback: () => playback.view(),
+    reattach: () => {
+      if (flowOn) flow.reattach();
+    },
+    boardTime: (b) => (measurement?.board === b ? (playback.view()?.t ?? stage.durationS) : 0),
     destroy: () => {
       flow.destroy();
-      scope?.cancel();
-      scope = null;
+      playback.destroy();
       window.clearTimeout(holdTimer);
       holdTimer = 0;
       stamp.remove();

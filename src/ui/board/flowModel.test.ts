@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flowSpeed, frameIndex, maxFlow, minFlow } from './flowModel';
+import { flowSpeed, maxFlow, minFlow } from './flowModel';
 
 describe('flowSpeed', () => {
   it('I_max で 120、I_min で 20、下回ると 0', () => {
@@ -21,13 +21,7 @@ describe('flowSpeed', () => {
   });
 });
 
-describe('frameIndex / maxFlow', () => {
-  it('最初と最後を含めて等分し、最も近いものを使う', () => {
-    expect(frameIndex(0, 1)).toBe(0);
-    expect(frameIndex(1, 1)).toBe(59);
-    expect(frameIndex(0.5, 1)).toBe(30);
-    expect(frameIndex(2, 1)).toBe(59);
-  });
+describe('maxFlow', () => {
   it('maxFlow は絶対値の最大', () => {
     const seg = { wireId: 'a', from: { x: 0, y: 0 }, to: { x: 1, y: 0 } };
     expect(maxFlow([[{ ...seg, amps: -3 }], [{ ...seg, amps: 2 }]])).toBe(3);

@@ -1,9 +1,6 @@
-import { sweepProgress } from './measure';
 import type { GraphGeometry } from './graph';
 import { s } from './board/svg';
 
-/** 掃引にかける時間。面の観測時間によらず一定。 */
-export const SWEEP_MS = 1200;
 /** 直近のこの割合(掃引幅に対して)だけ、太く明るく描く。蛍光面の残光のイメージ。 */
 export const HOT_FRACTION = 0.15;
 
@@ -44,23 +41,17 @@ export function spotAt(xy: ArrayLike<number>, f: number): { x: number; y: number
 }
 
 export interface Scope {
-  /** 演出を飛ばして終わらせる(onDone が呼ばれる)。 */
-  skip(): void;
-  /** 何もせずに片づける(onDone は呼ばれない)。 */
-  cancel(): void;
+  /** 掃引の進み具合 f(0〜1)まで描く。 */
+  draw(f: number): void;
+  /** 層を片づける。 */
+  clear(): void;
 }
 
-export interface ScopeOptions {
-  durationMs?: number;
-  /** 演出が終わった(または飛ばされた)とき 1 回だけ呼ばれる。呼ばれる前に輝点の層は片づけてある。 */
-  onDone(): void;
-  /** 毎フレーム、掃引の進み具合 f(0〜1)で呼ばれる(盤の電流の流れを輝点の時刻に合わせるのに使う)。 */
-  onProgress?(f: number): void;
-}
-
-/** 目標のグラフの上で、輝点が左から右へ走って出力の線を描く演出。描画は svg の上に重ねた層で行う。 */
-export function playScope(svg: SVGSVGElement, geometry: GraphGeometry, opts: ScopeOptions): Scope {
-  const duration = opts.durationMs ?? SWEEP_MS;
+/**
+ * 目標のグラフの上で、輝点が左から右へ走って出力の線を描く演出の層(T83 から時刻は呼ぶ側が決める)。
+ * 描画は svg の上に重ねた層で行う。
+ */
+export function createScope(svg: SVGSVGElement, geometry: GraphGeometry): Scope {
   const glow = s('filter', { id: 'g-scope-glow', x: '-100%', y: '-100%', width: '300%', height: '300%' }, s('feGaussianBlur', { stdDeviation: 3 }));
   const layer = s('g', { class: 'g-scope' }, s('defs', {}, glow));
   const trails: SVGElement[] = [];
@@ -78,7 +69,9 @@ export function playScope(svg: SVGSVGElement, geometry: GraphGeometry, opts: Sco
   });
   svg.append(layer);
 
-  const draw = (f: number): void => {
+  const draw = (raw: number): void => {
+    const f = Math.min(1, Math.max(0, raw));
+    if (!layer.isConnected) svg.append(layer);
     geometry.paths.forEach((xy, p) => {
       const last = Math.max(1, geometry.n - 1);
       const head = f * last;
@@ -91,31 +84,6 @@ export function playScope(svg: SVGSVGElement, geometry: GraphGeometry, opts: Sco
       }
     });
   };
-
-  let frame = 0;
-  let finished = false;
-  const start = performance.now();
-  const tick = (now: number): void => {
-    frame = 0;
-    const f = sweepProgress(now - start, duration);
-    draw(f);
-    opts.onProgress?.(f);
-    if (f >= 1) finish();
-    else frame = requestAnimationFrame(tick);
-  };
-  const dispose = (): void => {
-    finished = true;
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    layer.remove();
-  };
-  function finish(): void {
-    if (finished) return;
-    dispose();
-    opts.onDone();
-  }
   draw(0);
-  frame = requestAnimationFrame(tick);
-
-  return { skip: finish, cancel: () => !finished && dispose() };
+  return { draw, clear: () => layer.remove() };
 }

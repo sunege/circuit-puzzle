@@ -159,7 +159,7 @@
 | T80 | [面の中からショップへ行き、そのまま戻る](T80-shop-from-stage.md) | T79 | 完了 |
 | T81 | [交換のポップアップは手持ちの値だけ](T81-swap-owned-only.md) | T80 | 完了 |
 | T82 | [トレイは種類だけ。置いてから値を選ぶ](T82-tray-by-type.md) | T81 | 完了 |
-| T83 | [出力の再生(一時停止とシークバー)](T83-playback-core.md) | T82 | 未着手 |
+| T83 | [出力の再生(一時停止とシークバー)](T83-playback-core.md) | T82 | 完了 |
 | T84 | [再生の操作の仕上げ(グラフで時刻を動かす・キー操作・結果シート)](T84-playback-polish.md) | T83 | 未着手 |
 | T85 | [電位で色を付ける](T85-potential-colors.md) | T84 | 未着手 |
 | T86 | [止めた時刻の電流の矢印と数値・テスターの時刻](T86-paused-current-labels.md) | T85 | 未着手 |

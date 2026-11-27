@@ -24,6 +24,41 @@ export function tailMean(times: ArrayLike<number>, values: ArrayLike<number>, fr
   return count > 0 ? sum / count : 0;
 }
 
+/** 再生中の明るさに使う、時刻 t の前後の幅(観測時間に対する割合。T83) */
+export const LED_AROUND_FRACTION = 0.05;
+
+/**
+ * 時刻が t − half 〜 t + half の点の平均(T83)。窓は観測時間の端で切る(端では片側だけ)。
+ * 窓に点が 1 つもなければ t に最も近い点の値。点がなければ 0。times は増える向き。
+ */
+export function meanAround(times: ArrayLike<number>, values: ArrayLike<number>, t: number, half: number): number {
+  const n = Math.min(times.length, values.length);
+  if (n === 0) return 0;
+  // t − half 以上の最初の添字
+  const lower = (x: number): number => {
+    let lo = 0;
+    let hi = n;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (times[mid] < x) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const eps = 1e-12;
+  const from = lower(t - half - eps);
+  let sum = 0;
+  let count = 0;
+  for (let i = from; i < n && times[i] <= t + half + eps; i++) {
+    sum += values[i];
+    count++;
+  }
+  if (count > 0) return sum / count;
+  const i = Math.min(n - 1, lower(t));
+  const j = Math.max(0, i - 1);
+  return Math.abs(times[j] - t) < Math.abs(times[i] - t) ? values[j] : values[i];
+}
+
 /** 平均電流 [A] → 明るさ 0〜1。0 mA 以下で 0、LED_FULL_AMPS 以上で 1、その間は比例。 */
 export function ledBrightness(amps: number): number {
   if (!(amps > 0)) return 0;
@@ -42,8 +77,13 @@ export interface LedGlow {
 /**
  * 盤の LED ごとの光。位置は board(今描いている盤面)、電流は評価(部品 id で引く)から。
  * 評価がない・検証エラーがある盤は光らせない。
+ * around があれば時刻 around.t の前後 around.half の平均の電流(再生中。T83)、なければ最後の 20% の平均。
  */
-export function ledGlows(board: BoardState, evaluation: Pick<Evaluation, 'issues' | 'sim'> | null): LedGlow[] {
+export function ledGlows(
+  board: BoardState,
+  evaluation: Pick<Evaluation, 'issues' | 'sim'> | null,
+  around?: { t: number; half: number },
+): LedGlow[] {
   const sim = evaluation?.sim;
   if (!sim || evaluation.issues.length > 0) return [];
   const out: LedGlow[] = [];
@@ -51,7 +91,8 @@ export function ledGlows(board: BoardState, evaluation: Pick<Evaluation, 'issues
     if (part.type !== 'led') continue;
     const series = sim.currents[part.id];
     if (!series) continue;
-    const level = ledBrightness(tailMean(sim.times, series));
+    const amps = around ? meanAround(sim.times, series, around.t, around.half) : tailMean(sim.times, series);
+    const level = ledBrightness(amps);
     if (level <= 0) continue;
     const [mx, my] = rotatePx(40, 0, part.rot);
     out.push({ id: part.id, x: part.x * CELL + mx, y: part.y * CELL + my, level });

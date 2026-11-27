@@ -1,0 +1,188 @@
+import type { GraphGeometry } from '../graph';
+import { createGraphCursor } from '../graphCursor';
+import { DEFAULT_PLAY_SPEED, nextSpeed } from '../playback';
+import type { PlayPhase, PlaybackView, PlaySpeed } from '../playback';
+import { createPlaybackClock } from '../playbackClock';
+import { createScope } from '../scope';
+import type { Scope } from '../scope';
+import { createTransport } from './transport';
+
+// 「出力」の再生(T83)。段階(first / playing / paused / ended)と時刻を持ち、
+// 1 回目の掃引・グラフの時刻の線・再生の操作の行を受け持つ。測定と合否は measureController。
+
+export interface PlaybackControllerOptions {
+  durationS: number;
+  graphSvg: SVGSVGElement;
+  /** 盤の右下の隅(.board-corner)。再生の行をここに足す。 */
+  corner?: HTMLElement | null;
+  /** 盤の道具の行(再生の行を出している間は隠す)。 */
+  tools?: HTMLElement | null;
+  /** テスターのボタン(再生の行を出している間はそちらへ移す)。 */
+  tester?: HTMLButtonElement | null;
+  reduced: boolean;
+  /** 時刻か段階が変わった(1 回目の掃引の間も)。 */
+  onTime(view: PlaybackView): void;
+  /** 1 回目の再生が最後に着いた(または飛ばした)。このとき段階はもう ended。 */
+  onFirstEnd(): void;
+  /** ✕(編集に戻る)で再生の行を閉じた。 */
+  onClose(): void;
+}
+
+export interface PlaybackController {
+  /** 測定した直後に呼ぶ。geometry(予約した軸のグラフ)があれば first で 0 から再生、null なら ended(最後の時刻)から。 */
+  begin(geometry: GraphGeometry | null): void;
+  /** first なら最後へ飛ばす(onFirstEnd が呼ばれる)。 */
+  skipFirst(): void;
+  inFirst(): boolean;
+  /** 再生の行を出している間の段階と時刻(出していなければ null)。 */
+  view(): PlaybackView | null;
+  /** グラフを描き直した(時刻の線を付け直す)。 */
+  redrawn(geometry: GraphGeometry): void;
+  /** 測定が古くなった: 止めて再生の行を閉じる(onClose は呼ばない)。 */
+  deactivate(): void;
+  destroy(): void;
+}
+
+export function createPlaybackController(opts: PlaybackControllerOptions): PlaybackController {
+  const d = opts.durationS;
+  let active = false;
+  let phase: PlayPhase = 'ended';
+  let speed: PlaySpeed = DEFAULT_PLAY_SPEED;
+  let scope: Scope | null = null;
+  let geometry: GraphGeometry | null = null;
+  const cursor = createGraphCursor(opts.graphSvg);
+
+  const notify = (): void => {
+    if (!active) return;
+    const t = clock.time();
+    transport?.sync(t, phase);
+    if (phase === 'first') scope?.draw(t / d);
+    else if (geometry) cursor.show(geometry, t, d);
+    opts.onTime({ phase, t });
+  };
+  const endFirst = (): void => {
+    clock.pause();
+    scope?.clear();
+    scope = null;
+    phase = 'ended';
+    clock.seek(d);
+    opts.onFirstEnd();
+  };
+  const clock = createPlaybackClock({
+    durationS: d,
+    onTime: notify,
+    onEnd: () => {
+      if (phase === 'first') endFirst();
+      else {
+        phase = 'ended';
+        notify();
+      }
+    },
+  });
+
+  const toggle = (): void => {
+    if (!active || phase === 'first' || opts.reduced) return;
+    if (phase === 'playing') {
+      clock.pause();
+      phase = 'paused';
+      notify();
+      return;
+    }
+    const fromStart = phase === 'ended';
+    phase = 'playing';
+    if (fromStart) clock.seek(0);
+    else notify();
+    clock.play();
+  };
+  const seek = (t: number): void => {
+    if (!active || phase === 'first') return;
+    clock.pause();
+    phase = 'paused';
+    clock.seek(t);
+  };
+
+  const { corner, tools, tester } = opts;
+  const transport =
+    corner && tools
+      ? createTransport({
+          durationS: d,
+          reduced: opts.reduced,
+          onToggle: toggle,
+          onSeek: seek,
+          onSpeed: () => {
+            speed = nextSpeed(speed);
+            clock.setSpeed(speed);
+            transport?.setSpeed(speed);
+          },
+          onClose: () => {
+            if (!active || phase === 'first') return;
+            deactivate();
+            opts.onClose();
+          },
+        })
+      : null;
+  const testerNext = tester?.nextSibling ?? null; // 道具の行で戻す位置
+  if (transport && corner) {
+    transport.el.hidden = true;
+    corner.append(transport.el);
+  }
+  const showRow = (on: boolean): void => {
+    if (!transport || !tools || !corner) return;
+    transport.el.hidden = !on;
+    tools.hidden = on;
+    corner.classList.toggle('playback', on);
+    if (!tester) return;
+    if (on) transport.adoptTester(tester);
+    else if (testerNext && testerNext.parentNode === tools) tools.insertBefore(tester, testerNext);
+    else tools.append(tester);
+  };
+
+  const deactivate = (): void => {
+    if (!active) return;
+    clock.pause();
+    scope?.clear();
+    scope = null;
+    active = false;
+    phase = 'ended';
+    cursor.hide();
+    showRow(false);
+  };
+
+  return {
+    begin(geom) {
+      clock.pause();
+      scope?.clear();
+      scope = null;
+      cursor.hide();
+      active = true;
+      showRow(true);
+      clock.setSpeed(speed);
+      geometry = geom;
+      if (geom) {
+        phase = 'first';
+        scope = createScope(opts.graphSvg, geom);
+        clock.seek(0);
+        clock.play();
+      } else {
+        phase = 'ended';
+        clock.seek(d);
+      }
+    },
+    skipFirst() {
+      if (active && phase === 'first') endFirst();
+    },
+    inFirst: () => active && phase === 'first',
+    view: () => (active ? { phase, t: clock.time() } : null),
+    redrawn(geom) {
+      geometry = geom;
+      if (active && phase !== 'first') cursor.show(geom, clock.time(), d);
+    },
+    deactivate,
+    destroy() {
+      clock.destroy();
+      scope?.clear();
+      cursor.hide();
+      transport?.el.remove();
+    },
+  };
+}

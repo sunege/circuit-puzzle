@@ -203,6 +203,52 @@
   pointer-events: auto;
 }
 
+/* 再生の行(T83)。道具の行の代わりに出し、盤の幅いっぱいに広げる(高さは道具の行と同じ) */
+.board-corner.playback {
+  left: var(--space-2);
+}
+
+.board-tools[hidden] {
+  display: none;
+}
+
+.transport {
+  align-self: stretch;
+  align-items: center;
+  max-width: 560px;
+  margin-left: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.transport-toggle {
+  flex: none;
+  width: var(--tap);
+  font-size: var(--font-m);
+}
+
+.transport-seek {
+  flex: 1;
+  min-width: 0;
+  height: var(--tap);
+  margin: 0;
+  accent-color: var(--out);
+  background: transparent;
+}
+
+.transport-speed {
+  flex: none;
+  font-size: var(--font-s);
+  padding: 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+  min-width: 52px;
+}
+
+.transport-close {
+  flex: none;
+  font-size: var(--font-m);
+}
+
 .board-fit,
 .board-tester,
 .board-select,
