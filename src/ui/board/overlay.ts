@@ -67,6 +67,8 @@ export interface OverlayState {
   rect?: Rect | null;
   /** 消しゴムで通った配線(薄く見せる)。 */
   erasing?: ReadonlySet<string> | null;
+  /** 選んだ測定点(輪を重ねる。T90)。 */
+  selectedMarker?: string | null;
   /** OUT を置けない位置の赤い影(T88)。 */
   markerGhost?: { label: string; x: number; y: number } | null;
 }
@@ -109,5 +111,7 @@ export function drawOverlay(svg: SVGSVGElement, stage: StageDef, o: OverlayState
   if (o.rect) svg.append(s('rect', { x: o.rect.x, y: o.rect.y, width: o.rect.w, height: o.rect.h, class: 'select-rect' }));
   if (o.wiring) svg.append(...wiringShapes(o.wiring, board, stage));
   if (o.ghost) svg.append(ghostShape(o.ghost));
+  const selMarker = o.selectedMarker ? stageMarkers(stage, shown).find((m) => m.label === o.selectedMarker && !m.rail) : undefined;
+  if (selMarker) svg.append(s('circle', { cx: selMarker.x * CELL, cy: selMarker.y * CELL, r: 14, class: 'marker-sel' }));
   if (o.markerGhost) svg.append(markerGhostShape(o.markerGhost, stage, shown));
 }

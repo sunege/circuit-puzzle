@@ -4,7 +4,7 @@ import { defaultItemKey, hasItemValue, itemKey, parseItemKey, partItemKey } from
 import type { ItemKey } from '../board/items';
 import { addPart, defaultTiming, movePart, rotatePart, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, NewPart, PartType, PlacedPart, ValuedType } from '../board/model';
-import { markerMoveProblem, moveMarker } from '../board/markers';
+import { MARKER_LAST, MARKER_MAX, addMarker, firstOffMarker, markerMoveProblem, moveMarker, removeMarker } from '../board/markers';
 import { isPurchasable, labUnlockedTypes, ownedCount, ownedTypeCount, placeableItemCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { LAB_DEFAULT_SOURCE } from '../stages/lab';
@@ -257,6 +257,29 @@ export function markerCheck(board: BoardState, stage: StageDef, label: string, t
   const problem = markerMoveProblem(board, label, to, markerRulesOf(stage));
   if (!home || problem) return fail(problem ?? '動かせません');
   return { ok: true, board: moveMarker(board, label, to, home) };
+}
+
+/**
+ * 実験室で測定点を `to` に足せるか調べる(T90)。消えている測定点のうち番号の小さいラベルを出す。
+ * 残りがなければ理由。置けない点(盤の外・GND レール・部品の本体・ほかの測定点)なら markerCheck と同じ理由。board は固定部品込み。
+ */
+export function markerAddCheck(board: BoardState, stage: StageDef, to: GridPoint): EditResult {
+  const rules = markerRulesOf(stage);
+  const label = stage.lab ? firstOffMarker(board, rules) : null;
+  const home = stage.markers.find((m) => m.label === label && !m.rail);
+  if (!label || !home) return fail(MARKER_MAX);
+  const problem = markerMoveProblem(board, label, to, rules);
+  if (problem) return fail(problem);
+  return { ok: true, board: addMarker(board, label, to, home) };
+}
+
+/** 実験室で測定点を消せるか調べる(T90)。最後の 1 つは理由。消しても配線は残る。 */
+export function markerRemoveCheck(board: BoardState, stage: StageDef, label: string): EditResult {
+  const rules = markerRulesOf(stage);
+  if (!stage.lab || !rules.home.some((m) => m.label === label && !m.rail)) return fail('この測定点は消せません');
+  const left = rules.home.filter((m) => !m.rail && !(board.markerOff ?? []).includes(m.label) && m.label !== label);
+  if (left.length === 0) return fail(MARKER_LAST);
+  return { ok: true, board: removeMarker(board, label) };
 }
 
 /** 90° 回す。固定部品・部品なし、どこへずらしても置けないなら null。 */

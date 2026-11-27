@@ -6,6 +6,9 @@ import { validateStage } from './validate';
 
 export const LAB_STAGE_ID = 900;
 
+/** 実験室の測定点の最大数(T90)。 */
+export const LAB_MAX_PROBES = 3;
+
 /** 信号源の初期値。 */
 export const LAB_DEFAULT_SOURCE: SourceParams = { wave: 'sine', amplitude: 5, hz: 1 };
 
@@ -17,7 +20,7 @@ const RAW = {
   id: LAB_STAGE_ID,
   lab: true,
   title: '実験室',
-  goal: '部品を自由につないで、OUT1・OUT2 の波形を見よう(判定はありません)。電池と信号源もトレイから置けます',
+  goal: '部品を自由につないで、測定点の波形を見よう(判定はありません)。電池と信号源もトレイから置けます',
   durationS: 2,
   dtS: 2e-4,
   judge: { type: 'waveform', tolerance: 0.05 },
@@ -25,14 +28,16 @@ const RAW = {
   markers: [
     { label: 'OUT1', x: 12, y: 3 },
     { label: 'OUT2', x: 12, y: 8 },
+    { label: 'OUT3', x: 12, y: 10 },
   ],
   ground: { y: 12 },
   fixedParts: [],
   probes: [
     { kind: 'voltage', marker: 'OUT1', label: 'OUT1' },
     { kind: 'voltage', marker: 'OUT2', label: 'OUT2' },
+    { kind: 'voltage', marker: 'OUT3', label: 'OUT3' },
   ],
-  hints: ['部品を置いて線でつなぎ、OUT1・OUT2 につないで「出力」を押します。電池と信号源もトレイから置けます。信号源を選んで「設定」で、波の形・大きさ・速さを変えられます。'],
+  hints: ['部品を置いて線でつなぎ、測定点につないで「出力」を押します。電池と信号源もトレイから置けます。信号源を選んで「設定」で、波の形・大きさ・速さを変えられます。'],
   circuitName: '実験室',
   reference: { parts: [], wires: [] },
 };
@@ -48,6 +53,7 @@ export function labInitialBoard(): BoardState {
       { id: 'p2', type: 'acSource', x: 3, y: 10, rot: 90, params: { ...LAB_DEFAULT_SOURCE } },
     ],
     wires: [],
+    markerOff: ['OUT3'], // 初めの測定点は OUT1・OUT2 の 2 つ(T90)
   };
 }
 
@@ -56,7 +62,7 @@ export function labInitialBoard(): BoardState {
  * b1・v1 の `fixed` を外し、v1 の params は source(古いセーブの `lab.source`)があればそれにする。変わらなければ同じ参照。
  */
 export function migrateLabBoard(board: BoardState, source?: SourceParams): BoardState {
-  let changed = false;
+  let changed = board.markerOff === undefined; // T89 より前の保存: 測定点は OUT1・OUT2 の 2 つ(T90)
   const parts = board.parts.map((p): PlacedPart => {
     const old = (p.id === 'b1' && p.type === 'battery') || (p.id === 'v1' && p.type === 'acSource');
     if (!old || !p.fixed) return p;
@@ -64,5 +70,5 @@ export function migrateLabBoard(board: BoardState, source?: SourceParams): Board
     const { fixed: _fixed, ...rest } = p;
     return p.id === 'v1' && source ? { ...rest, params: { ...source } } : rest;
   });
-  return changed ? { ...board, parts } : board;
+  return changed ? { ...board, parts, markerOff: board.markerOff ?? ['OUT3'] } : board;
 }

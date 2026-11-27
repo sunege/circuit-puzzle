@@ -19,6 +19,7 @@ import { isEmptySelection, rectFromPoints, removeWires, selectInRect, wiresAlong
 import { wirePlan } from './overlay';
 import type { Selection } from './selection';
 import type { TesterMode } from './testerMode';
+import type { ProbeEdit } from './probeEdit';
 import { createTrayDrag } from './trayDrag';
 
 type Gesture =
@@ -74,10 +75,11 @@ export interface Gestures {
  * 盤面のポインタ操作: 押下・移動・離す、パン・自動パン、2 本目の指の検出、トレイからのドラッグ。
  * 作ったときにイベントを登録する(createViewport より後であること)。
  */
-export function createGestures(ctx: InteractionCtx, selection: Selection, tester: TesterMode): Gestures {
+export function createGestures(ctx: InteractionCtx, selection: Selection, tester: TesterMode, probes: ProbeEdit): Gestures {
   const { svg, host, store, stage, viewport } = ctx.opts;
   const render = (): void => ctx.render();
   const movable = movableFixedPartIds(stage);
+  const placing = (): boolean => ctx.armed !== null || ctx.probeArmed; // 品物か測定点を「置く」状態(T90)
 
   let gesture: Gesture | null = null;
   let lastTap: { id: string; time: number } | null = null; // ダブルタップ(回転)の検出用
@@ -137,14 +139,14 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     }
     const markers = stageMarkers(stage, board);
     // 動かせる OUT のタグはほかより先に見る(点は配線、タグは移動。T88)
-    const tag = testerOn || ctx.armed ? null : hitMarkerTag(markers, movableMarkerLabels(stage), w.x, w.y, scale);
-    const hit = tag ? { kind: 'none' as const } : pickTarget(board, markers, w.x, w.y, scale, { selectedId: ctx.selected, armed: ctx.armed !== null, movable });
+    const tag = testerOn || placing() ? null : hitMarkerTag(markers, movableMarkerLabels(stage), w.x, w.y, scale);
+    const hit = tag ? { kind: 'none' as const } : pickTarget(board, markers, w.x, w.y, scale, { selectedId: ctx.selected, armed: placing(), movable });
     // 接続点、または既存の配線の途中の格子点(分岐)からのドラッグで配線が始まる
     // テスター中は配線も部品の移動も始めない(ドラッグはパン)。格子点はピンを立てる対象で、
     // 部品の本体を押したときはその部品の近いほうの端子に立てる(選択はしない)
     const point = testerOn ? null : hit.kind === 'point' ? hit.point : hit.kind === 'wire' ? hit.branch : null;
     const pin =
-      !testerOn || ctx.armed
+      !testerOn || placing()
         ? null
         : hit.kind === 'part'
           ? tester.pinOnPart(board, hit.id, w.x, w.y)
@@ -159,7 +161,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       wireId,
       point,
       pin,
-      select: !tag && hit.kind === 'none' && !testerOn && !ctx.armed && (ctx.tool === 'select' || (e.shiftKey && e.pointerType === 'mouse')),
+      select: !tag && hit.kind === 'none' && !testerOn && !placing() && (ctx.tool === 'select' || (e.shiftKey && e.pointerType === 'mouse')),
       tag,
     };
     svg.setPointerCapture(e.pointerId);
@@ -242,7 +244,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
         autoPan.start();
         return;
       }
-      const part = !ctx.armed && !tester.isOn() && partId ? board.parts.find((p) => p.id === partId) : undefined;
+      const part = !placing() && !tester.isOn() && partId ? board.parts.find((p) => p.id === partId) : undefined;
       if (!part && gesture.select) {
         gesture = { kind: 'select', pointerId: e.pointerId, start: toWorld(gesture.startClient.x, gesture.startClient.y) };
         ctx.selected = null;
@@ -316,17 +318,22 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       if (next && next !== g.base) pushBoard(store, next);
     } else if (g.pin) {
       tester.toggle(g.pin);
-    } else if (tester.isOn() && !ctx.armed) {
+    } else if (tester.isOn() && !placing()) {
       // テスター中は選択しない(操作パネルはテスターをオフにすると使える)
+    } else if (ctx.probeArmed) {
+      probes.place(toWorld(e.clientX, e.clientY)); // 実験室の測定点を足す(T90)
     } else if (ctx.armed) {
       const w = toWorld(e.clientX, e.clientY);
       const at = snapPlacement(w.x, w.y);
       selection.place(ctx.armed, at.x, at.y);
+    } else if (g.tag && stage.lab) {
+      probes.select(g.tag); // 実験室の測定点のタグのタップ(T90)
     } else if (!g.partId && !g.wireId && !g.point && tapFixedPart(ctx, toWorld(e.clientX, e.clientY), viewport.getView().scale)) {
       // 固定部品のタップは部品カードを開く(T62)。選択はしない
     } else {
       ctx.selected = g.partId;
       ctx.selectedWire = g.wireId;
+      ctx.selectedMarker = null;
       ctx.multi = null;
       if (g.wireId && isDoubleTap(lastTap, g.wireId, e.timeStamp)) {
         // 配線のダブルタップ: つながった配線をまとめて選ぶ

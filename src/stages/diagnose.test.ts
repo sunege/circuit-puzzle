@@ -77,7 +77,7 @@ describe('diagnose: waveform', () => {
 
   it('検証エラーがあると空', () => {
     const stage = getStage(2);
-    const ev = { issues: ['x'], sim: null, judge: null, probes: [], pointNodes: null, playerCost: 0 };
+    const ev = { issues: ['x'], sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost: 0 };
     expect(diagnose(stage, getTarget(stage), ev)).toEqual({ messages: [], close: false });
   });
 });
@@ -116,6 +116,7 @@ describe('diagnose: oscillation(T49)', () => {
       stars: { clear: false, precision: false, cost: false },
     },
     probes: [{ kind: 'voltage', node: 1 }],
+    probeLabels: ['OUT'],
     pointNodes: null,
     playerCost: 0,
   });

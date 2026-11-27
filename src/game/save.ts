@@ -96,6 +96,12 @@ function parseMarkerMoves(v: unknown): Record<string, GridPoint> | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
+/** 消した測定点(T90)。文字列の配列でなければ null(項目ごと捨てる)。空の配列は有効。 */
+function parseMarkerOff(v: unknown): string[] | null {
+  if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) return null;
+  return [...new Set(v as string[])];
+}
+
 function parseBoard(v: unknown): BoardState | null {
   if (!isObj(v) || !Array.isArray(v.parts) || !Array.isArray(v.wires)) return null;
   const parts: PlacedPart[] = [];
@@ -113,6 +119,8 @@ function parseBoard(v: unknown): BoardState | null {
   const board: BoardState = { parts, wires };
   const moves = v.markerMoves === undefined ? null : parseMarkerMoves(v.markerMoves);
   if (moves) board.markerMoves = moves;
+  const off = v.markerOff === undefined ? null : parseMarkerOff(v.markerOff);
+  if (off) board.markerOff = off;
   // 長さ 0・重複の配線は掃除して受け入れる(詰んだ盤面の救済)
   return normalizeWires(board);
 }

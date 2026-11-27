@@ -1,7 +1,7 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import type { ItemKey } from '../board/items';
 import { withFixedParts } from '../board/fixed';
-import { applyMarkerMoves } from '../board/markers';
+import { applyMarkerMoves, withoutMarkerOff } from '../board/markers';
 import type { BoardConstraints, BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, ValuedType, Wire } from '../board/model';
 import type { NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
@@ -88,14 +88,19 @@ export function constraintsOf(stage: StageDef): BoardConstraints {
 }
 
 const markerCache = new WeakMap<StageDef, Marker[]>();
-const movedCache = new WeakMap<StageDef, WeakMap<Record<string, GridPoint>, Marker[]>>();
+const NO_MOVES = {};
+const NO_OFF: string[] = [];
+const derivedCache = new WeakMap<StageDef, WeakMap<object, WeakMap<object, Marker[]>>>();
+
+type MarkerBoard = Pick<BoardState, 'markerMoves' | 'markerOff'>;
 
 /**
  * 盤面の関数に渡すマーカーの一覧。`stage.markers` に、GND レールの各格子点の
  * `{ label: 'GND', x, y: ground.y, rail: true }` を足したもの。ステージごとにメモ化する。
- * board を渡すと、その `markerMoves`(動かした OUT。T87)を当てた位置で返す(「stage と markerMoves の参照」の組でメモ化)。
+ * board を渡すと、その `markerMoves`(動かした OUT。T87)を当てた位置で、`markerOff`(消した測定点。T90)を除いて返す
+ * (「stage と markerMoves・markerOff の参照」の組でメモ化)。
  */
-export function stageMarkers(stage: StageDef, board?: Pick<BoardState, 'markerMoves'>): Marker[] {
+export function stageMarkers(stage: StageDef, board?: MarkerBoard): Marker[] {
   let base = markerCache.get(stage);
   if (!base) {
     const rail: Marker[] = [];
@@ -104,17 +109,29 @@ export function stageMarkers(stage: StageDef, board?: Pick<BoardState, 'markerMo
     markerCache.set(stage, base);
   }
   const moves = board?.markerMoves;
-  if (!moves) return base;
-  let byMoves = movedCache.get(stage);
-  if (!byMoves) movedCache.set(stage, (byMoves = new WeakMap()));
-  let hit = byMoves.get(moves);
-  if (!hit) byMoves.set(moves, (hit = [...applyMarkerMoves(base, moves)]));
+  const off = board?.markerOff;
+  if (!moves && !(off && off.length > 0)) return base;
+  let byMoves = derivedCache.get(stage);
+  if (!byMoves) derivedCache.set(stage, (byMoves = new WeakMap()));
+  const k1 = moves ?? NO_MOVES;
+  let byOff = byMoves.get(k1);
+  if (!byOff) byMoves.set(k1, (byOff = new WeakMap()));
+  const k2 = off ?? NO_OFF;
+  let hit = byOff.get(k2);
+  if (!hit) byOff.set(k2, (hit = [...withoutMarkerOff(applyMarkerMoves(base, moves), off)]));
   return hit;
 }
 
-/** `boardToNetlist` に渡す文脈(レールを展開したマーカー込み)。board を渡すと動かした OUT の位置で(T87)。 */
-export function netlistContextOf(stage: StageDef, board?: Pick<BoardState, 'markerMoves'>): NetlistContext {
-  const ctx: NetlistContext = { markers: stageMarkers(stage, board), probes: stage.probes };
+/** 消した測定点(`markerOff`)のプローブを除いた、この盤面のプローブ(T90)。 */
+export function activeProbes(stage: StageDef, board?: Pick<BoardState, 'markerOff'>): StageProbe[] {
+  const off = board?.markerOff;
+  if (!off || off.length === 0) return stage.probes;
+  return stage.probes.filter((p) => p.kind !== 'voltage' || !off.includes(p.marker));
+}
+
+/** `boardToNetlist` に渡す文脈(レールを展開したマーカー込み)。board を渡すと動かした OUT の位置で(T87)・消した測定点を除いて(T90)。 */
+export function netlistContextOf(stage: StageDef, board?: MarkerBoard): NetlistContext {
+  const ctx: NetlistContext = { markers: stageMarkers(stage, board), probes: activeProbes(stage, board) };
   if (stage.switchEvents) ctx.switchEvents = stage.switchEvents;
   return ctx;
 }

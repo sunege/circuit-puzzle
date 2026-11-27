@@ -34,6 +34,10 @@ export interface InteractionCtx {
   erasing: ReadonlySet<string> | null;
   /** トレイで選んだ品物。 */
   armed: ItemKey | null;
+  /** 実験室の「＋ 測定点」を押して、盤のタップで測定点を置く状態(T90)。 */
+  probeArmed: boolean;
+  /** 選んだ測定点のラベル(実験室。ツールバーに「削除」だけ出す。T90)。 */
+  selectedMarker: string | null;
   /** 移動中・スライダ操作中の仮の盤面(履歴には積まない)。 */
   override: BoardState | null;
   ghost: Ghost | null;

@@ -213,6 +213,7 @@
 .board-svg .marker-grip { fill: var(--out-text); font-size: 12px; dominant-baseline: central; opacity: 0.8; }
 .board-svg .marker-lock .lock-arc { stroke: var(--out-text); }
 .board-svg .marker-lock .lock-body { fill: var(--out-text); }
+.board-svg .marker-sel { fill: none; stroke: var(--accent); stroke-width: 2.5; pointer-events: none; }
 .board-svg .marker-ghost { fill: none; stroke: var(--danger); stroke-width: 2.5; stroke-dasharray: 5 3; pointer-events: none; }
 
 

@@ -54,7 +54,9 @@ export function movableMarkerLabels(stage: StageDef): ReadonlySet<string> {
 
 /** OUT を動かすときの面の情報(`validateBoard` の `constraints.markers` と `markerCheck` が使う)。 */
 export function markerRulesOf(stage: StageDef): MarkerRules {
-  return { cols: stage.board.cols, rows: stage.board.rows, groundY: stage.ground.y, home: stage.markers, movable: movableMarkerLabels(stage) };
+  const rules: MarkerRules = { cols: stage.board.cols, rows: stage.board.rows, groundY: stage.ground.y, home: stage.markers, movable: movableMarkerLabels(stage) };
+  if (stage.lab) rules.lab = true;
+  return rules;
 }
 
 /**
@@ -73,6 +75,10 @@ export function restoreFixtures(stage: StageDef, board: BoardState): BoardState 
     return next;
   });
   let next: BoardState = changed ? { ...board, parts } : board;
+  if (!stage.lab && next.markerOff !== undefined) {
+    next = { ...next };
+    delete next.markerOff; // 測定点を消せるのは実験室だけ(T90)
+  }
   const moves = board.markerMoves;
   if (moves) {
     const labels = movableMarkerLabels(stage);

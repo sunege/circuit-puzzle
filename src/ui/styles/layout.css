@@ -203,6 +203,31 @@
   pointer-events: auto;
 }
 
+/* 実験室(T90): 「＋ 測定点」を道具の行の上に 1 行で出す */
+.board-tools.lab-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.board-tools-break {
+  order: -1;
+  flex-basis: 100%;
+  height: 0;
+}
+
+.board-probe {
+  order: -2;
+  font-size: var(--font-s);
+  padding: 0 var(--space-2);
+}
+
+.board-probe.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
 /* 再生の行(T83)。道具の行の代わりに出し、盤の幅いっぱいに広げる(高さは道具の行と同じ) */
 .board-corner.playback {
   left: var(--space-2);

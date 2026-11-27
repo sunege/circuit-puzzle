@@ -1,7 +1,7 @@
 import type { SourceParams } from '../sim/types';
 import { CATALOG } from './catalog';
 import { followTerminals, normalizeWires } from './fixed';
-import { markerMovesIssues } from './markers';
+import { markerMovesIssues, markerOffIssues } from './markers';
 import type { MarkerRules } from './markers';
 import { rotateOffset, terminalPositions } from './shape';
 
@@ -67,6 +67,8 @@ export interface BoardState {
   wires: Wire[];
   /** 面の定義から動かした OUT の位置(キーはマーカーのラベル。T87)。動かしていなければ省く */
   markerMoves?: Record<string, GridPoint>;
+  /** 実験室で消した測定点のラベル(T90)。ふつうの面では持たない。実験室では空でも持つ(あれば T90 以降の形) */
+  markerOff?: string[];
 }
 
 export interface Marker {
@@ -359,6 +361,6 @@ export function validateBoard(board: BoardState, constraints: BoardConstraints):
     if (seen.has(key)) issues.push(`配線(${w.id})が同じ 2 点を結ぶ別の配線と重なっています`);
     seen.add(key);
   }
-  issues.push(...markerMovesIssues(board, constraints.markers));
+  issues.push(...markerMovesIssues(board, constraints.markers), ...markerOffIssues(board, constraints.markers));
   return issues;
 }

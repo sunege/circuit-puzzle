@@ -8,6 +8,7 @@ import type { AppStore } from '../state';
 import type { TraySink } from '../tray';
 import type { InteractionCtx } from './context';
 import { createGestures } from './gesture';
+import { createProbeEdit } from './probeEdit';
 import { pruneSelection } from './multiSelect';
 import { drawOverlay } from './overlay';
 import { createSelection } from './selection';
@@ -58,6 +59,11 @@ export interface BoardInteraction extends TraySink {
   /** 「範囲」(select)・「消す」(erase)の入り切り。入れると選択・トレイの選択は外れる。null で切る。 */
   setTool(tool: 'select' | 'erase' | null): void;
   getTool(): 'select' | 'erase' | null;
+  /** 実験室の「＋ 測定点」(押すと盤のタップで測定点を置く状態。T90)。足せないときは入らない。 */
+  setProbeArmed(on: boolean): void;
+  isProbeArmed(): boolean;
+  /** 測定点をもう 1 つ足せるか(実験室で消えている測定点があるか)。 */
+  canAddProbe(): boolean;
   /** 選んでいる部品・配線・範囲・トレイの選択・道具があるか(Esc で先に外すものがあるか。T84)。 */
   hasSelection(): boolean;
   destroy(): void;
@@ -91,6 +97,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     rect: null,
     erasing: null,
     armed: null,
+    probeArmed: false,
+    selectedMarker: null,
     override: null,
     ghost: null,
     markerGhost: null,
@@ -98,10 +106,12 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   };
   const selection = createSelection(ctx);
   const tester = createTesterMode(ctx);
-  const gestures = createGestures(ctx, selection, tester);
+  const probes = createProbeEdit(ctx, selection.flash);
+  const gestures = createGestures(ctx, selection, tester, probes);
 
   function render(): void {
     const board = ctx.present();
+    probes.prune(board);
     if (ctx.selected && !board.parts.some((p) => p.id === ctx.selected && (!p.fixed || movable.has(p.id)))) ctx.selected = null;
     if (ctx.selectedWire && !board.wires.some((w) => w.id === ctx.selectedWire)) ctx.selectedWire = null;
     if (ctx.multi) ctx.multi = pruneSelection(board, ctx.multi);
@@ -112,13 +122,14 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     drawOverlay(
       svg,
       stage,
-      { selected: ctx.selected, selectedWire: ctx.selectedWire, wiring: gestures.wiring(), ghost: ctx.ghost, markerGhost: ctx.markerGhost, multi: ctx.multi, rect: ctx.rect, erasing: ctx.erasing },
+      { selected: ctx.selected, selectedWire: ctx.selectedWire, wiring: gestures.wiring(), ghost: ctx.ghost, markerGhost: ctx.markerGhost, selectedMarker: ctx.selectedMarker, multi: ctx.multi, rect: ctx.rect, erasing: ctx.erasing },
       board,
       shown,
     );
     tester.draw(shown);
     gestures.drawHover();
     selection.sync(board, gestures.moving());
+    probes.sync(board);
     opts.onRendered?.({ armed: ctx.armed !== null, wiring: gestures.wiring() !== null });
   }
 
@@ -130,6 +141,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       ctx.selected = null;
       ctx.selectedWire = null;
       ctx.multi = null;
+      ctx.selectedMarker = null;
+      ctx.probeArmed = false;
       selection.setArmed(null);
     }
     render();
@@ -166,12 +179,16 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     setTool,
     getTool: () => ctx.tool,
     getArmed: () => ctx.armed,
-    hasSelection: () => ctx.selected !== null || ctx.selectedWire !== null || ctx.multi !== null || ctx.armed !== null || ctx.tool !== null,
+    setProbeArmed: probes.setArmed,
+    isProbeArmed: () => ctx.probeArmed,
+    canAddProbe: () => probes.canAdd(ctx.present()),
+    hasSelection: () => ctx.selectedMarker !== null || ctx.probeArmed || ctx.selected !== null || ctx.selectedWire !== null || ctx.multi !== null || ctx.armed !== null || ctx.tool !== null,
     setArmed: selection.setArmed,
     trayDrag: gestures.trayDrag,
     destroy() {
       gestures.destroy();
       window.removeEventListener('keydown', selection.onKey);
+      probes.destroy();
       selection.destroy();
     },
   };

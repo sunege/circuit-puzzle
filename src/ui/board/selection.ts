@@ -56,7 +56,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
   /** トレイで選択中ならその案内、置けなかった理由の表示中ならそれを、盤の上端のバナーへ出す。 */
   const syncHint = (): void => {
     if (hintTimer !== undefined) return;
-    opts.onHint(ctx.armed === null ? null : HINT_TEXT, false);
+    opts.onHint(ctx.armed === null && !ctx.probeArmed ? null : HINT_TEXT, false);
   };
   /** 置けなかった理由を一時的に出す。 */
   const flashHint = (message: string): void => {

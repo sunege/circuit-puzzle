@@ -17,7 +17,7 @@ export function labHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
       if (v < lo) lo = v;
       if (v > hi) hi = v;
     }
-    const label = stage.probes[k]?.label ?? `OUT${k + 1}`;
+    const label = m.evaluation.probeLabels[k] ?? stage.probes[k]?.label ?? `OUT${k + 1}`;
     const range = Number.isFinite(lo) ? `${num(lo)}〜${num(hi)}` : '—';
     return { text: `${label} ${range} V`, short: `${label} ${range}`, ok: null };
   });

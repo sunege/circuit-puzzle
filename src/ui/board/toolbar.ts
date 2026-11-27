@@ -9,7 +9,9 @@ export type ToolbarTarget =
   | { kind: 'part'; part: PlacedPart }
   | { kind: 'wire' }
   /** まとめて選んだもの(削除だけ)。count は部品+配線の数、wiresOnly は配線だけか。 */
-  | { kind: 'multi'; count: number; wiresOnly: boolean };
+  | { kind: 'multi'; count: number; wiresOnly: boolean }
+  /** 実験室で選んだ測定点(削除だけ。最後の 1 つは押せない。T90)。 */
+  | { kind: 'marker'; label: string; last: boolean };
 
 /** ツールバーのボタン 1 つ。並べる順に渡す(T45 の「調整」もこの形で足す)。 */
 export interface ToolbarAction {

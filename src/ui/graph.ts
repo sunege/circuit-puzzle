@@ -7,6 +7,8 @@ import { switchMarks } from './graphMarks';
 import type { StageDef } from '../stages/types';
 import { s } from './board/svg';
 import { formatQuantity } from './format';
+import { appendLegend, legendLine, LEGEND_Y, probeLegendItem } from './graphLegend';
+import type { LegendItem } from './graphLegend';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
@@ -90,7 +92,6 @@ export function clipLabel(v: number, unit: 'V' | 'mA'): string {
 }
 
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
-const LEGEND_Y = 8;
 
 function fmtTick(v: number): string {
   return String(Number(v.toPrecision(3)));
@@ -108,6 +109,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const marks = switchMarks(stage, input.board);
   const k = unit.scale;
   const probeCount = target.samples.length;
+  // 測定点の名前。実験室は消した測定点を除いた測定の並びから(T90)
+  const labelOf = (p: number): string => (lab ? (measured ?? input.live)?.probeLabels[p] : undefined) ?? stage.probes[p]?.label ?? `OUT${p + 1}`;
   const issues = input.issues;
   const lab = stage.lab === true; // 実験室(T72): 目標・帯・判定区間は描かない
   const tolerance = !lab && stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
@@ -337,7 +340,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
         s(
           'text',
           { class: `g-label probe-${p}`, x: XS(series, i), y: Math.max(y1 + 8, Math.min(y0 - 4, y)), 'text-anchor': 'middle' },
-          stage.probes[p]?.label ?? `OUT${p + 1}`,
+          labelOf(p),
         ),
       );
     });
@@ -351,33 +354,22 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     svg.append(s('text', { class: 'g-issue', x: (x0 + x1) / 2, y: (y0 + y1) / 2, 'text-anchor': 'middle' }, issues[0]));
   }
 
-  // 凡例(左上の小さな見本線 + 文字)。右端の予約(拡大のトグル)に届くなら短い表記にする
-  type LegendItem = { sample: (x: number) => SVGElement; text: string; width: number; short: string; shortWidth: number };
+  // 凡例(左上の小さな見本線 + 文字)。実験室は測定点ごとに 1 項目(T90)
   const items: LegendItem[] = lab
     ? []
-    : [{ sample: (x) => s('line', { class: 'g-target', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: '目標', width: 34, short: '目標', shortWidth: 30 }];
+    : [{ sample: legendLine('g-target'), text: '目標', width: 34, short: '目標', shortWidth: 30 }];
   if (tolerance !== null || ripple) {
     items.push({ sample: (x) => s('rect', { class: 'g-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }), text: '許容幅', width: 46, short: '許容幅', shortWidth: 40 });
   }
   if (ripple) {
-    items.push({ sample: (x) => s('line', { class: 'g-ripple-limit', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: 'リップル上限', width: 66, short: '上限', shortWidth: 30 });
+    items.push({ sample: legendLine('g-ripple-limit'), text: 'リップル上限', width: 66, short: '上限', shortWidth: 30 });
   }
-  if (measured) {
-    items.push({ sample: (x) => s('line', { class: 'g-out', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: 'あなたの出力', width: 80, short: '出力', shortWidth: 30 });
-  }
+  if (measured && lab) outputs.forEach((_, p) => items.push(probeLegendItem(p, labelOf(p))));
+  else if (measured) items.push({ sample: legendLine('g-out'), text: 'あなたの出力', width: 80, short: '出力', shortWidth: 30 });
   if (lives.length > 0) {
-    items.push({ sample: (x) => s('line', { class: 'g-live', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26 });
+    items.push({ sample: legendLine('g-live'), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26 });
   }
-  const legendX = Math.max(x0, input.legendLeft ?? 0);
-  const fullEnd = items.reduce((x, it) => x + 22 + it.width, legendX);
-  const compact = fullEnd > W - (input.legendReserve ?? 0);
-  const legend = s('g', { class: 'g-legend' });
-  let lx = legendX;
-  for (const it of items) {
-    legend.append(it.sample(lx), s('text', { x: lx + 22, y: LEGEND_Y, 'dominant-baseline': 'central' }, compact ? it.short : it.text));
-    lx += 22 + (compact ? it.shortWidth : it.width);
-  }
-  svg.append(legend);
+  appendLegend(svg, items, x0, W, input.legendLeft ?? 0, input.legendReserve ?? 0);
 
   const paths = outputs.map((o) => {
     const n = o.values.length;

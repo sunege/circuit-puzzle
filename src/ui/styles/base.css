@@ -19,6 +19,7 @@
   --out: #d9480f;
   --out-text: #ffffff;
   --out-2: #0b7a75;
+  --out-3: #6741d9;
   --ok: #1a7f37;
   --danger: #c62828;
   --warn: #e3a008; /* つながっていない端子の輪 */
@@ -62,6 +63,7 @@
     --out: #ff8a4c;
     --out-text: #1a1008;
     --out-2: #4fd1c5;
+    --out-3: #b197fc;
     --ok: #56d364;
     --danger: #ef5350;
     --warn: #f5c542;
