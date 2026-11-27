@@ -87,7 +87,10 @@ describe('解放(T50)', () => {
     expect(unlockSources(32)).toEqual([2]); // 面 2 は抵抗の初登場
     expect(unlockSources(3)).toEqual([2, 32]);
     expect(unlockSources(5)).toEqual([3, 4]);
-    expect(unlockSources(6)).toEqual([5]);
+    expect(unlockSources(38)).toEqual([5]); // 面 5 はスイッチの初登場
+    expect(unlockSources(6)).toEqual([5, 38]);
+    expect(unlockSources(39)).toEqual([7]);
+    expect(unlockSources(8)).toEqual([7, 39]);
     expect(unlockSources(33)).toEqual([8, 9]);
     expect(unlockSources(10)).toEqual([9, 33]);
   });
@@ -304,7 +307,7 @@ describe('詰み防止', () => {
   });
 
   it('全ステージが定義されている', () => {
-    expect(allStages()).toHaveLength(37);
+    expect(allStages()).toHaveLength(39);
   });
 });
 

@@ -56,9 +56,11 @@ describe('debutCardType / nextPreview', () => {
     expect(debutCardType({}, 6)).toBeNull();
   });
 
-  it('面 5 の次は面 6 とコンデンサ。最後の面は出さない', () => {
-    expect(nextPreview(5)?.id).toBe(6);
-    expect(nextPreview(5)?.newPart).toBe('capacitor');
+  it('面 5 の次は面 38(新しい部品なし)、その次は面 6 とコンデンサ。最後の面は出さない', () => {
+    expect(nextPreview(5)?.id).toBe(38);
+    expect(nextPreview(5)?.newPart).toBeNull();
+    expect(nextPreview(38)?.id).toBe(6);
+    expect(nextPreview(38)?.newPart).toBe('capacitor');
     expect(nextPreview(30)).toBeNull();
   });
 });
