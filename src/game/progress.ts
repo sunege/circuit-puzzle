@@ -5,6 +5,8 @@ import type { BoardState, PartType, ValuedType } from '../board/model';
 import type { SourceParams } from '../sim/types';
 import { LAB_SOURCE_ID } from '../stages/lab';
 import { typeLimitOf } from '../stages/types';
+import { stageOrder, WORLDS } from '../stages/worlds';
+import type { WorldDef } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
 import { INITIAL_INVENTORY, PART_DEBUT_STAGE, PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR, SELL_RATE } from './economy';
 
@@ -26,7 +28,7 @@ export interface LabSave {
   source?: SourceParams;
 }
 
-/** 実験室を開く面(面 10 = ワールド 1 のボス)。 */
+/** 実験室を開く面(id 10 = ワールド 1 のボス。表示の番号は `displayNo`)。 */
 export const LAB_UNLOCK_STAGE = 10;
 
 export interface SaveData {
@@ -78,19 +80,25 @@ function isDebutStage(stageId: number): boolean {
 }
 
 /**
- * 遊べるか(T50): 面 1、面 n−1 がクリア済み、または「面 n−2 がクリア済みで、面 n−1 が初登場の面でない」。
- * 次の 2 面まで先に遊べるが、初登場の面は飛ばせない。
+ * 遊べるか(T50、T73で並び順に): 並びの最初の面、1 つ前の面がクリア済み、または
+ * 「2 つ前がクリア済みで、1 つ前が初登場の面でない」。次の 2 面まで先に遊べるが、初登場の面は飛ばせない。
+ * 並びにない id は遊べない。
  */
-export function canPlay(save: SaveData, stageId: number): boolean {
-  if (stageId === 1 || isCleared(save, stageId - 1)) return true;
-  return stageId >= 3 && isCleared(save, stageId - 2) && !isDebutStage(stageId - 1);
+export function canPlay(save: SaveData, stageId: number, worlds: readonly WorldDef[] = WORLDS): boolean {
+  const order = stageOrder(worlds);
+  const i = order.indexOf(stageId);
+  if (i < 0) return false;
+  if (i === 0 || isCleared(save, order[i - 1])) return true;
+  return i >= 2 && isCleared(save, order[i - 2]) && !isDebutStage(order[i - 1]);
 }
 
-/** 解放の条件になる面(このどれかをクリアすると遊べる。番号の小さい順)。面 1 は空。 */
-export function unlockSources(stageId: number): number[] {
-  if (stageId <= 1) return [];
-  if (stageId === 2 || isDebutStage(stageId - 1)) return [stageId - 1];
-  return [stageId - 2, stageId - 1];
+/** 解放の条件になる面の id(このどれかをクリアすると遊べる。並びの順)。最初の面・並びにない id は空。 */
+export function unlockSources(stageId: number, worlds: readonly WorldDef[] = WORLDS): number[] {
+  const order = stageOrder(worlds);
+  const i = order.indexOf(stageId);
+  if (i <= 0) return [];
+  if (i === 1 || isDebutStage(order[i - 1])) return [order[i - 1]];
+  return [order[i - 2], order[i - 1]];
 }
 
 /** その品物の手持ちの数。 */

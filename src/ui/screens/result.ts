@@ -168,7 +168,7 @@ function nextLine(next: NextPreview): HTMLElement {
   return h(
     'p',
     { class: 'result-next' },
-    h('span', {}, `次は: 面 ${next.id}『${next.title}』`),
+    h('span', {}, `次は: 面 ${next.no}『${next.title}』`),
     next.newPart
       ? h('span', { class: 'result-next-new' }, symbolIcon(next.newPart), `新しい部品: ${CATALOG[next.newPart].label}`)
       : null,

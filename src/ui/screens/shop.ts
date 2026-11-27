@@ -5,6 +5,7 @@ import type { PartType } from '../../board/model';
 import { PART_DEBUT_STAGE } from '../../game/economy';
 import { buy, isCleared, isPurchasable, ownedCount, priceOf, sell } from '../../game/progress';
 import { getStage } from '../../stages';
+import { displayNo } from '../../stages/worlds';
 import type { StageDef } from '../../stages/types';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
@@ -88,7 +89,7 @@ export const mountShop: MountScreen = (root, store) => {
     const save = store.getState().save;
     const item = parseItemKey(key);
     const purchasable = isPurchasable(save, key);
-    const note = !purchasable ? `面 ${debutOf(type)} をクリアすると解放` : item && !usable(item.type, item.value) ? UNUSABLE : '';
+    const note = !purchasable ? `面 ${displayNo(debutOf(type))} をクリアすると解放` : item && !usable(item.type, item.value) ? UNUSABLE : '';
     return { key, price: priceOf(type) ?? 0, coins: save.coins, owned: ownedCount(save, key), purchasable, note };
   }
 
@@ -105,7 +106,7 @@ export const mountShop: MountScreen = (root, store) => {
     grid = null;
     panel.replaceChildren();
     if (!open) {
-      panel.append(h('p', { class: 'shop-locked' }, `🔒 面 ${debutOf(type)} をクリアすると解放`));
+      panel.append(h('p', { class: 'shop-locked' }, `🔒 面 ${displayNo(debutOf(type))} をクリアすると解放`));
       return;
     }
     const t = type;
@@ -128,7 +129,7 @@ export const mountShop: MountScreen = (root, store) => {
       },
     });
     const dimmed = stage !== null && hasItemValue(t) && (CATALOG[t].candidates ?? []).some((v) => !usable(t, v));
-    dimNote.textContent = stage ? `薄い値は面 ${stage.id} では使えません(買うことはできます)。` : '';
+    dimNote.textContent = stage ? `薄い値は面 ${displayNo(stage.id)} では使えません(買うことはできます)。` : '';
     if (dimmed) panel.append(dimNote);
     panel.append(grid.el);
   }
@@ -172,7 +173,7 @@ export const mountShop: MountScreen = (root, store) => {
       x.btn.setAttribute('aria-selected', String(x.t === type));
       x.btn.classList.toggle('locked', !open);
       x.lock.hidden = open;
-      x.btn.title = open ? '' : `面 ${debutOf(x.t)} をクリアすると解放`;
+      x.btn.title = open ? '' : `面 ${displayNo(debutOf(x.t))} をクリアすると解放`;
     }
   }
 

@@ -4,6 +4,8 @@ import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState, PartType } from '../../board/model';
 import { applyClear, buy, isCleared, sell } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
+import { practiceTag } from '../practiceTag';
+import { displayNo, nextStageId } from '../../stages/worlds';
 import { LAB_DEFAULT_SOURCE, LAB_SOURCE_ID } from '../../stages/lab';
 import type { Evaluation } from '../../stages/evaluate';
 import { h } from '../dom';
@@ -65,7 +67,12 @@ export const mountPlay: MountScreen = (root, store) => {
     'header',
     { class: 'header' },
     back,
-    h('h1', { class: 'header-title' }, stage.lab ? stage.title : `面 ${stage.id} ${stage.title}`),
+    h(
+      'h1',
+      { class: 'header-title' },
+      stage.lab ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`,
+      stage.practice ? practiceTag() : null,
+    ),
     coins.el,
     undo,
     redo,
@@ -180,7 +187,8 @@ export const mountPlay: MountScreen = (root, store) => {
   });
 
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
-  const isLast = stage.id === Math.max(...allStages().map((x) => x.id));
+  const nextId = stage.lab ? null : nextStageId(stage.id);
+  const isLast = nextId === null;
   // ripple の面だけ、グラフ本体の右上に「判定区間を拡大」(状態はこの画面の中だけ)
   const zoom = createZoomToggle(stage, () => measure.refresh());
   if (zoom.el) graphBody.append(zoom.el);
@@ -229,7 +237,7 @@ export const mountPlay: MountScreen = (root, store) => {
             finale,
             next: nextPreview(stage.id),
             coinsEarned,
-            onNext: () => (isLast ? gotoStageSelect(store) : gotoStage(store, stage.id + 1)),
+            onNext: () => (isLast ? gotoStageSelect(store) : gotoStage(store, nextId)),
             onShop: () => gotoShop(store, stage.id),
             onReference: () =>
               openOverlay(() => showReference(screen, { stage, board: measured, onBack: openResult })),

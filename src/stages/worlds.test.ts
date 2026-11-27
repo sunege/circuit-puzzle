@@ -1,28 +1,44 @@
 import { describe, expect, it } from 'vitest';
 import { allStages } from './index';
-import { WORLDS, groupByWorld, worldOf } from './worlds';
+import { validateStage } from './validate';
+import { WORLDS, displayNo, groupByWorld, nextStageId, orderIndex, stageOrder, worldOf } from './worlds';
+import type { WorldDef } from './worlds';
 
-describe('ワールドの区切り(T55)', () => {
-  it('5 つのワールドが面 1〜30 を隙間なく、重ならずに覆う', () => {
-    expect(WORLDS.map((w) => [w.firstStage, w.lastStage])).toEqual([
-      [1, 10],
-      [11, 15],
-      [16, 20],
-      [21, 25],
-      [26, 30],
+describe('ワールドと面の並び(T55、T73)', () => {
+  it('5 つのワールドが面 1〜30 を今の並びで持つ', () => {
+    expect(WORLDS.map((w) => [w.stages[0], w.stages[w.stages.length - 1], w.stages.length])).toEqual([
+      [1, 10, 10],
+      [11, 15, 5],
+      [16, 20, 5],
+      [21, 25, 5],
+      [26, 30, 5],
     ]);
-    for (let i = 1; i < WORLDS.length; i++) expect(WORLDS[i].firstStage).toBe(WORLDS[i - 1].lastStage + 1);
-    for (const stage of allStages()) expect(worldOf(stage.id), `面 ${stage.id}`).toBeDefined();
     expect(WORLDS.map((w) => w.id)).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it('worldOf は面の入るワールドを返し、範囲外は undefined', () => {
+  it('allStages() のすべての id が stageOrder() にちょうど 1 回、逆に stageOrder() にない id がない', () => {
+    const order = stageOrder();
+    const ids = allStages().map((s) => s.id);
+    expect(new Set(order).size).toBe(order.length);
+    expect([...order].sort((a, b) => a - b)).toEqual([...ids].sort((a, b) => a - b));
+  });
+
+  it('worldOf は面の入るワールドを返し、並びにない id は undefined', () => {
     expect(worldOf(1)?.id).toBe(1);
     expect(worldOf(10)?.id).toBe(1);
     expect(worldOf(11)?.id).toBe(2);
     expect(worldOf(30)?.id).toBe(5);
     expect(worldOf(0)).toBeUndefined();
     expect(worldOf(31)).toBeUndefined();
+  });
+
+  it('今の並びでは表示の番号 = id、次の面 = id + 1、最後は null', () => {
+    for (const id of stageOrder()) expect(displayNo(id)).toBe(id);
+    expect(orderIndex(1)).toBe(0);
+    expect(nextStageId(10)).toBe(11);
+    expect(nextStageId(30)).toBeNull();
+    expect(nextStageId(999)).toBeNull();
+    expect(displayNo(999)).toBe(0);
   });
 
   it('groupByWorld は全 30 面を 10・5・5・5・5 に分ける', () => {
@@ -33,5 +49,33 @@ describe('ワールドの区切り(T55)', () => {
 
   it('面のないワールドは出さない', () => {
     expect(groupByWorld([{ id: 3 }, { id: 12 }]).map((g) => g.world.id)).toEqual([1, 2]);
+  });
+
+  it('並びを入れ替えた WorldDef[] を渡すと、その並びに従う', () => {
+    const swapped: WorldDef[] = [
+      { id: 1, title: 'a', stages: [2, 1] },
+      { id: 2, title: 'b', stages: [30, 3] },
+    ];
+    expect(stageOrder(swapped)).toEqual([2, 1, 30, 3]);
+    expect(displayNo(1, swapped)).toBe(2);
+    expect(displayNo(3, swapped)).toBe(4);
+    expect(nextStageId(2, swapped)).toBe(1);
+    expect(nextStageId(1, swapped)).toBe(30);
+    expect(nextStageId(3, swapped)).toBeNull();
+    expect(worldOf(30, swapped)?.id).toBe(2);
+    expect(groupByWorld([{ id: 1 }, { id: 2 }, { id: 3 }], swapped).map((g) => g.stages.map((s) => s.id))).toEqual([[2, 1], [3]]);
+  });
+});
+
+describe('面の文に「面 N」を書かない(T73)', () => {
+  it('goal と hints に「面 N」が残っていない', () => {
+    for (const s of allStages()) for (const t of [s.goal, ...s.hints]) expect(t, `面 id ${s.id}`).not.toMatch(/面 ?[0-9]/);
+  });
+
+  it('validateStage は goal の「面 N」を拒否する', () => {
+    const base = JSON.parse(JSON.stringify(allStages()[0])) as Record<string, unknown>;
+    expect(() => validateStage({ ...base, goal: '面 2 と同じ' })).toThrow(/面/);
+    expect(() => validateStage({ ...base, hints: ['面2を見る'] })).toThrow(/面/);
+    expect(() => validateStage(base)).not.toThrow();
   });
 });

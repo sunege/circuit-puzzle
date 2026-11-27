@@ -2,6 +2,7 @@ import { withFixedParts } from '../../board/model';
 import { stageMarkers } from '../../stages/types';
 import type { BoardState } from '../../board/model';
 import { boardCost } from '../../stages/cost';
+import { displayNo } from '../../stages/worlds';
 import type { StageDef } from '../../stages/types';
 import { contentBounds } from '../board/geometry';
 import { renderBoard } from '../board/render';
@@ -26,7 +27,7 @@ export function costVerdict(referenceCost: number, playerCost: number): string {
 export function createReferenceSvg(stage: StageDef): SVGSVGElement {
   const board = withFixedParts(stage.fixedParts, stage.reference);
   const view = { cols: stage.board.cols, rows: stage.board.rows };
-  const svg = s('svg', { class: 'board-svg reference-svg', role: 'img', 'aria-label': `面 ${stage.id} の想定解の回路図` });
+  const svg = s('svg', { class: 'board-svg reference-svg', role: 'img', 'aria-label': `面 ${displayNo(stage.id)} の想定解の回路図` });
   renderBoard(svg, board, stageMarkers(stage), view);
   const r = contentBounds(board, stageMarkers(stage), view.cols, view.rows);
   svg.setAttribute('viewBox', `${r.x} ${r.y} ${r.w} ${r.h}`);

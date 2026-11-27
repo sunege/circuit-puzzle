@@ -392,3 +392,17 @@
   font-size: var(--font-s);
   color: var(--text-dim);
 }
+
+/* 練習の面の札(T73) */
+.practice-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.6;
+  vertical-align: middle;
+}

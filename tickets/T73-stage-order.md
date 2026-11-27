@@ -53,3 +53,8 @@
 - 新しい面を足すこと(T75〜T77)
 
 ## 実装メモ
+- `worlds.ts` の関数は末尾の引数 `worlds = WORLDS` で並びを差し替えられる(`canPlay`・`unlockSources` も)。`PART_DEBUT_STAGE`・`LAB_UNLOCK_STAGE`・`debutsGranted`・セーブの面キーは id のまま。表示するときだけ `displayNo`。`NextPreview` に `no` を足した。
+- 「練習」の札は `src/ui/practiceTag.ts`(CSS `.practice-tag` は screens.css)。見た目の実機確認は practice の面がまだないので未実施(T75 で確認)。
+- goal・hints の「面 N」は 8 面ぶん題名の『』で言い換え。`validateStage` が `/面 ?[0-9]/` を拒否する。
+- 数値の大小で順番を決める所の grep: `allStages()` を `.sort((a,b)=>a.id-b.id)` する `stages/index.ts` だけ残る(表示順は `groupByWorld` が並びで決めるので影響なし)。`Math.max(...id)` は play・partCards から除いた。dev のログとエラー文の `面 ${stage.id}` は内部用なので id のまま。
+- e2e の通しは `stageOrder()` 順。`saves` は「並びで n 面目までクリア後」の添字。確認: 面 1〜9 クリア済みのセーブで一覧(面 1〜10 等の範囲・実験室の「面 10」・鍵の文)と play ヘッダーが今と同じ。

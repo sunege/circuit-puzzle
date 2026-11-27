@@ -1,31 +1,62 @@
-// 面の一覧のまとまり(ワールド)。一覧の見出しに使う(T55)。
+// 面の一覧のまとまり(ワールド)と、面の並び・表示の番号(T55、T73)。
+// 面の id はセーブのキーで、並び順や表示の番号とは別。並びは各ワールドの `stages`(id の列)で決める。
 
 export interface WorldDef {
   /** 1 から。見出しの頭に出す番号。 */
   id: number;
   title: string;
-  /** このワールドの最初と最後の面(両端を含む)。 */
-  firstStage: number;
-  lastStage: number;
+  /** このワールドの面の id を、並び順に。 */
+  stages: readonly number[];
 }
+
+const range = (a: number, b: number): number[] => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 export const WORLDS: readonly WorldDef[] = [
-  { id: 1, title: '直流と時間', firstStage: 1, lastStage: 10 },
-  { id: 2, title: '波の形を変える', firstStage: 11, lastStage: 15 },
-  { id: 3, title: 'コイル', firstStage: 16, lastStage: 20 },
-  { id: 4, title: '半導体', firstStage: 21, lastStage: 25 },
-  { id: 5, title: 'オペアンプ', firstStage: 26, lastStage: 30 },
+  { id: 1, title: '直流と時間', stages: range(1, 10) },
+  { id: 2, title: '波の形を変える', stages: range(11, 15) },
+  { id: 3, title: 'コイル', stages: range(16, 20) },
+  { id: 4, title: '半導体', stages: range(21, 25) },
+  { id: 5, title: 'オペアンプ', stages: range(26, 30) },
 ];
 
-/** その面が入るワールド(なければ undefined)。 */
-export function worldOf(stageId: number): WorldDef | undefined {
-  return WORLDS.find((w) => w.firstStage <= stageId && stageId <= w.lastStage);
+// 以下の関数は、ワールドの一覧を省くと WORLDS を使う(テストで並びを入れ替えて確かめられるように引数で受ける)。
+
+/** 全ワールドを順につないだ面の id の列。 */
+export function stageOrder(worlds: readonly WorldDef[] = WORLDS): number[] {
+  return worlds.flatMap((w) => w.stages);
 }
 
-/** 面の並びをワールドごとに分ける(ワールドの順。面のないワールドは出さず、どのワールドにも入らない面は捨てる)。 */
-export function groupByWorld<T extends { id: number }>(stages: readonly T[]): { world: WorldDef; stages: T[] }[] {
-  return WORLDS.map((world) => ({
-    world,
-    stages: stages.filter((s) => world.firstStage <= s.id && s.id <= world.lastStage),
-  })).filter((g) => g.stages.length > 0);
+/** 並びの中の位置(0 から)。並びにない id は -1。 */
+export function orderIndex(id: number, worlds: readonly WorldDef[] = WORLDS): number {
+  return stageOrder(worlds).indexOf(id);
+}
+
+/** 表示の番号(1 から)。並びにない id は 0。 */
+export function displayNo(id: number, worlds: readonly WorldDef[] = WORLDS): number {
+  return orderIndex(id, worlds) + 1;
+}
+
+/** 並びで次の面の id。最後の面・並びにない id は null。 */
+export function nextStageId(id: number, worlds: readonly WorldDef[] = WORLDS): number | null {
+  const order = stageOrder(worlds);
+  const i = order.indexOf(id);
+  return i < 0 || i + 1 >= order.length ? null : order[i + 1];
+}
+
+/** その面が入るワールド(なければ undefined)。 */
+export function worldOf(stageId: number, worlds: readonly WorldDef[] = WORLDS): WorldDef | undefined {
+  return worlds.find((w) => w.stages.includes(stageId));
+}
+
+/** 面の並びをワールドごとに分ける(ワールドの順、ワールドの中は並び順。面のないワールドは出さず、どのワールドにも入らない面は捨てる)。 */
+export function groupByWorld<T extends { id: number }>(
+  stages: readonly T[],
+  worlds: readonly WorldDef[] = WORLDS,
+): { world: WorldDef; stages: T[] }[] {
+  return worlds
+    .map((world) => ({
+      world,
+      stages: world.stages.flatMap((id) => stages.filter((s) => s.id === id)),
+    }))
+    .filter((g) => g.stages.length > 0);
 }

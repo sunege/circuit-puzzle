@@ -7,7 +7,8 @@ import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
 import { LAB_STAGE_ID } from '../../stages/lab';
 import type { StageDef } from '../../stages/types';
-import { groupByWorld } from '../../stages/worlds';
+import { practiceTag } from '../practiceTag';
+import { displayNo, groupByWorld } from '../../stages/worlds';
 import type { WorldDef } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
@@ -83,7 +84,7 @@ function debutEl(stage: StageDef): HTMLElement | null {
 
 /** 鍵の文: 「面 4 をクリアすると解放」、条件が 2 つなら「面 3 か面 4 をクリアすると解放」。 */
 export function lockText(stageId: number): string {
-  return `${unlockSources(stageId).map((n) => `面 ${n}`).join(' か')} をクリアすると解放`;
+  return `${unlockSources(stageId).map((id) => `面 ${displayNo(id)}`).join(' か')} をクリアすると解放`;
 }
 
 function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLElement {
@@ -96,7 +97,8 @@ function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLEle
     h(
       'span',
       { class: 'stage-card-head' },
-      h('span', { class: 'stage-no' }, String(stage.id)),
+      h('span', { class: 'stage-no' }, String(displayNo(stage.id))),
+      stage.practice ? practiceTag() : null,
       h('span', { class: 'stage-name' }, stage.title),
     ),
     h(
@@ -119,7 +121,7 @@ function labCard(save: SaveData, onPick: () => void): HTMLElement {
     'button',
     { class: open ? 'stage-card stage-lab-card' : 'stage-card stage-lab-card locked' },
     h('span', { class: 'stage-lab-name' }, '🔬 実験室'),
-    h('span', { class: 'stage-lab-sub' }, open ? '目標なしで、自由に組んで波形を見る' : `面 ${LAB_UNLOCK_STAGE} をクリアすると開く`),
+    h('span', { class: 'stage-lab-sub' }, open ? '目標なしで、自由に組んで波形を見る' : `面 ${displayNo(LAB_UNLOCK_STAGE)} をクリアすると開く`),
   );
   if (open) button.addEventListener('click', onPick);
   else button.disabled = true;
@@ -138,7 +140,7 @@ function worldSection(save: SaveData, world: WorldDef, stages: StageDef[], onPic
       { class: 'stage-world-head', id: headId },
       h('span', { class: 'stage-world-no' }, String(world.id)),
       h('span', { class: 'stage-world-title' }, world.title),
-      h('span', { class: 'stage-world-range' }, `面 ${world.firstStage}〜${world.lastStage}`),
+      h('span', { class: 'stage-world-range' }, `面 ${displayNo(world.stages[0])}〜${displayNo(world.stages[world.stages.length - 1])}`),
       h(
         'span',
         {

@@ -211,6 +211,10 @@ export function validateStage(raw: unknown): StageDef {
     if (o.coach !== true) fail('coach', 'は省略か true でなければなりません');
     stage.coach = true;
   }
+  if (o.practice !== undefined) {
+    if (o.practice !== true) fail('practice', 'は省略か true でなければなりません');
+    stage.practice = true;
+  }
   if (o.lab !== undefined) {
     if (o.lab !== true) fail('lab', 'は省略か true でなければなりません');
     stage.lab = true;
@@ -224,6 +228,10 @@ function checkConsistency(stage: StageDef): void {
   const inside = (x: number, y: number): boolean => x >= 0 && x < cols && y >= 0 && y < rows;
   const where = `ステージ ${stage.id}`;
 
+  // 面の番号は並びで変わるので、文に「面 N」と書かない(T73。題名で言い換える)
+  for (const [path, text] of [['goal', stage.goal], ...stage.hints.map((t, i): [string, string] => [`hints[${i}]`, t])]) {
+    if (/面 ?[0-9]/.test(text)) fail(path, 'に「面 N」と書けません(題名で言い換える)');
+  }
   if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');
   if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) {
     fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4 のどれかでなければなりません');

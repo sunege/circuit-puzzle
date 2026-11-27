@@ -18,6 +18,7 @@ import {
 import type { SaveData, StageStars } from '../game/progress';
 import { evaluateBoard } from '../stages/evaluate';
 import { allStages, getStage } from '../stages';
+import { stageOrder } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
 
 type StarPolicy = (earned: StageStars) => StageStars;
@@ -28,7 +29,7 @@ interface Playthrough {
   boughtAt: Record<number, Record<ItemKey, number>>; // 面ごとに買った品物
   earned: number; // もらった報酬の合計
   spent: number; // 買い物に使ったコインの合計
-  /** 面 n をクリアした直後のセーブ(添字 n。0 は初期データ)。 */
+  /** 並びで n 面目までをクリアした直後のセーブ(添字 n。0 は初期データ)。 */
   saves: SaveData[];
 }
 
@@ -92,7 +93,7 @@ function playAll(policy: StarPolicy): Playthrough {
   let earned = 0;
   let spent = 0;
 
-  for (const stage of allStages()) {
+  for (const stage of stageOrder().map(getStage)) {
     const run = playStage(save, stage, policy);
     save = run.save;
     earned += run.earned;
@@ -102,7 +103,7 @@ function playAll(policy: StarPolicy): Playthrough {
       const here = (boughtAt[stage.id] ??= {});
       here[key] = (here[key] ?? 0) + n;
     }
-    saves[stage.id] = save;
+    saves.push(save);
   }
   return { save, bought, boughtAt, earned, spent, saves };
 }
@@ -182,9 +183,8 @@ describe('ゲート 7: 30 面の経済(T55)', () => {
 describe('ゲート 7: 先に遊べる解放で 1 面飛ばしても詰まない(T55)', () => {
   // 面 n−2 までを順にクリア(クリアの星だけ = いちばん報酬が少ない)し、面 n−1 を飛ばして面 n に入る
   const { saves } = playAll(CLEAR_ONLY);
-  const skippable = allStages()
-    .map((s) => s.id)
-    .filter((n) => unlockSources(n).includes(n - 2));
+  const order = stageOrder();
+  const skippable = order.filter((id, i) => i >= 2 && unlockSources(id).includes(order[i - 2]));
 
   it('飛ばせる面がある(初登場の面の次は飛ばせない)', () => {
     expect(skippable.length).toBeGreaterThan(0);
@@ -192,10 +192,11 @@ describe('ゲート 7: 先に遊べる解放で 1 面飛ばしても詰まない
     expect(skippable).not.toContain(27); // 面 26 はオペアンプの初登場
   });
 
-  it.each(skippable)('面 %i: 面 n−2 から飛んで入っても、想定解に要る品物が買えてクリアできる', (n) => {
-    const start = saves[n - 2];
-    expect(isCleared(start, n - 1)).toBe(false);
-    const run = playStage(start, getStage(n), CLEAR_ONLY);
+  it.each(skippable)('面 id %i: 2 つ前から飛んで入っても、想定解に要る品物が買えてクリアできる', (id) => {
+    const i = order.indexOf(id);
+    const start = saves[i - 1]; // 並びで i − 1 面目までをクリア済み(1 つ前の面は飛ばす)
+    expect(isCleared(start, order[i - 1])).toBe(false);
+    const run = playStage(start, getStage(id), CLEAR_ONLY);
     expect(run.save.coins).toBeGreaterThanOrEqual(0);
   });
 });

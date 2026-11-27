@@ -436,7 +436,7 @@ export type StageProbe =
   - `index.ts`: `allStages(): StageDef[]`(検証済み・id 昇順。初回呼び出しで検証)、`getStage(id)`(なければ `Error`)。
   - `validate.ts`: `validateStage(raw: unknown): StageDef`。不正なら `ステージ定義が不正です: <場所> <理由>` の `Error`。判定の `fromS`(waveform は省略可)は 0 以上 durationS 未満(T49)。oscillation の面は `getTarget` で想定解を解き、判定区間に 2 周期以上(hz × (durationS − fromS) ≥ 2)発振していなければ拒否する。
   - `target.ts`: `getTarget(stage): Target`(`WeakMap` でメモ化)。想定解 + 固定部品をシミュレートし、プローブごとに 200 点へ間引く。ripple の面は `fromS` 以降の全ステップの平均を `average` に入れる。oscillation の面は `measureOscillation` の値を `oscillation` に入れる(発振していなければ Error)。
-  - `worlds.ts`(T55): `WORLDS: readonly WorldDef[]`(`{ id; title; firstStage; lastStage }`。1 直流と時間 1〜10・2 波の形を変える 11〜15・3 コイル 16〜20・4 半導体 21〜25・5 オペアンプ 26〜30)、`worldOf(stageId)`、`groupByWorld(stages)`(ワールドの順に `{ world; stages }`。面のないワールドは出さない)。
+  - `worlds.ts`(T55、T73): `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[] }`。`stages` はそのワールドの面の id を並び順に。1 直流と時間 1〜10・2 波の形を変える 11〜15・3 コイル 16〜20・4 半導体 21〜25・5 オペアンプ 26〜30)。面の id はセーブのキーで不変、**並び順と表示の番号はここから決める**。純粋関数(末尾の引数 `worlds = WORLDS` でテスト用に並びを差し替えられる): `stageOrder()`(全ワールドをつないだ id の列)、`orderIndex(id)`(0 から、なければ −1)、`displayNo(id)`(1 から。表示の「面 N」。なければ 0)、`nextStageId(id)`(最後・なければ null)、`worldOf(id)`、`groupByWorld(stages)`(ワールドの順・ワールド内は並び順に `{ world; stages }`。面のないワールドは出さない)。`StageDef.practice?: true` は練習の面で、一覧のカードと play のヘッダーに `ui/practiceTag.ts` の `.practice-tag`「練習」を出す。goal・hints に「面 N」と書くと `validateStage` が拒否する(題名で言い換える)。
   - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(`PRICES` にない種類は 0)。
   - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない。自由な面は全種類の上限の記録を入れる)、`isFreeStage(stage)`・`typeLimitOf(stage, type)`(T50)、`isTimingLocked(stage)`(T70。`switchEvents` があるか。`constraintsOf` は `durationS` も渡す)。`validateStage` は `reference` の timing の形を調べ、時刻が決まっている面の `reference` が timing を持てば拒否する。
 - 盤面の評価は 1 つの関数にまとめ、UI もテストもこれを使う:
@@ -482,7 +482,7 @@ export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor:
 ```
 
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
-- 面 n は「n = 1」「面 n−1 をクリア済み」「面 n−2 をクリア済みで、面 n−1 が初登場の面(`PART_DEBUT_STAGE` の値)でない」のどれかで遊べる(T50。次の 2 面まで先に遊べ、初登場の面は飛ばせない)。
+- 面は「並び(`stageOrder()`)の最初」「1 つ前の面がクリア済み」「2 つ前がクリア済みで、1 つ前が初登場の面(`PART_DEBUT_STAGE` の値の id)でない」のどれかで遊べる(T50、T73 で並び順に。次の 2 面まで先に遊べ、初登場の面は飛ばせない)。
 - 素子は、その素子が初登場する面をクリアするとショップで買える(電池・抵抗は面 1・2)。
 - 初登場の面に初めて入ったとき、`debut` の品物を手持ちに加える(1 回だけ)。
 - 手持ちは**品物ごと**、面の上限は**種類ごと**(T31)。盤面に置ける数 = min(種類の上限 − 盤上のその種類, 手持ちのその品物 − 盤上のその品物)。`allowedValues` にない値の品物は 0。種類の上限は `typeLimitOf`(自由な面は電池 0・ほか無制限なので、手持ちだけで決まる。T50)。
@@ -514,8 +514,9 @@ export interface SaveData {
 // src/game/progress.ts
 createInitialSave(): SaveData
 isCleared(save, stageId): boolean
-canPlay(save, stageId): boolean                       // 7 の解放の規則(T50)
-unlockSources(stageId): number[]                      // 解放の条件の面(どれかをクリアすると遊べる。小さい順。面 1 は []、面 5 は [3, 4]、面 6 は [5])
+canPlay(save, stageId, worlds?): boolean              // 7 の解放の規則(T50。T73 で並び順。並びにない id は false)
+unlockSources(stageId, worlds?): number[]             // 解放の条件の面の id(どれかをクリアすると遊べる。並びの順。最初の面は []、id 5 は [3, 4]、id 6 は [5])
+LAB_UNLOCK_STAGE = 10                                 // 実験室を開く面の id(表示は displayNo)
 ownedCount(save, key) / ownedTypeCount(save, type)     // 品物の手持ち / その種類の品物の合計(T31)
 enterStage(save, stage): { save; granted }            // debut を 1 回だけ支給。granted: Record<ItemKey, number> は UI 表示用(なければ {})
 applyClear(save, stageId, stars, board): { save; coinsEarned }  // 星は論理和、lastBoard も保存
@@ -674,7 +675,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `shopModel.ts`(T33、純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 1 mH台・10 mH台・100 mH台・1 H台 + 10 H(T44)、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`(種類ごと・値の小さい順)、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限(`typeLimitOf`)が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`(使える品物の手持ちの合計が上限に届かない最初の種類、なければ先頭。自由な面は上限が無制限なので抵抗)。
 - 盤の右下の警告(T44): `measure.ts` の `boardWarningText(ev)` が「ショートしています」(優先)か「火花が飛びそうです(1.2 kV)」(`sim.spark`、kV で有効数字 2 桁)か null を返し、play は `.short-warning` の文を入れ替えて出す。火花は判定に使わない。インダクタの記号は半円 4 つのコイル。
 - ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
-- `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。T55 で `finale?: string | null`(シートの先頭に `.result-finale` で出す)と純粋な `finaleText(isLast, clearedCount, stageCount)`(全面クリアなら「全 30 面クリア! おめでとうございます」、最後の面で残りがあれば「最後の面をクリア! まだクリアしていない面が N 面あります」、ほかは null)。`isLast` は play が「id が最大の面」で決める(面 30 で「一覧へ」)。
+- `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。T55 で `finale?: string | null`(シートの先頭に `.result-finale` で出す)と純粋な `finaleText(isLast, clearedCount, stageCount)`(全面クリアなら「全 30 面クリア! おめでとうございます」、最後の面で残りがあれば「最後の面をクリア! まだクリアしていない面が N 面あります」、ほかは null)。`isLast` は play が `nextStageId(stage.id) === null`(並びの最後の面)で決める(最後の面で「一覧へ」)。「次の面へ」の行き先は `nextStageId`。
 - 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
 
 ### 8.8 面 6〜10 のプレイ対応(T17 で実装済み)
@@ -713,13 +714,13 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `tray.ts`: T40 から、種類のタブの右肩に「2/3」(盤上の数/上限)を出し、どのカードも置けないときはタブに `REASON_LABEL`(「この面の上限」「手持ち不足」)を 1 語添える(`.tray-reason`、タブの `data-reason`)。上限に達したらタブを薄くし(`.tray-tab.full`。押してカードや「＋ 買う」は見られる)、カードも薄くする(`.tray-cards.full`)。カードは品物ごとに置けなければ無効。
 - `screens/shop.ts`: 画面の上に「買った素子はすべての面で使えます。練習の面では、置ける数に上限があります。」(`.shop-intro`。T50 で文言を変更)。手持ちの数は T33 からチップの「×N」と帯の「手持ち N」。
 - `screens/result.ts`: `ResultOptions.onReference`(結果シートの「想定解を見る」)と、一覧用の `remainingStarsText(cleared, stars)`(「あと: 精度・コスト」。クリア済みで星が欠けている面だけ。それ以外は null)。`screens/stageSelect.ts` が星の下に `.stage-rest` で出す。
-- **面の一覧(T30、T55 でワールドに分けた)**: `screens/stageSelect.ts` はスクロールする箱 `.stage-worlds` に、ワールド(`stages/worlds.ts` の `groupByWorld`)ごとの `section.stage-world` を並べる。見出し `h2.stage-world-head` は 番号・題・「面 1〜10」・右端に `worldStarsText(worldStars(save, stages))` の「★ 12 / 15」(`.stage-world-stars`、全部取ると `.complete`)。その下の `.stage-grid`(幅 520 px 以下は 2 列、それより広いと `repeat(auto-fill, minmax(200px, 1fr))`。一覧の間だけ `#app:has(> .stage-select)` で幅の上限を 1100 px に広げる)に `button.stage-card` を並べる。1 枚に 番号・題名・目標波形のサムネイル `.stage-thumb`・星と「あと: …」・新登場の素子(`stage.debut` の種類を `symbolIcon` + 名前、`.stage-debut`)。クリア済みは `.cleared`(縁と番号が `--ok`)、鍵のかかった面は `.locked`(`disabled`。題名とサムネイルを薄く、鍵の印と `lockText(id)` の「面 N をクリアすると解放」(条件が 2 つなら「面 N か面 M をクリアすると解放」。T50。`unlockSources` から作る)`.stage-lock` を重ねる)。サムネイルは面ごとに 1 回作って複製する。
+- **面の一覧(T30、T55 でワールドに分けた)**: `screens/stageSelect.ts` はスクロールする箱 `.stage-worlds` に、ワールド(`stages/worlds.ts` の `groupByWorld`)ごとの `section.stage-world` を並べる。見出し `h2.stage-world-head` は 番号・題・「面 1〜10」(`displayNo` の最初〜最後)・右端に `worldStarsText(worldStars(save, stages))` の「★ 12 / 15」(`.stage-world-stars`、全部取ると `.complete`)。その下の `.stage-grid`(幅 520 px 以下は 2 列、それより広いと `repeat(auto-fill, minmax(200px, 1fr))`。一覧の間だけ `#app:has(> .stage-select)` で幅の上限を 1100 px に広げる)に `button.stage-card` を並べる。1 枚に 番号・題名・目標波形のサムネイル `.stage-thumb`・星と「あと: …」・新登場の素子(`stage.debut` の種類を `symbolIcon` + 名前、`.stage-debut`)。クリア済みは `.cleared`(縁と番号が `--ok`)、鍵のかかった面は `.locked`(`disabled`。題名とサムネイルを薄く、鍵の印と `lockText(id)` の「面 N をクリアすると解放」(N は `displayNo`)(条件が 2 つなら「面 N か面 M をクリアすると解放」。T50。`unlockSources` から作る)`.stage-lock` を重ねる)。サムネイルは面ごとに 1 回作って複製する。
 - `thumb.ts`: `stageThumb(stage): SVGSVGElement`(`.thumb`、viewBox 150×100 で伸縮)。`getTarget(stage).samples` を折れ線 `.thumb-line.probe-N`(2 本目は `--out-2` の破線)で描き、0 V の基準線 `.thumb-zero` だけを薄く出す。ripple の面は fromS 以降を `.thumb-judge` で薄く塗る。純粋なヘルパ `thumbRange(series)`(0 と全点を含む範囲)・`thumbY`・`thumbPath(series, range)`(`M x,y L …`)も export。
 - `screens/reference.ts`: `showReference(host, { stage, board, onBack })`。`createReferenceSvg(stage)` が想定解(固定部品込み)を `renderBoard` で読み取り専用の svg に描き、viewBox は `contentBounds`。`costComparison` / `costVerdict` は「想定解 65 コイン / あなた 65 コイン」と一言。`play.ts` は結果シートから開き、「結果にもどる」で結果シートを開き直す。
 
 ### 8.12 部品カードと次の面の予告(T62 で実装済み)
 
-- `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`。`DemoSpec = { netlist, durationS, dt?, probe, caption }`)。波形は `demoSeries(demo, n)` が `simulate` でその場で解く(コンデンサ・インダクタ・ダイオード・ツェナーの 4 種)。`debutCardType(granted, stageId)` は支給に `PART_DEBUT_STAGE` がこの面の種類があれば最初の 1 つ、`nextPreview(stageId)` は `{ id, title, newPart }`(次の面は `stageId + 1`。最後の面は null。T73 で面の順の関数に替える)。
+- `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`。`DemoSpec = { netlist, durationS, dt?, probe, caption }`)。波形は `demoSeries(demo, n)` が `simulate` でその場で解く(コンデンサ・インダクタ・ダイオード・ツェナーの 4 種)。`debutCardType(granted, stageId)` は支給に `PART_DEBUT_STAGE` がこの面の種類があれば最初の 1 つ、`nextPreview(stageId)` は `{ id, no, title, newPart }`(次の面は `nextStageId`。`no` は表示の番号。最後の面は null)。
 - `screens/partCard.ts`: `openPartCard(host, type): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`)。
 - 開く場所: 初登場の面に入ったとき(`play.ts`)、トレイの「? 説明」(`.tray-help`。`TrayContext.openCard(type)`)、固定部品の本体のタップ(`InteractionOptions.onFixedPartTap`。`board/fixedTap.ts` の `tapFixedPart`。固定部品は `hitPart(…, withFixed = true)` でだけ当たる)。
 - `ResultOptions.next`(`NextPreview | null`)があると、結果シートの「実は…」の下に 1 行「次は: 面 N『題名』」と、新しい部品があれば記号つきの「新しい部品: 名前」(`.result-next`)。1 行に収めて 375×812 で高さ 35% 以下。

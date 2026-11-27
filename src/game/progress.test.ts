@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_BOARD, addPart, addWire, withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
 import { allStages, getStage } from '../stages';
+import type { WorldDef } from '../stages/worlds';
 import { PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
 import {
   applyClear,
@@ -84,6 +85,38 @@ describe('解放(T50)', () => {
     expect(unlockSources(5)).toEqual([3, 4]);
     expect(unlockSources(6)).toEqual([5]);
     expect(unlockSources(10)).toEqual([8, 9]);
+  });
+});
+
+describe('解放は並び順で決まる(T73)', () => {
+  // 並びを入れ替えたワールド: 面 id 4 → 3 → 5 → 6 → 1 → 2 の順
+  const worlds: WorldDef[] = [{ id: 1, title: 't', stages: [4, 3, 5, 6, 1, 2] }];
+  const clearOnly = (...ids: number[]): SaveData =>
+    ids.reduce((s, id) => applyClear(s, id, ONE, EMPTY_BOARD).save, createInitialSave());
+
+  it('並びの最初の面は遊べ、1 つ前のクリアで開く', () => {
+    expect(canPlay(createInitialSave(), 4, worlds)).toBe(true);
+    expect(canPlay(createInitialSave(), 1, worlds)).toBe(false);
+    expect(canPlay(clearOnly(4), 3, worlds)).toBe(true);
+  });
+
+  it('2 つ前のクリアで開くが、1 つ前が初登場の面(id 5)なら飛ばせない', () => {
+    expect(canPlay(clearOnly(4), 5, worlds)).toBe(true); // 1 つ前は id 3(初登場でない)
+    expect(canPlay(clearOnly(3), 6, worlds)).toBe(false); // 1 つ前は id 5(スイッチの初登場)
+    expect(canPlay(clearOnly(3, 5), 6, worlds)).toBe(true);
+  });
+
+  it('unlockSources は id を並び順で返す', () => {
+    expect(unlockSources(4, worlds)).toEqual([]);
+    expect(unlockSources(3, worlds)).toEqual([4]);
+    expect(unlockSources(5, worlds)).toEqual([4, 3]);
+    expect(unlockSources(6, worlds)).toEqual([5]);
+    expect(unlockSources(1, worlds)).toEqual([6]); // 1 つ前の id 6 はコンデンサの初登場
+    expect(unlockSources(99, worlds)).toEqual([]);
+  });
+
+  it('並びにない id は遊べない', () => {
+    expect(canPlay(createInitialSave(), 99, worlds)).toBe(false);
   });
 });
 

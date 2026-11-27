@@ -6,7 +6,8 @@ import { readProbe, sampleUniform } from '../sim/probe';
 import type { Probe } from '../sim/probe';
 import { simulate } from '../sim/transient';
 import type { Netlist } from '../sim/types';
-import { allStages, getStage } from '../stages';
+import { getStage } from '../stages';
+import { displayNo, nextStageId } from '../stages/worlds';
 
 /** 部品カードの中の小さな波形。シミュレータでその場で解く。 */
 export interface DemoSpec {
@@ -169,15 +170,18 @@ export function debutCardType(granted: Record<ItemKey, number>, stageId: number)
 
 export interface NextPreview {
   id: number;
+  /** 表示の番号(「面 N」の N)。 */
+  no: number;
   title: string;
   /** 次の面が初登場の素子(複数なら最初の 1 つ)。 */
   newPart: PartType | null;
 }
 
-/** 結果シートの「次は: 面 N『題名』」。次の面は `stageId + 1`(play の onNext と同じ)。最後の面は null。 */
+/** 結果シートの「次は: 面 N『題名』」。次の面は並びで 1 つ後(`nextStageId`。play の onNext と同じ)。最後の面は null。 */
 export function nextPreview(stageId: number): NextPreview | null {
-  if (stageId >= Math.max(...allStages().map((x) => x.id))) return null;
-  const next = getStage(stageId + 1);
+  const nextId = nextStageId(stageId);
+  if (nextId === null) return null;
+  const next = getStage(nextId);
   const debuts = (Object.entries(PART_DEBUT_STAGE) as [PartType, number][]).filter(([, id]) => id === next.id);
-  return { id: next.id, title: next.title, newPart: debuts[0]?.[0] ?? null };
+  return { id: next.id, no: displayNo(next.id), title: next.title, newPart: debuts[0]?.[0] ?? null };
 }
