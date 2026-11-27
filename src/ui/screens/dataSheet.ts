@@ -4,6 +4,7 @@ import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 import { updateSave } from '../state';
+import { debugEnabled, debugSection } from './debugSection';
 import type { AppStore } from '../state';
 
 /** 設定のシート。進行データの書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)。 */
@@ -88,6 +89,16 @@ export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
     load,
     status,
   );
+  if (debugEnabled(location.search, import.meta.env.DEV)) {
+    body.append(
+      debugSection(host, store, {
+        onSaveChanged: () => {
+          exportBox.value = exportSave(store.getState().save);
+        },
+        onReset: () => sheet.close(),
+      }),
+    );
+  }
   const sheet = openSheet(host, {
     title: 'データの書き出し・読み込み',
     className: 'data-sheet',

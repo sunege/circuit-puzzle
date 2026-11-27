@@ -187,6 +187,7 @@ export function parseSave(raw: unknown): SaveData | null {
   const save: SaveData = { version: 4, coins, inventory, stages, debutsGranted: old ? [] : debutsGranted };
   const lab = parseLab(raw.lab);
   if (lab) save.lab = lab;
+  if (raw.debugUnlockAll === true) save.debugUnlockAll = true;
   return save;
 }
 

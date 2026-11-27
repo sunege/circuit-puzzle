@@ -221,13 +221,14 @@ export const mountPlay: MountScreen = (root, store) => {
       const result = evaluation.judge;
       if (!result) return;
       let coinsEarned = 0;
+      const countCleared = (): number => allStages().filter((x) => isCleared(store.getState().save, x.id)).length;
+      const clearedBefore = countCleared();
       updateSave(store, (save) => {
         const applied = applyClear(save, stage.id, result.stars, measured);
         coinsEarned = applied.coinsEarned;
         return applied.save;
       });
-      const cleared = allStages().filter((x) => isCleared(store.getState().save, x.id)).length;
-      const finale = finaleText(isLast, cleared, allStages().length);
+      const finale = finaleText(isLast, clearedBefore, countCleared(), allStages().length);
       const openResult = (): void =>
         openOverlay(() =>
           showResult(screen, {

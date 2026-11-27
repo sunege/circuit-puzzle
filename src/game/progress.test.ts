@@ -8,6 +8,7 @@ import {
   applyClear,
   buy,
   canPlay,
+  canPlayLab,
   createInitialSave,
   enterStage,
   fitBoardToInventory,
@@ -339,5 +340,28 @@ describe('fitBoardToInventory', () => {
   it('手持ちが十分なら同じ盤面を返す', () => {
     const board = resistors(1000, 2000, 10000);
     expect(fitBoardToInventory(createInitialSave(), stage, board)).toBe(board);
+  });
+});
+
+describe('debugUnlockAll(T79)', () => {
+  const on = { ...createInitialSave(), debugUnlockAll: true as const };
+  it('並びにあるすべての面が遊べ、並びにない id は遊べない', () => {
+    const ids = allStages().map((x) => x.id);
+    expect(ids.every((id) => canPlay(on, id))).toBe(true);
+    expect(canPlay(on, 9999)).toBe(false);
+    expect(canPlay(createInitialSave(), ids[ids.length - 1])).toBe(false);
+  });
+  it('実験室に入れる', () => {
+    expect(canPlayLab(createInitialSave())).toBe(false);
+    expect(canPlayLab(on)).toBe(true);
+  });
+  it('ショップの品物は全部買えるが、不正なキーは買えない', () => {
+    expect(isPurchasable(createInitialSave(), 'resistor:3000')).toBe(false);
+    expect(isPurchasable(on, 'resistor:3000')).toBe(true);
+    expect(isPurchasable(on, 'nonsense')).toBe(false);
+  });
+  it('クリア・星・コインには触れない', () => {
+    expect(on.stages).toEqual({});
+    expect(on.coins).toBe(0);
   });
 });

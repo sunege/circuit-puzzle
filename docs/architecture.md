@@ -501,9 +501,11 @@ export interface SaveData {
   stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
   debutsGranted: number[];   // debut を支給済みの面 id
   lab?: { board?: BoardState; source?: SourceParams };   // 実験室の盤面と信号源(T72。省ける。version は上げない)
+  debugUnlockAll?: true;                                  // デバッグ用の全開放(T79。省ける。parseSave は true のときだけ残す)
 }
 ```
 
+- **全開放**(T79): `debugUnlockAll` があると、`canPlay` は並びにあるすべての id で true(並びにない id は false)、`canPlayLab` は true、`isPurchasable` は値段のある品物すべてで true。クリア・星・`debutsGranted`・コインは変えず、星の合計・全面クリアの判定は本当にクリアした面だけで数える。付け外しは `state.ts` の `setUnlockAll(store, on)`。
 - **実験室の進行**(T72): `canPlayLab(save)` = 面 10(`LAB_UNLOCK_STAGE`)をクリア済み。盤面は `stages` ではなく `save.lab.board` に保存する(`saveLabBoard`。盤面の `v1` の params を `source` にも写す)。`saveLabSource` は設定だけ保存。`parseSave` は `lab` の盤面・信号源を別々に検証し、不正な項目だけ捨てる(どちらも空なら `lab` ごとなし)。
 
 - セーブの盤面の部品の種類は `catalog.ts` の `PART_TYPES` で検証する(T44。前は save.ts に独自の一覧があり、新しい種類を含む盤面でセーブ全体が初期化された)。`setting` は adjustable の部品だけが 0〜1 で持つ(T45。外れたらその盤面を含むセーブは不正)。`timing` は switch・spdt だけが `timingProblem` を満たす形で持てる(T70。外れたらその盤面を含むセーブは不正。省略できる項目なので version は上げず、古いセーブはそのまま読める)。
@@ -552,7 +554,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - 盤面とグラフは SVG。タップ領域は 44 px 以上。
 - 色は CSS 変数で定義し、`prefers-color-scheme: dark` に対応する。グラフは色だけでなく線種で区別する(目標 = 破線、許容幅 = 帯、出力 = 実線)。
 - 回路を変えるたびに `boardToNetlist → simulate → judge` を実行する。連続操作中は requestAnimationFrame で 1 フレーム 1 回にまとめる。
-- 開発時だけ `window.__cp` にデバッグ用の関数を出す(`import.meta.env.DEV` で囲む): `loadReference(stageId)`、`getState()`、`goto(stageId)`、`measure()`(演出なしで出力して結果まで進める)、`place(type, x, y, rot = 0, value?)`(T42。`ui/devPlace.ts`。面の上限・手持ち・許される値を無視して今の盤に部品を 1 個足す。履歴に 1 件。種類・向き・盤の外・重なりで置けなければ console に理由を出して何もしない。交流電源には仮の params 5 V・10 Hz)。ブラウザでの動作確認に使う。
+- 開発時だけ `window.__cp` にデバッグ用の関数を出す(`import.meta.env.DEV` で囲む): `loadReference(stageId)`、`getState()`、`unlockAll(on = true)`(T79。全開放の付け外し)、`goto(stageId)`、`measure()`(演出なしで出力して結果まで進める)、`place(type, x, y, rot = 0, value?)`(T42。`ui/devPlace.ts`。面の上限・手持ち・許される値を無視して今の盤に部品を 1 個足す。履歴に 1 件。種類・向き・盤の外・重なりで置けなければ console に理由を出して何もしない。交流電源には仮の params 5 V・10 Hz)。ブラウザでの動作確認に使う。
 - UI の文言は日本語。
 
 ### 8.1 骨格(T09 で実装済み)
@@ -666,21 +668,21 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.7 ショップと手持ちの連携(T16 で実装、T33 で値を選ぶ画面に、T37 で −/＋ に変更)
 
-- `state.ts`: `AppState.save` が進行データ、`shopFrom` がショップに来る前の面(一覧から来たなら null)。`createAppStore(save?)`、`gotoShop(store, from?)`、`leaveShop(store)`(来た面か一覧へ)、`updateSave(store, fn)`、`saveBoardNow(store, stageId, board)`、開発用の `addCoins` `resetSave`。`gotoStage` は `enterStage` で支給し、`lastBoard` があれば `fitBoardToInventory` を通して復元する(`PlayState.granted` = 支給の内訳、`restored` = 復元したか)。
+- `state.ts`: `AppState.save` が進行データ、`shopFrom` がショップに来る前の面(一覧から来たなら null)。`createAppStore(save?)`、`gotoShop(store, from?)`、`leaveShop(store)`(来た面か一覧へ)、`updateSave(store, fn)`、`saveBoardNow(store, stageId, board)`、開発用の `addCoins` `resetSave`、デバッグ用の `setUnlockAll`(T79)。`gotoStage` は `enterStage` で支給し、`lastBoard` があれば `fitBoardToInventory` を通して復元する(`PlayState.granted` = 支給の内訳、`restored` = 復元したか)。
 - `app.ts`: `startApp(root, storage)`。起動時に `loadSave`、`save` が変わるたびに `writeSave`(例外は握りつぶして続行)。`browserStorage()` は localStorage が使えなければ null。
 - `play.ts`: ヘッダーにコイン(`coins.ts` の `createCoinChip`)。面に入ると支給のトースト(`granted.ts` の `grantedMessage`、3 秒。T32 から品物で「抵抗 1.8 kΩ を 2 個、もらった」、同じ種類・同じ個数はまとめて「コンデンサ 10 µF・100 µF・1 mF を 1 個ずつ、もらった」)。盤面が変わって 500 ms 後に `saveBoardNow`(画面を離れる・`pagehide` では即座。T46 から `screens/boardSaver.ts` の `createBoardSaver(store, stageId)`)。クリアの瞬間に `applyClear`(結果シートに `+N コイン`)。復元した盤面が最初からクリア圏内でも結果シートは出さない。
 - `tray.ts`(T40 で種類のタブに): `mountTray(el, stage, getBoard, sink, { getSave, trade(key, n), popoverHost })`(T40 で `onShop` と「ショップで買えます ›」をやめた)。`.tray-body` の 1 段目に種類のタブ `.tray-tabs`(`button.tray-tab[data-type]`、`role=tab`・`aria-selected`。記号 + 名前 + 右肩の `.tray-tab-count`「盤上の数/上限」(自由な面は「2 個」。T50)。並びは `trayTypes(stage, save)` = `PART_TYPES` の順(`update()` のたびに求め直す。T60)。種類が 1 つでも出す。狭い画面は横スクロール)、2 段目に `.tray-row`(横スクロール)= 選んだタブの種類の品物のカード `.tray-cards` > `.tray-item[data-key]`(記号・値・残り「×2」= 手持ち − 盤上のその品物。値の小さい順。allowedValues にない値は出さない。なければ「持っていません」)と、最後に「＋ 買う」`button.tray-buy`(`isPurchasable` でない種類は `hidden`)。最初のタブは `initialTrayType`、選んだタブは面を出るまで覚える(画面の中の状態)。375×812 で タブ 32 + 間 2 + カード 56 + スクロールバー 2 = 92 px で、`.tray` は 123 px のまま。広い画面ではタブもカードも折り返す。狭い画面でタブの行・カードの行があふれたら、`.tray-scroller` の両端に ‹ › の `.tray-scroll`(幅 28 px。端まで来た側は `hidden`。押すと行の幅の 80% を smooth にスクロール)を重ね、続きがある側を `mask-image` でぼかす(`.more-left` `.more-right`)。縦のホイールは行の横スクロールに変える。タブの行の右端の「▾」`.tray-all` は `openPopover` で全種類の一覧(`.tray-all-popover`)を出し、選ぶとそのタブに移って行をそこまでスクロールする。広い画面(折り返し)では ‹ › と「▾」は出さない(`display: none`)。カードは `touch-action: pan-x`(横の指はスクロール・縦の指は盤へのドラッグ。縦のホイールも横に流す)。`symbolIcon` は export(ショップでも使う)。
 - `trayModel.ts`(T40、純粋): `initialTrayType(save, stage, board)`(手持ちから置ける品物がある最初の種類、なければ先頭、種類がなければ null)・`trayTypeReason(save, stage, board, type)`(`AvailabilityReason`)・`tabCountText(stage, board, type)`(「2/4」。自由な面は「2 個」)・`sellableCount(save, board, key)`(手持ち − 盤上のその品物)・`initialBuyKey(stage, type)`(既定の値がその面で使えればそれ、なければ使える最初の値)。
 - `trayBuy.ts`(T40、DOM): `openTrayBuy({ host, anchor, stage, type, save, board, trade, ignoreOutside?, onClose }): { update(); close() }`。`popover.ts` のポップアップ(`.tray-buy-popover`、「抵抗を買う」、上に優先して出す)に `valueGrid`(チップは「×N」、使えない値は `.dim` と「この面では使えません」。押せる)と、選んだチップの下に `shopStepper` の −/＋(ポップアップの中ではどの画面幅でも 2 段)。押すたびに `trade` ですぐ売り買い(play は `updateSave` で `buy`/`sell` を n 回)。**売れるのは盤に置いていない分だけ**(`StepperView.sellable?`。置いた分があれば「盤上の N 個は売れません」)。host は play の画面(`.screen.play`)。トレイの `update()` のたびに中身と位置を直す。タブを替える・「＋ 買う」が隠れると閉じる。
 - `costLine.ts`(T32): `createCostLine(stage): { el; update(board) }`。`.tray` の 1 行目 `.tray-cost` に「いまのコスト 25 / 想定解 15 コイン」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。トレイと操作パネルのどちらのときも出す。純粋な `costText(cost, reference)` も export。
-- `screens/stageSelect.ts`: 面のカードのグリッド(T30 で一覧から変更。8.11 を参照)・コイン・ショップ・設定(⚙)。書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)は T30 から設定のシート `screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)。
+- `screens/stageSelect.ts`: 面のカードのグリッド(T30 で一覧から変更。8.11 を参照)・コイン・ショップ・設定(⚙)。書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)は T30 から設定のシート `screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)。T79 でデバッグの欄(`screens/debugSection.ts` の `debugSection(host, store, hooks)`、見出し「デバッグ」・全開放(`aria-pressed`)・コイン +1000・セーブデータ消去(確認つき))を追加。出す条件は純粋な `debugEnabled(search, dev)`(`dev` か、クエリに `debug`)。
 - `screens/shop.ts`(T33、T37 で −/＋ に変更): ヘッダーと `.shop-body`(スクロール)の 2 段(T37 で下の帯 `.shop-band` はなくした)。本体は説明 `.shop-intro`、種類のタブ `.shop-types`(`button.shop-type[data-type]`、狭い画面は 3 列 × 2 段・640 px 以上は 6 列。未解放は `.locked` と 🔒、パネルに「面 N をクリアすると解放」)、値のパネル `.shop-panel`(値の格子 `valueGrid`。チップは「1 kΩ ×2」)、手持ちの欄 `.shop-owned`(種類ごとの行に `button.shop-owned-chip[data-key]`。押すとその種類・桁のタブを開いてその品物を選び、差し込みの行までスクロールする)。チップを押すと選ばれ、その行の下に `screens/shopStepper.ts` の `.shop-step`「[−5] [−1] 手持ち N [＋1] [＋5]」と「抵抗 10 kΩ ・ 5 コイン」(狭い画面は 2 段、640 px 以上は 1 段)を差し込む。押すたびにすぐ売り買い(確認なし)。＋N は N 個分のコイン、−N は N 個以上の手持ちで押せる(未解放は全部無効)。±1 は長押し 400 ms で 120 ms ごとに繰り返し、押せなくなったら止まる。値のない種類はチップ 1 つ(種類名)で、種類のタブを開いた時点で選ばれて −/＋ が出る。面から来た(`shopFrom`)ときは、その面で使えない品物のチップを薄くし(`.dim`、title「この面では使えません」)、−/＋ の情報の行にも出す(買える)。最初の種類は `initialShopType`、その種類で使える最初の値を選んでおく。格子は種類か解放の状態が変わったときだけ作り直し、売り買いでは `update()` で中身だけ変える(長押し中のボタンを保つ)。
 - `valueGrid.ts`(T37、DOM): `createValueGrid(opts): ValueGrid { el; update(); select(key | null); destroy() }`。`opts` は `{ type; selected?; chipInfo(key) => { sub; dim?; disabled?; current?; emphasis?; title? }; onPick(key); detail?(key) => HTMLElement | null }`。桁のタブ `.vg-decades` / `button.vg-decade`(`decadeTabs(type)`、2 つ以上のときだけ)と値のチップ `.vg-chips` / `button.vg-chip[data-key]`(値 `.vg-chip-value`・下の文字 `.vg-chip-sub`。`.dim` `.current` `.emphasis`、選んだものは `aria-pressed`)。値のない種類はチップ 1 つ(種類名)。押すと `onPick` だけ呼ぶ(選ぶのは呼び出し側が `select`)。選んだチップの行の最後のチップの後ろに `.vg-detail`(`grid-column: 1 / -1`)を差し込み、`detail(key)` の要素を入れる。列数は差し込みを一時的に隠してチップの `offsetTop` から数え、幅が変わったら(ResizeObserver)直す。差し込みの位置が変わらなければ要素を動かさない。CSS は `styles/valueGrid.css`。
 - `valueGridModel.ts`(T37、純粋): `countColumns(tops)`(先頭と同じ行のチップの数)、`detailInsertIndex(selected, columns, count)`(差し込みの前に来るチップの数、範囲外は -1)、`stepperState(purchasable, coins, price, owned): { buy1; buy5; sell1; sell5 }`。
 - `shopModel.ts`(T33、純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 1 mH台・10 mH台・100 mH台・1 H台 + 10 H(T44)、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`(種類ごと・値の小さい順)、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限(`typeLimitOf`)が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`(使える品物の手持ちの合計が上限に届かない最初の種類、なければ先頭。自由な面は上限が無制限なので抵抗)。
 - 盤の右下の警告(T44): `measure.ts` の `boardWarningText(ev)` が「ショートしています」(優先)か「火花が飛びそうです(1.2 kV)」(`sim.spark`、kV で有効数字 2 桁)か null を返し、play は `.short-warning` の文を入れ替えて出す。火花は判定に使わない。インダクタの記号は半円 4 つのコイル。
 - ステージカードの「新登場」は、支給の品物のうち `PART_DEBUT_STAGE` がその面の種類だけ(面 3 の 1.8 kΩ は出さない)。
-- `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。T55 で `finale?: string | null`(シートの先頭に `.result-finale` で出す)と純粋な `finaleText(isLast, clearedCount, stageCount)`(全面クリアなら「全 39 面クリア! おめでとうございます」(N は面の数)、最後の面で残りがあれば「最後の面をクリア! まだクリアしていない面が N 面あります」、ほかは null)。`isLast` は play が `nextStageId(stage.id) === null`(並びの最後の面)で決める(最後の面で「一覧へ」)。「次の面へ」の行き先は `nextStageId`。
+- `screens/result.ts`: `ResultOptions` に `coinsEarned` と `onShop`(「ショップへ」ボタン)を追加。T55 で `finale?: string | null`(シートの先頭に `.result-finale` で出す)と純粋な `finaleText(isLast, clearedBefore, clearedAfter, stageCount)`(T79 で変更。このクリアで全面がそろった回だけ「全 39 面クリア! おめでとうございます」(N は面の数)、最後の面で残りがあれば「最後の面をクリア! まだクリアしていない面が N 面あります」、ほかは null)。`isLast` は play が `nextStageId(stage.id) === null`(並びの最後の面)で決める(最後の面で「一覧へ」)。「次の面へ」の行き先は `nextStageId`。
 - 開発用: `window.__cp.addCoins(n)` と `window.__cp.resetSave()`。
 
 ### 8.8 面 6〜10 のプレイ対応(T17 で実装済み)
@@ -855,7 +857,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 2026-11-28 にユーザーの要望と Opus のプレイテストを受けて決めたこと。各チケットが実装したら、上の各節も書き換え、ここに「実装済み」と書く。
 
-- **デバッグ**(T79): `SaveData.debugUnlockAll?: true`(version は 4 のまま)で、全面・実験室・ショップの全種類を開く。クリア・星・コインには触れない。設定のシートのデバッグの欄は、開発時か URL に `?debug` があるときだけ出す(全開放・コイン +1000・セーブデータ消去)。全面クリアの文は、全面がそろったその 1 回だけ出す。
+- **デバッグ**(T79、実装済み): `SaveData.debugUnlockAll?: true`(version は 4 のまま)で、全面・実験室・ショップの全種類を開く。クリア・星・コインには触れない。設定のシートのデバッグの欄は、開発時か URL に `?debug` があるときだけ出す(全開放・コイン +1000・セーブデータ消去)。全面クリアの文は、全面がそろったその 1 回だけ出す。
 - **ショップの行き来**(T80): play のヘッダーのコインを押すとショップ。面から来たときは `play` を残し、戻ると同じ盤面・同じ履歴に戻る。盤に置いている品物は売れない。
 - **交換**(T81): 最初は手持ちの値だけを並べ、「ショップ(ほかの値)」で全部の値の格子(買って交換)に切り替える。
 - **トレイ**(T82): 種類のボタンだけを並べる(375×812 の高さ 123 px は変えない。広い画面は 3 列)。置くときの値は「その種類で最後に使った値 → 置ける最小の値」。置いた直後に手持ちの値の選択を開く(置ける値が 1 つなら開かない)。

@@ -193,6 +193,18 @@
   color: var(--danger);
 }
 
+.debug-section {
+  display: grid;
+  gap: var(--space-2);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
+}
+
+.debug-section .danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
 /* ---- 結果シートの締めの一言(全面クリアなど。T55) ---- */
 .result-finale {
   margin: 0 0 var(--space-2);

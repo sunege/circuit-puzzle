@@ -125,6 +125,16 @@ export function addCoins(store: AppStore, n: number): void {
   updateSave(store, (save) => ({ ...save, coins: Math.max(0, save.coins + n) }));
 }
 
+/** デバッグ用の全開放を付け外しする(T79)。 */
+export function setUnlockAll(store: AppStore, on: boolean): void {
+  updateSave(store, (save) => {
+    const next: SaveData = { ...save };
+    if (on) next.debugUnlockAll = true;
+    else delete next.debugUnlockAll;
+    return next;
+  });
+}
+
 /** 開発用: 進行データを初期状態に戻して一覧へ。 */
 export function resetSave(store: AppStore): void {
   store.setState(() => ({ screen: 'stageSelect', play: null, shopFrom: null, save: createInitialSave() }));

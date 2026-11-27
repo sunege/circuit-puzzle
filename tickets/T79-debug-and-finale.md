@@ -40,3 +40,7 @@
 - 面ごとのクリアの付け外し・星の編集
 
 ## 実装メモ
+- `debugUnlockAll` は `canPlay`/`canPlayLab`/`isPurchasable` だけが見る。付け外しは `state.ts` の `setUnlockAll`(`__cp.unlockAll` と設定のシートが共用)。
+- デバッグの欄は `screens/debugSection.ts`。`vite dev` では常に出る(`dev` が true)ので、`?debug` の有無の違いは `debugEnabled` のテストで確かめた(本番ビルドでの実機確認はしていない)。
+- `finaleText` は全面クリア済みで最後の面を再クリアしたとき null(残り 0)。
+- プレビューで確認: 欄の表示、全開放(一覧の面がすべて押せる・書き出しにフラグ・もう一度で戻る)、コイン +1000、消去の「キャンセル」で変化なし・「消去する」で初期化してシートが閉じる。全面クリアの文は単体テストのみ。

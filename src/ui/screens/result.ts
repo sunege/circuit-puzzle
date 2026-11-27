@@ -77,12 +77,17 @@ export function remainingStarsText(cleared: boolean, stars: JudgeResult['stars']
 }
 
 /**
- * 結果シートの締めの一言(T55)。このクリアで全面クリアになっていれば「全 N 面クリア!…」、
- * 最後の面でまだ残りがあれば残りの面の数、それ以外は null。
+ * 結果シートの締めの一言(T55、T79)。このクリアで全面がそろった回だけ「全 N 面クリア!…」、
+ * それ以外で最後の面なら残りの面の数(残りなしは null)、それ以外は null。
  */
-export function finaleText(isLast: boolean, clearedCount: number, stageCount: number): string | null {
-  if (clearedCount >= stageCount) return `全 ${stageCount} 面クリア! おめでとうございます`;
-  if (isLast) return `最後の面をクリア! まだクリアしていない面が ${stageCount - clearedCount} 面あります`;
+export function finaleText(
+  isLast: boolean,
+  clearedBefore: number,
+  clearedAfter: number,
+  stageCount: number,
+): string | null {
+  if (clearedBefore < stageCount && clearedAfter >= stageCount) return `全 ${stageCount} 面クリア! おめでとうございます`;
+  if (isLast && clearedAfter < stageCount) return `最後の面をクリア! まだクリアしていない面が ${stageCount - clearedAfter} 面あります`;
   return null;
 }
 

@@ -198,3 +198,13 @@ describe('調整のある部品(T45)', () => {
     expect(parseSave(base)).toBeNull();
   });
 });
+
+describe('debugUnlockAll(T79)', () => {
+  it('true は往復し、不正な値は捨てる', () => {
+    const on = { ...createInitialSave(), debugUnlockAll: true as const };
+    expect(parseSave(JSON.parse(exportSave(on)))?.debugUnlockAll).toBe(true);
+    expect(parseSave({ ...createInitialSave(), debugUnlockAll: 'yes' })?.debugUnlockAll).toBeUndefined();
+    expect(parseSave({ ...createInitialSave(), debugUnlockAll: false })).not.toHaveProperty('debugUnlockAll');
+    expect(parseSave(createInitialSave())).not.toHaveProperty('debugUnlockAll');
+  });
+});

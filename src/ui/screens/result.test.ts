@@ -52,15 +52,19 @@ describe('resultBarText', () => {
   });
 });
 
-describe('finaleText(T55)', () => {
-  it('全面クリアになったら、どの面でも全面クリアの一言', () => {
-    expect(finaleText(true, 30, 30)).toBe('全 30 面クリア! おめでとうございます');
-    expect(finaleText(false, 30, 30)).toBe('全 30 面クリア! おめでとうございます');
+describe('finaleText(T55、T79)', () => {
+  it('このクリアで全面がそろった回だけ、全面クリアの一言', () => {
+    expect(finaleText(true, 29, 30, 30)).toBe('全 30 面クリア! おめでとうございます');
+    expect(finaleText(false, 29, 30, 30)).toBe('全 30 面クリア! おめでとうございます');
+  });
+  it('すでに全面クリア済みなら出さない', () => {
+    expect(finaleText(true, 30, 30, 30)).toBeNull();
+    expect(finaleText(false, 30, 30, 30)).toBeNull();
   });
   it('最後の面で残りがあれば、残りの面の数', () => {
-    expect(finaleText(true, 28, 30)).toBe('最後の面をクリア! まだクリアしていない面が 2 面あります');
+    expect(finaleText(true, 27, 28, 30)).toBe('最後の面をクリア! まだクリアしていない面が 2 面あります');
   });
   it('最後でない面で残りがあれば出さない', () => {
-    expect(finaleText(false, 12, 30)).toBeNull();
+    expect(finaleText(false, 11, 12, 30)).toBeNull();
   });
 });

@@ -38,6 +38,7 @@ export interface SaveData {
   stages: Record<number, StageProgress>;
   debutsGranted: number[]; // debut を支給済みの面 id
   lab?: LabSave; // 実験室の盤面と信号源(T72。省ける)
+  debugUnlockAll?: true; // デバッグ用の全開放(T79。クリア・星・コインには触れない)
 }
 
 export const NO_STARS: StageStars = { clear: false, precision: false, cost: false };
@@ -60,7 +61,7 @@ export function isCleared(save: SaveData, stageId: number): boolean {
 
 /** 実験室に入れるか(面 10 をクリア済み。T72)。 */
 export function canPlayLab(save: SaveData): boolean {
-  return isCleared(save, LAB_UNLOCK_STAGE);
+  return save.debugUnlockAll === true || isCleared(save, LAB_UNLOCK_STAGE);
 }
 
 /** 実験室の盤面を保存する(`stages` には入れない)。盤面の固定の信号源の設定も source に写す(元に戻すと合わせて戻る)。 */
@@ -88,6 +89,7 @@ export function canPlay(save: SaveData, stageId: number, worlds: readonly WorldD
   const order = stageOrder(worlds);
   const i = order.indexOf(stageId);
   if (i < 0) return false;
+  if (save.debugUnlockAll === true) return true;
   if (i === 0 || isCleared(save, order[i - 1])) return true;
   return i >= 2 && isCleared(save, order[i - 2]) && !isDebutStage(order[i - 1]);
 }
@@ -166,7 +168,8 @@ export function isPurchasable(save: SaveData, key: ItemKey): boolean {
   const item = parseItemKey(key);
   if (!item) return false;
   const debut = debutStageOf(item.type);
-  return debut !== undefined && priceOf(item.type) !== undefined && isCleared(save, debut);
+  if (debut === undefined || priceOf(item.type) === undefined) return false;
+  return save.debugUnlockAll === true || isCleared(save, debut);
 }
 
 export function buy(save: SaveData, key: ItemKey): SaveData {
