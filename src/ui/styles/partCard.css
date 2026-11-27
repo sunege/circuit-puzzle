@@ -44,9 +44,7 @@
 }
 
 .tray-help {
-  flex: none;
-  width: 56px;
-  height: 56px;
+  min-width: 0;
   padding: 2px;
   font: inherit;
   font-size: 11px;
@@ -56,6 +54,13 @@
   border: 1px dashed var(--border);
   border-radius: var(--radius);
   cursor: pointer;
+}
+
+.tray-help.open {
+  color: var(--accent);
+  background: var(--surface-2);
+  border-style: solid;
+  border-color: var(--accent);
 }
 
 .tray-help[hidden] {

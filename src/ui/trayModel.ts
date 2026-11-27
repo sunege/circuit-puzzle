@@ -1,6 +1,6 @@
 // トレイの種類タブ(T40)の純粋な計算。DOM には触れない。
 import { CATALOG } from '../board/catalog';
-import { defaultItemKey, hasItemValue, itemKey } from '../board/items';
+import { defaultItemKey, hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType } from '../board/model';
 import { ownedCount } from '../game/progress';
@@ -44,4 +44,13 @@ export function initialBuyKey(stage: StageLike, type: PartType): ItemKey {
   if (def !== undefined && usableInStage(stage, type, def)) return itemKey(type, def);
   const first = (CATALOG[type].candidates ?? []).find((v) => usableInStage(stage, type, v));
   return first === undefined ? defaultItemKey(type) : itemKey(type, first);
+}
+
+/**
+ * 種類のボタンを押したときに「置く」品物(T82)。最後に使った値が置ければそれ、なければ置ける値の最小。
+ * 値のない種類はその 1 つ。置けるものがなければ null。
+ */
+export function defaultPlaceKey(save: SaveData, stage: StageLike, board: BoardState, type: PartType, lastUsed?: ItemKey): ItemKey | null {
+  if (lastUsed !== undefined && parseItemKey(lastUsed)?.type === type && availableCount(stage, board, lastUsed, save) > 0) return lastUsed;
+  return trayItems(save, stage, type).find((k) => availableCount(stage, board, k, save) > 0) ?? null;
 }

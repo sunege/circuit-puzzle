@@ -4,7 +4,7 @@ import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
 import type { StageDef } from '../stages/types';
-import { initialBuyKey, initialTrayType, sellableCount, tabCountText, trayTypeReason } from './trayModel';
+import { defaultPlaceKey, initialBuyKey, initialTrayType, sellableCount, tabCountText, trayTypeReason } from './trayModel';
 
 const stage4 = getStage(4);
 const stage10 = getStage(10);
@@ -76,5 +76,37 @@ describe('initialBuyKey', () => {
   it('既定の値が使えなければ、使える最初の値', () => {
     const stage = { ...stage4, allowedValues: { resistor: [4700, 2200] } };
     expect(initialBuyKey(stage, 'resistor')).toBe('resistor:2200');
+  });
+});
+
+describe('defaultPlaceKey(T82)', () => {
+  const save = withInventory({ 'resistor:1000': 1, 'resistor:2000': 1, 'resistor:20000': 2 });
+
+  it('最後に使った値が置ければそれ', () => {
+    expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor', 'resistor:2000')).toBe('resistor:2000');
+  });
+
+  it('最後に使った値が置けなければ、置ける最小の値', () => {
+    const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
+    expect(defaultPlaceKey(save, stage4, board, 'resistor', 'resistor:1000')).toBe('resistor:2000');
+    expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor')).toBe('resistor:1000');
+  });
+
+  it('別の種類の値は最後に使った値にしない', () => {
+    expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor', 'capacitor:0.0001')).toBe('resistor:1000');
+  });
+
+  it('どれも置けなければ null', () => {
+    expect(defaultPlaceKey(withInventory({}), stage4, EMPTY_BOARD, 'resistor')).toBeNull();
+  });
+
+  it('allowedValues の外は選ばない', () => {
+    const only: StageDef = { ...stage4, allowedValues: { resistor: [20000] } };
+    expect(defaultPlaceKey(save, only, EMPTY_BOARD, 'resistor')).toBe('resistor:20000');
+    expect(defaultPlaceKey(save, only, EMPTY_BOARD, 'resistor', 'resistor:1000')).toBe('resistor:20000');
+  });
+
+  it('値のない種類はその 1 つ', () => {
+    expect(defaultPlaceKey(withInventory({ diode: 2 }), stage10, EMPTY_BOARD, 'diode')).toBe('diode');
   });
 });

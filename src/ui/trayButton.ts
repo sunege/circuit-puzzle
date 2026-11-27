@@ -1,0 +1,138 @@
+// トレイの種類のボタン 1 つ(T82): 記号・名前・右肩の数・置けない理由。タップ・ドラッグ・長押し・右クリックを受ける。
+import { CATALOG } from '../board/catalog';
+import type { ItemKey } from '../board/items';
+import type { PartType } from '../board/model';
+import { h } from './dom';
+import type { AvailabilityReason } from './placement';
+import { symbolIcon } from './traySymbol';
+
+/** 置けないときに 1 語で添える理由。 */
+export const REASON_LABEL: Record<AvailabilityReason, string> = {
+  ok: '',
+  stageLimit: 'この面の上限',
+  inventory: '手持ち不足',
+};
+
+const DRAG_START_PX = 8;
+const LONG_PRESS_MS = 500;
+
+export interface TrayButtonHandlers {
+  /** いま置く品物(ドラッグで使う)。置けない・説明の選択中は null。 */
+  key(): ItemKey | null;
+  /** タップ(押して離した。キーボードの Enter / Space も)。 */
+  onTap(): void;
+  /** 長押し・右クリック: この種類の部品カードを開く。 */
+  onCard(): void;
+  /** トレイからのドラッグ。 */
+  onDragStart(): void;
+  onDrag(key: ItemKey, phase: 'move' | 'end' | 'cancel', clientX: number, clientY: number): void;
+}
+
+export interface TrayButton {
+  type: PartType;
+  el: HTMLButtonElement;
+  /** 右肩の数・理由・選択状態を合わせる。 */
+  update(count: string, reason: AvailabilityReason, pressed: boolean): void;
+  /** 置けないときに横に揺らす。 */
+  shake(): void;
+}
+
+export function createTrayButton(type: PartType, on: TrayButtonHandlers): TrayButton {
+  const count = h('span', { class: 'tray-type-count' });
+  const reasonEl = h('span', { class: 'tray-reason', hidden: '' });
+  const el = h(
+    'button',
+    { class: 'tray-type', type: 'button', 'data-type': type },
+    h('span', { class: 'tray-type-top' }, reasonEl, count),
+    symbolIcon(type),
+    h('span', { class: 'tray-type-name' }, CATALOG[type].label),
+  );
+
+  let pid: number | null = null;
+  let start = { x: 0, y: 0 };
+  let dragKey: ItemKey | null = null;
+  let longFired = false;
+  let lastCardAt = -Infinity;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const clearTimer = (): void => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
+  const openCard = (): void => {
+    const now = Date.now();
+    if (now - lastCardAt < 800) return; // 長押しと contextmenu の二重
+    lastCardAt = now;
+    on.onCard();
+  };
+
+  const finish = (e: PointerEvent, phase: 'end' | 'cancel'): void => {
+    if (e.pointerId !== pid) return;
+    pid = null;
+    clearTimer();
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    if (dragKey !== null) {
+      const key = dragKey;
+      dragKey = null;
+      on.onDrag(key, phase, e.clientX, e.clientY);
+    } else if (phase === 'end' && !longFired) {
+      on.onTap();
+    }
+  };
+
+  el.addEventListener('pointerdown', (e) => {
+    if (pid !== null || e.button !== 0) return;
+    pid = e.pointerId;
+    start = { x: e.clientX, y: e.clientY };
+    dragKey = null;
+    longFired = false;
+    el.setPointerCapture(e.pointerId);
+    timer = setTimeout(() => {
+      timer = undefined;
+      longFired = true;
+      openCard();
+    }, LONG_PRESS_MS);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pid || longFired) return;
+    if (dragKey === null && Math.hypot(e.clientX - start.x, e.clientY - start.y) > DRAG_START_PX) {
+      clearTimer();
+      const key = on.key();
+      if (key === null) return;
+      dragKey = key;
+      on.onDragStart();
+    }
+    if (dragKey !== null) on.onDrag(dragKey, 'move', e.clientX, e.clientY);
+  });
+  el.addEventListener('pointerup', (e) => finish(e, 'end'));
+  el.addEventListener('pointercancel', (e) => finish(e, 'cancel'));
+  // キーボード操作(Enter / Space)では click だけが来る(detail が 0)
+  el.addEventListener('click', (e) => {
+    if (e.detail === 0) on.onTap();
+  });
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    openCard();
+  });
+
+  el.addEventListener('animationend', () => el.classList.remove('shake'));
+
+  return {
+    type,
+    el,
+    update(countText, reason, pressed) {
+      count.textContent = countText;
+      reasonEl.textContent = REASON_LABEL[reason];
+      reasonEl.hidden = reason === 'ok';
+      el.dataset.reason = reason;
+      el.classList.toggle('full', reason === 'stageLimit');
+      el.setAttribute('aria-pressed', String(pressed));
+      el.setAttribute('aria-label', `${CATALOG[type].label} ${countText}${reason === 'ok' ? '' : ` ${REASON_LABEL[reason]}`}`);
+    },
+    shake() {
+      el.classList.remove('shake');
+      void el.offsetWidth;
+      el.classList.add('shake');
+    },
+  };
+}

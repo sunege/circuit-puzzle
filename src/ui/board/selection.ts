@@ -16,8 +16,10 @@ import { isSwitchLike } from './selectionPop';
 import type { OpenPop } from './selectionPop';
 import { createSelectionKeys } from './selectionKeys';
 import { openSwapPopover } from './swapPopover';
+import { setLastUsed } from '../lastUsed';
+import { ownedSwapKeys } from '../swapModel';
 import { openPartTimingPopover } from './timingPopover';
-import { createPartToolbar } from './toolbar';
+import { createSelectionToolbar } from './selectionToolbar';
 import { partAvoidRects, wireAnchor, worldRectToScreen } from './toolbarPlace';
 
 export interface Selection {
@@ -65,40 +67,13 @@ export function createSelection(ctx: InteractionCtx): Selection {
     }, 1600);
   };
 
-  const toolbar = createPartToolbar(
-    [
-      { id: 'rotate', icon: '↻', label: '回転', visible: (t) => t.kind === 'part', onClick: () => rotateSelected() },
-      {
-        id: 'swap',
-        icon: '⇄',
-        label: '交換',
-        visible: (t) => t.kind === 'part' && hasItemValue(t.part.type),
-        onClick: () => togglePop('swap'),
-      },
-      {
-        id: 'adjust',
-        icon: '⚙',
-        label: '調整',
-        visible: (t) => t.kind === 'part' && CATALOG[t.part.type].adjustable,
-        onClick: () => togglePop('adjust'),
-      },
-      {
-        id: 'timing',
-        icon: '⏱',
-        label: 'タイミング',
-        visible: (t) => t.kind === 'part' && isSwitchLike(t.part),
-        onClick: () => togglePop('timing'),
-      },
-      {
-        id: 'delete',
-        icon: '✕',
-        label: '削除',
-        text: (t) => (t.kind === 'multi' ? `削除(${t.count} ${t.wiresOnly ? '本' : '個'})` : '削除'),
-        visible: () => true,
-        onClick: () => deleteSelected(),
-      },
-    ],
-  );
+  const toolbar = createSelectionToolbar({
+    rotate: () => rotateSelected(),
+    swap: () => togglePop('swap'),
+    adjust: () => togglePop('adjust'),
+    timing: () => togglePop('timing'),
+    delete: () => deleteSelected(),
+  });
   opts.host.append(toolbar.el);
 
   /** 選択中の部品(移動中は仮の盤面の位置)・配線の枠(.board-area の px)。 */
@@ -179,12 +154,13 @@ export function createSelection(ctx: InteractionCtx): Selection {
     },
   });
 
-  /** 「交換」: 選んだ部品の種類の値の格子。 */
-  function openSwap(): void {
+  /** 「交換」: 選んだ部品の種類の値の格子。title は置いた直後の「値を選ぶ」(T82)のとき。 */
+  function openSwap(title?: string): void {
     const part = selectedPart();
     if (!part) return;
     const popover = openSwapPopover({
       ...popPlacing('swap'),
+      ...(title === undefined ? {} : { title }),
       stage,
       part,
       save: () => store.getState().save,
@@ -192,6 +168,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
       onSwap: (key, purchase) => {
         if (purchase) updateSave(store, (save) => buy(save, key));
         swapSelected(key);
+        setLastUsed(key);
       },
     });
     pop = { kind: 'swap', popover, partId: part.id, value: part.value, setting: part.setting };
@@ -291,8 +268,18 @@ export function createSelection(ctx: InteractionCtx): Selection {
     pushBoard(store, next);
     ctx.render();
     opts.onArmedChange();
+    setLastUsed(key);
+    offerValues();
     return true;
   };
+
+  /** 置いた直後、手持ちの値が 2 つ以上あれば値の選択(手持ちの段の交換ポップアップ)を開く(T82)。 */
+  function offerValues(): void {
+    const part = selectedPart();
+    if (!part || !hasItemValue(part.type) || ownedSwapKeys(store.getState().save, stage, ctx.present(), part).length < 2) return;
+    pop?.popover.close();
+    openSwap(`${CATALOG[part.type].label}の値を選ぶ`);
+  }
 
   function rotateSelected(): void {
     if (!ctx.selected) return;

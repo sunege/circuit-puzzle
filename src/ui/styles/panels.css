@@ -42,36 +42,27 @@
   font-weight: 600;
 }
 
-/* ---- 部品トレイ(T40): 1 段目に種類のタブ、2 段目に選んだ種類の品物のカードと「＋ 買う」。
-   375×812 で タブ 32 + 間 2 + カード 56 + スクロールバー 2 = 92 px(.tray-body の min-height と同じ) ---- */
+/* ---- 部品トレイ(T82): 種類のボタンだけを 2 段に並べる(横にスクロール)。
+   375×812 で ボタン 44 × 2 + 間 4 = 92 px(.tray-body の min-height と同じ) ---- */
 .tray-body {
+  position: relative;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
-.tray-tabs {
-  flex: none;
-  display: flex;
+.tray-types {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, var(--tap));
+  grid-auto-columns: 84px;
   gap: var(--space-1);
-  height: 32px;
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 
-.tray-tabs::-webkit-scrollbar {
+.tray-types::-webkit-scrollbar {
   display: none;
-}
-
-/* タブの行 = スクロールする行 + 右端の「▾」(全種類の一覧)。高さは 32 px のまま */
-.tray-tabs-wrap {
-  flex: none;
-  display: flex;
-  height: 32px;
-  min-width: 0;
 }
 
 .tray-scroller {
@@ -81,20 +72,17 @@
 }
 
 /* あふれて続きがあるとき、その端を薄くぼかす */
-.tray-tabs.more-left,
-.tray-row.more-left {
+.tray-types.more-left {
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px);
   mask-image: linear-gradient(to right, transparent 0, #000 24px);
 }
 
-.tray-tabs.more-right,
-.tray-row.more-right {
+.tray-types.more-right {
   -webkit-mask-image: linear-gradient(to left, transparent 0, #000 24px);
   mask-image: linear-gradient(to left, transparent 0, #000 24px);
 }
 
-.tray-tabs.more-left.more-right,
-.tray-row.more-left.more-right {
+.tray-types.more-left.more-right {
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
 }
@@ -128,59 +116,106 @@
   display: none;
 }
 
-.tray-all {
-  flex: none;
-  width: 28px;
-  height: 32px;
-  margin-left: var(--space-1);
-  padding: 0;
+/* 種類のボタン: 上に理由(左)と盤上の数(右)、記号、名前 */
+.tray-type {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 2px var(--space-1);
   font: inherit;
-  font-size: 14px;
-  color: var(--text-dim);
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.tray-all.open {
+  font-size: 11px;
   color: var(--text);
   background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: grab;
+  /* 縦の指の動きは盤面へのドラッグ、横の指の動きはトレイのスクロール */
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.tray-all[hidden] {
+.tray-type[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* 置けない種類は薄くする(押すと「買う」か、揺れて理由が分かる) */
+.tray-type[data-reason='stageLimit'] > :not(.tray-type-top),
+.tray-type[data-reason='inventory'] > :not(.tray-type-top) {
+  opacity: 0.45;
+}
+
+.tray-type.shake {
+  animation: tray-shake 0.3s;
+}
+
+@keyframes tray-shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.tray-type .tray-symbol {
+  width: 28px;
+  height: 14px;
+}
+
+.tray-type-top {
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 11px;
+  font-size: 10px;
+  line-height: 11px;
+}
+
+.tray-type-count {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.tray-type-name {
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 12px;
+}
+
+/* 「? 説明」の次に押した種類の説明を出す。選んだ間のメッセージ */
+.tray-help-msg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-s);
+  font-weight: 700;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tray-help-msg[hidden] {
   display: none;
 }
 
-.tray-all-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tray-all-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 40px;
-  padding: 0 var(--space-2);
-  font: inherit;
-  font-size: var(--font-s);
-  color: var(--text);
-  text-align: left;
-  background: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.tray-all-item[aria-selected='true'] {
-  font-weight: 700;
-  background: var(--surface-2);
-  border-color: var(--accent);
-}
-
-.tray-all-item .tray-symbol {
+.tray-symbol {
   width: 32px;
   height: 16px;
   flex: none;
@@ -353,18 +388,6 @@
   stroke-width: 2;
 }
 
-.tray-name {
-  font-weight: 700;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.tray-count {
-  color: var(--text-dim);
-  font-size: 10px;
-  line-height: 1.2;
-}
-
 .tray-reason {
   font-size: 10px;
   font-weight: 700;
@@ -373,6 +396,10 @@
 }
 
 .tray-reason[hidden] {
+  display: none;
+}
+
+.tray-empty[hidden] {
   display: none;
 }
 

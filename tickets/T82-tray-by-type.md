@@ -41,3 +41,7 @@
 - 実験室の在庫の扱い(T89)
 
 ## 実装メモ
+- `defaultPlaceKey` は `trayModel.ts`、「最後に使った値」は `ui/lastUsed.ts`(置く・交換で書く)。ボタンは `trayButton.ts`、スクロールは `trayScroll.ts`、記号は `traySymbol.ts` に分けた。`selection.ts` が 400 行に近いのでツールバーを `board/selectionToolbar.ts` へ出した。
+- 置けない種類: 手持ち不足で買えるなら「買う」、それ以外(面の上限・まだ買えない)は揺らすだけ。「? 説明」の案内は `.tray-help-msg`(トレイの上に重ねる)。
+- 「＋ 買う」は置けない種類を押したときだけ(手持ちがある種類を買い足す経路はショップか交換のポップアップ)。面 1 の案内は文言のみ(要素は指さないので変更なし)。
+- `initialTrayType`・`tabCountText` などの既存の純粋関数は残した(`initialTrayType` はトレイでは使わなくなった)。

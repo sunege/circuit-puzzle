@@ -112,7 +112,7 @@
     display: flex;
   }
 
-  /* トレイは右の列の残りをすべて使う(高さは列で決まる)。品物は折り返して並べ、あふれたら縦にスクロール */
+  /* トレイは右の列の残りをすべて使う(高さは列で決まる)。種類のボタンは 3 列の格子で、あふれたら縦にスクロール */
   .play-side > .tray {
     flex: 1;
     min-height: 0;
@@ -126,43 +126,27 @@
     overflow-y: auto;
   }
 
-  /* タブも品物も折り返して並べる(‹ › と「▾」は要らない) */
-  .tray-tabs-wrap {
-    display: contents;
-  }
-
+  /* 種類のボタンは 3 列の格子に並べる(‹ › は要らない) */
   .tray-scroller {
     display: contents;
   }
 
-  .tray-scroll,
-  .tray-all {
+  .tray-scroll {
     display: none;
   }
 
-  .tray-tabs.more-left,
-  .tray-tabs.more-right,
-  .tray-row.more-left,
-  .tray-row.more-right {
+  .tray-types.more-left,
+  .tray-types.more-right {
     -webkit-mask-image: none;
     mask-image: none;
   }
 
-  .tray-tabs {
-    flex-wrap: wrap;
-    height: auto;
+  .tray-types {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: var(--tap);
     overflow: visible;
-  }
-
-  .tray-row {
-    flex-wrap: wrap;
-    align-content: flex-start;
-    gap: var(--space-1);
-    overflow-x: hidden;
-  }
-
-  .tray-cards {
-    display: contents;
   }
 
   .board-help {
