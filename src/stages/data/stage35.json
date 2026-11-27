@@ -1,0 +1,235 @@
+{
+  "id": 35,
+  "title": "倍率を選ぶ",
+  "goal": "0.2 V の揺れ(中心 1.55 V)を、上下が逆の約 0.35 V の揺れにして OUT に出す(0.5 秒から判定)。トランジスタとエミッタの抵抗は置いてある",
+  "durationS": 1,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05,
+    "fromS": 0.5
+  },
+  "ground": {
+    "y": 12
+  },
+  "practice": true,
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 8
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 2,
+      "y": 8,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 6,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 0.2,
+        "hz": 10,
+        "offset": 1.55
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 11,
+      "y": 8,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    },
+    {
+      "id": "f1",
+      "type": "npn",
+      "x": 7,
+      "y": 7,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "f2",
+      "type": "resistor",
+      "x": 9,
+      "y": 9,
+      "rot": 90,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "f3",
+      "type": "capacitor",
+      "x": 9,
+      "y": 6,
+      "rot": 0,
+      "value": 0.00001,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 6,
+        "y": 10
+      },
+      "to": {
+        "x": 6,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 6,
+        "y": 7
+      },
+      "to": {
+        "x": 7,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 9,
+        "y": 8
+      },
+      "to": {
+        "x": 9,
+        "y": 9
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 9,
+        "y": 11
+      },
+      "to": {
+        "x": 9,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 2,
+        "y": 8
+      },
+      "to": {
+        "x": 2,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 11,
+        "y": 6
+      },
+      "to": {
+        "x": 11,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 11,
+        "y": 10
+      },
+      "to": {
+        "x": 11,
+        "y": 12
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "resistor",
+      "x": 9,
+      "y": 3,
+      "rot": 90
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "resistor": 1
+  },
+  "hints": [
+    "トランジスタは、ベースの小さな揺れをコレクタの大きな揺れに変えます。揺れの大きさはコレクタの抵抗で決まります。",
+    "点線の場所(電池の + とコレクタの間)に抵抗を 1 本。",
+    "倍率は コレクタの抵抗 ÷ エミッタの抵抗 くらい。1 kΩ のエミッタに 2 kΩ で 2 倍弱。"
+  ],
+  "circuitName": "エミッタ接地増幅回路",
+  "reference": {
+    "parts": [
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 9,
+        "y": 3,
+        "rot": 90,
+        "value": 2000
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 2,
+          "y": 3
+        },
+        "to": {
+          "x": 9,
+          "y": 3
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 9,
+          "y": 5
+        },
+        "to": {
+          "x": 9,
+          "y": 6
+        }
+      }
+    ]
+  }
+}
