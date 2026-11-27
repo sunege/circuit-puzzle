@@ -1,4 +1,5 @@
-import { EMPTY_BOARD, clearBoard, normalizeWires, withFixedParts } from '../board/model';
+import { withoutFixedWires } from '../board/fixed';
+import { EMPTY_BOARD, clearBoard, normalizeWires } from '../board/model';
 import type { ItemKey } from '../board/items';
 import type { BoardState } from '../board/model';
 import { createInitialSave, enterStage, fitBoardToInventory, saveLabBoard, saveLabSource, saveStageBoard } from '../game/progress';
@@ -6,6 +7,7 @@ import type { SaveData } from '../game/progress';
 import { createHistory, push, redo, undo } from '../board/history';
 import type { History } from '../board/history';
 import { getStage } from '../stages';
+import { withStageFixtures } from '../stages/types';
 import { LAB_DEFAULT_SOURCE, LAB_STAGE_ID, withLabSource } from '../stages/lab';
 import type { SourceParams } from '../sim/types';
 import { createStore } from './store';
@@ -65,8 +67,8 @@ export function gotoStage(store: AppStore, stageId: number): void {
   store.setState((s) => {
     const { save, granted } = enterStage(s.save, stage);
     const last = stage.lab ? save.lab?.board : save.stages[stageId]?.lastBoard;
-    const base = last ? normalizeWires(fitBoardToInventory(save, stage, last)) : EMPTY_BOARD;
-    let board = withFixedParts(stage.fixedParts, base);
+    const base = last ? normalizeWires(withoutFixedWires(fitBoardToInventory(save, stage, last))) : EMPTY_BOARD;
+    let board = withStageFixtures(stage, base);
     if (stage.lab) board = withLabSource(board, save.lab?.source ?? LAB_DEFAULT_SOURCE); // 実験室の信号源(T72)
     return {
       screen: 'play',
@@ -91,7 +93,7 @@ export function loadReference(store: AppStore, stageId: number): void {
     shopFrom: null,
     play: {
       stageId,
-      history: createHistory(withFixedParts(stage.fixedParts, stage.reference)),
+      history: createHistory(withStageFixtures(stage, stage.reference)),
       granted: {},
       restored: false,
     },

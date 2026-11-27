@@ -1,7 +1,7 @@
 import type { BoardState, GridPoint, Marker } from '../board/model';
 import { CELL } from './board/geometry';
 import { hitPart } from './placement';
-import { branchPoints, connectionPoints, hitConnection, hitWire } from './wiring';
+import { branchPoints, connectionPoints, hitConnection, hitFixedWire, hitWire } from './wiring';
 
 // 盤面を押したときに「何を押したか」を決める純粋な計算。DOM には触れない。
 
@@ -42,7 +42,14 @@ export function pickTarget(
     return { kind: 'point', point };
   }
   const wireId = hitWire(board, wx, wy, scale);
-  if (!wireId) return { kind: 'none' };
+  if (!wireId) {
+    // 固定の配線は選べない。ただし途中の格子点からは配線を引き始められる(接続点と同じ扱い。T74)
+    if (!opts.armed && hitFixedWire(board, wx, wy, scale)) {
+      const from = hitConnection(branchPoints(board), wx, wy, scale);
+      if (from) return { kind: 'point', point: from };
+    }
+    return { kind: 'none' };
+  }
   const branch = opts.armed ? null : hitConnection(branchPoints(board), wx, wy, scale);
   return { kind: 'wire', id: wireId, branch };
 }

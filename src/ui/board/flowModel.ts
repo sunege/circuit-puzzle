@@ -1,8 +1,7 @@
 import { wireFlows } from '../../board/wireFlow';
 import type { SegmentFlow } from '../../board/wireFlow';
-import { withFixedParts } from '../../board/model';
 import type { BoardState } from '../../board/model';
-import { stageMarkers } from '../../stages/types';
+import { stageMarkers, withStageFixtures } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
 import type { Evaluation } from '../../stages/evaluate';
 
@@ -23,7 +22,7 @@ export const FLOW_I_FLOOR = 1e-6;
 export function flowFrames(stage: StageDef, board: BoardState, evaluation: Evaluation, steps = FLOW_STEPS): SegmentFlow[][] | null {
   const { sim, pointNodes } = evaluation;
   if (!sim || !pointNodes) return null;
-  const full = withFixedParts(stage.fixedParts, board);
+  const full = withStageFixtures(stage, board);
   const markers = stageMarkers(stage);
   const last = sim.times.length - 1;
   const frames: SegmentFlow[][] = [];

@@ -47,3 +47,9 @@
 - 練習の面のデータ(T75・T76)
 
 ## 実装メモ
+- 引数を増やさず `withStageFixtures(stage, board)`(`stages/types.ts`)を足し、本体の呼び出しはすべてそちらに替えた(`withFixedParts` も `fixedWires` 引数を持つ)。`model.ts` 400 行対策で固定まわりを `board/fixed.ts` に分けた(`model.ts` から再エクスポート)。
+- 固定の配線は `hitWire` が除く。固定の配線の途中の点・端点からは、`pickTarget` が `point` を返して配線を引き始められる。検証は `stages/validateFixtures.ts`(配線は縦か横だけ・id は `fw<数>`・置き場所は固定部品・固定の配線・GND レールと重ならない、を追加)。
+- 置き場所の印は `board/slots.ts`(`openSlots`)と `ui/board/slotMarks.ts`。`renderBoard` の最後の引数 `slots`。想定解の回路図(`createReferenceSvg`)には印を出さない。
+- 確認: 面 2 に一時的に固定の配線 2 本・印 2 個を足して play を開き、描画・固定の配線がタップで選べない・消しゴムで消えない・部品を置くと印が消える、を確認(変更は戻した)。面 1〜30 のデータは未変更。
+- 後続(T75): JSON に `fixedWires`(id は `fw1`〜、`fixed` は読み込み側が付けるので書かなくてよい)と `slots` を書けばよい。reference.wires には固定の配線を入れず、同じ 2 点を結ばないこと。
+

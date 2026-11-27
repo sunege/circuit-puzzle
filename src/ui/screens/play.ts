@@ -274,7 +274,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const draw = (b: BoardState, movingIds?: ReadonlySet<string>): void => {
     if (!measure.busy()) switchClock.reset(measure.measuredBoard() === b ? stage.durationS : 0);
-    renderBoard(svg, b, stageMarkers(stage), view, movingIds, switchClock.at);
+    renderBoard(svg, b, stageMarkers(stage), view, movingIds, switchClock.at, stage.slots);
     drawnBoard = b;
     ghost.redraw();
     renderLedGlows(svg, ledGlows(b, evals.last())); // 位置は今の盤、明るさは直前の評価(次の評価で合う)

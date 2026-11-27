@@ -1,11 +1,20 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import type { ItemKey } from '../board/items';
-import type { BoardConstraints, BoardState, Marker, PartType, PlacedPart, StageProbe, ValuedType } from '../board/model';
+import { withFixedParts } from '../board/fixed';
+import type { BoardConstraints, BoardState, Marker, PartType, PlacedPart, Rot, StageProbe, ValuedType, Wire } from '../board/model';
 import type { NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 
 export type { StageProbe } from '../board/model';
+
+/** 置き場所の印(T74)。 */
+export interface SlotDef {
+  type: PartType;
+  x: number;
+  y: number;
+  rot: Rot;
+}
 
 export interface StageDef {
   id: number; // 1..
@@ -18,6 +27,10 @@ export interface StageDef {
   markers: Marker[]; // OUT など。GND は書かない(ground のレールに展開する)
   ground: { y: number }; // この行のすべての格子点が GND(GND レール)
   fixedParts: PlacedPart[]; // fixed: true
+  /** 固定の配線(T74。id は fw1, fw2, …、fixed: true)。reference.wires には入れない */
+  fixedWires?: Wire[];
+  /** 置き場所の印(T74)。盤に薄い破線の記号を出す。置くのは自由 */
+  slots?: SlotDef[];
   probes: StageProbe[];
   /** 種類ごとの上限(書いていない種類は 0 個)。省くと「自由な面」: 電池は 0、ほかの置ける種類は無制限(T50) */
   limits?: Partial<Record<PartType, number>>;
@@ -86,4 +99,9 @@ export function netlistContextOf(stage: StageDef): NetlistContext {
   const ctx: NetlistContext = { markers: stageMarkers(stage), probes: stage.probes };
   if (stage.switchEvents) ctx.switchEvents = stage.switchEvents;
   return ctx;
+}
+
+/** 盤面に、ステージの固定部品と固定の配線を足す(足りないぶんだけ。T74)。 */
+export function withStageFixtures(stage: Pick<StageDef, 'fixedParts' | 'fixedWires'>, board: BoardState): BoardState {
+  return withFixedParts(stage.fixedParts, board, stage.fixedWires);
 }

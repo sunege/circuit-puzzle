@@ -1,12 +1,11 @@
 import { errorDenominator, windowStartIndex } from '../judge/judge';
 import type { Target } from '../judge/judge';
 import { openTerminals } from '../board/layout';
-import { withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
 import { readProbe, sampleUniform } from '../sim/probe';
 import { formatQuantity } from '../ui/format';
 import type { Evaluation } from './evaluate';
-import { stageMarkers } from './types';
+import { stageMarkers, withStageFixtures } from './types';
 import type { StageDef } from './types';
 
 /** 測定が外れたときの手がかり。messages は最大 2 件(優先順)。close = 惜しい(誤差が許容の 2 倍以内)。 */
@@ -200,7 +199,7 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
         : diagnoseOscillation(stage, target, evaluation, spec);
   candidates.sort((a, b) => a.rank - b.rank);
   const messages = candidates.slice(0, MAX_MESSAGES).map((c) => c.text);
-  const open = board ? openTerminals(withFixedParts(stage.fixedParts, board), stageMarkers(stage)).length : 0;
+  const open = board ? openTerminals(withStageFixtures(stage, board), stageMarkers(stage)).length : 0;
   if (open > 0) return { messages: [`つながっていない端子が ${open} か所あります(黄色の輪)`, ...messages.slice(0, MAX_MESSAGES - 1)], close };
   return { messages, close };
 }

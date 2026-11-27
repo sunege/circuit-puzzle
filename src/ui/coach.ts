@@ -1,10 +1,9 @@
 import { boardToNetlist } from '../board/netlist';
 import { terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, Marker } from '../board/model';
-import { withFixedParts } from '../board/model';
 import { planBlocked, planWire } from './wiring';
 import type { Segment, WireAxis } from './wiring';
-import { netlistContextOf } from '../stages/types';
+import { netlistContextOf, withStageFixtures } from '../stages/types';
 import type { StageDef } from '../stages/types';
 
 // はじめの案内(面 1。T63)の段階を盤面から求める純粋な関数。DOM には触れない。
@@ -38,7 +37,7 @@ function hookup(stage: StageDef, board: BoardState, markers: readonly Marker[]):
   const result: Hookup = { pos: { x: pos.x, y: pos.y }, neg: { x: neg.x, y: neg.y }, posOnOut: false, negOnGnd: false };
   if (!out) return result;
   try {
-    const { pointNodes, markerNodes } = boardToNetlist(withFixedParts(stage.fixedParts, board), netlistContextOf(stage));
+    const { pointNodes, markerNodes } = boardToNetlist(withStageFixtures(stage, board), netlistContextOf(stage));
     const nodeAt = (p: GridPoint): number | undefined => pointNodes[`${p.x},${p.y}`];
     const outNode = markerNodes[out.label];
     result.posOnOut = outNode !== 0 && nodeAt(result.pos) === outNode;

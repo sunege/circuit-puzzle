@@ -80,7 +80,8 @@ function parseWire(v: unknown): Wire | null {
   if (!isObj(v) || typeof v.id !== 'string') return null;
   const from = parsePoint(v.from);
   const to = parsePoint(v.to);
-  return from && to ? { id: v.id, from, to } : null;
+  if (!from || !to) return null;
+  return v.fixed === true ? { id: v.id, from, to, fixed: true } : { id: v.id, from, to };
 }
 
 function parseBoard(v: unknown): BoardState | null {
@@ -95,7 +96,7 @@ function parseBoard(v: unknown): BoardState | null {
   for (const raw of v.wires) {
     const w = parseWire(raw);
     if (!w) return null;
-    wires.push(w);
+    if (!w.fixed) wires.push(w); // 固定の配線は読み込むときに捨て、ステージ側から付け直す(T74)
   }
   // 長さ 0・重複の配線は掃除して受け入れる(詰んだ盤面の救済)
   return normalizeWires({ parts, wires });

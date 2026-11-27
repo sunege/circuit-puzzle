@@ -329,7 +329,7 @@ export interface PlacedPart {
 }
 /** start: switch は 0 = 開・1 = 閉、spdt は 0 = a(上)・1 = b(下)。flips: 切り替える時刻 [s](強い昇順・0 より大きい・TIMING_STEP_S = 0.1 の倍数・最大 MAX_FLIPS = 4 個) */
 export interface SwitchTiming { start: 0 | 1; flips: number[] }
-export interface Wire { id: string; from: GridPoint; to: GridPoint }
+export interface Wire { id: string; from: GridPoint; to: GridPoint; fixed?: true } // fixed: ステージが置いた固定の配線(T74。id は fw1, fw2, …)
 export interface BoardState { parts: PlacedPart[]; wires: Wire[] }
 
 export interface Marker { label: string; x: number; y: number; rail?: boolean } // 'GND', 'OUT', 'OUT1', 'OUT2' など。rail は GND レールの点
@@ -340,8 +340,10 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - **スイッチのタイミング(T70)**: `timing` は switch・spdt だけが持つ。時刻を決められる面(`switchEvents` を持たない面。6)でスイッチを置くと既定の `defaultTiming(durationS)` = `{ start: 0, flips: [観測時間の 1/3 を 0.1 秒に丸めた値(最小 0.1)] }` が付く(`placeCheck`)。時刻が決まっている面では付けない。交換・移動・回転では残る。`setPartTiming(board, id, timing)`(固定部品・switch/spdt でない部品・同じ値なら元の盤面)。`validateBoard` は `timingProblem(timing, durationS?)` の形の検査(start は 0/1、flips は 0 より大きく強い昇順・0.1 の倍数・最大 4 個、`BoardConstraints.durationS` があれば flips < durationS)と「switch/spdt 以外に timing がある」を弾く。
 - 可変抵抗・可変コンデンサの見た目(T45): 可変抵抗は抵抗の記号に w から本体への矢印、可変コンデンサはコンデンサの記号に斜めの矢印。可変抵抗の文字はいつも w の反対側に置く(`layoutAnnotations`)。選択の枠(`selectionFrame`)は可変抵抗だけ上に w まで広い。
 - **上限の検証(T50)**: `validateBoard` は固定部品を除いた種類ごとの数を `BoardConstraints.limits`(書いていない種類は 0)と比べる。自由な面は `constraintsOf` が全種類の記録(電池・置けない種類 0、ほかは `Infinity`)を渡すので、電池だけが弾かれる。
-- プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
-- 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。
+- プレイ中の `BoardState` は固定部品・固定の配線(`fixed: true`)も含む。`StageDef.reference` はどちらも含まないので、`withStageFixtures(stage, board)`(`stages/types.ts`。中身は `withFixedParts(stage.fixedParts, board, stage.fixedWires)`)で足してから使う。id が同じものは重ねない。
+- 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。ただし固定の配線は動かさない(部品だけが離れる。`followTerminals`)。
+- **固定の配線(T74)**: `Wire.fixed`。`clearBoard` は固定部品と固定の配線を残す。`removeWire`・`normalizeWires` は固定の配線を消さない。UI は固定の配線を選べず(`hitWire` が除く。`pickTarget` は、固定の配線の途中の点からは接続点と同じ `point` を返し、配線を引き始められる)、範囲選択・消しゴム・つながった配線の選択からも外す(`multiSelect.ts`・`connectedWires`)。色は `.wire.fixed`(`--part-fixed`)。`withFixedParts` `clearBoard` `normalizeWires` `followTerminals` は 400 行対策で `src/board/fixed.ts` に移した(`model.ts` から再エクスポート)。`withoutFixedWires(board)` は固定の配線を外す。
+- **置き場所の印(T74)**: `StageDef.slots?: SlotDef[]`(`{ type, x, y, rot }`)。`board/slots.ts` の `openSlots(slots, board)` が「まだ埋まっていない印」(同じ種類の部品が同じ x・y・rot か、本体の点が重なる位置にあれば埋まり)を返し、`ui/board/slotMarks.ts` の `renderSlots` が薄い破線の記号(`.slot`。値の文字なし)を、配線・部品より下の層に描く。`renderBoard` の最後の引数 `slots`。
 - **配線の掃除(T56)**: 動かした・回した結果、配線の長さが 0 になる、または同じ 2 点(逆向きも)を結ぶ配線が 2 本になることがある。`normalizeWires(board)`(純粋)が長さ 0 の配線と 2 本目以降の重複を消す(何も消さなければ同じ参照)。`movePart` / `rotatePart` は `followTerminals` のあとに通す。`validateBoard` の「長さ 0」「重なり」の検査は安全網として残す。
 - `layout.ts`(T20): `placementConflict(board, part, ignoreId?, groundY?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手。T29: `groundY` を渡すと、本体の点がその行にあれば `CONFLICT_RAIL`「GND レールの上には部品の本体を置けません」。端子をレールに置くのは許す。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない。T29: `rail` のマーカーの点には描かない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。 T69: `openTerminals(board, markers): { partId; point }[]`(degree 1 の部品の端子 = その点に他の端子・配線・マーカーがない。固定部品も含む)。
 - 信号源の見た目(T43。`ui/board/symbols.ts`・`ui/board/labels.ts`・`ui/format.ts`): `symbolShapes(type, params?, rot?)` は丸の中に波の印(~・⊓⊔・∧∨。extra があれば元の波の下に小さな ~ を重ねる)を描き、部品の向きによらず横向きに見えるよう -rot だけ回し戻す。部品の文字は `partLabelText(part)`(信号源は `formatSource(params)`: 「交流 ±5 V・10 Hz」「方形波 0〜5 V・1 Hz」、extra があれば 2 行目に「＋ ±1 V・200 Hz」で、元が正弦波なら 1 行目の種類を「混ざった波」)。`LabelPlacement.text` は `\n` で複数行になり、`labelSize(text)` が全角を広く数えた大きさを返す。
@@ -405,6 +407,8 @@ export interface StageDef {
   markers: Marker[];                // OUT・OUT1・OUT2 など。GND は書かない
   ground: { y: number };            // この行のすべての格子点が GND(GND レール)。全面 y = rows − 1
   fixedParts: PlacedPart[];         // fixed: true
+  fixedWires?: Wire[];              // 固定の配線(T74)。fixed: true・id は fw1, fw2, …。reference.wires には入れない
+  slots?: SlotDef[];                // 置き場所の印(T74)。{ type: PartType; x; y; rot }
   probes: StageProbe[];
   limits?: Partial<Record<PartType, number>>;          // 書いていない種類は 0 個。省くと自由な面(T50)
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
@@ -534,6 +538,7 @@ loadSave(storage): SaveData        // ない・壊れ・形違い・getItem の�
 writeSave(storage, save): void
 exportSave(save): string / importSave(text): SaveData   // 不正なら Error
 parseSave(raw: unknown): SaveData | null           // 返り値は常に version 4。version 4 の手持ちのキーは parseItemKey で検証する
+// T74: lastBoard の固定の配線は読むときに捨て(parseBoard)、gotoStage も withoutFixedWires のあと withStageFixtures で付け直す
 // T56: lastBoard の長さ 0・重複の配線は拒否せず normalizeWires で掃除して読む。UI の gotoStage も fitBoardToInventory のあとに normalizeWires を通す
 // 移行(T31): version 1〜3 の手持ち(種類ごと)は PRICES の値段でコインに換えて返し、手持ちは INITIAL_INVENTORY、
 // debutsGranted は空にする(面に入り直すと新しい支給を受け取る)。コイン・星・クリアは残す。

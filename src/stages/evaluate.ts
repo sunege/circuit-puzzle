@@ -1,4 +1,4 @@
-import { validateBoard, withFixedParts } from '../board/model';
+import { validateBoard } from '../board/model';
 import type { BoardState } from '../board/model';
 import { boardToNetlist } from '../board/netlist';
 import { judge } from '../judge/judge';
@@ -8,7 +8,7 @@ import { simulate } from '../sim/transient';
 import type { NodeId, SimResult } from '../sim/types';
 import { boardCost } from './cost';
 import { getTarget } from './target';
-import { constraintsOf, netlistContextOf } from './types';
+import { constraintsOf, netlistContextOf, withStageFixtures } from './types';
 import type { StageDef } from './types';
 
 export interface Evaluation {
@@ -22,7 +22,7 @@ export interface Evaluation {
 
 /** 盤面(固定部品込み)を検証 → ネットリスト → シミュレーション → 判定する。UI もテストもこれを使う。 */
 export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
-  const full = withFixedParts(stage.fixedParts, board); // 固定部品が欠けていても評価できるようにする
+  const full = withStageFixtures(stage, board); // 固定部品が欠けていても評価できるようにする
   const playerCost = boardCost(full);
   const issues = validateBoard(full, constraintsOf(stage));
   if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], pointNodes: null, playerCost };

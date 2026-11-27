@@ -1,5 +1,4 @@
-import { withFixedParts } from '../../board/model';
-import { stageMarkers } from '../../stages/types';
+import { stageMarkers, withStageFixtures } from '../../stages/types';
 import type { BoardState } from '../../board/model';
 import { boardCost } from '../../stages/cost';
 import { displayNo } from '../../stages/worlds';
@@ -25,7 +24,7 @@ export function costVerdict(referenceCost: number, playerCost: number): string {
 
 /** 想定解の回路図(固定部品込み)を、操作できない小さな SVG に描く。表示範囲は回路の範囲。 */
 export function createReferenceSvg(stage: StageDef): SVGSVGElement {
-  const board = withFixedParts(stage.fixedParts, stage.reference);
+  const board = withStageFixtures(stage, stage.reference);
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const svg = s('svg', { class: 'board-svg reference-svg', role: 'img', 'aria-label': `面 ${displayNo(stage.id)} の想定解の回路図` });
   renderBoard(svg, board, stageMarkers(stage), view);

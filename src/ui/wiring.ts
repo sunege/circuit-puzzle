@@ -163,15 +163,25 @@ export function distanceToSegment(px: number, py: number, ax: number, ay: number
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
-/** ワールド座標にある配線の id。重なっていれば最も近いもの。画面上の幅が 44 px 以上になるよう広げる。 */
-export function hitWire(board: BoardState, wx: number, wy: number, scale: number): string | null {
+function hitWireWhere(board: BoardState, wx: number, wy: number, scale: number, fixed: boolean): string | null {
   const reach = Math.max(8, TAP_HALF_SCREEN_PX / scale);
   let best: { id: string; d: number } | null = null;
   for (const w of board.wires) {
+    if (Boolean(w.fixed) !== fixed) continue;
     const d = distanceToSegment(wx, wy, w.from.x * CELL, w.from.y * CELL, w.to.x * CELL, w.to.y * CELL);
     if (d <= reach && (!best || d < best.d)) best = { id: w.id, d };
   }
   return best ? best.id : null;
+}
+
+/** ワールド座標にある配線の id(固定の配線は除く)。重なっていれば最も近いもの。画面上の幅が 44 px 以上になるよう広げる。 */
+export function hitWire(board: BoardState, wx: number, wy: number, scale: number): string | null {
+  return hitWireWhere(board, wx, wy, scale, false);
+}
+
+/** ワールド座標にある固定の配線の id。選べないが、途中の点から配線を引き始める当たりに使う(T74)。 */
+export function hitFixedWire(board: BoardState, wx: number, wy: number, scale: number): string | null {
+  return hitWireWhere(board, wx, wy, scale, true);
 }
 
 /**
@@ -181,7 +191,7 @@ export function hitWire(board: BoardState, wx: number, wy: number, scale: number
  * `wireId` がなければ空。
  */
 export function connectedWires(board: BoardState, markers: readonly Marker[], wireId: string): string[] {
-  const start = board.wires.findIndex((w) => w.id === wireId);
+  const start = board.wires.findIndex((w) => w.id === wireId && !w.fixed);
   if (start < 0) return [];
   const rail = new Set(markers.filter((m) => m.rail).map((m) => `${m.x},${m.y}`));
   const key = (p: GridPoint): string => `${p.x},${p.y}`;
@@ -203,5 +213,5 @@ export function connectedWires(board: BoardState, markers: readonly Marker[], wi
       }
     }
   }
-  return board.wires.filter((_, i) => seen.has(i)).map((w) => w.id);
+  return board.wires.filter((w, i) => seen.has(i) && !w.fixed).map((w) => w.id);
 }

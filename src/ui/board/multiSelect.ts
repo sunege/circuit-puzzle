@@ -24,7 +24,7 @@ export function selectInRect(board: BoardState, rect: Rect): MultiSelection {
     })
     .map((p) => p.id);
   const wires = board.wires
-    .filter((w) => inside(rect, w.from.x * CELL, w.from.y * CELL) && inside(rect, w.to.x * CELL, w.to.y * CELL))
+    .filter((w) => !w.fixed && inside(rect, w.from.x * CELL, w.from.y * CELL) && inside(rect, w.to.x * CELL, w.to.y * CELL))
     .map((w) => w.id);
   return { parts, wires };
 }
@@ -34,7 +34,7 @@ export const isEmptySelection = (m: MultiSelection): boolean => m.parts.length =
 /** 盤面にまだある id だけに絞る。全部なくなったら null。変わらなければ同じ参照。 */
 export function pruneSelection(board: BoardState, m: MultiSelection): MultiSelection | null {
   const parts = m.parts.filter((id) => board.parts.some((p) => p.id === id && !p.fixed));
-  const wires = m.wires.filter((id) => board.wires.some((w) => w.id === id));
+  const wires = m.wires.filter((id) => board.wires.some((w) => w.id === id && !w.fixed));
   if (parts.length === m.parts.length && wires.length === m.wires.length) return m;
   return parts.length + wires.length === 0 ? null : { parts, wires };
 }
@@ -44,7 +44,7 @@ export function removeSelection(board: BoardState, m: MultiSelection): BoardStat
   let next = board;
   for (const id of m.parts) next = removePart(next, id);
   const wires = new Set(m.wires);
-  if (wires.size > 0 && next.wires.some((w) => wires.has(w.id))) next = { ...next, wires: next.wires.filter((w) => !wires.has(w.id)) };
+  if (wires.size > 0 && next.wires.some((w) => wires.has(w.id) && !w.fixed)) next = { ...next, wires: next.wires.filter((w) => w.fixed || !wires.has(w.id)) };
   return next;
 }
 

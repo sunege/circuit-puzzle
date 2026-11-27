@@ -1,5 +1,8 @@
 import type { SourceParams } from '../sim/types';
 import { CATALOG } from './catalog';
+import { followTerminals, normalizeWires } from './fixed';
+
+export { clearBoard, normalizeWires, withFixedParts } from './fixed';
 
 export type PartType =
   | 'battery'
@@ -52,6 +55,8 @@ export interface Wire {
   id: string;
   from: GridPoint;
   to: GridPoint;
+  /** ステージが置いた固定の配線(T74)。選べず、消せず、全消去でも残る。 */
+  fixed?: true;
 }
 export interface BoardState {
   parts: PlacedPart[];
@@ -140,37 +145,6 @@ function findPart(board: BoardState, id: string): PlacedPart | undefined {
 
 function replacePart(board: BoardState, part: PlacedPart): BoardState {
   return { ...board, parts: board.parts.map((p) => (p.id === part.id ? part : p)) };
-}
-
-/** 部品の端子が移った分だけ、旧端子位置にあった配線の端点を動かす。 */
-function followTerminals(
-  wires: Wire[],
-  before: { x: number; y: number }[],
-  after: { x: number; y: number }[],
-): Wire[] {
-  const remap = (p: GridPoint): GridPoint => {
-    const i = before.findIndex((q) => samePoint(q, p));
-    return i < 0 ? p : { x: after[i].x, y: after[i].y };
-  };
-  return wires.map((w) => ({ ...w, from: remap(w.from), to: remap(w.to) }));
-}
-
-/**
- * 長さ 0 の配線と、同じ 2 点を結ぶ配線(逆向きも)の 2 本目以降を消す。
- * 何も消さなければ同じ参照を返す。
- */
-export function normalizeWires(board: BoardState): BoardState {
-  const seen = new Set<string>();
-  const wires = board.wires.filter((w) => {
-    if (samePoint(w.from, w.to)) return false;
-    const a = `${w.from.x},${w.from.y}`;
-    const b = `${w.to.x},${w.to.y}`;
-    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  return wires.length === board.wires.length ? board : { ...board, wires };
 }
 
 export interface NewPart {
@@ -301,21 +275,8 @@ export function addWire(board: BoardState, from: GridPoint, to: GridPoint): Boar
 }
 
 export function removeWire(board: BoardState, id: string): BoardState {
-  if (!board.wires.some((w) => w.id === id)) return board;
+  if (!board.wires.some((w) => w.id === id && !w.fixed)) return board;
   return { ...board, wires: board.wires.filter((w) => w.id !== id) };
-}
-
-/** 固定部品だけ残して全消去する。 */
-export function clearBoard(board: BoardState): BoardState {
-  return { parts: board.parts.filter((p) => p.fixed), wires: [] };
-}
-
-/** 盤面に固定部品を足す(同じ id がすでにあれば重ねない)。固定部品は先頭に入る。 */
-export function withFixedParts(fixedParts: PlacedPart[], board: BoardState): BoardState {
-  const have = new Set(board.parts.map((p) => p.id));
-  const missing = fixedParts.filter((p) => !have.has(p.id)).map((p) => ({ ...p, fixed: true }));
-  if (missing.length === 0) return board;
-  return { ...board, parts: [...missing, ...board.parts] };
 }
 
 // ---- 検証 ----

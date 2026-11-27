@@ -7,8 +7,9 @@ import type { JudgeSpec, Target } from '../judge/judge';
 import { readSourceParams } from '../sim/source';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { getTarget } from './target';
+import { checkFixtures } from './validateFixtures';
 import { ALLOWED_DT_S, constraintsOf, isTimingLocked } from './types';
-import type { StageDef } from './types';
+import type { SlotDef, StageDef } from './types';
 
 type Obj = Record<string, unknown>;
 
@@ -82,6 +83,13 @@ function part(v: unknown, path: string): PlacedPart {
 function wire(v: unknown, path: string): Wire {
   const o = obj(v, path);
   return { id: str(o.id, `${path}.id`), from: point(o.from, `${path}.from`), to: point(o.to, `${path}.to`) };
+}
+
+function slot(v: unknown, path: string): SlotDef {
+  const o = obj(v, path);
+  const rot = num(o.rot, `${path}.rot`);
+  if (![0, 90, 180, 270].includes(rot)) fail(`${path}.rot`, 'は 0/90/180/270 のどれかでなければなりません');
+  return { type: partType(o.type, `${path}.type`), x: int(o.x, `${path}.x`, 0), y: int(o.y, `${path}.y`, 0), rot: rot as Rot };
 }
 
 function judgeSpec(v: unknown, path: string): JudgeSpec {
@@ -202,6 +210,10 @@ export function validateStage(raw: unknown): StageDef {
     circuitName: str(o.circuitName, 'circuitName'),
     reference: board(o.reference, 'reference'),
   };
+  if (o.fixedWires !== undefined) {
+    stage.fixedWires = arr(o.fixedWires, 'fixedWires').map((w, i): Wire => ({ ...wire(w, `fixedWires[${i}]`), fixed: true }));
+  }
+  if (o.slots !== undefined) stage.slots = arr(o.slots, 'slots').map((q, i) => slot(q, `slots[${i}]`));
   if (o.limits !== undefined) stage.limits = counts(o.limits, 'limits');
   if (o.dtS !== undefined) stage.dtS = num(o.dtS, 'dtS');
   if (o.allowedValues !== undefined) stage.allowedValues = allowed(o.allowedValues, 'allowedValues');
@@ -259,6 +271,8 @@ function checkConsistency(stage: StageDef): void {
     if (terminalPositions(p).some((t) => !inside(t.x, t.y))) fail('fixedParts', `の ${p.id} が盤面の外にはみ出しています`);
     if (bodyPositions(p).some((b) => b.y === stage.ground.y)) fail('fixedParts', `の ${p.id} の本体が GND レールの上にあります`);
   }
+
+  checkFixtures(stage, fail);
 
   for (const p of stage.probes) {
     if (p.kind === 'voltage') {

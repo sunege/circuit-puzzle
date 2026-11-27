@@ -79,6 +79,46 @@
   stroke-linecap: round;
 }
 
+.board-svg .wire.fixed {
+  stroke: var(--part-fixed);
+}
+
+.board-svg .wire-end.fixed {
+  fill: var(--part-fixed);
+}
+
+.board-svg .wire-end.floating.fixed {
+  fill: var(--board-fill);
+  stroke: var(--part-fixed);
+}
+
+/* 置き場所の印(T74): 薄い破線の記号。操作は下の盤へ通す */
+.slot-layer {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.slot {
+  fill: none;
+  stroke: var(--ghost);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.slot .fill {
+  fill: var(--ghost);
+}
+
+.slot .thin {
+  stroke-width: 1.8;
+}
+
+.slot-frame {
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
 .board-svg .wire-end {
   fill: var(--wire);
 }

@@ -2,8 +2,10 @@ import { floatingEnds, junctionPoints, openTerminals } from '../../board/layout'
 import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import type { SwitchState } from '../../board/switchState';
+import type { SlotDef } from '../../stages/types';
 import { CELL, rotatePx } from './geometry';
 import { junctionDot } from './junction';
+import { renderSlots } from './slotMarks';
 import { LINE_H, boardRect, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
 import type { Annotation } from './labels';
 import { SYMBOL_LETTER, lockShape, symbolShapes } from './symbols';
@@ -127,6 +129,7 @@ export function renderBoard(
   view: BoardView,
   movingIds: ReadonlySet<string> = new Set(),
   switchAt?: SwitchAt,
+  slots?: readonly SlotDef[],
 ): void {
   // 盤の範囲(格子点の外側に 0.6 マス)。内側を少し明るく塗り、外周に薄い枠を描く
   const margin = CELL * 0.6;
@@ -147,16 +150,25 @@ export function renderBoard(
 
   // 配線の端点は小さな丸。どこにもつながっていない端点は白抜きにして、浮いていると分かるようにする
   const floating = new Set(floatingEnds(board, markers).map((p) => `${p.x},${p.y}`));
-  const endDot = (p: { x: number; y: number }): SVGElement =>
-    floating.has(`${p.x},${p.y}`)
-      ? s('circle', { cx: px(p.x), cy: px(p.y), r: 4, class: 'wire-end floating' })
-      : s('circle', { cx: px(p.x), cy: px(p.y), r: 3.5, class: 'wire-end' });
+  const endDot = (p: { x: number; y: number }, fixed?: boolean): SVGElement => {
+    const f = fixed ? ' fixed' : '';
+    return floating.has(`${p.x},${p.y}`)
+      ? s('circle', { cx: px(p.x), cy: px(p.y), r: 4, class: `wire-end floating${f}` })
+      : s('circle', { cx: px(p.x), cy: px(p.y), r: 3.5, class: `wire-end${f}` });
+  };
   const wires: SVGElement[] = [];
   for (const w of board.wires) {
     wires.push(
-      s('line', { x1: px(w.from.x), y1: px(w.from.y), x2: px(w.to.x), y2: px(w.to.y), class: 'wire', 'data-wire': w.id }),
-      endDot(w.from),
-      endDot(w.to),
+      s('line', {
+        x1: px(w.from.x),
+        y1: px(w.from.y),
+        x2: px(w.to.x),
+        y2: px(w.to.y),
+        class: w.fixed ? 'wire fixed' : 'wire',
+        'data-wire': w.id,
+      }),
+      endDot(w.from, w.fixed),
+      endDot(w.to, w.fixed),
     );
   }
 
@@ -169,7 +181,7 @@ export function renderBoard(
     .map((o) => s('circle', { cx: px(o.point.x), cy: px(o.point.y), r: 7, class: 'terminal-open' }));
   const marks = markers.flatMap((m) => renderMarker(m, markers));
   // レールは配線・部品より下に描く(端子や配線の端点がレールの上に見えるように)
-  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...wires, ...parts, ...open, ...dots, ...marks);
+  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...renderSlots(slots, board), ...wires, ...parts, ...open, ...dots, ...marks);
 }
 
 /** スイッチ・切替スイッチの記号だけを描き直す(演出中、状態が変わったものだけ。T71)。 */
