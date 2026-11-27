@@ -5,6 +5,7 @@ import { connectionPoints, planBlocked, planWire, wireTarget } from '../wiring';
 import type { Ghost } from './context';
 import { CELL, selectionFrame } from './geometry';
 import type { Rect } from './geometry';
+import { markerTagRect } from './labels';
 import type { MultiSelection } from './multiSelect';
 import type { WireGesture } from './gesture';
 import { symbolShapes } from './symbols';
@@ -66,6 +67,20 @@ export interface OverlayState {
   rect?: Rect | null;
   /** 消しゴムで通った配線(薄く見せる)。 */
   erasing?: ReadonlySet<string> | null;
+  /** OUT を置けない位置の赤い影(T88)。 */
+  markerGhost?: { label: string; x: number; y: number } | null;
+}
+
+/** OUT のドラッグで置けない位置の影: 点の輪と、タグの形の枠(赤)。 */
+function markerGhostShape(g: { label: string; x: number; y: number }, stage: StageDef, shown: BoardState): SVGElement {
+  const at = { label: g.label, x: g.x, y: g.y };
+  const tag = markerTagRect(at, stageMarkers(stage, shown));
+  return s(
+    'g',
+    { class: 'marker-ghost invalid' },
+    s('circle', { cx: g.x * CELL, cy: g.y * CELL, r: 8 }),
+    s('rect', { x: tag.x0, y: tag.y0, width: tag.x1 - tag.x0, height: tag.y1 - tag.y0, rx: 4 }),
+  );
 }
 
 /**
@@ -94,4 +109,5 @@ export function drawOverlay(svg: SVGSVGElement, stage: StageDef, o: OverlayState
   if (o.rect) svg.append(s('rect', { x: o.rect.x, y: o.rect.y, width: o.rect.w, height: o.rect.h, class: 'select-rect' }));
   if (o.wiring) svg.append(...wiringShapes(o.wiring, board, stage));
   if (o.ghost) svg.append(ghostShape(o.ghost));
+  if (o.markerGhost) svg.append(markerGhostShape(o.markerGhost, stage, shown));
 }

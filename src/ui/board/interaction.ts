@@ -3,6 +3,7 @@ import type { BoardState, PartType } from '../../board/model';
 import type { Evaluation } from '../../stages/evaluate';
 import type { PlaybackView } from '../playback';
 import type { StageDef } from '../../stages/types';
+import { movableFixedPartIds } from '../../stages/fixtures';
 import type { AppStore } from '../state';
 import type { TraySink } from '../tray';
 import type { InteractionCtx } from './context';
@@ -36,8 +37,10 @@ export interface InteractionOptions {
   onToolChange(): void;
   /** テスターのピンが 2 本のときの「2 点の差」の文字(それ以外は null)。変わったときだけ呼ばれる。 */
   onTesterDiff(text: string | null): void;
-  /** 固定部品の本体をタップしたとき(部品カードを開く。T62)。 */
+  /** 動かせない固定部品の本体をタップしたとき(部品カードを開く。T62)。実験室の信号源のツールバーの「信号源」もこれを呼ぶ(T88)。 */
   onFixedPartTap?(type: PartType): void;
+  /** 動かせる固定部品のツールバーの「? 説明」(部品カードを開く。T88)。 */
+  onPartCard?(type: PartType): void;
   /** 盤面と重ね描きを描き終えるたびに(はじめの案内の層を足す。T63)。部品を選んでいる・配線中かを渡す。 */
   onRendered?(state: { armed: boolean; wiring: boolean }): void;
 }
@@ -74,6 +77,7 @@ export interface BoardInteraction extends TraySink {
  */
 export function createBoardInteraction(opts: InteractionOptions): BoardInteraction {
   const { svg, store, stage } = opts;
+  const movable = movableFixedPartIds(stage); // 選べる固定部品(動かせる電源。T88)
   const ctx: InteractionCtx = {
     opts,
     present: () => store.getState().play?.history.present ?? EMPTY_BOARD,
@@ -87,6 +91,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     armed: null,
     override: null,
     ghost: null,
+    markerGhost: null,
     pausedAt: null,
   };
   const selection = createSelection(ctx);
@@ -95,7 +100,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
 
   function render(): void {
     const board = ctx.present();
-    if (ctx.selected && !board.parts.some((p) => p.id === ctx.selected && !p.fixed)) ctx.selected = null;
+    if (ctx.selected && !board.parts.some((p) => p.id === ctx.selected && (!p.fixed || movable.has(p.id)))) ctx.selected = null;
     if (ctx.selectedWire && !board.wires.some((w) => w.id === ctx.selectedWire)) ctx.selectedWire = null;
     if (ctx.multi) ctx.multi = pruneSelection(board, ctx.multi);
     const shown = ctx.override ?? board;
@@ -105,7 +110,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     drawOverlay(
       svg,
       stage,
-      { selected: ctx.selected, selectedWire: ctx.selectedWire, wiring: gestures.wiring(), ghost: ctx.ghost, multi: ctx.multi, rect: ctx.rect, erasing: ctx.erasing },
+      { selected: ctx.selected, selectedWire: ctx.selectedWire, wiring: gestures.wiring(), ghost: ctx.ghost, markerGhost: ctx.markerGhost, multi: ctx.multi, rect: ctx.rect, erasing: ctx.erasing },
       board,
       shown,
     );

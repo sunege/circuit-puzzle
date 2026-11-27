@@ -1,8 +1,10 @@
 import type { GridPoint } from '../../board/model';
+import { movableFixedPartIds, movableMarkerLabels } from '../../stages/fixtures';
 import { stageMarkers } from '../../stages/types';
 import { pickTarget } from '../hit';
 import type { InteractionCtx } from './context';
 import { CELL } from './geometry';
+import { hitMarkerTag } from './markerHit';
 import { s } from './svg';
 
 // マウスのホバー(T34): 接続点・部品の本体・配線の上でカーソルを変え、接続点は少し大きな輪で示す。
@@ -51,10 +53,12 @@ export function createHover(ctx: InteractionCtx): Hover {
         set('', null, null);
         return;
       }
-      const hit = pickTarget(ctx.present(), stageMarkers(stage, ctx.present()), world.x, world.y, viewport.getView().scale, {
-        selectedId: ctx.selected,
-        armed: false,
-      });
+      const markers = stageMarkers(stage, ctx.present());
+      const scale = viewport.getView().scale;
+      // 動かせる OUT のタグはつかめる(T88)
+      const tag = testerOn ? null : hitMarkerTag(markers, movableMarkerLabels(stage), world.x, world.y, scale);
+      if (tag) return set(`tag${tag}`, 'hover-grab', null);
+      const hit = pickTarget(ctx.present(), markers, world.x, world.y, scale, { selectedId: ctx.selected, armed: false, movable: movableFixedPartIds(stage) });
       if (hit.kind === 'point') set(`p${hit.point.x},${hit.point.y}`, 'hover-pointer', hit.point);
       else if (hit.kind === 'part') set(`part${hit.id}`, testerOn ? 'hover-pointer' : 'hover-grab', null);
       else if (hit.kind === 'wire') {

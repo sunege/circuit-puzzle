@@ -257,15 +257,16 @@ export function tryRotate(board: BoardState, stage: StageLike, id: string): Boar
 }
 
 /**
- * ワールド座標 (wx, wy) にある、選べる部品(withFixed でなければ固定部品を除く)の id。なければ null。
+ * ワールド座標 (wx, wy) にある、選べる部品の id。なければ null。固定部品は withFixed が true なら含め、
+ * 集合なら(動かせる固定部品 `movableFixedPartIds`。T88)そこに入るものだけ含める。
  * 当たり判定は部品の本体(端子の間の中央部)だけ。端子の上は配線(T12)に空けておく。
  * 重なっていれば中心に近い方を返す。scale は盤面の拡大率で、画面上の幅が 44 px 以上になるよう広げる。
  */
-export function hitPart(board: BoardState, wx: number, wy: number, scale: number, withFixed = false): string | null {
+export function hitPart(board: BoardState, wx: number, wy: number, scale: number, withFixed: boolean | ReadonlySet<string> = false): string | null {
   const halfWidth = Math.max(BODY_MIN_HALF_WIDTH, TAP_HALF_SCREEN_PX / scale);
   let best: { id: string; d: number } | null = null;
   for (const part of board.parts) {
-    if (part.fixed && !withFixed) continue;
+    if (part.fixed && (withFixed === false || (withFixed !== true && !withFixed.has(part.id)))) continue;
     const [cx, cy] = rotatePx(CELL, 0, part.rot);
     const dx = wx - (part.x * CELL + cx);
     const dy = wy - (part.y * CELL + cy);

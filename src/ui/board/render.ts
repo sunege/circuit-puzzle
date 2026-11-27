@@ -2,11 +2,12 @@ import { floatingEnds, junctionPoints, openTerminals } from '../../board/layout'
 import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import type { SwitchState } from '../../board/switchState';
-import type { SlotDef } from '../../stages/types';
+import { movableFixedPartIds, movableMarkerLabels } from '../../stages/fixtures';
+import type { StageDef } from '../../stages/types';
 import { CELL, rotatePx } from './geometry';
 import { junctionDot } from './junction';
 import { renderSlots } from './slotMarks';
-import { LINE_H, boardRect, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
+import { LINE_H, MARKER_ICON_W, boardRect, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
 import type { Annotation } from './labels';
 import { SYMBOL_LETTER, lockShape, symbolShapes } from './symbols';
 import { s } from './svg';
@@ -22,7 +23,8 @@ const px = (n: number): number => n * CELL;
 /** 部品ごとのスイッチの状態(T71)。スイッチ類以外は undefined を返す。 */
 export type SwitchAt = (part: PlacedPart) => SwitchState | undefined;
 
-function renderPart(part: PlacedPart, ann: Annotation | undefined, switchAt?: SwitchAt): SVGElement[] {
+/** locked: 鍵の印を描くか(動かせる固定部品は描かない。置き場所は layoutAnnotations が取ったまま。T88)。 */
+function renderPart(part: PlacedPart, ann: Annotation | undefined, locked: boolean, switchAt?: SwitchAt): SVGElement[] {
   const out: SVGElement[] = [];
   const ox = px(part.x);
   const oy = px(part.y);
@@ -54,7 +56,7 @@ function renderPart(part: PlacedPart, ann: Annotation | undefined, switchAt?: Sw
     });
   }
 
-  if (ann?.lock) {
+  if (ann?.lock && locked) {
     const lock = lockShape();
     lock.setAttribute('transform', `translate(${ann.lock.x} ${ann.lock.y})`);
     out.push(lock);
@@ -67,7 +69,10 @@ function renderPart(part: PlacedPart, ann: Annotation | undefined, switchAt?: Sw
   return out;
 }
 
-function renderMarker(m: Marker, markers: readonly Marker[]): SVGElement[] {
+/** OUT のタグの印: 動かせるなら「つまめる」印(⠿)、動かせないなら鍵、分からない(想定解を見る)ならなし(T88)。 */
+type MarkerIcon = 'grip' | 'lock' | null;
+
+function renderMarker(m: Marker, markers: readonly Marker[], icon: MarkerIcon): SVGElement[] {
   if (m.rail) return []; // レールは renderRail がまとめて描く
   const x = px(m.x);
   const y = px(m.y);
@@ -86,13 +91,26 @@ function renderMarker(m: Marker, markers: readonly Marker[]): SVGElement[] {
   // OUT / OUT1 / OUT2 など: ラベル付きの端子。タグは右上(盤の外にはみ出すなら左上)
   const tag = markerTagRect(m, markers);
   const w = tag.x1 - tag.x0;
+  // 印はタグの、点から遠い側の端に置く(点を押す配線の操作と離す)。印がなければ文字を全体の中央に
+  const right = tag.x0 > x;
+  const iconX = right ? tag.x1 - 3 - MARKER_ICON_W / 2 : tag.x0 + 3 + MARKER_ICON_W / 2;
+  const textX = icon ? (right ? tag.x0 + (w - MARKER_ICON_W) / 2 : tag.x0 + MARKER_ICON_W + (w - MARKER_ICON_W) / 2) : tag.x0 + w / 2;
+  const iconEl: SVGElement[] = [];
+  if (icon === 'grip') iconEl.push(s('text', { x: iconX, y: y - 12.5, class: 'marker-grip', 'text-anchor': 'middle' }, '⠿'));
+  if (icon === 'lock') {
+    const lock = lockShape();
+    lock.setAttribute('transform', `translate(${iconX} ${y - 12.25})`);
+    lock.classList.add('marker-lock');
+    iconEl.push(lock);
+  }
   return [
     s(
       'g',
-      { class: 'marker out', 'data-marker': m.label },
+      { class: icon === 'grip' ? 'marker out movable' : 'marker out', 'data-marker': m.label },
       s('circle', { cx: x, cy: y, r: 6.5, class: 'marker-ring' }),
       s('rect', { x: tag.x0, y: tag.y0, width: w, height: 17, rx: 4, class: 'marker-tag' }),
-      s('text', { x: tag.x0 + w / 2, y: y - 12.5, class: 'marker-text', 'text-anchor': 'middle' }, m.label),
+      s('text', { x: textX, y: y - 12.5, class: 'marker-text', 'text-anchor': 'middle' }, m.label),
+      ...iconEl,
     ),
   ];
 }
@@ -121,7 +139,11 @@ function renderRail(markers: readonly Marker[]): SVGElement[] {
   ];
 }
 
-/** 盤面を svg に描き直す。svg の中身は毎回作り直す(viewBox は触らない)。 */
+/**
+ * 盤面を svg に描き直す。svg の中身は毎回作り直す(viewBox は触らない)。
+ * stage を渡すと、置き場所の印(T74)と、動かせる固定部品・OUT の印(鍵を消す・タグに ⠿ か鍵。T88)を描く。
+ * 渡さなければ(想定解を見る)固定部品にはすべて鍵、タグには印なし。
+ */
 export function renderBoard(
   svg: SVGSVGElement,
   board: BoardState,
@@ -129,8 +151,10 @@ export function renderBoard(
   view: BoardView,
   movingIds: ReadonlySet<string> = new Set(),
   switchAt?: SwitchAt,
-  slots?: readonly SlotDef[],
+  stage?: StageDef,
 ): void {
+  const movableParts = stage ? movableFixedPartIds(stage) : null;
+  const movableMarkers = stage ? movableMarkerLabels(stage) : null;
   // 盤の範囲(格子点の外側に 0.6 マス)。内側を少し明るく塗り、外周に薄い枠を描く
   const margin = CELL * 0.6;
   const frame = s('rect', {
@@ -173,15 +197,15 @@ export function renderBoard(
   }
 
   const notes = layoutAnnotations(board, markers, boardRect(view.cols, view.rows));
-  const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id), switchAt));
+  const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id), p.fixed === true && !movableParts?.has(p.id), switchAt));
   const dots = junctionPoints(board, markers).map(junctionDot);
   // つながっていない端子の印(動かしている部品のぶんは出さない)
   const open = openTerminals(board, markers)
     .filter((o) => !movingIds.has(o.partId))
     .map((o) => s('circle', { cx: px(o.point.x), cy: px(o.point.y), r: 7, class: 'terminal-open' }));
-  const marks = markers.flatMap((m) => renderMarker(m, markers));
+  const marks = markers.flatMap((m) => renderMarker(m, markers, movableMarkers ? (movableMarkers.has(m.label) ? 'grip' : 'lock') : null));
   // レールは配線・部品より下に描く(端子や配線の端点がレールの上に見えるように)
-  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...renderSlots(slots, board), ...wires, ...parts, ...open, ...dots, ...marks);
+  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...renderSlots(stage?.slots, board), ...wires, ...parts, ...open, ...dots, ...marks);
 }
 
 /** スイッチ・切替スイッチの記号だけを描き直す(演出中、状態が変わったものだけ。T71)。 */

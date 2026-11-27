@@ -3,7 +3,7 @@ import { EMPTY_BOARD, addPart, addWire } from '../../board/model';
 import { allStages } from '../../stages';
 import { stageMarkers } from '../../stages/types';
 import { withFixedParts } from '../../board/model';
-import { boardRect, layoutAnnotations, labelSize, markerTagRect, railSymbolAt } from './labels';
+import { MARKER_ICON_W, boardRect, layoutAnnotations, labelSize, markerTagRect, railSymbolAt } from './labels';
 import { CELL, FIT_MIN_CELLS, boardBounds, contentBounds } from './geometry';
 
 const inside = (r: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean =>
@@ -28,12 +28,12 @@ describe('contentBounds', () => {
   it('大きい回路は 1.5 マスの余白を足す', () => {
     const markers = [
       { label: 'OUT', x: 2, y: 2 },
-      { label: 'GND', x: 10, y: 11 },
+      { label: 'GND', x: 9, y: 11 },
     ];
     const r = contentBounds(EMPTY_BOARD, markers, 13, 13);
     expect(r.x).toBeCloseTo(0.5 * CELL);
     expect(r.y).toBeCloseTo(0.5 * CELL - 21); // OUT のタグ(点の 21 px 上)の分だけ上へ広がる
-    expect(r.x + r.w).toBeCloseTo(10 * CELL + 10 + (8 + 3 * 8) + 1.5 * CELL); // GND のタグの右端 + 余白
+    expect(r.x + r.w).toBeCloseTo(9 * CELL + 10 + (8 + 3 * 8 + MARKER_ICON_W) + 1.5 * CELL); // GND のタグ(文字と印。T88)の右端 + 余白
     expect(r.y + r.h).toBeCloseTo(12.5 * CELL);
   });
 

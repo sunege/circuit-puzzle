@@ -37,6 +37,8 @@ export interface InteractionCtx {
   /** 移動中・スライダ操作中の仮の盤面(履歴には積まない)。 */
   override: BoardState | null;
   ghost: Ghost | null;
+  /** OUT のタグをドラッグ中に、置けない位置へ出す赤い影(T88)。置ける位置では仮の盤面(override)で OUT 自体が動く。 */
+  markerGhost: { label: string; x: number; y: number } | null;
   /** 再生の行を出していて一時停止の間の時刻 [s](それ以外は null)。テスターがこの時刻の電圧を読む(T86)。 */
   pausedAt: number | null;
 }

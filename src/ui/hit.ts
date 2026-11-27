@@ -22,7 +22,7 @@ export type HitTarget =
  * - 選択中の部品の本体の上 → 部品(接続点より優先)
  * - 接続点と部品の本体の両方 → 接続点まで 0.35 マス以内なら接続点、そうでなければ部品
  * - 接続点 → 部品の本体 → 配線(配線の途中の格子点の近くなら、分岐の始点 `branch` も返す)
- * 部品を置くために選んでいる間(armed)は接続点を扱わない。
+ * 部品を置くために選んでいる間(armed)は接続点を扱わない。固定部品は movable に入るもの(動かせる電源。T88)だけ部品として当たる。
  */
 export function pickTarget(
   board: BoardState,
@@ -30,10 +30,10 @@ export function pickTarget(
   wx: number,
   wy: number,
   scale: number,
-  opts: { selectedId: string | null; armed: boolean },
+  opts: { selectedId: string | null; armed: boolean; movable?: ReadonlySet<string> },
 ): HitTarget {
   const point = opts.armed ? null : hitConnection(connectionPoints(board, markers), wx, wy, scale);
-  const partId = hitPart(board, wx, wy, scale);
+  const partId = hitPart(board, wx, wy, scale, opts.movable ?? false);
   if (partId && (partId === opts.selectedId || !point)) return { kind: 'part', id: partId };
   if (point) {
     if (partId && Math.hypot(wx - point.x * CELL, wy - point.y * CELL) > CELL * POINT_PRIORITY_CELLS) {

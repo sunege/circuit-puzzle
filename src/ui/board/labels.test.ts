@@ -5,7 +5,7 @@ import { addPart, withFixedParts } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { CELL, partBox } from './geometry';
 import { stageMarkers } from '../../stages/types';
-import { LOCK_H, LOCK_W, boardRect, calloutWidth, labelSize, layoutAnnotations, partLabelText, placeCallout } from './labels';
+import { LOCK_H, LOCK_W, MARKER_ICON_W, boardRect, calloutWidth, labelSize, layoutAnnotations, partLabelText, placeCallout } from './labels';
 import type { LabelPlacement, Rect } from './labels';
 
 const BASELINE_OVERLAPS = 9;
@@ -23,7 +23,7 @@ describe('placeCallout', () => {
     expect(r.x1 - r.x0).toBe(calloutWidth('3.00 V'));
     expect(touches(r, pin.x, pin.y)).toBe(false); // ピン自身には重ならない
     // OUT のタグ(ピンの右上)
-    const tag: Rect = { x0: pin.x + 10, y0: pin.y - 21, x1: pin.x + 10 + 8 + 3 * 8, y1: pin.y - 4 };
+    const tag: Rect = { x0: pin.x + 10, y0: pin.y - 21, x1: pin.x + 10 + 8 + 3 * 8 + MARKER_ICON_W, y1: pin.y - 4 };
     const overlaps = r.x0 < tag.x1 && r.x1 > tag.x0 && r.y0 < tag.y1 && r.y1 > tag.y0;
     expect(overlaps).toBe(false);
     // 配線の端点・部品の端子の格子点

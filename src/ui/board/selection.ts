@@ -6,6 +6,7 @@ import type { BoardState } from '../../board/model';
 import { buy } from '../../game/progress';
 import { placeCheck, rotateCheck, swapOptions } from '../placement';
 import { isTimingLocked, stageMarkers } from '../../stages/types';
+import { movableFixedPartIds } from '../../stages/fixtures';
 import { pushBoard, updateSave } from '../state';
 import { openAdjustPopover } from './adjustPopover';
 import type { InteractionCtx } from './context';
@@ -28,6 +29,8 @@ export interface Selection {
   /** 品物を置いて選択する。置けなければ理由を一時的に出して false。 */
   place(key: ItemKey, x: number, y: number): boolean;
   rotateSelected(): void;
+  /** 盤の上端のバナーに理由を一時的に出す(置けなかった・回せない・OUT を動かせない)。 */
+  flash(message: string): void;
   /** render の終わりに: ツールバー・案内を今の選択に合わせる。moving は部品の移動中(ツールバーを隠す)。 */
   sync(board: BoardState, moving: boolean): void;
   /** 盤面のキー操作(Esc・Delete / Backspace・R・[ ])。 */
@@ -73,6 +76,11 @@ export function createSelection(ctx: InteractionCtx): Selection {
     adjust: () => togglePop('adjust'),
     timing: () => togglePop('timing'),
     delete: () => deleteSelected(),
+    info: () => {
+      const part = selectedPart();
+      if (part) opts.onPartCard?.(part.type);
+    },
+    ...(stage.lab ? { source: () => opts.onFixedPartTap?.('acSource') } : {}), // play は実験室の信号源で設定を開く
   });
   opts.host.append(toolbar.el);
 
@@ -283,7 +291,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
 
   function rotateSelected(): void {
     if (!ctx.selected) return;
-    const r = rotateCheck(ctx.present(), stage, ctx.selected);
+    const r = rotateCheck(ctx.present(), stage, ctx.selected, movableFixedPartIds(stage));
     if (!r.ok) {
       flashHint(r.reason);
       return;
@@ -306,7 +314,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
       const next = removeSelection(ctx.present(), ctx.multi);
       ctx.multi = null;
       if (next !== ctx.present()) pushBoard(store, next);
-    } else if (ctx.selected) {
+    } else if (ctx.selected && !selectedPart()?.fixed) {
       const next = removePart(ctx.present(), ctx.selected);
       ctx.selected = null;
       pushBoard(store, next);
@@ -375,6 +383,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     setArmed,
     place,
     rotateSelected,
+    flash: flashHint,
     sync,
     onKey,
     destroy() {

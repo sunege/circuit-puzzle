@@ -1,21 +1,25 @@
-import { parseItemKey } from '../../board/items';
 import type { BoardState, GridPoint, PlacedPart } from '../../board/model';
+import { movableFixedPartIds, movableMarkerLabels } from '../../stages/fixtures';
 import { stageMarkers } from '../../stages/types';
 import { isDoubleTap, pickTarget } from '../hit';
-import { moveCheck, placeCheck, snapPlacement } from '../placement';
+import { moveCheck, snapPlacement } from '../placement';
 import { pushBoard } from '../state';
 import type { TraySink } from '../tray';
 import { connectedWires, leadAxis, tryWirePath } from '../wiring';
 import type { WireAxis } from '../wiring';
 import type { InteractionCtx } from './context';
 import { tapFixedPart } from './fixedTap';
+import { createAutoPan } from './autoPan';
 import { CELL } from './geometry';
 import { createHover } from './hover';
+import { hitMarkerTag } from './markerHit';
+import { endMarkerDrag, startMarkerDrag, updateMarkerDrag } from './markerDrag';
+import type { MarkerDrag } from './markerDrag';
 import { isEmptySelection, rectFromPoints, removeWires, selectInRect, wiresAlong } from './multiSelect';
 import { wirePlan } from './overlay';
 import type { Selection } from './selection';
 import type { TesterMode } from './testerMode';
-import { autoPanDelta } from './viewState';
+import { createTrayDrag } from './trayDrag';
 
 type Gesture =
   | {
@@ -30,7 +34,10 @@ type Gesture =
       pin: GridPoint | null;
       /** 何もない所からのドラッグが範囲選択になる(「範囲」がオン、または Shift)。 */
       select: boolean;
+      /** 押した位置の、動かせる OUT のタグのラベル(ここからドラッグすると OUT を動かす。T88)。 */
+      tag: string | null;
     }
+  | ({ kind: 'marker'; pointerId: number } & MarkerDrag)
   | { kind: 'select'; pointerId: number; start: { x: number; y: number } }
   | { kind: 'erase'; pointerId: number; ids: Set<string>; last: { x: number; y: number } }
   | {
@@ -70,12 +77,13 @@ export interface Gestures {
 export function createGestures(ctx: InteractionCtx, selection: Selection, tester: TesterMode): Gestures {
   const { svg, host, store, stage, viewport } = ctx.opts;
   const render = (): void => ctx.render();
+  const movable = movableFixedPartIds(stage);
 
   let gesture: Gesture | null = null;
-  let lastClient = { x: 0, y: 0 }; // ドラッグ中の指の最新位置(自動パン用)
-  let autoPanFrame = 0;
   let lastTap: { id: string; time: number } | null = null; // ダブルタップ(回転)の検出用
   const hover = createHover(ctx);
+  // 指が端に近い間の自動パン(部品・OUT の移動中・配線中だけ)
+  const autoPan = createAutoPan(svg, viewport, () => gesture?.kind === 'drag' || gesture?.kind === 'wire' || gesture?.kind === 'marker', (x, y) => updateDrag(x, y));
 
   // ---- 座標 ----
   const toWorld = (clientX: number, clientY: number): { x: number; y: number } => {
@@ -95,10 +103,11 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     gesture = null;
     ctx.rect = null;
     ctx.erasing = null;
-    stopAutoPan();
+    autoPan.stop();
     endPan();
     ctx.override = null;
     ctx.ghost = null;
+    ctx.markerGhost = null;
     render();
   };
   const onHostDown = (e: PointerEvent): void => {
@@ -126,7 +135,10 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       render();
       return;
     }
-    const hit = pickTarget(board, stageMarkers(stage, board), w.x, w.y, scale, { selectedId: ctx.selected, armed: ctx.armed !== null });
+    const markers = stageMarkers(stage, board);
+    // 動かせる OUT のタグはほかより先に見る(点は配線、タグは移動。T88)
+    const tag = testerOn || ctx.armed ? null : hitMarkerTag(markers, movableMarkerLabels(stage), w.x, w.y, scale);
+    const hit = tag ? { kind: 'none' as const } : pickTarget(board, markers, w.x, w.y, scale, { selectedId: ctx.selected, armed: ctx.armed !== null, movable });
     // 接続点、または既存の配線の途中の格子点(分岐)からのドラッグで配線が始まる
     // テスター中は配線も部品の移動も始めない(ドラッグはパン)。格子点はピンを立てる対象で、
     // 部品の本体を押したときはその部品の近いほうの端子に立てる(選択はしない)
@@ -147,7 +159,8 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       wireId,
       point,
       pin,
-      select: hit.kind === 'none' && !testerOn && !ctx.armed && (ctx.tool === 'select' || (e.shiftKey && e.pointerType === 'mouse')),
+      select: !tag && hit.kind === 'none' && !testerOn && !ctx.armed && (ctx.tool === 'select' || (e.shiftKey && e.pointerType === 'mouse')),
+      tag,
     };
     svg.setPointerCapture(e.pointerId);
   };
@@ -160,11 +173,16 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       render();
       return;
     }
+    if (gesture?.kind === 'marker') {
+      updateMarkerDrag(ctx, gesture, toWorld(clientX, clientY));
+      render();
+      return;
+    }
     if (gesture?.kind !== 'drag') return;
     const w = toWorld(clientX, clientY);
     const x = gesture.part.x + Math.round((w.x - gesture.startWorld.x) / CELL);
     const y = gesture.part.y + Math.round((w.y - gesture.startWorld.y) / CELL);
-    const r = moveCheck(gesture.base, stage, gesture.part.id, x, y);
+    const r = moveCheck(gesture.base, stage, gesture.part.id, x, y, movable);
     if (r.ok) {
       ctx.override = r.board;
       ctx.ghost = null;
@@ -175,34 +193,12 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     render();
   };
 
-  /** 指が端に近い間、1 フレームごとに表示を動かす(部品の移動中・配線中だけ)。 */
-  const autoPanTick = (): void => {
-    autoPanFrame = 0;
-    if (gesture?.kind !== 'drag' && gesture?.kind !== 'wire') return;
-    const r = svg.getBoundingClientRect();
-    const d = autoPanDelta({ x: lastClient.x - r.left, y: lastClient.y - r.top }, { w: r.width, h: r.height });
-    if (d.dx !== 0 || d.dy !== 0) {
-      const before = viewport.getView();
-      viewport.panBy(d.dx, d.dy);
-      const after = viewport.getView();
-      if (after.x !== before.x || after.y !== before.y) updateDrag(lastClient.x, lastClient.y);
-    }
-    autoPanFrame = requestAnimationFrame(autoPanTick);
-  };
-  const startAutoPan = (): void => {
-    if (!autoPanFrame) autoPanFrame = requestAnimationFrame(autoPanTick);
-  };
-  const stopAutoPan = (): void => {
-    if (autoPanFrame) cancelAnimationFrame(autoPanFrame);
-    autoPanFrame = 0;
-  };
-
   const endPan = (): void => svg.classList.remove('panning');
 
   const onMove = (e: PointerEvent): void => {
     if (!gesture && e.pointerType === 'mouse' && e.buttons === 0) hover.move(toWorld(e.clientX, e.clientY), tester.isOn());
     if (!gesture || e.pointerId !== gesture.pointerId) return;
-    lastClient = { x: e.clientX, y: e.clientY };
+    autoPan.track(e.clientX, e.clientY);
     if (gesture.kind === 'erase') {
       const to = toWorld(e.clientX, e.clientY);
       for (const id of wiresAlong(ctx.present(), gesture.last, to, viewport.getView().scale)) gesture.ids.add(id);
@@ -219,7 +215,17 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       const moved = Math.hypot(e.clientX - gesture.startClient.x, e.clientY - gesture.startClient.y);
       if (moved <= DRAG_START_PX) return;
       const board = ctx.present();
-      const { partId, point } = gesture;
+      const { partId, point, tag } = gesture;
+      const md = tag ? startMarkerDrag(ctx, tag, toWorld(gesture.startClient.x, gesture.startClient.y)) : null;
+      if (md) {
+        // タグのドラッグ = OUT の移動
+        ctx.selected = ctx.selectedWire = null;
+        ctx.multi = null;
+        gesture = { kind: 'marker', pointerId: e.pointerId, ...md };
+        autoPan.start();
+        updateDrag(e.clientX, e.clientY);
+        return;
+      }
       if (point) {
         // 接続点からのドラッグ = 配線の開始
         ctx.selected = null;
@@ -233,7 +239,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
           axis: null,
         };
         render();
-        startAutoPan();
+        autoPan.start();
         return;
       }
       const part = !ctx.armed && !tester.isOn() && partId ? board.parts.find((p) => p.id === partId) : undefined;
@@ -261,7 +267,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
           startWorld: toWorld(gesture.startClient.x, gesture.startClient.y),
           base: board,
         };
-        startAutoPan();
+        autoPan.start();
       }
     }
     if (gesture.kind === 'pan') {
@@ -276,7 +282,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     const g = gesture;
     if (!g || e.pointerId !== g.pointerId) return;
     gesture = null;
-    stopAutoPan();
+    autoPan.stop();
     endPan();
     if (g.kind === 'pan') return;
     if (g.kind === 'erase') {
@@ -301,6 +307,8 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       // L 字の 2 本も 1 回の操作(履歴 1 件)。部品の本体を通る線・盤の外・重複だけなら何もしない
       const next = end ? tryWirePath(board, stage, g.from, end, g.axis ?? 'h') : null;
       if (next) pushBoard(store, next);
+    } else if (g.kind === 'marker') {
+      endMarkerDrag(ctx, g, selection.flash);
     } else if (g.kind === 'drag') {
       const next = ctx.override;
       ctx.override = null;
@@ -358,37 +366,11 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
 
   return {
     wiring: () => (gesture?.kind === 'wire' ? gesture : null),
-    moving: () => gesture?.kind === 'drag' || gesture?.kind === 'pan' || gesture?.kind === 'select' || gesture?.kind === 'erase',
+    moving: () => gesture !== null && gesture.kind !== 'press' && gesture.kind !== 'wire',
     drawHover: hover.draw,
-    trayDrag(key, phase, clientX, clientY) {
-      if (phase === 'cancel' || touches.size > 1) {
-        ctx.ghost = null;
-        render();
-        return;
-      }
-      if (ctx.selected !== null || ctx.selectedWire !== null) {
-        // トレイからのドラッグを始めたら、部品・配線の選択は外す
-        ctx.selected = null;
-        ctx.selectedWire = null;
-      }
-      ctx.multi = null;
-      const inside = insideSvg(clientX, clientY);
-      const w = toWorld(clientX, clientY);
-      const at = snapPlacement(w.x, w.y);
-      if (phase === 'move') {
-        const type = parseItemKey(key)?.type;
-        ctx.ghost =
-          inside && type
-            ? { type, x: at.x, y: at.y, rot: 0, valid: placeCheck(ctx.present(), stage, key, at.x, at.y, store.getState().save).ok }
-            : null;
-      } else {
-        ctx.ghost = null;
-        if (inside) selection.place(key, at.x, at.y);
-      }
-      render();
-    },
+    trayDrag: createTrayDrag(ctx, selection, { toWorld, insideSvg, fingers: () => touches.size }),
     destroy() {
-      stopAutoPan();
+      autoPan.stop();
       host.removeEventListener('pointerdown', onHostDown, true);
       window.removeEventListener('pointerup', onWindowEnd, true);
       window.removeEventListener('pointercancel', onWindowEnd, true);

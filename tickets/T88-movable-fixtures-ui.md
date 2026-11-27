@@ -35,3 +35,7 @@ T87 の仕組みを画面につなぎ、各面の電源を**ドラッグで動�
 - 実験室の測定点を足す・消すこと(T90)
 
 ## 実装メモ
+- 動かせる固定部品の鍵は描かないだけで、置き場所は `layoutAnnotations` が今までどおり取る(文字・吹き出し・`contentBounds` の配置を全部の呼び手でそろえるため)。OUT のタグは全部 `MARKER_ICON_W`(12 px)広げ、点から遠い側の端に ⠿ か鍵(`renderBoard` の最後の引数を `slots` から `stage` に変えた。想定解を見るは渡さず印なし)。
+- タグの判定は `markerHit.ts` の `hitMarkerTag`(上へ画面 32 px まで広げ、点のまわりと点より下は除く)。T90 の測定点のドラッグもこれと `markerDrag.ts`(`start/update/endMarkerDrag`)を使える。`geometry.test.ts` の 1 件はタグの幅が変わったので GND の x を 10→9 にして式に `MARKER_ICON_W` を足した。
+- 実験室の信号源の「信号源」ボタンは `onFixedPartTap('acSource')`(play が設定を開く)を流用。「? 説明」は新しい `onPartCard`。
+- 気になった点(T87 の `moveMarker` の仕様どおり): OUT の点に端点がある配線は、部品の端子にもつながっていても一緒に付いてくる(面 3 で OUT を (10,4) へ動かして戻すと、上の配線 (6,4)-(10,4) の端も (10,6) へ動く)。OUT を自分の引き出し線の先へ動かすと、その線は長さ 0 になって消える。

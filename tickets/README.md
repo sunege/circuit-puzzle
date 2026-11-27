@@ -164,7 +164,7 @@
 | T85 | [電位で色を付ける](T85-potential-colors.md) | T84 | 完了 |
 | T86 | [止めた時刻の電流の矢印と数値・テスターの時刻](T86-paused-current-labels.md) | T85 | 完了 |
 | T87 | [電源と OUT を動かせる仕組み(盤面モデル)](T87-movable-fixtures-model.md) | T86 | 完了 |
-| T88 | [電源と OUT を盤の上で動かす・回す](T88-movable-fixtures-ui.md) | T87 | 未着手 |
+| T88 | [電源と OUT を盤の上で動かす・回す](T88-movable-fixtures-ui.md) | T87 | 完了 |
 | T89 | [実験室で電源を自由に置く・消す、部品は数の制限なし](T89-lab-sources-and-free-parts.md) | T88 | 未着手 |
 | T90 | [実験室の測定点を足す・消す・動かす](T90-lab-probes.md) | T89 | 未着手 |
 

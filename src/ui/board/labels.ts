@@ -92,14 +92,15 @@ export function railSymbolAt(rail: readonly Marker[]): { x: number; y: number } 
 /** 接地記号を、レールの左端の格子点からどれだけ左に置くか(px)。 */
 export const RAIL_SYMBOL_DX = 16;
 
+export const MARKER_ICON_W = 12; // OUT のタグの、点から遠い側の端に置く印(つまみ ⠿ か鍵。T88)の幅(px)
 /**
- * OUT などのタグ(`.marker-tag`)の長方形(ワールド座標)。ふつうは点の右上。
+ * OUT などのタグ(`.marker-tag`)の長方形(ワールド座標)。ふつうは点の右上。幅は文字と印(`MARKER_ICON_W`)のぶん。
  * 右に出すと盤の枠(レールの右端の格子点 + 0.6 マス)の外にはみ出すときは左上に出す。
  */
 export function markerTagRect(m: Marker, markers: readonly Marker[]): Rect {
   const x = px(m.x);
   const y = px(m.y);
-  const w = 8 + m.label.length * 8;
+  const w = 8 + m.label.length * 8 + MARKER_ICON_W;
   const railRight = Math.max(-Infinity, ...markers.filter((q) => q.rail).map((q) => q.x));
   const edge = Number.isFinite(railRight) ? px(railRight) + CELL * 0.6 : Infinity;
   const x0 = x + 10 + w > edge ? x - 10 - w : x + 10;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addPart, addWire, EMPTY_BOARD, terminalPositions } from '../board/model';
 import type { BoardState } from '../board/model';
+import { moveMarker } from '../board/markers';
 import { getStage } from '../stages';
 import { stageMarkers } from '../stages/types';
 import { coachPlan, coachStep, coachWire } from './coach';
@@ -57,6 +58,12 @@ describe('coachWire', () => {
       expect(c.from).toEqual({ x: pos.x, y: pos.y });
       expect(c.to).toEqual({ x: out.x, y: out.y });
     }
+  });
+
+  it('OUT を動かすと、動かした位置を指す(T88)', () => {
+    const to = { x: out.x - 1, y: out.y - 2 };
+    const b = moveMarker(withBattery(90), out.label, to, out);
+    expect(coachWire(stage, b, stageMarkers(stage, b))?.to).toEqual(to);
   });
 
   it('coachPlan は L 字の線分を返す', () => {

@@ -279,7 +279,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const draw = (b: BoardState, movingIds?: ReadonlySet<string>): void => {
     if (!measure.busy()) boardTime.reset(measure.boardTime(b));
-    renderBoard(svg, b, stageMarkers(stage, b), view, movingIds, boardTime.at, stage.slots);
+    renderBoard(svg, b, stageMarkers(stage, b), view, movingIds, boardTime.at, stage);
     measure.reattach(); // 電流の流れの層は描き直すと外れる
     drawnBoard = b;
     ghost.redraw();
@@ -287,8 +287,7 @@ export const mountPlay: MountScreen = (root, store) => {
     evals.schedule(b);
   };
   draw(store.getState().play?.history.present ?? EMPTY_BOARD);
-  // 表示は盤全体ではなく回路の範囲に合わせる(動かせる範囲は盤全体)
-  // 右下のボタン群(.board-corner)の帯は使わずに回路を収める
+  // 表示は盤全体ではなく回路の範囲に合わせる(動かせる範囲は盤全体)。右下のボタン群(.board-corner)の帯は使わない
   const viewport = createViewport(
     svg,
     boardBounds(view.cols, view.rows),
@@ -317,6 +316,7 @@ export const mountPlay: MountScreen = (root, store) => {
     onToolChange: () => boardTools.sync(),
     onTesterDiff: (text) => boardTools.setTesterDiff(text),
     onFixedPartTap: openCard,
+    onPartCard: (type) => openOverlay(() => openPartCard(screen, type)), // 動かせる固定部品の「? 説明」(T88)
     onRendered: (state) => coach.update(state),
   });
   coach.update();
