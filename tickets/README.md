@@ -141,7 +141,7 @@
 | T69 | [つながっていない端子の印](T69-open-terminals.md) | T68 | 完了 |
 | T70 | [スイッチのタイミングを決める](T70-switch-timing.md) | T69 | 完了 |
 | T71 | [スイッチの開け閉めを回路図に見せる](T71-switch-state-display.md) | T70 | 完了 |
-| T72 | [実験室(自由に組んで波形を見る)](T72-lab.md) | T71 | 未着手 |
+| T72 | [実験室(自由に組んで波形を見る)](T72-lab.md) | T71 | 完了 |
 | T73 | [面の並びと表示の番号(id と分ける)](T73-stage-order.md) | T72 | 未着手 |
 | T74 | [固定の配線と、置き場所の印](T74-fixed-wires-and-slots.md) | T73 | 未着手 |
 | T75 | [練習の面(直流と整流)](T75-practice-stages-dc.md) | T74 | 未着手 |

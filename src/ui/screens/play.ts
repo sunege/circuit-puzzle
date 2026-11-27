@@ -1,10 +1,10 @@
-import { canRedo, canUndo } from '../../board/history';
 import { netlistContextOf, stageMarkers } from '../../stages/types';
 import { createSwitchClock } from './switchSymbols';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState, PartType } from '../../board/model';
 import { applyClear, buy, isCleared, sell } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
+import { LAB_DEFAULT_SOURCE, LAB_SOURCE_ID } from '../../stages/lab';
 import type { Evaluation } from '../../stages/evaluate';
 import { h } from '../dom';
 import { boardBounds, contentBounds } from '../board/geometry';
@@ -18,17 +18,18 @@ import { debutCardType, nextPreview } from '../partCards';
 import { onWideChange } from '../layout';
 import { createCoinChip } from '../coins';
 import { createCostLine } from '../costLine';
-import { confirmDialog } from '../dialog';
 import { boardWarningText } from '../measure';
 import { setMeasureHook } from '../devHooks';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { clearAll, gotoShop, gotoStage, gotoStageSelect, redoBoard, undoBoard, updateSave } from '../state';
+import { gotoShop, gotoStage, gotoStageSelect, redoBoard, setLabSource, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { createBoardBanner } from './boardBanner';
 import { createCoach } from './coachController';
 import { createBoardSaver } from './boardSaver';
+import { attachHistoryButtons } from './playHistory';
+import { openLabSource } from './labMode';
 import { createGhost } from './ghostController';
 import { createGraphStatus } from './graphStatus';
 import { hintBody } from './hintSheet';
@@ -57,14 +58,14 @@ export const mountPlay: MountScreen = (root, store) => {
   const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
-  const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
+  const hintButton = h('button', { class: 'btn', type: 'button' }, stage.lab ? '信号源' : 'ヒント'); // 実験室はヒントの代わりに信号源(T72)
 
   const coins = createCoinChip(store.getState().save.coins);
   const header = h(
     'header',
     { class: 'header' },
     back,
-    h('h1', { class: 'header-title' }, `面 ${stage.id} ${stage.title}`),
+    h('h1', { class: 'header-title' }, stage.lab ? stage.title : `面 ${stage.id} ${stage.title}`),
     coins.el,
     undo,
     redo,
@@ -113,9 +114,9 @@ export const mountPlay: MountScreen = (root, store) => {
   // トレイの場所: 上の端にコストの目安。その下に部品トレイ(部品を選んでいる間も出したまま。操作は盤の上のツールバー)
   const trayEl = h('footer', { class: 'tray' });
   const trayBody = h('div', { class: 'tray-body' });
-  const cost = createCostLine(stage);
-  cost.update(play.history.present);
-  trayEl.append(cost.el, trayBody);
+  const cost = stage.lab ? null : createCostLine(stage); // 実験室にコストの目安はない(T72)
+  cost?.update(play.history.present);
+  trayEl.append(...(cost ? [cost.el] : []), trayBody);
 
   // 狭い画面では main・side は display: contents で 1 列に並ぶ。広い画面では左に盤、右の列にグラフとトレイ(T34)
   const main = h('div', { class: 'play-main' }, goal, board);
@@ -147,9 +148,16 @@ export const mountPlay: MountScreen = (root, store) => {
   let hintsShown = 1; // 何段目まで開いたか(T36)。面を出たら戻る
   const showGhost = (): void => (sheet?.close(), ghost.show());
   const hints = (): Node[] => [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n), showGhost)];
-  hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
+  // 実験室の信号源(T72): 設定は盤面の固定の信号源に反映する(履歴に積む)。固定の信号源のタップでも開く
+  const openSource = (): void =>
+    openOverlay(() => {
+      const present = store.getState().play?.history.present;
+      const current = present?.parts.find((p) => p.id === LAB_SOURCE_ID)?.params ?? LAB_DEFAULT_SOURCE;
+      return openLabSource(screen, current, (next) => setLabSource(store, next));
+    });
+  hintButton.addEventListener('click', () => (stage.lab ? openSource() : openInfo('ヒント', hints(), 'hints')));
   /** 部品カード(初登場の面・トレイの「? 説明」・固定部品のタップ。T62)。 */
-  const openCard = (type: PartType): void => openOverlay(() => openPartCard(screen, type));
+  const openCard = (type: PartType): void => (stage.lab && type === 'acSource' ? openSource() : openOverlay(() => openPartCard(screen, type)));
   helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));
   // 広い画面ではグラフを畳まない(開閉ボタンは CSS で隠す)
   const stopWide = onWideChange((wide) => {
@@ -321,30 +329,11 @@ export const mountPlay: MountScreen = (root, store) => {
   const saver = createBoardSaver(store, stage.id);
 
   // 元に戻す・やり直す・全消去
-  const syncHistoryButtons = (): void => {
-    const history = store.getState().play?.history;
-    undo.disabled = !history || !canUndo(history);
-    redo.disabled = !history || !canRedo(history);
-  };
-  syncHistoryButtons();
-  undo.addEventListener('click', () => undoBoard(store));
-  redo.addEventListener('click', () => redoBoard(store));
-  let confirming = false;
-  clear.addEventListener('click', () => {
-    if (confirming) return;
-    confirming = true;
-    void confirmDialog(screen, '固定部品以外をすべて消します。元に戻すで復元できます。', '全消去')
-      .then((ok) => {
-        if (ok) clearAll(store);
-      })
-      .finally(() => {
-        confirming = false;
-      });
-  });
+  const history = attachHistoryButtons(screen, store, { undo, redo, clear });
 
   // キー操作: 元に戻す・やり直す・テスター・拡大縮小・回路に合わせる・出力(シートやダイアログが開いている間は効かない)
   const detachKeys = attachPlayKeys({
-    isBlocked: () => confirming || measure.busy() || screen.querySelector('.sheet-overlay, .dialog-overlay') !== null,
+    isBlocked: () => history.confirming() || measure.busy() || screen.querySelector('.sheet-overlay, .dialog-overlay') !== null,
     undo: () => undoBoard(store),
     redo: () => redoBoard(store),
     toggleTester: () => toolButtons.tester.click(),
@@ -362,12 +351,12 @@ export const mountPlay: MountScreen = (root, store) => {
       tray?.update();
     }
     if (state.play?.history === prev.play?.history) return;
-    syncHistoryButtons();
+    history.sync();
     const present = state.play?.history.present;
     if (!present || present === prev.play?.history.present) return;
     interaction.render();
     tray?.update();
-    cost.update(present);
+    cost?.update(present);
     measure.refresh();
     saver.schedule(present);
   });

@@ -1,11 +1,13 @@
 import { EMPTY_BOARD, clearBoard, normalizeWires, withFixedParts } from '../board/model';
 import type { ItemKey } from '../board/items';
 import type { BoardState } from '../board/model';
-import { createInitialSave, enterStage, fitBoardToInventory, saveStageBoard } from '../game/progress';
+import { createInitialSave, enterStage, fitBoardToInventory, saveLabBoard, saveLabSource, saveStageBoard } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { createHistory, push, redo, undo } from '../board/history';
 import type { History } from '../board/history';
 import { getStage } from '../stages';
+import { LAB_DEFAULT_SOURCE, LAB_STAGE_ID, withLabSource } from '../stages/lab';
+import type { SourceParams } from '../sim/types';
 import { createStore } from './store';
 import type { Store } from './store';
 
@@ -62,15 +64,17 @@ export function gotoStage(store: AppStore, stageId: number): void {
   const stage = getStage(stageId);
   store.setState((s) => {
     const { save, granted } = enterStage(s.save, stage);
-    const last = save.stages[stageId]?.lastBoard;
+    const last = stage.lab ? save.lab?.board : save.stages[stageId]?.lastBoard;
     const base = last ? normalizeWires(fitBoardToInventory(save, stage, last)) : EMPTY_BOARD;
+    let board = withFixedParts(stage.fixedParts, base);
+    if (stage.lab) board = withLabSource(board, save.lab?.source ?? LAB_DEFAULT_SOURCE); // 実験室の信号源(T72)
     return {
       screen: 'play',
       shopFrom: null,
       save,
       play: {
         stageId,
-        history: createHistory(withFixedParts(stage.fixedParts, base)),
+        history: createHistory(board),
         granted,
         restored: last !== undefined,
       },
@@ -104,7 +108,14 @@ export function updateSave(store: AppStore, update: (save: SaveData) => SaveData
 
 /** 盤面を進行データの lastBoard に保存する(未クリアでも)。 */
 export function saveBoardNow(store: AppStore, stageId: number, board: BoardState): void {
-  updateSave(store, (save) => saveStageBoard(save, stageId, board));
+  updateSave(store, (save) => (stageId === LAB_STAGE_ID ? saveLabBoard(save, board) : saveStageBoard(save, stageId, board)));
+}
+
+/** 実験室の信号源を変える(設定を保存し、盤面の固定の信号源に反映して履歴に積む。T72)。 */
+export function setLabSource(store: AppStore, source: SourceParams): void {
+  updateSave(store, (save) => saveLabSource(save, source));
+  const board = store.getState().play?.history.present;
+  if (board) pushBoard(store, withLabSource(board, source));
 }
 
 /** 開発用: コインを足す。 */

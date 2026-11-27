@@ -2,9 +2,10 @@ import { CATALOG } from '../../board/catalog';
 import { parseItemKey } from '../../board/items';
 import { PART_DEBUT_STAGE } from '../../game/economy';
 import type { PartType } from '../../board/model';
-import { canPlay, isCleared, unlockSources } from '../../game/progress';
+import { canPlay, canPlayLab, isCleared, LAB_UNLOCK_STAGE, unlockSources } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
+import { LAB_STAGE_ID } from '../../stages/lab';
 import type { StageDef } from '../../stages/types';
 import { groupByWorld } from '../../stages/worlds';
 import type { WorldDef } from '../../stages/worlds';
@@ -111,6 +112,20 @@ function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLEle
   return h('li', {}, button);
 }
 
+/** 一覧の先頭の「実験室」のカード(T72)。面 10 をクリアするまでは薄くして押せない。 */
+function labCard(save: SaveData, onPick: () => void): HTMLElement {
+  const open = canPlayLab(save);
+  const button = h(
+    'button',
+    { class: open ? 'stage-card stage-lab-card' : 'stage-card stage-lab-card locked' },
+    h('span', { class: 'stage-lab-name' }, '🔬 実験室'),
+    h('span', { class: 'stage-lab-sub' }, open ? '目標なしで、自由に組んで波形を見る' : `面 ${LAB_UNLOCK_STAGE} をクリアすると開く`),
+  );
+  if (open) button.addEventListener('click', onPick);
+  else button.disabled = true;
+  return h('section', { class: 'stage-lab', 'aria-label': '実験室' }, button);
+}
+
 /** ワールドの見出しと、その面のカードのグリッド(T55)。 */
 function worldSection(save: SaveData, world: WorldDef, stages: StageDef[], onPick: (stage: StageDef) => void): HTMLElement {
   const stars = worldStars(save, stages);
@@ -145,7 +160,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
     const t0 = performance.now();
     const save = store.getState().save;
     const pick = (stage: StageDef): void => gotoStage(store, stage.id);
-    list.replaceChildren(...groupByWorld(allStages()).map((g) => worldSection(save, g.world, g.stages, pick)));
+    list.replaceChildren(labCard(save, () => gotoStage(store, LAB_STAGE_ID)), ...groupByWorld(allStages()).map((g) => worldSection(save, g.world, g.stages, pick)));
     if (import.meta.env.DEV) console.debug(`一覧の描画 ${(performance.now() - t0).toFixed(1)} ms`);
   };
   renderList();

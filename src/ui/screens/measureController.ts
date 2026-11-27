@@ -107,6 +107,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   };
   const stamp = h('div', { class: 'g-stamp', role: 'status' }, '一致!');
 
+  /** 合格か(実験室は判定しない。T72)。 */
+  const passed = (ev: Evaluation): boolean => !stage.lab && measureOutcome(ev) === 'pass';
+
   const busy = (): boolean => scope !== null || holdTimer !== 0;
 
   /** 見出し行の項目を 1 行で出す。入りきらなければ短い表記 → 小さい文字 → 省略記号(CSS)の順に詰める。 */
@@ -214,14 +217,14 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     stamp.remove();
     lock(false);
     refresh(undefined, true);
-    if (measurement && measureOutcome(measurement.evaluation) === 'pass') opts.onPass(measurement);
+    if (measurement && passed(measurement.evaluation)) opts.onPass(measurement);
   };
 
   const onSweepDone = (): void => {
     scope = null;
     refresh(undefined, true);
     if (!measurement) return;
-    if (skipping || measureOutcome(measurement.evaluation) !== 'pass') {
+    if (skipping || !passed(measurement.evaluation)) {
       skipping = false;
       conclude();
       return;
@@ -266,7 +269,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     }
     if (reducedMotion()) {
       // 演出なしで線を描き、合格ならスタンプを動かさずに出して少し待つ
-      if (measureOutcome(ev) !== 'pass') {
+      if (!passed(ev)) {
         conclude();
         return;
       }

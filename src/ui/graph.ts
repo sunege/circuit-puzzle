@@ -11,7 +11,7 @@ export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary'
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
 export type { SwitchMark } from './graphMarks';
-import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, sampleWindow, timeWindow } from './graphRange';
+import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, labBaseRange, sampleWindow, timeWindow } from './graphRange';
 import type { GraphZoom, Series } from './graphRange';
 
 /** 判定区間を拡大したときの出力の点数(判定区間 0.5 s を約 1.25 ms 刻み)。 */
@@ -105,7 +105,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const k = unit.scale;
   const probeCount = target.samples.length;
   const issues = input.issues;
-  const tolerance = stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
+  const lab = stage.lab === true; // 実験室(T72): 目標・帯・判定区間は描かない
+  const tolerance = !lab && stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
   const N = target.samples[0]?.length ?? 200;
   // 判定しない区間の終わり(waveform の fromS・ripple・oscillation)。帯は fromS 以降の点だけに描く
   const skipUntil = stage.judge.fromS !== undefined && stage.judge.fromS > 0 ? stage.judge.fromS : null;
@@ -173,13 +174,19 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       if (v < lo) lo = v;
       if (v > hi) hi = v;
     };
-    target.samples.forEach((t, i) => {
-      t.forEach((v, j) => {
-        const half = j >= bandFrom ? halves[i] : 0;
-        grow((v - half) * k);
-        grow((v + half) * k);
+    if (lab) {
+      const base = labBaseRange(input.board ?? { parts: stage.fixedParts, wires: [] });
+      grow(base.lo);
+      grow(base.hi);
+    } else {
+      target.samples.forEach((t, i) => {
+        t.forEach((v, j) => {
+          const half = j >= bandFrom ? halves[i] : 0;
+          grow((v - half) * k);
+          grow((v + half) * k);
+        });
       });
-    });
+    }
     if (ripple && avg !== undefined) {
       grow((avg + Math.max(rippleHalf, rippleBand)) * k);
       grow((avg - Math.max(rippleHalf, rippleBand)) * k);
@@ -278,9 +285,11 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       svg.append(s('polygon', { class: `g-band probe-${p}`, points: [...upper, ...lower].join(' ') }));
     }
   });
-  targets.forEach((t, p) => {
-    svg.append(s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0).join(' ') }));
-  });
+  if (!lab) {
+    targets.forEach((t, p) => {
+      svg.append(s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0).join(' ') }));
+    });
+  }
   if (input.trace !== 'reserve') {
     outputs.forEach((o, p) => {
       svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, YC).join(' ') }));
@@ -317,6 +326,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (probeCount > 1) {
     targets.forEach((t, p) => {
       const series = outputs[p] ?? t;
+      if (lab && !outputs[p]) return;
       const i = Math.round((series.values.length - 1) * 0.82);
       const y = Y(series.values[i]) - 7;
       svg.append(
@@ -339,9 +349,9 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
 
   // 凡例(左上の小さな見本線 + 文字)。右端の予約(拡大のトグル)に届くなら短い表記にする
   type LegendItem = { sample: (x: number) => SVGElement; text: string; width: number; short: string; shortWidth: number };
-  const items: LegendItem[] = [
-    { sample: (x) => s('line', { class: 'g-target', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: '目標', width: 34, short: '目標', shortWidth: 30 },
-  ];
+  const items: LegendItem[] = lab
+    ? []
+    : [{ sample: (x) => s('line', { class: 'g-target', x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y }), text: '目標', width: 34, short: '目標', shortWidth: 30 }];
   if (tolerance !== null || ripple) {
     items.push({ sample: (x) => s('rect', { class: 'g-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }), text: '許容幅', width: 46, short: '許容幅', shortWidth: 40 });
   }

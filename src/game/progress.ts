@@ -2,6 +2,8 @@
 import { parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, ValuedType } from '../board/model';
+import type { SourceParams } from '../sim/types';
+import { LAB_SOURCE_ID } from '../stages/lab';
 import { typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { INITIAL_INVENTORY, PART_DEBUT_STAGE, PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR, SELL_RATE } from './economy';
@@ -18,12 +20,22 @@ export interface StageProgress {
   lastBoard?: BoardState;
 }
 
+/** 実験室(T72)の保存。盤面と信号源の設定(どちらも省ける)。 */
+export interface LabSave {
+  board?: BoardState;
+  source?: SourceParams;
+}
+
+/** 実験室を開く面(面 10 = ワールド 1 のボス)。 */
+export const LAB_UNLOCK_STAGE = 10;
+
 export interface SaveData {
   version: 4;
   coins: number;
   inventory: Record<ItemKey, number>; // 品物ごとの個数(0 の項目はなくてよい)
   stages: Record<number, StageProgress>;
   debutsGranted: number[]; // debut を支給済みの面 id
+  lab?: LabSave; // 実験室の盤面と信号源(T72。省ける)
 }
 
 export const NO_STARS: StageStars = { clear: false, precision: false, cost: false };
@@ -42,6 +54,22 @@ export function createInitialSave(): SaveData {
 
 export function isCleared(save: SaveData, stageId: number): boolean {
   return save.stages[stageId]?.cleared === true;
+}
+
+/** 実験室に入れるか(面 10 をクリア済み。T72)。 */
+export function canPlayLab(save: SaveData): boolean {
+  return isCleared(save, LAB_UNLOCK_STAGE);
+}
+
+/** 実験室の盤面を保存する(`stages` には入れない)。盤面の固定の信号源の設定も source に写す(元に戻すと合わせて戻る)。 */
+export function saveLabBoard(save: SaveData, board: BoardState): SaveData {
+  const params = board.parts.find((p) => p.id === LAB_SOURCE_ID)?.params;
+  return { ...save, lab: { ...save.lab, board, ...(params ? { source: { ...params } } : {}) } };
+}
+
+/** 実験室の信号源の設定を保存する。 */
+export function saveLabSource(save: SaveData, source: SourceParams): SaveData {
+  return { ...save, lab: { ...save.lab, source } };
 }
 
 /** 新しい種類が初登場する面(`PART_DEBUT_STAGE` の値)か。 */

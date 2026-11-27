@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../board/model';
 import { createInitialSave } from '../game/progress';
-import { createAppStore, addCoins, gotoShop, gotoStage, leaveShop, resetSave, saveBoardNow } from './state';
+import { LAB_STAGE_ID } from '../stages/lab';
+import { createAppStore, addCoins, gotoShop, gotoStage, leaveShop, resetSave, saveBoardNow, setLabSource } from './state';
 import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
@@ -61,5 +62,22 @@ describe('grantedMessage', () => {
       'コンデンサ 10 µF・100 µF・1 mF を 1 個ずつ、もらった', // 1000 µF は formatValue の書式で 1 mF
     );
     expect(grantedMessage({ 'resistor:1000': 1, 'resistor:2000': 2 })).toBe('抵抗 1 kΩ を 1 個、抵抗 2 kΩ を 2 個、もらった');
+  });
+});
+
+describe('実験室(T72)', () => {
+  it('信号源の設定と盤面は save.lab に残り、入り直すと戻る(stages には入らない)', () => {
+    const store = createAppStore();
+    gotoStage(store, LAB_STAGE_ID);
+    setLabSource(store, { wave: 'square', amplitude: 5, hz: 2 });
+    const present = store.getState().play?.history.present ?? EMPTY_BOARD;
+    const board = addPart(present, { type: 'resistor', x: 5, y: 3, value: 1000 });
+    saveBoardNow(store, LAB_STAGE_ID, board);
+    expect(store.getState().save.stages[LAB_STAGE_ID]).toBeUndefined();
+    gotoStage(store, LAB_STAGE_ID);
+    const back = store.getState().play;
+    expect(back?.restored).toBe(true);
+    expect(back?.history.present.parts.some((p) => p.type === 'resistor')).toBe(true);
+    expect(back?.history.present.parts.find((p) => p.id === 'v1')?.params).toEqual({ wave: 'square', amplitude: 5, hz: 2 });
   });
 });

@@ -28,6 +28,7 @@ import stage27 from './data/stage27.json';
 import stage28 from './data/stage28.json';
 import stage29 from './data/stage29.json';
 import stage30 from './data/stage30.json';
+import { LAB_STAGE, LAB_STAGE_ID } from './lab';
 import type { StageDef } from './types';
 import { validateStage } from './validate';
 
@@ -46,6 +47,7 @@ export function allStages(): StageDef[] {
 }
 
 export function getStage(id: number): StageDef {
+  if (id === LAB_STAGE_ID) return LAB_STAGE; // 実験室は allStages() に入れない(T72)
   const stage = allStages().find((s) => s.id === id);
   if (!stage) throw new Error(`ステージ ${id} はありません`);
   return stage;

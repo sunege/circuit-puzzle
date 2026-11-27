@@ -45,3 +45,7 @@
 - 電流計・信号源を手持ちから置くこと
 
 ## 実装メモ
+- `LAB_STAGE` は `validateStage` に生の定義を通して作る(`lab: true` を `validate.ts` が受ける)。`getStage(900)` だけが返し、`allStages()` には入れない。
+- 盤面は `save.lab.board`、信号源は `save.lab.source`。`saveLabBoard` が盤面の `v1` の params も `source` に写すので、信号源の変更を元に戻しても保存と食い違わない。変更は `setLabSource`(履歴に積む)。
+- グラフ・見出し・手がかり・合格は `stage.lab` で分岐(`graph.ts` `labParts.ts` `measure.ts` `measureController.ts`)。400 行対策で `playHistory.ts`(元に戻す・やり直す・全消去)を `play.ts` から分けた。
+- 確認: 方形 5 V・2 Hz の RC(10 kΩ・10 µF)で OUT1 が丸まった方形波、375×812 と 1280×800 で崩れなし。面 10 未クリアでは薄く押せない。後続(T73): 一覧のカードの文言「面 10」は表示の番号に替える(`LAB_UNLOCK_STAGE` と `stageSelect.ts` の `labCard`)。

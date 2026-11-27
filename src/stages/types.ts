@@ -24,6 +24,8 @@ export interface StageDef {
   allowedValues?: Partial<Record<ValuedType, number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
   debut?: Record<ItemKey, number>; // 初登場で無料支給する品物と個数
+  /** 実験室(T72。id 900 だけ)。目標・判定・報酬がなく、allStages() には入らない */
+  lab?: true;
   coach?: true; // はじめの案内(置く → 線を引く → 出力。T63)。面 1 だけ
   hints: string[]; // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個)
   circuitName: string; // クリア後に明かす回路の名前

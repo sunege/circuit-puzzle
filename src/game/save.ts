@@ -7,7 +7,7 @@ import type { BoardState, GridPoint, PartType, PlacedPart, Rot, SwitchTiming, Wi
 import { readSourceParams } from '../sim/source';
 import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY } from './economy';
-import { createInitialSave, priceOf, type SaveData, type StageProgress } from './progress';
+import { createInitialSave, priceOf, type LabSave, type SaveData, type StageProgress } from './progress';
 
 export const SAVE_KEY = 'circuit-puzzle:save:v1';
 
@@ -115,6 +115,17 @@ function parseStage(v: unknown, keepBoard: boolean): StageProgress | null {
   return out;
 }
 
+/** 実験室の保存(T72)。盤面・信号源は、不正ならその項目だけ捨てる。空なら undefined。 */
+function parseLab(v: unknown): LabSave | undefined {
+  if (!isObj(v)) return undefined;
+  const lab: LabSave = {};
+  const board = v.board === undefined ? null : parseBoard(v.board);
+  if (board) lab.board = board;
+  const source = v.source === undefined ? null : readParams(v.source);
+  if (source) lab.source = source;
+  return lab.board || lab.source ? lab : undefined;
+}
+
 /** version 1〜3 の手持ち(種類ごと)を検証し、値段どおりのコインに換える。不正なら null。 */
 function oldInventoryCoins(v: Obj): number | null {
   let coins = 0;
@@ -172,7 +183,10 @@ export function parseSave(raw: unknown): SaveData | null {
     if (!isCount(id)) return null;
     debutsGranted.push(id);
   }
-  return { version: 4, coins, inventory, stages, debutsGranted: old ? [] : debutsGranted };
+  const save: SaveData = { version: 4, coins, inventory, stages, debutsGranted: old ? [] : debutsGranted };
+  const lab = parseLab(raw.lab);
+  if (lab) save.lab = lab;
+  return save;
 }
 
 /** 読み込む。ない・壊れている・形が違うときは初期データ(例外は投げない)。 */

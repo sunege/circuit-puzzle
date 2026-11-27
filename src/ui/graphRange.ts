@@ -1,4 +1,5 @@
 // グラフの表示範囲(T35)。「全体」と「判定区間の拡大」(ripple の面だけ)の縦横の範囲を決める純粋な関数。
+import type { BoardState } from '../board/model';
 import type { StageDef } from '../stages/types';
 
 /** グラフの見せ方。full = 0〜durationS の全体、judge = ripple の面の判定区間(fromS〜durationS)を拡大。 */
@@ -144,4 +145,14 @@ export function fitOutputRange(base: { lo: number; hi: number }, values: ArrayLi
     } else lo = vlo;
   }
   return { lo, hi, overMax, underMin };
+}
+
+/**
+ * 実験室(T72)の縦軸の基準の範囲 [V]。信号源の振れ(振幅 + オフセット)と電池 9 V が収まる。
+ * 盤面に固定の信号源(id `v1`)がなければ振幅 5 V とする。
+ */
+export function labBaseRange(board: BoardState): { lo: number; hi: number } {
+  const params = board.parts.find((p) => p.id === 'v1')?.params;
+  const swing = params ? Math.abs(params.amplitude) + Math.abs(params.offset ?? 0) : 5;
+  return { lo: -swing, hi: Math.max(swing, 9) };
 }

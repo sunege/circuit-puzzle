@@ -410,6 +410,7 @@ export interface StageDef {
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };  // あれば「時刻が決まっている面」(部品の timing は使わない)。なければ「時刻を決められる面」(T70。`isTimingLocked(stage)`)
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(T31。例 { "resistor:1800": 2 })
+  lab?: true;                       // 実験室(T72。id 900 だけ。目標・判定・報酬なし。allStages() に入らない)
   coach?: true;                     // はじめの案内を出す面(T63。面 1 だけ。validateStage は省略か true だけ受け付ける)
   hints: string[];                  // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個。T36)
   circuitName: string;              // クリア後に明かす回路の名前
@@ -422,6 +423,7 @@ export type StageProbe =
 ```
 
 - **自由な面**(T50): `limits` を省いた面。電池は 0 個(電源は固定部品で支給する)、ほかの `placeable` な種類は無制限。`types.ts` の `isFreeStage(stage)`、`typeLimitOf(stage, type)`(その種類の上限。`limits` がある面は書いていない種類 0、自由な面は電池・置けない種類 0・ほか `Infinity`)。**上限は `stage.limits[type]` を直接読まず `typeLimitOf` を使う**。`validateStage` は `limits` がなければ自由な面として読む。
+- **実験室**(T72): `stages/lab.ts` の `LAB_STAGE`(id `LAB_STAGE_ID` = 900、`lab: true`、盤 15×13・OUT1 (12,3)・OUT2 (12,8)・観測 2 秒・`dtS` 2e-4・`limits` なしの自由な面・固定の電池 `b1` 9 V と信号源 `v1`(`LAB_SOURCE_ID`)。判定は使わず `reference` は空)。`getStage(900)` は返すが `allStages()` には入れない(面の数・星・全面クリアに数えない)。`LAB_DEFAULT_SOURCE`(正弦・5 V・1 Hz)、選べる値 `LAB_AMPLITUDES`・`LAB_HZS`、`withLabSource(board, params)`(盤面の `v1` の params を差し替える)。`validateStage` は `lab` を省略か true だけ受け付ける。
 - `StageProbe` は T06 で `src/board/model.ts` に置き、`src/stages/types.ts` から再エクスポートする(board が stages に依存しないように)。
 - **GND レール**(T29): `stageMarkers(stage): Marker[]`(`types.ts`。ステージごとにメモ化)が `stage.markers` にレールの各格子点 `{ label: 'GND', x, y: ground.y, rail: true }`(x = 0..cols−1)を足して返す。**markers を受け取る関数(`connectionPoints` `pointInfo` `junctionPoints` `floatingEnds` `testerPoints` `renderBoard` `layoutAnnotations` `placeCallout` `contentBounds` など)には `stage.markers` ではなくこれを渡す**。`netlistContextOf(stage): NetlistContext` も `types.ts`。`validateStage` は「`ground` が必須で盤の中」「markers に GND がない」「マーカーがレールの行にない」「固定部品の本体がレールの行にない」を検証する。
 - 配置の目安(T29): OUT は x = 10 か 11(右端から 2〜3 列目。幅 15 の面 30 は 12 か 13。T54)、レールから 4 マス以上上。2 つの OUT は 3 マス以上離す。電池は x = 6 に縦置きで − をレールへ。
@@ -494,8 +496,11 @@ export interface SaveData {
   inventory: Record<ItemKey, number>;   // 品物ごと(0 の項目はなくてよい)
   stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
   debutsGranted: number[];   // debut を支給済みの面 id
+  lab?: { board?: BoardState; source?: SourceParams };   // 実験室の盤面と信号源(T72。省ける。version は上げない)
 }
 ```
+
+- **実験室の進行**(T72): `canPlayLab(save)` = 面 10(`LAB_UNLOCK_STAGE`)をクリア済み。盤面は `stages` ではなく `save.lab.board` に保存する(`saveLabBoard`。盤面の `v1` の params を `source` にも写す)。`saveLabSource` は設定だけ保存。`parseSave` は `lab` の盤面・信号源を別々に検証し、不正な項目だけ捨てる(どちらも空なら `lab` ごとなし)。
 
 - セーブの盤面の部品の種類は `catalog.ts` の `PART_TYPES` で検証する(T44。前は save.ts に独自の一覧があり、新しい種類を含む盤面でセーブ全体が初期化された)。`setting` は adjustable の部品だけが 0〜1 で持つ(T45。外れたらその盤面を含むセーブは不正)。`timing` は switch・spdt だけが `timingProblem` を満たす形で持てる(T70。外れたらその盤面を含むセーブは不正。省略できる項目なので version は上げず、古いセーブはそのまま読める)。
 - 保存キー: `circuit-puzzle:save:v1`(version が上がっても変えない)。version 1〜3 のデータも読める(7.1 を参照)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
@@ -718,6 +723,13 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `screens/partCard.ts`: `openPartCard(host, type): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`)。
 - 開く場所: 初登場の面に入ったとき(`play.ts`)、トレイの「? 説明」(`.tray-help`。`TrayContext.openCard(type)`)、固定部品の本体のタップ(`InteractionOptions.onFixedPartTap`。`board/fixedTap.ts` の `tapFixedPart`。固定部品は `hitPart(…, withFixed = true)` でだけ当たる)。
 - `ResultOptions.next`(`NextPreview | null`)があると、結果シートの「実は…」の下に 1 行「次は: 面 N『題名』」と、新しい部品があれば記号つきの「新しい部品: 名前」(`.result-next`)。1 行に収めて 375×812 で高さ 35% 以下。
+
+### 8.14 実験室(T72 で実装済み)
+
+- 入口: 面の一覧の先頭(ワールドの見出しの上)の `section.stage-lab` > `button.stage-lab-card`「🔬 実験室」。`canPlayLab` でなければ `.locked` で `disabled`、「面 10 をクリアすると開く」。押すと `gotoStage(store, LAB_STAGE_ID)`。
+- `state.ts`: `gotoStage` は実験室のとき `save.lab.board`(手持ちに合わせて復元)を使い、盤面の `v1` に `save.lab.source`(なければ既定)を反映する。`saveBoardNow` は `stageId === LAB_STAGE_ID` なら `saveLabBoard`。`setLabSource(store, params)` は設定を保存し、`v1` の params を差し替えた盤面を履歴に積む(元に戻せる)。
+- `play.ts` は `stage.lab` で分ける: ヘッダーは「実験室」・ヒントの代わりに「信号源」ボタン(固定の信号源のタップでも開く。`openCard` が `acSource` なら `openSource`)・コストの目安なし。`screens/labMode.ts` の `openLabSource(host, current, onPick)` が波の形(正弦・方形・三角)・大きさ(1・2・5・9 V)・速さ(0.5〜20 Hz)のシートを開き、選ぶたびに `onPick`(`.lab-chip` の `aria-pressed`)。`screens/playHistory.ts`(`attachHistoryButtons`)は元に戻す・やり直す・全消去(400 行対策で play.ts から分けた)。
+- グラフ(`graph.ts`): `stage.lab` では目標・帯・判定区間・「目標」の凡例を描かず、縦軸の基準は `labBaseRange(board)`(信号源の振れと 9 V)。出力・試しの線は他の面と同じ。見出し行は `labParts.ts` の `labHeadParts`(測定点ごとに「OUT1 −4.24〜4.59 V」。ショートは「ショート」)。`measureTrend`・`measureHints` は実験室では null、`measureController` は実験室では合格にしない(`onPass` なし・結果シート・星・コインなし)。
 
 ### 8.13 はじめの案内(T63 で実装済み)
 

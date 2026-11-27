@@ -211,6 +211,10 @@ export function validateStage(raw: unknown): StageDef {
     if (o.coach !== true) fail('coach', 'は省略か true でなければなりません');
     stage.coach = true;
   }
+  if (o.lab !== undefined) {
+    if (o.lab !== true) fail('lab', 'は省略か true でなければなりません');
+    stage.lab = true;
+  }
   checkConsistency(stage);
   return stage;
 }
