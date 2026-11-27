@@ -1,6 +1,7 @@
 import { floatingEnds, junctionPoints, openTerminals } from '../../board/layout';
 import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
+import type { SwitchState } from '../../board/switchState';
 import { CELL, rotatePx } from './geometry';
 import { junctionDot } from './junction';
 import { LINE_H, boardRect, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
@@ -16,7 +17,10 @@ export interface BoardView {
 
 const px = (n: number): number => n * CELL;
 
-function renderPart(part: PlacedPart, ann: Annotation | undefined): SVGElement[] {
+/** 部品ごとのスイッチの状態(T71)。スイッチ類以外は undefined を返す。 */
+export type SwitchAt = (part: PlacedPart) => SwitchState | undefined;
+
+function renderPart(part: PlacedPart, ann: Annotation | undefined, switchAt?: SwitchAt): SVGElement[] {
   const out: SVGElement[] = [];
   const ox = px(part.x);
   const oy = px(part.y);
@@ -26,7 +30,7 @@ function renderPart(part: PlacedPart, ann: Annotation | undefined): SVGElement[]
     s(
       'g',
       { class: classes, transform: `translate(${ox} ${oy}) rotate(${part.rot})`, 'data-part': part.id },
-      ...symbolShapes(part.type, part.params, part.rot),
+      ...symbolShapes(part.type, part.params, part.rot, switchAt?.(part)),
     ),
   );
 
@@ -122,6 +126,7 @@ export function renderBoard(
   markers: Marker[],
   view: BoardView,
   movingIds: ReadonlySet<string> = new Set(),
+  switchAt?: SwitchAt,
 ): void {
   // 盤の範囲(格子点の外側に 0.6 マス)。内側を少し明るく塗り、外周に薄い枠を描く
   const margin = CELL * 0.6;
@@ -156,7 +161,7 @@ export function renderBoard(
   }
 
   const notes = layoutAnnotations(board, markers, boardRect(view.cols, view.rows));
-  const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id)));
+  const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id), switchAt));
   const dots = junctionPoints(board, markers).map(junctionDot);
   // つながっていない端子の印(動かしている部品のぶんは出さない)
   const open = openTerminals(board, markers)
@@ -165,4 +170,14 @@ export function renderBoard(
   const marks = markers.flatMap((m) => renderMarker(m, markers));
   // レールは配線・部品より下に描く(端子や配線の端点がレールの上に見えるように)
   svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...wires, ...parts, ...open, ...dots, ...marks);
+}
+
+/** スイッチ・切替スイッチの記号だけを描き直す(演出中、状態が変わったものだけ。T71)。 */
+export function updateSwitchSymbols(svg: SVGSVGElement, board: BoardState, switchAt: SwitchAt, changed?: ReadonlySet<string>): void {
+  for (const p of board.parts) {
+    if (p.type !== 'switch' && p.type !== 'spdt') continue;
+    if (changed && !changed.has(p.id)) continue;
+    const g = svg.querySelector(`g.part[data-part="${CSS.escape(p.id)}"]`);
+    g?.replaceChildren(...symbolShapes(p.type, p.params, p.rot, switchAt(p)));
+  }
 }

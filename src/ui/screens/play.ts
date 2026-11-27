@@ -1,5 +1,6 @@
 import { canRedo, canUndo } from '../../board/history';
-import { stageMarkers } from '../../stages/types';
+import { netlistContextOf, stageMarkers } from '../../stages/types';
+import { createSwitchClock } from './switchSymbols';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState, PartType } from '../../board/model';
 import { applyClear, buy, isCleared, sell } from '../../game/progress';
@@ -157,6 +158,8 @@ export const mountPlay: MountScreen = (root, store) => {
 
   // 再計算: 盤面が変わるたびに評価し直す(検証エラー・ショートの警告・試しの線のため)。連続操作中は 1 フレーム 1 回にまとめる(evalScheduler)。
   // 出力の線とクリアは「出力」で測定したときだけ(measureController)
+  // スイッチ記号を描く時刻(T71)。ふだんは 0、演出中は掃引の時刻、測定した盤面のままなら観測時間の最後
+  const switchClock = createSwitchClock(netlistContextOf(stage));
   let drawnBoard: BoardState | null = null; // 今 svg に描いてある盤面(LED の光を重ねる先)
   const presentBoard = (): BoardState => store.getState().play?.history.present ?? EMPTY_BOARD;
   const evals = createEvalScheduler({
@@ -191,6 +194,7 @@ export const mountPlay: MountScreen = (root, store) => {
     getLive: live.get,
     getLiveInset: () => (live.faceWidth() > 0 ? live.faceWidth() + 10 : 0),
     getShown: () => drawnBoard ?? presentBoard(),
+    onSwitchTime: (t) => switchClock.set(t, svg, drawnBoard),
     getPresent: presentBoard,
     onChange: () => coach.update(),
     evaluate: (b) => evals.peek(b),
@@ -253,7 +257,8 @@ export const mountPlay: MountScreen = (root, store) => {
   // 盤面の描画。サイズが決まってから(DOM に載せてから)ビューポートを作る
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const draw = (b: BoardState, movingIds?: ReadonlySet<string>): void => {
-    renderBoard(svg, b, stageMarkers(stage), view, movingIds);
+    if (!measure.busy()) switchClock.reset(measure.measuredBoard() === b ? stage.durationS : 0);
+    renderBoard(svg, b, stageMarkers(stage), view, movingIds, switchClock.at);
     drawnBoard = b;
     ghost.redraw();
     renderLedGlows(svg, ledGlows(b, evals.last())); // 位置は今の盤、明るさは直前の評価(次の評価で合う)

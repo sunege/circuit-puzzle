@@ -54,6 +54,8 @@ export interface MeasureControllerOptions {
   getLiveInset?(): number;
   /** いま盤に出している盤面(調整・移動の途中の仮の盤面を含む)。測定した盤面と同じなら試しの線は出さない。 */
   getShown?(): BoardState;
+  /** 回路図のスイッチ記号を描く時刻が変わった(演出中は掃引の時刻、測定した盤面のままなら観測時間の最後、それ以外は 0。T71)。 */
+  onSwitchTime?(t: number): void;
   /** 「出力」を押したときに呼ばれる(はじめの案内が段階を見直す。T63)。 */
   onChange?(): void;
 }
@@ -65,6 +67,8 @@ export interface MeasureController {
   skip(): void;
   /** 一度でも「出力」したか(この画面の中だけ)。 */
   hasRun(): boolean;
+  /** 最後に測定した盤面(まだなら null)。 */
+  measuredBoard(): BoardState | null;
   /** 演出中か(盤の編集・元に戻すなどを止める)。 */
   busy(): boolean;
   /** 盤面の評価が変わった・確定した盤面が変わった・グラフの大きさが変わったときに呼ぶ。ev を渡すと今の盤面の評価を更新する。 */
@@ -184,6 +188,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       syncButton(status);
       return;
     }
+    opts.onSwitchTime?.(status === 'fresh' ? stage.durationS : 0);
     if (flowOn) {
       if (status === 'fresh') flow.reattach();
       else stopFlow();
@@ -276,9 +281,13 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     setHead('測定中…', 'fresh');
     const geometry = draw('reserve', 'fresh');
     flow.setTime(0);
+    opts.onSwitchTime?.(0);
     scope = playScope(graphSvg, geometry, {
       onDone: onSweepDone,
-      onProgress: (f) => flow.setTime(f * stage.durationS),
+      onProgress: (f) => {
+        flow.setTime(f * stage.durationS);
+        opts.onSwitchTime?.(f * stage.durationS);
+      },
     });
     syncButton('fresh');
   };
@@ -300,6 +309,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     start,
     skip,
     busy,
+    measuredBoard: () => measurement?.board ?? null,
     hasRun: () => ran,
     refresh: (ev) => refresh(ev),
     stopFlow,

@@ -32,3 +32,7 @@
 - 記号のアニメーション(倒れる動き)。状態の切り替えだけでよい
 
 ## 実装メモ
+- `switchStateAt` は `board/switchState.ts`、時刻の保持と差分の描き直しは `screens/switchSymbols.ts`(`createSwitchClock`)。`renderBoard` に第 6 引数 `switchAt`、`updateSwitchSymbols` を追加。
+- 時刻の通知は `measureController` の `onSwitchTime`。`refresh` が fresh なら観測時間の最後・それ以外は 0 を通知し、`draw` も `measuredBoard()` との一致で決める(盤が変わると 0)。
+- 面 5(閉)・面 7(上→下)を実画面で確認(想定解を出力。掃引中に変わり、終了後も保持、部品を足すと開に戻る)。時刻を決められる面の最初「閉」は `switchStateAt` のテストで確認。
+- 後続(T72): 実験室で同じ `createSwitchClock` と `onSwitchTime` が使える。記号のアニメーションは未実装(状態の切り替えのみ)。

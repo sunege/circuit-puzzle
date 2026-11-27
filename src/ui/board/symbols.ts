@@ -1,4 +1,5 @@
 import type { PartType, Rot } from '../../board/model';
+import type { SwitchState } from '../../board/switchState';
 import type { SourceParams, Wave } from '../../sim/types';
 import { s } from './svg';
 
@@ -42,8 +43,9 @@ function signGlyph(d: string, cx: number, cy: number, rot: Rot): SVGElement {
  * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
  * params と rot は acSource の波の印に使う(params 省略は正弦波。rot は印を回し戻す角度)。
  * rot はオペアンプの − と + の印を回し戻すのにも使う。
+ * state(T71)はスイッチの閉じ具合・切替スイッチの倒れ先。省略は開・a(トレイ・ドラッグの影)。
  */
-export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0): SVGElement[] {
+export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0, state?: SwitchState): SVGElement[] {
   const line = (x1: number, y1: number, x2: number, y2: number): SVGElement => s('line', { x1, y1, x2, y2 });
   const poly = (points: string, cls = ''): SVGElement => s('polygon', { points, class: cls });
   const dot = (cx: number, cy: number): SVGElement => s('circle', { cx, cy, r: 3, class: 'fill' });
@@ -83,12 +85,18 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
       // コイル: 半円を 4 つ(16〜64 を 12 px ずつ、上に膨らむ)
       return [s('path', { d: 'M0 0 H16 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 H80' })];
     case 'switch':
-      return [line(0, 0, 20, 0), dot(20, 0), line(20, 0, 56, -16), dot(60, 0), line(60, 0, 80, 0)];
+      return [
+        line(0, 0, 20, 0),
+        dot(20, 0),
+        state?.closed ? line(20, 0, 60, 0) : line(20, 0, 56, -16),
+        dot(60, 0),
+        line(60, 0, 80, 0),
+      ];
     case 'spdt':
       return [
         line(0, 0, 18, 0),
         dot(18, 0),
-        line(18, 0, 56, -34), // a 側へ倒れている(b 側は開いている)
+        state?.to === 'b' ? line(18, 0, 56, 34) : line(18, 0, 56, -34), // 既定は a 側へ倒れている
         dot(60, -40),
         line(60, -40, 80, -40),
         dot(60, 40),
