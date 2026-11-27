@@ -3,7 +3,7 @@ import { EMPTY_BOARD, addPart } from '../board/model';
 import { NO_STARS, createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
-import { swapChipInfo, swapChoice } from './swapModel';
+import { ownedSwapKeys, swapChipInfo, swapChoice } from './swapModel';
 
 const stage4 = getStage(4);
 const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
@@ -50,5 +50,25 @@ describe('swapChipInfo', () => {
     expect(swapChipInfo({ kind: 'spare', left: 2 })).toMatchObject({ sub: '×2', emphasis: true });
     expect(swapChipInfo({ kind: 'buy', price: 5 })).toMatchObject({ sub: '5 コイン' });
     expect(swapChipInfo({ kind: 'buy', price: 5 }).disabled).toBeUndefined();
+  });
+});
+
+describe('ownedSwapKeys', () => {
+  const save = cleared(
+    { ...createInitialSave(), coins: 20, inventory: { 'resistor:1000': 2, 'resistor:2000': 1, 'resistor:10000': 1, 'resistor:3300': 1 } },
+    1,
+    2,
+    3,
+  );
+  let board = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1000 });
+  board = addPart(board, { type: 'resistor', x: 1, y: 4, value: 2000 });
+  const stage = { limits: undefined, allowedValues: { resistor: [1000, 2000, 10000] } };
+
+  it('今の値と余りのある値だけを、値の順に(今の値は 1 回)', () => {
+    expect(ownedSwapKeys(save, stage, board, board.parts[0])).toEqual(['resistor:1000', 'resistor:10000']);
+  });
+
+  it('allowedValues の外の値は入らない', () => {
+    expect(ownedSwapKeys(save, stage, board, board.parts[0])).not.toContain('resistor:3300');
   });
 });

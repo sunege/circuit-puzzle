@@ -1,5 +1,6 @@
 // 交換のポップアップ(T39)で、値のチップをどう見せ、押したら何をするか。純粋な計算。
-import { parseItemKey, partItemKey } from '../board/items';
+import { CATALOG } from '../board/catalog';
+import { hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PlacedPart } from '../board/model';
 import { isPurchasable, ownedCount, priceOf } from '../game/progress';
@@ -56,4 +57,22 @@ export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
     case 'blocked':
       return { sub: choice.short, disabled: true, title: choice.title };
   }
+}
+
+/**
+ * 交換の最初の段に並べる品物(T81): part と同じ種類で、今の値か手持ちに余りのあるもの。値の小さい順。
+ * 値のない種類は今の 1 つだけ。
+ */
+export function ownedSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
+  const current = partItemKey(part);
+  if (!hasItemValue(part.type) || part.value === undefined) return [current];
+  const values = new Set<number>(CATALOG[part.type].candidates ?? []);
+  values.add(part.value);
+  return [...values]
+    .sort((a, b) => a - b)
+    .map((v) => itemKey(part.type, v))
+    .filter((key) => {
+      const kind = swapChoice(save, stage, board, part, key).kind;
+      return kind === 'current' || kind === 'spare';
+    });
 }

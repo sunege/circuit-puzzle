@@ -227,3 +227,40 @@
   color: var(--text-dim);
   text-align: center;
 }
+
+/* ---- 交換の手持ちの段(T81) ---- */
+.swap-owned-chips {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+
+.swap-owned-none {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.swap-to-shop {
+  width: 100%;
+  min-height: var(--tap);
+  margin-top: var(--space-2);
+  font: inherit;
+  font-size: var(--font-s);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.swap-back {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: var(--font-s);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
