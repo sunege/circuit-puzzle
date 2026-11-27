@@ -5,7 +5,7 @@ import { getTarget } from '../../stages/target';
 import { createFlowLayer } from '../board/flowLayer';
 import { flowFrames } from '../board/flowModel';
 import { h } from '../dom';
-import { renderGraph } from '../graph';
+import { renderGraph, switchMarks } from '../graph';
 import type { GraphZoom } from '../graphRange';
 import { TREND_ARROW, TREND_LABEL, canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend, trendTitle } from '../measure';
 import type { HeadPart, MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
@@ -152,6 +152,12 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     graphSvg.clientWidth > 0 &&
     (measurement === null || measurement.board !== (opts.getShown?.() ?? opts.getPresent()));
 
+  /** 縦の点線(時刻を決められる面で、スイッチの timing が変わったら描き直す)。 */
+  const markKey = (): string =>
+    switchMarks(stage, opts.getShown?.() ?? opts.getPresent())
+      .map((m) => `${m.t}${m.label}`)
+      .join(',');
+
   const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus) => {
     const issues = live?.issues ?? [];
     return renderGraph(graphSvg, {
@@ -162,6 +168,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       trace,
       live: trace !== 'reserve' && liveShown() ? live : null,
       legendLeft: opts.getLiveInset?.() ?? 0,
+      board: opts.getShown?.() ?? opts.getPresent(),
       zoom: opts.getZoom(),
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,
     });
@@ -181,7 +188,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       if (status === 'fresh') flow.reattach();
       else stopFlow();
     }
-    const key = [status, version, opts.getZoom(), (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, liveShown() ? liveSerial : 0].join(':');
+    const key = [status, version, opts.getZoom(), (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, liveShown() ? liveSerial : 0, markKey()].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       draw(status === 'fresh' ? 'solid' : 'ghost', status);

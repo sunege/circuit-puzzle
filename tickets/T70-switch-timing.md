@@ -51,3 +51,8 @@
 - タイミングを使う新しい面(T77)
 
 ## 実装メモ
+- 時刻が決まっている面かは `NetlistContext.switchEvents` の有無で決めた(`timingLocked` は足していない)。`partSwitchEvents` は `board/netlist.ts`、`isTimingLocked` は `stages/types.ts`。
+- `placeCheck` が時刻を決められる面でスイッチ類に `defaultTiming` を付ける(`StageLike` に `switchEvents?` `durationS?` を足した。`devPlace` は timing を付けない)。
+- 固定部品は選択できないため、固定のスイッチ(面 14・16〜18)の「⏱ タイミング」はツールバーから開けない(帯は `readOnly` でコードだけ対応)。面 5・6・7 のプレイヤーのスイッチでは読み取り専用で開く。
+- `switchMarks(stage, board?)`(`ui/graphMarks.ts`、graph.ts から再 export)と `GraphInput.board`。400 行対策で `selection.ts` から `selectionPop.ts` `selectionKeys.ts` を分けた。
+- 面 12 で「最初 開・1.0 秒で閉」を設定し、グラフ 1.0 秒に点線と波形の変化を確認。出力が開放のとき開いたスイッチの先は電源に追従する(モデルの仕様どおり)。

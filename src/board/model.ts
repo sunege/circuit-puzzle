@@ -23,6 +23,17 @@ export interface GridPoint {
   y: number;
 }
 
+/** スイッチ・切替スイッチの動かし方(T70)。start: スイッチは 0 = 開・1 = 閉、切替スイッチは 0 = a(上側)・1 = b(下側)。flips: 切り替える時刻 [s]。 */
+export interface SwitchTiming {
+  start: 0 | 1;
+  flips: number[];
+}
+
+/** 切り替える時刻の刻み [s]。 */
+export const TIMING_STEP_S = 0.1;
+/** 切り替えの最大回数。 */
+export const MAX_FLIPS = 4;
+
 export interface PlacedPart {
   id: string;
   type: PartType;
@@ -33,6 +44,8 @@ export interface PlacedPart {
   /** 調整(0〜1、0.001 刻み)。adjustable の部品(pot / varcap)だけが持つ。置いたときは 0.5(T45)。 */
   setting?: number;
   params?: SourceParams; // acSource
+  /** switch・spdt だけが持つ。時刻を決められる面で、最初の状態と切り替える時刻(T70)。 */
+  timing?: SwitchTiming;
   fixed?: boolean; // ステージが置いた固定部品
 }
 export interface Wire {
@@ -63,6 +76,8 @@ export interface BoardConstraints {
   rows: number;
   limits: Partial<Record<PartType, number>>;
   allowedValues?: Partial<Record<ValuedType, number[]>>;
+  /** 観測時間 [s]。あれば timing の flips がこれより小さいことも調べる。 */
+  durationS?: number;
 }
 
 export const EMPTY_BOARD: BoardState = { parts: [], wires: [] };
@@ -167,6 +182,7 @@ export interface NewPart {
   /** adjustable の部品の調整。省くと DEFAULT_SETTING。 */
   setting?: number;
   params?: SourceParams;
+  timing?: SwitchTiming;
   fixed?: boolean;
 }
 
@@ -186,6 +202,7 @@ export function addPart(board: BoardState, spec: NewPart): BoardState {
   if (value !== undefined) part.value = value;
   if (CATALOG[spec.type].adjustable) part.setting = roundSetting(spec.setting ?? DEFAULT_SETTING);
   if (spec.params) part.params = spec.params;
+  if (spec.timing && hasTiming(spec.type)) part.timing = spec.timing;
   if (spec.fixed) part.fixed = true;
   return { ...board, parts: [...board.parts, part] };
 }
@@ -242,6 +259,42 @@ export function setPartSetting(board: BoardState, id: string, setting: number): 
   return replacePart(board, { ...part, setting: next });
 }
 
+const hasTiming = (type: PartType): boolean => type === 'switch' || type === 'spdt';
+
+/** 置いたスイッチ類の既定の timing: 最初は開(a)で、観測時間の 1/3(0.1 秒に丸める。最小 0.1)で切り替える。 */
+export function defaultTiming(durationS: number): SwitchTiming {
+  const d = Math.max(TIMING_STEP_S, Math.round(durationS / 3 / TIMING_STEP_S) * TIMING_STEP_S);
+  return { start: 0, flips: [Number(d.toFixed(1))] };
+}
+
+const sameTiming = (a: SwitchTiming | undefined, b: SwitchTiming): boolean =>
+  a !== undefined && a.start === b.start && a.flips.length === b.flips.length && a.flips.every((t, i) => t === b.flips[i]);
+
+/** timing の形の問題(日本語)。正しければ null。durationS があれば flips < durationS も調べる。 */
+export function timingProblem(v: unknown, durationS?: number): string | null {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return 'timing はオブジェクトでなければなりません';
+  const t = v as { start?: unknown; flips?: unknown };
+  if (t.start !== 0 && t.start !== 1) return 'timing.start は 0 か 1 でなければなりません';
+  if (!Array.isArray(t.flips)) return 'timing.flips は配列でなければなりません';
+  if (t.flips.length > MAX_FLIPS) return `切り替えは ${MAX_FLIPS} 回までです`;
+  let prev = 0;
+  for (const f of t.flips as unknown[]) {
+    if (typeof f !== 'number' || !Number.isFinite(f) || !(f > 0)) return '切り替えの時刻は 0 より大きい数でなければなりません';
+    if (Math.abs(f / TIMING_STEP_S - Math.round(f / TIMING_STEP_S)) > 1e-9) return `切り替えの時刻は ${TIMING_STEP_S} 秒の倍数でなければなりません`;
+    if (!(f > prev)) return '切り替えの時刻は小さい順に並べてください';
+    if (durationS !== undefined && !(f < durationS)) return '切り替えの時刻が観測時間の外です';
+    prev = f;
+  }
+  return null;
+}
+
+/** スイッチ・切替スイッチの timing を変える。それ以外の部品・固定部品・同じ値なら元の盤面。 */
+export function setPartTiming(board: BoardState, id: string, timing: SwitchTiming): BoardState {
+  const part = findPart(board, id);
+  if (!part || part.fixed || !hasTiming(part.type) || sameTiming(part.timing, timing)) return board;
+  return replacePart(board, { ...part, timing: { start: timing.start, flips: [...timing.flips] } });
+}
+
 export function addWire(board: BoardState, from: GridPoint, to: GridPoint): BoardState {
   const wire: Wire = { id: nextWireId(board), from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y } };
   return { ...board, wires: [...board.wires, wire] };
@@ -278,7 +331,7 @@ const nearlyEqual = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 *
 
 /** 問題の日本語メッセージを返す。正しい盤面なら空配列。 */
 export function validateBoard(board: BoardState, constraints: BoardConstraints): string[] {
-  const { cols, rows, limits, allowedValues } = constraints;
+  const { cols, rows, limits, allowedValues, durationS } = constraints;
   const issues: string[] = [];
   const inside = (p: GridPoint): boolean => p.x >= 0 && p.x < cols && p.y >= 0 && p.y < rows;
 
@@ -317,6 +370,16 @@ export function validateBoard(board: BoardState, constraints: BoardConstraints):
     if (v === undefined || !allowed.some((a) => nearlyEqual(a, v))) {
       issues.push(`${CATALOG[part.type].label}(${part.id})に使えない値です`);
     }
+  }
+
+  for (const part of board.parts) {
+    if (part.timing === undefined) continue;
+    if (!hasTiming(part.type)) {
+      issues.push(`${CATALOG[part.type].label}(${part.id})はタイミングを持てない部品です`);
+      continue;
+    }
+    const problem = timingProblem(part.timing, durationS);
+    if (problem) issues.push(`${CATALOG[part.type].label}(${part.id})の${problem}`);
   }
 
   const seen = new Set<string>();

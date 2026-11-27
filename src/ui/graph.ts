@@ -2,11 +2,15 @@ import type { Evaluation } from '../stages/evaluate';
 import { errorDenominator, windowStartIndex } from '../judge/judge';
 import type { Target } from '../judge/judge';
 import { readProbe, sampleUniform } from '../sim/probe';
+import type { BoardState } from '../board/model';
+import { switchMarks } from './graphMarks';
 import type { StageDef } from '../stages/types';
 import { s } from './board/svg';
 import { formatQuantity } from './format';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
+export { switchMarks } from './graphMarks';
+export type { SwitchMark } from './graphMarks';
 import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, sampleWindow, timeWindow } from './graphRange';
 import type { GraphZoom, Series } from './graphRange';
 
@@ -32,6 +36,8 @@ export interface GraphInput {
   live?: Evaluation | null;
   /** 凡例の行の左端(画面の x)。試しトグルが左上にあるとき、その右から始める。省略は軸の左端。 */
   legendLeft?: number;
+  /** 時刻を決められる面(T70)で、縦の点線の元になる盤面(timing を持つスイッチ類)。省くと点線は出ない。 */
+  board?: BoardState;
 }
 
 /** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
@@ -72,19 +78,6 @@ export function bandHalfWidth(target: ArrayLike<number>, tolerance: number): num
   return tolerance * errorDenominator(target).denom;
 }
 
-export interface SwitchMark {
-  t: number;
-  label: string;
-}
-
-/** グラフに縦線を引くスイッチの時刻。同じ時刻は 1 本にまとめる。 */
-export function switchMarks(stage: StageDef): SwitchMark[] {
-  const marks: SwitchMark[] = [];
-  for (const e of stage.switchEvents?.switch ?? []) marks.push({ t: e.t, label: e.closed ? 'スイッチ ON' : 'スイッチ OFF' });
-  for (const e of stage.switchEvents?.spdt ?? []) marks.push({ t: e.t, label: '切替' });
-  return marks.sort((a, b) => a.t - b.t);
-}
-
 /** 縦軸を切ったときの札の値(1000 V 以上は kV、1000 mA 以上は A)。v は内部値(V か A)。 */
 export function clipLabel(v: number, unit: 'V' | 'mA'): string {
   const shown = unit === 'mA' ? v * 1000 : v;
@@ -108,6 +101,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   svg.replaceChildren();
 
   const unit = unitOf(stage);
+  const marks = switchMarks(stage, input.board);
   const k = unit.scale;
   const probeCount = target.samples.length;
   const issues = input.issues;
@@ -251,7 +245,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       svg.append(
         s('rect', { class: 'g-skip', x: x0, y: y1, width: xf - x0, height: y0 - y1 }),
         // スイッチのラベル(下端)と重なるなら上端に出す
-        s('text', { class: 'g-skip-text', x: (x0 + xf) / 2, y: switchMarks(stage).some((m) => m.t < skipUntil) ? y1 + 12 : y0 - 6, 'text-anchor': 'middle' }, '判定しない区間'),
+        s('text', { class: 'g-skip-text', x: (x0 + xf) / 2, y: marks.some((m) => m.t < skipUntil) ? y1 + 12 : y0 - 6, 'text-anchor': 'middle' }, '判定しない区間'),
       );
     }
   }
@@ -309,7 +303,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   }
 
   // スイッチの時刻(縦の点線とラベル)
-  for (const m of switchMarks(stage)) {
+  for (const m of marks) {
     const x = XT(m.t);
     if (x < x0 || x > x1) continue;
     const nearRight = x > x1 - 60;

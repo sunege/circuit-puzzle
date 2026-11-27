@@ -2,17 +2,17 @@ import { CATALOG, PART_TYPES } from '../board/catalog';
 import { placementConflict } from '../board/layout';
 import { defaultItemKey, hasItemValue, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
-import { addPart, movePart, rotatePart, terminalPositions } from '../board/model';
-import type { BoardState, PartType, PlacedPart, ValuedType } from '../board/model';
+import { addPart, defaultTiming, movePart, rotatePart, terminalPositions } from '../board/model';
+import type { BoardState, NewPart, PartType, PlacedPart, ValuedType } from '../board/model';
 import { isPurchasable, ownedCount, ownedTypeCount, placeableItemCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
-import { isFreeStage, typeLimitOf } from '../stages/types';
+import { isFreeStage, isTimingLocked, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { CELL, rotatePx } from './board/geometry';
 
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues'> & { ground?: StageDef['ground'] };
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
 
 /** 部品の本体(端子を除く中央部)の当たり判定の、中心からの半長(ワールド px)。端子は ±40 にある。 */
 const BODY_HALF_LENGTH = 24;
@@ -149,7 +149,10 @@ export function placeCheck(
   if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
   const conflict = placementConflict(board, { type, x, y, rot: 0 }, undefined, stage.ground?.y);
   if (conflict) return fail(conflict);
-  return { ok: true, board: addPart(board, value === undefined ? { type, x, y } : { type, x, y, value }) };
+  const spec: NewPart = value === undefined ? { type, x, y } : { type, x, y, value };
+  // 時刻を決められる面では、スイッチ類に既定のタイミングを付ける(T70)
+  if ((type === 'switch' || type === 'spdt') && !isTimingLocked(stage)) spec.timing = defaultTiming(stage.durationS ?? 3);
+  return { ok: true, board: addPart(board, spec) };
 }
 
 /** 置けなければ(キーが不正・盤面の外・上限超え・品物が尽きた・重なり)null。置けたら部品を足した盤面。 */

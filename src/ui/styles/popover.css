@@ -117,3 +117,113 @@
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---- スイッチのタイミング(T70) ---- */
+.timing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.timing-strip {
+  padding-bottom: 2px;
+}
+
+.timing-bar {
+  position: relative;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.timing-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-s);
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.timing-seg.state-0 {
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.timing-seg.state-1 {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.timing-seg + .timing-seg {
+  border-left: 1px solid var(--surface);
+}
+
+.timing-axis {
+  position: relative;
+  height: 16px;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.timing-tick {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 4px;
+  border-left: 1px solid var(--text-dim);
+}
+
+.timing-tick span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+}
+
+.timing-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.timing-label {
+  margin-right: var(--space-1);
+  color: var(--text-dim);
+}
+
+.timing-start.on {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.timing-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.timing-time {
+  min-width: 4.5em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timing-to {
+  flex: 1;
+  color: var(--text-dim);
+  font-size: var(--font-s);
+}
+
+.timing-note {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  text-align: center;
+}

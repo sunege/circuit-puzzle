@@ -5,6 +5,39 @@ import { wireGridPoints } from './layout';
 import { terminalPositions } from './model';
 import type { BoardState, Marker, PlacedPart, StageProbe } from './model';
 
+/**
+ * スイッチ類のイベント(T70)。`ctx.switchEvents` がある(時刻が決まっている面)ときは全部品に同じものを付け、
+ * ない(時刻を決められる面)ときは部品の timing から作る(start 1 は t = 0 の切り替えから始め、flips ごとに反転。timing がなければイベントなし)。
+ * switch でも spdt でもない部品は空配列。
+ */
+export function partSwitchEvents(part: Pick<PlacedPart, 'type' | 'timing'>, ctx: Pick<NetlistContext, 'switchEvents'>): SwitchEvent[] | SpdtEvent[] {
+  if (part.type === 'switch') {
+    if (ctx.switchEvents) return ctx.switchEvents.switch ?? [];
+    const t = part.timing;
+    if (!t) return [];
+    let closed = t.start === 1;
+    const events: SwitchEvent[] = closed ? [{ t: 0, closed: true }] : [];
+    for (const f of t.flips) {
+      closed = !closed;
+      events.push({ t: f, closed });
+    }
+    return events;
+  }
+  if (part.type === 'spdt') {
+    if (ctx.switchEvents) return ctx.switchEvents.spdt ?? [];
+    const t = part.timing;
+    if (!t) return [];
+    let to: 'a' | 'b' = t.start === 1 ? 'b' : 'a';
+    const events: SpdtEvent[] = to === 'b' ? [{ t: 0, to: 'b' }] : [];
+    for (const f of t.flips) {
+      to = to === 'a' ? 'b' : 'a';
+      events.push({ t: f, to });
+    }
+    return events;
+  }
+  return [];
+}
+
 export interface NetlistContext {
   markers: Marker[];
   probes: StageProbe[];
@@ -80,7 +113,7 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
       return [{ ...p, kind: 'acSource', id, pos: node('pos'), neg: node('neg') }];
     }
     case 'switch':
-      return [{ kind: 'switch', id, a: node('a'), b: node('b'), events: ctx.switchEvents?.switch ?? [] }];
+      return [{ kind: 'switch', id, a: node('a'), b: node('b'), events: partSwitchEvents(part, ctx) as SwitchEvent[] }];
     case 'spdt':
       return [
         {
@@ -89,7 +122,7 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
           common: node('common'),
           a: node('a'),
           b: node('b'),
-          events: ctx.switchEvents?.spdt ?? [],
+          events: partSwitchEvents(part, ctx) as SpdtEvent[],
         },
       ];
     case 'diode':

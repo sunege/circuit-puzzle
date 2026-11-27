@@ -33,6 +33,11 @@ export interface StageDef {
 /** 面の時間刻みとして書ける値 [s] */
 export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4];
 
+/** スイッチの時刻が面で決まっているか(`switchEvents` がある面)。false なら、部品の timing でプレイヤーが決める(T70)。 */
+export function isTimingLocked(stage: Pick<StageDef, 'switchEvents'>): boolean {
+  return stage.switchEvents !== undefined;
+}
+
 /** `limits` を省いた面(自由な面)か。 */
 export function isFreeStage(stage: Pick<StageDef, 'limits'>): boolean {
   return stage.limits === undefined;
@@ -52,6 +57,7 @@ export function typeLimitOf(stage: Pick<StageDef, 'limits'>, type: PartType): nu
 export function constraintsOf(stage: StageDef): BoardConstraints {
   const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits: stage.limits ?? { ...FREE_LIMITS } };
   if (stage.allowedValues) c.allowedValues = stage.allowedValues;
+  c.durationS = stage.durationS;
   return c;
 }
 

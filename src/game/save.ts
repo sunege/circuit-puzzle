@@ -2,8 +2,8 @@
 import { CATALOG, PART_TYPES as CATALOG_PART_TYPES } from '../board/catalog';
 import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
-import { normalizeWires } from '../board/model';
-import type { BoardState, GridPoint, PartType, PlacedPart, Rot, Wire } from '../board/model';
+import { normalizeWires, timingProblem } from '../board/model';
+import type { BoardState, GridPoint, PartType, PlacedPart, Rot, SwitchTiming, Wire } from '../board/model';
 import { readSourceParams } from '../sim/source';
 import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY } from './economy';
@@ -62,6 +62,12 @@ function parsePart(v: unknown): PlacedPart | null {
     const params = readParams(v.params);
     if (!params) return null;
     p.params = params;
+  }
+  // タイミングは switch・spdt だけが持つ(T70)
+  if (v.timing !== undefined) {
+    if ((p.type !== 'switch' && p.type !== 'spdt') || timingProblem(v.timing) !== null) return null;
+    const t = v.timing as SwitchTiming;
+    p.timing = { start: t.start, flips: [...t.flips] };
   }
   if (v.fixed !== undefined) {
     if (typeof v.fixed !== 'boolean') return null;

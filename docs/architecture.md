@@ -324,8 +324,11 @@ export interface PlacedPart {
   value?: number;                                // battery / resistor / capacitor / inductor / pot / varcap / zener
   setting?: number;                              // 調整 0〜1(0.001 刻み)。adjustable の部品(pot / varcap)だけが持つ(T45)
   params?: SourceParams;                         // acSource(3.4。T43 で wave・offset・extra を追加)
+  timing?: SwitchTiming;                         // switch・spdt だけ。時刻を決められる面での最初の状態と切り替える時刻(T70)
   fixed?: boolean;                               // ステージが置いた固定部品
 }
+/** start: switch は 0 = 開・1 = 閉、spdt は 0 = a(上)・1 = b(下)。flips: 切り替える時刻 [s](強い昇順・0 より大きい・TIMING_STEP_S = 0.1 の倍数・最大 MAX_FLIPS = 4 個) */
+export interface SwitchTiming { start: 0 | 1; flips: number[] }
 export interface Wire { id: string; from: GridPoint; to: GridPoint }
 export interface BoardState { parts: PlacedPart[]; wires: Wire[] }
 
@@ -334,6 +337,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 
 - 編集操作は `BoardState` を受け取り新しい `BoardState` を返す純粋関数(不変更新)。
 - **調整(T45)**: `setting` は adjustable の部品だけが持ち、置いたときは `DEFAULT_SETTING` = 0.5。交換(`setPartValue`)しても残る。`validateBoard` は「adjustable なのに setting がない・0〜1 の外」「adjustable でないのに setting がある」を弾き、セーブの読み込み(`save.ts`)も同じ条件で盤面を拒否する。`board/adjustable.ts`(純粋): `potResistances(total, s)` → `{ aw: max(R·s, 1 mΩ), wb: max(R·(1−s), 1 mΩ) }`、`varcapFarads(max, s)` = 最大 × 10^(s−1)、`adjustedText(part)`(部品の文字。可変抵抗「10 kΩ 41.1%」、可変コンデンサは今の容量を有効数字 3 桁で「40.0 µF」)、`adjustDetail(part)`(スライダの補足「a–w 4.11 kΩ・w–b 5.89 kΩ」「10.0 µF〜100 µF」)。
+- **スイッチのタイミング(T70)**: `timing` は switch・spdt だけが持つ。時刻を決められる面(`switchEvents` を持たない面。6)でスイッチを置くと既定の `defaultTiming(durationS)` = `{ start: 0, flips: [観測時間の 1/3 を 0.1 秒に丸めた値(最小 0.1)] }` が付く(`placeCheck`)。時刻が決まっている面では付けない。交換・移動・回転では残る。`setPartTiming(board, id, timing)`(固定部品・switch/spdt でない部品・同じ値なら元の盤面)。`validateBoard` は `timingProblem(timing, durationS?)` の形の検査(start は 0/1、flips は 0 より大きく強い昇順・0.1 の倍数・最大 4 個、`BoardConstraints.durationS` があれば flips < durationS)と「switch/spdt 以外に timing がある」を弾く。
 - 可変抵抗・可変コンデンサの見た目(T45): 可変抵抗は抵抗の記号に w から本体への矢印、可変コンデンサはコンデンサの記号に斜めの矢印。可変抵抗の文字はいつも w の反対側に置く(`layoutAnnotations`)。選択の枠(`selectionFrame`)は可変抵抗だけ上に w まで広い。
 - **上限の検証(T50)**: `validateBoard` は固定部品を除いた種類ごとの数を `BoardConstraints.limits`(書いていない種類は 0)と比べる。自由な面は `constraintsOf` が全種類の記録(電池・置けない種類 0、ほかは `Infinity`)を渡すので、電池だけが弾かれる。
 - プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
@@ -341,7 +345,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - **配線の掃除(T56)**: 動かした・回した結果、配線の長さが 0 になる、または同じ 2 点(逆向きも)を結ぶ配線が 2 本になることがある。`normalizeWires(board)`(純粋)が長さ 0 の配線と 2 本目以降の重複を消す(何も消さなければ同じ参照)。`movePart` / `rotatePart` は `followTerminals` のあとに通す。`validateBoard` の「長さ 0」「重なり」の検査は安全網として残す。
 - `layout.ts`(T20): `placementConflict(board, part, ignoreId?, groundY?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手。T29: `groundY` を渡すと、本体の点がその行にあれば `CONFLICT_RAIL`「GND レールの上には部品の本体を置けません」。端子をレールに置くのは許す。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない。T29: `rail` のマーカーの点には描かない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。 T69: `openTerminals(board, markers): { partId; point }[]`(degree 1 の部品の端子 = その点に他の端子・配線・マーカーがない。固定部品も含む)。
 - 信号源の見た目(T43。`ui/board/symbols.ts`・`ui/board/labels.ts`・`ui/format.ts`): `symbolShapes(type, params?, rot?)` は丸の中に波の印(~・⊓⊔・∧∨。extra があれば元の波の下に小さな ~ を重ねる)を描き、部品の向きによらず横向きに見えるよう -rot だけ回し戻す。部品の文字は `partLabelText(part)`(信号源は `formatSource(params)`: 「交流 ±5 V・10 Hz」「方形波 0〜5 V・1 Hz」、extra があれば 2 行目に「＋ ±1 V・200 Hz」で、元が正弦波なら 1 行目の種類を「混ざった波」)。`LabelPlacement.text` は `\n` で複数行になり、`labelSize(text)` が全角を広く数えた大きさを返す。
-- `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
+- `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは、時刻が決まっている面は `stage.switchEvents` から、決められる面は部品の `timing` から付ける(5.4)。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
 - トランジスタの見た目(T47): 丸の中にベースの縦線、コレクタ・エミッタへの斜線、エミッタに外向きの矢印。切替スイッチと同じ形なので、トレイの縦長のアイコン・選択の枠(`selectionFrame`)・文字の障害物(基準点から残りの 2 端子への線)・鍵の位置は切替スイッチと同じ扱い。
 - オペアンプの見た目(T48): 右向きの三角形(局所 (20,±56)・(106,0))に、− (0,−40)・+ (0,40)・out (120,0) への線。− と + の印は部品を回しても横向きに見えるよう -rot だけ回し戻す(`symbolShapes` の rot。ドラッグ中の影も rot を渡す)。選択の枠は `{ x: -12, y: -52, w: 144, h: 104 }`、トレイのアイコンの viewBox は `-8 -60 136 120`、文字の障害物は 3 端子を結ぶ三角形の 3 辺、鍵は局所 (84, ±28)。空の盤(13×13・GND レールあり)では、置けるどの位置・向きからでも回せる(`placement.test.ts`)。
 - ElementSpec の id は PlacedPart の id をそのまま使う。ただし可変抵抗は抵抗 2 本 `<id>:aw`(a–w)・`<id>:wb`(w–b)になる(T45)。可変コンデンサは今の容量(`varcapFarads`)のコンデンサ。
@@ -350,8 +354,8 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 
 - `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label` 表示名、`terminals`、`valueKind`、`placeable`、`adjustable`(置いた後に `setting` をスライダで変えられるか。T45 で pot・varcap が true)、`defaultValue`(pot 10 kΩ、varcap 100 µF)、`candidates`)、`PART_TYPES`。
 - `eseries.ts`: `RESISTOR_VALUES`(121 個)、`CAPACITOR_VALUES`(25 個)、`INDUCTOR_VALUES`(25 個。T44)、`POT_VALUES`(1 k・10 k・100 kΩ。T45)、`VARCAP_VALUES`(1・10・100・1000 µF。T45)、`ZENER_VALUES`(3.3・4.7・5.1・6.2 V。T46)、`BATTERY_VALUES`。`model.ts` の `ValuedType`(値を持つ種類 = `allowedValues` で絞れる種類)は `'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'zener'`、判定は `isValuedType(type)`。`validateBoard` の値の検証はこのすべての種類が対象(T45 から。前は電池・抵抗・コンデンサだけ)。
-- `model.ts`: `normalizeWires(board)`(T56。長さ 0・同じ 2 点を結ぶ配線を消す。`movePart` `rotatePart` が内部で使う)。5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues? }`(StageDef からは `constraintsOf` で作る)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,setting?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`。adjustable の部品は `setting` 省略時 0.5)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`setPartSetting(board, id, s)`(T45。0〜1・0.001 刻みに丸める `roundSetting`。adjustable でない部品・固定部品・同じ値なら元の盤面)、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
-- `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`。T29 から `StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。`switchEvents` は盤面内のすべての switch / spdt に同じものを付ける(省略時は空配列)。
+- `model.ts`: `normalizeWires(board)`(T56。長さ 0・同じ 2 点を結ぶ配線を消す。`movePart` `rotatePart` が内部で使う)。5.2 の型に加え `BoardConstraints { cols; rows; limits; allowedValues?; durationS? }`(StageDef からは `constraintsOf` で作る)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`(本体の点)、`addPart(board, {type,x,y,rot?,value?,setting?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`。adjustable の部品は `setting` 省略時 0.5)、`movePart(board, id, x, y)`(**絶対座標**)、`rotatePart(board, id, shift?)`(中心を軸に回す。shift は回したあとの基準点のずらし)、`removePart`、`setPartValue`、`setPartTiming(board, id, timing)`・`defaultTiming(durationS)`・`timingProblem(v, durationS?)`・`TIMING_STEP_S`・`MAX_FLIPS`(T70)、`setPartSetting(board, id, s)`(T45。0〜1・0.001 刻みに丸める `roundSetting`。adjustable でない部品・固定部品・同じ値なら元の盤面)、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。固定部品に対する移動・回転・削除・値変更は元の盤面(同じ参照)を返す。
+- `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents? }`(`switchEvents` がある = 時刻が決まっている面。別のフラグは持たない。T70)。T29 から `StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。`switchEvents` がある(時刻が決まっている面)ときは盤面内のすべての switch / spdt に同じものを付ける(その種類がなければ空配列)。ないとき(時刻を決められる面)は部品の `timing` から作る。純粋な `partSwitchEvents(part, ctx): SwitchEvent[] | SpdtEvent[]`(T70。switch は start 1 なら `{ t: 0, closed: true }` から始め flips ごとに反転、spdt は start 1 なら `{ t: 0, to: 'b' }` から。timing がなければイベントなし = 開・a のまま)を export する。
 - `items.ts`(T31): 手持ちの品物のキー `ItemKey = string`。値を持つ種類(battery / resistor / capacitor / inductor / pot / varcap / zener)は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`capacitor:0.0001`、`battery:1.5`、`pot:10000`、`varcap:0.0001`)、持たない種類は `type` だけ(`switch`)。`itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`(`CATALOG` の既定値の品物)、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。インダクタは「1 mH」「470 mH」「10 H」、ツェナーは電池と同じ「5.1 V」。`ui/format.ts` はこれを再エクスポートする)。
 - `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 100 件(= 100 回戻れる)。
 
@@ -404,7 +408,7 @@ export interface StageDef {
   probes: StageProbe[];
   limits?: Partial<Record<PartType, number>>;          // 書いていない種類は 0 個。省くと自由な面(T50)
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
-  switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
+  switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };  // あれば「時刻が決まっている面」(部品の timing は使わない)。なければ「時刻を決められる面」(T70。`isTimingLocked(stage)`)
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(T31。例 { "resistor:1800": 2 })
   coach?: true;                     // はじめの案内を出す面(T63。面 1 だけ。validateStage は省略か true だけ受け付ける)
   hints: string[];                  // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個。T36)
@@ -432,7 +436,7 @@ export type StageProbe =
   - `target.ts`: `getTarget(stage): Target`(`WeakMap` でメモ化)。想定解 + 固定部品をシミュレートし、プローブごとに 200 点へ間引く。ripple の面は `fromS` 以降の全ステップの平均を `average` に入れる。oscillation の面は `measureOscillation` の値を `oscillation` に入れる(発振していなければ Error)。
   - `worlds.ts`(T55): `WORLDS: readonly WorldDef[]`(`{ id; title; firstStage; lastStage }`。1 直流と時間 1〜10・2 波の形を変える 11〜15・3 コイル 16〜20・4 半導体 21〜25・5 オペアンプ 26〜30)、`worldOf(stageId)`、`groupByWorld(stages)`(ワールドの順に `{ world; stages }`。面のないワールドは出さない)。
   - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(`PRICES` にない種類は 0)。
-  - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない。自由な面は全種類の上限の記録を入れる)、`isFreeStage(stage)`・`typeLimitOf(stage, type)`(T50)。
+  - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない。自由な面は全種類の上限の記録を入れる)、`isFreeStage(stage)`・`typeLimitOf(stage, type)`(T50)、`isTimingLocked(stage)`(T70。`switchEvents` があるか。`constraintsOf` は `durationS` も渡す)。`validateStage` は `reference` の timing の形を調べ、時刻が決まっている面の `reference` が timing を持てば拒否する。
 - 盤面の評価は 1 つの関数にまとめ、UI もテストもこれを使う:
 
 ```ts
@@ -493,7 +497,7 @@ export interface SaveData {
 }
 ```
 
-- セーブの盤面の部品の種類は `catalog.ts` の `PART_TYPES` で検証する(T44。前は save.ts に独自の一覧があり、新しい種類を含む盤面でセーブ全体が初期化された)。`setting` は adjustable の部品だけが 0〜1 で持つ(T45。外れたらその盤面を含むセーブは不正)。
+- セーブの盤面の部品の種類は `catalog.ts` の `PART_TYPES` で検証する(T44。前は save.ts に独自の一覧があり、新しい種類を含む盤面でセーブ全体が初期化された)。`setting` は adjustable の部品だけが 0〜1 で持つ(T45。外れたらその盤面を含むセーブは不正)。`timing` は switch・spdt だけが `timingProblem` を満たす形で持てる(T70。外れたらその盤面を含むセーブは不正。省略できる項目なので version は上げず、古いセーブはそのまま読める)。
 - 保存キー: `circuit-puzzle:save:v1`(version が上がっても変えない)。version 1〜3 のデータも読める(7.1 を参照)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
 - 書き出し: SaveData を JSON 文字列にする。読み込み: 検証して不正なら拒否。
 
@@ -668,12 +672,14 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.8 面 6〜10 のプレイ対応(T17 で実装済み)
 
-- `graph.ts`: `switchMarks(stage)`(`switchEvents` の時刻と「スイッチ ON/OFF」「切替」のラベル)を縦の点線(`.g-switch`)で描く。判定に fromS がある面(ripple・oscillation・fromS 付きの waveform。T49)は fromS より前を薄く塗る(`.g-skip`、「判定しない区間」。判定区間の拡大中は描かない。8.5。スイッチの時刻が区間内にあれば文字は上端)。fromS 付きの waveform は帯(`.g-band`)を fromS 以降の点だけに描く(半幅は判定区間の目標の分母から)。oscillation は帯を描かず、目標の破線は全体を描く。ripple の面は fromS 以降に「目標の平均 ± tolerance×|平均|」の帯(`.g-band`)と「平均 ± rippleMaxV/2」の点線(`.g-ripple-limit`)を描く。縦軸の範囲にもこれらを含める。純粋なヘルパ `rippleSummary(stage, target, evaluation)`(ripple でない面・判定なしは null)と `rippleParts(summary)`(「平均 … ✓/✗」「リップル … ✓/✗」の 2 項目)も export。
+- `graph.ts`(実体は `graphMarks.ts`): `switchMarks(stage, board?)`(時刻が決まっている面は `switchEvents` の時刻と「スイッチ ON/OFF」「切替」のラベル。時刻を決められる面(T70)は board のスイッチ・切替スイッチの timing から作り、t = 0 の最初の状態は線にしない。ラベルは部品が 1 つなら「スイッチ 閉」「切替 → 下」、2 つ以上なら盤の部品の並び順で「S1 閉」「S2 → 上」。`GraphInput.board` に表示中の盤面を渡す)を縦の点線(`.g-switch`)で描く。判定に fromS がある面(ripple・oscillation・fromS 付きの waveform。T49)は fromS より前を薄く塗る(`.g-skip`、「判定しない区間」。判定区間の拡大中は描かない。8.5。スイッチの時刻が区間内にあれば文字は上端)。fromS 付きの waveform は帯(`.g-band`)を fromS 以降の点だけに描く(半幅は判定区間の目標の分母から)。oscillation は帯を描かず、目標の破線は全体を描く。ripple の面は fromS 以降に「目標の平均 ± tolerance×|平均|」の帯(`.g-band`)と「平均 ± rippleMaxV/2」の点線(`.g-ripple-limit`)を描く。縦軸の範囲にもこれらを含める。純粋なヘルパ `rippleSummary(stage, target, evaluation)`(ripple でない面・判定なしは null)と `rippleParts(summary)`(「平均 … ✓/✗」「リップル … ✓/✗」の 2 項目)も export。
 - `play.ts`: ripple の面は `.graph-error` に誤差の代わりに `rippleParts` の 2 項目(`.graph-metric.ok/.ng`)を出す。
 - `screens/result.ts`: `resultMetrics(stage, result)`。ripple の面は「平均(目標・誤差)」と「リップル(上限)」の 2 行、oscillation の面は「周波数 2.03 Hz(目標 2.00)」「振れ幅 18.0 V(目標 18.0)」の 2 行、それ以外は「誤差 N%」。測定点が 2 つ以上の oscillation・waveform の面は測定点ごとに 1 行(「OUT1 周波数 2.27 Hz(目標 2.27)・振れ幅 18.0 V(目標 18.0)」「OUT2 誤差 3.4%」。T59)。
 - `oscillationParts.ts`(T49、純粋): `oscillationSummaries(stage, target, result): OscillationSummary[]`(プローブごと。`label` と `error` を持つ。oscillation でない面・判定なしは空)、`oscillationSummary(...)`(その中で誤差の最も大きい 1 つ。なければ null)、`oscillationProbePart(o)`(見出し行のプローブごとの項目)、`oscillationProbeLine(o)`(結果シートの 1 行)、`oscillationParts(summary)`(2 項目 `{ text; short; ok }`。発振していなければ「周波数 発振なし(目標 …)」)、`sig3`。一覧のサムネイルは変えない(目標の 200 点)。
 
 ### 8.9 選んだ部品のツールバーと画面の配分(T21 で実装、T38 でツールバーに変更)
+
+- **タイミング(T70)**: ツールバーに「⏱ タイミング」(`data-action="timing"`。switch・spdt だけ)。押すと `board/timingPopover.ts` の `openPartTimingPopover`(`.popover.timing-popover`、見出し「スイッチのタイミング」、幅 340)。中身は上段が観測時間ぶんの帯 `.timing-strip`(状態ごとの区間 `.timing-seg.state-0/1` に「開/閉」「上/下」、0.5 秒(観測時間が 4 秒を超えれば 1 秒)ごとの目盛り)、「最初」の切り替え(`.timing-start`)、切り替えの行 `.timing-flip`(「1.0 秒 → 閉 [−][＋][✕]」。0.1 秒ずつ動き前後の時刻・0・観測時間を越えない)、「＋ 切り替えを足す」(最後 + 0.5 秒、越えるなら越えない最大の位置、置けなければ押せない。最大 4 個)。1 回の変更で履歴 1 件。−/＋ の長押しは調整のスライダと同じ(動かしている間は `ctx.override`、離したら 1 件)。時刻が決まっている面(`isTimingLocked`)・固定部品では同じ帯を読み取り専用で出し「この面では時刻が決まっています」を添える(帯は面の `switchEvents` から `timingOfEvents` で作る)。純粋な計算は `board/timingModel.ts`(`segmentsOf` `stepFlip` `canStepFlip` `addFlip` `removeFlip` `setStart` `timingOfEvents`)。選択まわりは `selection.ts` から `selectionPop.ts`(`OpenPop`)・`selectionKeys.ts`(キー操作)を分けた。固定部品は選択できないので、固定のスイッチのタイミングはツールバーからは開けない。
 
 - `.board-area` の中に重ねるのは、`svg`(`.board-area` いっぱい)と右下の隅 `.board-corner`(ショートの警告 `.short-warning` の下に `.board-tools` = −・＋・「全体」(回路に合わせる)・「テスター」)と上端中央の `.board-banner`(T28)と、選んだ部品・配線のツールバー `.part-toolbar`(T38)だけ。
 - 表示の初期位置と「全体」は右下の帯を避ける(T28): `viewState.fitView(bounds, size, insets?)`(`FitInsets { top?; right?; bottom?; left? }` の px を除いた範囲の中央に収める。余白は縦横それぞれ表示領域の半分まで)、`createViewport(svg, bounds, fitBounds?, { fitInsets?() })`(合わせるたびに呼ぶ)。play は `bottom` = `.board-area` の下端から `.board-corner` の上端まで(ショートの警告が出ていればそれも含む)。T38 から `Viewport.onChange(listener) → unsubscribe`(パン・ズーム・表示領域の大きさが変わるたび。ツールバーを置き直すのに使う)。

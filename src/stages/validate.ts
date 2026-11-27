@@ -1,13 +1,13 @@
 import { PART_TYPES } from '../board/catalog';
 import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
-import { bodyPositions, isValuedType, terminalPositions, validateBoard } from '../board/model';
-import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, Wire } from '../board/model';
+import { bodyPositions, isValuedType, terminalPositions, timingProblem, validateBoard } from '../board/model';
+import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, SwitchTiming, Wire } from '../board/model';
 import type { JudgeSpec, Target } from '../judge/judge';
 import { readSourceParams } from '../sim/source';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { getTarget } from './target';
-import { ALLOWED_DT_S, constraintsOf } from './types';
+import { ALLOWED_DT_S, constraintsOf, isTimingLocked } from './types';
 import type { StageDef } from './types';
 
 type Obj = Record<string, unknown>;
@@ -66,6 +66,12 @@ function part(v: unknown, path: string): PlacedPart {
   if (o.value !== undefined) p.value = num(o.value, `${path}.value`);
   if (o.setting !== undefined) p.setting = num(o.setting, `${path}.setting`); // 範囲は validateBoard が確かめる
   if (o.params !== undefined) p.params = readSourceParams(o.params, `${path}.params`, fail);
+  if (o.timing !== undefined) {
+    const problem = timingProblem(o.timing);
+    if (problem) fail(`${path}.timing`, `が不正です: ${problem}`);
+    const t = o.timing as SwitchTiming;
+    p.timing = { start: t.start, flips: [...t.flips] };
+  }
   if (o.fixed !== undefined) {
     if (typeof o.fixed !== 'boolean') fail(`${path}.fixed`, 'は真偽値でなければなりません');
     p.fixed = o.fixed as boolean;
@@ -253,6 +259,9 @@ function checkConsistency(stage: StageDef): void {
 
   for (const p of stage.reference.parts) {
     if (p.fixed || fixedIds.has(p.id)) fail('reference', `に固定部品 ${p.id} を入れてはいけません`);
+  }
+  if (isTimingLocked(stage) && stage.reference.parts.some((p) => p.timing !== undefined)) {
+    fail('reference', 'は、スイッチの時刻が決まっている面(switchEvents がある面)では timing を持てません');
   }
   const issues = validateBoard(stage.reference, constraintsOf(stage));
   if (issues.length > 0) throw new Error(`${where}の想定解が不正です: ${issues.join(' / ')}`);

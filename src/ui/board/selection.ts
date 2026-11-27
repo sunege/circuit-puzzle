@@ -1,21 +1,22 @@
 import { CATALOG } from '../../board/catalog';
 import { hasItemValue, parseItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
-import { removePart, removeWire, setPartSetting, setPartValue } from '../../board/model';
+import { removePart, removeWire, setPartSetting, setPartTiming, setPartValue } from '../../board/model';
 import type { BoardState } from '../../board/model';
 import { buy } from '../../game/progress';
 import { placeCheck, rotateCheck, swapOptions } from '../placement';
-import { stageMarkers } from '../../stages/types';
-import type { Popover } from '../popover';
+import { isTimingLocked, stageMarkers } from '../../stages/types';
 import { pushBoard, updateSave } from '../state';
-import { stepSetting } from '../valueSlider';
-import type { SettingSlider } from '../valueSlider';
 import { openAdjustPopover } from './adjustPopover';
 import type { InteractionCtx } from './context';
 import { partBox } from './geometry';
 import type { Rect } from './geometry';
 import { removeSelection, selectionBounds } from './multiSelect';
+import { isSwitchLike } from './selectionPop';
+import type { OpenPop } from './selectionPop';
+import { createSelectionKeys } from './selectionKeys';
 import { openSwapPopover } from './swapPopover';
+import { openPartTimingPopover } from './timingPopover';
 import { createPartToolbar } from './toolbar';
 import { partAvoidRects, wireAnchor, worldRectToScreen } from './toolbarPlace';
 
@@ -33,16 +34,6 @@ export interface Selection {
 }
 
 const HINT_TEXT = '盤面をタップして置く';
-
-/** 開いているポップアップ(交換か調整。一度に 1 つ)と、その部品。 */
-interface OpenPop {
-  kind: 'swap' | 'adjust';
-  popover: Popover;
-  partId: string;
-  value: number | undefined;
-  setting: number | undefined;
-  slider?: SettingSlider;
-}
 
 /** 選択(部品・配線)と、そばのツールバー(回転・交換・調整・削除)・交換と調整のポップアップ・案内・キー操作。 */
 export function createSelection(ctx: InteractionCtx): Selection {
@@ -90,6 +81,13 @@ export function createSelection(ctx: InteractionCtx): Selection {
         label: '調整',
         visible: (t) => t.kind === 'part' && CATALOG[t.part.type].adjustable,
         onClick: () => togglePop('adjust'),
+      },
+      {
+        id: 'timing',
+        icon: '⏱',
+        label: 'タイミング',
+        visible: (t) => t.kind === 'part' && isSwitchLike(t.part),
+        onClick: () => togglePop('timing'),
       },
       {
         id: 'delete',
@@ -147,7 +145,8 @@ export function createSelection(ctx: InteractionCtx): Selection {
     pop?.popover.close();
     if (was === kind) return;
     if (kind === 'swap') openSwap();
-    else openAdjust();
+    else if (kind === 'adjust') openAdjust();
+    else openTiming();
   }
 
   const selectedPart = () => (ctx.selected ? ctx.present().parts.find((p) => p.id === ctx.selected) : undefined);
@@ -219,16 +218,37 @@ export function createSelection(ctx: InteractionCtx): Selection {
     applyConceal();
   }
 
-  /** 調整を確定する(変わったときだけ履歴に 1 件)。 */
-  function commitSetting(id: string, setting: number): void {
+  /** 「タイミング」: スイッチ・切替スイッチの最初の状態と切り替える時刻。動かしている間は仮の盤面、決まったら履歴に 1 件。時刻が決まっている面は読み取り専用。 */
+  function openTiming(): void {
+    const part = selectedPart();
+    if (!part || !isSwitchLike(part)) return;
+    const { popover, view } = openPartTimingPopover({
+      ...popPlacing('timing'),
+      stage,
+      part,
+      preview: (timing) => {
+        adjustPreviewing = true;
+        ctx.override = setPartTiming(ctx.present(), part.id, timing);
+        ctx.render();
+      },
+      commit: (timing) => commitEdit((b) => setPartTiming(b, part.id, timing)),
+    });
+    pop = { kind: 'timing', popover, partId: part.id, value: part.value, setting: part.setting, timing: part.timing, timingView: view };
+    toolbar.setExpanded('timing', true);
+    applyConceal();
+  }
+
+  /** 仮の盤面で動かしていた調整・タイミングを確定する(変わったときだけ履歴に 1 件)。 */
+  function commitEdit(edit: (board: BoardState) => BoardState): void {
     const board = ctx.present();
-    const next = setPartSetting(board, id, setting);
+    const next = edit(board);
     const hadPreview = adjustPreviewing;
     adjustPreviewing = false;
     ctx.override = null;
     if (next !== board) pushBoard(store, next);
     else if (hadPreview) ctx.render();
   }
+  const commitSetting = (id: string, setting: number): void => commitEdit((b) => setPartSetting(b, id, setting));
   const stopViewport = opts.viewport.onChange(layoutToolbar);
 
   /** 選択(部品・配線)を外す。 */
@@ -324,6 +344,11 @@ export function createSelection(ctx: InteractionCtx): Selection {
       pop.setting = base.setting;
       pop.slider?.show(base);
     }
+    // タイミングが変わった(確定・元に戻す)ら、中身を合わせる(時刻が決まっている面は表示が変わらない)
+    if (pop?.kind === 'timing' && base && pop.timing !== base.timing) {
+      pop.timing = base.timing;
+      if (!isTimingLocked(stage)) pop.timingView?.show(base.timing ?? { start: 0, flips: [] });
+    }
     const multi = ctx.multi;
     const key = multi
       ? `m|${multi.parts.join(',')}|${multi.wires.join(',')}`
@@ -349,31 +374,15 @@ export function createSelection(ctx: InteractionCtx): Selection {
     layoutToolbar();
   };
 
-  // ---- キーボード(デスクトップ) ----
-  const onKey = (e: KeyboardEvent): void => {
-    if (opts.isLocked?.()) return;
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-    if (e.key === 'Escape') {
-      setArmed(null);
-      if (ctx.tool) {
-        ctx.tool = null;
-        opts.onToolChange();
-      }
-      clearSelection();
-    } else if ((ctx.selected || ctx.selectedWire || ctx.multi) && (e.key === 'Delete' || e.key === 'Backspace')) {
-      e.preventDefault();
-      deleteSelected();
-    } else if (ctx.selected && (e.key === 'r' || e.key === 'R')) {
-      rotateSelected();
-    } else if (ctx.selected && ['[', ']', '{', '}'].includes(e.key)) {
-      // 調整を 1 段(Shift で 10 段)動かす。US 配列の Shift+[ は {
-      const part = selectedPart();
-      if (part?.setting === undefined) return;
-      e.preventDefault();
-      const dir = e.key === '[' || e.key === '{' ? -1 : 1;
-      commitSetting(part.id, stepSetting(part.setting, dir * (e.shiftKey ? 10 : 1)));
-    }
-  };
+  const onKey = createSelectionKeys({
+    ctx,
+    setArmed,
+    clearSelection,
+    deleteSelected,
+    rotateSelected,
+    selectedPart,
+    commitSetting,
+  });
 
   return {
     setArmed,
