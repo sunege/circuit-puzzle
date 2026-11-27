@@ -10,6 +10,8 @@ import type { GraphZoom } from '../graphRange';
 import { TREND_ARROW, TREND_LABEL, canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend, trendTitle } from '../measure';
 import type { HeadPart, MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
 import type { PlaybackView } from '../playback';
+import type { PlaybackKey } from '../playbackKeys';
+import { attachGraphScrub } from './graphScrub';
 import { createPlaybackController } from './playbackController';
 
 /** 合格したとき、帯を光らせる時間(CSS の band-glow と同じ)。 */
@@ -83,6 +85,8 @@ export interface MeasureController {
   stopFlow(): void;
   /** 再生の行を出している間の段階と時刻(出していなければ null。T83)。 */
   playback(): PlaybackView | null;
+  /** 再生のキー操作(T84)。再生の行がない・1 回目の再生や合格の演出の最中は何もしない。 */
+  playbackKey(k: PlaybackKey): void;
   /** 盤を描き直したあとに呼ぶ(電流の流れの層が外れていたら付け直す)。 */
   reattach(): void;
   /** 盤面 board のスイッチ記号を描く時刻(再生中なら再生の時刻、測定した盤面なら最後、違えば 0)。 */
@@ -337,6 +341,14 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
 
   runButton.addEventListener('click', () => start(true));
   opts.graphBody.addEventListener('click', skip);
+  // 1 回目の再生のあと、グラフをなぞって時刻を動かす(T84)
+  const detachScrub = attachGraphScrub({
+    body: opts.graphBody,
+    svg: graphSvg,
+    canScrub: () => !busy() && playback.view() !== null,
+    timeAtX: playback.timeAtX,
+    seekTo: playback.seekTo,
+  });
 
   return {
     start,
@@ -347,11 +359,15 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     refresh: (ev) => refresh(ev),
     stopFlow,
     playback: () => playback.view(),
+    playbackKey: (k) => {
+      if (!busy()) playback.key(k);
+    },
     reattach: () => {
       if (flowOn) flow.reattach();
     },
     boardTime: (b) => (measurement?.board === b ? (playback.view()?.t ?? stage.durationS) : 0),
     destroy: () => {
+      detachScrub();
       flow.destroy();
       playback.destroy();
       window.clearTimeout(holdTimer);

@@ -56,3 +56,14 @@ export function speedLabel(speed: number): string {
 export function formatPlayTime(t: number, durationS: number): string {
   return `${t.toFixed(durationS < 1 ? 3 : 2)} s`;
 }
+
+/**
+ * グラフの画面の x を時刻に直す(T84)。xAt は時刻 → x(`GraphGeometry.xAt`。線形)。
+ * 描画の枠の外は 0〜durationS に丸める。xAt が潰れていれば 0。
+ */
+export function xToTime(x: number, xAt: (t: number) => number, durationS: number): number {
+  const xa = xAt(0);
+  const xb = xAt(durationS);
+  if (!Number.isFinite(x) || Math.abs(xb - xa) < 1e-9) return 0;
+  return seekClamp((durationS * (x - xa)) / (xb - xa), durationS);
+}

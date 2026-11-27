@@ -267,3 +267,15 @@
   font-size: var(--font-s);
   color: var(--text-dim);
 }
+
+/* たたんだ結果シートは盤・グラフ・再生の行をふさがない(T84)。バーとシート自身は押せる */
+.sheet-overlay.peek,
+.sheet-overlay.docked.peek {
+  background: transparent;
+  pointer-events: none;
+}
+
+.sheet-overlay.peek > .sheet,
+.sheet-overlay.peek > .result-bar {
+  pointer-events: auto;
+}

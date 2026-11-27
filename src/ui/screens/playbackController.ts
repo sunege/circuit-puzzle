@@ -1,7 +1,8 @@
 import type { GraphGeometry } from '../graph';
 import { createGraphCursor } from '../graphCursor';
-import { DEFAULT_PLAY_SPEED, nextSpeed } from '../playback';
+import { DEFAULT_PLAY_SPEED, nextSpeed, seekClamp, stepSize, xToTime } from '../playback';
 import type { PlayPhase, PlaybackView, PlaySpeed } from '../playback';
+import type { PlaybackKey } from '../playbackKeys';
 import { createPlaybackClock } from '../playbackClock';
 import { createScope } from '../scope';
 import type { Scope } from '../scope';
@@ -34,6 +35,12 @@ export interface PlaybackController {
   /** first なら最後へ飛ばす(onFirstEnd が呼ばれる)。 */
   skipFirst(): void;
   inFirst(): boolean;
+  /** グラフの画面の x(svg の座標)に対応する時刻(グラフを描く前なら null。T84)。 */
+  timeAtX(x: number): number | null;
+  /** その時刻へ移って paused にする(first や再生の行がないときは何もしない)。 */
+  seekTo(t: number): void;
+  /** キー操作(T84)。再生の行がない・first のときは何もしない。 */
+  key(k: PlaybackKey): void;
   /** 再生の行を出している間の段階と時刻(出していなければ null)。 */
   view(): PlaybackView | null;
   /** グラフを描き直した(時刻の線を付け直す)。 */
@@ -101,6 +108,11 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
     clock.seek(t);
   };
 
+  const closeRow = (): void => {
+    if (!active || phase === 'first') return;
+    deactivate();
+    opts.onClose();
+  };
   const { corner, tools, tester } = opts;
   const transport =
     corner && tools
@@ -114,11 +126,7 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
             clock.setSpeed(speed);
             transport?.setSpeed(speed);
           },
-          onClose: () => {
-            if (!active || phase === 'first') return;
-            deactivate();
-            opts.onClose();
-          },
+          onClose: closeRow,
         })
       : null;
   const testerNext = tester?.nextSibling ?? null; // 道具の行で戻す位置
@@ -172,6 +180,15 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
       if (active && phase === 'first') endFirst();
     },
     inFirst: () => active && phase === 'first',
+    timeAtX: (x) => (geometry ? xToTime(x, geometry.xAt, d) : null),
+    seekTo: seek,
+    key(k) {
+      if (!active || phase === 'first') return;
+      if (k.kind === 'toggle') toggle();
+      else if (k.kind === 'close') closeRow();
+      else if (k.kind === 'edge') seek(k.to === 'start' ? 0 : d);
+      else seek(seekClamp(clock.time() + k.dir * stepSize(d, k.big), d));
+    },
     view: () => (active ? { phase, t: clock.time() } : null),
     redrawn(geom) {
       geometry = geom;

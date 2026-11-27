@@ -18,6 +18,8 @@ export interface SheetOptions {
   onDismiss?(): void;
   /** 外側のタップ・Esc で閉じる前に呼ぶ。true を返すと閉じない(結果シートをたたんでいる間など。T35)。 */
   interceptDismiss?(how: 'outside' | 'escape'): boolean;
+  /** true の間は Esc 以外のキーを後ろの画面にも通す(たたんだ結果シートの間。T84)。 */
+  passKeys?(): boolean;
 }
 
 export interface Sheet {
@@ -67,6 +69,8 @@ export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
       e.preventDefault();
       e.stopPropagation();
       dismiss('escape');
+    } else if (opts.passKeys?.()) {
+      // 後ろの画面のキー操作に任せる
     } else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') {
       e.stopPropagation(); // 後ろの盤面のキー操作(Delete など)に渡さない
     }

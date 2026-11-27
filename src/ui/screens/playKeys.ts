@@ -1,4 +1,6 @@
 import { h } from '../dom';
+import { playbackKeyAction } from '../playbackKeys';
+import type { PlaybackKey } from '../playbackKeys';
 
 // play 画面のキーボード操作(T34)。Delete・R・Esc・[ ] は盤面の選択(board/selection.ts)が扱う。
 
@@ -13,6 +15,11 @@ export interface PlayKeyActions {
   fit(): void;
   /** 「出力」。押せないときは何もしない実装を渡す。 */
   run(): void;
+  /** 再生の行が出ているか(T84。出ている間だけ Space・←/→・Home/End・Esc が再生の操作になる)。 */
+  playbackActive(): boolean;
+  playback(key: PlaybackKey): void;
+  /** Esc で先に外すもの(部品・配線・範囲・トレイの選択や道具)があるか。あれば Esc は再生の ✕ にしない。 */
+  hasSelection(): boolean;
 }
 
 /** ボタンの title とヘルプに出すショートカットの表記。 */
@@ -35,7 +42,9 @@ const HELP_ROWS: ReadonlyArray<readonly [string, string]> = [
   ['R', '選んだ部品を回す'],
   ['Delete / Backspace', '選んだ部品・配線(まとめて選んだものも)を消す'],
   ['[ / ]', '選んだ可変抵抗・可変コンデンサを調整(Shift で 10 段ずつ)'],
-  ['Esc', '選択をやめる'],
+  ['Esc', '選択をやめる(再生の行が出ているときは編集に戻る)'],
+  ['Space', '再生の行: 再生 / 一時停止'],
+  ['← / →', '再生の行: 時刻を動かす(Shift で大きく)。Home / End で先頭 / 最後'],
   ['Ctrl/⌘+Z', '元に戻す'],
   ['Ctrl/⌘+Shift+Z・Ctrl+Y', 'やり直す'],
   ['ドラッグ(何もない所)', '盤を動かす'],
@@ -69,6 +78,11 @@ function isPressable(t: EventTarget | null): boolean {
 
 /** キー操作を window に登録する。戻り値で外す。 */
 export function attachPlayKeys(a: PlayKeyActions): () => void {
+  // 盤面の Esc(選択を外す)は先に走って選択を消すので、その前の状態を覚えておく
+  let hadSelection = false;
+  const onEscCapture = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') hadSelection = a.hasSelection();
+  };
   const onKey = (e: KeyboardEvent): void => {
     if (e.defaultPrevented || a.isBlocked() || isTextField(e.target)) return;
     const key = e.key.toLowerCase();
@@ -86,6 +100,15 @@ export function attachPlayKeys(a: PlayKeyActions): () => void {
       return;
     }
     if (e.altKey) return;
+    const pk = a.playbackActive() ? playbackKeyAction(e) : null;
+    if (pk) {
+      // ボタンにフォーカスがあるときの Space はそのボタンに任せる(⏯ が二重に働かないように)
+      if (pk.kind === 'toggle' && (e.repeat || isPressable(e.target))) return;
+      if (pk.kind === 'close' && hadSelection) return;
+      if (pk.kind !== 'close') e.preventDefault();
+      a.playback(pk);
+      return;
+    }
     if (key === 't') {
       if (!e.repeat) a.toggleTester();
     } else if (key === '+' || key === '=' || key === ';') {
@@ -103,6 +126,10 @@ export function attachPlayKeys(a: PlayKeyActions): () => void {
       a.run();
     }
   };
+  window.addEventListener('keydown', onEscCapture, true);
   window.addEventListener('keydown', onKey);
-  return () => window.removeEventListener('keydown', onKey);
+  return () => {
+    window.removeEventListener('keydown', onEscCapture, true);
+    window.removeEventListener('keydown', onKey);
+  };
 }

@@ -1,5 +1,5 @@
 import { h } from '../dom';
-import { speedLabel, stepSize } from '../playback';
+import { formatPlayTime, speedLabel, stepSize } from '../playback';
 import type { PlayPhase } from '../playback';
 
 // 再生の操作の行(T83)。⏯・シークバー・速さ・テスター・✕(編集に戻る)。
@@ -24,6 +24,9 @@ export interface Transport {
   adoptTester(button: HTMLButtonElement): void;
 }
 
+/** 行の幅がこれ以上なら ⏮ と時刻の文字を出す [px]。 */
+export const TRANSPORT_ROOMY_PX = 480;
+
 export function createTransport(opts: TransportOptions): Transport {
   const { durationS } = opts;
   const toggle = h('button', { class: 'btn btn-icon transport-toggle', type: 'button', 'aria-label': '再生' }, '▶');
@@ -38,8 +41,19 @@ export function createTransport(opts: TransportOptions): Transport {
   });
   const speed = h('button', { class: 'btn transport-speed', type: 'button', 'aria-label': '再生の速さ' }, speedLabel(1));
   const close = h('button', { class: 'btn btn-icon transport-close', type: 'button', 'aria-label': '編集に戻る', title: '編集に戻る' }, '✕');
+  // 広いときだけ出す ⏮(先頭へ)と時刻の文字(「2.31 / 5.00 s」。T84)
+  const start = h('button', { class: 'btn btn-icon transport-start', type: 'button', 'aria-label': '先頭へ', title: '先頭へ (Home)', hidden: '' }, '⏮');
+  const timeText = h('span', { class: 'transport-time', 'aria-hidden': 'true', hidden: '' });
   if (opts.reduced) toggle.hidden = true;
-  const el = h('div', { class: 'board-tools transport', role: 'group', 'aria-label': '出力の再生' }, toggle, seek, speed, close);
+  const el = h('div', { class: 'board-tools transport', role: 'group', 'aria-label': '出力の再生' }, start, toggle, seek, timeText, speed, close);
+  start.addEventListener('click', () => opts.onSeek(0));
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => {
+      const roomy = el.clientWidth >= TRANSPORT_ROOMY_PX;
+      start.hidden = !roomy;
+      timeText.hidden = !roomy;
+    }).observe(el);
+  }
 
   toggle.addEventListener('click', () => opts.onToggle());
   seek.addEventListener('input', () => opts.onSeek(Number(seek.value)));
@@ -50,6 +64,7 @@ export function createTransport(opts: TransportOptions): Transport {
     el,
     sync(t, phase) {
       seek.value = String(t);
+      timeText.textContent = `${formatPlayTime(t, durationS).replace(' s', '')} / ${formatPlayTime(durationS, durationS)}`;
       seek.setAttribute('aria-valuetext', `${t.toFixed(durationS < 1 ? 3 : 2)} 秒`);
       const playing = phase === 'playing' || phase === 'first';
       toggle.textContent = playing ? '❚❚' : '▶';

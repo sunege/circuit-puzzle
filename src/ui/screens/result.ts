@@ -8,6 +8,7 @@ import type { NextPreview } from '../partCards';
 import { CATALOG } from '../../board/catalog';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
+import { AUTO_COLLAPSE_MS, watchIdle } from './idleWatch';
 
 export interface ResultOptions {
   stage: StageDef;
@@ -103,6 +104,8 @@ export function resultBarText(stars: JudgeResult['stars'], coinsEarned: number):
  * クリア時の結果シート。星・誤差・回路の名前を見せる。
  * 「波形を見る ▾」で下端の 1 行のバーにたため、バーを押すと戻る(T35。広い画面ではシートがグラフを隠さないので出さない)。
  * たたんでいる間も外側のタップでは閉じない(Esc は元に戻す)。
+ * 出してから 4 秒たつか、外側(盤・グラフ・再生の行)をタップするとたたむ(シートに触れている間は数えない。T84)。
+ * たたんでいる間は盤・グラフ・再生の行を触れ、キーも後ろの画面に通る。広い画面は右の列のシートがそのまま残る(Esc で閉じる)。
  */
 export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   const { stage, result, isLast } = opts;
@@ -129,10 +132,13 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
     h('span', { class: 'result-bar-text' }, resultBarText(result.stars, opts.coinsEarned)),
     h('span', { class: 'result-bar-open' }, '結果 ▴'),
   );
-  const setCollapsed = (on: boolean): void => {
+  let stopIdle = (): void => {};
+  const setCollapsed = (on: boolean, auto = false): void => {
     collapsed = on;
     sheet.el.classList.toggle('peek', on);
-    (on ? bar : peek).focus();
+    if (on) stopIdle();
+    if (!auto) (on ? bar : peek).focus();
+    else if (sheet.el.contains(document.activeElement) && document.activeElement instanceof HTMLElement) document.activeElement.blur(); // Space が主ボタンに効かないように
   };
   peek.addEventListener('click', () => setCollapsed(true));
   bar.addEventListener('click', () => setCollapsed(false));
@@ -140,9 +146,15 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   const sheet = openSheet(host, {
     title: 'クリア!',
     className: 'result',
+    passKeys: () => collapsed,
     interceptDismiss: (how) => {
-      if (!collapsed) return false;
-      if (how === 'escape') setCollapsed(false);
+      if (!collapsed) {
+        if (how === 'outside') setCollapsed(true, true); // 盤・グラフ・再生の行に触れたらたたむ
+        return how === 'outside';
+      }
+      if (how !== 'escape') return true;
+      if (sheet.el.classList.contains('docked')) return false; // 広い画面: たたんでも見た目は同じなので、Esc で閉じる
+      setCollapsed(false);
       return true;
     },
     body: [
@@ -165,6 +177,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
     ],
   });
   sheet.el.append(bar);
+  stopIdle = watchIdle(sheet.el.querySelector<HTMLElement>('.sheet') ?? sheet.el, AUTO_COLLAPSE_MS, () => setCollapsed(true, true));
   return sheet;
 }
 

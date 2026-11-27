@@ -50,6 +50,8 @@ export interface BoardInteraction extends TraySink {
   /** 「範囲」(select)・「消す」(erase)の入り切り。入れると選択・トレイの選択は外れる。null で切る。 */
   setTool(tool: 'select' | 'erase' | null): void;
   getTool(): 'select' | 'erase' | null;
+  /** 選んでいる部品・配線・範囲・トレイの選択・道具があるか(Esc で先に外すものがあるか。T84)。 */
+  hasSelection(): boolean;
   destroy(): void;
 }
 
@@ -145,6 +147,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     setTool,
     getTool: () => ctx.tool,
     getArmed: () => ctx.armed,
+    hasSelection: () => ctx.selected !== null || ctx.selectedWire !== null || ctx.multi !== null || ctx.armed !== null || ctx.tool !== null,
     setArmed: selection.setArmed,
     trayDrag: gestures.trayDrag,
     destroy() {

@@ -39,6 +39,7 @@ import { createEvalScheduler } from './evalScheduler';
 import { createLiveToggle } from './liveToggle';
 import { createMeasureController } from './measureController';
 import { attachBoardTools, createBoardToolButtons } from './playBoardTools';
+import { announcePlayback } from './playbackHint';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { showReference } from './reference';
 import { finaleText, showResult } from './result';
@@ -210,7 +211,7 @@ export const mountPlay: MountScreen = (root, store) => {
     getLiveInset: () => (live.faceWidth() > 0 ? live.faceWidth() + 10 : 0),
     getShown: () => drawnBoard ?? presentBoard(),
     onSwitchTime: (t) => boardTime.setSwitchTime(t),
-    onPlayback: (v) => boardTime.setPlayback(v),
+    onPlayback: (v) => (boardTime.setPlayback(v), announcePlayback(v, banner)),
     corner,
     tools,
     tester: toolButtons.tester,
@@ -346,7 +347,11 @@ export const mountPlay: MountScreen = (root, store) => {
 
   // キー操作: 元に戻す・やり直す・テスター・拡大縮小・回路に合わせる・出力(シートやダイアログが開いている間は効かない)
   const detachKeys = attachPlayKeys({
-    isBlocked: () => history.confirming() || measure.busy() || screen.querySelector('.sheet-overlay, .dialog-overlay') !== null,
+    // たたんだ結果シート(.peek)は盤とグラフをふさがないので、キーも通す
+    isBlocked: () => history.confirming() || measure.busy() || screen.querySelector('.sheet-overlay:not(.peek), .dialog-overlay') !== null,
+    playbackActive: () => measure.playback() !== null,
+    playback: (k) => measure.playbackKey(k),
+    hasSelection: interaction.hasSelection,
     undo: () => undoBoard(store),
     redo: () => redoBoard(store),
     toggleTester: () => toolButtons.tester.click(),

@@ -274,3 +274,22 @@
   font-weight: 700;
 }
 
+
+/* 広いときだけ出す ⏮ と時刻の文字(T84)。hidden を .btn の display より優先させる */
+.transport-start[hidden],
+.transport-time[hidden] {
+  display: none;
+}
+
+.transport-start {
+  flex: none;
+  font-size: var(--font-m);
+}
+
+.transport-time {
+  flex: none;
+  font-size: var(--font-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim, inherit);
+  white-space: nowrap;
+}

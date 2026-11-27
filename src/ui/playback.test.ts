@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, formatPlayTime, nextSpeed, playLengthS, seekClamp, stepSize } from './playback';
+import { advance, formatPlayTime, nextSpeed, playLengthS, seekClamp, stepSize, xToTime } from './playback';
 
 describe('playLengthS', () => {
   it('短い面は ×1 で 2 秒、長い面は観測時間のまま、×2 で半分', () => {
@@ -47,5 +47,28 @@ describe('nextSpeed / formatPlayTime', () => {
   it('1 秒未満の面は 3 桁', () => {
     expect(formatPlayTime(2.3141, 5)).toBe('2.31 s');
     expect(formatPlayTime(0.025, 0.2)).toBe('0.025 s');
+  });
+});
+
+describe('xToTime', () => {
+  // 時刻 0〜4 s が x = 20〜220 に並ぶグラフ
+  const xAt = (t: number): number => 20 + 50 * t;
+  it('x から時刻へ戻す', () => {
+    expect(xToTime(20, xAt, 4)).toBeCloseTo(0);
+    expect(xToTime(120, xAt, 4)).toBeCloseTo(2);
+    expect(xToTime(220, xAt, 4)).toBeCloseTo(4);
+  });
+  it('端の外は 0 と durationS に丸める', () => {
+    expect(xToTime(-30, xAt, 4)).toBe(0);
+    expect(xToTime(500, xAt, 4)).toBe(4);
+  });
+  it('判定区間の拡大で 0 が枠の左に出ていても合う', () => {
+    const zoomed = (t: number): number => 20 + 100 * (t - 1); // 1〜3 s を 20〜220 に出す
+    expect(xToTime(20, zoomed, 4)).toBeCloseTo(1);
+    expect(xToTime(0, zoomed, 4)).toBeCloseTo(0.8);
+  });
+  it('数でない x・潰れたグラフは 0', () => {
+    expect(xToTime(Number.NaN, xAt, 4)).toBe(0);
+    expect(xToTime(50, () => 10, 4)).toBe(0);
   });
 });
