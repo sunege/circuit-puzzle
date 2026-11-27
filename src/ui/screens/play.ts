@@ -252,8 +252,8 @@ export const mountPlay: MountScreen = (root, store) => {
 
   // 盤面の描画。サイズが決まってから(DOM に載せてから)ビューポートを作る
   const view = { cols: stage.board.cols, rows: stage.board.rows };
-  const draw = (b: BoardState): void => {
-    renderBoard(svg, b, stageMarkers(stage), view);
+  const draw = (b: BoardState, movingIds?: ReadonlySet<string>): void => {
+    renderBoard(svg, b, stageMarkers(stage), view, movingIds);
     drawnBoard = b;
     ghost.redraw();
     renderLedGlows(svg, ledGlows(b, evals.last())); // 位置は今の盤、明るさは直前の評価(次の評価で合う)

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   floatingEnds,
   junctionPoints,
+  openTerminals,
   placementConflict,
   pointInfo,
   terminalJunctions,
@@ -9,7 +10,7 @@ import {
   wireGridPoints,
   wireInteriorPoints,
 } from './layout';
-import { addPart, addWire, EMPTY_BOARD } from './model';
+import { addPart, addWire, EMPTY_BOARD, terminalPositions } from './model';
 import type { BoardState } from './model';
 
 const board = (...parts: Parameters<typeof addPart>[1][]): BoardState =>
@@ -142,5 +143,29 @@ describe('GND レール', () => {
     expect(placementConflict(EMPTY_BOARD, { type: 'resistor', x: 3, y: 12, rot: 0 }, undefined, 12)).toMatch(/GND レール/);
     expect(placementConflict(EMPTY_BOARD, { type: 'resistor', x: 3, y: 10, rot: 90 }, undefined, 12)).toBeNull();
     expect(placementConflict(EMPTY_BOARD, { type: 'resistor', x: 3, y: 12, rot: 0 })).toBeNull();
+  });
+});
+
+describe('openTerminals', () => {
+  it('1 本の抵抗だけなら 2 か所', () => {
+    const b = board({ type: 'resistor', x: 2, y: 2 });
+    expect(openTerminals(b, [])).toHaveLength(2);
+  });
+  it('両端を配線でつなぐと 0(配線の端点でも途中でも、マーカーでも)', () => {
+    let b = board({ type: 'resistor', x: 2, y: 2 });
+    const [a, c] = terminalPositions(b.parts[0]);
+    b = addWire(b, a, { x: a.x, y: a.y + 2 });
+    b = addWire(b, { x: c.x, y: c.y - 2 }, { x: c.x, y: c.y + 2 }); // 端子は途中を通る配線の上
+    expect(openTerminals(b, [])).toHaveLength(0);
+    expect(openTerminals(board({ type: 'resistor', x: 2, y: 2 }), [{ label: 'IN', x: a.x, y: a.y }, { label: 'OUT', x: c.x, y: c.y }])).toHaveLength(0);
+  });
+  it('端子どうしの共有は 0', () => {
+    const b = board({ type: 'resistor', x: 2, y: 2 });
+    const [, c] = terminalPositions(b.parts[0]);
+    const b2 = addPart(b, { type: 'resistor', x: c.x, y: c.y });
+    expect(openTerminals(b2, [])).toHaveLength(2); // 共有した 1 点はつながり、残りの両端が開く
+    const [, c2] = terminalPositions(b2.parts[1]);
+    const b3 = addWire(addWire(b2, terminalPositions(b2.parts[0])[0], { x: 0, y: 0 }), c2, { x: 0, y: 0 });
+    expect(openTerminals(b3, [])).toHaveLength(0);
   });
 });

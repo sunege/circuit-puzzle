@@ -148,3 +148,23 @@ describe('diagnose: waveform の fromS(T49)', () => {
     expect(d.messages.some((m) => /秒遅い/.test(m))).toBe(false);
   });
 });
+
+describe('diagnose: つながっていない端子(T69)', () => {
+  it('面 2 の想定解から配線を 1 本抜くと、手がかりの先頭がこの文になる', () => {
+    const stage = getStage(2);
+    const missing = stage.reference.wires.length - 1;
+    const board: BoardState = { ...stage.reference, wires: stage.reference.wires.slice(0, missing) };
+    const full = withFixedParts(stage.fixedParts, board);
+    const ev = evaluateBoard(stage, full);
+    const diag = diagnose(stage, getTarget(stage), ev, board);
+    expect(diag.messages[0]).toMatch(/^つながっていない端子が \d+ か所あります\(黄色の輪\)$/);
+    expect(diag.messages.length).toBeLessThanOrEqual(2);
+  });
+  it('想定解を測ったときは出ない', () => {
+    const stage = getStage(2);
+    const board = setPartValue(stage.reference, 'p2', 1000);
+    const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, board));
+    const diag = diagnose(stage, getTarget(stage), ev, board);
+    expect(diag.messages.join()).not.toContain('つながっていない');
+  });
+});

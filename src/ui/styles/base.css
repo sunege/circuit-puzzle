@@ -21,6 +21,7 @@
   --out-2: #0b7a75;
   --ok: #1a7f37;
   --danger: #c62828;
+  --warn: #e3a008; /* つながっていない端子の輪 */
   --led-glow: #ff3b30;
   --ghost: #1f6feb;
   --flow: #fff; /* 電流の流れの破線(配線の上) */
@@ -60,6 +61,7 @@
     --out-2: #4fd1c5;
     --ok: #56d364;
     --danger: #ef5350;
+    --warn: #f5c542;
   }
 }
 

@@ -140,3 +140,18 @@ export function floatingEnds(board: BoardState, markers: readonly Marker[]): Gri
   }
   return [...out.values()];
 }
+
+/**
+ * どこにもつながっていない部品の端子(固定部品も含む)。
+ * 次数が 1 = その点に、その端子のほかに端子・配線(端点も途中も)・マーカーが何もない。
+ */
+export function openTerminals(board: BoardState, markers: readonly Marker[]): { partId: string; point: GridPoint }[] {
+  const info = pointInfo(board, markers);
+  const out: { partId: string; point: GridPoint }[] = [];
+  for (const part of board.parts) {
+    for (const t of terminalPositions(part)) {
+      if (info.get(key(t))?.degree === 1) out.push({ partId: part.id, point: { x: t.x, y: t.y } });
+    }
+  }
+  return out;
+}

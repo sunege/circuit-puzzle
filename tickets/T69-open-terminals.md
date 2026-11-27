@@ -28,3 +28,7 @@
 - 配線の端点が浮いている印(今の `.wire-end.floating`)の見た目の変更
 
 ## 実装メモ
+- `openTerminals` は `pointInfo` の degree === 1 の端子。`diagnose` の第 4 引数に測定した盤面を足し、`measureHints` が渡す。
+- 動かしている部品は、`interaction.ts` で仮の盤面と確定した盤面の部品の参照が違うものとして求め、`renderBoard` の `movingIds` で輪を省く(選択中だけでは省かない)。
+- 30 面の想定解で 0 個のテストを `stages.test.ts` に足した。`--warn` 色を `base.css` に足した(明暗)。
+- 面 2 の盤で、ドラッグ中に輪が消えることはスクリーンショットでは確かめていない(コードのみ)。

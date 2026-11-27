@@ -1,4 +1,4 @@
-import { floatingEnds, junctionPoints } from '../../board/layout';
+import { floatingEnds, junctionPoints, openTerminals } from '../../board/layout';
 import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { CELL, rotatePx } from './geometry';
@@ -116,7 +116,13 @@ function renderRail(markers: readonly Marker[]): SVGElement[] {
 }
 
 /** 盤面を svg に描き直す。svg の中身は毎回作り直す(viewBox は触らない)。 */
-export function renderBoard(svg: SVGSVGElement, board: BoardState, markers: Marker[], view: BoardView): void {
+export function renderBoard(
+  svg: SVGSVGElement,
+  board: BoardState,
+  markers: Marker[],
+  view: BoardView,
+  movingIds: ReadonlySet<string> = new Set(),
+): void {
   // 盤の範囲(格子点の外側に 0.6 マス)。内側を少し明るく塗り、外周に薄い枠を描く
   const margin = CELL * 0.6;
   const frame = s('rect', {
@@ -152,7 +158,11 @@ export function renderBoard(svg: SVGSVGElement, board: BoardState, markers: Mark
   const notes = layoutAnnotations(board, markers, boardRect(view.cols, view.rows));
   const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id)));
   const dots = junctionPoints(board, markers).map(junctionDot);
+  // つながっていない端子の印(動かしている部品のぶんは出さない)
+  const open = openTerminals(board, markers)
+    .filter((o) => !movingIds.has(o.partId))
+    .map((o) => s('circle', { cx: px(o.point.x), cy: px(o.point.y), r: 7, class: 'terminal-open' }));
   const marks = markers.flatMap((m) => renderMarker(m, markers));
   // レールは配線・部品より下に描く(端子や配線の端点がレールの上に見えるように)
-  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...wires, ...parts, ...dots, ...marks);
+  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...wires, ...parts, ...open, ...dots, ...marks);
 }

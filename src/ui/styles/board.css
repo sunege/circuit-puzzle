@@ -89,6 +89,13 @@
   stroke-width: 1.5;
 }
 
+.board-svg .terminal-open {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
 .board-svg .junction {
   fill: var(--wire);
   pointer-events: none;

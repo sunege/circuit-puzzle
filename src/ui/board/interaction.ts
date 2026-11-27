@@ -22,7 +22,7 @@ export interface InteractionOptions {
   stage: StageDef;
   viewport: Viewport;
   /** 盤面(履歴の現在値、または移動中の仮の盤面)を svg に描く。 */
-  draw(board: BoardState): void;
+  draw(board: BoardState, movingIds?: ReadonlySet<string>): void;
   /** 「トレイで選んだ部品」が変わったとき(トレイの見た目を直すために)呼ばれる。 */
   onArmedChange(): void;
   /** 盤面の操作の案内(「盤面をタップして置く」・置けなかった理由)。null で消す。盤の上端のバナーに出す。 */
@@ -93,7 +93,9 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     if (ctx.selectedWire && !board.wires.some((w) => w.id === ctx.selectedWire)) ctx.selectedWire = null;
     if (ctx.multi) ctx.multi = pruneSelection(board, ctx.multi);
     const shown = ctx.override ?? board;
-    opts.draw(shown);
+    // 動かしている(仮の盤面で位置や値が変わっている)部品
+    const moved = new Set(shown.parts.filter((p) => board.parts.find((q) => q.id === p.id) !== p).map((p) => p.id));
+    opts.draw(shown, moved);
     drawOverlay(
       svg,
       stage,

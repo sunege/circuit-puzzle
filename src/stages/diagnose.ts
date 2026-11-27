@@ -1,8 +1,12 @@
 import { errorDenominator, windowStartIndex } from '../judge/judge';
 import type { Target } from '../judge/judge';
+import { openTerminals } from '../board/layout';
+import { withFixedParts } from '../board/model';
+import type { BoardState } from '../board/model';
 import { readProbe, sampleUniform } from '../sim/probe';
 import { formatQuantity } from '../ui/format';
 import type { Evaluation } from './evaluate';
+import { stageMarkers } from './types';
 import type { StageDef } from './types';
 
 /** 測定が外れたときの手がかり。messages は最大 2 件(優先順)。close = 惜しい(誤差が許容の 2 倍以内)。 */
@@ -182,8 +186,9 @@ function diagnoseOscillation(
 /**
  * 不合格の測定結果から、直す向きの手がかりを作る。
  * 検証エラー・判定なし・合格・ショートのときは空(close も false)。
+ * board(測定した盤面)を渡すと、つながっていない端子があれば手がかりの先頭にその数を入れる(T69)。
  */
-export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation): Diagnosis {
+export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation, board?: BoardState): Diagnosis {
   const result = evaluation.judge;
   if (evaluation.issues.length > 0 || !result || result.passed || result.short) return EMPTY;
   const spec = stage.judge;
@@ -194,5 +199,8 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
         ? diagnoseRipple(target, evaluation, spec)
         : diagnoseOscillation(stage, target, evaluation, spec);
   candidates.sort((a, b) => a.rank - b.rank);
-  return { messages: candidates.slice(0, MAX_MESSAGES).map((c) => c.text), close };
+  const messages = candidates.slice(0, MAX_MESSAGES).map((c) => c.text);
+  const open = board ? openTerminals(withFixedParts(stage.fixedParts, board), stageMarkers(stage)).length : 0;
+  if (open > 0) return { messages: [`つながっていない端子が ${open} か所あります(黄色の輪)`, ...messages.slice(0, MAX_MESSAGES - 1)], close };
+  return { messages, close };
 }

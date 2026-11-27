@@ -170,7 +170,7 @@ export const CLOSE_TEXT = 'おしい!';
 export function measureHints(stage: StageDef, measurement: Measurement | null, status: MeasureStatus, trend: Trend | null = null): MeasureHints | null {
   if (!measurement || status === 'none') return null;
   if (measureOutcome(measurement.evaluation) !== 'fail') return null;
-  const d = diagnose(stage, getTarget(stage), measurement.evaluation);
+  const d = diagnose(stage, getTarget(stage), measurement.evaluation, measurement.board);
   if (d.messages.length === 0 && !d.close) return null;
   const hints: MeasureHints = { lines: d.messages, close: d.close, dim: status === 'stale' };
   if (status === 'fresh' && trend?.kind === 'better') hints.note = `前回より近づきました(誤差 ${trend.from} → ${trend.to})`;

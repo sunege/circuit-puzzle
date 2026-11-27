@@ -339,7 +339,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - プレイ中の `BoardState` は固定部品(`fixed: true`)も含む。`StageDef.reference` は固定部品を含まないので、`withFixedParts(stage, board)` で足してから使う。
 - 部品を動かす・回すと、その部品の端子位置にあった配線の端点も一緒に動く。
 - **配線の掃除(T56)**: 動かした・回した結果、配線の長さが 0 になる、または同じ 2 点(逆向きも)を結ぶ配線が 2 本になることがある。`normalizeWires(board)`(純粋)が長さ 0 の配線と 2 本目以降の重複を消す(何も消さなければ同じ参照)。`movePart` / `rotatePart` は `followTerminals` のあとに通す。`validateBoard` の「長さ 0」「重なり」の検査は安全網として残す。
-- `layout.ts`(T20): `placementConflict(board, part, ignoreId?, groundY?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手。T29: `groundY` を渡すと、本体の点がその行にあれば `CONFLICT_RAIL`「GND レールの上には部品の本体を置けません」。端子をレールに置くのは許す。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない。T29: `rail` のマーカーの点には描かない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。
+- `layout.ts`(T20): `placementConflict(board, part, ignoreId?, groundY?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手。T29: `groundY` を渡すと、本体の点がその行にあれば `CONFLICT_RAIL`「GND レールの上には部品の本体を置けません」。端子をレールに置くのは許す。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない。T29: `rail` のマーカーの点には描かない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。 T69: `openTerminals(board, markers): { partId; point }[]`(degree 1 の部品の端子 = その点に他の端子・配線・マーカーがない。固定部品も含む)。
 - 信号源の見た目(T43。`ui/board/symbols.ts`・`ui/board/labels.ts`・`ui/format.ts`): `symbolShapes(type, params?, rot?)` は丸の中に波の印(~・⊓⊔・∧∨。extra があれば元の波の下に小さな ~ を重ねる)を描き、部品の向きによらず横向きに見えるよう -rot だけ回し戻す。部品の文字は `partLabelText(part)`(信号源は `formatSource(params)`: 「交流 ±5 V・10 Hz」「方形波 0〜5 V・1 Hz」、extra があれば 2 行目に「＋ ±1 V・200 Hz」で、元が正弦波なら 1 行目の種類を「混ざった波」)。`LabelPlacement.text` は `\n` で複数行になり、`labelSize(text)` が全角を広く数えた大きさを返す。
 - `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは `stage.switchEvents` から付ける。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
 - トランジスタの見た目(T47): 丸の中にベースの縦線、コレクタ・エミッタへの斜線、エミッタに外向きの矢印。切替スイッチと同じ形なので、トレイの縦長のアイコン・選択の枠(`selectionFrame`)・文字の障害物(基準点から残りの 2 端子への線)・鍵の位置は切替スイッチと同じ扱い。
@@ -454,10 +454,12 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation; /
 
 ```ts
 export interface Diagnosis { messages: string[]; close: boolean }  // messages は最大 2 件
-export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation): Diagnosis;
+export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation, board?: BoardState): Diagnosis;
 ```
 
   `issues` あり・判定なし・合格・ショートは `{ messages: [], close: false }`。waveform はプローブごとに ①変化しない(出力の振り幅 < 目標の 10%)②平均が高い/低い(|差| > `bandHalfWidth`)③変化が速い/遅い(基準の高さを横切る時刻の差 > 観測時間の 5%。届かなければ「目標の高さまで届いていません」)を、①②③の順に集めて先頭 2 件。プローブが 2 本ならラベルを付ける。waveform の fromS があれば判定区間の点だけで考える(速い/遅いのしきい値は判定区間の長さの 5%)。ripple は ①平均が高い/低い ②リップルが上限の n 倍。oscillation(T49)は ①「発振していません」②「周波数が 12% 高い/低い」(相対誤差 > tolerance)③「振れ幅が 0.8 V 大きい/小さい」(相対誤差 > tolerance)。プローブが 2 本なら先頭に「OUT1: 」。close は 誤差 ≤ 2 × tolerance(ripple はリップル ≤ 2 × rippleMaxV も)。書式は `ui/format.ts` の `formatQuantity`。
+
+  T69: `board`(測定した盤面。固定部品は内部で足す)を渡すと、`openTerminals` が 1 つ以上あるとき messages の先頭に「つながっていない端子が N か所あります(黄色の輪)」を入れ、ほかの手がかりは 1 件だけ残す(close は変えない)。`measureHints` は `measurement.board` を渡す。
 
 ## 7. 進行と経済(src/game)
 
@@ -596,7 +598,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **縦横の配線(T22)**: `branchPoints(board)`(既存の配線の途中の格子点。分岐の始点)、`leadAxis(sx, sy, wx, wy)`(押した位置から最初に 0.5 マス動いた向き `'h' | 'v'`。まだなら null)、`wireTarget(points, wx, wy, cols, rows)`(終点。0.6 マス以内の接続点を優先、なければ最も近い格子点、盤の外は null)、`planWire(from, to, axis)`(縦横なら 1 本、x も y も違えば L 字の 2 本。`'h'` の曲がり角は (終点x, 始点y)、`'v'` は (始点x, 終点y))、`planBlocked(board, plan)`、`tryWirePath(board, stage, from, to, axis)`(L 字を 1 回の操作で足す。重複する区間は足さず、足すものがない・盤の外・部品の本体を通る/終わるなら null)。`tryWire` は 1 本だけを足す低レベルの関数として残る。
 - `hit.ts` の `pickTarget` は、配線に当たったとき `{kind: 'wire', id, branch}` を返す(`branch` は押した位置の近くの、その配線の途中の格子点または null)。接続点・`branch` からのドラッグで配線が始まり、何もない格子点からのドラッグはパンのまま。
 - `interaction.ts`: 配線中は `Gesture.axis`(最初に 0.5 マス動いた向き。それまでは横が先として描く)で L 字のプレビューを描く。置けない(部品の本体を通る・終わる、盤の外)ときはプレビューと終点を赤(`.wire-preview.invalid` `.conn-target.invalid`)にして、離しても作らない。
-- `render.ts`: `junctionPoints` の点に●、`floatingEnds` の端点は白抜きの小さな円(`.wire-end.floating`)。
+- `render.ts`: `junctionPoints` の点に●、`floatingEnds` の端点は白抜きの小さな円(`.wire-end.floating`)。 T69: `openTerminals` の点に黄色の輪(`.terminal-open`、r = 7、色 `--warn`、`pointer-events: none`。部品の上・●の下)。`renderBoard` の第 5 引数 `movingIds` の部品(動かしている・調整中で仮の盤面と違う部品)の端子には描かない(`interaction.ts` が仮の盤面と確定した盤面の部品の参照の違いで求め、`opts.draw(shown, moved)` で渡す)。
 - `state.ts`: `undoBoard(store)` / `redoBoard(store)` / `clearAll(store)`(固定部品以外と配線を消して履歴に 1 件積む。消すものがなければ何もしない)。
 - `dialog.ts`: `confirmDialog(host, message, okLabel): Promise<boolean>`。全消去の確認に使う(`confirm()` は使わない)。
 - `board/interaction.ts`: 接続点から 6 px 以上ドラッグすると配線(`Gesture.kind = 'wire'`)。プレビュー線・全接続点の印(`.conn-point`)・吸着先(`.conn-target`)を重ね描きする。タップの優先順位は 接続点 > 部品の本体 > 配線。配線をタップで選択(`.wire.selected`)、操作バーに「配線 / 削除」(回転は出ない)。Delete / Backspace でも削除。
