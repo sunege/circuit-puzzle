@@ -158,7 +158,7 @@ function obstaclesOf(board: BoardState, markers: Marker[], withBoxes = false): O
  * 候補を順に試して、減点が最も少ない最初のものを選ぶ(同点なら前の候補)。
  * 障害物との重なりは 1 つ 10(部品の記号の枠は 30)、盤の枠(bounds)からのはみ出しは 100。
  */
-function pick<T>(cands: T[], rectOf: (c: T) => Rect, obstacles: Obstacle[], owner: string, bounds?: Rect): { cand: T; rect: Rect } {
+function pick<T>(cands: T[], rectOf: (c: T) => Rect, obstacles: Obstacle[], owner: string, bounds?: Rect): { cand: T; rect: Rect; score: number } {
   let best: { cand: T; rect: Rect; score: number } | null = null;
   cands.forEach((cand, i) => {
     const rect = rectOf(cand);
@@ -336,9 +336,25 @@ export function placeCallout(
   height = CALLOUT_H,
   bounds?: Rect,
 ): Rect {
+  return placeCalloutScored(board, markers, pin, width, taken, visible, height, bounds).rect;
+}
+
+/** placeCallout と同じ。何にも重ならない位置があったか(free)も返す(電流の札は、なければ出さない。T86)。 */
+export function placeCalloutScored(
+  board: BoardState,
+  markers: Marker[],
+  pin: { x: number; y: number },
+  width: number,
+  taken: Rect[] = [],
+  visible?: Rect,
+  height = CALLOUT_H,
+  bounds?: Rect,
+): { rect: Rect; free: boolean } {
   const obstacles = obstaclesOf(board, markers);
   // 値の文字も避ける(文字の置き場は layoutAnnotations と同じ)
   for (const ann of layoutAnnotations(board, markers, bounds).values()) {
+    const k = ann.lock; // 固定部品の鍵の印も避ける
+    if (k) obstacles.push({ owner: '', kind: 'rect', r: { x0: k.x - LOCK_W / 2, y0: k.y - LOCK_H / 2, x1: k.x + LOCK_W / 2, y1: k.y + LOCK_H / 2 } });
     const l = ann.label;
     if (!l) continue;
     const { w, h } = labelSize(l.text);
@@ -377,5 +393,6 @@ export function placeCallout(
     box(pin.x - width / 2, pin.y - 52 - h),
     box(pin.x - width / 2, pin.y + 52),
   ];
-  return pick(cands, (c) => c, obstacles, '\0pin').rect; // どの障害物の owner とも一致しない名前
+  const best = pick(cands, (c) => c, obstacles, '\0pin'); // どの障害物の owner とも一致しない名前
+  return { rect: best.rect, free: best.score < 1 };
 }

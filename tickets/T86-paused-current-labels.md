@@ -33,3 +33,7 @@
 - 再生中に数値を出し続けること
 
 ## 実装メモ
+- 面 4 の想定解を止めると 3 本の道(電池の上・電流計の上・抵抗の下)に札が出て、どれも「9.00 mA」(電流計の 9 mA と一致)。面 13 は 0.8 s などで値が変わる(3.5〜57 mA)。
+- 置き場所は `placeCalloutScored`(`placeCallout` に `free` を足したもの)。重ならない位置がなければ札を出さない(狭い配線は札が出ないことがある)。ついでに、値の文字だけでなく鍵の印も避けるようにした(テスターの吹き出しにも効く)。
+- `potentialController` が札も持つ(`begin(m, source)`・`setView(view)`。旧 `setTime`)。play.ts は `onPlayback` に `interaction.setPlayback(v)` を足しただけ(399 行のまま)。
+- テスターは `InteractionCtx.pausedAt` で止めた時刻を知り、電流の札の外接枠を避ける。引き出し線はほぼ常に引く(`LEADER_MIN` = 8)。

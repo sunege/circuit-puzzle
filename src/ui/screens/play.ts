@@ -211,7 +211,7 @@ export const mountPlay: MountScreen = (root, store) => {
     getLiveInset: () => (live.faceWidth() > 0 ? live.faceWidth() + 10 : 0),
     getShown: () => drawnBoard ?? presentBoard(),
     onSwitchTime: (t) => boardTime.setSwitchTime(t),
-    onPlayback: (v) => (boardTime.setPlayback(v), announcePlayback(v, banner)),
+    onPlayback: (v) => (boardTime.setPlayback(v), announcePlayback(v, banner), interaction.setPlayback(v)),
     corner,
     tools,
     tester: toolButtons.tester,

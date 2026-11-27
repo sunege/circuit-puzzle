@@ -141,7 +141,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       flow.setTime(view.t);
       flow.freeze(view.phase === 'paused');
       opts.onSwitchTime?.(view.t);
-      potential.setTime(view.t);
+      potential.setView(view);
       opts.onPlayback?.(view);
     },
     onFirstEnd: () => onSweepDone(),
@@ -297,7 +297,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     flow.stop();
     flowOn = source !== null;
     if (source) flow.show(source);
-    potential.begin(m);
+    potential.begin(m, source);
   };
 
   const start = (animate = true): void => {

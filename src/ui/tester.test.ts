@@ -5,7 +5,7 @@ import { evaluateBoard } from '../stages/evaluate';
 import type { Evaluation } from '../stages/evaluate';
 import { addPart, addWire, EMPTY_BOARD, setPartValue, withFixedParts } from '../board/model';
 import { boardToNetlist } from '../board/netlist';
-import { formatDifference, formatReading, formatVolts, isSteady, testerReading, testerSeries, togglePin } from './tester';
+import { formatAtTime, formatDifference, formatReading, formatVolts, isSteady, pointKey, testerReading, testerSeries, togglePin, voltageAt } from './tester';
 
 const refEvaluation = (id: number): Evaluation => {
   const stage = getStage(id);
@@ -177,5 +177,26 @@ describe('togglePin', () => {
     expect(pins).toEqual([{ x: 2, y: 2 }, { x: 3, y: 3 }]);
     pins = togglePin(pins, { x: 2, y: 2 });
     expect(pins).toEqual([{ x: 3, y: 3 }]);
+  });
+});
+
+describe('止めた時刻の読み(T86)', () => {
+  it('voltageAt は時刻に最も近いステップの電圧、formatAtTime は電圧と時刻の文字', () => {
+    const stage = getStage(9);
+    const ev = refEvaluation(9);
+    const out = stageMarkers(stage).find((m) => m.label === 'OUT');
+    expect(out).toBeDefined();
+    if (!out || !ev.sim) return;
+    const node = ev.pointNodes?.[pointKey(out)];
+    expect(node).toBeDefined();
+    if (node === undefined) return;
+    const series = ev.sim.voltages[node];
+    const n = Math.round(series.length / 2);
+    const t = ev.sim.times[n];
+    expect(voltageAt(ev, out, t)).toBeCloseTo(series[n], 9);
+    expect(voltageAt(ev, { x: -5, y: -5 }, t)).toBeNull();
+    expect(voltageAt(null, out, t)).toBeNull();
+    expect(formatAtTime(2.314, 2.31)).toBe('2.31 V (2.31 s)');
+    expect(formatAtTime(null, 1)).toBe('—');
   });
 });

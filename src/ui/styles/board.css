@@ -358,3 +358,31 @@
   border-radius: 2px;
   background: var(--pot-none);
 }
+
+/* 一時停止の電流の札(T86): 向きの矢印と数値。配線と同じ太さの縁取りで読ませる。操作は下へ通す */
+.board-svg .cur-layer {
+  pointer-events: none;
+}
+
+.board-svg .cur-text {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--board-fill);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.board-svg .cur-arrow {
+  fill: var(--flow);
+  stroke: var(--board-fill);
+  stroke-width: 1;
+  paint-order: stroke;
+}
+
+.board-svg .cur-leader {
+  stroke: var(--flow);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAPACITOR_VALUES, RESISTOR_VALUES } from '../board/eseries';
-import { formatQuantity, formatSource, formatValue } from './format';
+import { formatCurrent, formatQuantity, formatSource, formatValue } from './format';
 
 describe('formatValue', () => {
   it('電池', () => {
@@ -62,5 +62,20 @@ describe('formatQuantity', () => {
     expect(formatQuantity(0.35, 'V')).toBe('0.35 V');
     expect(formatQuantity(4, 'V')).toBe('4.0 V');
     expect(formatQuantity(0.0023, 'mA')).toBe('2.3 mA');
+  });
+});
+
+describe('formatCurrent', () => {
+  it('単位の境目', () => {
+    expect(formatCurrent(1.2)).toBe('1.20 A');
+    expect(formatCurrent(0.9995)).toBe('1.00 A');
+    expect(formatCurrent(0.001)).toBe('1.00 mA');
+    expect(formatCurrent(0.0045)).toBe('4.50 mA');
+    expect(formatCurrent(0.000999)).toBe('999 µA');
+    expect(formatCurrent(0.00012)).toBe('120 µA');
+    expect(formatCurrent(0.5e-6)).toBe('< 1 µA');
+  });
+  it('符号は付けない', () => {
+    expect(formatCurrent(-0.0045)).toBe('4.50 mA');
   });
 });

@@ -162,7 +162,7 @@
 | T83 | [出力の再生(一時停止とシークバー)](T83-playback-core.md) | T82 | 完了 |
 | T84 | [再生の操作の仕上げ(グラフで時刻を動かす・キー操作・結果シート)](T84-playback-polish.md) | T83 | 完了 |
 | T85 | [電位で色を付ける](T85-potential-colors.md) | T84 | 完了 |
-| T86 | [止めた時刻の電流の矢印と数値・テスターの時刻](T86-paused-current-labels.md) | T85 | 未着手 |
+| T86 | [止めた時刻の電流の矢印と数値・テスターの時刻](T86-paused-current-labels.md) | T85 | 完了 |
 | T87 | [電源と OUT を動かせる仕組み(盤面モデル)](T87-movable-fixtures-model.md) | T86 | 未着手 |
 | T88 | [電源と OUT を盤の上で動かす・回す](T88-movable-fixtures-ui.md) | T87 | 未着手 |
 | T89 | [実験室で電源を自由に置く・消す、部品は数の制限なし](T89-lab-sources-and-free-parts.md) | T88 | 未着手 |

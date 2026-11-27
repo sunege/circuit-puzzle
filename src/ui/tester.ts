@@ -1,4 +1,5 @@
 import { wireGridPoints } from '../board/layout';
+import { sampleIndex } from '../board/wireFlow';
 import type { BoardState, GridPoint, Marker } from '../board/model';
 import type { Evaluation } from '../stages/evaluate';
 import { connectionPoints } from './wiring';
@@ -29,6 +30,21 @@ export function testerReading(evaluation: Evaluation | null, point: GridPoint): 
     if (v > max) max = v;
   }
   return { final: series[series.length - 1], min, max };
+}
+
+/** 時刻 t [s] に最も近いステップの、その点の電圧(止めた時刻のテスター。T86)。読めない条件は testerReading と同じ(null)。 */
+export function voltageAt(evaluation: Evaluation | null, point: GridPoint, t: number): number | null {
+  if (!evaluation?.sim || !evaluation.pointNodes) return null;
+  const node = evaluation.pointNodes[pointKey(point)];
+  if (node === undefined) return null;
+  const series = evaluation.sim.voltages[node];
+  if (!series || series.length === 0) return null;
+  return series[sampleIndex(evaluation.sim, t)] ?? null;
+}
+
+/** 止めた時刻の吹き出しの文字。「2.31 V (2.31 s)」。読めなければ「—」。 */
+export function formatAtTime(v: number | null, t: number): string {
+  return v === null ? '—' : `${formatVolts(v)} (${t.toFixed(2)} s)`;
 }
 
 /**

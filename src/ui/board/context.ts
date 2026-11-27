@@ -37,4 +37,6 @@ export interface InteractionCtx {
   /** 移動中・スライダ操作中の仮の盤面(履歴には積まない)。 */
   override: BoardState | null;
   ghost: Ghost | null;
+  /** 再生の行を出していて一時停止の間の時刻 [s](それ以外は null)。テスターがこの時刻の電圧を読む(T86)。 */
+  pausedAt: number | null;
 }

@@ -1,7 +1,7 @@
 import { terminalPositions } from '../../board/model';
 import { stageMarkers } from '../../stages/types';
 import type { BoardState, GridPoint } from '../../board/model';
-import { formatDifference, formatReading, isSteady, pointKey, testerPoints, testerReading, testerSeries, togglePin } from '../tester';
+import { formatAtTime, formatDifference, formatReading, isSteady, pointKey, testerPoints, testerReading, testerSeries, togglePin, voltageAt } from '../tester';
 import type { Evaluation } from '../../stages/evaluate';
 import type { TesterReading } from '../tester';
 import { thumbPath, thumbY } from '../thumb';
@@ -39,12 +39,19 @@ function sparkline(series: Float64Array, r: TesterReading): SVGElement {
   return g;
 }
 
-function calloutBody(ev: Evaluation | null, p: GridPoint, r: TesterReading | null): CalloutBody {
-  const text = formatReading(r);
+/** at = 一時停止の時刻(あれば、その時刻の電圧と時刻の文字を出し、ミニ波形に縦線を引く。T86)。 */
+function calloutBody(ev: Evaluation | null, p: GridPoint, r: TesterReading | null, at: number | null): CalloutBody {
+  const text = at === null ? formatReading(r) : formatAtTime(r ? voltageAt(ev, p, at) : null, at);
   const textW = calloutWidth(text);
   const series = r && !isSteady(r) ? testerSeries(ev, p) : null;
   if (!r || !series) return { text, w: textW, h: CALLOUT_H, spark: null };
-  return { text, w: Math.max(textW, SPARK_W + CALLOUT_PAD_X * 2), h: CALLOUT_H + SPARK_H + SPARK_BOTTOM, spark: sparkline(series, r) };
+  const spark = sparkline(series, r);
+  const end = ev?.sim?.times[ev.sim.times.length - 1] ?? 0;
+  if (at !== null && end > 0) {
+    const x = SPARK_W * Math.min(1, Math.max(0, at / end));
+    spark.append(s('line', { x1: x, x2: x, y1: 0, y2: SPARK_H, class: 'tester-spark-now' }));
+  }
+  return { text, w: Math.max(textW, SPARK_W + CALLOUT_PAD_X * 2), h: CALLOUT_H + SPARK_H + SPARK_BOTTOM, spark };
 }
 
 export interface TesterMode {
@@ -76,9 +83,20 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
       const visible: Rect = { x0: view.x + 4, y0: view.y + 4, x1: view.x + box.width / view.scale - 4, y1: view.y + box.height / view.scale - 4 };
       const ev = ctx.opts.evaluate(shown);
       const readings = pins.map((p) => testerReading(ev, p));
+      const pausedAt = ctx.pausedAt;
+      // 一時停止の間は、「2 点の差」も止めた時刻の値で出す
+      const shownReadings = pausedAt === null ? readings : readings.map((r, i) => {
+        const v = voltageAt(ev, pins[i], pausedAt);
+        return r && v !== null ? { ...r, final: v } : r;
+      });
       const taken: Rect[] = pins.map((p) => ({ x0: p.x * CELL - 8, y0: p.y * CELL - 8, x1: p.x * CELL + 8, y1: p.y * CELL + 8 }));
+      // 一時停止の電流の札(T86)も避ける
+      for (const el of svg.querySelectorAll<SVGGElement>('.cur-label')) {
+        const b = el.getBBox();
+        taken.push({ x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height });
+      }
       pins.forEach((p, i) => {
-        const { text, w, h, spark } = calloutBody(ev, p, readings[i]);
+        const { text, w, h, spark } = calloutBody(ev, p, readings[i], pausedAt);
         const at = { x: p.x * CELL, y: p.y * CELL };
         const r = placeCallout(shown, stageMarkers(stage), at, w, taken, visible, h, boardRect(stage.board.cols, stage.board.rows));
         taken.push(r);
@@ -104,7 +122,7 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
           ),
         );
       });
-      if (pins.length === 2) diff = formatDifference(readings[0], readings[1]);
+      if (pins.length === 2) diff = formatDifference(shownReadings[0], shownReadings[1]);
     }
     if (diff !== lastDiff) {
       lastDiff = diff;

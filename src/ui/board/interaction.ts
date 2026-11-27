@@ -1,6 +1,7 @@
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState, PartType } from '../../board/model';
 import type { Evaluation } from '../../stages/evaluate';
+import type { PlaybackView } from '../playback';
 import type { StageDef } from '../../stages/types';
 import type { AppStore } from '../state';
 import type { TraySink } from '../tray';
@@ -47,6 +48,8 @@ export interface BoardInteraction extends TraySink {
   /** テスターの入り切り。切るとピンは消える。 */
   setTester(on: boolean): void;
   isTester(): boolean;
+  /** 再生の段階と時刻(再生の行を閉じたら null)。一時停止の間、テスターは止めた時刻の電圧を読む(T86)。 */
+  setPlayback(view: PlaybackView | null): void;
   /** 「範囲」(select)・「消す」(erase)の入り切り。入れると選択・トレイの選択は外れる。null で切る。 */
   setTool(tool: 'select' | 'erase' | null): void;
   getTool(): 'select' | 'erase' | null;
@@ -84,6 +87,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     armed: null,
     override: null,
     ghost: null,
+    pausedAt: null,
   };
   const selection = createSelection(ctx);
   const tester = createTesterMode(ctx);
@@ -124,6 +128,13 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     render();
   }
 
+  function setPlayback(view: PlaybackView | null): void {
+    const at = view?.phase === 'paused' ? view.t : null;
+    if (at === ctx.pausedAt) return;
+    ctx.pausedAt = at;
+    if (tester.isOn()) render();
+  }
+
   function setTool(tool: 'select' | 'erase' | null): void {
     if (ctx.tool === tool) return;
     ctx.tool = tool;
@@ -143,6 +154,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   return {
     render,
     setTester,
+    setPlayback,
     isTester: () => tester.isOn(),
     setTool,
     getTool: () => ctx.tool,

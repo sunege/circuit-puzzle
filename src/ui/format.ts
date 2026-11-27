@@ -30,3 +30,13 @@ export function formatQuantity(x: number, unit: 'V' | 'mA'): string {
   const two = v.toFixed(2);
   return `${Number(one) === Number(two) ? one : two} ${unit}`;
 }
+
+/** 電流の大きさ(絶対値)を有効数字 3 桁で。1 A 以上は A、1 mA 以上は mA、それ未満は µA、1 µA 未満は「< 1 µA」。向きは矢印で見せるので符号は付けない。 */
+export function formatCurrent(amps: number): string {
+  const a = Math.abs(amps);
+  const reaches = (x: number): boolean => Number(x.toPrecision(3)) >= 1;
+  if (reaches(a)) return `${a.toPrecision(3)} A`;
+  if (reaches(a * 1e3)) return `${(a * 1e3).toPrecision(3)} mA`;
+  if (reaches(a * 1e6)) return `${(a * 1e6).toPrecision(3)} µA`;
+  return '< 1 µA';
+}
