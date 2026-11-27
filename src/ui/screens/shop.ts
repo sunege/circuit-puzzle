@@ -39,10 +39,10 @@ export const mountShop: MountScreen = (root, store) => {
   back.addEventListener('click', () => leaveShop(store));
   const coins = createCoinChip(store.getState().save.coins);
 
-  // 面から来たとき(play が残っている)は、今の盤面に置いた品物を売れない(T80)。
+  // 面から来たとき(play が残っている)は、今の盤面に置いた品物を売れない(T80)。実験室の部品は手持ちを使わないので数えない(T89)。
   const sellableOf = (key: ItemKey): number => {
     const s = store.getState();
-    return s.play ? sellableCount(s.save, s.play.history.present, key) : ownedCount(s.save, key);
+    return s.play && !stage?.lab ? sellableCount(s.save, s.play.history.present, key) : ownedCount(s.save, key);
   };
   const placedOf = (key: ItemKey): number => ownedCount(store.getState().save, key) - sellableOf(key);
 

@@ -1,5 +1,5 @@
 // 選択中の部品・配線のそばのツールバー(回転・交換・調整・タイミング・削除・説明・信号源)の中身。
-// 動かせる固定部品(T88)は「回転」「? 説明」だけ(実験室の信号源は「信号源」も)。
+// 動かせる固定部品(T88)は「回転」「? 説明」だけ。実験室の信号源は「設定」(T89)。
 import { CATALOG } from '../../board/catalog';
 import { hasItemValue } from '../../board/items';
 import { isSwitchLike } from './selectionPop';
@@ -14,7 +14,7 @@ export interface SelectionToolbarHandlers {
   delete(): void;
   /** 動かせる固定部品の部品カード(T88)。 */
   info(): void;
-  /** 実験室の固定の信号源の設定(T88。T89 で整理する)。実験室でなければ undefined。 */
+  /** 実験室の信号源の設定(T89)。実験室でなければ undefined。 */
   source?: () => void;
 }
 
@@ -52,7 +52,7 @@ export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolba
       visible: (t) => t.kind !== 'part' || !t.part.fixed,
       onClick: on.delete,
     },
-    { id: 'source', icon: '∿', label: '信号源', visible: (t) => on.source !== undefined && t.kind === 'part' && t.part.type === 'acSource', onClick: () => on.source?.() },
+    { id: 'source', icon: '∿', label: '設定', visible: (t) => on.source !== undefined && t.kind === 'part' && t.part.type === 'acSource', onClick: () => on.source?.() },
     { id: 'info', icon: '?', label: '説明', visible: (t) => t.kind === 'part' && t.part.fixed === true, onClick: on.info },
   ]);
 }

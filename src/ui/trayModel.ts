@@ -11,7 +11,7 @@ import { availableCount, placedCount, placedItemCount, trayItems, trayTypes, typ
 import type { AvailabilityReason } from './placement';
 import { usableInStage } from './shopModel';
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues'> & { ground?: StageDef['ground'] };
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab'> & { ground?: StageDef['ground'] };
 
 /** 最初に開くタブ: 手持ちから置ける品物がある最初の種類。なければ先頭の種類。種類がなければ null。 */
 export function initialTrayType(save: SaveData, stage: StageLike, board: BoardState): PartType | null {
@@ -48,9 +48,11 @@ export function initialBuyKey(stage: StageLike, type: PartType): ItemKey {
 
 /**
  * 種類のボタンを押したときに「置く」品物(T82)。最後に使った値が置ければそれ、なければ置ける値の最小。
- * 値のない種類はその 1 つ。置けるものがなければ null。
+ * 値のない種類はその 1 つ。置けるものがなければ null。実験室(T89)は最後に使った値がなければ種類の既定の値(電池なら 9 V)。
  */
 export function defaultPlaceKey(save: SaveData, stage: StageLike, board: BoardState, type: PartType, lastUsed?: ItemKey): ItemKey | null {
   if (lastUsed !== undefined && parseItemKey(lastUsed)?.type === type && availableCount(stage, board, lastUsed, save) > 0) return lastUsed;
-  return trayItems(save, stage, type).find((k) => availableCount(stage, board, k, save) > 0) ?? null;
+  const items = trayItems(save, stage, type);
+  const first = stage.lab && items.includes(defaultItemKey(type)) ? defaultItemKey(type) : undefined;
+  return first !== undefined && availableCount(stage, board, first, save) > 0 ? first : (items.find((k) => availableCount(stage, board, k, save) > 0) ?? null);
 }

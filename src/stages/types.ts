@@ -67,14 +67,20 @@ const FREE_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
   PART_TYPES.map((t) => [t, t !== 'battery' && CATALOG[t].placeable ? Infinity : 0]),
 ) as Record<PartType, number>;
 
-/** その種類の面の上限。`limits` がある面は書いていない種類が 0、自由な面は FREE_LIMITS。 */
-export function typeLimitOf(stage: Pick<StageDef, 'limits'>, type: PartType): number {
+/** 実験室(T89)の上限: 電池・信号源・置ける種類は無制限、電流計など置けない種類は 0。 */
+const LAB_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
+  PART_TYPES.map((t) => [t, t === 'acSource' || CATALOG[t].placeable ? Infinity : 0]),
+) as Record<PartType, number>;
+
+/** その種類の面の上限。`limits` がある面は書いていない種類が 0、自由な面は FREE_LIMITS、実験室は LAB_LIMITS。 */
+export function typeLimitOf(stage: Pick<StageDef, 'limits' | 'lab'>, type: PartType): number {
+  if (stage.lab) return LAB_LIMITS[type];
   return stage.limits ? (stage.limits[type] ?? 0) : FREE_LIMITS[type];
 }
 
 /** `validateBoard` に渡す制約。StageDef は board.cols / board.rows を持つので組み替える。自由な面は全種類の上限を入れる。 */
 export function constraintsOf(stage: StageDef): BoardConstraints {
-  const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits: stage.limits ?? { ...FREE_LIMITS } };
+  const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits: stage.lab ? { ...LAB_LIMITS } : (stage.limits ?? { ...FREE_LIMITS }) };
   if (stage.allowedValues) c.allowedValues = stage.allowedValues;
   c.durationS = stage.durationS;
   c.markers = markerRulesOf(stage);

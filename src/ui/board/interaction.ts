@@ -37,10 +37,12 @@ export interface InteractionOptions {
   onToolChange(): void;
   /** テスターのピンが 2 本のときの「2 点の差」の文字(それ以外は null)。変わったときだけ呼ばれる。 */
   onTesterDiff(text: string | null): void;
-  /** 動かせない固定部品の本体をタップしたとき(部品カードを開く。T62)。実験室の信号源のツールバーの「信号源」もこれを呼ぶ(T88)。 */
+  /** 動かせない固定部品の本体をタップしたとき(部品カードを開く。T62)。 */
   onFixedPartTap?(type: PartType): void;
   /** 動かせる固定部品のツールバーの「? 説明」(部品カードを開く。T88)。 */
   onPartCard?(type: PartType): void;
+  /** 実験室で選んだ信号源のツールバーの「設定」(その部品の波の形・大きさ・速さのシートを開く。T89)。 */
+  onSourceSettings?(partId: string): void;
   /** 盤面と重ね描きを描き終えるたびに(はじめの案内の層を足す。T63)。部品を選んでいる・配線中かを渡す。 */
   onRendered?(state: { armed: boolean; wiring: boolean }): void;
 }

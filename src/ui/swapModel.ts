@@ -10,18 +10,20 @@ import { placedItemCount } from './placement';
 import { usableInStage } from './shopModel';
 import type { ValueGridChipInfo } from './valueGrid';
 
-type StageLike = Pick<StageDef, 'limits' | 'allowedValues'>;
+type StageLike = Pick<StageDef, 'limits' | 'allowedValues' | 'lab'>;
 
 /**
  * 交換の候補 1 つの状態。
  * - current: 今の値。
  * - spare: 手持ちに余りがある(手持ち − 盤上のその品物 ≥ 1)。押すとそのまま交換する。
  * - buy: 持っていない(余りがない)が買える。押すと 1 個買って交換する。
+ * - free: 実験室(T89)。手持ちを使わず、押すとそのまま交換する。
  * - blocked: 押せない(short はチップの下の文字、title は詳しい理由)。
  */
 export type SwapChoice =
   | { kind: 'current' }
   | { kind: 'spare'; left: number }
+  | { kind: 'free' }
   | { kind: 'buy'; price: number }
   | { kind: 'blocked'; short: string; title: string };
 
@@ -33,6 +35,7 @@ export function swapChoice(save: SaveData, stage: StageLike, board: BoardState, 
   if (!item || item.type !== part.type) return { kind: 'blocked', ...SWAP_UNUSABLE };
   if (key === partItemKey(part)) return { kind: 'current' };
   if (!usableInStage(stage, item.type, item.value)) return { kind: 'blocked', ...SWAP_UNUSABLE };
+  if (stage.lab) return { kind: 'free' };
   const left = ownedCount(save, key) - placedItemCount(board, key);
   if (left > 0) return { kind: 'spare', left };
   const price = priceOf(item.type);
@@ -52,6 +55,8 @@ export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
       return { sub: 'いま', current: true, title: '今の値' };
     case 'spare':
       return { sub: `×${choice.left}`, emphasis: true, title: 'この値に交換' };
+    case 'free':
+      return { sub: '', title: 'この値に交換' };
     case 'buy':
       return { sub: `${choice.price} コイン`, title: `1 個買って交換(${choice.price} コイン)` };
     case 'blocked':
@@ -61,11 +66,11 @@ export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
 
 /**
  * 交換の最初の段に並べる品物(T81): part と同じ種類で、今の値か手持ちに余りのあるもの。値の小さい順。
- * 値のない種類は今の 1 つだけ。
+ * 値のない種類は今の 1 つだけ。実験室(T89)は手持ちの段を出さないので、今の 1 つだけ。
  */
 export function ownedSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
   const current = partItemKey(part);
-  if (!hasItemValue(part.type) || part.value === undefined) return [current];
+  if (!hasItemValue(part.type) || part.value === undefined || stage.lab) return [current];
   const values = new Set<number>(CATALOG[part.type].candidates ?? []);
   values.add(part.value);
   return [...values]

@@ -80,7 +80,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
       const part = selectedPart();
       if (part) opts.onPartCard?.(part.type);
     },
-    ...(stage.lab ? { source: () => opts.onFixedPartTap?.('acSource') } : {}), // play は実験室の信号源で設定を開く
+    ...(stage.lab ? { source: () => selectedPart() && opts.onSourceSettings?.(ctx.selected ?? '') } : {}), // 実験室の信号源の「設定」(T89)
   });
   opts.host.append(toolbar.el);
 
@@ -281,10 +281,10 @@ export function createSelection(ctx: InteractionCtx): Selection {
     return true;
   };
 
-  /** 置いた直後、手持ちの値が 2 つ以上あれば値の選択(手持ちの段の交換ポップアップ)を開く(T82)。 */
+  /** 置いた直後、手持ちの値が 2 つ以上あれば値の選択(手持ちの段の交換ポップアップ)を開く(T82)。実験室は常に開く(T89)。 */
   function offerValues(): void {
     const part = selectedPart();
-    if (!part || !hasItemValue(part.type) || ownedSwapKeys(store.getState().save, stage, ctx.present(), part).length < 2) return;
+    if (!part || !hasItemValue(part.type) || (!stage.lab && ownedSwapKeys(store.getState().save, stage, ctx.present(), part).length < 2)) return;
     pop?.popover.close();
     openSwap(`${CATALOG[part.type].label}の値を選ぶ`);
   }
@@ -305,7 +305,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     if (!ctx.selected || value === undefined) return;
     const board = ctx.present();
     const part = board.parts.find((p) => p.id === ctx.selected);
-    if (!part || !swapOptions(store.getState().save, stage, board, part)?.some((o) => o.key === key)) return;
+    if (!part || !(stage.lab || swapOptions(store.getState().save, stage, board, part)?.some((o) => o.key === key))) return;
     pushBoard(store, setPartValue(board, part.id, value));
   }
 

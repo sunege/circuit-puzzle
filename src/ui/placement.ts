@@ -1,12 +1,13 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import { placementConflict } from '../board/layout';
-import { defaultItemKey, hasItemValue, parseItemKey, partItemKey } from '../board/items';
+import { defaultItemKey, hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { addPart, defaultTiming, movePart, rotatePart, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, NewPart, PartType, PlacedPart, ValuedType } from '../board/model';
 import { markerMoveProblem, moveMarker } from '../board/markers';
-import { isPurchasable, ownedCount, ownedTypeCount, placeableItemCount } from '../game/progress';
+import { isPurchasable, labUnlockedTypes, ownedCount, ownedTypeCount, placeableItemCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
+import { LAB_DEFAULT_SOURCE } from '../stages/lab';
 import { markerRulesOf } from '../stages/fixtures';
 import { isFreeStage, isTimingLocked, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
@@ -14,7 +15,7 @@ import { CELL, rotatePx } from './board/geometry';
 
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
 
 /** 部品の本体(端子を除く中央部)の当たり判定の、中心からの半長(ワールド px)。端子は ±40 にある。 */
 const BODY_HALF_LENGTH = 24;
@@ -71,10 +72,13 @@ export function availabilityReason(save: SaveData, stage: StageLike, board: Boar
 /**
  * トレイに並べる部品の種類(プレイヤーが置けるもの)。上限のある面は limits が 1 以上の種類。
  * 自由な面は、電池を除く置ける種類のうち、手持ちが 1 個以上あるか、ショップで買える種類(save がなければ全部)。
+ * 実験室(T89)は電池・信号源を含み、開放済みの種類(`labUnlockedTypes`。save がなければ全部)。
  */
 export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
+  const unlocked = stage.lab && save ? labUnlockedTypes(save) : null;
   return PART_TYPES.filter((t) => {
-    if (!CATALOG[t].placeable || typeLimitOf(stage, t) <= 0) return false;
+    if ((!CATALOG[t].placeable && t !== 'acSource') || typeLimitOf(stage, t) <= 0) return false;
+    if (unlocked) return unlocked.includes(t);
     if (!isFreeStage(stage) || !save) return true;
     return ownedTypeCount(save, t) > 0 || isPurchasable(save, defaultItemKey(t));
   });
@@ -82,9 +86,13 @@ export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
 
 /**
  * トレイにカードを出す、その種類の品物(手持ちが 1 個以上で、allowedValues で許される値)。値の小さい順。
- * 値のない種類は、持っていれば type だけ。
+ * 値のない種類は、持っていれば type だけ。実験室(T89)は手持ちによらず、値の候補のすべて(allowedValues で許される値)。
  */
 export function trayItems(save: SaveData, stage: StageLike, type: PartType): ItemKey[] {
+  if (stage.lab) {
+    if (!hasItemValue(type)) return [type];
+    return (CATALOG[type].candidates ?? []).filter((v) => valueAllowed(stage, type, v)).map((v) => itemKey(type, v));
+  }
   const items: { key: ItemKey; value: number }[] = [];
   for (const [key, n] of Object.entries(save.inventory)) {
     if (n <= 0) continue;
@@ -145,13 +153,14 @@ export function placeCheck(
   save?: SaveData,
 ): EditResult {
   const item = parseItemKey(key);
-  if (!item || !CATALOG[item.type].placeable) return fail('この部品は置けません');
+  if (!item || (!CATALOG[item.type].placeable && item.type !== 'acSource')) return fail('この部品は置けません');
   const { type, value } = item;
   if (availableCount(stage, board, key, save) <= 0) return fail(REASON_LIMIT);
   if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
   const conflict = placementConflict(board, { type, x, y, rot: 0 }, undefined, stage.ground?.y);
   if (conflict) return fail(conflict);
   const spec: NewPart = value === undefined ? { type, x, y } : { type, x, y, value };
+  if (type === 'acSource') spec.params = { ...LAB_DEFAULT_SOURCE }; // 実験室の信号源(T89)
   // 時刻を決められる面では、スイッチ類に既定のタイミングを付ける(T70)
   if ((type === 'switch' || type === 'spdt') && !isTimingLocked(stage)) spec.timing = defaultTiming(stage.durationS ?? 3);
   return { ok: true, board: addPart(board, spec) };

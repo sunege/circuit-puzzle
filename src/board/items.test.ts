@@ -40,6 +40,10 @@ describe('品物のキー', () => {
     }
   });
 
+  it('信号源は実験室のトレイ用に、値なしのキーだけ読める(T89)', () => {
+    expect(parseItemKey('acSource')).toEqual({ type: 'acSource' });
+  });
+
   it('不正なキーは null', () => {
     for (const bad of [
       '',
@@ -55,7 +59,7 @@ describe('品物のキー', () => {
       'battery:2',
       'switch:1', // 値の要らない種類に値
       'diode:0',
-      'acSource', // プレイヤーは持てない
+      'acSource:5', // 値の要らない種類に値
       'ammeter',
     ]) {
       expect(parseItemKey(bad), bad).toBeNull();

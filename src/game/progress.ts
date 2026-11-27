@@ -1,9 +1,9 @@
 // 進行と経済の純粋ロジック。SaveData を受け取り、新しい SaveData を返す。
 import { parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
+import { CATALOG, PART_TYPES } from '../board/catalog';
 import type { BoardState, PartType, ValuedType } from '../board/model';
 import type { SourceParams } from '../sim/types';
-import { LAB_SOURCE_ID } from '../stages/lab';
 import { typeLimitOf } from '../stages/types';
 import { stageOrder, WORLDS } from '../stages/worlds';
 import type { WorldDef } from '../stages/worlds';
@@ -22,7 +22,7 @@ export interface StageProgress {
   lastBoard?: BoardState;
 }
 
-/** 実験室(T72)の保存。盤面と信号源の設定(どちらも省ける)。 */
+/** 実験室(T72)の保存。盤面(省ける)。`source` は T72〜T88 のセーブを読むためだけに残し、書かない(T89。信号源の設定は盤面の部品の params)。 */
 export interface LabSave {
   board?: BoardState;
   source?: SourceParams;
@@ -64,17 +64,23 @@ export function canPlayLab(save: SaveData): boolean {
   return save.debugUnlockAll === true || isCleared(save, LAB_UNLOCK_STAGE);
 }
 
-/** 実験室の盤面を保存する(`stages` には入れない)。盤面の固定の信号源の設定も source に写す(元に戻すと合わせて戻る)。 */
+/** 実験室の盤面を保存する(`stages` には入れない)。盤面だけを書く(古い `lab.source` は消す)。 */
 export function saveLabBoard(save: SaveData, board: BoardState): SaveData {
-  const params = board.parts.find((p) => p.id === LAB_SOURCE_ID)?.params;
-  return { ...save, lab: { ...save.lab, board, ...(params ? { source: { ...params } } : {}) } };
+  return { ...save, lab: { board } };
 }
 
-/** 実験室の信号源の設定を保存する。 */
-export function saveLabSource(save: SaveData, source: SourceParams): SaveData {
-  return { ...save, lab: { ...save.lab, source } };
+/**
+ * 実験室のトレイに出す種類(T89): 電池・信号源と、置ける種類のうち「初登場の面をクリア済み」か
+ * 「1 個以上持っている」か「全開放(T79)」のもの。`CATALOG` の順。
+ */
+export function labUnlockedTypes(save: SaveData): PartType[] {
+  return PART_TYPES.filter((t) => {
+    if (t === 'battery' || t === 'acSource') return true;
+    if (!CATALOG[t].placeable) return false;
+    const debut = debutStageOf(t);
+    return save.debugUnlockAll === true || ownedTypeCount(save, t) > 0 || (debut !== undefined && isCleared(save, debut));
+  });
 }
-
 /** 新しい種類が初登場する面(`PART_DEBUT_STAGE` の値)か。 */
 function isDebutStage(stageId: number): boolean {
   return (Object.values(PART_DEBUT_STAGE) as number[]).includes(stageId);
@@ -196,7 +202,7 @@ export function sell(save: SaveData, key: ItemKey): SaveData {
   return { ...save, coins: save.coins + Math.floor(price * SELL_RATE), inventory };
 }
 
-type StageLimits = Pick<StageDef, 'limits' | 'allowedValues'>;
+type StageLimits = Pick<StageDef, 'limits' | 'allowedValues' | 'lab'>;
 
 /** その品物の値が面の allowedValues で許されるか(値のない種類・制限のない面は許す)。 */
 function valueAllowed(stage: StageLimits, type: PartType, value: number | undefined): boolean {
@@ -209,10 +215,12 @@ function valueAllowed(stage: StageLimits, type: PartType, value: number | undefi
  * その品物を盤面にあと何個置けるか。面の上限は種類ごと(自由な面は電池 0・ほかは無制限)、手持ちは品物ごとにかかる:
  * min(種類の上限 − 盤上のその種類の数, 手持ちのその品物 − 盤上のその品物の数)、下限 0。
  * 固定部品は数えない。キーが不正、または allowedValues にない値の品物は 0。
+ * 実験室(T89)は手持ちを見ない: 開放済みの種類(`labUnlockedTypes`)なら無制限、そうでなければ 0。
  */
 export function placeableItemCount(save: SaveData, stage: StageLimits, board: BoardState, key: ItemKey): number {
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
+  if (stage.lab) return labUnlockedTypes(save).includes(item.type) ? Infinity : 0;
   let sameType = 0;
   let sameItem = 0;
   for (const p of board.parts) {
@@ -227,9 +235,10 @@ export function placeableItemCount(save: SaveData, stage: StageLimits, board: Bo
 
 /**
  * 前回の盤面を手持ちに合わせる。品物ごとの手持ちと種類ごとの上限のどちらかを超える部品は、
- * 後ろのものから外す(固定部品は触らない。配線はそのまま残す)。
+ * 後ろのものから外す(固定部品は触らない。配線はそのまま残す)。実験室は何もしない。
  */
 export function fitBoardToInventory(save: SaveData, stage: StageDef, board: BoardState): BoardState {
+  if (stage.lab) return board; // 実験室は手持ちを使わない(T89)
   const byType: Partial<Record<PartType, number>> = {};
   const byItem: Record<ItemKey, number> = {};
   const parts = board.parts.filter((p) => {

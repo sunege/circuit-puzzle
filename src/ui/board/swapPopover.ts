@@ -61,7 +61,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
       onPick: pick,
     });
     body.replaceChildren(grid.el);
-    popover.el.querySelector('.popover-head')?.prepend(back);
+    if (!o.stage.lab) popover.el.querySelector('.popover-head')?.prepend(back);
     popover.reposition();
   };
   back.addEventListener('click', showOwned);
@@ -78,6 +78,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
       o.onClose?.();
     },
   });
-  showOwned();
+  if (o.stage.lab) showShop(); // 実験室は手持ちの段を出さず、最初からすべての値の格子(T89)
+  else showOwned();
   return popover;
 }

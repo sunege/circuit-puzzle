@@ -66,7 +66,7 @@ export function ownedChipText(type: PartType, value: number | undefined, count: 
   return v === '' ? `×${count}` : `${v} ×${count}`;
 }
 
-type StageUse = Pick<StageDef, 'limits' | 'allowedValues'>;
+type StageUse = Pick<StageDef, 'limits' | 'allowedValues' | 'lab'>;
 
 /**
  * その面でその品物を使えるか。種類の上限が 0 なら使えない。値を持つ品物は allowedValues があればそれに含まれるか。

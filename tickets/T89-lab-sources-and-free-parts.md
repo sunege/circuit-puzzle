@@ -38,3 +38,8 @@
 - 実験室の観測時間を変えること
 
 ## 実装メモ
+- 実験室は `typeLimitOf`・`constraintsOf`・`placeableItemCount`・`trayTypes`/`trayItems`・`swapChoice`(新しい `free`)・`fitBoardToInventory` が `stage.lab` で分岐(StageLike に `lab` を足した)。信号源を置くため `parseItemKey` は `acSource` を例外で読む(`items.test` を更新。セーブの手持ちにこのキーを書いても害はない)。
+- 初めの盤面は `labInitialBoard()`(p1 電池 9 V・p2 信号源)。`gotoStage` が保存した盤面を `migrateLabBoard` に通す(古い `lab.source` は v1 の params に移すだけ)。`saveLabBoard` は盤面だけ書く。T72 からの「元に戻すで信号源が戻らない」は、設定が盤面の params になったので解消。
+- 信号源の設定は `screens/sourceSheet.ts`(`setPartParams`。開いている間は最初だけ `pushBoard`、あとは新しい `replaceBoard`)。`onFixedPartTap` の流用はやめ `onSourceSettings`。ヘッダーは「ヒント」に戻した。
+- 実験室のトレイで置く値は最後に使った値か既定の値(電池なら 9 V)、置いた直後は全値の格子を開く(コンデンサは 0.1 µF〜1000 µF の 25 値)。ショップの初期タブは実験室から来ると電池になる(以前は抵抗)。
+- T90 向け: 初めの盤面は `lab.ts` の `labInitialBoard()`、電源はふつうの部品なので `fixtures.ts` の動かせる固定部品は実験室では空。測定点は `stage.markers`(OUT1・OUT2)と `markerMoves` のまま。

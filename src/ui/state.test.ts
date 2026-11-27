@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import { LAB_STAGE_ID } from '../stages/lab';
-import { createAppStore, addCoins, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, setLabSource, undoBoard } from './state';
+import { createAppStore, addCoins, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
 import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
@@ -95,10 +95,9 @@ describe('grantedMessage', () => {
 });
 
 describe('実験室(T72)', () => {
-  it('信号源の設定と盤面は save.lab に残り、入り直すと戻る(stages には入らない)', () => {
+  it('盤面は save.lab に残り、入り直すと戻る(stages には入らない)', () => {
     const store = createAppStore();
     gotoStage(store, LAB_STAGE_ID);
-    setLabSource(store, { wave: 'square', amplitude: 5, hz: 2 });
     const present = store.getState().play?.history.present ?? EMPTY_BOARD;
     const board = addPart(present, { type: 'resistor', x: 5, y: 3, value: 1000 });
     saveBoardNow(store, LAB_STAGE_ID, board);
@@ -107,6 +106,6 @@ describe('実験室(T72)', () => {
     const back = store.getState().play;
     expect(back?.restored).toBe(true);
     expect(back?.history.present.parts.some((p) => p.type === 'resistor')).toBe(true);
-    expect(back?.history.present.parts.find((p) => p.id === 'v1')?.params).toEqual({ wave: 'square', amplitude: 5, hz: 2 });
+    expect(back?.history.present.parts.filter((p) => p.type === 'battery' || p.type === 'acSource')).toHaveLength(2);
   });
 });

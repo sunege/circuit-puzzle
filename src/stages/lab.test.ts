@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateBoard } from './evaluate';
 import { allStages, getStage } from './index';
-import { LAB_DEFAULT_SOURCE, LAB_SOURCE_ID, LAB_STAGE, LAB_STAGE_ID, withLabSource } from './lab';
+import { LAB_DEFAULT_SOURCE, LAB_STAGE, LAB_STAGE_ID, labInitialBoard } from './lab';
 import { isFreeStage } from './types';
 import { validateStage } from './validate';
-import { withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
 import { applyClear, canPlayLab, createInitialSave, saveLabBoard } from '../game/progress';
 import { parseSave } from '../game/save';
@@ -22,11 +21,12 @@ describe('実験室の定義(T72)', () => {
     expect(getStage(LAB_STAGE_ID)).toBe(LAB_STAGE);
   });
 
-  it('固定部品だけで評価でき、信号源の差し替えが反映される', () => {
-    const empty = withFixedParts(LAB_STAGE.fixedParts, { parts: [], wires: [] });
-    expect(evaluateBoard(LAB_STAGE, empty).issues).toEqual([]);
-    const board = withLabSource(empty, { wave: 'square', amplitude: 2, hz: 5 });
-    expect(board.parts.find((p) => p.id === LAB_SOURCE_ID)?.params).toEqual({ wave: 'square', amplitude: 2, hz: 5 });
+  it('固定部品はなく、初めの盤面(電池 9 V と信号源)はふつうの部品で評価できる(T89)', () => {
+    expect(LAB_STAGE.fixedParts).toEqual([]);
+    const board = labInitialBoard();
+    expect(board.parts.map((p) => [p.type, p.fixed])).toEqual([['battery', undefined], ['acSource', undefined]]);
+    expect(board.parts[1].params).toEqual(LAB_DEFAULT_SOURCE);
+    expect(evaluateBoard(LAB_STAGE, board).issues).toEqual([]);
   });
 });
 
@@ -39,17 +39,17 @@ describe('実験室の進行とセーブ(T72)', () => {
     expect(canPlayLab(cleared)).toBe(true);
   });
 
-  const labBoard = withFixedParts(LAB_STAGE.fixedParts, {
-    parts: [{ id: 'p1', type: 'resistor', x: 5, y: 3, rot: 0, value: 1000 }],
+  const labBoard: BoardState = {
+    parts: [...labInitialBoard().parts, { id: 'p3', type: 'resistor', x: 5, y: 3, rot: 0, value: 1000 }],
     wires: [],
-  });
+  };
 
   it('lab 付きのセーブが往復する(盤面は stages に入らない)', () => {
-    let save = saveLabBoard(createInitialSave(), withLabSource(labBoard, { wave: 'square', amplitude: 9, hz: 2 }));
+    let save = saveLabBoard(createInitialSave(), labBoard);
     save = JSON.parse(JSON.stringify(save));
     const back = parseSave(save);
-    expect(back?.lab?.board?.parts.map((p) => p.id)).toEqual(['b1', 'v1', 'p1']);
-    expect(back?.lab?.source).toEqual({ wave: 'square', amplitude: 9, hz: 2 });
+    expect(back?.lab?.board?.parts.map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
+    expect(back?.lab?.source).toBeUndefined(); // source は書かない(T89)
     expect(back?.stages).toEqual({});
   });
 

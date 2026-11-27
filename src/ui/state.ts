@@ -2,15 +2,14 @@ import { withoutFixedWires } from '../board/fixed';
 import { EMPTY_BOARD, clearBoard, normalizeWires } from '../board/model';
 import type { ItemKey } from '../board/items';
 import type { BoardState } from '../board/model';
-import { createInitialSave, enterStage, fitBoardToInventory, saveLabBoard, saveLabSource, saveStageBoard } from '../game/progress';
+import { createInitialSave, enterStage, fitBoardToInventory, saveLabBoard, saveStageBoard } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { createHistory, push, redo, undo } from '../board/history';
 import type { History } from '../board/history';
 import { getStage } from '../stages';
 import { restoreFixtures } from '../stages/fixtures';
 import { withStageFixtures } from '../stages/types';
-import { LAB_DEFAULT_SOURCE, LAB_STAGE_ID, withLabSource } from '../stages/lab';
-import type { SourceParams } from '../sim/types';
+import { LAB_STAGE_ID, labInitialBoard, migrateLabBoard } from '../stages/lab';
 import { createStore } from './store';
 import type { Store } from './store';
 
@@ -79,10 +78,11 @@ export function gotoStage(store: AppStore, stageId: number): void {
   store.setState((s) => {
     const { save, granted } = enterStage(s.save, stage);
     const last = stage.lab ? save.lab?.board : save.stages[stageId]?.lastBoard;
-    const base = last ? normalizeWires(withoutFixedWires(fitBoardToInventory(save, stage, last))) : EMPTY_BOARD;
+    // 実験室の古い盤面(固定の電池・信号源)はふつうの部品に移す。保存がなければ初めの盤面(T89)
+    const kept = last && stage.lab ? migrateLabBoard(last, save.lab?.source) : last;
+    const base = kept ? normalizeWires(withoutFixedWires(fitBoardToInventory(save, stage, kept))) : stage.lab ? labInitialBoard() : EMPTY_BOARD;
     // 動かせない固定部品・OUT が面の定義と違えば戻す(T87)
-    let board = restoreFixtures(stage, withStageFixtures(stage, base));
-    if (stage.lab) board = withLabSource(board, save.lab?.source ?? LAB_DEFAULT_SOURCE); // 実験室の信号源(T72)
+    const board = restoreFixtures(stage, withStageFixtures(stage, base));
     return {
       screen: 'play',
       shopFrom: null,
@@ -126,13 +126,6 @@ export function saveBoardNow(store: AppStore, stageId: number, board: BoardState
   updateSave(store, (save) => (stageId === LAB_STAGE_ID ? saveLabBoard(save, board) : saveStageBoard(save, stageId, board)));
 }
 
-/** 実験室の信号源を変える(設定を保存し、盤面の固定の信号源に反映して履歴に積む。T72)。 */
-export function setLabSource(store: AppStore, source: SourceParams): void {
-  updateSave(store, (save) => saveLabSource(save, source));
-  const board = store.getState().play?.history.present;
-  if (board) pushBoard(store, withLabSource(board, source));
-}
-
 /** 開発用: コインを足す。 */
 export function addCoins(store: AppStore, n: number): void {
   updateSave(store, (save) => ({ ...save, coins: Math.max(0, save.coins + n) }));
@@ -156,6 +149,11 @@ export function resetSave(store: AppStore): void {
 /** 盤面の編集を履歴に積む(1 操作 = 1 回)。同じ盤面なら何もしない。 */
 export function pushBoard(store: AppStore, board: BoardState): void {
   store.setState((s) => (s.play ? { ...s, play: { ...s.play, history: push(s.play.history, board) } } : s));
+}
+
+/** 今の盤面を履歴に積まず差し替える(信号源のシートを開いている間の変更を 1 件にまとめる。T89)。 */
+export function replaceBoard(store: AppStore, board: BoardState): void {
+  store.setState((s) => (s.play ? { ...s, play: { ...s.play, history: { ...s.play.history, present: board } } } : s));
 }
 
 /** 元に戻す。戻れなければ何もしない。 */
