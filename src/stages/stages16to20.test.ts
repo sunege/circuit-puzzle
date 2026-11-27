@@ -159,7 +159,7 @@ describe('面 16〜20 の通らないこと', () => {
       }
     }
     expect(best).toBeGreaterThan(0.05);
-  });
+  }, 30_000); // 全数を調べるので、並列の実行では 5 秒を超えることがある
 
   it('面 20: 面 10 の想定解(1000 µF + 330 µF)は passed でない', () => {
     const stage = getStage(20);
