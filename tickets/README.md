@@ -144,7 +144,7 @@
 | T72 | [実験室(自由に組んで波形を見る)](T72-lab.md) | T71 | 完了 |
 | T73 | [面の並びと表示の番号(id と分ける)](T73-stage-order.md) | T72 | 完了 |
 | T74 | [固定の配線と、置き場所の印](T74-fixed-wires-and-slots.md) | T73 | 完了 |
-| T75 | [練習の面(直流と整流)](T75-practice-stages-dc.md) | T74 | 未着手 |
+| T75 | [練習の面(直流と整流)](T75-practice-stages-dc.md) | T74 | 完了 |
 | T76 | [練習の面(コイル・半導体・オペアンプ)](T76-practice-stages-advanced.md) | T75 | 未着手 |
 | T77 | [タイミングの面(階段と、くり返す充放電)](T77-timing-stages.md) | T76 | 未着手 |
 | T78 | [39 面の通しと仕上げ](T78-full-run-and-polish.md) | T77 | 未着手 |

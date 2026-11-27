@@ -70,21 +70,26 @@ describe('解放(T50)', () => {
     expect(canPlay(clearOnly(4, 5), 6)).toBe(true);
   });
 
-  it('面 8 だけクリアすると面 9 と面 10 が遊べる。面 6・7 も初登場なので飛ばせない', () => {
+  it('面 8 だけクリアすると面 9 と面 33 が遊べる。面 6・7 も初登場なので飛ばせない', () => {
     const save = clearOnly(8);
     expect(canPlay(save, 9)).toBe(true);
-    expect(canPlay(save, 10)).toBe(true);
+    expect(canPlay(save, 33)).toBe(true);
+    expect(canPlay(save, 10)).toBe(false);
+    expect(canPlay(clearOnly(9), 10)).toBe(true);
     expect(canPlay(clearOnly(5), 7)).toBe(false);
     expect(canPlay(clearOnly(6), 8)).toBe(false);
   });
 
   it('解放の条件の面', () => {
     expect(unlockSources(1)).toEqual([]);
-    expect(unlockSources(2)).toEqual([1]);
-    expect(unlockSources(3)).toEqual([2]); // 面 2 は抵抗の初登場
+    expect(unlockSources(31)).toEqual([1]);
+    expect(unlockSources(2)).toEqual([1, 31]);
+    expect(unlockSources(32)).toEqual([2]); // 面 2 は抵抗の初登場
+    expect(unlockSources(3)).toEqual([2, 32]);
     expect(unlockSources(5)).toEqual([3, 4]);
     expect(unlockSources(6)).toEqual([5]);
-    expect(unlockSources(10)).toEqual([8, 9]);
+    expect(unlockSources(33)).toEqual([8, 9]);
+    expect(unlockSources(10)).toEqual([9, 33]);
   });
 });
 
@@ -299,7 +304,7 @@ describe('詰み防止', () => {
   });
 
   it('全ステージが定義されている', () => {
-    expect(allStages()).toHaveLength(30);
+    expect(allStages()).toHaveLength(33);
   });
 });
 

@@ -4,12 +4,13 @@ import { allStages, getStage } from '../stages/index';
 import { stageMarkers } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { simulate } from '../sim/transient';
-import { terminalPositions, withFixedParts } from './model';
+import { terminalPositions } from './model';
+import { withStageFixtures } from '../stages/types';
 import type { BoardState, Marker } from './model';
 import { boardToNetlist } from './netlist';
 import { opampGroundReturns, partTerminalCurrents, sampleIndex, wireFlows } from './wireFlow';
 
-const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference);
+const solution = (stage: StageDef): BoardState => withStageFixtures(stage, stage.reference);
 const key = (p: { x: number; y: number }): string => `${p.x},${p.y}`;
 
 describe('wireFlows', () => {

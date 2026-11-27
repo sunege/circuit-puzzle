@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { openTerminals, placementConflict } from '../board/layout';
-import { addPart, removePart, removeWire, setPartValue, withFixedParts } from '../board/model';
+import { addPart, removePart, removeWire, setPartValue } from '../board/model';
 import type { BoardState } from '../board/model';
 import { allStages, getStage } from './index';
 import { evaluateBoard } from './evaluate';
 import { getTarget } from './target';
 import { validateStage } from './validate';
-import { stageMarkers } from './types';
+import { stageMarkers, withStageFixtures } from './types';
 import type { StageDef } from './types';
 import stage02 from './data/stage02.json';
 import stage03 from './data/stage03.json';
 import stage08 from './data/stage08.json';
 
-const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference);
+const solution = (stage: StageDef): BoardState => withStageFixtures(stage, stage.reference);
 const close = (a: number, b: number, rel = 0.01): boolean => Math.abs(a - b) <= rel * Math.abs(b);
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -36,8 +36,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('30 面すべて validateStage を通り、id 順に 30 面を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+  it('33 面すべて validateStage を通り、id 順に 33 面を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual(Array.from({ length: 33 }, (_, i) => i + 1));
   });
 
   it('coach は面 1 だけ。省略か true だけ受け付ける', () => {

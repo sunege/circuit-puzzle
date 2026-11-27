@@ -5,14 +5,15 @@ import { WORLDS, displayNo, groupByWorld, nextStageId, orderIndex, stageOrder, w
 import type { WorldDef } from './worlds';
 
 describe('ワールドと面の並び(T55、T73)', () => {
-  it('5 つのワールドが面 1〜30 を今の並びで持つ', () => {
+  it('5 つのワールドが面 1〜33 を今の並びで持つ', () => {
     expect(WORLDS.map((w) => [w.stages[0], w.stages[w.stages.length - 1], w.stages.length])).toEqual([
-      [1, 10, 10],
+      [1, 10, 13],
       [11, 15, 5],
       [16, 20, 5],
       [21, 25, 5],
       [26, 30, 5],
     ]);
+    expect(WORLDS[0].stages).toEqual([1, 31, 2, 32, 3, 4, 5, 6, 7, 8, 9, 33, 10]);
     expect(WORLDS.map((w) => w.id)).toEqual([1, 2, 3, 4, 5]);
   });
 
@@ -29,22 +30,28 @@ describe('ワールドと面の並び(T55、T73)', () => {
     expect(worldOf(11)?.id).toBe(2);
     expect(worldOf(30)?.id).toBe(5);
     expect(worldOf(0)).toBeUndefined();
-    expect(worldOf(31)).toBeUndefined();
+    expect(worldOf(31)?.id).toBe(1);
+    expect(worldOf(34)).toBeUndefined();
   });
 
-  it('今の並びでは表示の番号 = id、次の面 = id + 1、最後は null', () => {
-    for (const id of stageOrder()) expect(displayNo(id)).toBe(id);
+  it('ワールド 2 以降は表示の番号は並びの位置(練習の面が差し込まれる)、最後は null', () => {
+    expect(stageOrder().map((id) => displayNo(id))).toEqual(Array.from({ length: 33 }, (_, i) => i + 1));
+    expect(displayNo(31)).toBe(2);
+    expect(displayNo(10)).toBe(13);
+    expect(displayNo(11)).toBe(14);
     expect(orderIndex(1)).toBe(0);
+    expect(nextStageId(1)).toBe(31);
+    expect(nextStageId(31)).toBe(2);
     expect(nextStageId(10)).toBe(11);
     expect(nextStageId(30)).toBeNull();
     expect(nextStageId(999)).toBeNull();
     expect(displayNo(999)).toBe(0);
   });
 
-  it('groupByWorld は全 30 面を 10・5・5・5・5 に分ける', () => {
+  it('groupByWorld は全 33 面を 13・5・5・5・5 に分ける', () => {
     const groups = groupByWorld(allStages());
-    expect(groups.map((g) => g.stages.length)).toEqual([10, 5, 5, 5, 5]);
-    expect(groups.flatMap((g) => g.stages.map((s) => s.id))).toEqual(allStages().map((s) => s.id));
+    expect(groups.map((g) => g.stages.length)).toEqual([13, 5, 5, 5, 5]);
+    expect(groups.flatMap((g) => g.stages.map((s) => s.id))).toEqual(stageOrder());
   });
 
   it('面のないワールドは出さない', () => {

@@ -12,7 +12,7 @@ export interface WorldDef {
 const range = (a: number, b: number): number[] => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
 export const WORLDS: readonly WorldDef[] = [
-  { id: 1, title: '直流と時間', stages: range(1, 10) },
+  { id: 1, title: '直流と時間', stages: [1, 31, 2, 32, 3, 4, 5, 6, 7, 8, 9, 33, 10] },
   { id: 2, title: '波の形を変える', stages: range(11, 15) },
   { id: 3, title: 'コイル', stages: range(16, 20) },
   { id: 4, title: '半導体', stages: range(21, 25) },

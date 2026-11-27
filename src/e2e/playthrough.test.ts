@@ -84,7 +84,7 @@ function playStage(start: SaveData, stage: StageDef, policy: StarPolicy): StageR
   return { save: cleared.save, bought, earned: cleared.coinsEarned, spent };
 }
 
-/** 面 1〜30 を順に、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
+/** 面 1〜33 を並びどおりに、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
 function playAll(policy: StarPolicy): Playthrough {
   let save = createInitialSave();
   const bought: Record<ItemKey, number> = {};
@@ -112,14 +112,14 @@ const ALL_STARS: StarPolicy = (earned) => earned;
 const CLEAR_ONLY: StarPolicy = () => ({ clear: true, precision: false, cost: false });
 
 /**
- * 買う必要があるのは面 4 の 3 kΩ ×1、面 10 のダイオード ×3・330 µF ×1、面 19 の 1 H ×1、面 20 の 1000 µF ×1、
+ * 買う必要があるのは面 4 の 3 kΩ ×1、面 10 のダイオード ×2(面 8 の 1 個と面 33 の支給 1 個を足して 2 個ある)・330 µF ×1、面 19 の 1 H ×1、面 20 の 1000 µF ×1、
  * 面 21 の 680 Ω ×1、面 22 の 470 Ω ×1、面 24 の 4.7 kΩ ×1、面 25 のトランジスタ ×1・47 kΩ ×2・10 µF ×1、
  * 面 27 の 20 kΩ ×1、面 30 のオペアンプ ×1・10 kΩ ×1・22 µF ×1 だけ
  * (面 11〜18・23・26・28・29 は支給と手持ちで足りる)。
  */
 const EXPECTED_PURCHASES = {
   4: { 'resistor:3000': 1 },
-  10: { diode: 3, 'capacitor:0.00033': 1 },
+  10: { diode: 2, 'capacitor:0.00033': 1 },
   19: { 'inductor:1': 1 },
   20: { 'capacitor:0.001': 1 },
   21: { 'resistor:680': 1 },
@@ -130,10 +130,10 @@ const EXPECTED_PURCHASES = {
   30: { opamp: 1, 'resistor:10000': 1, 'capacitor:0.000022': 1 },
 };
 
-describe('ゲート 3: 報酬だけで面 1〜30 を通しでクリアする', () => {
+describe('ゲート 3: 報酬だけで面 1〜33 を通しでクリアする', () => {
   it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19〜22・24・25・27・30 だけ', () => {
     const { save, boughtAt } = playAll(ALL_STARS);
-    expect(allStages()).toHaveLength(30);
+    expect(allStages()).toHaveLength(33);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
@@ -146,7 +146,7 @@ describe('ゲート 3: 報酬だけで面 1〜30 を通しでクリアする', (
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
     expect(bought).toEqual({
       'resistor:3000': 1,
-      diode: 3,
+      diode: 2,
       'capacitor:0.00033': 1,
       'inductor:1': 1,
       'capacitor:0.001': 1,
@@ -164,7 +164,7 @@ describe('ゲート 3: 報酬だけで面 1〜30 を通しでクリアする', (
   });
 });
 
-describe('ゲート 7: 30 面の経済(T55)', () => {
+describe('ゲート 7: 33 面の経済(T55、T75)', () => {
   it('報酬の合計 − 買った金額 = 最後のコイン(初期 0)', () => {
     for (const policy of [ALL_STARS, CLEAR_ONLY]) {
       const { save, earned, spent } = playAll(policy);
@@ -172,11 +172,11 @@ describe('ゲート 7: 30 面の経済(T55)', () => {
     }
   });
 
-  it('星を全部取る進行は 報酬 1050・買い物 430・残り 620、クリアの星だけは 報酬 750・買い物 430・残り 320', () => {
+  it('星を全部取る進行は 報酬 1155・買い物 390・残り 765、クリアの星だけは 報酬 825・買い物 390・残り 435', () => {
     const all = playAll(ALL_STARS);
-    expect([all.earned, all.spent, all.save.coins]).toEqual([1050, 430, 620]);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([1155, 390, 765]);
     const clearOnly = playAll(CLEAR_ONLY);
-    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([750, 430, 320]);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([825, 390, 435]);
   });
 });
 
@@ -188,7 +188,9 @@ describe('ゲート 7: 先に遊べる解放で 1 面飛ばしても詰まない
 
   it('飛ばせる面がある(初登場の面の次は飛ばせない)', () => {
     expect(skippable.length).toBeGreaterThan(0);
-    expect(skippable).not.toContain(3); // 面 2 は抵抗の初登場
+    expect(skippable).not.toContain(32); // 面 2(id)は抵抗の初登場で、その次の練習の面 32 は飛ばせない
+    expect(skippable).toContain(3); // 練習の面 32 は初登場でないので、面 2 から面 32 を飛ばして 3 に入れる
+    expect(skippable).toContain(2); // 練習の面 31 を飛ばして 2 に入れる
     expect(skippable).not.toContain(27); // 面 26 はオペアンプの初登場
   });
 

@@ -1,0 +1,151 @@
+{
+  "id": 33,
+  "title": "負の半分も使う",
+  "goal": "交流の負の半分も折り返して、山が 1 秒に 20 個並ぶ波(高さ約 5 V)を OUT に出す。ダイオード 2 個は置いてある",
+  "durationS": 1,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "practice": true,
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 8
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 11,
+      "y": 8,
+      "rot": 90,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 0,
+      "fixed": true,
+      "params": {
+        "amplitude": 6.5,
+        "hz": 10
+      }
+    },
+    {
+      "id": "d1",
+      "type": "diode",
+      "x": 2,
+      "y": 10,
+      "rot": 270,
+      "fixed": true
+    },
+    {
+      "id": "d2",
+      "type": "diode",
+      "x": 4,
+      "y": 12,
+      "rot": 270,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 8
+      },
+      "to": {
+        "x": 4,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 4,
+        "y": 8
+      },
+      "to": {
+        "x": 11,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 11,
+        "y": 10
+      },
+      "to": {
+        "x": 11,
+        "y": 12
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "diode",
+      "x": 2,
+      "y": 12,
+      "rot": 270
+    },
+    {
+      "type": "diode",
+      "x": 4,
+      "y": 10,
+      "rot": 270
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "diode": 2
+  },
+  "debut": {
+    "diode": 1
+  },
+  "hints": [
+    "置いてあるダイオード 2 個で、交流の正の半分だけが OUT に届いています(▶ の向きにだけ流れる)。",
+    "負の半分のときは、交流電源の右の端子から OUT へ、GND から左の端子へ流れる道があれば、同じ向きで OUT に届きます。",
+    "点線の 2 か所に、置いてあるものと同じ上向きでダイオードを置きます。"
+  ],
+  "circuitName": "全波整流(ダイオードブリッジ)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "diode",
+        "x": 2,
+        "y": 12,
+        "rot": 270
+      },
+      {
+        "id": "p2",
+        "type": "diode",
+        "x": 4,
+        "y": 10,
+        "rot": 270
+      }
+    ],
+    "wires": []
+  }
+}

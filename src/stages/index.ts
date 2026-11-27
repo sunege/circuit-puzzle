@@ -28,6 +28,9 @@ import stage27 from './data/stage27.json';
 import stage28 from './data/stage28.json';
 import stage29 from './data/stage29.json';
 import stage30 from './data/stage30.json';
+import stage31 from './data/stage31.json';
+import stage32 from './data/stage32.json';
+import stage33 from './data/stage33.json';
 import { LAB_STAGE, LAB_STAGE_ID } from './lab';
 import type { StageDef } from './types';
 import { validateStage } from './validate';
@@ -36,6 +39,7 @@ const RAW: unknown[] = [
   stage01, stage02, stage03, stage04, stage05, stage06, stage07, stage08, stage09, stage10,
   stage11, stage12, stage13, stage14, stage15, stage16, stage17, stage18, stage19, stage20,
   stage21, stage22, stage23, stage24, stage25, stage26, stage27, stage28, stage29, stage30,
+  stage31, stage32, stage33,
 ];
 
 let cache: StageDef[] | null = null;

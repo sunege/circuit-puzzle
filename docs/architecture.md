@@ -433,7 +433,7 @@ export type StageProbe =
 - 配置の目安(T29): OUT は x = 10 か 11(右端から 2〜3 列目。幅 15 の面 30 は 12 か 13。T54)、レールから 4 マス以上上。2 つの OUT は 3 マス以上離す。電池は x = 6 に縦置きで − をレールへ。
 - **電池の支給**(T31): 電圧を指定する面 2〜7 は、電池を固定部品(id `b1`、(6,8) rot 90。面 2〜5 は 9 V、面 6・7 は 5 V)にする。`limits.battery` と `allowedValues.battery` は持たず、`reference` に電池は入れない。面 1 だけは手持ちの電池から選ぶ。
 - **段階ヒント**(T36): `hints` は 1〜3 個の空でない文字列。`validateStage` は配列でない・空の配列・空文字・4 個以上を拒否する(旧形式の `hint` も拒否)。面 1 だけ 2 個、ほかは 3 個。
-- 支給(`debut`)の品物: 面 3 `resistor:1800` ×2 / 面 5 `switch` / 面 6 `capacitor:0.00001`・`capacitor:0.0001`・`capacitor:0.001` 各 1 / 面 7 `spdt` / 面 8 `diode` / 面 11 `pot:10000` / 面 14 `varcap:0.0001` / 面 16 `inductor:10`・`resistor:100` / 面 21 `led` / 面 22 `zener:5.1` / 面 23 `npn` / 面 26 `opamp`。`validateStage` はキーを `parseItemKey` で検証する。
+- 支給(`debut`)の品物: 面 3 `resistor:1800` ×2 / 面 33 `diode` ×1(練習の面。面 8 の 1 個と合わせて 2 個) / 面 5 `switch` / 面 6 `capacitor:0.00001`・`capacitor:0.0001`・`capacitor:0.001` 各 1 / 面 7 `spdt` / 面 8 `diode` / 面 11 `pot:10000` / 面 14 `varcap:0.0001` / 面 16 `inductor:10`・`resistor:100` / 面 21 `led` / 面 22 `zener:5.1` / 面 23 `npn` / 面 26 `opamp`。`validateStage` はキーを `parseItemKey` で検証する。
 - JSON は `src/stages/data/stageNN.json`。`index.ts` で import し、`validate.ts` で検証してから返す。
 - 目標波形は `target.ts` が**実行時に**想定解をシミュレートして作り、ステージごとにメモ化する(手計算の値は使わない)。想定解がバンドルに含まれるのは MVP では許容する。
 - 公開関数(T07 で実装済み):
@@ -838,6 +838,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **スイッチのタイミング**(T70・T71): 部品ごとに `timing: { start: 0 | 1; flips: number[] }`(0.1 秒刻み・最大 4 回)。`switchEvents` を持つ面は時刻が決まっている面(今までどおり)、持たない面は時刻を決められる面。記号は再生の時刻の状態で描く。
 - **実験室**(T72): 面 10 クリアで開く、判定のない自由な面(id 900、`allStages()` に入れない。盤面と信号源の設定は `SaveData.lab`。version は上げない)。
 - **面の並び**(T73): 面の id はセーブのキーとして変えない。並び順と表示の番号は `worlds.ts` の `WorldDef.stages` から決める。解放の規則(1 つ前・2 つ前)も並び順で見る。goal・hints に「面 N」と書かない。
+- **練習の面 31〜33**(T75): 面 31 分圧(10 kΩ だけ置く)・32 電流(1 kΩ だけ置く)・33 全波整流(ダイオード 2 個を足す)。`practice: true`、固定の配線・置き場所の印つき。ワールド 1 の並びは `[1, 31, 2, 32, 3, 4, 5, 6, 7, 8, 9, 33, 10]`(表示の番号は 1〜13)。報酬・買い物は 33 面の通しで、星全部 報酬 1155・買い物 390、クリアの星だけ 報酬 825・買い物 390(面 10 で買うダイオードは 3 → 2 個)。
 - **固定の配線と置き場所の印**(T74): `StageDef.fixedWires`・`Wire.fixed`・`StageDef.slots`。練習の面の穴埋めに使う。
 - **練習の面とタイミングの面**(T75〜T77): 練習の面(`practice: true`)は id 31〜37、タイミングの面は id 38・39。並びは次のとおりで、全 39 面になる。
   - ワールド 1: 1, 31, 2, 32, 3, 4, 5, 38, 6, 7, 39, 8, 9, 33, 10
