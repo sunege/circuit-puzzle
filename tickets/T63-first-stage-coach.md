@@ -38,3 +38,4 @@
 - 点線の L 字は `coachPlan` が部品の本体を通らない向きを選ぶ(電池が横置きだと、上へ出てから横へ)。指の印は SMIL の `animateMotion`、reduced-motion では始点に止める。
 - 変更: `StageDef.coach`、`InteractionOptions.onRendered`、`MeasureController.onChange/hasRun`、`BoardBanner.setCoach`。play.ts は 397 行。
 - 確認: 実ドラッグのツールでは配線が始まらなかったため、配線だけ PointerEvent を JS で送って確かめた。
+- 補足(管理者): PC ではトレイが右の列にあるため、place の文言を「下のトレイから」→「トレイから」に変えた。実ドラッグでの配線は後で確認済み。

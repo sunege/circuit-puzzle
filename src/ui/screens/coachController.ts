@@ -26,7 +26,7 @@ export interface Coach {
 }
 
 const MESSAGES: Record<CoachStep, string> = {
-  place: '下のトレイから電池を選んで、盤をタップして置こう',
+  place: 'トレイから電池を選んで、盤をタップして置こう',
   wire: '端子から指でなぞって、線を引こう',
   run: '▶ 出力 を押して、測ってみよう',
 };
