@@ -62,7 +62,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, stage.lab ? '信号源' : 'ヒント'); // 実験室はヒントの代わりに信号源(T72)
 
-  const coins = createCoinChip(store.getState().save.coins);
+  const coins = createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
   const header = h(
     'header',
     { class: 'header' },

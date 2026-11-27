@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import { LAB_STAGE_ID } from '../stages/lab';
-import { createAppStore, addCoins, gotoShop, gotoStage, leaveShop, resetSave, saveBoardNow, setLabSource } from './state';
+import { createAppStore, addCoins, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, setLabSource, undoBoard } from './state';
 import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
@@ -36,6 +36,35 @@ describe('面に入る・ショップの行き来', () => {
     expect(store.getState().screen).toBe('play');
     expect(store.getState().play?.stageId).toBe(1);
     gotoShop(store);
+    leaveShop(store);
+    expect(store.getState().screen).toBe('stageSelect');
+  });
+
+  it('面から来たショップは盤面と履歴を残し、戻っても同じ参照・granted は空(T80)', () => {
+    const store = createAppStore();
+    gotoStage(store, 5);
+    const base = store.getState().play?.history.present ?? EMPTY_BOARD;
+    pushBoard(store, addPart(base, { type: 'resistor', x: 1, y: 1, value: 1000 }));
+    pushBoard(store, addPart(store.getState().play?.history.present ?? base, { type: 'resistor', x: 3, y: 1, value: 2000 }));
+    const history = store.getState().play?.history;
+    gotoShop(store, 5);
+    expect(store.getState().screen).toBe('shop');
+    expect(store.getState().play?.history).toBe(history);
+    leaveShop(store);
+    expect(store.getState().screen).toBe('play');
+    expect(store.getState().play?.history).toBe(history);
+    expect(store.getState().play?.granted).toEqual({});
+    expect(store.getState().shopFrom).toBeNull();
+    undoBoard(store);
+    expect(store.getState().play?.history.present.parts.filter((p) => p.type === 'resistor')).toHaveLength(1);
+  });
+
+  it('一覧から来たショップは play を持たず、一覧へ戻る(T80)', () => {
+    const store = createAppStore();
+    gotoStage(store, 1);
+    gotoStageSelect(store);
+    gotoShop(store);
+    expect(store.getState().play).toBeNull();
     leaveShop(store);
     expect(store.getState().screen).toBe('stageSelect');
   });

@@ -173,6 +173,30 @@
   color: #d99a00;
 }
 
+/* 押せるコイン(T80): 面のヘッダーからショップへ */
+button.coin-chip {
+  min-height: var(--tap);
+  font-family: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button.coin-chip:hover {
+  background: var(--surface-2);
+}
+
+button.coin-chip:active {
+  background: var(--border);
+}
+
+.coin-go {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
 .screen.play {
   position: relative;
 }

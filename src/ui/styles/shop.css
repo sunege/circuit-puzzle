@@ -248,3 +248,10 @@
   font-size: var(--font-s);
   color: var(--text-dim);
 }
+
+/* 盤に置いている数(T80) */
+.shop-owned-placed {
+  margin-left: var(--space-1);
+  font-size: 11px;
+  color: var(--text-dim);
+}

@@ -5,13 +5,17 @@ export interface CoinChip {
   set(coins: number): void;
 }
 
-/** 所持コインの表示(ヘッダー用)。 */
-export function createCoinChip(coins: number): CoinChip {
+/** 所持コインの表示(ヘッダー用)。onClick を渡すとボタン(`button.coin-chip`)になる(T80)。 */
+export function createCoinChip(coins: number, onClick?: () => void): CoinChip {
   const num = h('span', { class: 'coin-num' });
-  const el = h('span', { class: 'coins' }, h('span', { class: 'coin-mark', 'aria-hidden': 'true' }, '●'), num);
+  const mark = h('span', { class: 'coin-mark', 'aria-hidden': 'true' }, '●');
+  const el = onClick
+    ? h('button', { class: 'coins coin-chip', type: 'button' }, mark, num, h('span', { class: 'coin-go', 'aria-hidden': 'true' }, '›'))
+    : h('span', { class: 'coins' }, mark, num);
+  if (onClick) el.addEventListener('click', onClick);
   const set = (n: number): void => {
     num.textContent = String(n);
-    el.setAttribute('aria-label', `所持コイン ${n}`);
+    el.setAttribute('aria-label', onClick ? `ショップを開く(${n} コイン)` : `所持コイン ${n}`);
   };
   set(coins);
   return { el, set };

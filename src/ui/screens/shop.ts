@@ -3,12 +3,14 @@ import { hasItemValue, itemKey, parseItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
 import type { PartType } from '../../board/model';
 import { PART_DEBUT_STAGE } from '../../game/economy';
+import type { SaveData } from '../../game/progress';
 import { buy, isCleared, isPurchasable, ownedCount, priceOf, sell } from '../../game/progress';
 import { getStage } from '../../stages';
 import { displayNo } from '../../stages/worlds';
 import type { StageDef } from '../../stages/types';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
+import { sellableCount } from '../trayModel';
 import { initialShopType, ownedChipText, ownedGroups, SHOP_TYPES, usableInStage } from '../shopModel';
 import { leaveShop, updateSave } from '../state';
 import type { MountScreen } from '../state';
@@ -27,13 +29,22 @@ function debutOf(type: PartType): number {
   return (PART_DEBUT_STAGE as Record<string, number>)[type] ?? 0;
 }
 
+const typeOpen = (save: SaveData, t: PartType): boolean => save.debugUnlockAll === true || isCleared(save, debutOf(t));
+
 export const mountShop: MountScreen = (root, store) => {
-  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '戻る' }, '←');
+  const fromId = store.getState().shopFrom;
+  const stage: StageDef | null = fromId === null ? null : getStage(fromId);
+  const backLabel = !stage ? '戻る' : stage.lab ? '実験室に戻る' : `面 ${displayNo(stage.id)} に戻る`;
+  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': backLabel }, '←');
   back.addEventListener('click', () => leaveShop(store));
   const coins = createCoinChip(store.getState().save.coins);
 
-  const fromId = store.getState().shopFrom;
-  const stage: StageDef | null = fromId === null ? null : getStage(fromId);
+  // 面から来たとき(play が残っている)は、今の盤面に置いた品物を売れない(T80)。
+  const sellableOf = (key: ItemKey): number => {
+    const s = store.getState();
+    return s.play ? sellableCount(s.save, s.play.history.present, key) : ownedCount(s.save, key);
+  };
+  const placedOf = (key: ItemKey): number => ownedCount(store.getState().save, key) - sellableOf(key);
 
   // 画面の状態: 開いている種類、種類ごとの選んだ品物(桁のタブは値の格子が持つ)。値のない種類は最初から選んでおく。
   let type: PartType = initialShopType(store.getState().save, stage);
@@ -89,13 +100,17 @@ export const mountShop: MountScreen = (root, store) => {
     const save = store.getState().save;
     const item = parseItemKey(key);
     const purchasable = isPurchasable(save, key);
-    const note = !purchasable ? `面 ${displayNo(debutOf(type))} をクリアすると解放` : item && !usable(item.type, item.value) ? UNUSABLE : '';
-    return { key, price: priceOf(type) ?? 0, coins: save.coins, owned: ownedCount(save, key), purchasable, note };
+    const placed = placedOf(key);
+    const notes: string[] = [];
+    if (!purchasable) notes.push(`面 ${displayNo(debutOf(type))} をクリアすると解放`);
+    else if (item && !usable(item.type, item.value)) notes.push(UNUSABLE);
+    if (placed > 0) notes.push(`盤上の ${placed} 個は売れません`);
+    return { key, price: priceOf(type) ?? 0, coins: save.coins, owned: ownedCount(save, key), sellable: sellableOf(key), purchasable, note: notes.join(' ・ ') };
   }
 
   function renderPanel(): void {
     const save = store.getState().save;
-    const open = isCleared(save, debutOf(type));
+    const open = typeOpen(save, type);
     const id = `${type}:${String(open)}`;
     if (id === panelOf && grid) {
       grid.select(selected.get(type) ?? null);
@@ -151,6 +166,7 @@ export const mountShop: MountScreen = (root, store) => {
           'button',
           { class: 'shop-owned-chip', type: 'button', 'data-key': it.key, 'aria-pressed': String(selected.get(g.type) === it.key && type === g.type) },
           ownedChipText(g.type, it.value, it.count),
+          placedOf(it.key) > 0 ? h('span', { class: 'shop-owned-placed' }, `盤上 ${placedOf(it.key)}`) : null,
         );
         b.classList.toggle('unusable', !usable(g.type, it.value));
         b.addEventListener('click', () => {
@@ -169,7 +185,7 @@ export const mountShop: MountScreen = (root, store) => {
   function renderTypes(): void {
     const save = store.getState().save;
     for (const x of typeTabs) {
-      const open = isCleared(save, debutOf(x.t));
+      const open = typeOpen(save, x.t);
       x.btn.setAttribute('aria-selected', String(x.t === type));
       x.btn.classList.toggle('locked', !open);
       x.lock.hidden = open;

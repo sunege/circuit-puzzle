@@ -33,3 +33,7 @@
 - 測定結果(グラフの線)をショップの行き来で残すこと
 
 ## 実装メモ
+- `gotoShop` は `from === play.stageId` のとき `play` を残す。`leaveShop` は `screen: 'play'` に戻すだけ(`granted` は `{}`)。`createCoinChip(coins, onClick?)` で onClick があればボタン。
+- ショップは `play` があれば `sellableCount` で売れる数を絞り、手持ちのチップに「盤上 N」、−/＋ の下に「盤上の N 個は売れません」。戻るボタンの `aria-label` は「面 N に戻る」。
+- 逸脱: T79 の取りこぼしで、ショップの種類のタブ・値の格子が `debugUnlockAll` を見ず鍵のままだったので、`shop.ts` の `typeOpen` で全開放を反映した。
+- プレビューで確認: 面 3 で部品を置く→コイン→購入→← で同じ履歴(参照一致)に戻り、元に戻すが効く。トレイに買った品物がすぐ出る。375×812・1280×800 でコインのボタンは高さ 44 px。

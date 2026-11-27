@@ -46,16 +46,27 @@ export function gotoStageSelect(store: AppStore): void {
   store.setState((s) => ({ ...s, screen: 'stageSelect', play: null, shopFrom: null }));
 }
 
-/** ショップを開く。面の中から来たときは from にその面の id を渡す(戻るボタンでその面へ戻る)。 */
+/**
+ * ショップを開く。面の中から来たときは from にその面の id を渡す(戻るボタンでその面へ戻る)。
+ * 面から来たときは play(盤面と履歴)を残す。それ以外は消す。
+ */
 export function gotoShop(store: AppStore, from: number | null = null): void {
-  store.setState((s) => ({ ...s, screen: 'shop', play: null, shopFrom: from }));
+  store.setState((s) => ({
+    ...s,
+    screen: 'shop',
+    play: from !== null && s.play?.stageId === from ? s.play : null,
+    shopFrom: from,
+  }));
 }
 
 /** ショップの戻るボタン: 来た面か、一覧へ。 */
 export function leaveShop(store: AppStore): void {
-  const from = store.getState().shopFrom;
+  const { shopFrom: from, play } = store.getState();
   if (from === null) gotoStageSelect(store);
-  else gotoStage(store, from);
+  else if (play && play.stageId === from) {
+    // 盤面と履歴はそのまま。支給のトーストはもう出さない。
+    store.setState((s) => (s.play ? { ...s, screen: 'play', shopFrom: null, play: { ...s.play, granted: {} } } : s));
+  } else gotoStage(store, from);
 }
 
 /**
