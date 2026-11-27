@@ -98,7 +98,7 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
       pins.forEach((p, i) => {
         const { text, w, h, spark } = calloutBody(ev, p, readings[i], pausedAt);
         const at = { x: p.x * CELL, y: p.y * CELL };
-        const r = placeCallout(shown, stageMarkers(stage), at, w, taken, visible, h, boardRect(stage.board.cols, stage.board.rows));
+        const r = placeCallout(shown, stageMarkers(stage, shown), at, w, taken, visible, h, boardRect(stage.board.cols, stage.board.rows));
         taken.push(r);
         const cx = (r.x0 + r.x1) / 2;
         if (spark) spark.setAttribute('transform', `translate(${cx - SPARK_W / 2},${r.y0 + CALLOUT_H})`);
@@ -136,7 +136,7 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
       testerOn = on;
       if (!on) pins = [];
     },
-    pinAt: (board, wx, wy, scale) => hitConnection(testerPoints(board, stageMarkers(stage)), wx, wy, scale),
+    pinAt: (board, wx, wy, scale) => hitConnection(testerPoints(board, stageMarkers(stage, board)), wx, wy, scale),
     pinOnPart(board, partId, wx, wy) {
       const part = board.parts.find((p) => p.id === partId);
       if (!part) return null;

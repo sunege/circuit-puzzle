@@ -51,7 +51,7 @@ export function createHover(ctx: InteractionCtx): Hover {
         set('', null, null);
         return;
       }
-      const hit = pickTarget(ctx.present(), stageMarkers(stage), world.x, world.y, viewport.getView().scale, {
+      const hit = pickTarget(ctx.present(), stageMarkers(stage, ctx.present()), world.x, world.y, viewport.getView().scale, {
         selectedId: ctx.selected,
         armed: false,
       });

@@ -199,7 +199,7 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
         : diagnoseOscillation(stage, target, evaluation, spec);
   candidates.sort((a, b) => a.rank - b.rank);
   const messages = candidates.slice(0, MAX_MESSAGES).map((c) => c.text);
-  const open = board ? openTerminals(withStageFixtures(stage, board), stageMarkers(stage)).length : 0;
+  const open = board ? openTerminals(withStageFixtures(stage, board), stageMarkers(stage, board)).length : 0;
   if (open > 0) return { messages: [`つながっていない端子が ${open} か所あります(黄色の輪)`, ...messages.slice(0, MAX_MESSAGES - 1)], close };
   return { messages, close };
 }

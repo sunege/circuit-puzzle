@@ -29,9 +29,9 @@
 - architecture.md の 5.2・5.4・6・7.1 を書き換え、10「第 5 回の改善」の T87 を「実装済み」にする。
 
 ## 受け入れ基準
-- [ ] 上のテストがすべて通り、既存のテスト(e2e を含む)が通る
-- [ ] 開発用の console で、面 3 の電池を動かした盤面を保存して入り直すと、動かした位置で復元される(実装メモに手順を書く)
-- [ ] `npm run check` が成功する
+- [x] 上のテストがすべて通り、既存のテスト(e2e を含む)が通る
+- [x] 開発用の console で、面 3 の電池を動かした盤面を保存して入り直すと、動かした位置で復元される(実装メモに手順を書く)
+- [x] `npm run check` が成功する
 
 ## 対象外
 - 画面での操作(T88)
@@ -39,3 +39,8 @@
 - 実験室の測定点を足す・消すこと(T90)
 
 ## 実装メモ
+- 39 面の動かせる電源・OUT は試作の一覧と一致(`src/stages/fixtures.movable.test.ts`)。端子・本体の位置は `board/shape.ts` に移し(model.ts から再エクスポート)、OUT の計算は `board/markers.ts`。
+- 逸脱: `moveMarker(board, label, to, home)` に面の定義の位置 `home` を足した(盤面だけでは今の位置と「元の位置」が分からないため)。UI は `markerCheck(board, stage, label, to)` を使えば home を渡さなくてよい。
+- `clearBoard`・`withFixedParts`・`movePart`・`rotatePart` は `markerMoves` を残す(全消去でも動かした電源・OUT はそのまま)。gotoStage は `restoreFixtures` で動かせない固定部品・OUT を面の定義に戻す。
+- 確かめた手順(dev の console): `__cp.goto(2)` → `(await import('/src/board/model.ts')).movePart(盤面, 'b1', 4, 7, { allowFixed: true })` を `save.stages[2].lastBoard` に入れて localStorage に書き、再読み込み → `__cp.goto(2)` で b1 が (4,7)・restored。`markerMoves: { OUT: {x:11,y:4} }` も同様に復元し、OUT のタグが動いた位置に描かれた。
+- T88 の入口: `movableFixedPartIds(stage)`・`movableMarkerLabels(stage)`(stages/fixtures.ts)、`moveCheck(..., movable)`・`rotateCheck(..., movable)`・`markerCheck`(ui/placement.ts)、`stageMarkers(stage, board)`。

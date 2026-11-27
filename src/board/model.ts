@@ -1,8 +1,12 @@
 import type { SourceParams } from '../sim/types';
 import { CATALOG } from './catalog';
 import { followTerminals, normalizeWires } from './fixed';
+import { markerMovesIssues } from './markers';
+import type { MarkerRules } from './markers';
+import { rotateOffset, terminalPositions } from './shape';
 
 export { clearBoard, normalizeWires, withFixedParts } from './fixed';
+export { bodyPositions, terminalPositions } from './shape';
 
 export type PartType =
   | 'battery'
@@ -61,6 +65,8 @@ export interface Wire {
 export interface BoardState {
   parts: PlacedPart[];
   wires: Wire[];
+  /** 面の定義から動かした OUT の位置(キーはマーカーのラベル。T87)。動かしていなければ省く */
+  markerMoves?: Record<string, GridPoint>;
 }
 
 export interface Marker {
@@ -83,35 +89,11 @@ export interface BoardConstraints {
   allowedValues?: Partial<Record<ValuedType, number[]>>;
   /** 観測時間 [s]。あれば timing の flips がこれより小さいことも調べる。 */
   durationS?: number;
+  /** OUT を動かせる面の情報(T87)。markerMoves の検証に使う。なければ動かした OUT はすべて問題 */
+  markers?: MarkerRules;
 }
 
 export const EMPTY_BOARD: BoardState = { parts: [], wires: [] };
-
-// ---- 端子位置 ----
-
-function rotateOffset(dx: number, dy: number, rot: Rot): [number, number] {
-  let x = dx;
-  let y = dy;
-  for (let i = 0; i < rot / 90; i++) [x, y] = [-y, x];
-  return [x || 0, y || 0]; // -0 を 0 にそろえる
-}
-
-export function terminalPositions(
-  part: Pick<PlacedPart, 'type' | 'x' | 'y' | 'rot'>,
-): { name: string; x: number; y: number }[] {
-  return CATALOG[part.type].terminals.map((t) => {
-    const [dx, dy] = rotateOffset(t.dx, t.dy, part.rot);
-    return { name: t.name, x: part.x + dx, y: part.y + dy };
-  });
-}
-
-/** 部品の本体が占める格子点(端子は含まない)。 */
-export function bodyPositions(part: Pick<PlacedPart, 'type' | 'x' | 'y' | 'rot'>): GridPoint[] {
-  return CATALOG[part.type].body.map((b) => {
-    const [dx, dy] = rotateOffset(b.dx, b.dy, part.rot);
-    return { x: part.x + dx, y: part.y + dy };
-  });
-}
 
 // ---- id ----
 
@@ -181,13 +163,19 @@ export function addPart(board: BoardState, spec: NewPart): BoardState {
   return { ...board, parts: [...board.parts, part] };
 }
 
+/** 移動・回転の選択。allowFixed が true なら固定部品も動かす(T87。固定の配線は動かさない)。 */
+export interface MoveOptions {
+  allowFixed?: boolean;
+}
+
 /** 基準点を (x, y) へ動かす。端子についていた配線の端点も一緒に動く。 */
-export function movePart(board: BoardState, id: string, x: number, y: number): BoardState {
+export function movePart(board: BoardState, id: string, x: number, y: number, opts: MoveOptions = {}): BoardState {
   const part = findPart(board, id);
-  if (!part || part.fixed) return board;
+  if (!part || (part.fixed && !opts.allowFixed)) return board;
   if (part.x === x && part.y === y) return board;
   const moved = { ...part, x, y };
   return normalizeWires({
+    ...board,
     parts: board.parts.map((p) => (p.id === id ? moved : p)),
     wires: followTerminals(board.wires, terminalPositions(part), terminalPositions(moved)),
   });
@@ -196,16 +184,22 @@ export function movePart(board: BoardState, id: string, x: number, y: number): B
 /**
  * 部品の中心(rot 0 のオフセット (1,0) の点)を動かさずに、時計回りへ 90° 回す。
  * shift を渡すと、回したあとの基準点をさらにその分だけずらす(盤の端や重なりを避けるとき)。
- * 端子についていた配線の端点も一緒に動く。
+ * 端子についていた配線の端点も一緒に動く。opts は movePart と同じ。
  */
-export function rotatePart(board: BoardState, id: string, shift: { dx: number; dy: number } = { dx: 0, dy: 0 }): BoardState {
+export function rotatePart(
+  board: BoardState,
+  id: string,
+  shift: { dx: number; dy: number } = { dx: 0, dy: 0 },
+  opts: MoveOptions = {},
+): BoardState {
   const part = findPart(board, id);
-  if (!part || part.fixed) return board;
+  if (!part || (part.fixed && !opts.allowFixed)) return board;
   const [cx, cy] = rotateOffset(1, 0, part.rot);
   const rot = ((part.rot + 90) % 360) as Rot;
   const [nx, ny] = rotateOffset(1, 0, rot);
   const rotated: PlacedPart = { ...part, rot, x: part.x + cx - nx + shift.dx, y: part.y + cy - ny + shift.dy };
   return normalizeWires({
+    ...board,
     parts: board.parts.map((p) => (p.id === id ? rotated : p)),
     wires: followTerminals(board.wires, terminalPositions(part), terminalPositions(rotated)),
   });
@@ -355,5 +349,6 @@ export function validateBoard(board: BoardState, constraints: BoardConstraints):
     if (seen.has(key)) issues.push(`配線(${w.id})が同じ 2 点を結ぶ別の配線と重なっています`);
     seen.add(key);
   }
+  issues.push(...markerMovesIssues(board, constraints.markers));
   return issues;
 }

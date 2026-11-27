@@ -103,7 +103,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     const selPart = ctx.selected ? shown.parts.find((p) => p.id === ctx.selected) : undefined;
     // 選んだ部品の近くのタグと端子の点も避ける(T58)
     const near = selPart
-      ? partAvoidRects(selPart, stageMarkers(stage), opts.viewport.getView(), { x: svgRect.left - hostRect.left, y: svgRect.top - hostRect.top })
+      ? partAvoidRects(selPart, stageMarkers(stage, shown), opts.viewport.getView(), { x: svgRect.left - hostRect.left, y: svgRect.top - hostRect.top })
       : [];
     const avoid = (opts.toolbarAvoid?.() ?? [])
       .map((el) => el.getBoundingClientRect())

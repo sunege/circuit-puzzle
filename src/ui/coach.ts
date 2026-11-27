@@ -37,7 +37,7 @@ function hookup(stage: StageDef, board: BoardState, markers: readonly Marker[]):
   const result: Hookup = { pos: { x: pos.x, y: pos.y }, neg: { x: neg.x, y: neg.y }, posOnOut: false, negOnGnd: false };
   if (!out) return result;
   try {
-    const { pointNodes, markerNodes } = boardToNetlist(withStageFixtures(stage, board), netlistContextOf(stage));
+    const { pointNodes, markerNodes } = boardToNetlist(withStageFixtures(stage, board), netlistContextOf(stage, board));
     const nodeAt = (p: GridPoint): number | undefined => pointNodes[`${p.x},${p.y}`];
     const outNode = markerNodes[out.label];
     result.posOnOut = outNode !== 0 && nodeAt(result.pos) === outNode;

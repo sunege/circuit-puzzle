@@ -37,8 +37,8 @@ export function createPotentialController(stage: StageDef, boardSvg: SVGSVGEleme
       const { sim, issues } = m.evaluation;
       if (issues.length > 0 || !sim || sim.short) return;
       const full = withStageFixtures(stage, m.board);
-      if (source) labels.show(source, full, stageMarkers(stage));
-      const { netlist } = boardToNetlist(full, netlistContextOf(stage));
+      if (source) labels.show(source, full, stageMarkers(stage, full));
+      const { netlist } = boardToNetlist(full, netlistContextOf(stage, full));
       const range = potentialRange(sim);
       layer.show(full, m.evaluation, netlist, range);
       legend.show(range);

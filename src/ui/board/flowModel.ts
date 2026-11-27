@@ -48,7 +48,7 @@ export function flowSource(stage: StageDef, board: BoardState, evaluation: Evalu
   const { sim, pointNodes } = evaluation;
   if (!sim || !pointNodes) return null;
   const full = withStageFixtures(stage, board);
-  const markers = stageMarkers(stage);
+  const markers = stageMarkers(stage, board);
   const cache = new Map<number, SegmentFlow[]>();
   const atIndex = (n: number): SegmentFlow[] => {
     let f = cache.get(n);

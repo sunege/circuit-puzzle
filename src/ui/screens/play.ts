@@ -279,7 +279,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const draw = (b: BoardState, movingIds?: ReadonlySet<string>): void => {
     if (!measure.busy()) boardTime.reset(measure.boardTime(b));
-    renderBoard(svg, b, stageMarkers(stage), view, movingIds, boardTime.at, stage.slots);
+    renderBoard(svg, b, stageMarkers(stage, b), view, movingIds, boardTime.at, stage.slots);
     measure.reattach(); // 電流の流れの層は描き直すと外れる
     drawnBoard = b;
     ghost.redraw();
@@ -292,7 +292,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const viewport = createViewport(
     svg,
     boardBounds(view.cols, view.rows),
-    () => contentBounds(store.getState().play?.history.present ?? EMPTY_BOARD, stageMarkers(stage), view.cols, view.rows),
+    () => contentBounds(store.getState().play?.history.present ?? EMPTY_BOARD, stageMarkers(stage, store.getState().play?.history.present), view.cols, view.rows),
     { fitInsets: () => ({ bottom: Math.max(0, board.getBoundingClientRect().bottom - corner.getBoundingClientRect().top) }) },
   );
   fit.addEventListener('click', () => viewport.fit());

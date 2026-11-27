@@ -39,9 +39,9 @@ export function normalizeWires(board: BoardState): BoardState {
   return wires.length === board.wires.length ? board : { ...board, wires };
 }
 
-/** 固定部品と固定の配線だけ残して全消去する。 */
+/** 固定部品と固定の配線だけ残して全消去する。動かした固定部品・OUT の位置(markerMoves)は残す(T87)。 */
 export function clearBoard(board: BoardState): BoardState {
-  return { parts: board.parts.filter((p) => p.fixed), wires: board.wires.filter((w) => w.fixed) };
+  return { ...board, parts: board.parts.filter((p) => p.fixed), wires: board.wires.filter((w) => w.fixed) };
 }
 
 /** 盤面に固定部品・固定の配線を足す(同じ id がすでにあれば重ねない)。固定のものは先頭に入る。 */
@@ -51,7 +51,7 @@ export function withFixedParts(fixedParts: PlacedPart[], board: BoardState, fixe
   const haveW = new Set(board.wires.map((w) => w.id));
   const missingW = fixedWires.filter((w) => !haveW.has(w.id)).map((w): Wire => ({ ...w, fixed: true }));
   if (missing.length === 0 && missingW.length === 0) return board;
-  return { parts: [...missing, ...board.parts], wires: [...missingW, ...board.wires] };
+  return { ...board, parts: [...missing, ...board.parts], wires: [...missingW, ...board.wires] };
 }
 
 /** 固定の配線を取り除く(セーブから読むとき。ステージ側の固定の配線を付け直すため)。 */

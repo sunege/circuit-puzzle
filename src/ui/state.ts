@@ -7,6 +7,7 @@ import type { SaveData } from '../game/progress';
 import { createHistory, push, redo, undo } from '../board/history';
 import type { History } from '../board/history';
 import { getStage } from '../stages';
+import { restoreFixtures } from '../stages/fixtures';
 import { withStageFixtures } from '../stages/types';
 import { LAB_DEFAULT_SOURCE, LAB_STAGE_ID, withLabSource } from '../stages/lab';
 import type { SourceParams } from '../sim/types';
@@ -79,7 +80,8 @@ export function gotoStage(store: AppStore, stageId: number): void {
     const { save, granted } = enterStage(s.save, stage);
     const last = stage.lab ? save.lab?.board : save.stages[stageId]?.lastBoard;
     const base = last ? normalizeWires(withoutFixedWires(fitBoardToInventory(save, stage, last))) : EMPTY_BOARD;
-    let board = withStageFixtures(stage, base);
+    // 動かせない固定部品・OUT が面の定義と違えば戻す(T87)
+    let board = restoreFixtures(stage, withStageFixtures(stage, base));
     if (stage.lab) board = withLabSource(board, save.lab?.source ?? LAB_DEFAULT_SOURCE); // 実験室の信号源(T72)
     return {
       screen: 'play',

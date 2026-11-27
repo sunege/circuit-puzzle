@@ -1,10 +1,12 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import type { ItemKey } from '../board/items';
 import { withFixedParts } from '../board/fixed';
-import type { BoardConstraints, BoardState, Marker, PartType, PlacedPart, Rot, StageProbe, ValuedType, Wire } from '../board/model';
+import { applyMarkerMoves } from '../board/markers';
+import type { BoardConstraints, BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, ValuedType, Wire } from '../board/model';
 import type { NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
+import { markerRulesOf } from './fixtures';
 
 export type { StageProbe } from '../board/model';
 
@@ -75,28 +77,38 @@ export function constraintsOf(stage: StageDef): BoardConstraints {
   const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits: stage.limits ?? { ...FREE_LIMITS } };
   if (stage.allowedValues) c.allowedValues = stage.allowedValues;
   c.durationS = stage.durationS;
+  c.markers = markerRulesOf(stage);
   return c;
 }
 
 const markerCache = new WeakMap<StageDef, Marker[]>();
+const movedCache = new WeakMap<StageDef, WeakMap<Record<string, GridPoint>, Marker[]>>();
 
 /**
  * 盤面の関数に渡すマーカーの一覧。`stage.markers` に、GND レールの各格子点の
  * `{ label: 'GND', x, y: ground.y, rail: true }` を足したもの。ステージごとにメモ化する。
+ * board を渡すと、その `markerMoves`(動かした OUT。T87)を当てた位置で返す(「stage と markerMoves の参照」の組でメモ化)。
  */
-export function stageMarkers(stage: StageDef): Marker[] {
-  const hit = markerCache.get(stage);
-  if (hit) return hit;
-  const rail: Marker[] = [];
-  for (let x = 0; x < stage.board.cols; x++) rail.push({ label: 'GND', x, y: stage.ground.y, rail: true });
-  const out = [...stage.markers, ...rail];
-  markerCache.set(stage, out);
-  return out;
+export function stageMarkers(stage: StageDef, board?: Pick<BoardState, 'markerMoves'>): Marker[] {
+  let base = markerCache.get(stage);
+  if (!base) {
+    const rail: Marker[] = [];
+    for (let x = 0; x < stage.board.cols; x++) rail.push({ label: 'GND', x, y: stage.ground.y, rail: true });
+    base = [...stage.markers, ...rail];
+    markerCache.set(stage, base);
+  }
+  const moves = board?.markerMoves;
+  if (!moves) return base;
+  let byMoves = movedCache.get(stage);
+  if (!byMoves) movedCache.set(stage, (byMoves = new WeakMap()));
+  let hit = byMoves.get(moves);
+  if (!hit) byMoves.set(moves, (hit = [...applyMarkerMoves(base, moves)]));
+  return hit;
 }
 
-/** `boardToNetlist` に渡す文脈(レールを展開したマーカー込み)。 */
-export function netlistContextOf(stage: StageDef): NetlistContext {
-  const ctx: NetlistContext = { markers: stageMarkers(stage), probes: stage.probes };
+/** `boardToNetlist` に渡す文脈(レールを展開したマーカー込み)。board を渡すと動かした OUT の位置で(T87)。 */
+export function netlistContextOf(stage: StageDef, board?: Pick<BoardState, 'markerMoves'>): NetlistContext {
+  const ctx: NetlistContext = { markers: stageMarkers(stage, board), probes: stage.probes };
   if (stage.switchEvents) ctx.switchEvents = stage.switchEvents;
   return ctx;
 }

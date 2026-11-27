@@ -38,7 +38,6 @@ const reducedMotion = (): boolean =>
 export function createCoach(opts: CoachOptions, enabled: boolean): Coach {
   if (!opts.stage.coach || !enabled) return { update: () => {} };
   const { stage, svg } = opts;
-  const markers = stageMarkers(stage);
   let last = { armed: false, wiring: false };
   // 同じ線の層は作り直さず使い回す(盤を描き直しても指の動きが最初に戻らない)
   let layer: { key: string; el: SVGElement } | null = null;
@@ -72,6 +71,7 @@ export function createCoach(opts: CoachOptions, enabled: boolean): Coach {
   const update = (state?: { armed: boolean; wiring: boolean }): void => {
     if (state) last = state;
     const board = opts.getBoard();
+    const markers = stageMarkers(stage, board);
     const step = coachStep(stage, board, markers, opts.hasRun());
     const quiet = last.armed || last.wiring || opts.isBusy();
     opts.banner.setCoach(step ? MESSAGES[step] : null);

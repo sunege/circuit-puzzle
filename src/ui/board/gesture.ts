@@ -126,7 +126,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       render();
       return;
     }
-    const hit = pickTarget(board, stageMarkers(stage), w.x, w.y, scale, { selectedId: ctx.selected, armed: ctx.armed !== null });
+    const hit = pickTarget(board, stageMarkers(stage, board), w.x, w.y, scale, { selectedId: ctx.selected, armed: ctx.armed !== null });
     // 接続点、または既存の配線の途中の格子点(分岐)からのドラッグで配線が始まる
     // テスター中は配線も部品の移動も始めない(ドラッグはパン)。格子点はピンを立てる対象で、
     // 部品の本体を押したときはその部品の近いほうの端子に立てる(選択はしない)
@@ -323,7 +323,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       if (g.wireId && isDoubleTap(lastTap, g.wireId, e.timeStamp)) {
         // 配線のダブルタップ: つながった配線をまとめて選ぶ
         lastTap = null;
-        const ids = connectedWires(ctx.present(), stageMarkers(stage), g.wireId);
+        const ids = connectedWires(ctx.present(), stageMarkers(stage, ctx.present()), g.wireId);
         ctx.selectedWire = null;
         ctx.multi = ids.length > 0 ? { parts: [], wires: ids } : null;
       } else if (g.wireId) {

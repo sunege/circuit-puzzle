@@ -84,6 +84,18 @@ function parseWire(v: unknown): Wire | null {
   return v.fixed === true ? { id: v.id, from, to, fixed: true } : { id: v.id, from, to };
 }
 
+/** 動かした OUT の位置(T87)。形が不正なら null(項目ごと捨てる)。 */
+function parseMarkerMoves(v: unknown): Record<string, GridPoint> | null {
+  if (!isObj(v)) return null;
+  const out: Record<string, GridPoint> = {};
+  for (const [label, raw] of Object.entries(v)) {
+    const p = parsePoint(raw);
+    if (!p || !Number.isInteger(p.x) || !Number.isInteger(p.y)) return null;
+    out[label] = p;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 function parseBoard(v: unknown): BoardState | null {
   if (!isObj(v) || !Array.isArray(v.parts) || !Array.isArray(v.wires)) return null;
   const parts: PlacedPart[] = [];
@@ -98,8 +110,11 @@ function parseBoard(v: unknown): BoardState | null {
     if (!w) return null;
     if (!w.fixed) wires.push(w); // 固定の配線は読み込むときに捨て、ステージ側から付け直す(T74)
   }
+  const board: BoardState = { parts, wires };
+  const moves = v.markerMoves === undefined ? null : parseMarkerMoves(v.markerMoves);
+  if (moves) board.markerMoves = moves;
   // 長さ 0・重複の配線は掃除して受け入れる(詰んだ盤面の救済)
-  return normalizeWires({ parts, wires });
+  return normalizeWires(board);
 }
 
 function parseStage(v: unknown, keepBoard: boolean): StageProgress | null {

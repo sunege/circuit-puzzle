@@ -3,9 +3,11 @@ import { placementConflict } from '../board/layout';
 import { defaultItemKey, hasItemValue, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { addPart, defaultTiming, movePart, rotatePart, terminalPositions } from '../board/model';
-import type { BoardState, NewPart, PartType, PlacedPart, ValuedType } from '../board/model';
+import type { BoardState, GridPoint, NewPart, PartType, PlacedPart, ValuedType } from '../board/model';
+import { markerMoveProblem, moveMarker } from '../board/markers';
 import { isPurchasable, ownedCount, ownedTypeCount, placeableItemCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
+import { markerRulesOf } from '../stages/fixtures';
 import { isFreeStage, isTimingLocked, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { CELL, rotatePx } from './board/geometry';
@@ -168,12 +170,22 @@ export function tryPlace(
   return r.ok ? r.board : null;
 }
 
-/** 動かせるか調べる。同じ位置なら同じ盤面を返す。 */
-export function moveCheck(board: BoardState, stage: StageLike, id: string, x: number, y: number): EditResult {
+/**
+ * 動かせるか調べる。同じ位置なら同じ盤面を返す。
+ * movable(`movableFixedPartIds`)に入っている固定部品も動かせる(T87)。
+ */
+export function moveCheck(
+  board: BoardState,
+  stage: StageLike,
+  id: string,
+  x: number,
+  y: number,
+  movable?: ReadonlySet<string>,
+): EditResult {
   const part = board.parts.find((p) => p.id === id);
-  if (!part || part.fixed) return fail('動かせません');
+  if (!part || (part.fixed && !movable?.has(id))) return fail('動かせません');
   if (!insideBoard({ ...part, x, y }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
-  const next = movePart(board, id, x, y);
+  const next = movePart(board, id, x, y, { allowFixed: part.fixed === true });
   if (next === board) return { ok: true, board };
   const conflict = placementConflict(next, { ...part, x, y }, id, stage.ground?.y);
   return conflict ? fail(conflict) : { ok: true, board: next };
@@ -208,13 +220,14 @@ export const ROTATE_SHIFTS: readonly { dx: number; dy: number }[] = [
 /**
  * 中心を軸に 90° 回せるか調べる。回した位置が盤の外に出る・ほかと重なるときは、
  * 基準点を `ROTATE_SHIFTS` の順にずらして、置ける最初の位置で回す。どれもだめなら理由を返す。
+ * movable に入っている固定部品も回せる(T87)。
  */
-export function rotateCheck(board: BoardState, stage: StageLike, id: string): EditResult {
+export function rotateCheck(board: BoardState, stage: StageLike, id: string, movable?: ReadonlySet<string>): EditResult {
   const part = board.parts.find((p) => p.id === id);
-  if (!part || part.fixed) return fail('回せません');
+  if (!part || (part.fixed && !movable?.has(id))) return fail('回せません');
   let reason = REASON_ROTATE_OUTSIDE;
   for (const shift of ROTATE_SHIFTS) {
-    const next = rotatePart(board, id, shift);
+    const next = rotatePart(board, id, shift, { allowFixed: part.fixed === true });
     const turned = next.parts.find((p) => p.id === id);
     if (!turned) continue;
     if (!insideBoard(turned, stage.board.cols, stage.board.rows)) continue;
@@ -223,6 +236,18 @@ export function rotateCheck(board: BoardState, stage: StageLike, id: string): Ed
     reason = conflict; // 盤の中に収まる候補があるのに重なるときは、重なりを理由にする
   }
   return fail(reason);
+}
+
+/**
+ * OUT を `to` へ動かせるか調べる(T87)。動かせないラベル・盤の外・GND レールの行・部品の本体の点・
+ * ほかのマーカーと同じ点なら理由。動かせたら、その点に端点があった配線も一緒に動かした盤面(同じ点なら同じ盤面)。
+ * board は固定部品込み。
+ */
+export function markerCheck(board: BoardState, stage: StageDef, label: string, to: GridPoint): EditResult {
+  const home = stage.markers.find((m) => m.label === label && !m.rail);
+  const problem = markerMoveProblem(board, label, to, markerRulesOf(stage));
+  if (!home || problem) return fail(problem ?? '動かせません');
+  return { ok: true, board: moveMarker(board, label, to, home) };
 }
 
 /** 90° 回す。固定部品・部品なし、どこへずらしても置けないなら null。 */
