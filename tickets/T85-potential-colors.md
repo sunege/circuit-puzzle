@@ -50,3 +50,7 @@
 - 電位の数値を盤に出すこと(テスターで読む)
 
 ## 実装メモ
+- 電位の層は `src/ui/board/potentialLayer.ts`、凡例は `potentialLegend.ts`、両方をつなぐのは `screens/potentialController.ts`(`begin(m)`・`setTime(t)`・`reattach()`・`stop()`)。`measureController`(386 行)に 8 行足しただけで、play.ts は触っていない。
+- Evaluation に netlist がないので、controller が `boardToNetlist(withStageFixtures(...))` で作り直す。部品の本体は `g.part` の記号を写して `.pot-body` にし、スイッチは `setTime` で写し直す(記号が時刻で描き直されるため)。
+- 凡例は盤の左上(バナーが出ている間は重なる。マーカーのタグとの衝突は未確認)。後続 T86 は `PotentialController` と同じ流れで `onPlayback` に札を足せる。
+

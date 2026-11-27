@@ -290,3 +290,71 @@
 .hint-ghost-on {
   margin-top: var(--space-2);
 }
+
+/* 電位の色(T85): 配線・端子・2 端子の部品の本体を、その時刻の電位で塗る。操作は下へ通す。色は potentialLayer.ts が style で付ける */
+.board-svg .pot-layer {
+  pointer-events: none;
+}
+
+.board-svg .pot-wire {
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.board-svg .pot-body {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board-svg .pot-body .thin {
+  stroke-width: 1.8;
+}
+
+.board-svg .pot-dot.terminal {
+  stroke: var(--part);
+  stroke-width: 2;
+}
+
+.board-svg .pot-dot.terminal.fixed {
+  stroke: var(--part-fixed);
+}
+
+.board-svg .pot-dot.pot-marker {
+  stroke: none;
+}
+
+/* 凡例: 盤の左上 */
+.pot-legend {
+  position: absolute;
+  left: var(--space-2);
+  top: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--text-dim);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.pot-legend-bar {
+  width: 120px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(in oklch to right, var(--pot-low), var(--pot-high));
+}
+
+.pot-legend-none {
+  width: 10px;
+  height: 10px;
+  margin-left: var(--space-2);
+  border-radius: 2px;
+  background: var(--pot-none);
+}

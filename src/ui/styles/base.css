@@ -25,6 +25,9 @@
   --led-glow: #ff3b30;
   --ghost: #1f6feb;
   --flow: #fff; /* 電流の流れの破線(配線の上) */
+  --pot-high: #e5322d; /* 電位の色(T85): 高い = 赤、低い = 青、不定 = 灰色 */
+  --pot-low: #1f5fe0;
+  --pot-none: #9aa1ad;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -62,6 +65,9 @@
     --ok: #56d364;
     --danger: #ef5350;
     --warn: #f5c542;
+    --pot-high: #ff5a52;
+    --pot-low: #4a8dff;
+    --pot-none: #7b8494;
   }
 }
 

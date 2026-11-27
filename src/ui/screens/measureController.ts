@@ -13,6 +13,7 @@ import type { PlaybackView } from '../playback';
 import type { PlaybackKey } from '../playbackKeys';
 import { attachGraphScrub } from './graphScrub';
 import { createPlaybackController } from './playbackController';
+import { createPotentialController } from './potentialController';
 
 /** 合格したとき、帯を光らせる時間(CSS の band-glow と同じ)。 */
 export const GLOW_MS = 600;
@@ -116,6 +117,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let liveSerial = 0; // 試しの線の元の評価が変わるたびに増える(描き直しの判定用)
   const flow = createFlowLayer(opts.boardSvg);
   let flowOn = false;
+  const potential = createPotentialController(stage, opts.boardSvg); // 再生の間の電位の色(T85)
   const stopFlow = (): void => {
     flowOn = false;
     flow.stop();
@@ -139,12 +141,14 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       flow.setTime(view.t);
       flow.freeze(view.phase === 'paused');
       opts.onSwitchTime?.(view.t);
+      potential.setTime(view.t);
       opts.onPlayback?.(view);
     },
     onFirstEnd: () => onSweepDone(),
     onClose: () => {
       flow.freeze(false);
       flow.setTime(stage.durationS);
+      potential.stop();
       opts.onSwitchTime?.(stage.durationS);
       opts.onPlayback?.(null);
     },
@@ -153,6 +157,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const deactivate = (): void => {
     if (!playback.view()) return;
     playback.deactivate();
+    potential.stop();
     opts.onPlayback?.(null);
   };
 
@@ -238,8 +243,10 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     if (status !== 'fresh') deactivate();
     opts.onSwitchTime?.(playback.view()?.t ?? (status === 'fresh' ? stage.durationS : 0));
     if (flowOn) {
-      if (status === 'fresh') flow.reattach();
-      else stopFlow();
+      if (status === 'fresh') {
+        potential.reattach();
+        flow.reattach();
+      } else stopFlow();
     }
     const key = [status, version, opts.getZoom(), (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, liveShown() ? liveSerial : 0, markKey()].join(':');
     if (force || key !== lastKey) {
@@ -290,6 +297,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     flow.stop();
     flowOn = source !== null;
     if (source) flow.show(source);
+    potential.begin(m);
   };
 
   const start = (animate = true): void => {
@@ -363,12 +371,14 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       if (!busy()) playback.key(k);
     },
     reattach: () => {
+      potential.reattach(); // 電流の破線より下に入れるので先
       if (flowOn) flow.reattach();
     },
     boardTime: (b) => (measurement?.board === b ? (playback.view()?.t ?? stage.durationS) : 0),
     destroy: () => {
       detachScrub();
       flow.destroy();
+      potential.destroy();
       playback.destroy();
       window.clearTimeout(holdTimer);
       holdTimer = 0;
