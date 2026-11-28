@@ -98,3 +98,66 @@
   color: var(--text-dim);
   opacity: 0.6;
 }
+
+/* 論理の面の真理値表(T113) */
+.logic-panel {
+  flex: none;
+  padding: 0 var(--space-3) 2px;
+  font-size: var(--font-s);
+}
+
+.logic-toggle {
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.logic-body {
+  max-height: 96px;
+  overflow-y: auto;
+}
+
+.logic-table {
+  border-collapse: collapse;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.logic-table th,
+.logic-table td {
+  padding: 0 8px;
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.logic-table th {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.logic-table .lt-in {
+  border-right: 1px solid var(--border);
+}
+
+.logic-table .ok {
+  color: var(--accent);
+}
+
+.logic-table .ng,
+.logic-table .undecided {
+  color: var(--danger);
+}
+
+.logic-table.dim {
+  opacity: 0.55;
+}
+
+.sheet .logic-table {
+  margin: 0 auto 8px;
+  font-size: 12px;
+}

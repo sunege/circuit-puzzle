@@ -33,3 +33,8 @@
 - 論理の面(T114 以降)
 
 ## 実装メモ
+- 仕様どおり。`judge.ts` に `LogicRow`・`LogicCell`・`logicBit`・`nearestStepIndex`・`logicVoltages`、`diagnose.ts` に `diagnoseLogic`、UI は `ui/logicTable.ts`(`buildLogicTable`・`createLogicPanel`)。`MeasureController.onHints` に測定と状態を第 2・3 引数で足して表を更新(measureController は 398 行のまま)。
+- 面の JSON: `"judge": { "type": "logic", "inputs": ["A","B"], "rows": [{ "atS": 0.25, "in": [1,1], "out": [1] }, …] }`。out の長さ = probes の数。入力の方形波は fixedParts の acSource(amplitude 2.5・offset 2.5・wave square・hz 0.5 / 1)。
+- テスト: `src/judge/logicJudge.test.ts` に試しの OR の面(rawStage → validateStage → evaluateBoard → ev.judge.logic、想定解の出力は `getTarget(stage).logicLevels` を `logicBit` に通して out と比べる)。面を足すテストはこれをまねる。
+- 結果シートの星の説明は logic だけ「すべての行が一致」「電圧が想定解の ±0.5 V 以内」(`starItems` の第 3 引数)。375×812 で表はグラフの上に収まる(4 行。それ以上は表が 96px でスクロール)。プレビューで試しの面(stage58.json を一時差し替え)を確かめ、戻した。
+

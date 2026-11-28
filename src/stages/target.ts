@@ -1,5 +1,5 @@
 import { boardToNetlist } from '../board/netlist';
-import { measureOscillation } from '../judge/judge';
+import { logicVoltages, measureOscillation } from '../judge/judge';
 import type { Target } from '../judge/judge';
 import { readProbe, sampleUniform } from '../sim/probe';
 import { simulate } from '../sim/transient';
@@ -44,6 +44,7 @@ export function getTarget(stage: StageDef): Target {
       return { hz: st.hz, pp: st.pp };
     });
   }
+  if (stage.judge.type === 'logic') target.logicLevels = logicVoltages(result.times, series, stage.judge.rows);
   cache.set(stage, target);
   return target;
 }

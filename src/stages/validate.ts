@@ -94,6 +94,22 @@ function slot(v: unknown, path: string): SlotDef {
   return { type: partType(o.type, `${path}.type`), x: int(o.x, `${path}.x`, 0), y: int(o.y, `${path}.y`, 0), rot: rot as Rot };
 }
 
+function bits(v: unknown, path: string): (0 | 1)[] {
+  return arr(v, path).map((x, i) => {
+    if (x !== 0 && x !== 1) return fail(`${path}[${i}]`, 'は 0 か 1 でなければなりません');
+    return x;
+  });
+}
+
+function logicSpec(o: Record<string, unknown>, path: string): JudgeSpec {
+  const inputs = arr(o.inputs, `${path}.inputs`).map((x, i) => str(x, `${path}.inputs[${i}]`));
+  const rows = arr(o.rows, `${path}.rows`).map((r, i) => {
+    const ro = obj(r, `${path}.rows[${i}]`);
+    return { atS: num(ro.atS, `${path}.rows[${i}].atS`), in: bits(ro.in, `${path}.rows[${i}].in`), out: bits(ro.out, `${path}.rows[${i}].out`) };
+  });
+  return { type: 'logic', inputs, rows };
+}
+
 function judgeSpec(v: unknown, path: string): JudgeSpec {
   const o = obj(v, path);
   if (o.type === 'waveform') {
@@ -113,7 +129,8 @@ function judgeSpec(v: unknown, path: string): JudgeSpec {
     };
   }
   if (o.type === 'answer') return { type: 'answer' }; // ブラックボックスの面(T106)
-  return fail(`${path}.type`, 'は waveform・ripple・oscillation・answer のどれかでなければなりません');
+  if (o.type === 'logic') return logicSpec(o, path);
+  return fail(`${path}.type`, 'は waveform・ripple・oscillation・answer・logic のどれかでなければなりません');
 }
 
 function marker(v: unknown, path: string): Marker {
@@ -302,6 +319,7 @@ function checkConsistency(stage: StageDef): void {
   const fromS = stage.judge.fromS;
   if (fromS !== undefined && !(fromS >= 0 && fromS < stage.durationS)) fail('judge.fromS', 'は 0 以上 durationS 未満でなければなりません');
   if (stage.probes.length === 0) fail('probes', 'は 1 つ以上必要です');
+  if (stage.judge.type === 'logic') checkLogicShape(stage, stage.judge, fail);
   if (stage.judge.type === 'ripple' && stage.probes.length !== 1) fail('probes', 'は ripple の面では 1 つだけです');
 
   if (stage.ground.y >= rows) fail('ground.y', 'が盤面の外です');
@@ -346,6 +364,17 @@ function checkConsistency(stage: StageDef): void {
   if (issues.length > 0) throw new Error(`${where}の想定解が不正です: ${issues.join(' / ')}`);
 
   if (stage.judge.type === 'oscillation') checkOscillation(stage, stage.judge);
+}
+
+/** logic の面(T113): 行が 1 個以上、in・out の長さがそろい、atS が観測時間の中。想定解の出力が out と合うかは面のテストで確かめる。 */
+function checkLogicShape(stage: StageDef, spec: Extract<JudgeSpec, { type: 'logic' }>, fail: (path: string, msg: string) => never): void {
+  if (spec.inputs.length === 0) fail('judge.inputs', 'は 1 つ以上必要です');
+  if (spec.rows.length === 0) fail('judge.rows', 'は 1 行以上必要です');
+  spec.rows.forEach((r, i) => {
+    if (r.in.length !== spec.inputs.length) fail(`judge.rows[${i}].in`, 'の長さが inputs と違います');
+    if (r.out.length !== stage.probes.length) fail(`judge.rows[${i}].out`, 'の長さが probes と違います');
+    if (!(r.atS >= 0 && r.atS <= stage.durationS)) fail(`judge.rows[${i}].atS`, 'は 0 以上 durationS 以下でなければなりません');
+  });
 }
 
 /** oscillation の面: 想定解が判定区間(fromS〜終わり)に 2 周期以上発振していること。 */

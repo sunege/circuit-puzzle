@@ -33,7 +33,7 @@ export interface MeasureControllerOptions {
   /** 見出し行の測定結果の欄(1 行に収める)。 */
   infoEl: HTMLElement;
   /** 外れたときの手がかりが変わった(なければ null)。状態の行(graphStatus)に出す。 */
-  onHints(hints: MeasureHints | null): void;
+  onHints(hints: MeasureHints | null, measurement?: Measurement | null, status?: MeasureStatus): void;
   graphSvg: SVGSVGElement;
   /** グラフ本体。演出中にタップすると飛ばす。 */
   graphBody: HTMLElement;
@@ -175,12 +175,12 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const setHead = (text: string | null, status: MeasureStatus): void => {
     if (text !== null) {
       renderHead(infoEl, [{ text, ok: null }], false);
-      opts.onHints(null);
+      opts.onHints(null, null, 'none');
       return;
     }
     const hints = measureHints(stage, measurement, status, trend);
     renderHead(infoEl, headParts(stage, measurement, status, trend), hints?.close === true);
-    opts.onHints(hints);
+    opts.onHints(hints, measurement, status);
   };
 
   const syncButton = (status: MeasureStatus): void => {

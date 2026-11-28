@@ -1,4 +1,4 @@
-import { errorDenominator, windowStartIndex } from '../judge/judge';
+import { errorDenominator, LOGIC_HIGH_V, LOGIC_LOW_V, windowStartIndex } from '../judge/judge';
 import type { Target } from '../judge/judge';
 import { openTerminals } from '../board/layout';
 import type { BoardState } from '../board/model';
@@ -182,6 +182,34 @@ function diagnoseOscillation(
   return { candidates, close: result.error <= CLOSE_FACTOR * spec.tolerance };
 }
 
+/** 論理の面(T113): 合わない最初の行を「A=1, B=0 のとき OUT が 0.70 V(1 のはず。3.5 V 以上で 1)」の形で。 */
+function diagnoseLogic(
+  stage: StageDef,
+  ev: Evaluation,
+  spec: Extract<StageDef['judge'], { type: 'logic' }>,
+): { candidates: Candidate[]; close: boolean } {
+  const cells = ev.judge?.logic;
+  if (!cells) return { candidates: [], close: false };
+  const r = cells.findIndex((row) => row.some((c) => !c.ok));
+  if (r < 0) return { candidates: [], close: false };
+  const row = spec.rows[r];
+  const cond = spec.inputs.map((name, i) => `${name}=${row.in[i]}`).join(', ');
+  const candidates: Candidate[] = [];
+  cells[r].forEach((c, k) => {
+    if (c.ok) return;
+    const label = ev.probeLabels[k] ?? stage.probes[k]?.label ?? `OUT${k + 1}`;
+    const v = `${c.v.toFixed(2)} V`;
+    const why =
+      c.bit === null
+        ? `${LOGIC_LOW_V}〜${LOGIC_HIGH_V} V の間で 0 か 1 か決まりません`
+        : row.out[k] === 1
+          ? `1 のはず。${LOGIC_HIGH_V} V 以上で 1`
+          : `0 のはず。${LOGIC_LOW_V} V 以下で 0`;
+    candidates.push({ rank: 1, text: `${cond} のとき ${label} が ${v}(${why})` });
+  });
+  return { candidates, close: false };
+}
+
 /**
  * 不合格の測定結果から、直す向きの手がかりを作る。
  * 検証エラー・判定なし・合格・ショートのときは空(close も false)。
@@ -197,7 +225,9 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
       ? diagnoseWaveform(stage, target, evaluation, spec)
       : spec.type === 'ripple'
         ? diagnoseRipple(target, evaluation, spec)
-        : diagnoseOscillation(stage, target, evaluation, spec);
+        : spec.type === 'logic'
+          ? diagnoseLogic(stage, evaluation, spec)
+          : diagnoseOscillation(stage, target, evaluation, spec);
   candidates.sort((a, b) => a.rank - b.rank);
   const messages = candidates.slice(0, MAX_MESSAGES).map((c) => c.text);
   const open = board ? openTerminals(withStageFixtures(stage, board), stageMarkers(stage, board)).length : 0;

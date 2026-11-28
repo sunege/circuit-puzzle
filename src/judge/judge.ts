@@ -6,7 +6,47 @@ export type JudgeSpec =
   | { type: 'waveform'; tolerance: number; fromS?: number } // 面 1〜8。fromS があればその時刻以降の点だけで判定(T49)
   | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number } // 面 9・10
   | { type: 'oscillation'; fromS: number; tolerance: number } // 周波数と振れ幅で判定(位相は問わない。T49)
-  | { type: 'answer'; fromS?: undefined }; // ブラックボックスの面(T106)。測るだけで合否は「答える」で決める
+  | { type: 'answer'; fromS?: undefined } // ブラックボックスの面(T106)。測るだけで合否は「答える」で決める
+  | { type: 'logic'; inputs: string[]; rows: LogicRow[]; fromS?: undefined }; // 論理の面(T113)。真理値表の行ごとに、測定点が 0 か 1 か
+
+/** 真理値表の 1 行(T113)。atS の時刻に、入力が in(`inputs` の順)のとき、出力は out(測定点の順)であるべき。 */
+export interface LogicRow {
+  atS: number;
+  in: (0 | 1)[];
+  out: (0 | 1)[];
+}
+
+/** 論理の判定のしきい値(T113)。LOW 以下は 0、HIGH 以上は 1、その間は決まらない。PRECISION は精度の星の許容(想定解との差)。 */
+export const LOGIC_HIGH_V = 3.5;
+export const LOGIC_LOW_V = 1.5;
+export const LOGIC_PRECISION_V = 0.5;
+
+/** 電圧を 0 / 1 / 決まらない(null)にする。 */
+export function logicBit(v: number): 0 | 1 | null {
+  if (v >= LOGIC_HIGH_V) return 1;
+  if (v <= LOGIC_LOW_V) return 0;
+  return null;
+}
+
+/** times の中で t に最も近いステップの番号。 */
+export function nearestStepIndex(times: ArrayLike<number>, t: number): number {
+  let lo = 0;
+  let hi = times.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (times[mid] < t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 && Math.abs(times[lo - 1] - t) <= Math.abs(times[lo] - t) ? lo - 1 : lo;
+}
+
+/** 行 × 測定点の、各 atS に最も近いステップの電圧。 */
+export function logicVoltages(times: ArrayLike<number>, series: ArrayLike<number>[], rows: LogicRow[]): number[][] {
+  return rows.map((row) => {
+    const i = nearestStepIndex(times, row.atS);
+    return series.map((s) => s[i] ?? 0);
+  });
+}
 
 /** 発振の周波数と振れ幅。hz = null は発振していない(中間の高さを下から上へ横切るのが 2 回未満)。 */
 export interface OscillationStats {
@@ -18,6 +58,7 @@ export interface Target {
   samples: Float64Array[]; // プローブごとの 200 点(グラフと waveform 判定用)
   average?: number; // ripple 判定用: 想定解の判定区間の平均値
   oscillation?: { hz: number; pp: number }[]; // oscillation 判定用: 想定解のプローブごとの周波数と振れ幅
+  logicLevels?: number[][]; // logic 判定用: 行 × 測定点。想定解の、各 atS に最も近いステップの電圧(T113)
   referenceCost: number; // 想定解の合計コイン(固定部品を除く)
 }
 
@@ -36,8 +77,16 @@ export interface JudgeResult {
   ripple?: number; // ripple のみ(V)
   average?: number; // ripple のみ(V)
   oscillation?: OscillationStats[]; // oscillation のみ。プレイヤーのプローブごとの周波数と振れ幅
+  logic?: LogicCell[][]; // logic のみ。行 × 測定点
   short: boolean;
   stars: { clear: boolean; precision: boolean; cost: boolean };
+}
+
+/** 論理の判定の 1 マス: 測った電圧・0/1/決まらない・out と合うか(T113)。 */
+export interface LogicCell {
+  v: number;
+  bit: 0 | 1 | null;
+  ok: boolean;
 }
 
 const SAMPLE_COUNT = 200;
@@ -168,6 +217,35 @@ function judgeOscillation(
   return { passed: false, ok: error <= spec.tolerance, error, perProbe, oscillation: stats };
 }
 
+function judgeLogic(
+  input: JudgeInput,
+  spec: Extract<JudgeSpec, { type: 'logic' }>,
+): Omit<JudgeResult, 'short' | 'stars'> & { ok: boolean; exact: boolean } {
+  const { target, result, probes } = input;
+  const levels = target.logicLevels;
+  if (!levels) throw new Error('judge: logic target needs logicLevels');
+  const volts = logicVoltages(result.times, probes.map((p) => readProbe(result, p)), spec.rows);
+  let bad = 0;
+  let exact = true;
+  const badPerProbe = probes.map(() => 0);
+  const logic = spec.rows.map((row, r) =>
+    probes.map((_, k): LogicCell => {
+      const v = volts[r][k];
+      const bit = logicBit(v);
+      const ok = bit !== null && bit === row.out[k];
+      if (!ok) {
+        bad++;
+        badPerProbe[k]++;
+      }
+      if (Math.abs(v - (levels[r]?.[k] ?? NaN)) > LOGIC_PRECISION_V) exact = false;
+      return { v, bit, ok };
+    }),
+  );
+  const rows = Math.max(1, spec.rows.length);
+  const error = bad / (rows * Math.max(1, probes.length));
+  return { passed: false, ok: bad === 0, exact, error, perProbe: badPerProbe.map((b) => b / rows), logic };
+}
+
 function judgeRipple(
   input: JudgeInput,
   spec: Extract<JudgeSpec, { type: 'ripple' }>,
@@ -208,6 +286,12 @@ export function judge(input: JudgeInput): JudgeResult {
   if (spec.type === 'answer') {
     // 測定では合否を出さない(答えは UI の「答える」で決める)
     return { passed: false, error: 0, perProbe: [], short: result.short !== null, stars: { clear: false, precision: false, cost: false } };
+  }
+  if (spec.type === 'logic') {
+    const { ok, exact, ...rest } = judgeLogic(input, spec);
+    const short = result.short !== null;
+    const passed = ok && !short;
+    return { ...rest, passed, short, stars: { clear: passed, precision: passed && exact, cost: passed && playerCost <= target.referenceCost } };
   }
   const body =
     spec.type === 'waveform'

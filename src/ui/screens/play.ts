@@ -34,6 +34,7 @@ import { openLabSettings } from './labSettingsSheet';
 import { openSourceSheet } from './sourceSheet';
 import { createGhost } from './ghostController';
 import { createGraphStatus } from './graphStatus';
+import { createLogicPanel } from '../logicTable';
 import { hintBody } from './hintSheet';
 import { openPartCard } from './partCard';
 import { createEvalScheduler } from './evalScheduler';
@@ -86,7 +87,8 @@ export const mountPlay: MountScreen = (root, store) => {
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
   const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
-  const graph = h('section', { class: 'graph-area' }, graphHead, statusEl, graphBody);
+  const logic = createLogicPanel(stage); // 論理の面の真理値表(T113)
+  const graph = h('section', { class: 'graph-area' }, graphHead, statusEl, ...(logic ? [logic.el] : []), graphBody);
   const status = createGraphStatus({ row: statusEl, overlayHost: graphBody, area: graph });
   let open = true;
   toggle.addEventListener('click', () => {
@@ -174,7 +176,7 @@ export const mountPlay: MountScreen = (root, store) => {
     stage,
     runButton,
     infoEl: errorEl,
-    onHints: (hints) => status.setHints(hints),
+    onHints: (hints, m, st) => (status.setHints(hints), logic?.update(m ?? null, st ?? 'none')),
     graphSvg,
     graphBody,
     boardSvg: svg,

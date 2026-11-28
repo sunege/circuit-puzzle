@@ -3,6 +3,7 @@ import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
 import { oscillationParts, oscillationProbeLine, oscillationSummaries } from '../oscillationParts';
 import { h } from '../dom';
+import { buildLogicTable } from '../logicTable';
 import { symbolIcon } from '../tray';
 import type { NextPreview } from '../partCards';
 import { CATALOG } from '../../board/catalog';
@@ -47,6 +48,10 @@ export function resultMetrics(stage: StageDef, result: JudgeResult, answer?: Ans
     if (first && second) return oscs.map(oscillationProbeLine); // 測定点ごとに 1 行(T59)
     if (first) return oscillationParts(first).map((p) => p.text);
   }
+  if (stage.judge.type === 'logic') {
+    const cells = result.logic?.flat() ?? [];
+    return [`真理値表 ${cells.filter((c) => c.ok).length}/${cells.length} 一致`];
+  }
   if (stage.judge.type === 'waveform' && result.perProbe.length >= 2) {
     return result.perProbe.map((e, k) => `${stage.probes[k]?.label ?? `OUT${k + 1}`} 誤差 ${(e * 100).toFixed(1)}%`);
   }
@@ -69,12 +74,20 @@ export interface StarItem {
 }
 
 /** 星 3 つ(誤差・精度・コスト)の表示用の並び。answer があればブラックボックスの意味(正解・1 回目で正解・測った回数。T106)。 */
-export function starItems(stars: JudgeResult['stars'], answer?: Pick<AnswerStats, 'budget'>): StarItem[] {
+export function starItems(stars: JudgeResult['stars'], answer?: Pick<AnswerStats, 'budget'>, logic = false): StarItem[] {
   if (answer) {
     return [
       { key: 'clear', label: '正解', earned: stars.clear },
       { key: 'precision', label: '1 回目で正解', earned: stars.precision },
       { key: 'cost', label: `測った回数 ${answer.budget} 回以内`, earned: stars.cost },
+    ];
+  }
+  if (logic) {
+    // 論理の面(T113): 全部の 0/1 が合う・電圧も想定解に近い
+    return [
+      { key: 'clear', label: 'すべての行が一致', earned: stars.clear },
+      { key: 'precision', label: '電圧が想定解の ±0.5 V 以内', earned: stars.precision },
+      { key: 'cost', label: 'コスト 想定解以下', earned: stars.cost },
     ];
   }
   return [
@@ -131,7 +144,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   const stars = h(
     'ul',
     { class: 'stars' },
-    ...starItems(result.stars, opts.answer).map((item, i) =>
+    ...starItems(result.stars, opts.answer, stage.judge.type === 'logic').map((item, i) =>
       h(
         'li',
         // 星は 0.25 秒間隔で 1 つずつ点く(--i は CSS の遅れの倍率。reduced-motion では一度に)
@@ -181,6 +194,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
       ...(opts.finale ? [h('p', { class: 'result-finale' }, opts.finale)] : []),
       // 測定点が 2 つの面は行が長いので、1 段小さい文字にして高さを抑える(T59)
       ...resultMetrics(stage, result, opts.answer).map((line) => h('p', { class: stage.probes.length > 1 ? 'result-error multi' : 'result-error' }, line)),
+      ...(stage.judge.type === 'logic' ? [buildLogicTable(stage, result.logic ?? null)] : []), // 真理値表(T113)
       stars,
       ...(stage.custom
         ? [] // 自作の問題は報酬・コインなし(T110)

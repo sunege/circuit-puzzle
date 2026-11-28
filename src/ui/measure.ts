@@ -75,6 +75,7 @@ export function closeness(stage: StageDef, result: JudgeResult): number {
   if (result.short) return Infinity;
   const spec = stage.judge;
   if (spec.type === 'answer') return 0; // 測るだけの面(T106)
+  if (spec.type === 'logic') return result.error === 0 ? 0 : 1 + result.error; // 合わないマスの割合(T113)
   const e = result.error / spec.tolerance;
   if (spec.type === 'ripple') return Math.max(e, (result.ripple ?? 0) / spec.rippleMaxV);
   return e;
@@ -137,6 +138,11 @@ export function measureHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
       const mark = p.ok ? '✓' : '✗';
       return { text: `${p.text}${mark}`, short: `${p.short}${mark}`, ok: p.ok };
     });
+  }
+  if (stage.judge.type === 'logic') {
+    const cells = result.logic?.flat() ?? [];
+    const good = cells.filter((c) => c.ok).length;
+    return [{ text: `一致 ${good}/${cells.length}${result.passed ? '✓' : '✗'}`, ok: result.passed }];
   }
   if (stage.judge.type === 'waveform' && result.perProbe.length >= 2) {
     const tol = stage.judge.tolerance;

@@ -251,7 +251,13 @@ export type JudgeSpec =
   | { type: 'waveform'; tolerance: number; fromS?: number }                  // 面 1〜8。fromS は T49
   | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number } // 面 9・10
   | { type: 'oscillation'; fromS: number; tolerance: number }                // T49。周波数と振れ幅(位相は問わない)
-  | { type: 'answer'; fromS?: undefined };                                   // T106。ブラックボックスの面。測るだけ
+  | { type: 'answer'; fromS?: undefined }                                    // T106。ブラックボックスの面。測るだけ
+  | { type: 'logic'; inputs: string[]; rows: LogicRow[]; fromS?: undefined };  // T113。論理の面(真理値表)
+
+export interface LogicRow { atS: number; in: (0 | 1)[]; out: (0 | 1)[] }   // in は inputs の順、out は測定点の順
+export const LOGIC_HIGH_V = 3.5; export const LOGIC_LOW_V = 1.5; export const LOGIC_PRECISION_V = 0.5;
+export interface LogicCell { v: number; bit: 0 | 1 | null; ok: boolean }  // JudgeResult.logic[行][測定点]
+// Target.logicLevels?: number[][](行 × 測定点。想定解の各 atS に最も近いステップの電圧)
 
 export interface OscillationStats { hz: number | null; pp: number }  // hz = null は発振していない
 
@@ -289,6 +295,7 @@ export function judge(input: JudgeInput): JudgeResult;
 - ripple: プレイヤーの**全ステップ**のうち fromS 以降を使い、平均と (max − min) を求める。
 - oscillation(T49): `measureOscillation(times, values, fromS): OscillationStats`(export、純粋)が全ステップの fromS 以降から 振れ幅 pp = max − min と、中間の高さ (max + min)/2 を下から上へ横切る時刻(線形補間)を集めて 周波数 = (回数 − 1)/(最後 − 最初) を出す。横切り 2 回未満は hz = null。`oscillationError(player, goal)`(export)= 発振していなければ 1、それ以外は 周波数・振れ幅の相対誤差の大きいほう。error はプローブごとの最大。
 - passed = 誤差 ≤ tolerance(ripple は加えて ripple ≤ rippleMaxV)かつ short でない。
+- logic(T113): 各行・各測定点で、`nearestStepIndex(times, atS)` のステップの電圧を `logicBit` で 1(3.5 V 以上)/ 0(1.5 V 以下)/ null(決まらない)にし、`out` と同じなら `ok`。passed = すべて ok(かつショートでない)、error = 合わないマス ÷ (行 × 測定点)、perProbe = 測定点ごとの合わない割合、`JudgeResult.logic`。星: clear = passed、precision = passed かつ全マスで |電圧 − `Target.logicLevels`| ≤ 0.5 V、cost は今まで。`logicVoltages(times, series, rows)` が目標(`getTarget`)とプレイヤーで共通。`validateStage` は rows 1 個以上・`in` が inputs と・`out` が probes と同じ長さ・atS が 0〜durationS を確かめる。**想定解の出力が out と合うこと**は面のテストで確かめる(`logicBit` を `getTarget(stage).logicLevels` に当てる。`src/judge/logicJudge.test.ts` が例)。手がかりは `diagnoseLogic`(合わない最初の行の「A=1, B=0 のとき OUT が 0.70 V(1 のはず。3.5 V 以上で 1)」、決まらないは「1.5〜3.5 V の間で 0 か 1 か決まりません」)。`closeness` は合えば 0、合わなければ 1 + error。
 - answer(T106): `judge()` は `{ passed: false, error: 0, perProbe: [], short, stars: すべて false }` を返す(測定では合否を出さない。合否は UI の「答える」)。`diagnose` は手がかりを出さず、`closeness` は 0。
 - stars.clear = passed。stars.precision = passed かつ 誤差 ≤ 0.01。stars.cost = passed かつ playerCost ≤ referenceCost。
 - 部品が焼ける(T102。`src/stages/burn.ts`、純粋): `burnedParts(netlist, sim, dt, partOf): Burn[]`(`Burn = { partId; kind: 'resistor' | 'led' | 'transistor' | 'fet'; value; limit; what }`)。窓 = min(0.1 s, 観測時間)の移動平均(`maxMovingAverage`)の最大が `BURN_LIMITS`(抵抗の電力 > 1 W、LED の電流の絶対値 > 50 mA、トランジスタのベース > 50 mA・コレクタ > 500 mA、FET のドレイン > 1 A)を超えた部品。可変抵抗の `:aw`・`:wb` は `partIdOf` で部品 1 つにまとめる。`judge.passed` は変えず、`evaluateBoard` が `Evaluation.burned` に入れる(issues があれば空)。`burnText(b)` が手がかりの文。
@@ -715,6 +722,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `play.ts`: 評価は検証エラー・ショートの警告・試しの線・LED の光のために回す(上の `evalScheduler`)。評価が変わる・確定した盤面が変わる・グラフの大きさが変わるたびに `measure.refresh()`。ショート警告(`.short-warning`、`judge.short` で表示)は今の盤面の評価に従う。開発時は評価時間を console に出す。
 - 色: `--out-2`(2 本目のプローブ)`--ok` `--danger`。
 
+- **論理の面の真理値表(T113)**: `ui/logicTable.ts` の `buildLogicTable(stage, cells | null, dim)`(列は入力名・測定点の名前、cells なしは期待の 0/1、あれば「4.30 V ✓ / ✗ / ?」。`.logic-table`)。`createLogicPanel(stage)`(logic の面だけ。グラフの見出し行の下の、たためる「真理値表 ▾」)は `MeasureController` の `onHints(hints, measurement, status)` の第 2・3 引数で更新する(測る前・測定中は期待だけ、stale は薄く)。見出し行は「一致 N/M ✓/✗」、結果シートは同じ表と「真理値表 N/M 一致」、星の説明は `starItems(stars, answer, logic)`。グラフは waveform と同じ(目標の線あり、帯なし)。
 - **ブラックボックスの面(T106)**: `measuresOnly(stage)` の面は、グラフに目標・帯を描かず(`graph.ts` の `lab`)、見出し行は `labHeadParts`(測定点ごとの最小〜最大)、手がかり・前回との比べは出さない。judge が合格にしないので演出・結果シートも出ない。盤の流れ(`flowSource` が box- の配線の区間を除く)・電位の色(`potentialController` が `withoutBlackBox` の盤面を層に渡す)・電流の札(流れの区間から作る)は箱の中を出さない。
 - **焼けた部品(T102)**: `measureOutcome` は `evaluation.burned` が空でなければ(ふつうの面で)合格にしない(目標と同じでも。judge は変えない)。`measureHints` は手がかりの先頭に `burnText` を置き「おしい!」を出さない。見出し行の誤差の ✓ も付けない。見せ方は `ui/board/burnMarks.ts` の `createBurnMarks(svg)`(`show(ids)`・`reattach()`・`clear()`): 部品の `g.part` に `.burned`(`burn.css`で黒く + 煙 `.burn-smoke`)を付け、その LED の光は消す。`measureController` が、測定した盤面のままのとき(演出が終わったあと)だけ出し、盤を編集したら消す。実験室でも出る(合否はない)。試し(T67)の線では出さない。見出し行の描画は `screens/measureHead.ts` の `renderHead`。
 
@@ -985,5 +993,5 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 **増幅と論理(フェーズ 3.13)**
 
 - **面の id と並び**(T105 で面 40〜43、T107 で箱の面 44〜47 を実装済み。`WORLDS` のワールド 6 は [40, 44, 41, 45, 42, 46, 43, 47]。面の表示の番号は並びの位置なので 44〜47 は 41〜44 などになる): ワールド 6「調べる」[40, 44, 41, 45, 42, 46, 43, 47]、ワールド 7「増幅」[50〜58](T111・T112 で実装済み: `{ id: 7, title: '増幅', stages: [50, 51, 52, 53, 54, 55, 56, 57, 58], opensAfter: 25 }`、表示は 48〜56。面は固定の配線で電源・OUT が動かせない。面 55 が PNP の初登場(`limits: { pnp: 1, resistor: 1 }`・`debut: { pnp: 1 }`)、面 56・57・58 は ±9 V(電池 2 つ。2 つ目は rot 270 で + を GND に置き、− を −9 V の線にする)、56 は 13×13・57 は 17×13・58 は 21×15)、ワールド 8「論理」[60〜71]。
-- **論理の判定**(T113): `{ type: 'logic'; inputs: string[]; rows: { atS; in: (0|1)[]; out: (0|1)[] }[] }`(out は測定点の順)。時刻 atS に最も近いステップの電圧が 3.5 V 以上なら 1、1.5 V 以下なら 0、その間は「決まらない」。全部の行が合えば合格、精度の星は全部の行で想定解との差が 0.5 V 以内。入力は 0/5 V の方形波(A 0.5 Hz・B 1 Hz・C 2 Hz、t = 0 で 1)で、行は各区間の真ん中(2 入力は 0.25・0.75・1.25・1.75 s)。
+- **論理の判定**(T113。実装済み。4・8.5・8.6): `{ type: 'logic'; inputs: string[]; rows: { atS; in: (0|1)[]; out: (0|1)[] }[] }`(out は測定点の順)。時刻 atS に最も近いステップの電圧が 3.5 V 以上なら 1、1.5 V 以下なら 0、その間は「決まらない」。全部の行が合えば合格、精度の星は全部の行で想定解との差が 0.5 V 以内。入力は 0/5 V の方形波(A 0.5 Hz・B 1 Hz・C 2 Hz、t = 0 で 1)で、行は各区間の真ん中(2 入力は 0.25・0.75・1.25・1.75 s)。
 - **論理ゲートの部品**(T116): `gateNand`「NAND」・`gateXor`「XOR」(オペアンプと同じ形: 入力 a (0,−1)・b (0,1)、出力 y (3,0))。シミュレータの kind は `gate`(`op` と入力の節点)。電源は内蔵 5 V、入力のしきい値 2.5 V(入力に電流は流れず、つないでいない入力は 0)、出力は 5 V か 0 V を 10 Ω 経由。状態 `low`・`high`、初期 low、**`flip: 'one'`**(NAND を 2 つ交差させたラッチが行き来しないように。試作で確認)。奇数個の反転の輪は収束しない(警告)ので、「ゲートが輪になって決まりません」と出す。値段 NAND 30・XOR 40、初登場 面 68(NAND)・面 70(XOR)。
