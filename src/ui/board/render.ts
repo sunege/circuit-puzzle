@@ -24,7 +24,8 @@ const px = (n: number): number => n * CELL;
 export type SwitchAt = (part: PlacedPart) => SwitchState | undefined;
 
 /** locked: 鍵の印を描くか(動かせる固定部品は描かない。置き場所は layoutAnnotations が取ったまま。T88)。 */
-function renderPart(part: PlacedPart, ann: Annotation | undefined, locked: boolean, switchAt?: SwitchAt): SVGElement[] {
+/** repaired: 新品に交換した固定部品(T104)。鍵の代わりに小さな「新」の印を描く。 */
+function renderPart(part: PlacedPart, ann: Annotation | undefined, locked: boolean, switchAt?: SwitchAt, repaired = false): SVGElement[] {
   const out: SVGElement[] = [];
   const ox = px(part.x);
   const oy = px(part.y);
@@ -56,7 +57,10 @@ function renderPart(part: PlacedPart, ann: Annotation | undefined, locked: boole
     });
   }
 
-  if (ann?.lock && locked) {
+  if (repaired) {
+    const at = ann?.lock ?? { x: mid.x + 16, y: mid.y - 16 };
+    out.push(s('g', { class: 'repaired-badge', transform: `translate(${at.x} ${at.y})` }, s('circle', { r: 8 }), s('text', { y: 3.5, 'text-anchor': 'middle' }, '新')));
+  } else if (ann?.lock && locked) {
     const lock = lockShape();
     lock.setAttribute('transform', `translate(${ann.lock.x} ${ann.lock.y})`);
     out.push(lock);
@@ -197,7 +201,7 @@ export function renderBoard(
   }
 
   const notes = layoutAnnotations(board, markers, boardRect(view.cols, view.rows));
-  const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id), p.fixed === true && !movableParts?.has(p.id), switchAt));
+  const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id), p.fixed === true && !movableParts?.has(p.id), switchAt, board.repaired?.includes(p.id)));
   const dots = junctionPoints(board, markers).map(junctionDot);
   // つながっていない端子の印(動かしている部品のぶんは出さない)
   const open = openTerminals(board, markers)

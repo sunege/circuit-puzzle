@@ -32,3 +32,8 @@
 - 3 端子の部品の故障
 
 ## 実装メモ
+- 型は `FaultDef`(`src/board/netlist.ts`、`stages/types.ts` から再エクスポート)。置き換えは `netlistContextOf(stage, board)` が未交換のときだけ `ctx.fault` を入れ、`boardToNetlist` が作る。純粋な関数は `src/stages/fault.ts`(`repairPart`・`isRepairable`・`repairableIds`・`checkFault`)、UI は `src/ui/board/repair.ts`。
+- 仕様に足したこと: 電池・信号源の故障と、value で元と同じ値・候補にない値は `validateStage` が拒否。故障の面では `movableFixedPartIds`・`movableMarkerLabels` を空にして電源・OUT の移動を止めた。ヒントの「盤に置き場所を出す」も出さない。`getTarget` の referenceCost は固定部品込みの想定解で数える(既存の面の値は変わらない)。
+- 「全消去」は故障の面でも押せる(固定の配線があるので履歴に変化のない 1 件が積まれる。既存の固定の配線の面と同じ挙動)。交換は戻さない。
+- 400 行対策で play.ts のヘッダー(`playHeader.ts`)と合格の処理(`playPass.ts`)を切り出した(400 → 341 行)。selection.ts は 398 行、gesture.ts は 388 行。
+- T105 の面は JSON に `"fault": { "partId": "r2", "mode": "open" }` と `"reference": { "parts": [], "wires": [], "repaired": ["r2"] }`、`limits: {}` で書く。試しの面は `src/stages/fault.test.ts` の `rawStage`。

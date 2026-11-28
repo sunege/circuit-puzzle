@@ -12,6 +12,7 @@ import { createProbeEdit } from './probeEdit';
 import { pruneSelection } from './multiSelect';
 import { drawOverlay } from './overlay';
 import { createSelection } from './selection';
+import { selectableForRepair } from './repair';
 import { createTesterMode } from './testerMode';
 import type { Viewport } from './viewport';
 
@@ -112,7 +113,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   function render(): void {
     const board = ctx.present();
     probes.prune(board);
-    if (ctx.selected && !board.parts.some((p) => p.id === ctx.selected && (!p.fixed || movable.has(p.id)))) ctx.selected = null;
+    if (ctx.selected && !board.parts.some((p) => p.id === ctx.selected && (!p.fixed || movable.has(p.id) || selectableForRepair(ctx, p)))) ctx.selected = null;
     if (ctx.selectedWire && !board.wires.some((w) => w.id === ctx.selectedWire)) ctx.selectedWire = null;
     if (ctx.multi) ctx.multi = pruneSelection(board, ctx.multi);
     const shown = ctx.override ?? board;

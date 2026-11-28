@@ -144,7 +144,10 @@ export function mountTray(
   helpButton.addEventListener('click', () => setHelp(!helpPending));
   const helpMsg = h('div', { class: 'tray-help-msg', role: 'status', hidden: '' }, HELP_MESSAGE);
   const typesEl = h('div', { class: 'tray-types', role: 'group', 'aria-label': '部品の種類' });
-  const emptyEl = h('span', { class: 'tray-empty', hidden: '' }, 'この面は配線だけで解きます');
+  // 故障の面(T104)は部品を置かない(盤を編集できない)
+  const emptyEl = stage.fault
+    ? h('span', { class: 'tray-empty tray-fault', hidden: '' }, 'この面は部品を置きません。テスターで調べて、壊れた部品を新品に交換します')
+    : h('span', { class: 'tray-empty', hidden: '' }, 'この面は配線だけで解きます');
   const scroller = createScroller(typesEl, 'types-scroller');
   wheelToHorizontal(typesEl);
   el.replaceChildren(scroller.el, emptyEl, helpMsg);
@@ -154,7 +157,7 @@ export function mountTray(
     const save = ctx.getSave();
     const armed = sink.getArmed();
     // 手持ちが変わって種類が増減したら、ボタンを作り直す
-    const nextTypes = trayTypes(stage, save);
+    const nextTypes = stage.fault ? [] : trayTypes(stage, save);
     if (buttons.length === 0 || nextTypes.join() !== types.join()) {
       types = nextTypes;
       const old = new Map(buttons.map((b) => [b.type, b]));

@@ -21,6 +21,7 @@ import { setLastUsed } from '../lastUsed';
 import { ownedSwapKeys } from '../swapModel';
 import { openPartTimingPopover } from './timingPopover';
 import { createSelectionToolbar } from './selectionToolbar';
+import { repairHandlers } from './repair';
 import { partAvoidRects, wireAnchor, worldRectToScreen } from './toolbarPlace';
 
 export interface Selection {
@@ -81,6 +82,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
       if (part) opts.onPartCard?.(part.type);
     },
     ...(stage.lab ? { source: () => selectedPart() && opts.onSourceSettings?.(ctx.selected ?? '') } : {}), // 実験室の信号源の「設定」(T89)
+    ...repairHandlers(ctx), // 故障の面の「新品に交換」(T104)
   });
   opts.host.append(toolbar.el);
 
@@ -348,7 +350,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     const key = multi
       ? `m|${multi.parts.join(',')}|${multi.wires.join(',')}`
       : base
-        ? `p|${base.id}|${base.value ?? ''}`
+        ? `p|${base.id}|${base.value ?? ''}|${board.repaired?.length ?? 0}`
         : selWire
           ? `w|${selWire.id}`
           : '';

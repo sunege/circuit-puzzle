@@ -1,0 +1,25 @@
+/* 故障の面(T104): 交換した部品の「新」の印・トレイの 1 行・隠したボタン */
+.board-svg .repaired-badge {
+  pointer-events: none;
+}
+
+.board-svg .repaired-badge circle {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.board-svg .repaired-badge text {
+  fill: var(--accent-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.tray-empty.tray-fault {
+  white-space: normal;
+  line-height: 1.5;
+  font-size: 12px;
+}
+
+.board-tools .btn[hidden] {
+  display: none;
+}

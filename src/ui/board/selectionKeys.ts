@@ -29,7 +29,7 @@ export function createSelectionKeys(d: SelectionKeyDeps): (e: KeyboardEvent) => 
     } else if ((ctx.selected || ctx.selectedWire || ctx.multi) && (e.key === 'Delete' || e.key === 'Backspace')) {
       e.preventDefault();
       d.deleteSelected();
-    } else if (ctx.selected && (e.key === 'r' || e.key === 'R')) {
+    } else if (ctx.selected && !opts.stage.fault && (e.key === 'r' || e.key === 'R')) {
       d.rotateSelected();
     } else if (ctx.selected && ['[', ']', '{', '}'].includes(e.key)) {
       // 調整を 1 段(Shift で 10 段)動かす。US 配列の Shift+[ は {

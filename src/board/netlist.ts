@@ -38,10 +38,23 @@ export function partSwitchEvents(part: Pick<PlacedPart, 'type' | 'timing'>, ctx:
   return [];
 }
 
+/** 部品の壊れ方(T104)。partId は 2 端子の部品。value は mode が value のときだけ。 */
+export interface FaultDef {
+  partId: string;
+  mode: 'open' | 'short' | 'value';
+  value?: number;
+}
+
+/** 壊れた部品の代わりの抵抗の値 [Ω](T104)。 */
+export const FAULT_OPEN_OHMS = 1e9;
+export const FAULT_SHORT_OHMS = 1e-3;
+
 export interface NetlistContext {
   markers: Marker[];
   probes: StageProbe[];
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
+  /** 今壊れている部品(交換していない故障。T104)。その部品を壊れた形で作る */
+  fault?: FaultDef;
 }
 
 export interface NetlistResult {
@@ -144,6 +157,18 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
   }
 }
 
+/**
+ * 壊れた部品(T104): open・short は同じ 2 端子の間の抵抗(1 GΩ・1 mΩ)、value は値を変えた同じ部品。
+ * id は部品の id のまま(電流の記録の向きは、1 つ目の端子から 2 つ目の端子へ。抵抗・ダイオードなどと同じ)。
+ */
+function faultElements(part: PlacedPart, fault: FaultDef, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec[] {
+  if (fault.mode === 'value') return toElements({ ...part, value: fault.value }, node, ctx);
+  const [t1, t2] = terminalPositions(part);
+  if (!t1 || !t2) throw new Error(`boardToNetlist: 故障の部品 ${part.id} に端子が 2 つありません`);
+  const ohms = fault.mode === 'open' ? FAULT_OPEN_OHMS : FAULT_SHORT_OHMS;
+  return [{ kind: 'resistor', id: part.id, a: node(t1.name), b: node(t2.name), ohms }];
+}
+
 /** 盤面(固定部品込み)をシミュレータ用ネットリストに変換する。GND マーカーの点が節点 0。 */
 export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistResult {
   const uf = new UnionFind();
@@ -190,7 +215,7 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
       if (!t) throw new Error(`boardToNetlist: ${part.type} に端子 ${name} がありません`);
       return assign(t.x, t.y);
     };
-    return toElements(part, node, ctx);
+    return ctx.fault?.partId === part.id ? faultElements(part, ctx.fault, node, ctx) : toElements(part, node, ctx);
   });
 
   const markerNodes: Record<string, NodeId> = {};

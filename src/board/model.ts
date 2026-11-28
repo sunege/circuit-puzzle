@@ -72,6 +72,8 @@ export interface BoardState {
   markerMoves?: Record<string, GridPoint>;
   /** 実験室で消した測定点のラベル(T90)。ふつうの面では持たない。実験室では空でも持つ(あれば T90 以降の形) */
   markerOff?: string[];
+  /** 故障の面で新品に交換した固定部品の id(T104)。交換していなければ省く */
+  repaired?: string[];
 }
 
 export interface Marker {

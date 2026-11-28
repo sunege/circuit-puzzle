@@ -2,10 +2,8 @@ import { stageMarkers } from '../../stages/types';
 import { createBoardTime } from './boardTime';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState, PartType } from '../../board/model';
-import { applyClear, buy, isCleared, nextPlayableId, sell } from '../../game/progress';
-import { allStages, getStage } from '../../stages';
-import { practiceTag } from '../practiceTag';
-import { displayNo, nextStageId } from '../../stages/worlds';
+import { buy, isCleared, sell } from '../../game/progress';
+import { getStage } from '../../stages';
 import type { Evaluation } from '../../stages/evaluate';
 import { h } from '../dom';
 import { boardBounds, contentBounds } from '../board/geometry';
@@ -14,15 +12,14 @@ import { renderBoard } from '../board/render';
 import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
 import { grantedMessage } from '../granted';
-import { debutCardType, nextPreview } from '../partCards';
+import { debutCardType } from '../partCards';
 import { onWideChange } from '../layout';
-import { createCoinChip } from '../coins';
 import { createCostLine } from '../costLine';
 import { boardWarningText } from '../measure';
 import { setMeasureHook } from '../devHooks';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { gotoShop, gotoStage, gotoStageSelect, redoBoard, undoBoard, updateSave } from '../state';
+import { redoBoard, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { createBoardBanner } from './boardBanner';
@@ -43,8 +40,8 @@ import { createMeasureController } from './measureController';
 import { attachBoardTools, createBoardToolButtons } from './playBoardTools';
 import { announcePlayback } from './playbackHint';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
-import { showReference } from './reference';
-import { finaleText, showResult } from './result';
+import { createPassHandler } from './playPass';
+import { createPlayHeader } from './playHeader';
 import { createXyToggle } from './xyToggle';
 import { createZoomToggle } from './zoomToggle';
 
@@ -56,33 +53,7 @@ export const mountPlay: MountScreen = (root, store) => {
   if (!play) return () => {};
   const stage = getStage(play.stageId);
 
-  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '一覧へ戻る' }, '←');
-  back.addEventListener('click', () => gotoStageSelect(store));
-  const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');
-  const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
-  const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
-  const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
-  const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings' }, '⚙ 設定') : null;
-  const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files' }, '📁 回路') : null;
-  const coins = createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
-  const header = h(
-    'header',
-    { class: 'header' },
-    back,
-    h(
-      'h1',
-      { class: 'header-title' },
-      stage.lab ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`,
-      stage.practice ? practiceTag() : null,
-    ),
-    coins.el,
-    undo,
-    redo,
-    clear,
-    hintButton,
-    filesButton,
-    settingsButton,
-  );
+  const { header, undo, redo, clear, hintButton, settingsButton, filesButton, coins } = createPlayHeader(stage, store);
 
   // 目標文は常に出す(2 行まで。タップで全文をシートに)
   const goal = h('p', { class: 'goal', role: 'button', tabindex: '0', 'aria-label': `目標: ${stage.goal}(タップで全文)` }, stage.goal);
@@ -90,7 +61,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる', title: `回路に合わせる (${SHORTCUTS.fit})` }, '全体');
   const zoomOut = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '縮小', title: `縮小 (${SHORTCUTS.zoomOut})` }, '−');
   const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大', title: `拡大 (${SHORTCUTS.zoomIn})` }, '＋');
-  const toolButtons = createBoardToolButtons(stage.lab === true);
+  const toolButtons = createBoardToolButtons(stage.lab === true, stage.fault !== undefined); // 故障の面は「範囲」「消す」なし(T104)
   // 広い画面だけに出す操作の一覧(T34)
   const helpButton = h('button', { class: 'btn board-help wide-only', type: 'button', 'aria-label': '操作の一覧' }, '? 操作');
   const tools = h('div', { class: stage.lab ? 'board-tools lab-tools' : 'board-tools' }, ...(toolButtons.probe ? [toolButtons.probe, h('span', { class: 'board-tools-break' })] : []), helpButton, zoomOut, zoomIn, fit, toolButtons.tester, toolButtons.select, toolButtons.erase);
@@ -159,7 +130,7 @@ export const mountPlay: MountScreen = (root, store) => {
   });
   let hintsShown = 1; // 何段目まで開いたか(T36)。面を出たら戻る
   const showGhost = (): void => (sheet?.close(), ghost.show());
-  const hints = (): Node[] => [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n), showGhost)];
+  const hints = (): Node[] => [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n), stage.fault ? undefined : showGhost)]; // 故障の面は置き場所がない(T104)
   hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
   settingsButton?.addEventListener('click', () => openOverlay(() => openLabSettings(screen, store))); // T92
   filesButton?.addEventListener('click', () => openOverlay(() => openLabFiles(screen, store))); // T94
@@ -187,7 +158,6 @@ export const mountPlay: MountScreen = (root, store) => {
   });
 
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
-  const isLast = (stage.lab ? null : nextStageId(stage.id)) === null;
   const zoom = createZoomToggle(stage, () => measure.refresh()); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
   const live = createLiveToggle(() => measure.refresh()); // 試し(いまの回路の点線)のオン・オフ(T67)
@@ -220,36 +190,7 @@ export const mountPlay: MountScreen = (root, store) => {
     ensureGraphOpen: () => {
       if (!open) toggle.click();
     },
-    onPass: ({ board: measured, evaluation }) => {
-      const result = evaluation.judge;
-      if (!result) return;
-      let coinsEarned = 0;
-      const countCleared = (): number => allStages().filter((x) => isCleared(store.getState().save, x.id)).length;
-      const clearedBefore = countCleared();
-      updateSave(store, (save) => {
-        const applied = applyClear(save, stage.id, result.stars, measured);
-        coinsEarned = applied.coinsEarned;
-        return applied.save;
-      });
-      const goNext = stage.lab ? null : nextPlayableId(store.getState().save, stage.id); // 次がまだ遊べなければ「一覧へ」(T103)
-      const finale = finaleText(isLast, clearedBefore, countCleared(), allStages().length);
-      const openResult = (): void =>
-        openOverlay(() =>
-          showResult(screen, {
-            stage,
-            result,
-            isLast: goNext === null,
-            finale,
-            next: goNext === null ? null : nextPreview(stage.id),
-            coinsEarned,
-            onNext: () => (goNext === null ? gotoStageSelect(store) : gotoStage(store, goNext)),
-            onShop: () => gotoShop(store, stage.id),
-            onReference: () =>
-              openOverlay(() => showReference(screen, { stage, board: measured, onBack: openResult })),
-          }),
-        );
-      openResult();
-    },
+    onPass: createPassHandler({ store, stage, screen, openOverlay }),
   });
   // はじめの案内(面 1 でまだクリアしていないときだけ。T63)
   const coach = createCoach(

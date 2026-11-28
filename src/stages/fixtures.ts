@@ -21,6 +21,7 @@ const markerCache = new WeakMap<StageDef, ReadonlySet<string>>();
 /**
  * 動かせる固定部品の id。種類が電池か信号源で、面の定義の位置で、どの端子も
  * 他の固定部品の端子・固定の配線の線分上の点・マーカー(OUT など)と重ならないもの。ステージごとにメモ化。
+ * 故障の面(T104)は盤を編集できないので、電源も OUT も動かせない(どちらも空)。
  */
 export function movableFixedPartIds(stage: StageDef): ReadonlySet<string> {
   const hit = partCache.get(stage);
@@ -28,7 +29,7 @@ export function movableFixedPartIds(stage: StageDef): ReadonlySet<string> {
   const wirePts = fixedWirePoints(stage);
   const markerPts = new Set(stage.markers.map(key));
   const out = new Set<string>();
-  for (const part of stage.fixedParts) {
+  for (const part of stage.fault ? [] : stage.fixedParts) {
     if (part.type !== 'battery' && part.type !== 'acSource') continue;
     const others = new Set(stage.fixedParts.filter((p) => p.id !== part.id).flatMap((p) => terminalPositions(p).map(key)));
     const blocked = terminalPositions(part).some((t) => {
@@ -47,7 +48,7 @@ export function movableMarkerLabels(stage: StageDef): ReadonlySet<string> {
   if (hit) return hit;
   const blocked = fixedWirePoints(stage);
   for (const p of stage.fixedParts) for (const t of terminalPositions(p)) blocked.add(key(t));
-  const out = new Set(stage.markers.filter((m) => !m.rail && m.label !== 'GND' && !blocked.has(key(m))).map((m) => m.label));
+  const out = new Set(stage.markers.filter((m) => !stage.fault && !m.rail && m.label !== 'GND' && !blocked.has(key(m))).map((m) => m.label));
   markerCache.set(stage, out);
   return out;
 }

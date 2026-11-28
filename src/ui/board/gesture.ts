@@ -9,6 +9,7 @@ import { connectedWires, leadAxis, tryWirePath } from '../wiring';
 import type { WireAxis } from '../wiring';
 import type { InteractionCtx } from './context';
 import { tapFixedPart } from './fixedTap';
+import { pickableFixedIds } from './repair';
 import { createAutoPan } from './autoPan';
 import { CELL } from './geometry';
 import { createHover } from './hover';
@@ -79,6 +80,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
   const { svg, host, store, stage, viewport } = ctx.opts;
   const render = (): void => ctx.render();
   const movable = movableFixedPartIds(stage);
+  const locked = stage.fault !== undefined; // 故障の面は盤を編集できない(線・移動・範囲・消しゴムなし。T104)
   const placing = (): boolean => ctx.armed !== null || ctx.probeArmed; // 品物か測定点を「置く」状態(T90)
 
   let gesture: Gesture | null = null;
@@ -128,7 +130,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     const board = ctx.present();
     const scale = viewport.getView().scale;
     const testerOn = tester.isOn();
-    if (ctx.tool === 'erase') {
+    if (ctx.tool === 'erase' && !locked) {
       // 消しゴム: なぞった配線を薄くして、離すとまとめて消す(押しただけならその 1 本)
       const ids = new Set<string>(wiresAlong(board, w, w, scale));
       gesture = { kind: 'erase', pointerId: e.pointerId, ids, last: w };
@@ -140,18 +142,18 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     const markers = stageMarkers(stage, board);
     // 動かせる OUT のタグはほかより先に見る(点は配線、タグは移動。T88)
     const tag = testerOn || placing() ? null : hitMarkerTag(markers, movableMarkerLabels(stage), w.x, w.y, scale);
-    const hit = tag ? { kind: 'none' as const } : pickTarget(board, markers, w.x, w.y, scale, { selectedId: ctx.selected, armed: placing(), movable });
+    const hit = tag ? { kind: 'none' as const } : pickTarget(board, markers, w.x, w.y, scale, { selectedId: ctx.selected, armed: placing(), movable: pickableFixedIds(stage) });
     // 接続点、または既存の配線の途中の格子点(分岐)からのドラッグで配線が始まる
     // テスター中は配線も部品の移動も始めない(ドラッグはパン)。格子点はピンを立てる対象で、
     // 部品の本体を押したときはその部品の近いほうの端子に立てる(選択はしない)
-    const point = testerOn ? null : hit.kind === 'point' ? hit.point : hit.kind === 'wire' ? hit.branch : null;
+    const point = testerOn || locked ? null : hit.kind === 'point' ? hit.point : hit.kind === 'wire' ? hit.branch : null;
     const pin =
       !testerOn || placing()
         ? null
         : hit.kind === 'part'
           ? tester.pinOnPart(board, hit.id, w.x, w.y)
           : tester.pinAt(board, w.x, w.y, scale);
-    const partId = hit.kind === 'part' ? hit.id : null;
+    const partId = hit.kind === 'part' && !locked ? hit.id : null;
     const wireId = hit.kind === 'wire' ? hit.id : null;
     gesture = {
       kind: 'press',
@@ -161,7 +163,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       wireId,
       point,
       pin,
-      select: !tag && hit.kind === 'none' && !testerOn && !placing() && (ctx.tool === 'select' || (e.shiftKey && e.pointerType === 'mouse')),
+      select: !tag && !locked && hit.kind === 'none' && !testerOn && !placing() && (ctx.tool === 'select' || (e.shiftKey && e.pointerType === 'mouse')),
       tag,
     };
     svg.setPointerCapture(e.pointerId);

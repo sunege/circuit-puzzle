@@ -15,13 +15,13 @@ export function getTarget(stage: StageDef): Target {
   if (hit) return hit;
 
   const board = withStageFixtures(stage, stage.reference);
-  const { netlist, probes } = boardToNetlist(board, netlistContextOf(stage));
+  const { netlist, probes } = boardToNetlist(board, netlistContextOf(stage, { repaired: board.repaired })); // 位置は面の定義のまま、故障は想定解の交換で(T104)
   const result = simulate(netlist, { duration: stage.durationS, dt: stage.dtS });
   const series = probes.map((p) => readProbe(result, p));
 
   const target: Target = {
     samples: series.map((s) => sampleUniform(result.times, s, 200)),
-    referenceCost: boardCost(stage.reference),
+    referenceCost: boardCost(board), // 固定部品は数えない(交換した固定部品だけ数える。T104)
   };
   if (stage.judge.type === 'ripple') {
     const { fromS } = stage.judge;

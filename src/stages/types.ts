@@ -3,7 +3,7 @@ import type { ItemKey } from '../board/items';
 import { withFixedParts } from '../board/fixed';
 import { applyMarkerMoves, withoutMarkerOff } from '../board/markers';
 import type { BoardConstraints, BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, ValuedType, Wire } from '../board/model';
-import type { NetlistContext } from '../board/netlist';
+import type { FaultDef, NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { markerRulesOf } from './fixtures';
@@ -47,7 +47,12 @@ export interface StageDef {
   hints: string[]; // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個)
   circuitName: string; // クリア後に明かす回路の名前
   reference: BoardState; // 想定解(固定部品は含めない)
+  /** 故障の面(T104)。固定の 2 端子の部品が壊れている。盤は編集できず、交換(`BoardState.repaired`)で直す */
+  fault?: FaultDef;
 }
+
+/** 壊れ方(T104): open = 1 GΩ の抵抗、short = 1 mΩ の抵抗、value = 別の値(その部品の候補の値)の同じ部品。 */
+export type { FaultDef } from '../board/netlist';
 
 /** 面の時間刻みとして書ける値 [s] */
 export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4];
@@ -92,7 +97,7 @@ const NO_MOVES = {};
 const NO_OFF: string[] = [];
 const derivedCache = new WeakMap<StageDef, WeakMap<object, WeakMap<object, Marker[]>>>();
 
-type MarkerBoard = Pick<BoardState, 'markerMoves' | 'markerOff'>;
+type MarkerBoard = Pick<BoardState, 'markerMoves' | 'markerOff' | 'repaired'>;
 
 /**
  * 盤面の関数に渡すマーカーの一覧。`stage.markers` に、GND レールの各格子点の
@@ -129,10 +134,12 @@ export function activeProbes(stage: StageDef, board?: Pick<BoardState, 'markerOf
   return stage.probes.filter((p) => p.kind !== 'voltage' || !off.includes(p.marker));
 }
 
-/** `boardToNetlist` に渡す文脈(レールを展開したマーカー込み)。board を渡すと動かした OUT の位置で(T87)・消した測定点を除いて(T90)。 */
+/** `boardToNetlist` に渡す文脈(レールを展開したマーカー込み)。board を渡すと動かした OUT の位置で(T87)・消した測定点を除いて(T90)・故障の部品を交換したかを見て(T104)。 */
 export function netlistContextOf(stage: StageDef, board?: MarkerBoard): NetlistContext {
   const ctx: NetlistContext = { markers: stageMarkers(stage, board), probes: activeProbes(stage, board) };
   if (stage.switchEvents) ctx.switchEvents = stage.switchEvents;
+  // 故障の部品は、交換していなければ壊れた形で作る(T104)
+  if (stage.fault && !board?.repaired?.includes(stage.fault.partId)) ctx.fault = stage.fault;
   return ctx;
 }
 

@@ -45,7 +45,7 @@ export interface ReferenceOptions {
 /** 想定解の回路図と、コインの比較を出すシート。クリア済みの面の結果から開く。 */
 export function showReference(host: HTMLElement, opts: ReferenceOptions): Sheet {
   const { stage } = opts;
-  const refCost = boardCost(stage.reference);
+  const refCost = boardCost(withStageFixtures(stage, stage.reference)); // 交換した固定部品を数える(T104)
   const myCost = boardCost(opts.board);
   return openSheet(host, {
     title: '想定解',

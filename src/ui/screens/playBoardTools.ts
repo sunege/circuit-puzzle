@@ -11,7 +11,8 @@ export interface BoardToolButtons {
 }
 
 /** 盤の右下に並べるテスター・範囲・消すのボタン。実験室は「＋ 測定点」も。 */
-export function createBoardToolButtons(lab = false): BoardToolButtons {
+/** locked: 盤を編集できない面(故障の面。T104)。「範囲」「消す」を隠す。 */
+export function createBoardToolButtons(lab = false, locked = false): BoardToolButtons {
   const tester = h(
     'button',
     { class: 'btn board-tester', type: 'button', 'aria-pressed': 'false', 'aria-label': 'テスター(点の電圧を測る)', title: `テスター (${SHORTCUTS.tester})` },
@@ -27,6 +28,7 @@ export function createBoardToolButtons(lab = false): BoardToolButtons {
     { class: 'btn board-erase', type: 'button', 'aria-pressed': 'false', 'aria-label': '消しゴム(なぞった配線を消す)', title: '消しゴム (なぞった配線を消す)' },
     '消す',
   );
+  if (locked) select.hidden = erase.hidden = true;
   if (!lab) return { tester, select, erase };
   const probe = h(
     'button',

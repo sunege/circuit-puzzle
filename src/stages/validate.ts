@@ -7,9 +7,10 @@ import type { JudgeSpec, Target } from '../judge/judge';
 import { readSourceParams } from '../sim/source';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { getTarget } from './target';
+import { checkFault } from './fault';
 import { checkFixtures } from './validateFixtures';
 import { ALLOWED_DT_S, constraintsOf, isTimingLocked } from './types';
-import type { SlotDef, StageDef } from './types';
+import type { FaultDef, SlotDef, StageDef } from './types';
 
 type Obj = Record<string, unknown>;
 
@@ -146,10 +147,21 @@ function itemCounts(v: unknown, path: string): Record<ItemKey, number> {
 
 function board(v: unknown, path: string): BoardState {
   const o = obj(v, path);
-  return {
+  const out: BoardState = {
     parts: arr(o.parts, `${path}.parts`).map((p, i) => part(p, `${path}.parts[${i}]`)),
     wires: arr(o.wires, `${path}.wires`).map((w, i) => wire(w, `${path}.wires[${i}]`)),
   };
+  // 新品に交換した固定部品(故障の面の想定解。T104)
+  if (o.repaired !== undefined) out.repaired = arr(o.repaired, `${path}.repaired`).map((x, i) => str(x, `${path}.repaired[${i}]`));
+  return out;
+}
+
+function fault(v: unknown, path: string): FaultDef {
+  const o = obj(v, path);
+  if (o.mode !== 'open' && o.mode !== 'short' && o.mode !== 'value') fail(`${path}.mode`, 'は open・short・value のどれかでなければなりません');
+  const f: FaultDef = { partId: str(o.partId, `${path}.partId`), mode: o.mode as FaultDef['mode'] };
+  if (o.value !== undefined) f.value = num(o.value, `${path}.value`);
+  return f;
 }
 
 function allowed(v: unknown, path: string): NonNullable<StageDef['allowedValues']> {
@@ -231,6 +243,7 @@ export function validateStage(raw: unknown): StageDef {
     if (o.lab !== true) fail('lab', 'は省略か true でなければなりません');
     stage.lab = true;
   }
+  if (o.fault !== undefined) stage.fault = fault(o.fault, 'fault');
   checkConsistency(stage);
   return stage;
 }
@@ -278,6 +291,7 @@ function checkConsistency(stage: StageDef): void {
   }
 
   checkFixtures(stage, fail);
+  checkFault(stage, fail);
 
   for (const p of stage.probes) {
     if (p.kind === 'voltage') {

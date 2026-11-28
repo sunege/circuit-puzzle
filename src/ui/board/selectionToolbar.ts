@@ -1,5 +1,5 @@
 // 選択中の部品・配線のそばのツールバー(回転・交換・調整・タイミング・削除・説明・信号源)の中身。
-// 動かせる固定部品(T88)は「回転」「? 説明」だけ。実験室の信号源は「設定」(T89)。
+// 動かせる固定部品(T88)は「回転」「? 説明」だけ。実験室の信号源は「設定」(T89)。故障の面の固定部品は「新品に交換」「? 説明」(T104)。
 import { CATALOG } from '../../board/catalog';
 import { hasItemValue } from '../../board/items';
 import { isSwitchLike } from './selectionPop';
@@ -16,13 +16,26 @@ export interface SelectionToolbarHandlers {
   info(): void;
   /** 実験室の信号源の設定(T89)。実験室でなければ undefined。 */
   source?: () => void;
+  /** 故障の面の「新品に交換」(T104)。故障の面でなければ undefined(回転も出さない)。 */
+  repair?: () => void;
+  isRepaired?: (partId: string) => boolean;
 }
 
 const playerPart = (t: ToolbarTarget): boolean => t.kind === 'part' && !t.part.fixed;
+const repairedOf = (on: SelectionToolbarHandlers, t: ToolbarTarget): boolean => t.kind === 'part' && (on.isRepaired?.(t.part.id) ?? false);
 
 export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolbar {
   return createPartToolbar([
-    { id: 'rotate', icon: '↻', label: '回転', visible: (t) => t.kind === 'part', onClick: on.rotate },
+    { id: 'rotate', icon: '↻', label: '回転', visible: (t) => t.kind === 'part' && on.repair === undefined, onClick: on.rotate },
+    {
+      id: 'repair',
+      icon: '🔧',
+      label: '新品に交換',
+      text: (t) => (repairedOf(on, t) ? '交換済み' : '新品に交換'),
+      disabledReason: (t) => (repairedOf(on, t) ? '交換済みです' : null),
+      visible: (t) => on.repair !== undefined && t.kind === 'part' && t.part.fixed === true,
+      onClick: () => on.repair?.(),
+    },
     {
       id: 'swap',
       icon: '⇄',
