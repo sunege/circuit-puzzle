@@ -32,3 +32,6 @@
 - URL での共有(T96)、自作の問題のファイル(T108)
 
 ## 実装メモ
+- 純粋: `src/game/labFile.ts`(`parseLabFile` は部品の種類・固定部品を先に見て、`parseBoard`(save.ts から export)と `validateBoard` を通す)、`src/ui/waveCsv.ts`。保存は `ui/download.ts`。
+- 読み込みは `importLabFile`: 退避(自動退避 日時)→ファイルの名前で保存・開く。名前が重なれば「 (2)」(`uniqueLabName`)。CSV ボタンは `labCsvButton.ts`、`MeasureController.last()` を追加。
+- プレビューで CSV(10001 行+見出し)・壊れたファイルの理由表示・読み込み・書き出しを確認。play.ts は 399 行。

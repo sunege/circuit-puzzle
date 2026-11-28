@@ -1,6 +1,8 @@
 // 実験室の「📁 回路」シート(T94): 名前を付けて保存・開く・名前を変える・消す・新しい回路。
 import { deleteLabSlot, labIsDirty, labSlotsOf, newLabCircuit, openLabSlot, renameLabSlot, saveLabSlot, LAB_NAME_MAX } from '../../game/labSlots';
+import { importLabFile, parseLabFile, stringifyLabFile, toLabFile } from '../../game/labFile';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID } from '../../stages/lab';
+import { downloadText, safeFileName } from '../download';
 import { confirmDialog } from '../dialog';
 import { h } from '../dom';
 import { openSheet } from '../sheet';
@@ -32,13 +34,31 @@ function reenter(store: AppStore, update: Parameters<typeof updateSave>[1]): voi
 export function openLabFiles(host: HTMLElement, store: AppStore): Sheet {
   let sheet: Sheet | null = null;
   const message = h('p', { class: 'lab-error', role: 'alert' });
+  const fileInput = h('input', { type: 'file', accept: '.json,application/json', hidden: '', 'data-action': 'lab-import-file' });
   const entry = h('div', { class: 'lab-entry' });
   const list = h('div', { class: 'lab-slots' });
   const nameLine = h('p', { class: 'lab-current' });
-  const body = h('div', { class: 'lab-source lab-files' }, nameLine, h('div', { class: 'lab-chips' }), entry, message, list);
+  const body = h('div', { class: 'lab-source lab-files' }, nameLine, h('div', { class: 'lab-chips' }), fileInput, entry, message, list);
   const actionsRow = body.querySelector('.lab-chips') as HTMLElement;
 
   const state = () => store.getState();
+  // 回路ファイルを読む(T95)。壊れていればシートに理由を出し、今の盤面は変えない
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!f) return;
+    void f.text().then((text) => {
+      const r = parseLabFile(text);
+      if ('error' in r) {
+        message.textContent = `読み込めません: ${r.error}`;
+        return;
+      }
+      const board = present();
+      if (!board) return;
+      sheet?.close();
+      reenter(store, (s) => importLabFile(s, r.file, { settings: settingsNow(), board }, Date.now()));
+    });
+  });
   const present = (): BoardState | null => {
     const play = state().play;
     return play?.stageId === LAB_STAGE_ID ? play.history.present : null;
@@ -99,6 +119,12 @@ export function openLabFiles(host: HTMLElement, store: AppStore): Sheet {
         render();
       }),
       button('名前を付けて保存', 'lab-save-as', () => askName('名前', name ?? '', '保存', save)),
+      button('ファイルに書き出す', 'lab-export', () => {
+        const board = present();
+        if (!board) return;
+        downloadText(`${safeFileName(name ?? NO_NAME)}.circuit.json`, stringifyLabFile(toLabFile(name ?? NO_NAME, settingsNow(), board)), 'application/json');
+      }),
+      button('ファイルから読む', 'lab-import', () => fileInput.click()),
       button('新しい回路', 'lab-new', () => {
         void confirmDiscard('新しい回路にする').then((ok) => {
           if (!ok) return;

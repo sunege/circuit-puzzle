@@ -30,6 +30,7 @@ import { createCoach } from './coachController';
 import { createBoardSaver } from './boardSaver';
 import { attachHistoryButtons } from './playHistory';
 import { openLabFiles } from './labFilesSheet';
+import { createCsvButton } from './labCsvButton';
 import { openLabSettings } from './labSettingsSheet';
 import { openSourceSheet } from './sourceSheet';
 import { createGhost } from './ghostController';
@@ -47,8 +48,7 @@ import { finaleText, showResult } from './result';
 import { createZoomToggle } from './zoomToggle';
 
 const TOAST_MS = 3000;
-/** ＋ / − ボタン 1 回の拡大率。 */
-const ZOOM_STEP = 1.25;
+const ZOOM_STEP = 1.25; // ＋ / − ボタン 1 回の拡大率
 
 export const mountPlay: MountScreen = (root, store) => {
   const play = store.getState().play;
@@ -57,14 +57,12 @@ export const mountPlay: MountScreen = (root, store) => {
 
   const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '一覧へ戻る' }, '←');
   back.addEventListener('click', () => gotoStageSelect(store));
-
   const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
   const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings' }, '⚙ 設定') : null;
   const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files' }, '📁 回路') : null;
-
   const coins = createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
   const header = h(
     'header',
@@ -108,7 +106,8 @@ export const mountPlay: MountScreen = (root, store) => {
   const graphSvg = s('svg', { class: 'graph-svg', role: 'img', 'aria-label': '目標と出力の波形' });
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
   const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '', title: `出力 (${SHORTCUTS.run})` });
-  const graphHead = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), toggle);
+  const csv = stage.lab ? createCsvButton(() => measure.last(), () => store.getState().save.lab?.currentName ?? '名前なし') : null; // T95
+  const graphHead = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), csv?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
   const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
@@ -216,7 +215,7 @@ export const mountPlay: MountScreen = (root, store) => {
     tools,
     tester: toolButtons.tester,
     getPresent: presentBoard,
-    onChange: () => coach.update(),
+    onChange: () => (coach.update(), csv?.sync()),
     evaluate: (b) => evals.peek(b),
     ensureGraphOpen: () => {
       if (!open) toggle.click();

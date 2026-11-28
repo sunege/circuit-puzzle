@@ -103,7 +103,7 @@ function parseMarkerOff(v: unknown): string[] | null {
   return [...new Set(v as string[])];
 }
 
-function parseBoard(v: unknown): BoardState | null {
+export function parseBoard(v: unknown): BoardState | null {
   if (!isObj(v) || !Array.isArray(v.parts) || !Array.isArray(v.wires)) return null;
   const parts: PlacedPart[] = [];
   for (const raw of v.parts) {

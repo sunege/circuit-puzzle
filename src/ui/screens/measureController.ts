@@ -76,6 +76,8 @@ export interface MeasureController {
   skip(): void;
   /** 一度でも「出力」したか(この画面の中だけ)。 */
   hasRun(): boolean;
+  /** 最後の測定(盤面と評価。まだなら null)。 */
+  last(): Measurement | null;
   /** 最後に測定した盤面(まだなら null)。 */
   measuredBoard(): BoardState | null;
   /** 演出中か(盤の編集・元に戻すなどを止める)。 */
@@ -363,6 +365,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     start,
     skip,
     busy,
+    last: () => measurement,
     measuredBoard: () => measurement?.board ?? null,
     hasRun: () => ran,
     refresh: (ev) => refresh(ev),

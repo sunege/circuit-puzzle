@@ -24,6 +24,16 @@
   white-space: nowrap;
 }
 
+.graph-csv {
+  flex: none;
+  padding: 0 var(--space-2);
+  font-size: 0.8rem;
+}
+
+.graph-csv[hidden] {
+  display: none;
+}
+
 .graph-run:disabled {
   opacity: 0.45;
   cursor: not-allowed;
