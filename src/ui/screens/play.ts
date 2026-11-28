@@ -23,6 +23,8 @@ import { redoBoard, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { createBoardBanner } from './boardBanner';
+import { currentDraft } from '../customDraftStore';
+import { mountCustomMaker } from './customMaker';
 import { createCoach } from './coachController';
 import { createBoardSaver } from './boardSaver';
 import { attachHistoryButtons } from './playHistory';
@@ -282,6 +284,10 @@ export const mountPlay: MountScreen = (root, store) => {
     openCard,
   });
 
+  // 問題を作る状態(T109): 実験室で「📝 問題にする」を押したあと
+  const draft = stage.lab ? currentDraft() : null;
+  const stopMaker = draft ? mountCustomMaker({ store, draft, screen, boardArea: board, svg, banner }) : null;
+
   // 初登場の素子をもらった面では、その部品のカードを 1 枚開く(T62)
   const debutType = debutCardType(play.granted, stage.id);
   if (debutType) openCard(debutType);
@@ -327,6 +333,7 @@ export const mountPlay: MountScreen = (root, store) => {
   });
 
   return () => {
+    stopMaker?.();
     detachKeys();
     stopWide();
     banner.destroy(), csv?.destroy(), answer?.destroy();

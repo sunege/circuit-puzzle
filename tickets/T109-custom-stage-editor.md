@@ -33,3 +33,8 @@
 - 一覧・遊ぶ・共有(T110)
 
 ## 実装メモ
+- 純粋: `stages/customDraft.ts`(下書き・外す部品の切り替え・既定の文・`stageFromDraft`)、テストは `customDraft.test.ts`。UI は `ui/customDraftStore.ts`(下書きをモジュール変数に)と `screens/customMaker.ts`(`mountCustomMaker`・`reenterLab`)、スタイルは `styles/maker.css`。
+- 盤の操作は透明の `.maker-capture` で止めた(パン・ピンチも止まる。＋−・全体のボタンは使える)。作る間はグラフ・トレイを隠す。題は 20 文字(`stageFromDraft` でも検査)。
+- 試しの面は id 999: `saveBoardNow` が保存せず、`playPass.ts` はクリアを記録しない(結果の「問題を作る画面へ」で戻る)。ヘッダー題は「面 N」なし。
+- 後続(T110)へ: 保存後の一覧・遊ぶ・共有は未作成。プレビューでクリアまで通す操作は未確認(単体テストで想定解の合格のみ確認)。
+

@@ -4,7 +4,9 @@ import { displayNo } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
 import { practiceTag } from '../practiceTag';
+import { CUSTOM_PREVIEW_ID } from '../../stages/customDraft';
 import { gotoShop, gotoStageSelect } from '../state';
+import { reenterLab } from './customMaker';
 import type { AppStore } from '../state';
 import { SHORTCUTS } from './playKeys';
 
@@ -26,7 +28,7 @@ export interface PlayHeader {
 /** ヘッダーを作る。戻るボタン(一覧へ)とコイン(ショップへ)はここでつなぐ。 */
 export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
   const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '一覧へ戻る' }, '←');
-  back.addEventListener('click', () => gotoStageSelect(store));
+  back.addEventListener('click', () => (stage.id === CUSTOM_PREVIEW_ID ? reenterLab(store) : gotoStageSelect(store))); // 試しの面からは問題を作る実験室へ(T109)
   const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
@@ -40,7 +42,7 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     'header',
     { class: 'header' },
     back,
-    h('h1', { class: 'header-title' }, stage.lab ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`, stage.practice ? practiceTag() : null),
+    h('h1', { class: 'header-title' }, stage.lab || stage.id === CUSTOM_PREVIEW_ID ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`, stage.practice ? practiceTag() : null),
     coins.el,
     measureCount,
     undo,

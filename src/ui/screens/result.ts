@@ -32,6 +32,8 @@ export interface ResultOptions {
   /** このクリアで増えたコイン(0 なら受け取り済み)。 */
   coinsEarned: number;
   onShop(): void;
+  /** 次へのボタンの文字(省くと「次の面へ」か「一覧へ」)。試しに遊ぶ面で使う(T109)。 */
+  nextLabel?: string;
   /** 「想定解を見る」。結果シートを閉じてから呼ばれる。 */
   onReference(): void;
 }
@@ -190,7 +192,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
       { label: '続ける', onClick: () => {} },
       { label: '想定解を見る', onClick: opts.onReference },
       { label: 'ショップへ', onClick: opts.onShop },
-      { label: isLast ? '一覧へ' : '次の面へ', primary: true, onClick: opts.onNext },
+      { label: opts.nextLabel ?? (isLast ? '一覧へ' : '次の面へ'), primary: true, onClick: opts.onNext },
     ],
   });
   sheet.el.append(bar);

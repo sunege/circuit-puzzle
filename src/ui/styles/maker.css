@@ -1,0 +1,64 @@
+/* ---- 問題を作る画面(T109): 実験室の盤の上で部品を選び、下のパネルで題などを決める ---- */
+.maker-capture {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.board-banner,
+.board-corner {
+  z-index: 2;
+}
+
+.board-svg .part.maker-out {
+  opacity: 0.35;
+}
+
+.board-svg .part .maker-x {
+  stroke: var(--danger);
+  stroke-width: 4;
+  opacity: 1;
+}
+
+.making .tray,
+.making .graph-area {
+  display: none;
+}
+
+.making .header > :not(:first-child):not(.header-title) {
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+/* パネル: 盤とタップを通し、シートだけを受ける */
+.sheet-overlay.maker-overlay {
+  background: transparent;
+  pointer-events: none;
+}
+
+.maker-overlay > .sheet {
+  pointer-events: auto;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.maker-form .lab-row {
+  display: block;
+}
+
+.maker-form .lab-name-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.maker-message.ok {
+  color: var(--text);
+}
+
+.maker-sheet .sheet-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--space-4));
+  padding: var(--space-2) 0;
+  background: var(--surface);
+}

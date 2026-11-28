@@ -12,6 +12,7 @@ import type { Sheet } from '../sheet';
 import { gotoStage, gotoStageSelect, saveBoardNow, updateSave } from '../state';
 import type { AppStore } from '../state';
 import type { BoardState } from '../../board/model';
+import { startDraft } from '../customDraftStore';
 
 const NO_NAME = '名前なし';
 
@@ -152,6 +153,14 @@ export function openLabFiles(host: HTMLElement, store: AppStore): Sheet {
         });
       }),
       button('ファイルから読む', 'lab-import', () => fileInput.click()),
+      button('📝 問題にする', 'lab-make', () => {
+        const board = present();
+        if (!board) return;
+        sheet?.close();
+        startDraft(settingsNow(), board);
+        saveBoardNow(store, LAB_STAGE_ID, board);
+        reenter(store, (s) => s);
+      }),
       button('新しい回路', 'lab-new', () => {
         void confirmDiscard('新しい回路にする').then((ok) => {
           if (!ok) return;
