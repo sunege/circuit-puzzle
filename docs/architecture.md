@@ -25,6 +25,7 @@ src/
     linalg.ts       密行列の LU 分解(部分ピボット)
     stamps.ts       素子ごとの行列への書き込み
     devices.ts      状態を持つ素子(区分線形)の反復の仕組み(T42)
+    pnp.ts          PNP のモデル pnpModel(T100。devices.ts の MODELS が使う)
     transient.ts    simulate(): 後退オイラー法の時間発展
     probe.ts        readProbe() / sampleUniform()
   judge/            判定と星(DOM 禁止)
@@ -91,6 +92,7 @@ src/
 | `led` | anode, cathode | ダイオードと同じ 2 状態で、降下 2.0 V・オン抵抗 10 Ω(T46)。電流を記録 |
 | `zener` | anode, cathode | オフ・順(ダイオードと同じ 0.7 V + 10 Ω)・降伏(カソード → アノードへ (v_ka − vz)/2 Ω)(T46)。電流(アノード → カソード。降伏中は負)を記録 |
 | `npn` | base, collector, emitter | 区分線形の 3 状態(T47)。遮断: 何も書かない。能動: B–E は 0.7 V + 10 Ω、C → E に β·(v_BE − 0.7)/10 の電圧制御電流源(β = 100)。飽和: B–E は同じ、C–E は 0.2 V + 1 Ω。コレクタ・ベースへ流れ込む電流を `<id>:c`・`<id>:b` に記録 |
+| `pnp` | base, collector, emitter | NPN の電圧・電流の向きを全部逆にしたもの(T100。`src/sim/pnp.ts`)。能動: E–B は 0.7 V + 10 Ω、E → C に β·(v_EB − 0.7)/10。飽和: E–B は同じ、E–C は 0.2 V + 1 Ω。記録は NPN と同じくコレクタ・ベースへ**流れ込む**電流 `<id>:c`・`<id>:b`(導通中は負) |
 | `opamp` | plus, minus, out | 区分線形の 3 状態(T48)。電源は内蔵とみなし、出力は GND に対して出す。入力に電流は流れない。線形: out–GND に 1 Ω と、GND → out に A·(v₊ − v₋)/1 Ω の電圧制御電流源(A = 1e5)。上: out–GND に 1 Ω と +9 V/1 Ω の電流源。下: −9 V。オペアンプから out へ流れ出る電流 (目標 − v_out)/1 Ω(目標は線形 A·(v₊ − v₋)・上 +9・下 −9)を `<id>:out` に記録(T65) |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
@@ -106,7 +108,7 @@ interface StatefulModel<E extends ElementSpec, S extends string> {
   current?(el: E, state: S, v): number; // 記録する電流(T46)。省略した素子は currents に入れない
   terminalCurrents?: { suffixes: readonly string[]; of(el, state, v): number[] }; // 複数の電流を `<id>:<suffix>` で記録(T47)
 }
-type DeviceKind = 'diode' | 'led' | 'zener' | 'npn' | 'opamp'; // 新しい素子はここと MODELS に足す
+type DeviceKind = 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'opamp'; // 新しい素子はここと MODELS に足す
 class DeviceBank {                   // constructor(elements, models: Partial<ModelTable> = MODELS)。models はテストで差し替える用(書いていない kind は MODELS)
   beginStep(): void; stamp(sys): void;
   propose(v): { index: number; to: string }[]; apply(changes): void; states(): Record<string, string>;
@@ -120,6 +122,7 @@ class DeviceBank {                   // constructor(elements, models: Partial<Mo
 - LED(`ledModel`、T46): ダイオードと同じ規則で、しきい値が 2.0 V。
 - ツェナー(`zenerModel`、T46): 状態 `'off' | 'forward' | 'breakdown'`、初期 `'off'`、`'all'`。「オフ: v_ak > 0.7 → 順、v_ka > vz → 降伏」「順: 電流 < 0 → オフ」「降伏: 逆向きの電流 < 0 → オフ」。
 - トランジスタ(`npnModel`、T47): 状態 `'cutoff' | 'active' | 'saturation'`、初期 `'cutoff'`、`'one'`(`priority` は遮断へが 0・それ以外 1 なので、遮断への切り替えを先にする)。「遮断: v_BE > 0.7 → 能動」「能動: I_B < 0 → 遮断、v_CE < 0.2 → 飽和」「飽和: I_B < 0 → 遮断、I_C > β·I_B → 能動」(I_B = (v_BE − 0.7)/10、I_C は能動で β·I_B・飽和で (v_CE − 0.2)/1)。定数は `stamps.ts` の `NPN_BETA` = 100・`NPN_VCE_SAT` = 0.2・`NPN_SAT_OHMS` = 1。
+- PNP(`pnpModel`、T100。`src/sim/pnp.ts`): NPN と同じ 3 状態・初期 `'cutoff'`・`'one'`・同じ `priority`・同じ定数で、**別のオブジェクト**(`'one'` はモデルごとなので、NPN 1 個と PNP 1 個を同じ反復で切り替えうる)。「遮断: v_EB > 0.7 → 能動」「能動: I_B < 0 → 遮断、v_EC < 0.2 → 飽和」「飽和: I_B < 0 → 遮断、I_C > β·I_B → 能動」。ここの I_B = (v_EB − 0.7)/10・I_C(能動 β·I_B、飽和 (v_EC − 0.2)/1)は端子から**流れ出る**向きで、記録はその符号を反転したもの。
 - オペアンプ(`opampModel`、T48): 状態 `'linear' | 'high' | 'low'`、**初期 `'high'`**(全部 0 V から始まる発振器が動き出すように)、`'all'`。「線形: v_out > 9 → 上、< −9 → 下」「上・下: A·(v₊ − v₋) ≥ 9 → 上、≤ −9 → 下、それ以外 → 線形」。**移る先の飽和の状態がそのステップの `history` にすでにあれば(ステップ開始時の状態も数える)線形にする**(負帰還で上下を行き来しないように)。定数は `stamps.ts` の `OPAMP_GAIN` = 1e5・`OPAMP_OUT_OHMS` = 1・`OPAMP_VSAT` = 9。
 
 ショート検出: 電池・交流電源の電流の絶対値が 1 A を超えた最初の時刻を `short` に記録する。計算は止めない。
@@ -156,6 +159,7 @@ export type ElementSpec =
   | { kind: 'led'; id: string; anode: NodeId; cathode: NodeId }             // T46
   | { kind: 'zener'; id: string; anode: NodeId; cathode: NodeId; vz: number } // T46。vz = 降伏電圧
   | { kind: 'npn'; id: string; base: NodeId; collector: NodeId; emitter: NodeId } // T47
+  | { kind: 'pnp'; id: string; base: NodeId; collector: NodeId; emitter: NodeId } // T100
   | { kind: 'opamp'; id: string; plus: NodeId; minus: NodeId; out: NodeId } // T48。出力は GND に対して出す
   | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
 
@@ -172,7 +176,7 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array;               // 長さ S+1
   voltages: Float64Array[];          // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタは `<id>:c`・`<id>:b`(T47)。T65 で抵抗・コンデンサ・スイッチ(a→b。可変抵抗は `<id>:aw`・`<id>:wb`)、切替スイッチの `<id>:a`・`<id>:b`(common → a・b)、オペアンプの `<id>:out`(out へ流れ出る向き)を足した
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタは `<id>:c`・`<id>:b`(T47。コレクタ・ベースへ流れ込む向き。T100 の PNP も同じキー・同じ向きで、導通中は負)。T65 で抵抗・コンデンサ・スイッチ(a→b。可変抵抗は `<id>:aw`・`<id>:wb`)、切替スイッチの `<id>:a`・`<id>:b`(common → a・b)、オペアンプの `<id>:out`(out へ流れ出る向き)を足した
   short: { t: number; elementId: string; amps: number } | null;
   spark: { t: number; volts: number } | null; // T44。どこかの節点が初めて |v| > 1000 V になった時刻
   warnings: string[];
@@ -287,7 +291,7 @@ export function judge(input: JudgeInput): JudgeResult;
 - 盤面はグリッドの**格子点**で表す。x = 0..cols−1、y = 0..rows−1。y は下向き。
 - 素子は基準点 (x, y) と回転 rot(0/90/180/270、時計回り)を持つ。端子位置 = 基準点 + 回転後のオフセット。
 - 回転: オフセット (dx, dy) を 90° 回すと (−dy, dx)。部品を回すときは、中心(rot 0 のオフセット (1,0) の点)を動かさずに回す(T20)。
-- 各部品は端子のほかに**本体の点**(`PartDef.body`、rot 0 のオフセット)を持つ。2 端子の部品は (1,0)、切替スイッチとトランジスタは (1,0) と (2,0)、オペアンプは三角形が覆う (1,−1)・(1,0)・(1,1)・(2,0)(T48)。本体の点は、他の部品の本体・端子・配線と重ねられない(T20)。
+- 各部品は端子のほかに**本体の点**(`PartDef.body`、rot 0 のオフセット)を持つ。2 端子の部品は (1,0)、切替スイッチとトランジスタ(NPN・PNP)は (1,0) と (2,0)、オペアンプは三角形が覆う (1,−1)・(1,0)・(1,1)・(2,0)(T48)。本体の点は、他の部品の本体・端子・配線と重ねられない(T20)。
 - 同じ格子点にある端子どうしは接続される。配線は 2 つの格子点を結ぶ線分(UI が引くのは縦横だけ。前の版の斜めの配線も読める)で、**線分上のすべての格子点**で、その点の端子・マーカー・他の配線の**端点**とつながる(T22)。2 本の配線が、どちらにとっても途中の点で交わるだけならつながらない。部品の本体の点は接続点ではない。
 
 | PartType | 端子(rot 0 のオフセット) | value の意味 |
@@ -304,6 +308,7 @@ export function judge(input: JudgeInput): JudgeResult;
 | `led` | anode (0,0)、cathode (2,0) | なし(T46) |
 | `zener` | anode (0,0)、cathode (2,0) | 降伏電圧 V(T46) |
 | `npn` | base (0,0)、collector (2,−1)、emitter (2,1) | なし(T47) |
+| `pnp` | base (0,0)、emitter (2,−1)、collector (2,1)(エミッタが上) | なし(T100) |
 | `opamp` | minus (0,−1)、plus (0,1)、out (3,0) | なし(T48。基準点は端子でない。回転の中心は他と同じ (1,0)) |
 | `acSource` | pos (0,0)、neg (2,0) | なし(params に `SourceParams`) |
 | `ammeter` | a (0,0)、b (2,0) | なし |
@@ -313,7 +318,7 @@ export function judge(input: JudgeInput): JudgeResult;
 ### 5.2 型
 
 ```ts
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'opamp' | 'acSource' | 'ammeter';
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'opamp' | 'acSource' | 'ammeter';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint { x: number; y: number }
 
@@ -350,7 +355,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - `layout.ts`(T20): `placementConflict(board, part, ignoreId?, groundY?)`(重なりの理由の日本語、なければ null。本体×本体・本体×端子・端子×本体・本体×配線(線分上の全格子点)。端子×端子は許す。固定部品も相手。T29: `groundY` を渡すと、本体の点がその行にあれば `CONFLICT_RAIL`「GND レールの上には部品の本体を置けません」。端子をレールに置くのは許す。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す)、`wireGridPoints(wire)`、`terminalJunctions(board)`(2 つ以上の端子が集まる点)。T22 で `wireInteriorPoints(wire)`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`pointInfo(board, markers)`(格子点ごとの `{degree, attached}`。degree = その点を端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数)、`junctionPoints(board, markers)`(●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は degree 4 だが attached 0 なので●にしない。T29: `rail` のマーカーの点には描かない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)を足した。 T69: `openTerminals(board, markers): { partId; point }[]`(degree 1 の部品の端子 = その点に他の端子・配線・マーカーがない。固定部品も含む)。
 - 信号源の見た目(T43。`ui/board/symbols.ts`・`ui/board/labels.ts`・`ui/format.ts`): `symbolShapes(type, params?, rot?)` は丸の中に波の印(~・⊓⊔・∧∨。extra があれば元の波の下に小さな ~ を重ねる)を描き、部品の向きによらず横向きに見えるよう -rot だけ回し戻す。部品の文字は `partLabelText(part)`(信号源は `formatSource(params)`: 「交流 ±5 V・10 Hz」「方形波 0〜5 V・1 Hz」、extra があれば 2 行目に「＋ ±1 V・200 Hz」で、元が正弦波なら 1 行目の種類を「混ざった波」)。`LabelPlacement.text` は `\n` で複数行になり、`labelSize(text)` が全角を広く数えた大きさを返す。
 - `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは、時刻が決まっている面は `stage.switchEvents` から、決められる面は部品の `timing` から付ける(5.4)。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
-- トランジスタの見た目(T47): 丸の中にベースの縦線、コレクタ・エミッタへの斜線、エミッタに外向きの矢印。切替スイッチと同じ形なので、トレイの縦長のアイコン・選択の枠(`selectionFrame`)・文字の障害物(基準点から残りの 2 端子への線)・鍵の位置は切替スイッチと同じ扱い。
+- トランジスタの見た目(T47): 丸の中にベースの縦線、コレクタ・エミッタへの斜線、エミッタに外向きの矢印。切替スイッチと同じ形なので、トレイの縦長のアイコン・選択の枠(`selectionFrame`)・文字の障害物(基準点から残りの 2 端子への線)・鍵の位置は切替スイッチと同じ扱い。PNP(T100)は同じ形で、エミッタ(上)の矢印がベースへ向く(内向き)。この 3 種類は `ui/board/geometry.ts` の `isForkShaped(type)` でまとめて判定する(トレイのアイコン・`selectionFrame`・labels.ts の障害物と鍵)。
 - オペアンプの見た目(T48): 右向きの三角形(局所 (20,±56)・(106,0))に、− (0,−40)・+ (0,40)・out (120,0) への線。− と + の印は部品を回しても横向きに見えるよう -rot だけ回し戻す(`symbolShapes` の rot。ドラッグ中の影も rot を渡す)。選択の枠は `{ x: -12, y: -52, w: 144, h: 104 }`、トレイのアイコンの viewBox は `-8 -60 136 120`、文字の障害物は 3 端子を結ぶ三角形の 3 辺、鍵は局所 (84, ±28)。空の盤(13×13・GND レールあり)では、置けるどの位置・向きからでも回せる(`placement.test.ts`)。
 - ElementSpec の id は PlacedPart の id をそのまま使う。ただし可変抵抗は抵抗 2 本 `<id>:aw`(a–w)・`<id>:wb`(w–b)になる(T45)。可変コンデンサは今の容量(`varcapFarads`)のコンデンサ。
 
@@ -378,12 +383,12 @@ export function opampGroundReturns(board, markers, sim, n): { x: number; y: numb
 - 配線を、線分上のうち 5.1 の規則でつながりが起きる点(両端・端子・マーカー・他の配線の端点)で区間に分け、GND レールの隣り合う格子点も区間にする(`rail`)。区間をすべて 1 Ω とみなした網に、端子から配線へ入る電流を流し込み、つながった成分ごとにラプラシアン L·φ = s を解く。区間の電流 = φ_from − φ_to(網が木なら一意、輪があれば全体で最も小さい流れ方)。`pointNodes` に点が 1 つもない成分は 0。
 - オペアンプの out は GND に対して出る(3.3)ので、`<id>:out` と同じ量が GND から引き込まれる。`opampGroundReturns` は、その分を out にいちばん近い GND マーカーの点から配線へ入る電流として返す(`wireFlows` が足す)。
 - **ひと続きの道**(T86。`src/board/currentPaths.ts`、純粋): `currentPaths(flows: SegmentFlow[], board, markers): CurrentPath[]`、`CurrentPath { segments: SegmentFlow[]; amps: number }`。ちょうど 2 つの区間だけが集まり、端子・マーカーがない点でつながる区間を 1 本の道にまとめる(そこでは電流が分かれない)。`segments` は道をたどる向き(最初の区間の from → to)にそろえ(逆向きの区間は from・to を入れ替えて amps を反転)、各区間の `amps` は道の `amps` と同じ。GND レール(`wireId = 'rail'`)と長さ 0 の区間は道にしない。
-- `partTerminalCurrents` の約束: 電池・信号源は + から出る向きが記録の正。ダイオード類は anode → cathode。トランジスタは c・b が入る向きで e = −(c + b)。オペアンプの − と + は 0、out は −`<id>:out`。可変抵抗の w は `<id>:wb` − `<id>:aw`。
+- `partTerminalCurrents` の約束: 電池・信号源は + から出る向きが記録の正。ダイオード類は anode → cathode。トランジスタ(NPN・PNP)は c・b が入る向きで e = −(c + b)。オペアンプの − と + は 0、out は −`<id>:out`。可変抵抗の w は `<id>:wb` − `<id>:aw`。
 
 ### 5.6 電位の色の計算(T85 で実装済み)
 
 `src/board/potential.ts`(純粋)。
-- `definedNodes(netlist, t): boolean[]`(長さ nodeCount): 節点 0 から、2 端子の素子の両端・閉じたスイッチ(3.2 の約束で時刻 t + 1e-9 以下のイベントを適用)・切替スイッチの common とつながっている側・トランジスタの 3 端子・オペアンプの out と節点 0 をたどって届く節点が true。届かないものは電位不定。
+- `definedNodes(netlist, t): boolean[]`(長さ nodeCount): 節点 0 から、2 端子の素子の両端・閉じたスイッチ(3.2 の約束で時刻 t + 1e-9 以下のイベントを適用)・切替スイッチの common とつながっている側・トランジスタ(NPN・PNP)の 3 端子・オペアンプの out と節点 0 をたどって届く節点が true。届かないものは電位不定。
 - `potentialRange(sim): { lo; hi }`(全節点・全ステップの最小・最大に 0 を含める)、`potentialFraction(v, range)`(0〜1。幅 1e-6 未満は 0)。
 
 ### 5.3 値の候補
@@ -396,6 +401,7 @@ export function opampGroundReturns(board, markers, sim, n): { x: number; y: numb
 - ツェナー(T46): 降伏電圧 3.3・4.7・5.1・6.2 V。既定 5.1 V。品物のキーは `zener:5.1`、表示は「ツェナー 5.1 V」。
 - LED(T46): 値なし(品物のキーは `led`、表示名「LED」)。
 - トランジスタ(T47): 値なし(品物のキーは `npn`、表示名「トランジスタ」)。
+- PNP(T100): 値なし(品物のキーは `pnp`、表示名「トランジスタ(PNP)」)。
 - オペアンプ(T48): 値なし(品物のキーは `opamp`、表示名「オペアンプ」)。
 - 電池: 1.5 / 3 / 5 / 9 V。
 - ステージの `allowedValues` があれば、その値だけに絞る。
@@ -486,14 +492,14 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
 
 ```ts
 // economy.ts(初期案。プレイテストで調整)
-export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40, led: 15, zener: 40, npn: 50, opamp: 60 } as const; // 種類ごと(値によらない。setting も関係しない)
+export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40, led: 15, zener: 40, npn: 50, pnp: 50, opamp: 60 } as const; // 種類ごと(値によらない。setting も関係しない)
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5;          // 新しく取った星 1 つごと(クリアの星も含む)
 export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {   // T31: 品物ごと
   'battery:1.5': 1, 'battery:9': 1, 'resistor:1000': 2, 'resistor:2000': 1, 'resistor:10000': 1, 'resistor:20000': 1,
 };
 export const SELL_RATE = 1.0;              // 買値と同額で売り戻せる
-export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14, led: 21, zener: 22, npn: 23, opamp: 26 } as const; // この面をクリアするとショップで買える
+export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14, led: 21, zener: 22, npn: 23, pnp: 55, opamp: 26 } as const; // この面をクリアするとショップで買える
 ```
 
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
@@ -755,7 +761,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.12 部品カードと次の面の予告(T62 で実装済み)
 
-- `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`。`DemoSpec = { netlist, durationS, dt?, probe, caption }`)。波形は `demoSeries(demo, n)` が `simulate` でその場で解く(コンデンサ・インダクタ・ダイオード・ツェナーの 4 種)。`debutCardType(granted, stageId)` は支給に `PART_DEBUT_STAGE` がこの面の種類があれば最初の 1 つ、`nextPreview(stageId)` は `{ id, no, title, newPart }`(次の面は `nextStageId`。`no` は表示の番号。最後の面は null)。
+- `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`。`DemoSpec = { netlist, durationS, dt?, probe, caption }`)。波形は `demoSeries(demo, n)` が `simulate` でその場で解く(コンデンサ・インダクタ・ダイオード・ツェナーの 4 種と、T100 の PNP の上側のスイッチ)。`debutCardType(granted, stageId)` は支給に `PART_DEBUT_STAGE` がこの面の種類があれば最初の 1 つ、`nextPreview(stageId)` は `{ id, no, title, newPart }`(次の面は `nextStageId`。`no` は表示の番号。最後の面は null)。
 - `screens/partCard.ts`: `openPartCard(host, type): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`)。
 - 開く場所: 初登場の面に入ったとき(`play.ts`)、トレイの「? 説明」(`.tray-help`。`TrayContext.openCard(type)`)、動かせない固定部品の本体のタップ(`InteractionOptions.onFixedPartTap`。`board/fixedTap.ts` の `tapFixedPart`。固定部品は `hitPart(…, withFixed = true)` でだけ当たる)、動かせる固定部品のツールバーの「? 説明」(`InteractionOptions.onPartCard`。T88)。
 - `ResultOptions.next`(`NextPreview | null`)があると、結果シートの「実は…」の下に 1 行「次は: 面 N『題名』」と、新しい部品があれば記号つきの「新しい部品: 名前」(`.result-next`)。1 行に収めて 375×812 で高さ 35% 以下。
@@ -922,7 +928,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 **新しい素子(フェーズ 3.11)**
 
-- **PNP**(T100): NPN の向きを全部逆にしたもの。状態・切り替えの規則・定数(β 100・0.7 V + 10 Ω・飽和 0.2 V + 1 Ω)・`flip: 'one'`・遮断を先は NPN と同じ。能動は E → C に β·(v_EB − 0.7)/10。記録はコレクタ・ベースへ**流れ込む**電流 `<id>:c`・`<id>:b`(PNP では負になる)。部品は `pnp`「トランジスタ(PNP)」、端子は base (0,0)・emitter (2,−1)・collector (2,1)(エミッタが上)。値段 50、初登場 面 55。
+- **PNP**(T100。実装済み。3.3・3.4・5.1〜5.3・7・8.12): NPN の向きを全部逆にしたもの。状態・切り替えの規則・定数(β 100・0.7 V + 10 Ω・飽和 0.2 V + 1 Ω)・`flip: 'one'`・遮断を先は NPN と同じ。能動は E → C に β·(v_EB − 0.7)/10。記録はコレクタ・ベースへ**流れ込む**電流 `<id>:c`・`<id>:b`(PNP では負になる)。部品は `pnp`「トランジスタ(PNP)」、端子は base (0,0)・emitter (2,−1)・collector (2,1)(エミッタが上)。値段 50、初登場 面 55。
 - **FET**(T101): `nmos`「FET(N)」・`pmos`「FET(P)」。区分線形の 3 状態 `off`・`sat`・`lin`(しきい値 V_th = 2 V、gm = 1 S)。N: v_GS ≤ 2 → off、sat はドレイン → ソースに gm·(v_GS − 2)、lin はドレイン–ソースに 1/gm = 1 Ω。「v_DS > v_GS − 2 なら sat、それ以外 lin」。P は電圧と電流の向きを全部逆。ゲートに電流は流れない。**N と P は同じモデルのオブジェクトを使い**(`flip: 'one'` がまとめて 1 個になる)、off への切り替えを先にする。記録はドレインへ流れ込む電流 `<id>:d`。端子は gate (0,0)・N は drain (2,−1)・source (2,1)、P は source (2,−1)・drain (2,1)。値段どちらも 50、初登場 面 65(N)・面 66(P)。試作で CMOS の NOT・NAND・NOR が 0 V / 5 V で収束(警告なし)。
 - **部品が焼ける**(T102): 測定のあとで、0.1 秒の移動平均(観測時間が短ければ全体の平均)が次を超えた部品を「焼けた」とする。抵抗(可変抵抗の半分ずつも)の電力 > 1 W、LED の電流 > 50 mA、トランジスタ(NPN・PNP)のベース電流 > 50 mA かコレクタ電流 > 500 mA、FET のドレイン電流 > 1 A。シミュレーションは変えない(焼けても回路はそのまま)。ふつうの面では焼けたら合格にしない。既存の 39 面の想定解の最大は 抵抗 0.81 W(面 17)・LED 10.1 mA・ベース 1.25 mA・コレクタ 9.4 mA。
 

@@ -25,6 +25,11 @@ describe('PART_CARDS', () => {
     }
   });
 
+  it('PNP: 上側のスイッチ。入力が 5 V の間は 0 V、0 V の間は約 4.8 V', () => {
+    expect(valueAt(demoOf('pnp'), 0.25)).toBeCloseTo(0, 2);
+    expect(valueAt(demoOf('pnp'), 0.75)).toBeCloseTo(4.795, 2);
+  });
+
   it('コンデンサ: 1 秒で約 63%(3.16 V)', () => {
     expect(valueAt(demoOf('capacitor'), 1)).toBeGreaterThan(3.16 * 0.98);
     expect(valueAt(demoOf('capacitor'), 1)).toBeLessThan(3.16 * 1.02);

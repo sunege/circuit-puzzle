@@ -21,6 +21,7 @@ export type PartType =
   | 'led'
   | 'zener'
   | 'npn'
+  | 'pnp'
   | 'opamp'
   | 'acSource'
   | 'ammeter';

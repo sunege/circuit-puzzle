@@ -27,11 +27,16 @@
 - `<id>:c` が能動で負。
 
 ## 受け入れ基準
-- [ ] 上のテストが通り、既存の NPN のテストが変わらない
-- [ ] プレビューの実験室(授業モード)で PNP を置け、上側のスイッチで LED が光る
-- [ ] `npm run check` が成功する
+- [x] 上のテストが通り、既存の NPN のテストが変わらない
+- [x] プレビューの実験室(授業モード)で PNP を置け、上側のスイッチで LED が光る
+- [x] `npm run check` が成功する
 
 ## 対象外
 - 面 55 などの面(T112)
 
 ## 実装メモ
+- pnpModel は devices.ts が 340 行なので `src/sim/pnp.ts` に分けた(pnp.ts は devices.ts から型だけ import、devices.ts の MODELS が pnpModel を使う)。記録は `[0 - ic, 0 - ib]` で遮断時に -0 にしない。テストは `src/sim/pnp.test.ts`(仕様の実測値どおり通った)。
+- 部品 `pnp` は端子の並び base・emitter・collector(terminalPositions もこの順)。wireFlow・potential・netlist は NPN の case に並べただけ(記録の向きが同じなので式も同じ)。
+- 切替スイッチ・NPN・PNP の同じ形の判定は `ui/board/geometry.ts` の `isForkShaped(type)` にまとめた(traySymbol・selectionFrame・labels.ts。labels.ts は 399 行のまま)。
+- NPN の表示名は「トランジスタ」のまま。トレイで「トランジスタ」「トランジスタ(PNP)」と並んでも区別できたので変えていない。
+- 部品カードのデモは上側のスイッチ(コレクタ 0 V / 4.795 V)。T112 の面 55 で PART_DEBUT_STAGE.pnp = 55 が初登場の面として効く。

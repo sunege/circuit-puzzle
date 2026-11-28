@@ -107,3 +107,23 @@ describe('wireFlows', () => {
     expect(sampleIndex({ times }, 99)).toBe(10);
   });
 });
+
+describe('partTerminalCurrents: PNP(T100)', () => {
+  it('記録(流れ込む向き、PNP では負)から、エミッタへ入りベース・コレクタから出る電流にする', () => {
+    const part = { id: 'Q', type: 'pnp', x: 2, y: 2, rot: 0 } as const;
+    const sim = {
+      times: new Float64Array([0]),
+      voltages: [],
+      currents: { 'Q:c': new Float64Array([-0.01]), 'Q:b': new Float64Array([-0.0001]) },
+      short: null,
+      spark: null,
+      warnings: [],
+    };
+    // 並びは terminalPositions と同じ: base・emitter・collector
+    expect(terminalPositions(part).map((t) => t.name)).toEqual(['base', 'emitter', 'collector']);
+    const [base, emitter, collector] = partTerminalCurrents(part, sim, 0);
+    expect(base).toBeCloseTo(-0.0001, 10);
+    expect(collector).toBeCloseTo(-0.01, 10);
+    expect(emitter).toBeCloseTo(0.0101, 10);
+  });
+});

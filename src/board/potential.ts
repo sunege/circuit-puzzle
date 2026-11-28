@@ -39,6 +39,7 @@ function edgesOf(el: ElementSpec, t: number): [number, number][] {
     case 'spdt':
       return [[el.common, spdtSide(el.events, t) === 'a' ? el.a : el.b]];
     case 'npn':
+    case 'pnp':
       return [
         [el.base, el.collector],
         [el.base, el.emitter],

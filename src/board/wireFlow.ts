@@ -68,7 +68,9 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
       const i = at(id);
       return into({ anode: i, cathode: -i });
     }
-    case 'npn': {
+    case 'npn':
+    case 'pnp': {
+      // どちらも記録はコレクタ・ベースへ流れ込む向き(PNP では負)
       const ic = at(`${id}:c`);
       const ib = at(`${id}:b`);
       return into({ base: ib, collector: ic, emitter: -(ic + ib) });

@@ -26,6 +26,7 @@ export type ElementSpec =
   | { kind: 'led'; id: string; anode: NodeId; cathode: NodeId } // T46
   | { kind: 'zener'; id: string; anode: NodeId; cathode: NodeId; vz: number } // T46。vz = 降伏電圧 [V]
   | { kind: 'npn'; id: string; base: NodeId; collector: NodeId; emitter: NodeId } // T47
+  | { kind: 'pnp'; id: string; base: NodeId; collector: NodeId; emitter: NodeId } // T100
   | { kind: 'opamp'; id: string; plus: NodeId; minus: NodeId; out: NodeId } // T48。出力は GND に対して出す
   | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
 
@@ -42,7 +43,7 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array; // 長さ S+1
   voltages: Float64Array[]; // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタは `<id>:c`(コレクタへ流れ込む)・`<id>:b`(ベースへ流れ込む)
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタ(NPN・PNP)は `<id>:c`(コレクタへ流れ込む)・`<id>:b`(ベースへ流れ込む。PNP では負)
   short: { t: number; elementId: string; amps: number } | null;
   /** どこかの節点の電圧の絶対値が 1000 V を超えた最初の時刻(T44。計算は止めない) */
   spark: { t: number; volts: number } | null;

@@ -54,6 +54,7 @@ export const PART_TYPES: readonly PartType[] = [
   'led',
   'zener',
   'npn',
+  'pnp',
   'opamp',
   'acSource',
   'ammeter',
@@ -196,6 +197,23 @@ export const CATALOG: Record<PartType, PartDef> = {
       { name: 'base', dx: 0, dy: 0 },
       { name: 'collector', dx: 2, dy: -1 },
       { name: 'emitter', dx: 2, dy: 1 },
+    ],
+    body: [
+      { dx: 1, dy: 0 },
+      { dx: 2, dy: 0 },
+    ],
+    valueKind: null,
+    placeable: true,
+    adjustable: false,
+  },
+  pnp: {
+    // トランジスタ PNP(T100): NPN と同じ形で、エミッタが上・コレクタが下(電源の + 側にエミッタをつなぐ)
+    type: 'pnp',
+    label: 'トランジスタ(PNP)',
+    terminals: [
+      { name: 'base', dx: 0, dy: 0 },
+      { name: 'emitter', dx: 2, dy: -1 },
+      { name: 'collector', dx: 2, dy: 1 },
     ],
     body: [
       { dx: 1, dy: 0 },

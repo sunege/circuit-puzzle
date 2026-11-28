@@ -161,3 +161,16 @@ describe('boardToNetlist: オペアンプ(T48)', () => {
     expect(new Set([u.plus, u.minus, u.out]).size).toBe(3);
   });
 });
+
+describe('boardToNetlist: PNP(T100)', () => {
+  it('pnp はエミッタが上 (2,−1)・コレクタが下 (2,1) で、エミッタの点を GND にすると emitter が 0', () => {
+    // rot 0: base (2,2)、emitter (4,1)、collector (4,3)
+    let b = addPart(EMPTY, { type: 'pnp', x: 2, y: 2, rot: 0 });
+    b = addWire(b, { x: 4, y: 1 }, { x: 6, y: 1 });
+    const { netlist } = boardToNetlist(b, { markers: [{ label: 'GND', x: 6, y: 1 }], probes: [] });
+    const [q] = netlist.elements;
+    expect(q).toMatchObject({ kind: 'pnp', id: 'p1', emitter: 0 });
+    if (q.kind !== 'pnp') throw new Error('pnp ではない');
+    expect(new Set([q.base, q.collector, q.emitter]).size).toBe(3);
+  });
+});

@@ -15,6 +15,7 @@ export const PRICES = {
   led: 15,
   zener: 40,
   npn: 50,
+  pnp: 50,
   opamp: 60,
 } as const;
 export const REWARD_FIRST_CLEAR = 20;
@@ -44,5 +45,6 @@ export const PART_DEBUT_STAGE = {
   led: 21,
   zener: 22,
   npn: 23,
+  pnp: 55, // 面 55 は T112 で作る。それまでは授業モード・全開放でだけ出る
   opamp: 26,
 } as const;

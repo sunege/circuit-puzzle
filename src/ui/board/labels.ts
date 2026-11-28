@@ -2,7 +2,7 @@ import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { adjustedText } from '../../board/adjustable';
 import { formatSource, formatValue } from '../format';
-import { CELL, boardBounds, partBox, rotatePx } from './geometry';
+import { CELL, boardBounds, isForkShaped, partBox, rotatePx } from './geometry';
 
 export interface LabelPlacement {
   x: number;
@@ -124,7 +124,7 @@ function obstaclesOf(board: BoardState, markers: Marker[], withBoxes = false): O
       for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) {
         out.push({ owner: p.id, kind: 'seg', x0: px(t[i].x), y0: px(t[i].y), x1: px(t[j].x), y1: px(t[j].y) });
       }
-    } else if (p.type === 'spdt' || p.type === 'npn') {
+    } else if (isForkShaped(p.type)) {
       // 切替スイッチ・トランジスタは、基準点から残りの 2 端子へ向かう範囲に記号がある
       for (const q of t.slice(1)) {
         out.push({ owner: p.id, kind: 'seg', x0: px(t[0].x), y0: px(t[0].y), x1: px(q.x), y1: px(q.y) });
@@ -291,7 +291,7 @@ export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?:
 
     if (part.fixed) {
       const lockCands: [number, number][] =
-        part.type === 'spdt' || part.type === 'npn'
+        isForkShaped(part.type)
           ? [-labelSign, labelSign].map((sg) => [8, 14 * sg] as [number, number])
           : part.type === 'opamp'
             ? [-labelSign, labelSign].map((sg) => [84, 28 * sg] as [number, number]) // 三角形の斜辺の外側

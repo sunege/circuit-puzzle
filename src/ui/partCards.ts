@@ -135,6 +135,26 @@ export const PART_CARDS: Record<PartType, PartCard> = {
     lead: 'ベースに少し電流を流すと、コレクタからエミッタへ大きな電流(約 100 倍)を流す部品(トランジスタ)。',
     points: ['電気で開け閉めできるスイッチになる。', '半分だけ開けて使うと、小さな揺れを大きくできる(増幅)。'],
   },
+  pnp: {
+    lead: 'NPN の逆。ベースをエミッタより 0.7 V 低くすると、エミッタからコレクタへ流れる部品(トランジスタ)。',
+    points: ['エミッタを電源の + 側につなぐと、上側のスイッチになる(ベースを下げると出力に電源が出る)。', 'NPN と組むと、上下に押し引きして出せる(プッシュプル)。'],
+    demo: {
+      // 上側のスイッチ: エミッタ = 5 V、入力 0/5 V の方形波 → 10 kΩ → ベース、コレクタ → 1 kΩ → GND
+      netlist: {
+        nodeCount: 5,
+        elements: [
+          { kind: 'battery', id: 'V', pos: 1, neg: 0, volts: 5 },
+          { kind: 'acSource', id: 'S', pos: 2, neg: 0, amplitude: 2.5, offset: 2.5, hz: 1, wave: 'square' },
+          { kind: 'resistor', id: 'Rb', a: 2, b: 3, ohms: 10_000 },
+          { kind: 'pnp', id: 'Q', base: 3, collector: 4, emitter: 1 },
+          { kind: 'resistor', id: 'Rc', a: 4, b: 0, ohms: 1000 },
+        ],
+      },
+      durationS: 2,
+      probe: { kind: 'voltage', node: 4 },
+      caption: '入力が 0 V の間だけ、出力に約 5 V',
+    },
+  },
   opamp: {
     lead: '+ と − の電圧の差を、とても大きくして出す部品(オペアンプ)。',
     points: ['出力は ±9 V まで。', '出力を抵抗で − に戻すと、+ と − が等しくなるように出力が動く(倍率を決められる)。'],

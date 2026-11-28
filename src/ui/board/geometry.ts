@@ -106,12 +106,17 @@ export function contentBounds(board: BoardState, markers: readonly Marker[], col
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/** 基準点から右上・右下の 2 端子へ分かれる形の部品(切替スイッチ・トランジスタ NPN / PNP)。 */
+export function isForkShaped(type: PlacedPart['type']): boolean {
+  return type === 'spdt' || type === 'npn' || type === 'pnp';
+}
+
 /**
  * 部品の選択の枠(回す前の、部品の原点からのワールド座標)。本体と端子を囲む。
  * overlay の選択の枠と、ツールバーの位置決め(toolbarPlace)で使う。
  */
 export function selectionFrame(type: PlacedPart['type']): Rect {
-  if (type === 'spdt' || type === 'npn') return { x: -12, y: -52, w: 104, h: 104 };
+  if (isForkShaped(type)) return { x: -12, y: -52, w: 104, h: 104 };
   if (type === 'opamp') return { x: -12, y: -52, w: 144, h: 104 }; // − (0,-40)・+ (0,40)・out (120,0)
   if (type === 'pot') return { x: -12, y: -52, w: 104, h: 78 }; // 中点 w (40, -40) まで
   return { x: -12, y: -26, w: 104, h: 52 };
