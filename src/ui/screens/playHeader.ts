@@ -17,6 +17,9 @@ export interface PlayHeader {
   /** 実験室だけ(T92・T94)。 */
   settingsButton: HTMLButtonElement | null;
   filesButton: HTMLButtonElement | null;
+  /** ブラックボックスの面だけ(T106): 「答える」と「測った回数 N / M」。 */
+  answerButton: HTMLButtonElement | null;
+  measureCount: HTMLElement | null;
   coins: ReturnType<typeof createCoinChip>;
 }
 
@@ -30,6 +33,8 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
   const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings' }, '⚙ 設定') : null;
   const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files' }, '📁 回路') : null;
+  const answerButton = stage.blackBox ? h('button', { class: 'btn btn-primary answer-button', type: 'button', 'data-action': 'answer' }, '答える') : null;
+  const measureCount = stage.blackBox ? h('span', { class: 'measure-count', 'aria-live': 'polite' }) : null;
   const coins = createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
   const header = h(
     'header',
@@ -37,12 +42,14 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     back,
     h('h1', { class: 'header-title' }, stage.lab ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`, stage.practice ? practiceTag() : null),
     coins.el,
+    measureCount,
     undo,
     redo,
     clear,
     hintButton,
+    answerButton,
     filesButton,
     settingsButton,
   );
-  return { header, undo, redo, clear, hintButton, settingsButton, filesButton, coins };
+  return { header, undo, redo, clear, hintButton, settingsButton, filesButton, answerButton, measureCount, coins };
 }

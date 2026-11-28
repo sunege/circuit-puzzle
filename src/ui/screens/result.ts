@@ -10,9 +10,18 @@ import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 import { AUTO_COLLAPSE_MS, watchIdle } from './idleWatch';
 
+/** ブラックボックスの面の答え方(T106)。tries = 正解を含めて答えた回数、measures = 答えるまでの「出力」の回数。 */
+export interface AnswerStats {
+  tries: number;
+  measures: number;
+  budget: number;
+}
+
 export interface ResultOptions {
   stage: StageDef;
   result: JudgeResult;
+  /** ブラックボックスの面(T106)。星の説明と数値の行をこの意味にする */
+  answer?: AnswerStats;
   /** 最後の面(面 30)のように次がないとき true(「次の面へ」が「一覧へ」になる)。 */
   isLast: boolean;
   /** 全面クリアなどの一言(`finaleText`)。なければ出さない。 */
@@ -28,7 +37,8 @@ export interface ResultOptions {
 }
 
 /** 結果シートの数値の行。ripple の面は誤差の代わりに平均とリップル、oscillation の面は周波数と振れ幅を出す。 */
-export function resultMetrics(stage: StageDef, result: JudgeResult): string[] {
+export function resultMetrics(stage: StageDef, result: JudgeResult, answer?: AnswerStats): string[] {
+  if (answer) return [`答えた回数 ${answer.tries} 回・測った回数 ${answer.measures} 回`];
   if (stage.judge.type === 'oscillation') {
     const oscs = oscillationSummaries(stage, getTarget(stage), result);
     const [first, second] = oscs;
@@ -56,8 +66,15 @@ export interface StarItem {
   earned: boolean;
 }
 
-/** 星 3 つ(誤差・精度・コスト)の表示用の並び。 */
-export function starItems(stars: JudgeResult['stars']): StarItem[] {
+/** 星 3 つ(誤差・精度・コスト)の表示用の並び。answer があればブラックボックスの意味(正解・1 回目で正解・測った回数。T106)。 */
+export function starItems(stars: JudgeResult['stars'], answer?: Pick<AnswerStats, 'budget'>): StarItem[] {
+  if (answer) {
+    return [
+      { key: 'clear', label: '正解', earned: stars.clear },
+      { key: 'precision', label: '1 回目で正解', earned: stars.precision },
+      { key: 'cost', label: `測った回数 ${answer.budget} 回以内`, earned: stars.cost },
+    ];
+  }
   return [
     { key: 'clear', label: '誤差 5% 以内', earned: stars.clear },
     { key: 'precision', label: '精度 1% 以内', earned: stars.precision },
@@ -112,7 +129,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   const stars = h(
     'ul',
     { class: 'stars' },
-    ...starItems(result.stars).map((item, i) =>
+    ...starItems(result.stars, opts.answer).map((item, i) =>
       h(
         'li',
         // 星は 0.25 秒間隔で 1 つずつ点く(--i は CSS の遅れの倍率。reduced-motion では一度に)
@@ -161,7 +178,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
       peek,
       ...(opts.finale ? [h('p', { class: 'result-finale' }, opts.finale)] : []),
       // 測定点が 2 つの面は行が長いので、1 段小さい文字にして高さを抑える(T59)
-      ...resultMetrics(stage, result).map((line) => h('p', { class: stage.probes.length > 1 ? 'result-error multi' : 'result-error' }, line)),
+      ...resultMetrics(stage, result, opts.answer).map((line) => h('p', { class: stage.probes.length > 1 ? 'result-error multi' : 'result-error' }, line)),
       stars,
       opts.coinsEarned > 0
         ? h('p', { class: 'result-coins' }, `+${opts.coinsEarned} コイン`)

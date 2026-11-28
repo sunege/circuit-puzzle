@@ -7,6 +7,7 @@ import { diagnose } from '../stages/diagnose';
 import { getTarget } from '../stages/target';
 import { rippleParts, rippleSummary } from './graph';
 import { labHeadParts } from './labParts';
+import { measuresOnly } from '../stages/blackBox';
 import { oscillationParts, oscillationProbePart, oscillationSummaries } from './oscillationParts';
 
 /** 「出力」で測定した結果。測定した盤面(固定部品込み)と、その評価。 */
@@ -73,6 +74,7 @@ export const TREND_WORSE = 1.1;
 export function closeness(stage: StageDef, result: JudgeResult): number {
   if (result.short) return Infinity;
   const spec = stage.judge;
+  if (spec.type === 'answer') return 0; // 測るだけの面(T106)
   const e = result.error / spec.tolerance;
   if (spec.type === 'ripple') return Math.max(e, (result.ripple ?? 0) / spec.rippleMaxV);
   return e;
@@ -90,7 +92,7 @@ const errText = (r: JudgeResult): string => (r.short ? 'ショート' : `${(r.er
 
 /** 今の測定が不合格で、前の測定があるときの比べ。なければ null。 */
 export function measureTrend(stage: StageDef, prev: Measurement | null, now: Measurement): Trend | null {
-  if (stage.lab) return null; // 実験室は目標がない(T72)
+  if (measuresOnly(stage)) return null; // 実験室・ブラックボックスは目標がない(T72・T106)
   const a = prev?.evaluation.judge;
   const b = now.evaluation.judge;
   if (!a || !b || measureOutcome(now.evaluation) !== 'fail') return null;
@@ -108,7 +110,7 @@ export const HEAD_BEFORE = '▶ 出力 で測定';
 
 /** 測定結果の見出し行の項目。ripple の面は 平均・リップル、oscillation の面は 周波数・振れ幅 の 2 項目、測定点が 2 つ以上の oscillation・waveform の面は測定点ごとの項目、ショートは「ショート」。 */
 export function measureHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
-  if (stage.lab) return labHeadParts(stage, m);
+  if (measuresOnly(stage)) return labHeadParts(stage, m); // ブラックボックスの面も測った値だけ(T106)
   const outcome = measureOutcome(m.evaluation);
   if (outcome === 'short') return [{ text: 'ショート', ok: false }];
   const result = m.evaluation.judge;
@@ -172,7 +174,7 @@ export const CLOSE_TEXT = 'おしい!';
 
 /** 不合格の測定(fresh・stale)の手がかり。測定前・合格・ショート・検証エラーでは null。 */
 export function measureHints(stage: StageDef, measurement: Measurement | null, status: MeasureStatus, trend: Trend | null = null): MeasureHints | null {
-  if (!measurement || status === 'none' || stage.lab) return null;
+  if (!measurement || status === 'none' || measuresOnly(stage)) return null;
   if (measureOutcome(measurement.evaluation) !== 'fail') return null;
   const d = diagnose(stage, getTarget(stage), measurement.evaluation, measurement.board);
   const burn = measurement.evaluation.burned[0];

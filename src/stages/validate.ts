@@ -8,9 +8,10 @@ import { readSourceParams } from '../sim/source';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { getTarget } from './target';
 import { checkFault } from './fault';
+import { checkBlackBox } from './blackBox';
 import { checkFixtures } from './validateFixtures';
 import { ALLOWED_DT_S, constraintsOf, isTimingLocked } from './types';
-import type { FaultDef, SlotDef, StageDef } from './types';
+import type { BlackBoxChoice, BlackBoxDef, FaultDef, SlotDef, StageDef } from './types';
 
 type Obj = Record<string, unknown>;
 
@@ -111,7 +112,8 @@ function judgeSpec(v: unknown, path: string): JudgeSpec {
       rippleMaxV: num(o.rippleMaxV, `${path}.rippleMaxV`),
     };
   }
-  return fail(`${path}.type`, 'は waveform・ripple・oscillation のどれかでなければなりません');
+  if (o.type === 'answer') return { type: 'answer' }; // ブラックボックスの面(T106)
+  return fail(`${path}.type`, 'は waveform・ripple・oscillation・answer のどれかでなければなりません');
 }
 
 function marker(v: unknown, path: string): Marker {
@@ -162,6 +164,31 @@ function fault(v: unknown, path: string): FaultDef {
   const f: FaultDef = { partId: str(o.partId, `${path}.partId`), mode: o.mode as FaultDef['mode'] };
   if (o.value !== undefined) f.value = num(o.value, `${path}.value`);
   return f;
+}
+
+function blackBox(v: unknown, path: string): BlackBoxDef {
+  const o = obj(v, path);
+  const choices = arr(o.choices, `${path}.choices`).map((c, i): BlackBoxChoice => {
+    const q = obj(c, `${path}.choices[${i}]`);
+    const out: BlackBoxChoice = { label: str(q.label, `${path}.choices[${i}].label`) };
+    if (q.correct !== undefined) {
+      if (q.correct !== true) fail(`${path}.choices[${i}].correct`, 'は省略か true でなければなりません');
+      out.correct = true;
+    }
+    return out;
+  });
+  const box: BlackBoxDef = {
+    x: int(o.x, `${path}.x`, 0),
+    y: int(o.y, `${path}.y`, 0),
+    w: int(o.w, `${path}.w`, 1),
+    h: int(o.h, `${path}.h`, 1),
+    terminals: arr(o.terminals, `${path}.terminals`).map((t, i) => point(t, `${path}.terminals[${i}]`)),
+    parts: arr(o.parts, `${path}.parts`).map((p, i) => part(p, `${path}.parts[${i}]`)),
+    choices,
+    measureBudget: int(o.measureBudget, `${path}.measureBudget`, 1),
+  };
+  if (o.wires !== undefined) box.wires = arr(o.wires, `${path}.wires`).map((w, i) => wire(w, `${path}.wires[${i}]`));
+  return box;
 }
 
 function allowed(v: unknown, path: string): NonNullable<StageDef['allowedValues']> {
@@ -244,6 +271,7 @@ export function validateStage(raw: unknown): StageDef {
     stage.lab = true;
   }
   if (o.fault !== undefined) stage.fault = fault(o.fault, 'fault');
+  if (o.blackBox !== undefined) stage.blackBox = blackBox(o.blackBox, 'blackBox');
   checkConsistency(stage);
   return stage;
 }
@@ -292,6 +320,7 @@ function checkConsistency(stage: StageDef): void {
 
   checkFixtures(stage, fail);
   checkFault(stage, fail);
+  checkBlackBox(stage, fail);
 
   for (const p of stage.probes) {
     if (p.kind === 'voltage') {

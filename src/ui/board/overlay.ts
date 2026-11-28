@@ -36,10 +36,10 @@ function ghostShape(g: Ghost): SVGElement {
 
 /** 配線中の指の位置から、終点(格子点。盤の外なら null)と L 字の線分を決める。 */
 export function wirePlan(g: WireGesture, board: BoardState, stage: StageDef) {
-  const points = connectionPoints(board, stageMarkers(stage, board));
+  const points = [...connectionPoints(board, stageMarkers(stage, board)), ...(stage.blackBox?.terminals ?? [])]; // 箱の端子にも吸い付く(T106)
   const end = wireTarget(points, g.world.x, g.world.y, stage.board.cols, stage.board.rows);
   const segments = end ? planWire(g.from, end, g.axis ?? 'h') : [];
-  return { points, end, segments, blocked: end !== null && planBlocked(board, segments) };
+  return { points, end, segments, blocked: end !== null && planBlocked(board, segments, stage.blackBox) };
 }
 
 /** 配線中の重ね描き: すべての接続点の印、終点の強調、指に追従する L 字のプレビュー線(置けないときは赤)。 */

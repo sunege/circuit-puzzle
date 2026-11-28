@@ -3,6 +3,9 @@ import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import type { SwitchState } from '../../board/switchState';
 import { movableFixedPartIds, movableMarkerLabels } from '../../stages/fixtures';
+import { withoutBlackBox } from '../../stages/blackBox';
+import type { BlackBoxDef } from '../../stages/blackBox';
+import { outsideBox, renderBlackBox, renderBoxTerminals, withBoxContents } from './blackBoxMark';
 import type { StageDef } from '../../stages/types';
 import { CELL, rotatePx } from './geometry';
 import { junctionDot } from './junction';
@@ -147,6 +150,7 @@ function renderRail(markers: readonly Marker[]): SVGElement[] {
  * 盤面を svg に描き直す。svg の中身は毎回作り直す(viewBox は触らない)。
  * stage を渡すと、置き場所の印(T74)と、動かせる固定部品・OUT の印(鍵を消す・タグに ⠿ か鍵。T88)を描く。
  * 渡さなければ(想定解を見る)固定部品にはすべて鍵、タグには印なし。
+ * box(既定は stage.blackBox)があれば箱を描き、箱の部品・配線(id が box-)は描かない(T106)。
  */
 export function renderBoard(
   svg: SVGSVGElement,
@@ -156,7 +160,10 @@ export function renderBoard(
   movingIds: ReadonlySet<string> = new Set(),
   switchAt?: SwitchAt,
   stage?: StageDef,
+  box: BlackBoxDef | undefined = stage?.blackBox,
 ): void {
+  const shown = withoutBlackBox(board);
+  const solved = box ? withBoxContents(shown, box) : shown; // 端子の点につないだ配線を浮いた端点にしない
   const movableParts = stage ? movableFixedPartIds(stage) : null;
   const movableMarkers = stage ? movableMarkerLabels(stage) : null;
   // 盤の範囲(格子点の外側に 0.6 マス)。内側を少し明るく塗り、外周に薄い枠を描く
@@ -177,7 +184,7 @@ export function renderBoard(
   }
 
   // 配線の端点は小さな丸。どこにもつながっていない端点は白抜きにして、浮いていると分かるようにする
-  const floating = new Set(floatingEnds(board, markers).map((p) => `${p.x},${p.y}`));
+  const floating = new Set(floatingEnds(solved, markers).map((p) => `${p.x},${p.y}`));
   const endDot = (p: { x: number; y: number }, fixed?: boolean): SVGElement => {
     const f = fixed ? ' fixed' : '';
     return floating.has(`${p.x},${p.y}`)
@@ -185,7 +192,7 @@ export function renderBoard(
       : s('circle', { cx: px(p.x), cy: px(p.y), r: 3.5, class: `wire-end${f}` });
   };
   const wires: SVGElement[] = [];
-  for (const w of board.wires) {
+  for (const w of shown.wires) {
     wires.push(
       s('line', {
         x1: px(w.from.x),
@@ -200,16 +207,16 @@ export function renderBoard(
     );
   }
 
-  const notes = layoutAnnotations(board, markers, boardRect(view.cols, view.rows));
-  const parts = board.parts.flatMap((p) => renderPart(p, notes.get(p.id), p.fixed === true && !movableParts?.has(p.id), switchAt, board.repaired?.includes(p.id)));
-  const dots = junctionPoints(board, markers).map(junctionDot);
+  const notes = layoutAnnotations(shown, markers, boardRect(view.cols, view.rows));
+  const parts = shown.parts.flatMap((p) => renderPart(p, notes.get(p.id), p.fixed === true && !movableParts?.has(p.id), switchAt, board.repaired?.includes(p.id)));
+  const dots = junctionPoints(solved, markers).filter((p) => outsideBox(box, p)).map(junctionDot);
   // つながっていない端子の印(動かしている部品のぶんは出さない)
-  const open = openTerminals(board, markers)
-    .filter((o) => !movingIds.has(o.partId))
+  const open = openTerminals(solved, markers)
+    .filter((o) => !movingIds.has(o.partId) && outsideBox(box, o.point))
     .map((o) => s('circle', { cx: px(o.point.x), cy: px(o.point.y), r: 7, class: 'terminal-open' }));
   const marks = markers.flatMap((m) => renderMarker(m, markers, movableMarkers ? (movableMarkers.has(m.label) ? 'grip' : 'lock') : null));
   // レールは配線・部品より下に描く(端子や配線の端点がレールの上に見えるように)
-  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...renderSlots(stage?.slots, board), ...wires, ...parts, ...open, ...dots, ...marks);
+  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...renderSlots(stage?.slots, board), ...(box ? renderBlackBox(box) : []), ...wires, ...parts, ...(box ? renderBoxTerminals(box) : []), ...open, ...dots, ...marks);
 }
 
 /** スイッチ・切替スイッチの記号だけを描き直す(演出中、状態が変わったものだけ。T71)。 */

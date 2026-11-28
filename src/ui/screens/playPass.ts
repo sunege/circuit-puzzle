@@ -1,5 +1,8 @@
 // 合格したときの処理(クリアの記録と結果シート)。play.ts が 400 行を超えないように分けた(T104)。
 import { applyClear, isCleared, nextPlayableId } from '../../game/progress';
+import type { BoardState } from '../../board/model';
+import type { JudgeResult } from '../../judge/judge';
+import type { AnswerStars } from '../../stages/blackBox';
 import { allStages } from '../../stages';
 import type { StageDef } from '../../stages/types';
 import { nextStageId } from '../../stages/worlds';
@@ -10,6 +13,7 @@ import { gotoShop, gotoStage, gotoStageSelect, updateSave } from '../state';
 import type { AppStore } from '../state';
 import { showReference } from './reference';
 import { finaleText, showResult } from './result';
+import type { AnswerStats } from './result';
 
 export interface PassDeps {
   store: AppStore;
@@ -20,12 +24,22 @@ export interface PassDeps {
   openOverlay(make: () => Sheet): void;
 }
 
-/** 測定が合格したときに呼ぶ関数を作る。クリアを記録して、結果シート(想定解を見る・次の面へ・ショップ)を出す。 */
-export function createPassHandler({ store, stage, screen, openOverlay }: PassDeps): (m: Measurement) => void {
+/** ブラックボックスの面で正解したとき(T106)。stars は `answerStars` の結果。 */
+export interface AnswerClear extends AnswerStats {
+  stars: AnswerStars;
+}
+
+export interface ClearHandler {
+  /** 測定が合格したとき(measureController の onPass)。 */
+  pass(m: Measurement): void;
+  /** ブラックボックスの面で正解したとき。board は今の盤面。 */
+  answered(board: BoardState, answer: AnswerClear): void;
+}
+
+/** クリアを記録して、結果シート(想定解を見る・次の面へ・ショップ)を出す関数を作る。 */
+export function createClearHandler({ store, stage, screen, openOverlay }: PassDeps): ClearHandler {
   const isLast = (stage.lab ? null : nextStageId(stage.id)) === null;
-  return ({ board: measured, evaluation }) => {
-    const result = evaluation.judge;
-    if (!result) return;
+  const clear = (measured: BoardState, result: JudgeResult, answer?: AnswerStats): void => {
     let coinsEarned = 0;
     const countCleared = (): number => allStages().filter((x) => isCleared(store.getState().save, x.id)).length;
     const clearedBefore = countCleared();
@@ -41,6 +55,7 @@ export function createPassHandler({ store, stage, screen, openOverlay }: PassDep
         showResult(screen, {
           stage,
           result,
+          answer,
           isLast: goNext === null,
           finale,
           next: goNext === null ? null : nextPreview(stage.id),
@@ -51,5 +66,12 @@ export function createPassHandler({ store, stage, screen, openOverlay }: PassDep
         }),
       );
     openResult();
+  };
+  return {
+    pass: ({ board, evaluation }) => {
+      if (evaluation.judge) clear(board, evaluation.judge);
+    },
+    answered: (board, { stars, tries, measures, budget }) =>
+      clear(board, { passed: true, error: 0, perProbe: [], short: false, stars }, { tries, measures, budget }),
   };
 }

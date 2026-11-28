@@ -22,6 +22,7 @@ import type { Selection } from './selection';
 import type { TesterMode } from './testerMode';
 import type { ProbeEdit } from './probeEdit';
 import { createTrayDrag } from './trayDrag';
+import { BOX_HIDDEN } from './blackBoxMark';
 
 type Gesture =
   | {
@@ -321,7 +322,8 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     } else if (g.pin) {
       tester.toggle(g.pin);
     } else if (tester.isOn() && !placing()) {
-      // テスター中は選択しない(操作パネルはテスターをオフにすると使える)
+      // テスター中は選択しない(操作パネルはテスターをオフにすると使える)。ブラックボックスの中は読めない(T106)
+      if (tester.hiddenAt(toWorld(e.clientX, e.clientY))) selection.flash(BOX_HIDDEN);
     } else if (ctx.probeArmed) {
       probes.place(toWorld(e.clientX, e.clientY)); // 実験室の測定点を足す(T90)
     } else if (ctx.armed) {

@@ -5,7 +5,8 @@ import type { SimResult } from '../sim/types';
 export type JudgeSpec =
   | { type: 'waveform'; tolerance: number; fromS?: number } // 面 1〜8。fromS があればその時刻以降の点だけで判定(T49)
   | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number } // 面 9・10
-  | { type: 'oscillation'; fromS: number; tolerance: number }; // 周波数と振れ幅で判定(位相は問わない。T49)
+  | { type: 'oscillation'; fromS: number; tolerance: number } // 周波数と振れ幅で判定(位相は問わない。T49)
+  | { type: 'answer'; fromS?: undefined }; // ブラックボックスの面(T106)。測るだけで合否は「答える」で決める
 
 /** 発振の周波数と振れ幅。hz = null は発振していない(中間の高さを下から上へ横切るのが 2 回未満)。 */
 export interface OscillationStats {
@@ -204,6 +205,10 @@ function judgeRipple(
 
 export function judge(input: JudgeInput): JudgeResult {
   const { spec, result, target, playerCost } = input;
+  if (spec.type === 'answer') {
+    // 測定では合否を出さない(答えは UI の「答える」で決める)
+    return { passed: false, error: 0, perProbe: [], short: result.short !== null, stars: { clear: false, precision: false, cost: false } };
+  }
   const body =
     spec.type === 'waveform'
       ? judgeWaveform(input, spec)

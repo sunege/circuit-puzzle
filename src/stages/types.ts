@@ -7,6 +7,8 @@ import type { FaultDef, NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { markerRulesOf } from './fixtures';
+import { blackBoxParts, blackBoxWires } from './blackBox';
+import type { BlackBoxDef } from './blackBox';
 
 export type { StageProbe } from '../board/model';
 
@@ -49,7 +51,11 @@ export interface StageDef {
   reference: BoardState; // 想定解(固定部品は含めない)
   /** 故障の面(T104)。固定の 2 端子の部品が壊れている。盤は編集できず、交換(`BoardState.repaired`)で直す */
   fault?: FaultDef;
+  /** ブラックボックスの面(T106)。judge は { type: 'answer' }。箱の部品・配線は見せず、評価のときだけ盤面に足す */
+  blackBox?: BlackBoxDef;
 }
+
+export type { BlackBoxDef, BlackBoxChoice } from './blackBox';
 
 /** 壊れ方(T104): open = 1 GΩ の抵抗、short = 1 mΩ の抵抗、value = 別の値(その部品の候補の値)の同じ部品。 */
 export type { FaultDef } from '../board/netlist';
@@ -89,6 +95,7 @@ export function constraintsOf(stage: StageDef): BoardConstraints {
   if (stage.allowedValues) c.allowedValues = stage.allowedValues;
   c.durationS = stage.durationS;
   c.markers = markerRulesOf(stage);
+  if (stage.blackBox) c.blackBox = stage.blackBox; // 箱の中には置けない(T106)
   return c;
 }
 
@@ -143,7 +150,17 @@ export function netlistContextOf(stage: StageDef, board?: MarkerBoard): NetlistC
   return ctx;
 }
 
-/** 盤面に、ステージの固定部品と固定の配線を足す(足りないぶんだけ。T74)。 */
-export function withStageFixtures(stage: Pick<StageDef, 'fixedParts' | 'fixedWires'>, board: BoardState): BoardState {
+/**
+ * 盤面に、ステージの固定部品と固定の配線を足す(足りないぶんだけ。T74)。
+ * ブラックボックスの面は箱の部品・配線(id は box-…)も足す(T106)。評価・目標・流れ・電位など回路を解く側が使う。
+ */
+export function withStageFixtures(stage: Pick<StageDef, 'fixedParts' | 'fixedWires' | 'blackBox'>, board: BoardState): BoardState {
+  const box = stage.blackBox;
+  if (!box) return withFixedParts(stage.fixedParts, board, stage.fixedWires);
+  return withFixedParts([...stage.fixedParts, ...blackBoxParts(box)], board, [...(stage.fixedWires ?? []), ...blackBoxWires(box)]);
+}
+
+/** プレイヤーの盤面(履歴)に入れる固定部品と固定の配線。箱の中身は入れない(T106)。 */
+export function withPlayerFixtures(stage: Pick<StageDef, 'fixedParts' | 'fixedWires'>, board: BoardState): BoardState {
   return withFixedParts(stage.fixedParts, board, stage.fixedWires);
 }

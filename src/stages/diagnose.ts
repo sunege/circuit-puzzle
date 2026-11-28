@@ -191,6 +191,7 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
   const result = evaluation.judge;
   if (evaluation.issues.length > 0 || !result || result.passed || result.short) return EMPTY;
   const spec = stage.judge;
+  if (spec.type === 'answer') return EMPTY; // ブラックボックスの面は目標がない(T106)
   const { candidates, close } =
     spec.type === 'waveform'
       ? diagnoseWaveform(stage, target, evaluation, spec)

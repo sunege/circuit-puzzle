@@ -3,6 +3,7 @@ import { potentialRange } from '../../board/potential';
 import { netlistContextOf, withStageFixtures } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
 import { stageMarkers } from '../../stages/types';
+import { withoutBlackBox } from '../../stages/blackBox';
 import { createCurrentLabels } from '../board/currentLabels';
 import type { FlowSource } from '../board/flowModel';
 import { boardRect } from '../board/labels';
@@ -40,7 +41,7 @@ export function createPotentialController(stage: StageDef, boardSvg: SVGSVGEleme
       if (source) labels.show(source, full, stageMarkers(stage, full));
       const { netlist } = boardToNetlist(full, netlistContextOf(stage, full));
       const range = potentialRange(sim);
-      layer.show(full, m.evaluation, netlist, range);
+      layer.show(withoutBlackBox(full), m.evaluation, netlist, range); // ブラックボックスの中は塗らない(T106)
       legend.show(range);
     },
     setView(view) {

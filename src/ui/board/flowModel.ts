@@ -1,6 +1,7 @@
 import { partTerminalCurrents, sampleIndex, wireFlows } from '../../board/wireFlow';
 import type { SegmentFlow } from '../../board/wireFlow';
 import type { BoardState } from '../../board/model';
+import { isBoxId } from '../../board/blackBox';
 import { stageMarkers, withStageFixtures } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
 import type { Evaluation } from '../../stages/evaluate';
@@ -53,7 +54,7 @@ export function flowSource(stage: StageDef, board: BoardState, evaluation: Evalu
   const atIndex = (n: number): SegmentFlow[] => {
     let f = cache.get(n);
     if (!f) {
-      f = wireFlows(full, markers, sim, pointNodes, n);
+      f = wireFlows(full, markers, sim, pointNodes, n).filter((seg) => !isBoxId(seg.wireId)); // ブラックボックスの中は出さない(T106)
       cache.set(n, f);
     }
     return f;

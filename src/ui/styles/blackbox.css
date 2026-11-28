@@ -1,0 +1,110 @@
+/* ブラックボックスの面(T106): 灰色の箱・端子の番号・「答える」・測った回数・正解のスタンプ */
+.board-svg .blackbox {
+  pointer-events: none;
+}
+
+.board-svg .blackbox-body {
+  fill: color-mix(in srgb, var(--part-fixed) 55%, var(--board-fill));
+  stroke: var(--part-fixed);
+  stroke-width: 2;
+}
+
+.board-svg .blackbox-q {
+  fill: var(--surface);
+  font-size: 40px;
+  font-weight: 800;
+}
+
+.board-svg .blackbox-term {
+  pointer-events: none;
+}
+
+.board-svg .blackbox-term circle {
+  fill: var(--part);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.board-svg .blackbox-no {
+  fill: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.header .measure-count {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.header .measure-count-n {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.header .measure-count.over .measure-count-n {
+  color: var(--danger);
+}
+
+.header .answer-button {
+  white-space: nowrap;
+}
+
+.answer-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.answer-choice {
+  min-height: var(--tap);
+  white-space: normal;
+}
+
+.answer-choice.wrong {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.answer-feedback {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.sheet.answer.shake {
+  animation: tray-shake 0.3s;
+}
+
+.answer-stamp {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  z-index: 20;
+  padding: 4px 18px;
+  border: 3px solid var(--ok);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--ok);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  animation: stamp-in 0.3s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer-stamp,
+  .sheet.answer.shake {
+    animation: none;
+  }
+}

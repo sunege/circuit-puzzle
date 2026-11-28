@@ -11,6 +11,7 @@ import { CELL } from './geometry';
 import { CALLOUT_H, boardRect, calloutWidth, placeCallout } from './labels';
 import type { Rect } from './labels';
 import { s } from './svg';
+import { boxHiddenAt } from './blackBoxMark';
 
 /** ミニ波形の大きさ(ワールド座標。吹き出しの文字と同じく盤といっしょに拡大縮小する)。 */
 const SPARK_W = 96;
@@ -62,6 +63,8 @@ export interface TesterMode {
   pinAt(board: BoardState, wx: number, wy: number, scale: number): GridPoint | null;
   /** 部品の本体を押したとき: その部品の、押した位置に近いほうの端子(部品がなければ null)。 */
   pinOnPart(board: BoardState, partId: string, wx: number, wy: number): GridPoint | null;
+  /** 押した位置がブラックボックスの中か(端子以外。T106)。 */
+  hiddenAt(w: { x: number; y: number }): boolean;
   /** 同じ点なら外し、違えば立てる(2 本を超えたら古いほうを消す)。 */
   toggle(p: GridPoint): void;
   /** ピンと吹き出しを svg に重ね、「2 点の差」が変わったら知らせる。 */
@@ -136,7 +139,9 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
       testerOn = on;
       if (!on) pins = [];
     },
-    pinAt: (board, wx, wy, scale) => hitConnection(testerPoints(board, stageMarkers(stage, board)), wx, wy, scale),
+    // ブラックボックスの端子は、つないでいなくてもピンを立てられる(中の点は立てられない。T106)
+    pinAt: (board, wx, wy, scale) => hitConnection([...testerPoints(board, stageMarkers(stage, board)), ...(stage.blackBox?.terminals ?? [])], wx, wy, scale),
+    hiddenAt: (w) => boxHiddenAt(stage.blackBox, w.x, w.y),
     pinOnPart(board, partId, wx, wy) {
       const part = board.parts.find((p) => p.id === partId);
       if (!part) return null;

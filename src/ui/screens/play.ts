@@ -40,7 +40,8 @@ import { createMeasureController } from './measureController';
 import { attachBoardTools, createBoardToolButtons } from './playBoardTools';
 import { announcePlayback } from './playbackHint';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
-import { createPassHandler } from './playPass';
+import { createClearHandler } from './playPass';
+import { createAnswerFlow } from './answerSheet';
 import { createPlayHeader } from './playHeader';
 import { createXyToggle } from './xyToggle';
 import { createZoomToggle } from './zoomToggle';
@@ -53,7 +54,7 @@ export const mountPlay: MountScreen = (root, store) => {
   if (!play) return () => {};
   const stage = getStage(play.stageId);
 
-  const { header, undo, redo, clear, hintButton, settingsButton, filesButton, coins } = createPlayHeader(stage, store);
+  const { header, undo, redo, clear, hintButton, settingsButton, filesButton, answerButton, measureCount, coins } = createPlayHeader(stage, store);
 
   // 目標文は常に出す(2 行まで。タップで全文をシートに)
   const goal = h('p', { class: 'goal', role: 'button', tabindex: '0', 'aria-label': `目標: ${stage.goal}(タップで全文)` }, stage.goal);
@@ -97,7 +98,7 @@ export const mountPlay: MountScreen = (root, store) => {
   // トレイの場所: 上の端にコストの目安。その下に部品トレイ(部品を選んでいる間も出したまま。操作は盤の上のツールバー)
   const trayEl = h('footer', { class: 'tray' });
   const trayBody = h('div', { class: 'tray-body' });
-  const cost = stage.lab ? null : createCostLine(stage); // 実験室にコストの目安はない(T72)
+  const cost = stage.lab || stage.blackBox ? null : createCostLine(stage); // 実験室・ブラックボックスにコストの目安はない(T72・T106)
   cost?.update(play.history.present);
   trayEl.append(...(cost ? [cost.el] : []), trayBody);
 
@@ -134,6 +135,10 @@ export const mountPlay: MountScreen = (root, store) => {
   hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
   settingsButton?.addEventListener('click', () => openOverlay(() => openLabSettings(screen, store))); // T92
   filesButton?.addEventListener('click', () => openOverlay(() => openLabFiles(screen, store))); // T94
+  const clears = createClearHandler({ store, stage, screen, openOverlay });
+  const answer = stage.blackBox && answerButton && measureCount
+    ? createAnswerFlow({ box: stage.blackBox, screen, answerButton, countEl: measureCount, openOverlay, onCorrect: (a) => clears.answered(presentBoard(), a) })
+    : null; // ブラックボックスの面の「答える」(T106)
   /** 部品カード(初登場の面・トレイの「? 説明」・固定部品のタップ。T62)。 */
   const openCard = (type: PartType): void => openOverlay(() => openPartCard(screen, type));
   helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));
@@ -185,12 +190,12 @@ export const mountPlay: MountScreen = (root, store) => {
     tools,
     tester: toolButtons.tester,
     getPresent: presentBoard,
-    onChange: () => (coach.update(), csv?.sync()),
+    onChange: () => (coach.update(), csv?.sync(), answer?.measured()),
     evaluate: (b) => evals.peek(b),
     ensureGraphOpen: () => {
       if (!open) toggle.click();
     },
-    onPass: createPassHandler({ store, stage, screen, openOverlay }),
+    onPass: clears.pass,
   });
   // はじめの案内(面 1 でまだクリアしていないときだけ。T63)
   const coach = createCoach(
@@ -324,7 +329,7 @@ export const mountPlay: MountScreen = (root, store) => {
   return () => {
     detachKeys();
     stopWide();
-    banner.destroy(), csv?.destroy();
+    banner.destroy(), csv?.destroy(), answer?.destroy();
     status.destroy();
     unsubscribe();
     saver.destroy();

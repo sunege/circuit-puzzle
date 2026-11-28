@@ -1,6 +1,8 @@
 import type { SourceParams } from '../sim/types';
 import { CATALOG } from './catalog';
 import { followTerminals, normalizeWires } from './fixed';
+import { boxAreaIssues } from './blackBox';
+import type { BoxArea } from './blackBox';
 import { markerMovesIssues, markerOffIssues } from './markers';
 import type { MarkerRules } from './markers';
 import { rotateOffset, terminalPositions } from './shape';
@@ -98,6 +100,8 @@ export interface BoardConstraints {
   durationS?: number;
   /** OUT を動かせる面の情報(T87)。markerMoves の検証に使う。なければ動かした OUT はすべて問題 */
   markers?: MarkerRules;
+  /** ブラックボックスの面の箱(T106)。箱の中(端子の点を除く)に置いた物を問題にする */
+  blackBox?: BoxArea;
 }
 
 export const EMPTY_BOARD: BoardState = { parts: [], wires: [] };
@@ -367,5 +371,6 @@ export function validateBoard(board: BoardState, constraints: BoardConstraints):
     seen.add(key);
   }
   issues.push(...markerMovesIssues(board, constraints.markers), ...markerOffIssues(board, constraints.markers));
+  if (constraints.blackBox) issues.push(...boxAreaIssues(board, constraints.blackBox));
   return issues;
 }

@@ -2,11 +2,13 @@ import { wireBlocked, wireGridPoints, wireInteriorPoints } from '../board/layout
 import { addWire, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, Marker } from '../board/model';
 import type { StageDef } from '../stages/types';
+import { wireBoxProblem } from '../board/blackBox';
+import type { BoxArea } from '../board/blackBox';
 import { CELL } from './board/geometry';
 
 // 配線の編集で使う純粋な計算。DOM には触れない。
 
-type StageLike = Pick<StageDef, 'board'>;
+type StageLike = Pick<StageDef, 'board' | 'blackBox'>;
 
 /** 指を離した位置から、この半径(マス)以内で最も近い接続点につなぐ。 */
 export const SNAP_RADIUS_CELLS = 0.6;
@@ -121,9 +123,9 @@ export function planWire(from: GridPoint, to: GridPoint, axis: WireAxis): Segmen
   ];
 }
 
-/** 部品の本体の点を通る・終わる線分が 1 本でもあれば true(プレビューを赤にして、作らない)。 */
-export function planBlocked(board: BoardState, plan: readonly Segment[]): boolean {
-  return plan.some((seg) => wireBlocked(board, seg.from, seg.to));
+/** 部品の本体の点を通る・終わる線分(box があれば、ブラックボックスの中を通る線分も。T106)が 1 本でもあれば true(プレビューを赤にして、作らない)。 */
+export function planBlocked(board: BoardState, plan: readonly Segment[], box?: BoxArea): boolean {
+  return plan.some((seg) => wireBlocked(board, seg.from, seg.to) || wireBoxProblem(box, seg.from, seg.to) !== null);
 }
 
 /**
@@ -133,7 +135,7 @@ export function planBlocked(board: BoardState, plan: readonly Segment[]): boolea
  */
 export function tryWirePath(board: BoardState, stage: StageLike, from: GridPoint, to: GridPoint, axis: WireAxis): BoardState | null {
   const plan = planWire(from, to, axis);
-  if (plan.length === 0 || planBlocked(board, plan)) return null;
+  if (plan.length === 0 || planBlocked(board, plan, stage.blackBox)) return null;
   let next = board;
   let added = false;
   for (const seg of plan) {

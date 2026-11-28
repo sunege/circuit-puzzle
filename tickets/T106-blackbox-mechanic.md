@@ -26,11 +26,17 @@
 - `validateStage` のエラー(correct が 0 個・2 個、部品が箱の外)。
 
 ## 受け入れ基準
-- [ ] 上のテストが通る
-- [ ] プレビュー(試しの面を一時的に登録してよい。コミットしない)で、箱の中が見えず、つないで測って答えるとクリアできる
-- [ ] `npm run check` が成功する
+- [x] 上のテストが通る
+- [x] プレビュー(試しの面を一時的に登録してよい。コミットしない)で、箱の中が見えず、つないで測って答えるとクリアできる
+- [x] `npm run check` が成功する
 
 ## 対象外
 - ブラックボックスの面 44〜47(T107)
 
 ## 実装メモ
+- 箱の中身は `withStageFixtures` だけが id `box-<id>`・fixed で足す。プレイヤーの盤面(履歴・セーブ)は新しい `withPlayerFixtures` で作り箱を含まない。描画・電位・流れは box- を除き、浮いた端点などは `withBoxContents` で決める。純粋な部分は `src/board/blackBox.ts`(範囲の検査)と `src/stages/blackBox.ts`(箱の定義・`answerStars`・`checkBlackBox`)、試しの面は `src/stages/blackBox.test.ts` の `rawStage()`。
+- 仕様に足したこと: 箱の中には UI でも置けない・線を引けない・OUT を動かせない(`partBoxProblem`・`wireBoxProblem`)。端子の点は部品の端子と配線の端点だけ可(本体は不可)。`validateStage` は w,h ≥ 2・端子 2 つ以上・GND レールにかからない・固定部品/マーカーが箱の中にないも確かめる。answer と blackBox はどちらも必要。
+- 測った回数は measureController の `onChange`(測定のたび)で数える。答えずに正解しても(測定 0 回)星はもらえる。answer の面はコストの目安の行を出さず、想定解を見るも箱は隠したまま。
+- `createPassHandler` は `createClearHandler`(`{ pass, answered }`)に改名。375 px ではヘッダーが詰まり、題名が見えなくなる(測った回数は 2 段にして横にはみ出さないようにした。目標文は出ている)。T107 で気になれば調整。
+- T107 の面: JSON に `"judge": { "type": "answer" }` と `"blackBox": { x, y, w, h, terminals, parts, wires, choices, measureBudget }`、`reference` は実験の回路(ヒントの置き場所になる)。
+

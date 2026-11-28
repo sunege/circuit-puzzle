@@ -202,7 +202,7 @@
 | T103 | [ワールドの分かれ道](T103-world-branches.md) | T102 | 完了 |
 | T104 | [故障の仕組み(新品に交換して直す)](T104-fault-mechanic.md) | T103 | 完了 |
 | T105 | [故障を探す面 40〜43(ワールド 6「調べる」)](T105-fault-stages.md) | T104 | 完了 |
-| T106 | [ブラックボックスの仕組み(測って答える)](T106-blackbox-mechanic.md) | T105 | 未着手 |
+| T106 | [ブラックボックスの仕組み(測って答える)](T106-blackbox-mechanic.md) | T105 | 完了 |
 | T107 | [ブラックボックスの面 44〜47](T107-blackbox-stages.md) | T106 | 未着手 |
 | T108 | [自作の問題のモデル(実験室の回路から面を作る)](T108-custom-stage-model.md) | T107 | 未着手 |
 | T109 | [問題を作る画面](T109-custom-stage-editor.md) | T108 | 未着手 |

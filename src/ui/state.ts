@@ -8,7 +8,7 @@ import { createHistory, push, redo, undo } from '../board/history';
 import type { History } from '../board/history';
 import { getStage } from '../stages';
 import { restoreFixtures } from '../stages/fixtures';
-import { withStageFixtures } from '../stages/types';
+import { withPlayerFixtures } from '../stages/types';
 import { setDynamicStage } from '../stages/dynamic';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID, fitLabBoard, labInitialBoard, labStageFor, migrateLabBoard } from '../stages/lab';
 import { createStore } from './store';
@@ -89,7 +89,7 @@ export function gotoStage(store: AppStore, stageId: number): void {
       ? normalizeWires(withoutFixedWires(fitBoardToInventory(save, stage, kept)))
       : stage.lab ? labInitialBoard(labSettings) : EMPTY_BOARD;
     // 動かせない固定部品・OUT が面の定義と違えば戻す(T87)
-    const board = restoreFixtures(stage, withStageFixtures(stage, base));
+    const board = restoreFixtures(stage, withPlayerFixtures(stage, base));
     return {
       screen: 'play',
       shopFrom: null,
@@ -113,7 +113,7 @@ export function loadReference(store: AppStore, stageId: number): void {
     shopFrom: null,
     play: {
       stageId,
-      history: createHistory(withStageFixtures(stage, stage.reference)),
+      history: createHistory(withPlayerFixtures(stage, stage.reference)),
       granted: {},
       restored: false,
     },

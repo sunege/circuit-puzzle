@@ -15,6 +15,7 @@ export { switchMarks } from './graphMarks';
 export type { SwitchMark } from './graphMarks';
 import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, labBaseRange, sampleWindow, timeWindow } from './graphRange';
 import type { GraphZoom, Series } from './graphRange';
+import { measuresOnly } from '../stages/blackBox';
 
 /** 判定区間を拡大したときの出力の点数(判定区間 0.5 s を約 1.25 ms 刻み)。 */
 const JUDGE_POINTS = 400;
@@ -114,7 +115,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 測定点の名前。実験室は消した測定点を除いた測定の並びから(T90)
   const labelOf = (p: number): string => (lab ? (measured ?? input.live)?.probeLabels[p] : undefined) ?? stage.probes[p]?.label ?? `OUT${p + 1}`;
   const issues = input.issues;
-  const lab = stage.lab === true; // 実験室(T72): 目標・帯・判定区間は描かない
+  const lab = measuresOnly(stage); // 実験室(T72)・ブラックボックス(T106): 目標・帯・判定区間は描かない
   const tolerance = !lab && stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
   const N = target.samples[0]?.length ?? 200;
   // 判定しない区間の終わり(waveform の fromS・ripple・oscillation)。帯は fromS 以降の点だけに描く

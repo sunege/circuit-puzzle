@@ -27,7 +27,7 @@ export function createReferenceSvg(stage: StageDef): SVGSVGElement {
   const board = withStageFixtures(stage, stage.reference);
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const svg = s('svg', { class: 'board-svg reference-svg', role: 'img', 'aria-label': `面 ${displayNo(stage.id)} の想定解の回路図` });
-  renderBoard(svg, board, stageMarkers(stage), view);
+  renderBoard(svg, board, stageMarkers(stage), view, undefined, undefined, undefined, stage.blackBox); // 箱の中は見せない(T106)
   const r = contentBounds(board, stageMarkers(stage), view.cols, view.rows);
   svg.setAttribute('viewBox', `${r.x} ${r.y} ${r.w} ${r.h}`);
   svg.style.aspectRatio = `${r.w} / ${r.h}`;

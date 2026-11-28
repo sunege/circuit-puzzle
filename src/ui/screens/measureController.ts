@@ -134,7 +134,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   };
   const stamp = h('div', { class: 'g-stamp', role: 'status' }, '一致!');
 
-  /** 合格か(実験室は判定しない。T72)。 */
+  /** 合格か(実験室は判定しない。T72。answer の面は judge が合格にしない。T106)。 */
   const passed = (ev: Evaluation): boolean => !stage.lab && measureOutcome(ev) === 'pass';
 
   const busy = (): boolean => playback.inFirst() || holdTimer !== 0;

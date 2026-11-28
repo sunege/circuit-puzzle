@@ -1,5 +1,6 @@
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import { placementConflict } from '../board/layout';
+import { BOX_INSIDE, boxBlocks, partBoxProblem } from '../board/blackBox';
 import { defaultItemKey, hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { addPart, defaultTiming, movePart, rotatePart, terminalPositions } from '../board/model';
@@ -15,7 +16,7 @@ import { CELL, rotatePx } from './board/geometry';
 
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'blackBox'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
 
 /** 部品の本体(端子を除く中央部)の当たり判定の、中心からの半長(ワールド px)。端子は ±40 にある。 */
 const BODY_HALF_LENGTH = 24;
@@ -158,7 +159,7 @@ export function placeCheck(
   const { type, value } = item;
   if (availableCount(stage, board, key, save) <= 0) return fail(REASON_LIMIT);
   if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
-  const conflict = placementConflict(board, { type, x, y, rot: 0 }, undefined, stage.ground?.y);
+  const conflict = placementConflict(board, { type, x, y, rot: 0 }, undefined, stage.ground?.y) ?? partBoxProblem(stage.blackBox, { type, x, y, rot: 0 }); // 箱の中には置けない(T106)
   if (conflict) return fail(conflict);
   const spec: NewPart = value === undefined ? { type, x, y } : { type, x, y, value };
   if (type === 'acSource') spec.params = { ...LAB_DEFAULT_SOURCE }; // 実験室の信号源(T89)
@@ -197,7 +198,7 @@ export function moveCheck(
   if (!insideBoard({ ...part, x, y }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
   const next = movePart(board, id, x, y, { allowFixed: part.fixed === true });
   if (next === board) return { ok: true, board };
-  const conflict = placementConflict(next, { ...part, x, y }, id, stage.ground?.y);
+  const conflict = placementConflict(next, { ...part, x, y }, id, stage.ground?.y) ?? partBoxProblem(stage.blackBox, { ...part, x, y });
   return conflict ? fail(conflict) : { ok: true, board: next };
 }
 
@@ -241,7 +242,7 @@ export function rotateCheck(board: BoardState, stage: StageLike, id: string, mov
     const turned = next.parts.find((p) => p.id === id);
     if (!turned) continue;
     if (!insideBoard(turned, stage.board.cols, stage.board.rows)) continue;
-    const conflict = placementConflict(next, turned, id, stage.ground?.y);
+    const conflict = placementConflict(next, turned, id, stage.ground?.y) ?? partBoxProblem(stage.blackBox, turned);
     if (!conflict) return { ok: true, board: next };
     reason = conflict; // 盤の中に収まる候補があるのに重なるときは、重なりを理由にする
   }
@@ -255,7 +256,7 @@ export function rotateCheck(board: BoardState, stage: StageLike, id: string, mov
  */
 export function markerCheck(board: BoardState, stage: StageDef, label: string, to: GridPoint): EditResult {
   const home = stage.markers.find((m) => m.label === label && !m.rail);
-  const problem = markerMoveProblem(board, label, to, markerRulesOf(stage));
+  const problem = markerMoveProblem(board, label, to, markerRulesOf(stage)) ?? (stage.blackBox && boxBlocks(stage.blackBox, to) ? BOX_INSIDE : null);
   if (!home || problem) return fail(problem ?? '動かせません');
   return { ok: true, board: moveMarker(board, label, to, home) };
 }
