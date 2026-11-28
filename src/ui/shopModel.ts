@@ -1,5 +1,6 @@
 // ショップの画面で使う、DOM に触れない計算(T33)。桁のタブ・手持ちの一覧・面から来たときの既定のタブ。
 import { CATALOG, PART_TYPES } from '../board/catalog';
+import { LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { formatValue, hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { PartType, ValuedType } from '../board/model';
@@ -19,8 +20,9 @@ export interface DecadeTab {
 }
 
 /** 種類の値の候補を、桁のタブに分ける。抵抗は 24 個ずつ、コンデンサ・インダクタは 6 個ずつ、残りは最後のタブ。電池はタブ 1 つ。 */
-export function decadeTabs(type: PartType): DecadeTab[] {
-  const values = CATALOG[type].candidates ?? [];
+export function decadeTabs(type: PartType, lab = false): DecadeTab[] {
+  const values = lab && type === 'capacitor' ? LAB_CAPACITOR_VALUES : (CATALOG[type].candidates ?? []); // 実験室のコンデンサは 1 nF〜(T92)
+  if (lab && type === 'capacitor') return chunk(values, 6, ['1 nF台', '10 nF台', '0.1 µF台', '1 µF台', '10 µF台', '100 µF台', '1000 µF']);
   if (type === 'resistor') return chunk(values, 24, ['10 Ω台', '100 Ω台', '1 kΩ台', '10 kΩ台', '100 kΩ台', '1 MΩ']);
   if (type === 'capacitor') return chunk(values, 6, ['0.1 µF台', '1 µF台', '10 µF台', '100 µF台', '1000 µF']);
   if (type === 'inductor') return chunk(values, 6, ['1 mH台', '10 mH台', '100 mH台', '1 H台', '10 H']);
@@ -32,8 +34,8 @@ function chunk(values: readonly number[], size: number, labels: string[]): Decad
 }
 
 /** その値が入っている桁のタブの番号(見つからなければ 0)。 */
-export function decadeIndexOf(type: PartType, value: number): number {
-  const i = decadeTabs(type).findIndex((t) => t.values.includes(value));
+export function decadeIndexOf(type: PartType, value: number, lab = false): number {
+  const i = decadeTabs(type, lab).findIndex((t) => t.values.includes(value));
   return Math.max(0, i);
 }
 

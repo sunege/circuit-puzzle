@@ -40,8 +40,8 @@ function sparkline(series: Float64Array, r: TesterReading): SVGElement {
 }
 
 /** at = 一時停止の時刻(あれば、その時刻の電圧と時刻の文字を出し、ミニ波形に縦線を引く。T86)。 */
-function calloutBody(ev: Evaluation | null, p: GridPoint, r: TesterReading | null, at: number | null): CalloutBody {
-  const text = at === null ? formatReading(r) : formatAtTime(r ? voltageAt(ev, p, at) : null, at);
+function calloutBody(ev: Evaluation | null, p: GridPoint, r: TesterReading | null, at: number | null, durationS: number): CalloutBody {
+  const text = at === null ? formatReading(r) : formatAtTime(r ? voltageAt(ev, p, at) : null, at, durationS);
   const textW = calloutWidth(text);
   const series = r && !isSteady(r) ? testerSeries(ev, p) : null;
   if (!r || !series) return { text, w: textW, h: CALLOUT_H, spark: null };
@@ -96,7 +96,7 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
         taken.push({ x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height });
       }
       pins.forEach((p, i) => {
-        const { text, w, h, spark } = calloutBody(ev, p, readings[i], pausedAt);
+        const { text, w, h, spark } = calloutBody(ev, p, readings[i], pausedAt, stage.durationS);
         const at = { x: p.x * CELL, y: p.y * CELL };
         const r = placeCallout(shown, stageMarkers(stage, shown), at, w, taken, visible, h, boardRect(stage.board.cols, stage.board.rows));
         taken.push(r);

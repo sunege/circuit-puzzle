@@ -1,4 +1,5 @@
 // 「出力」の再生の計算(T83)。DOM には触れない純粋な部分。
+import { formatTime } from './format';
 
 /** 再生の速さの候補(押すたびに順に回る)。 */
 export const PLAY_SPEEDS = [0.5, 1, 2] as const;
@@ -52,9 +53,9 @@ export function speedLabel(speed: number): string {
   return `×${speed}`;
 }
 
-/** 時刻の札(「2.31 s」。観測時間が 1 秒未満の面は 3 桁「0.025 s」)。 */
+/** 時刻の札(「2.31 s」。観測時間が 1 秒未満の面は ms「25 ms」。T92)。 */
 export function formatPlayTime(t: number, durationS: number): string {
-  return `${t.toFixed(durationS < 1 ? 3 : 2)} s`;
+  return formatTime(t, durationS);
 }
 
 /**

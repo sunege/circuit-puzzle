@@ -64,8 +64,8 @@ export function createTransport(opts: TransportOptions): Transport {
     el,
     sync(t, phase) {
       seek.value = String(t);
-      timeText.textContent = `${formatPlayTime(t, durationS).replace(' s', '')} / ${formatPlayTime(durationS, durationS)}`;
-      seek.setAttribute('aria-valuetext', `${t.toFixed(durationS < 1 ? 3 : 2)} 秒`);
+      timeText.textContent = `${formatPlayTime(t, durationS).replace(/ m?s$/, '')} / ${formatPlayTime(durationS, durationS)}`;
+      seek.setAttribute('aria-valuetext', formatPlayTime(t, durationS));
       const playing = phase === 'playing' || phase === 'first';
       toggle.textContent = playing ? '❚❚' : '▶';
       toggle.setAttribute('aria-label', playing ? '一時停止' : '再生');

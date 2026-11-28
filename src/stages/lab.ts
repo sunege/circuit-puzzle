@@ -1,4 +1,5 @@
 // 実験室(T72): 目標なしで自由に組んで波形を見る面。allStages() には入れない。
+import { LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { bodyPositions, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, PlacedPart } from '../board/model';
 import type { SourceParams } from '../sim/types';
@@ -14,8 +15,8 @@ export const LAB_MAX_PROBES = 3;
 export const LAB_DEFAULT_SOURCE: SourceParams = { wave: 'sine', amplitude: 5, hz: 1 };
 
 /** 信号源の波の形・大きさ(V)・速さ(Hz)の選べる値。 */
-export const LAB_AMPLITUDES: readonly number[] = [1, 2, 5, 9];
-export const LAB_HZS: readonly number[] = [0.5, 1, 2, 5, 10, 20];
+export const LAB_AMPLITUDES: readonly number[] = [0.1, 0.2, 0.5, 1, 2, 5, 9];
+export const LAB_HZS: readonly number[] = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
 
 /** 実験室の設定(T91): 観測時間 [s] と盤の大きさ。 */
 export interface LabSettings {
@@ -66,6 +67,7 @@ export function labStageFor(settings: LabSettings): StageDef {
       { label: 'OUT3', x: cols - 3, y: rows - 3 },
     ],
     ground: { y: rows - 1 },
+    allowedValues: { capacitor: [...LAB_CAPACITOR_VALUES] }, // 実験室のコンデンサは 1 nF〜(T92)
     fixedParts: [],
     probes: [
       { kind: 'voltage', marker: 'OUT1', label: 'OUT1' },

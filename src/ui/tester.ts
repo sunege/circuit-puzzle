@@ -2,6 +2,7 @@ import { wireGridPoints } from '../board/layout';
 import { sampleIndex } from '../board/wireFlow';
 import type { BoardState, GridPoint, Marker } from '../board/model';
 import type { Evaluation } from '../stages/evaluate';
+import { formatTime } from './format';
 import { connectionPoints } from './wiring';
 
 /** 電圧は GND に対する値。観測時間の全ステップから求める。 */
@@ -43,8 +44,8 @@ export function voltageAt(evaluation: Evaluation | null, point: GridPoint, t: nu
 }
 
 /** 止めた時刻の吹き出しの文字。「2.31 V (2.31 s)」。読めなければ「—」。 */
-export function formatAtTime(v: number | null, t: number): string {
-  return v === null ? '—' : `${formatVolts(v)} (${t.toFixed(2)} s)`;
+export function formatAtTime(v: number | null, t: number, durationS = 1): string {
+  return v === null ? '—' : `${formatVolts(v)} (${formatTime(t, durationS)})`;
 }
 
 /**

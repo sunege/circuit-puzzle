@@ -26,6 +26,8 @@ export interface ValueGridChipInfo {
 
 export interface ValueGridOptions {
   type: PartType;
+  /** 実験室の値の候補(コンデンサは 1 nF〜。T92)。 */
+  lab?: boolean;
   /** 最初に選んでおく品物(なければ null)。その桁のタブを開く。 */
   selected?: ItemKey | null;
   chipInfo(key: ItemKey): ValueGridChipInfo;
@@ -52,10 +54,10 @@ interface Chip {
 
 export function createValueGrid(opts: ValueGridOptions): ValueGrid {
   const { type } = opts;
-  const tabs = decadeTabs(type);
+  const tabs = decadeTabs(type, opts.lab);
   let selected: ItemKey | null = opts.selected ?? null;
   const initialValue = (selected !== null ? parseItemKey(selected)?.value : undefined) ?? CATALOG[type].defaultValue;
-  let decade = initialValue === undefined ? 0 : Math.min(decadeIndexOf(type, initialValue), Math.max(0, tabs.length - 1));
+  let decade = initialValue === undefined ? 0 : Math.min(decadeIndexOf(type, initialValue, opts.lab), Math.max(0, tabs.length - 1));
 
   const decadeRow = h('div', { class: 'vg-decades', role: 'tablist', 'aria-label': '桁' });
   const decadeBtns = tabs.map((tab, i) => {

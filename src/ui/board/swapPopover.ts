@@ -56,6 +56,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
   const showShop = (): void => {
     grid = createValueGrid({
       type: o.part.type,
+      lab: o.stage.lab,
       selected: current,
       chipInfo: (key) => swapChipInfo(choice(key)),
       onPick: pick,

@@ -18,6 +18,9 @@ export const CAPACITOR_VALUES: readonly number[] = [
   1e-3,
 ];
 
+/** 実験室のコンデンサ(T92): E6 × 10ⁿ、1 nF〜1000 µF。CAPACITOR_VALUES を含む。単位 F。37 個。 */
+export const LAB_CAPACITOR_VALUES: readonly number[] = [...[-10, -9].flatMap((n) => E6.map((b) => scaled(b, n))), ...CAPACITOR_VALUES];
+
 /** インダクタ: E6 × 10ⁿ、1 mH〜10 H(両端含む)。単位 H。25 個(T44)。 */
 export const INDUCTOR_VALUES: readonly number[] = [
   ...[-4, -3, -2, -1].flatMap((n) => E6.map((b) => scaled(b, n))),

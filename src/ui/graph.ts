@@ -230,7 +230,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   /** 軸の外の値は端に張り付ける(縦軸を切ったとき)。 */
   const YC = (v: number): number => Math.min(y0, Math.max(y1, Y(v)));
 
-  // 目盛り・格子
+  // 目盛り・格子(観測時間が 1 s 未満なら時間軸は ms。T92)
+  const inMs = stage.durationS < 1;
   const grid = s('g', { class: 'g-grid' });
   for (const t of yTicks) {
     const y = y0 - ((y0 - y1) * (t - lo)) / (hi - lo);
@@ -243,12 +244,12 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     const x = XT(t);
     grid.append(
       s('line', { class: 'g-line v', x1: x, x2: x, y1, y2: y0 }),
-      s('text', { class: 'g-tick', x, y: y0 + 12, 'text-anchor': 'middle' }, fmtTick(t)),
+      s('text', { class: 'g-tick', x, y: y0 + 12, 'text-anchor': 'middle' }, fmtTick(inMs ? t * 1000 : t)),
     );
   }
   grid.append(
     s('text', { class: 'g-unit', x: x0 - 5, y: y1 - 8, 'text-anchor': 'end' }, unit.label),
-    s('text', { class: 'g-unit', x: x1, y: H - 2, 'text-anchor': 'end' }, 's'),
+    s('text', { class: 'g-unit', x: x1, y: H - 2, 'text-anchor': 'end' }, inMs ? 'ms' : 's'),
   );
   svg.append(grid);
 

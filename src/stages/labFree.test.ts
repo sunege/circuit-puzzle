@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAPACITOR_VALUES } from '../board/eseries';
+import { LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { addPart, EMPTY_BOARD, setPartParams, validateBoard } from '../board/model';
 import type { BoardState } from '../board/model';
 import { applyClear, createInitialSave, fitBoardToInventory, labUnlockedTypes, placeableItemCount } from '../game/progress';
@@ -46,8 +46,8 @@ describe('実験室は数と値の制限なし(T89)', () => {
   it('トレイは開放済みの種類だけ。値は候補のすべて', () => {
     expect(trayTypes(LAB_STAGE, save)).toEqual(['battery', 'resistor', 'capacitor', 'acSource']);
     const caps = trayItems(save, LAB_STAGE, 'capacitor');
-    expect(caps).toHaveLength(CAPACITOR_VALUES.length);
-    expect([caps[0], caps[caps.length - 1]]).toEqual(['capacitor:1e-7', 'capacitor:0.001']);
+    expect(caps).toHaveLength(LAB_CAPACITOR_VALUES.length);
+    expect([caps[0], caps[caps.length - 1]]).toEqual(['capacitor:1e-9', 'capacitor:0.001']);
     expect(trayItems(save, LAB_STAGE, 'battery')).toEqual(['battery:1.5', 'battery:3', 'battery:5', 'battery:9']);
     expect(trayItems(save, LAB_STAGE, 'acSource')).toEqual(['acSource']);
   });

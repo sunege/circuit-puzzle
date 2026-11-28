@@ -10,7 +10,7 @@ const volts = (amplitude: number, offset: number): string => {
   const a = Math.abs(amplitude);
   return offset === 0 ? `±${short(a)} V` : `${short(offset - a)}〜${short(offset + a)} V`;
 };
-const hertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1000)} kHz` : `${short(hz)} Hz`);
+export const formatHertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1000)} kHz` : `${short(hz)} Hz`);
 
 /**
  * 信号源の文字。1 行目は種類・電圧の範囲・周波数(「方形波 0〜5 V・1 Hz」「交流 ±5 V・10 Hz」)。
@@ -19,8 +19,8 @@ const hertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1000)} kHz` : 
 export function formatSource(p: SourceParams): string {
   const wave = p.wave ?? 'sine';
   const name = p.extra && wave === 'sine' ? '混ざった波' : WAVE_NAMES[wave];
-  const first = `${name} ${volts(p.amplitude, p.offset ?? 0)}・${hertz(p.hz)}`;
-  return p.extra ? `${first}\n＋ ${volts(p.extra.amplitude, 0)}・${hertz(p.extra.hz)}` : first;
+  const first = `${name} ${volts(p.amplitude, p.offset ?? 0)}・${formatHertz(p.hz)}`;
+  return p.extra ? `${first}\n＋ ${volts(p.extra.amplitude, 0)}・${formatHertz(p.extra.hz)}` : first;
 }
 
 /** 電圧・電流の「ずれ」を表示用にする。小数 1〜2 桁(例: 0.8、1.5、0.35)。単位は V か mA(x は V か A で渡す)。 */
@@ -39,4 +39,14 @@ export function formatCurrent(amps: number): string {
   if (reaches(a * 1e3)) return `${(a * 1e3).toPrecision(3)} mA`;
   if (reaches(a * 1e6)) return `${(a * 1e6).toPrecision(3)} µA`;
   return '< 1 µA';
+}
+
+/** 時刻 t [s] の文字。観測時間が 1 s 未満なら ms(「12.5 ms」)、1 s 以上は「2.31 s」(T92)。 */
+export function formatTime(t: number, durationS: number): string {
+  return durationS < 1 ? `${short(t * 1000)} ms` : `${t.toFixed(2)} s`;
+}
+
+/** 観測時間の選択肢の文字(「10 ms」「2 s」)。 */
+export function formatDuration(durationS: number): string {
+  return durationS < 1 ? `${short(durationS * 1000)} ms` : `${short(durationS)} s`;
 }

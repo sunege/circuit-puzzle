@@ -46,7 +46,7 @@ describe('nextSpeed / formatPlayTime', () => {
   });
   it('1 秒未満の面は 3 桁', () => {
     expect(formatPlayTime(2.3141, 5)).toBe('2.31 s');
-    expect(formatPlayTime(0.025, 0.2)).toBe('0.025 s');
+    expect(formatPlayTime(0.025, 0.2)).toBe('25 ms');
   });
 });
 

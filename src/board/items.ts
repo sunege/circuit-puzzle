@@ -1,5 +1,6 @@
 // 手持ちの「品物」のキー。値を持つ種類は値ごとに別の品物として数える(T31)。純粋。
 import { CATALOG, PART_TYPES } from './catalog';
+import { LAB_CAPACITOR_VALUES } from './eseries';
 import type { PartType, PlacedPart } from './model';
 
 /** `resistor:10000`・`capacitor:0.0001`・`battery:1.5`・`switch` のような品物のキー。 */
@@ -49,7 +50,8 @@ export function parseItemKey(key: ItemKey): ParsedItem | null {
   const value = Number(text);
   if (String(value) !== text) return null;
   const candidates = CATALOG[type].candidates ?? [];
-  return candidates.includes(value) ? { type, value } : null;
+  const ok = candidates.includes(value) || (type === 'capacitor' && LAB_CAPACITOR_VALUES.includes(value)); // 実験室の小さいコンデンサ(T92)
+  return ok ? { type, value } : null;
 }
 
 /** 有効数字 3 桁に丸めて、末尾の 0 を落とした文字列にする。 */

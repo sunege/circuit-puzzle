@@ -2,6 +2,7 @@
 import { LAB_AMPLITUDES, LAB_HZS } from '../../stages/lab';
 import type { SourceParams, Wave } from '../../sim/types';
 import { h } from '../dom';
+import { formatHertz } from '../format';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 
@@ -12,7 +13,7 @@ const WAVE_CHOICES: readonly { wave: Wave; label: string }[] = [
 ];
 
 /** 1 行ぶんの選択肢(見出し + 横に並んだボタン)。選ばれているものに aria-pressed を付ける。 */
-function choiceRow<T>(title: string, choices: readonly { value: T; label: string }[], isOn: (v: T) => boolean, onPick: (v: T) => void): HTMLElement {
+export function choiceRow<T>(title: string, choices: readonly { value: T; label: string }[], isOn: (v: T) => boolean, onPick: (v: T) => void): HTMLElement {
   const buttons = choices.map((c) => {
     const b = h('button', { class: 'lab-chip', type: 'button', 'aria-pressed': String(isOn(c.value)) }, c.label);
     b.addEventListener('click', () => {
@@ -37,7 +38,7 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
     { class: 'lab-source' },
     choiceRow('波の形', WAVE_CHOICES.map((c) => ({ value: c.wave, label: c.label })), (w) => (cur.wave ?? 'sine') === w, (wave) => set({ wave })),
     choiceRow('大きさ', LAB_AMPLITUDES.map((a) => ({ value: a, label: `${a} V` })), (a) => cur.amplitude === a, (amplitude) => set({ amplitude })),
-    choiceRow('速さ', LAB_HZS.map((f) => ({ value: f, label: `${f} Hz` })), (f) => cur.hz === f, (hz) => set({ hz })),
+    choiceRow('速さ', LAB_HZS.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.hz === f, (hz) => set({ hz })),
   );
   return openSheet(host, { title: '信号源', className: 'lab-sheet', body: [body], actions: [{ label: '閉じる', primary: true, onClick: () => {} }] });
 }

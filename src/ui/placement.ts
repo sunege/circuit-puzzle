@@ -91,7 +91,8 @@ export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
 export function trayItems(save: SaveData, stage: StageLike, type: PartType): ItemKey[] {
   if (stage.lab) {
     if (!hasItemValue(type)) return [type];
-    return (CATALOG[type].candidates ?? []).filter((v) => valueAllowed(stage, type, v)).map((v) => itemKey(type, v));
+    const values = stage.allowedValues?.[type as ValuedType] ?? CATALOG[type].candidates ?? []; // 実験室のコンデンサは allowedValues が 1 nF〜(T92)
+    return [...values].sort((a, b) => a - b).map((v) => itemKey(type, v));
   }
   const items: { key: ItemKey; value: number }[] = [];
   for (const [key, n] of Object.entries(save.inventory)) {

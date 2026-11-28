@@ -29,6 +29,7 @@ import { createBoardBanner } from './boardBanner';
 import { createCoach } from './coachController';
 import { createBoardSaver } from './boardSaver';
 import { attachHistoryButtons } from './playHistory';
+import { openLabSettings } from './labSettingsSheet';
 import { openSourceSheet } from './sourceSheet';
 import { createGhost } from './ghostController';
 import { createGraphStatus } from './graphStatus';
@@ -60,6 +61,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
+  const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings' }, '⚙ 設定') : null;
 
   const coins = createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
   const header = h(
@@ -77,6 +79,7 @@ export const mountPlay: MountScreen = (root, store) => {
     redo,
     clear,
     hintButton,
+    settingsButton,
   );
 
   // 目標文は常に出す(2 行まで。タップで全文をシートに)
@@ -155,6 +158,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const showGhost = (): void => (sheet?.close(), ghost.show());
   const hints = (): Node[] => [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n), showGhost)];
   hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
+  settingsButton?.addEventListener('click', () => openOverlay(() => openLabSettings(screen, store))); // T92
   /** 部品カード(初登場の面・トレイの「? 説明」・固定部品のタップ。T62)。 */
   const openCard = (type: PartType): void => openOverlay(() => openPartCard(screen, type));
   helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));
