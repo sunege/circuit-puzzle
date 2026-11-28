@@ -177,7 +177,7 @@
 | --- | --- | --- | --- |
 | T91 | [実験室の設定(観測時間・盤の大きさ)のモデル](T91-lab-settings-model.md) | T90 | 完了 |
 | T92 | [実験室の観測時間を選ぶ](T92-lab-duration-ui.md) | T91 | 完了 |
-| T93 | [実験室の盤の大きさを変える](T93-lab-board-size.md) | T92 | 未着手 |
+| T93 | [実験室の盤の大きさを変える](T93-lab-board-size.md) | T92 | 完了 |
 | T94 | [実験室の回路に名前を付けて保存・開く](T94-lab-named-saves.md) | T93 | 未着手 |
 | T95 | [回路ファイル(JSON)の書き出し・読み込みと、波形の CSV](T95-lab-file-export.md) | T94 | 未着手 |
 | T96 | [URL で回路を共有する・授業モード](T96-lab-share-url-classroom.md) | T95 | 未着手 |

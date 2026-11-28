@@ -32,3 +32,6 @@
 - 任意の行数・列数の入力
 
 ## 実装メモ
+- `src/stages/labResize.ts` の `resizeLabBoard`(テスト `labResize.test.ts`)と、`labSettingsSheet.ts` の `applyLabResize`。成功したら盤面・設定を保存して `gotoStage` で入り直す(T92 と同じ。履歴は初期化されるので「元に戻す」で古い大きさに戻ることはなく、はみ出しの心配もない)。
+- 動かしていない OUT は x = cols − 3 に置き直されるため、その旧位置にあった配線の端はつながらなくなる(チケットどおり触っていない)。
+- 「計算中…」は T93 のチケットに記述がないので作っていない。

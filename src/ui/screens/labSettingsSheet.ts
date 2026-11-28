@@ -1,7 +1,8 @@
-// 実験室の設定のシート(T92): 観測時間を選ぶ。盤の大きさの欄は T93 でここに足す。
-import { saveLabSettings } from '../../game/progress';
-import { DEFAULT_LAB_SETTINGS, LAB_DURATIONS, LAB_STAGE_ID } from '../../stages/lab';
+// 実験室の設定のシート(T92・T93): 観測時間・盤の大きさを選ぶ。
+import { saveLabBoard, saveLabSettings } from '../../game/progress';
+import { DEFAULT_LAB_SETTINGS, LAB_DURATIONS, LAB_SIZES, LAB_STAGE_ID } from '../../stages/lab';
 import type { LabSettings } from '../../stages/lab';
+import { resizeLabBoard } from '../../stages/labResize';
 import { h } from '../dom';
 import { formatDuration } from '../format';
 import { openSheet } from '../sheet';
@@ -22,9 +23,25 @@ export function applyLabSettings(store: AppStore, settings: LabSettings): void {
   gotoStage(store, LAB_STAGE_ID);
 }
 
+/**
+ * 盤の大きさを変える(T93)。下端をそろえて盤面をずらし、保存して入り直す(履歴は初期化。元に戻すで古い大きさには戻らない)。
+ * 入らない物があれば何も変えず、理由を返す。
+ */
+export function applyLabResize(store: AppStore, current: LabSettings, to: LabSettings): string | null {
+  const play = store.getState().play;
+  if (play?.stageId !== LAB_STAGE_ID) return null;
+  const r = resizeLabBoard(play.history.present, current, to);
+  if ('error' in r) return r.error;
+  updateSave(store, (save) => saveLabSettings(saveLabBoard(save, r.board), to));
+  gotoStageSelect(store);
+  gotoStage(store, LAB_STAGE_ID);
+  return null;
+}
+
 export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
   const current = store.getState().save.lab?.settings ?? DEFAULT_LAB_SETTINGS;
   let sheet: Sheet | null = null;
+  const message = h('p', { class: 'lab-error', role: 'alert' });
   const body = h(
     'div',
     { class: 'lab-source' },
@@ -38,7 +55,18 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
         applyLabSettings(store, { ...current, durationS });
       },
     ),
-    // 盤の大きさの欄は T93 でここに足す
+    choiceRow(
+      '盤の大きさ',
+      LAB_SIZES.map((z, i) => ({ value: z, label: `${['小', '中', '大'][i]} ${z.cols}×${z.rows}` })),
+      (z) => current.cols === z.cols && current.rows === z.rows,
+      (z) => {
+        if (z.cols === current.cols && z.rows === current.rows) return;
+        const error = applyLabResize(store, current, { ...current, cols: z.cols, rows: z.rows });
+        message.textContent = error ?? '';
+        if (!error) sheet?.close();
+      },
+    ),
+    message,
   );
   sheet = openSheet(host, { title: '実験室の設定', className: 'lab-sheet', body: [body], actions: [{ label: '閉じる', primary: true, onClick: () => {} }] });
   return sheet;

@@ -220,6 +220,16 @@
   color: var(--text-dim);
 }
 
+.lab-error {
+  margin: 0;
+  font-size: var(--font-s);
+  color: var(--danger);
+}
+
+.lab-error:empty {
+  display: none;
+}
+
 .lab-chips {
   display: flex;
   flex-wrap: wrap;
