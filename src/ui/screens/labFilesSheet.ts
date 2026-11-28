@@ -3,6 +3,7 @@ import { deleteLabSlot, labIsDirty, labSlotsOf, newLabCircuit, openLabSlot, rena
 import { importLabFile, parseLabFile, stringifyLabFile, toLabFile } from '../../game/labFile';
 import { LAB_SHARE_LONG, encodeLabShare, labShareUrl } from '../../game/labShare';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID } from '../../stages/lab';
+import { LAB_SAMPLES } from '../../stages/labSamples';
 import { downloadText, safeFileName } from '../download';
 import { confirmDialog } from '../dialog';
 import { h } from '../dom';
@@ -39,7 +40,8 @@ export function openLabFiles(host: HTMLElement, store: AppStore): Sheet {
   const entry = h('div', { class: 'lab-entry' });
   const list = h('div', { class: 'lab-slots' });
   const nameLine = h('p', { class: 'lab-current' });
-  const body = h('div', { class: 'lab-source lab-files' }, nameLine, h('div', { class: 'lab-chips' }), fileInput, entry, message, list);
+  const samples = h('div', { class: 'lab-samples' });
+  const body = h('div', { class: 'lab-source lab-files' }, nameLine, h('div', { class: 'lab-chips' }), fileInput, entry, message, list, samples);
   const actionsRow = body.querySelector('.lab-chips') as HTMLElement;
 
   const state = () => store.getState();
@@ -198,6 +200,25 @@ export function openLabFiles(host: HTMLElement, store: AppStore): Sheet {
           })),
     );
   };
+  // 見本から開く(T97): T95 の読み込みと同じ流れ(今の盤面は自動退避)
+  samples.replaceChildren(
+    h('p', { class: 'lab-row-title' }, '見本から開く'),
+    ...LAB_SAMPLES.map((sm) => {
+      const b = h(
+        'button',
+        { class: 'lab-slot-open lab-sample', type: 'button', 'data-action': 'lab-sample', 'data-title': sm.title },
+        h('span', { class: 'lab-slot-name' }, sm.title),
+        h('span', { class: 'lab-slot-meta' }, sm.note),
+      );
+      b.addEventListener('click', () => {
+        const board = present();
+        if (!board) return;
+        sheet?.close();
+        reenter(store, (s) => importLabFile(s, sm.file, { settings: settingsNow(), board }, Date.now()));
+      });
+      return b;
+    }),
+  );
   render();
   sheet = openSheet(host, { title: '回路', className: 'lab-sheet lab-files-sheet', body: [body], actions: [{ label: '閉じる', primary: true, onClick: () => {} }] });
   return sheet;

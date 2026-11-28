@@ -762,6 +762,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.14 実験室(T72 で実装済み)
 
+- **見本(T97)**: `stages/labSamples.ts` の `LAB_SAMPLES: { title, note, file: LabFile }[]`(10 個。15×13。測定点は `markerMoves`・`markerOff` で置く)。回路のシートの末尾「見本から開く」(`button[data-action=lab-sample]`)を押すと、T95 と同じ `importLabFile`(今の盤面を自動退避)で開いて入り直す。
 - **回路のシート(T94)**: 「📁 回路」→ `openLabFiles`。詳しくは 10「名前を付けて保存」。**ファイル(T95)**: 同じシートの「ファイルに書き出す」(`<名前>.circuit.json`。`ui/download.ts` の `downloadText`・`safeFileName`)と「ファイルから読む」(`input[type=file]`)。読むと `game/labFile.ts` の `parseLabFile` で検証し、エラーは `.lab-error` に「読み込めません: 理由」と出して何も変えない。成功なら `importLabFile` で今の盤面を「(自動退避) 日時」で slots に退避し、ファイルの回路を(名前が重なれば「 (2)」を付けて)開いて入り直す。**CSV(T95)**: グラフの見出し行の「CSV」(`.graph-csv`、`screens/labCsvButton.ts` の `createCsvButton`。実験室だけ・測定したあとだけ。`MeasureController.last()` の最後の測定)→ `<名前>-wave.csv`(`ui/waveCsv.ts` の `waveCsv`)。
 
 - **設定のシート(T92)**: ヘッダーの「⚙ 設定」(`data-action="lab-settings"`)→ `screens/labSettingsSheet.ts` の `openLabSettings(host, store)`(観測時間・盤の大きさのチップ。`choiceRow` は labMode.ts から export)。選ぶと `applyLabSettings(store, settings)`: 盤面を保存 → `saveLabSettings` → `gotoStageSelect` → `gotoStage(LAB_STAGE_ID)`(同じ画面のままでは作り直されないので、いったん一覧を挟んで play を作り直す。履歴は初期化、再生の行・試しの線は消える)。
@@ -915,7 +916,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **回路ファイル**(T95。実装済み): `game/labFile.ts` の `LabFile`・`toLabFile`・`stringifyLabFile`(2 文字字下げ)・`parseLabFile(text): { file } | { error }`・`uniqueLabName`・`importLabFile(save, file, current, now)`。`{ format: 'circuit-puzzle/lab', version: 1, name, settings, board }` の JSON。読むときは形・座標・種類・値を検証し、壊れていれば理由を出して読まない。波形の CSV は `t [s],OUT1 [V],…`(全ステップ、有効数字 6 桁、単位は V か A)。
 - **URL で共有**(T96): `#lab=<base64url(deflate-raw(JSON))>`(`CompressionStream`)。開くと、実験室が開いていなくても、その回路を実験室に読み込む(今の盤面は名前付きの保存に退避してから)。QR は作らない(依存を足さない)。
 - **授業モード**(T96): `SaveData.classroom?: true`(version は 4 のまま)。設定のシートで切り替え、実験室と自作の問題がすぐ使え、実験室のトレイに全種類が出る。面の解放・星・コイン・ショップには触れない。
-- **見本の回路**(T97)・**XY 表示**(T98)・**音で聞く**(T99): 実験室だけ。音は Web Audio で、測定点 1 の波形を平均を引いて最大 0.8 にそろえ、実時間で鳴らす(観測時間が 1 s 未満なら 1 s になるまでくり返す)。
+- **見本の回路**(T97。実装済み。8.14)・**XY 表示**(T98)・**音で聞く**(T99): 実験室だけ。音は Web Audio で、測定点 1 の波形を平均を引いて最大 0.8 にそろえ、実時間で鳴らす(観測時間が 1 s 未満なら 1 s になるまでくり返す)。
 
 **新しい素子(フェーズ 3.11)**
 

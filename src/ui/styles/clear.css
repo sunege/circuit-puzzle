@@ -362,3 +362,20 @@
   display: flex;
   gap: var(--space-2);
 }
+
+/* 実験室の見本の一覧(T97) */
+.lab-samples {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 32vh;
+  overflow-y: auto;
+}
+
+.lab-sample {
+  flex: none;
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--border, currentColor);
+  border-radius: var(--radius-s, 6px);
+}
