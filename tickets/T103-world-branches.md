@@ -29,3 +29,6 @@
 - 新しいワールドと面(T105 以降)
 
 ## 実装メモ
+- `progress.ts` の `unlockChain`(canPlay・unlockSources 共通)に分かれ道を入れた。`nextPlayableId` を足し、play の onNext は次が遊べなければ「一覧へ」にする(結果シートの次の予告も消す)。
+- 一覧の見出しの添え書きは `.stage-world-opens`(stageSelect.ts、layout.css)。ワールドがまだないのでブラウザでは確かめていない(テストは progressBranch.test.ts)。
+- play.ts は 400 行のまま(isLast の 2 行を 1 行にして相殺)。後続は play.ts に足すなら先に分けること。

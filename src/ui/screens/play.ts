@@ -2,7 +2,7 @@ import { stageMarkers } from '../../stages/types';
 import { createBoardTime } from './boardTime';
 import { EMPTY_BOARD } from '../../board/model';
 import type { BoardState, PartType } from '../../board/model';
-import { applyClear, buy, isCleared, sell } from '../../game/progress';
+import { applyClear, buy, isCleared, nextPlayableId, sell } from '../../game/progress';
 import { allStages, getStage } from '../../stages';
 import { practiceTag } from '../practiceTag';
 import { displayNo, nextStageId } from '../../stages/worlds';
@@ -187,8 +187,7 @@ export const mountPlay: MountScreen = (root, store) => {
   });
 
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
-  const nextId = stage.lab ? null : nextStageId(stage.id);
-  const isLast = nextId === null;
+  const isLast = (stage.lab ? null : nextStageId(stage.id)) === null;
   const zoom = createZoomToggle(stage, () => measure.refresh()); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
   const live = createLiveToggle(() => measure.refresh()); // 試し(いまの回路の点線)のオン・オフ(T67)
@@ -232,17 +231,18 @@ export const mountPlay: MountScreen = (root, store) => {
         coinsEarned = applied.coinsEarned;
         return applied.save;
       });
+      const goNext = stage.lab ? null : nextPlayableId(store.getState().save, stage.id); // 次がまだ遊べなければ「一覧へ」(T103)
       const finale = finaleText(isLast, clearedBefore, countCleared(), allStages().length);
       const openResult = (): void =>
         openOverlay(() =>
           showResult(screen, {
             stage,
             result,
-            isLast,
+            isLast: goNext === null,
             finale,
-            next: nextPreview(stage.id),
+            next: goNext === null ? null : nextPreview(stage.id),
             coinsEarned,
-            onNext: () => (isLast ? gotoStageSelect(store) : gotoStage(store, nextId)),
+            onNext: () => (goNext === null ? gotoStageSelect(store) : gotoStage(store, goNext)),
             onShop: () => gotoShop(store, stage.id),
             onReference: () =>
               openOverlay(() => showReference(screen, { stage, board: measured, onBack: openResult })),

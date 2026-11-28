@@ -141,6 +141,9 @@ function worldSection(save: SaveData, world: WorldDef, stages: StageDef[], onPic
       h('span', { class: 'stage-world-no' }, String(world.id)),
       h('span', { class: 'stage-world-title' }, world.title),
       h('span', { class: 'stage-world-range' }, `面 ${displayNo(world.stages[0])}〜${displayNo(world.stages[world.stages.length - 1])}`),
+      ...(world.opensAfter !== undefined && !canPlay(save, world.stages[0])
+        ? [h('span', { class: 'stage-world-opens' }, `面 ${displayNo(world.opensAfter)} をクリアで開く`)]
+        : []),
       h(
         'span',
         {

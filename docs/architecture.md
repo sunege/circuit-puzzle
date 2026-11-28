@@ -467,7 +467,7 @@ export type StageProbe =
   - `index.ts`: `allStages(): StageDef[]`(検証済み・id 昇順。初回呼び出しで検証)、`getStage(id)`(なければ `Error`)。
   - `validate.ts`: `validateStage(raw: unknown): StageDef`。不正なら `ステージ定義が不正です: <場所> <理由>` の `Error`。判定の `fromS`(waveform は省略可)は 0 以上 durationS 未満(T49)。oscillation の面は `getTarget` で想定解を解き、判定区間に 2 周期以上(hz × (durationS − fromS) ≥ 2)発振していなければ拒否する。
   - `target.ts`: `getTarget(stage): Target`(`WeakMap` でメモ化)。想定解 + 固定部品をシミュレートし、プローブごとに 200 点へ間引く。ripple の面は `fromS` 以降の全ステップの平均を `average` に入れる。oscillation の面は `measureOscillation` の値を `oscillation` に入れる(発振していなければ Error)。
-  - `worlds.ts`(T55、T73): `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[] }`。`stages` はそのワールドの面の id を並び順に。1 直流と時間 `[1,31,2,32,3,4,5,38,6,7,39,8,9,33,10]`(15 面)・2 波の形を変える 11〜15・3 コイル `[16,17,34,18,19,20]`・4 半導体 `[21,22,23,35,24,36,25]`・5 オペアンプ `[26,27,28,29,37,30]`。全 39 面。T73〜T77)。面の id はセーブのキーで不変、**並び順と表示の番号はここから決める**。純粋関数(末尾の引数 `worlds = WORLDS` でテスト用に並びを差し替えられる): `stageOrder()`(全ワールドをつないだ id の列)、`orderIndex(id)`(0 から、なければ −1)、`displayNo(id)`(1 から。表示の「面 N」。なければ 0)、`nextStageId(id)`(最後・なければ null)、`worldOf(id)`、`groupByWorld(stages)`(ワールドの順・ワールド内は並び順に `{ world; stages }`。面のないワールドは出さない)。`StageDef.practice?: true` は練習の面で、一覧のカードと play のヘッダーに `ui/practiceTag.ts` の `.practice-tag`「練習」を出す。goal・hints に「面 N」と書くと `validateStage` が拒否する(題名で言い換える)。
+  - `worlds.ts`(T55、T73): `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[]; opensAfter?: number }`。`opensAfter`(T103)はそのワールドの最初の面を開く面の id。`stages` はそのワールドの面の id を並び順に。1 直流と時間 `[1,31,2,32,3,4,5,38,6,7,39,8,9,33,10]`(15 面)・2 波の形を変える 11〜15・3 コイル `[16,17,34,18,19,20]`・4 半導体 `[21,22,23,35,24,36,25]`・5 オペアンプ `[26,27,28,29,37,30]`。全 39 面。T73〜T77)。面の id はセーブのキーで不変、**並び順と表示の番号はここから決める**。純粋関数(末尾の引数 `worlds = WORLDS` でテスト用に並びを差し替えられる): `stageOrder()`(全ワールドをつないだ id の列)、`orderIndex(id)`(0 から、なければ −1)、`displayNo(id)`(1 から。表示の「面 N」。なければ 0)、`nextStageId(id)`(最後・なければ null)、`worldOf(id)`、`groupByWorld(stages)`(ワールドの順・ワールド内は並び順に `{ world; stages }`。面のないワールドは出さない)。`StageDef.practice?: true` は練習の面で、一覧のカードと play のヘッダーに `ui/practiceTag.ts` の `.practice-tag`「練習」を出す。goal・hints に「面 N」と書くと `validateStage` が拒否する(題名で言い換える)。
   - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(`PRICES` にない種類は 0)。
   - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない。自由な面は全種類の上限の記録を入れる)、`isFreeStage(stage)`・`typeLimitOf(stage, type)`(T50)、`isTimingLocked(stage)`(T70。`switchEvents` があるか。`constraintsOf` は `durationS` も渡す)。`validateStage` は `reference` の timing の形を調べ、時刻が決まっている面の `reference` が timing を持てば拒否する。
 - 盤面の評価は 1 つの関数にまとめ、UI もテストもこれを使う:
@@ -513,6 +513,7 @@ export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor:
 ```
 
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
+- ワールドに `opensAfter`(面の id。T103)があれば、そのワールドの最初の面は「`opensAfter` のクリア」だけで遊べ(並びの 1 つ前は見ない)、2 面目以降の「1 つ前・2 つ前」はそのワールドの中だけで数える。`opensAfter` のないワールドは次の規則のままワールドをまたいで数える。
 - 面は「並び(`stageOrder()`)の最初」「1 つ前の面がクリア済み」「2 つ前がクリア済みで、1 つ前が初登場の面(`PART_DEBUT_STAGE` の値の id)でない」のどれかで遊べる(T50、T73 で並び順に。次の 2 面まで先に遊べ、初登場の面は飛ばせない)。
 - 素子は、その素子が初登場する面をクリアするとショップで買える(電池・抵抗は面 1・2)。
 - 初登場の面に初めて入ったとき、`debut` の品物を手持ちに加える(1 回だけ)。
@@ -549,7 +550,8 @@ export interface SaveData {
 createInitialSave(): SaveData
 isCleared(save, stageId): boolean
 canPlay(save, stageId, worlds?): boolean              // 7 の解放の規則(T50。T73 で並び順。並びにない id は false)
-unlockSources(stageId, worlds?): number[]             // 解放の条件の面の id(どれかをクリアすると遊べる。並びの順。最初の面は []、id 5 は [3, 4]、id 6 は [5])
+unlockSources(stageId, worlds?): number[]             // 解放の条件の面の id(どれかをクリアすると遊べる。並びの順。最初の面は []、id 5 は [3, 4]、id 6 は [5]。opensAfter のワールドの最初の面は [opensAfter]。T103)
+nextPlayableId(save, stageId, worlds?): number | null  // 結果シートの「次へ」の行き先。並びで次の面。最後の面・次がまだ遊べないときは null(「一覧へ」になる。T103)
 LAB_UNLOCK_STAGE = 10                                 // 実験室を開く面の id(表示は displayNo)
 ownedCount(save, key) / ownedTypeCount(save, type)     // 品物の手持ち / その種類の品物の合計(T31)
 enterStage(save, stage): { save; granted }            // debut を 1 回だけ支給。granted: Record<ItemKey, number> は UI 表示用(なければ {})
@@ -946,7 +948,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 **調べる面と自作の問題(フェーズ 3.12)**
 
-- **ワールドの分かれ道**(T103): `WorldDef.opensAfter?: number`。このワールドの最初の面は、その面をクリアしたら遊べる(並びの 1 つ前は見ない)。ワールドの中の 2 面目からは今の規則だが、2 つ前を数えるのはワールドの中だけ。新しいワールドは 6「調べる」(opensAfter 10)・7「増幅」(opensAfter 25)・8「論理」(opensAfter 23)。
+- **ワールドの分かれ道**(T103。実装済み。6・7.1。一覧は `opensAfter` のあるワールドが閉じている間、見出しに `.stage-world-opens`「面 N をクリアで開く」を出す): `WorldDef.opensAfter?: number`。このワールドの最初の面は、その面をクリアしたら遊べる(並びの 1 つ前は見ない)。ワールドの中の 2 面目からは今の規則だが、2 つ前を数えるのはワールドの中だけ。新しいワールドは 6「調べる」(opensAfter 10)・7「増幅」(opensAfter 25)・8「論理」(opensAfter 23)。
 - **故障**(T104): `StageDef.fault: { partId; mode: 'open' | 'short' | 'value'; value? }`(固定の 2 端子の部品)。ネットリストでは、`BoardState.repaired` にその id がなければ、open = 1 GΩ の抵抗、short = 1 mΩ の抵抗、value = 別の値の同じ部品に置き換える。故障の面は盤を編集できず(置く・線を引く・動かす・消すができない)、固定部品のツールバーの「新品に交換」で `repaired` に足す(履歴 1 件)。コストは交換した部品の値段の合計、想定解は `{ parts: [], wires: [], repaired: [故障の id] }`。だから星は「出力が合う」「精度」「故障の部品だけを交換した」になる。
 - **ブラックボックス**(T106): `StageDef.blackBox: { x; y; w; h; terminals: GridPoint[]; parts: PlacedPart[]; wires?: Wire[]; choices: { label; correct?: true }[]; measureBudget }`。箱の中の部品は見せず(灰色の箱と端子の番号)、箱の中には置けず、テスターも端子以外は「?」。判定は新しい `{ type: 'answer' }`: 「出力」は測るだけで合否を出さず、ヘッダーの「答える」で選ぶ。星は 正解・1 回目で正解・「出力」が measureBudget 回以内。
 - **自作の問題**(T108〜T110): 実験室の盤面から作る面。`{ format: 'circuit-puzzle/stage', version: 1, stage }`。プレイヤーが置く部品(既定は電池・信号源以外すべて)を選び、「白紙」(残す部品だけ固定、配線はなし)か「穴埋め」(配線も固定にして、外した部品の場所を置き場所の印に)で作る。`limits` は外した部品の種類ごとの数(「同じ種類は何個でも」も選べる)、目標は想定解(外した部品 + 白紙なら配線)のシミュレーション。手持ちを使わず値は全部選べる(`stage.custom`)。コイン・星は付けず、クリアの印だけ `SaveData.custom` に持つ。id は読み込むたびに 1000 からふる。

@@ -5,7 +5,7 @@ import { CATALOG, PART_TYPES } from '../board/catalog';
 import type { BoardState, PartType, ValuedType } from '../board/model';
 import type { SourceParams } from '../sim/types';
 import { typeLimitOf } from '../stages/types';
-import { stageOrder, WORLDS } from '../stages/worlds';
+import { nextStageId, orderIndex, stageOrder, WORLDS, worldOf } from '../stages/worlds';
 import type { WorldDef } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
 import type { LabSettings } from '../stages/lab';
@@ -106,26 +106,49 @@ function isDebutStage(stageId: number): boolean {
 }
 
 /**
+ * 面を遊べるようにする面の id(このどれかをクリアすると遊べる。並びの順)。並びの最初の面は null(いつでも遊べる)、
+ * 並びにない id は空。ワールドに `opensAfter` があれば、最初の面は `[opensAfter]`、ほかの面は 1 つ前(と、初登場の面を
+ * はさまなければ 2 つ前)を同じワールドの中だけで数える(T103)。ないワールドは、ワールドをまたいで並びで数える。
+ */
+function unlockChain(stageId: number, worlds: readonly WorldDef[]): number[] | null {
+  const order = stageOrder(worlds);
+  const i = order.indexOf(stageId);
+  if (i < 0) return [];
+  if (i === 0) return null;
+  const world = worldOf(stageId, worlds);
+  let seq: readonly number[] = order;
+  let j = i;
+  if (world?.opensAfter !== undefined) {
+    j = world.stages.indexOf(stageId);
+    if (j === 0) return [world.opensAfter];
+    seq = world.stages;
+  }
+  if (j === 1 || isDebutStage(seq[j - 1])) return [seq[j - 1]];
+  return [seq[j - 2], seq[j - 1]];
+}
+
+/**
  * 遊べるか(T50、T73で並び順に): 並びの最初の面、1 つ前の面がクリア済み、または
  * 「2 つ前がクリア済みで、1 つ前が初登場の面でない」。次の 2 面まで先に遊べるが、初登場の面は飛ばせない。
+ * `opensAfter` のあるワールドの最初の面は、その面のクリアで遊べ、2 つ前はワールドの中だけで数える(T103)。
  * 並びにない id は遊べない。
  */
 export function canPlay(save: SaveData, stageId: number, worlds: readonly WorldDef[] = WORLDS): boolean {
-  const order = stageOrder(worlds);
-  const i = order.indexOf(stageId);
-  if (i < 0) return false;
+  if (orderIndex(stageId, worlds) < 0) return false;
   if (save.debugUnlockAll === true) return true;
-  if (i === 0 || isCleared(save, order[i - 1])) return true;
-  return i >= 2 && isCleared(save, order[i - 2]) && !isDebutStage(order[i - 1]);
+  const chain = unlockChain(stageId, worlds);
+  return chain === null || chain.some((id) => isCleared(save, id));
 }
 
 /** 解放の条件になる面の id(このどれかをクリアすると遊べる。並びの順)。最初の面・並びにない id は空。 */
 export function unlockSources(stageId: number, worlds: readonly WorldDef[] = WORLDS): number[] {
-  const order = stageOrder(worlds);
-  const i = order.indexOf(stageId);
-  if (i <= 0) return [];
-  if (i === 1 || isDebutStage(order[i - 1])) return [order[i - 1]];
-  return [order[i - 2], order[i - 1]];
+  return unlockChain(stageId, worlds) ?? [];
+}
+
+/** 結果シートの「次へ」の行き先: 並びで次の面。最後の面・次の面がまだ遊べないときは null(T103)。 */
+export function nextPlayableId(save: SaveData, stageId: number, worlds: readonly WorldDef[] = WORLDS): number | null {
+  const next = nextStageId(stageId, worlds);
+  return next !== null && canPlay(save, next, worlds) ? next : null;
 }
 
 /** その品物の手持ちの数。 */

@@ -7,6 +7,8 @@ export interface WorldDef {
   title: string;
   /** このワールドの面の id を、並び順に。 */
   stages: readonly number[];
+  /** この面(id)をクリアするとワールドの最初の面が遊べる(T103)。省くと並びの 1 つ前から続く。 */
+  opensAfter?: number;
 }
 
 const range = (a: number, b: number): number[] => Array.from({ length: b - a + 1 }, (_, i) => a + i);

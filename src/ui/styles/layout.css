@@ -47,6 +47,12 @@
   color: var(--text-dim);
 }
 
+.stage-world-opens {
+  font-size: var(--font-s);
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
 .stage-world-stars {
   margin-left: auto;
   font-size: var(--font-s);
