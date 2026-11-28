@@ -39,3 +39,7 @@
 - 信号源の周波数・コンデンサの値の候補を広げること(T92)
 
 ## 実装メモ
+- `labStageFor`・`labInitialBoard(settings?)`・`parseLabSettings`・`fitLabBoard`(盤に入らない部品・線を捨てる)は `src/stages/lab.ts`、`setDynamicStage` 系は `src/stages/dynamic.ts`。テストは `labSettings.test.ts`。
+- `validateStage` の dtS 範囲検証は `stage.lab` の面だけ(T108 で `custom` を足すときは同じ分岐に加える)。
+- `saveLabBoard` は `lab.settings` を残すように変えた(従来は `{ board }` に置き換えていた)。`saveLabSettings` は盤面を残す。
+- `gotoStage` が実験室の面を `setDynamicStage` で登録する。設定を変えて入り直すと盤面は `fitLabBoard` で盤の大きさに収める。

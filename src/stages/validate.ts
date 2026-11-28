@@ -245,7 +245,12 @@ function checkConsistency(stage: StageDef): void {
     if (/面 ?[0-9]/.test(text)) fail(path, 'に「面 N」と書けません(題名で言い換える)');
   }
   if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');
-  if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) {
+  if (stage.lab) {
+    // 実験室(T91): 観測時間に合わせて刻みが変わるので、候補ではなく範囲で確かめる
+    if (stage.dtS !== undefined && !(stage.dtS >= 1e-6 && Math.round(stage.durationS / stage.dtS) <= 20000)) {
+      fail('dtS', 'は 1e-6 以上で、ステップ数(durationS / dtS)が 20000 以下でなければなりません');
+    }
+  } else if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) {
     fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4 のどれかでなければなりません');
   }
   const fromS = stage.judge.fromS;

@@ -7,6 +7,7 @@ import type { BoardState, GridPoint, PartType, PlacedPart, Rot, SwitchTiming, Wi
 import { readSourceParams } from '../sim/source';
 import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY } from './economy';
+import { parseLabSettings } from '../stages/lab';
 import { createInitialSave, priceOf, type LabSave, type SaveData, type StageProgress } from './progress';
 
 export const SAVE_KEY = 'circuit-puzzle:save:v1';
@@ -147,7 +148,9 @@ function parseLab(v: unknown): LabSave | undefined {
   if (board) lab.board = board;
   const source = v.source === undefined ? null : readParams(v.source);
   if (source) lab.source = source;
-  return lab.board || lab.source ? lab : undefined;
+  const settings = parseLabSettings(v.settings);
+  if (settings) lab.settings = settings;
+  return lab.board || lab.source || lab.settings ? lab : undefined;
 }
 
 /** version 1〜3 の手持ち(種類ごと)を検証し、値段どおりのコインに換える。不正なら null。 */

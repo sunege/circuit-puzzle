@@ -8,6 +8,7 @@ import { typeLimitOf } from '../stages/types';
 import { stageOrder, WORLDS } from '../stages/worlds';
 import type { WorldDef } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
+import type { LabSettings } from '../stages/lab';
 import { INITIAL_INVENTORY, PART_DEBUT_STAGE, PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR, SELL_RATE } from './economy';
 
 export interface StageStars {
@@ -26,6 +27,12 @@ export interface StageProgress {
 export interface LabSave {
   board?: BoardState;
   source?: SourceParams;
+  settings?: LabSettings; // 観測時間・盤の大きさ(T91。省くと既定)
+}
+
+/** 実験室の設定を保存する(盤面は残す)。 */
+export function saveLabSettings(save: SaveData, settings: LabSettings): SaveData {
+  return { ...save, lab: { ...(save.lab?.board ? { board: save.lab.board } : {}), settings } };
 }
 
 /** 実験室を開く面(id 10 = ワールド 1 のボス。表示の番号は `displayNo`)。 */
@@ -66,7 +73,7 @@ export function canPlayLab(save: SaveData): boolean {
 
 /** 実験室の盤面を保存する(`stages` には入れない)。盤面だけを書く(古い `lab.source` は消す)。 */
 export function saveLabBoard(save: SaveData, board: BoardState): SaveData {
-  return { ...save, lab: { board } };
+  return { ...save, lab: { board, ...(save.lab?.settings ? { settings: save.lab.settings } : {}) } };
 }
 
 /**

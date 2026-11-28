@@ -37,6 +37,7 @@ import stage36 from './data/stage36.json';
 import stage37 from './data/stage37.json';
 import stage38 from './data/stage38.json';
 import stage39 from './data/stage39.json';
+import { getDynamicStage } from './dynamic';
 import { LAB_STAGE, LAB_STAGE_ID } from './lab';
 import type { StageDef } from './types';
 import { validateStage } from './validate';
@@ -57,6 +58,8 @@ export function allStages(): StageDef[] {
 }
 
 export function getStage(id: number): StageDef {
+  const dyn = getDynamicStage(id);
+  if (dyn) return dyn;
   if (id === LAB_STAGE_ID) return LAB_STAGE; // 実験室は allStages() に入れない(T72)
   const stage = allStages().find((s) => s.id === id);
   if (!stage) throw new Error(`ステージ ${id} はありません`);

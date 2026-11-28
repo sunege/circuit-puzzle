@@ -9,7 +9,8 @@ import type { History } from '../board/history';
 import { getStage } from '../stages';
 import { restoreFixtures } from '../stages/fixtures';
 import { withStageFixtures } from '../stages/types';
-import { LAB_STAGE_ID, labInitialBoard, migrateLabBoard } from '../stages/lab';
+import { setDynamicStage } from '../stages/dynamic';
+import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID, fitLabBoard, labInitialBoard, labStageFor, migrateLabBoard } from '../stages/lab';
 import { createStore } from './store';
 import type { Store } from './store';
 
@@ -74,13 +75,17 @@ export function leaveShop(store: AppStore): void {
  * なければ固定部品だけの盤面から始める。
  */
 export function gotoStage(store: AppStore, stageId: number): void {
+  const labSettings = stageId === LAB_STAGE_ID ? store.getState().save.lab?.settings ?? DEFAULT_LAB_SETTINGS : undefined;
+  if (labSettings) setDynamicStage(labStageFor(labSettings)); // 実験室の設定から面を作る(T91)
   const stage = getStage(stageId);
   store.setState((s) => {
     const { save, granted } = enterStage(s.save, stage);
     const last = stage.lab ? save.lab?.board : save.stages[stageId]?.lastBoard;
-    // 実験室の古い盤面(固定の電池・信号源)はふつうの部品に移す。保存がなければ初めの盤面(T89)
-    const kept = last && stage.lab ? migrateLabBoard(last, save.lab?.source) : last;
-    const base = kept ? normalizeWires(withoutFixedWires(fitBoardToInventory(save, stage, kept))) : stage.lab ? labInitialBoard() : EMPTY_BOARD;
+    // 実験室の古い盤面(固定の電池・信号源)はふつうの部品に移す。保存がなければ初めの盤面(T89)。盤に入らない物は捨てる(T91)
+    const kept = last && stage.lab ? fitLabBoard(migrateLabBoard(last, save.lab?.source), labSettings ?? DEFAULT_LAB_SETTINGS) : last;
+    const base = kept
+      ? normalizeWires(withoutFixedWires(fitBoardToInventory(save, stage, kept)))
+      : stage.lab ? labInitialBoard(labSettings) : EMPTY_BOARD;
     // 動かせない固定部品・OUT が面の定義と違えば戻す(T87)
     const board = restoreFixtures(stage, withStageFixtures(stage, base));
     return {

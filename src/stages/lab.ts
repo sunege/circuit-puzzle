@@ -1,5 +1,6 @@
 // 実験室(T72): 目標なしで自由に組んで波形を見る面。allStages() には入れない。
-import type { BoardState, PlacedPart } from '../board/model';
+import { bodyPositions, terminalPositions } from '../board/model';
+import type { BoardState, GridPoint, PlacedPart } from '../board/model';
 import type { SourceParams } from '../sim/types';
 import type { StageDef } from './types';
 import { validateStage } from './validate';
@@ -16,41 +17,77 @@ export const LAB_DEFAULT_SOURCE: SourceParams = { wave: 'sine', amplitude: 5, hz
 export const LAB_AMPLITUDES: readonly number[] = [1, 2, 5, 9];
 export const LAB_HZS: readonly number[] = [0.5, 1, 2, 5, 10, 20];
 
-const RAW = {
-  id: LAB_STAGE_ID,
-  lab: true,
-  title: '実験室',
-  goal: '部品を自由につないで、測定点の波形を見よう(判定はありません)。電池と信号源もトレイから置けます',
-  durationS: 2,
-  dtS: 2e-4,
-  judge: { type: 'waveform', tolerance: 0.05 },
-  board: { cols: 15, rows: 13 },
-  markers: [
-    { label: 'OUT1', x: 12, y: 3 },
-    { label: 'OUT2', x: 12, y: 8 },
-    { label: 'OUT3', x: 12, y: 10 },
-  ],
-  ground: { y: 12 },
-  fixedParts: [],
-  probes: [
-    { kind: 'voltage', marker: 'OUT1', label: 'OUT1' },
-    { kind: 'voltage', marker: 'OUT2', label: 'OUT2' },
-    { kind: 'voltage', marker: 'OUT3', label: 'OUT3' },
-  ],
-  hints: ['部品を置いて線でつなぎ、測定点につないで「出力」を押します。電池と信号源もトレイから置けます。信号源を選んで「設定」で、波の形・大きさ・速さを変えられます。'],
-  circuitName: '実験室',
-  reference: { parts: [], wires: [] },
-};
+/** 実験室の設定(T91): 観測時間 [s] と盤の大きさ。 */
+export interface LabSettings {
+  durationS: number;
+  cols: number;
+  rows: number;
+}
 
-/** 実験室の面(検証済み)。 */
-export const LAB_STAGE: StageDef = validateStage(RAW);
+export const LAB_DURATIONS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
+export const LAB_SIZES: readonly { cols: number; rows: number }[] = [
+  { cols: 15, rows: 13 },
+  { cols: 21, rows: 15 },
+  { cols: 27, rows: 19 },
+];
+export const DEFAULT_LAB_SETTINGS: LabSettings = { durationS: 2, cols: 15, rows: 13 };
+
+/** 観測時間に対する時間刻み(1 万ステップ)。 */
+export function labDtOf(durationS: number): number {
+  return durationS / 10000;
+}
+
+/** 保存や入力から設定を読む。候補にない値・形が違うものは undefined。 */
+export function parseLabSettings(raw: unknown): LabSettings | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  const { durationS, cols, rows } = o;
+  if (typeof durationS !== 'number' || typeof cols !== 'number' || typeof rows !== 'number') return undefined;
+  if (!LAB_DURATIONS.includes(durationS)) return undefined;
+  if (!LAB_SIZES.some((z) => z.cols === cols && z.rows === rows)) return undefined;
+  return { durationS, cols, rows };
+}
+
+/** 設定から実験室の面を作る(検証済み)。 */
+export function labStageFor(settings: LabSettings): StageDef {
+  const { durationS, cols, rows } = settings;
+  return validateStage({
+    id: LAB_STAGE_ID,
+    lab: true,
+    title: '実験室',
+    goal: '部品を自由につないで、測定点の波形を見よう(判定はありません)。電池と信号源もトレイから置けます',
+    durationS,
+    dtS: labDtOf(durationS),
+    judge: { type: 'waveform', tolerance: 0.05 },
+    board: { cols, rows },
+    markers: [
+      { label: 'OUT1', x: cols - 3, y: rows - 10 },
+      { label: 'OUT2', x: cols - 3, y: rows - 5 },
+      { label: 'OUT3', x: cols - 3, y: rows - 3 },
+    ],
+    ground: { y: rows - 1 },
+    fixedParts: [],
+    probes: [
+      { kind: 'voltage', marker: 'OUT1', label: 'OUT1' },
+      { kind: 'voltage', marker: 'OUT2', label: 'OUT2' },
+      { kind: 'voltage', marker: 'OUT3', label: 'OUT3' },
+    ],
+    hints: ['部品を置いて線でつなぎ、測定点につないで「出力」を押します。電池と信号源もトレイから置けます。信号源を選んで「設定」で、波の形・大きさ・速さを変えられます。'],
+    circuitName: '実験室',
+    reference: { parts: [], wires: [] },
+  });
+}
+
+/** 実験室の既定の面(検証済み)。 */
+export const LAB_STAGE: StageDef = labStageFor(DEFAULT_LAB_SETTINGS);
 
 /** 実験室の初めの盤面(保存がないとき): 電池 9 V と信号源。どちらもふつうの部品(動かす・消す・値を変える・設定ができる)。 */
-export function labInitialBoard(): BoardState {
+export function labInitialBoard(settings: LabSettings = DEFAULT_LAB_SETTINGS): BoardState {
+  const { rows } = settings;
   return {
     parts: [
-      { id: 'p1', type: 'battery', x: 0, y: 8, rot: 90, value: 9 },
-      { id: 'p2', type: 'acSource', x: 3, y: 10, rot: 90, params: { ...LAB_DEFAULT_SOURCE } },
+      { id: 'p1', type: 'battery', x: 0, y: rows - 5, rot: 90, value: 9 },
+      { id: 'p2', type: 'acSource', x: 3, y: rows - 3, rot: 90, params: { ...LAB_DEFAULT_SOURCE } },
     ],
     wires: [],
     markerOff: ['OUT3'], // 初めの測定点は OUT1・OUT2 の 2 つ(T90)
@@ -71,4 +108,13 @@ export function migrateLabBoard(board: BoardState, source?: SourceParams): Board
     return p.id === 'v1' && source ? { ...rest, params: { ...source } } : rest;
   });
   return changed ? { ...board, parts, markerOff: board.markerOff ?? ['OUT3'] } : board;
+}
+
+/** 盤の大きさに入らない部品・線を捨てる(設定で盤が小さくなったとき。入っていれば同じ参照)。 */
+export function fitLabBoard(board: BoardState, settings: LabSettings): BoardState {
+  const inside = (p: GridPoint): boolean => p.x >= 0 && p.x < settings.cols && p.y >= 0 && p.y < settings.rows;
+  const parts = board.parts.filter((p) => bodyPositions(p).every(inside) && terminalPositions(p).every(inside));
+  const wires = board.wires.filter((w) => inside(w.from) && inside(w.to));
+  if (parts.length === board.parts.length && wires.length === board.wires.length) return board;
+  return { ...board, parts, wires };
 }

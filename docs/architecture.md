@@ -205,7 +205,7 @@ export function sampleUniform(times: Float64Array, values: Float64Array, n?: num
 export class SingularMatrixError extends Error {}
 export function solveLinear(A: Float64Array[], b: Float64Array): Float64Array; // 入力は書き換えない
 
-// src/sim/stamps.ts — 節点 k は行・列 k-1。節点 0 は書かない
+// src/sim/stamps.ts — 節点 k は行・列 k-1。節点 0 は書かない。`settings`(T91)は観測時間・盤の大きさ(`parseLabSettings` で読み、候補外は捨てる。`saveLabSettings(save, settings)` で書く。`saveLabBoard` は settings を残す)
 export const SOURCE_RESISTANCE = 0.1, AMMETER_RESISTANCE = 1e-3, GMIN = 1e-12;
 export interface System { G: Float64Array[]; b: Float64Array }
 export function createSystem(nodeCount: number): System;
@@ -410,7 +410,7 @@ export interface StageDef {
   title: string;                    // 例: "電池をつなぐ"
   goal: string;                     // プレイヤーに見せる目標文
   durationS: number;
-  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4 のどれか(ALLOWED_DT_S)。省くと 1e-3(T42)
+  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4 のどれか(ALLOWED_DT_S)。省くと 1e-3(T42)。実験室(`lab`)は例外で、1e-6 以上かつ durationS/dtS ≤ 20000(T91)
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[];                // OUT・OUT1・OUT2 など。GND は書かない
@@ -436,6 +436,7 @@ export type StageProbe =
 ```
 
 - **自由な面**(T50): `limits` を省いた面。電池は 0 個(電源は固定部品で支給する)、ほかの `placeable` な種類は無制限。`types.ts` の `isFreeStage(stage)`、`typeLimitOf(stage, type)`(その種類の上限。`limits` がある面は書いていない種類 0、自由な面は電池・置けない種類 0・ほか `Infinity`)。**上限は `stage.limits[type]` を直接読まず `typeLimitOf` を使う**。`validateStage` は `limits` がなければ自由な面として読む。
+- **実験室の設定(T91)**: `lab.ts` の `LabSettings`・`LAB_DURATIONS`・`LAB_SIZES`・`DEFAULT_LAB_SETTINGS`・`labDtOf(durationS)`・`labStageFor(settings)`(面を作る。`LAB_STAGE` = `labStageFor(DEFAULT_LAB_SETTINGS)`)・`labInitialBoard(settings?)`(電池・信号源は下端からの距離で置く)・`parseLabSettings(raw)`・`fitLabBoard(board, settings)`(盤に入らない部品・線を捨てる)。`dynamic.ts` の `setDynamicStage`・`clearDynamicStage`・`getDynamicStage`(`getStage` が先に見る)。`gotoStage` は実験室に入るとき `save.lab.settings ?? DEFAULT_LAB_SETTINGS` から面を登録する。
 - **実験室**(T72): `stages/lab.ts` の `LAB_STAGE`(id `LAB_STAGE_ID` = 900、`lab: true`、盤 15×13・OUT1 (12,3)・OUT2 (12,8)・OUT3 (12,10)(プローブも 3 つ。`LAB_MAX_PROBES` = 3。T90)・観測 2 秒・`dtS` 2e-4・`limits` なしの自由な面・`fixedParts` は空(T89)。判定は使わず `reference` は空)。`getStage(900)` は返すが `allStages()` には入れない(面の数・星・全面クリアに数えない)。`LAB_DEFAULT_SOURCE`(正弦・5 V・1 Hz)、選べる値 `LAB_AMPLITUDES`・`LAB_HZS`、`labInitialBoard()`(保存がないときの初めの盤面 = 電池 9 V((0,8) rot 90)と信号源((3,10) rot 90)の 2 つをふつうの部品 `p1`・`p2` として置いたもの。`markerOff: ['OUT3']` も持つ = 初めの測定点は 2 つ)・`migrateLabBoard(board, source?)`(T72〜T88 の盤面の固定の電池 `b1`・信号源 `v1` から `fixed` を外し、`v1` の params を古い `lab.source` にする。`markerOff` がなければ(T89 より前の保存)`['OUT3']` を入れる。変わらなければ同じ参照)。`typeLimitOf`・`constraintsOf` は `stage.lab` のとき電池・信号源・置ける種類を `Infinity`(電流計など置けない種類は 0)にする(信号源は `CATALOG` では置けない種類のまま、`parseItemKey` は `acSource` を例外で読み、トレイは `trayTypes` が実験室だけ出す)。`setPartParams(board, id, params)`(`model.ts`。信号源・固定でない・違う値のとき新しい盤面)。`validateStage` は `lab` を省略か true だけ受け付ける。
 - `StageProbe` は T06 で `src/board/model.ts` に置き、`src/stages/types.ts` から再エクスポートする(board が stages に依存しないように)。
 - **GND レール**(T29): `stageMarkers(stage, board?): Marker[]`(`types.ts`。ステージごとにメモ化。T87: board を渡すと `markerMoves` を当てた位置で返し、T90: `markerOff` の測定点を除く。「stage と `markerMoves`・`markerOff` の参照」の組でメモ化。どちらもなければ今のキャッシュ)が `stage.markers` にレールの各格子点 `{ label: 'GND', x, y: ground.y, rail: true }`(x = 0..cols−1)を足して返す。**markers を受け取る関数(`connectionPoints` `pointInfo` `junctionPoints` `floatingEnds` `testerPoints` `renderBoard` `layoutAnnotations` `placeCallout` `contentBounds` など)には `stage.markers` ではなくこれを渡す**。**盤面があるなら board も渡す**(T87。`evaluate.ts`・`diagnose.ts`・`ui/` の hover・selection・coach・coachController・flowModel・gesture・testerMode・overlay・potentialController・play。想定解の `target.ts`・`reference.ts`(想定解を見る)・置き場所のヒントは渡さず、面の定義の位置。`boardTime.ts` はスイッチの時刻だけ使うので渡さない)。`netlistContextOf(stage, board?): NetlistContext` も `types.ts`(board の扱いは同じ。T90: `markerOff` の測定点のプローブも除く)。`activeProbes(stage, board?): StageProbe[]`(`markerOff` を除いたプローブ)。`Evaluation.probeLabels: string[]`(`probes` と同じ並びの測定点の名前。issues があれば空。T90)。UI(`ui/placement.ts`): `markerAddCheck(board, stage, to)`(消えている番号の小さいラベルを `to` に出す。残りがなければ `MARKER_MAX`、置けない点は `markerMoveProblem` の理由)・`markerRemoveCheck(board, stage, label)`(最後の 1 つは `MARKER_LAST`)。`validateStage` は「`ground` が必須で盤の中」「markers に GND がない」「マーカーがレールの行にない」「固定部品の本体がレールの行にない」を検証する。
@@ -468,7 +469,7 @@ export interface Evaluation {
 export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation; // board は固定部品込み
 ```
 
-`evaluateBoard` と `getTarget` は `simulate(netlist, { duration: stage.durationS, dt: stage.dtS })` で解く。`validateStage` は `dtS` が `ALLOWED_DT_S`(`types.ts`)にない値ならエラーにする。`evaluateBoard` は内部で `withFixedParts` を通すので、固定部品が欠けた盤面でも評価できる(すでにあれば何もしない)。`playerCost` は `issues` があっても計算して返す。
+`evaluateBoard` と `getTarget` は `simulate(netlist, { duration: stage.durationS, dt: stage.dtS })` で解く。`validateStage` は `dtS` が `ALLOWED_DT_S`(`types.ts`)にない値ならエラーにする(`lab` の面は 1e-6 以上かつ `round(durationS / dtS)` ≤ 20000 を確かめる。T91)。`evaluateBoard` は内部で `withFixedParts` を通すので、固定部品が欠けた盤面でも評価できる(すでにあれば何もしない)。`playerCost` は `issues` があっても計算して返す。
 
 - 外れたときの手がかり(T24。`src/stages/diagnose.ts`、純粋):
 
@@ -510,7 +511,7 @@ export interface SaveData {
   inventory: Record<ItemKey, number>;   // 品物ごと(0 の項目はなくてよい)
   stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
   debutsGranted: number[];   // debut を支給済みの面 id
-  lab?: { board?: BoardState; source?: SourceParams };   // 実験室の盤面(T72。省ける。version は上げない)。source は T88 までのセーブを読むためだけで、T89 から書かない
+  lab?: { board?: BoardState; source?: SourceParams; settings?: LabSettings };   // 実験室の盤面(T72。省ける。version は上げない)。source は T88 までのセーブを読むためだけで、T89 から書かない
   debugUnlockAll?: true;                                  // デバッグ用の全開放(T79。省ける。parseSave は true のときだけ残す)
 }
 ```
@@ -761,7 +762,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 ### 8.14 実験室(T72 で実装済み)
 
 - 入口: 面の一覧の先頭(ワールドの見出しの上)の `section.stage-lab` > `button.stage-lab-card`「🔬 実験室」。`canPlayLab` でなければ `.locked` で `disabled`、「面 10 をクリアすると開く」。押すと `gotoStage(store, LAB_STAGE_ID)`。
-- `state.ts`: `gotoStage` は実験室のとき `save.lab.board` を `migrateLabBoard(board, save.lab.source)` に通して復元し(手持ちには合わせない)、保存がなければ `labInitialBoard()` で始める。`saveBoardNow` は `stageId === LAB_STAGE_ID` なら `saveLabBoard`。`replaceBoard(store, board)` は履歴に積まず今の盤面を差し替える。`setLabSource` はなくした(T89)。
+- `state.ts`: `gotoStage` は実験室のとき `save.lab.board` を `migrateLabBoard(board, save.lab.source)` と `fitLabBoard` に通して復元し(手持ちには合わせない)、保存がなければ `labInitialBoard()` で始める。`saveBoardNow` は `stageId === LAB_STAGE_ID` なら `saveLabBoard`。`replaceBoard(store, board)` は履歴に積まず今の盤面を差し替える。`setLabSource` はなくした(T89)。
 - `play.ts` は `stage.lab` で分ける: ヘッダーは「実験室」・「ヒント」(ほかの面と同じ)・コストの目安なし。信号源は盤の部品で、選ぶとツールバーに「設定」(`data-action="source"`。`InteractionOptions.onSourceSettings(partId)`)。`screens/sourceSheet.ts` の `openSourceSheet(host, store, partId)` が `screens/labMode.ts` の `openLabSource(host, current, onPick)`(波の形・大きさ・速さのシート。選ぶたびに `onPick`、`.lab-chip` の `aria-pressed`)をその部品の params で開き、選ぶたびに `setPartParams`。開いている間の変更は履歴 1 件にまとめる(最初の変更で `pushBoard`、あとは `replaceBoard`)。実験室のトレイ(T89): 種類は `labUnlockedTypes`(`trayTypes`)、値は候補のすべて(`trayItems`)・買うは出さない・置く値は最後に使った値か種類の既定の値(`defaultPlaceKey`)。置いたあと値のある部品は最初からすべての値の格子(`swapPopover` は `stage.lab` なら手持ちの段を出さない。電池は 1.5・3・5・9 V)。交換のチップは `SwapChoice` の `free`(値段なし、押すとそのまま交換)。ショップは実験室から来たとき盤の品物を売れなくしない(`sellableOf`)。`screens/playHistory.ts`(`attachHistoryButtons`)は元に戻す・やり直す・全消去(400 行対策で play.ts から分けた)。
 - グラフ(`graph.ts`): `stage.lab` では目標・帯・判定区間・「目標」の凡例を描かず、縦軸の基準は `labBaseRange(board)`(信号源の振れと 9 V)。出力・試しの線は他の面と同じ。見出し行は `labParts.ts` の `labHeadParts`(測定点ごとに「OUT1 −4.24〜4.59 V」。ショートは「ショート」)。**測定点の足す・消す(T90)**: 測定点は最大 3 つ(OUT1〜OUT3)・最小 1 つ。名前は `Evaluation.probeLabels`(消した測定点を除く)、線の色・線種は残っている測定点の並びの順(`probe-0`〜`probe-2`。3 本目は `--out-3`(base.css。明るい #6741d9・暗い #b197fc)の一点鎖線 `9 3 2 3`。`g-out`・`g-live`・`g-out-hot`・`g-spot`・`g-spot-halo`・`g-cursor-dot`・`g-label`)。凡例は実験室では測定点ごとに 1 項目(`graphLegend.ts` の `probeLegendItem`・`appendLegend`。`graph.ts` から切り出した)。操作は `board/probeEdit.ts` の `createProbeEdit(ctx, flash)`(`InteractionCtx.probeArmed`・`selectedMarker`): 盤の道具の行(`.board-tools.lab-tools` の最上段)の「＋ 測定点」(`.board-probe`、`aria-pressed`・足せないときは `disabled`。`interaction.setProbeArmed`・`isProbeArmed`・`canAddProbe`)を押すと「置く」状態(バナー「盤面をタップして置く」)になり、盤のタップで `markerAddCheck`(履歴 1 件。置けなければ理由を flash)。測定点のタグのタップで選び(`.marker-sel` の輪)、そばのツールバー(`createPartToolbar` の別の 1 つ。`ToolbarTarget` の `kind: 'marker'`)に「削除」だけ(最後の 1 つは `disabled` で「測定点は 1 つ以上必要です」)。Delete・Backspace でも消せる、Esc で外す。タグのドラッグで動かす(T88。実験室の OUT は 3 つとも動かせる)。`measureTrend`・`measureHints` は実験室では null、`measureController` は実験室では合格にしない(`onPass` なし・結果シート・星・コインなし)。
 
@@ -899,7 +900,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 **授業で使える実験室(フェーズ 3.10)**
 
-- **実験室の設定**(T91): `LabSettings { durationS; cols; rows }`。観測時間は `LAB_DURATIONS` = 0.01・0.02・0.05・0.1・0.2・0.5・1・2・5・10・20 s(既定 2)、盤は `LAB_SIZES` = 15×13(既定)・21×15・27×19。**時間刻みは観測時間 ÷ 10000**(1 万ステップ。今の実験室と同じ手間)。試作の速さは 1 万ステップで 30 節点 0.13 s・60 節点 0.27 s・100 節点 0.54 s なので、Web Worker は使わない。実験室の面は `labStageFor(settings)` で作り(GND は最下段、OUT1〜3 は x = cols − 3・y = rows − 10 / rows − 5 / rows − 3)、`ALLOWED_DT_S` の制限は実験室と自作の問題には当てはめない(Δt ≥ 1e-6 かつ 2 万ステップ以下)。
+- **実験室の設定**(T91。実装済み): `LabSettings { durationS; cols; rows }`。観測時間は `LAB_DURATIONS` = 0.01・0.02・0.05・0.1・0.2・0.5・1・2・5・10・20 s(既定 2)、盤は `LAB_SIZES` = 15×13(既定)・21×15・27×19。**時間刻みは観測時間 ÷ 10000**(1 万ステップ。今の実験室と同じ手間)。試作の速さは 1 万ステップで 30 節点 0.13 s・60 節点 0.27 s・100 節点 0.54 s なので、Web Worker は使わない。実験室の面は `labStageFor(settings)` で作り(GND は最下段、OUT1〜3 は x = cols − 3・y = rows − 10 / rows − 5 / rows − 3)、`ALLOWED_DT_S` の制限は実験室と自作の問題には当てはめない(Δt ≥ 1e-6 かつ 2 万ステップ以下)。
 - **動的な面**(T91): 中身が変わる面(実験室・自作の問題)は `src/stages/dynamic.ts` の `setDynamicStage(stage)` で登録し、`getStage(id)` が先に見る。UI はいままでどおり `getStage(play.stageId)` を使う。`getTarget` は `WeakMap<StageDef>` なので、作り直した面は目標も作り直される。
 - **信号源と値**(T92): 実験室の信号源の周波数は 0.5〜5000 Hz(`LAB_HZS` = 0.5・1・2・5・10・20・50・100・200・500・1000・2000・5000)、大きさは 0.1・0.2・0.5・1・2・5・9 V。実験室のコンデンサは 1 nF〜1000 µF(E6。ショップ・ふつうの面は今の 0.1 µF〜のまま)。時間軸は 1 s 未満なら ms で書く。
 - **盤の大きさを変える**(T93): 下端(GND レール)をそろえて、部品・配線・`markerMoves` を dy = 新しい行数 − 古い行数 だけずらす。はみ出す物があれば変えずに理由を出す。履歴 1 件。
