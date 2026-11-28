@@ -63,4 +63,15 @@ describe('電位', () => {
     expect(range).toEqual({ lo: 0, hi: 0 });
     expect(potentialFraction(0, range)).toBe(0);
   });
+
+  it('FET(T101): ドレイン–ソースはつながり、ゲートは FET を通しては定まらない', () => {
+    const netlist: Netlist = {
+      nodeCount: 4,
+      elements: [
+        { kind: 'resistor', id: 'r', a: 1, b: 0, ohms: 100 },
+        { kind: 'nmos', id: 'm', gate: 3, drain: 2, source: 1 },
+      ],
+    };
+    expect(definedNodes(netlist, 0)).toEqual([true, true, true, false]);
+  });
 });

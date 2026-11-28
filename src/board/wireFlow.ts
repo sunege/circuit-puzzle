@@ -75,6 +75,12 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
       const ib = at(`${id}:b`);
       return into({ base: ib, collector: ic, emitter: -(ic + ib) });
     }
+    case 'nmos':
+    case 'pmos': {
+      // 記録はドレインへ流れ込む向き(T101)。ゲートには流れない
+      const id_ = at(`${id}:d`);
+      return into({ gate: 0, drain: id_, source: -id_ });
+    }
     case 'opamp':
       return into({ minus: 0, plus: 0, out: -at(`${id}:out`) });
   }

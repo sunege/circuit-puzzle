@@ -16,6 +16,8 @@ export const PRICES = {
   zener: 40,
   npn: 50,
   pnp: 50,
+  nmos: 50,
+  pmos: 50,
   opamp: 60,
 } as const;
 export const REWARD_FIRST_CLEAR = 20;
@@ -47,4 +49,6 @@ export const PART_DEBUT_STAGE = {
   npn: 23,
   pnp: 55, // 面 55 は T112 で作る。それまでは授業モード・全開放でだけ出る
   opamp: 26,
+  nmos: 65, // 面 65・66 は T115 で作る。それまでは授業モード・全開放でだけ出る
+  pmos: 66,
 } as const;

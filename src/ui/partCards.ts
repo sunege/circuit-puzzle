@@ -155,6 +155,52 @@ export const PART_CARDS: Record<PartType, PartCard> = {
       caption: '入力が 0 V の間だけ、出力に約 5 V',
     },
   },
+  nmos: {
+    lead: 'ゲートの電圧で開け閉めするスイッチ(FET)。ゲートには電流が流れない。',
+    points: [
+      'ゲートをソースより 2 V 以上高くすると、ドレインとソースの間がつながる(約 1 Ω)。',
+      'ソースを GND につなぐと、下側のスイッチになる。',
+      'FET(P)と組むと、0 V と電源の電圧だけを出す論理回路(CMOS)になる。',
+    ],
+    demo: {
+      // 下側のスイッチ: 5 V → 1 kΩ → ドレイン、ゲート = 0/5 V の方形波、ソース = GND
+      netlist: {
+        nodeCount: 4,
+        elements: [
+          { kind: 'battery', id: 'V', pos: 1, neg: 0, volts: 5 },
+          { kind: 'acSource', id: 'S', pos: 3, neg: 0, amplitude: 2.5, offset: 2.5, hz: 1, wave: 'square' },
+          { kind: 'resistor', id: 'R', a: 1, b: 2, ohms: 1000 },
+          { kind: 'nmos', id: 'M', gate: 3, drain: 2, source: 0 },
+        ],
+      },
+      durationS: 2,
+      probe: { kind: 'voltage', node: 2 },
+      caption: 'ゲートが 5 V の間だけ、ドレインが 0 V',
+    },
+  },
+  pmos: {
+    lead: 'ゲートの電圧で開け閉めするスイッチ(FET の P)。ゲートには電流が流れない。',
+    points: [
+      'FET(N)の逆。ゲートをソースより 2 V 以上低くすると、ソースとドレインの間がつながる。',
+      'ソースを電源の + 側につなぐと、上側のスイッチになる。',
+      'FET(N)と上下に組むと、入力の逆を出す(CMOS の NOT)。',
+    ],
+    demo: {
+      // 上側のスイッチ: ソース = 5 V、ゲート = 0/5 V の方形波、ドレイン → 1 kΩ → GND
+      netlist: {
+        nodeCount: 4,
+        elements: [
+          { kind: 'battery', id: 'V', pos: 1, neg: 0, volts: 5 },
+          { kind: 'acSource', id: 'S', pos: 3, neg: 0, amplitude: 2.5, offset: 2.5, hz: 1, wave: 'square' },
+          { kind: 'pmos', id: 'M', gate: 3, drain: 2, source: 1 },
+          { kind: 'resistor', id: 'R', a: 2, b: 0, ohms: 1000 },
+        ],
+      },
+      durationS: 2,
+      probe: { kind: 'voltage', node: 2 },
+      caption: 'ゲートが 0 V の間だけ、出力に約 5 V',
+    },
+  },
   opamp: {
     lead: '+ と − の電圧の差を、とても大きくして出す部品(オペアンプ)。',
     points: ['出力は ±9 V まで。', '出力を抵抗で − に戻すと、+ と − が等しくなるように出力が動く(倍率を決められる)。'],

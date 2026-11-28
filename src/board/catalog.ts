@@ -55,6 +55,8 @@ export const PART_TYPES: readonly PartType[] = [
   'zener',
   'npn',
   'pnp',
+  'nmos',
+  'pmos',
   'opamp',
   'acSource',
   'ammeter',
@@ -214,6 +216,40 @@ export const CATALOG: Record<PartType, PartDef> = {
       { name: 'base', dx: 0, dy: 0 },
       { name: 'emitter', dx: 2, dy: -1 },
       { name: 'collector', dx: 2, dy: 1 },
+    ],
+    body: [
+      { dx: 1, dy: 0 },
+      { dx: 2, dy: 0 },
+    ],
+    valueKind: null,
+    placeable: true,
+    adjustable: false,
+  },
+  nmos: {
+    // FET(N チャネル。T101): NPN と同じ形。ゲートが基準点、ドレインが上、ソースが下
+    type: 'nmos',
+    label: 'FET(N)',
+    terminals: [
+      { name: 'gate', dx: 0, dy: 0 },
+      { name: 'drain', dx: 2, dy: -1 },
+      { name: 'source', dx: 2, dy: 1 },
+    ],
+    body: [
+      { dx: 1, dy: 0 },
+      { dx: 2, dy: 0 },
+    ],
+    valueKind: null,
+    placeable: true,
+    adjustable: false,
+  },
+  pmos: {
+    // FET(P チャネル。T101): 同じ形で、ソースが上・ドレインが下(電源の + 側にソースをつなぐ)
+    type: 'pmos',
+    label: 'FET(P)',
+    terminals: [
+      { name: 'gate', dx: 0, dy: 0 },
+      { name: 'source', dx: 2, dy: -1 },
+      { name: 'drain', dx: 2, dy: 1 },
     ],
     body: [
       { dx: 1, dy: 0 },

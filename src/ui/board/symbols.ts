@@ -38,7 +38,7 @@ function signGlyph(d: string, cx: number, cy: number, rot: Rot): SVGElement {
 /**
  * 回路図記号。端子 a(基準点)を原点、端子 b を (80, 0) とした rot 0 の局所座標で描く
  * (spdt だけ common が原点、a が (80, -40)、b が (80, 40)。npn はベースが原点、コレクタが (80, -40)、
- * エミッタが (80, 40)。pnp は npn の上下が逆でエミッタが (80, -40)、コレクタが (80, 40)。pot は中点 w が (40, -40)。opamp は基準点が端子でなく、− が (0, -40)、+ が (0, 40)、
+ * エミッタが (80, 40)。pnp は npn の上下が逆でエミッタが (80, -40)、コレクタが (80, 40)。nmos はゲートが原点、ドレインが (80, -40)、ソースが (80, 40)、pmos はソースとドレインが逆。pot は中点 w が (40, -40)。opamp は基準点が端子でなく、− が (0, -40)、+ が (0, 40)、
  * out が (120, 0))。1 マス = 40 px。
  * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
  * params と rot は acSource の波の印に使う(params 省略は正弦波。rot は印を回し戻す角度)。
@@ -144,6 +144,25 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         line(36, 7, 80, 40),
         poly('51,-18.5 62.4,-20.5 56.4,-28.5', 'fill'),
       ];
+    case 'nmos':
+    case 'pmos': {
+      // MOSFET(T101): ゲートの線(x = 30)とチャネルの線(x = 40。3 つに切れた線 = エンハンスメント形)が離れている。
+      // ドレイン・ソースはチャネルの上下から。真ん中の線(基板)はソースへつなぎ、矢印は N が内向き・P が外向き
+      const sourceY = type === 'nmos' ? 14 : -14;
+      return [
+        s('circle', { cx: 50, cy: 0, r: 26 }),
+        line(0, 0, 30, 0),
+        line(30, -16, 30, 16),
+        line(40, -20, 40, -9),
+        line(40, -6, 40, 6),
+        line(40, 9, 40, 20),
+        s('polyline', { points: '40,-14 64,-14 64,-40 80,-40' }),
+        s('polyline', { points: '40,14 64,14 64,40 80,40' }),
+        line(40, 0, 64, 0),
+        line(64, 0, 64, sourceY),
+        type === 'nmos' ? poly('42,0 52,-5 52,5', 'fill') : poly('62,0 52,-5 52,5', 'fill'),
+      ];
+    }
     case 'opamp':
       // 右向きの三角形。入力は − が上・+ が下、出力は右の頂点から
       return [

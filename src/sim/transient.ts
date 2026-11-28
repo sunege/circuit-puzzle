@@ -47,6 +47,9 @@ function terminals(el: ElementSpec): NodeId[] {
     case 'npn':
     case 'pnp':
       return [el.base, el.collector, el.emitter];
+    case 'nmos':
+    case 'pmos':
+      return [el.gate, el.drain, el.source];
     case 'opamp':
       return [el.plus, el.minus, el.out];
   }
@@ -152,6 +155,8 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
           case 'zener':
           case 'npn':
           case 'pnp':
+          case 'nmos':
+          case 'pmos':
           case 'opamp':
             break; // devices.stamp で書く
         }

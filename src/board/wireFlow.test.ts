@@ -127,3 +127,25 @@ describe('partTerminalCurrents: PNP(T100)', () => {
     expect(emitter).toBeCloseTo(0.0101, 10);
   });
 });
+
+describe('partTerminalCurrents: FET(T101)', () => {
+  it('記録 <id>:d(ドレインへ流れ込む向き)から、ゲート 0・ソースは逆向きにする', () => {
+    const sim = {
+      times: new Float64Array([0]),
+      voltages: [],
+      currents: { 'M:d': new Float64Array([-0.005]) },
+      short: null,
+      spark: null,
+      warnings: [],
+    };
+    const p = { id: 'M', type: 'pmos', x: 2, y: 2, rot: 0 } as const;
+    // P はソースが上: gate・source・drain
+    expect(terminalPositions(p).map((t) => t.name)).toEqual(['gate', 'source', 'drain']);
+    const [gate, source, drain] = partTerminalCurrents(p, sim, 0);
+    expect(gate).toBe(0);
+    expect(source).toBeCloseTo(0.005, 10);
+    expect(drain).toBeCloseTo(-0.005, 10);
+    const n = { id: 'M', type: 'nmos', x: 2, y: 2, rot: 0 } as const;
+    expect(terminalPositions(n).map((t) => t.name)).toEqual(['gate', 'drain', 'source']);
+  });
+});

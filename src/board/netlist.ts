@@ -134,6 +134,9 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
     case 'npn':
     case 'pnp':
       return [{ kind: part.type, id, base: node('base'), collector: node('collector'), emitter: node('emitter') }];
+    case 'nmos':
+    case 'pmos':
+      return [{ kind: part.type, id, gate: node('gate'), drain: node('drain'), source: node('source') }];
     case 'opamp':
       return [{ kind: 'opamp', id, plus: node('plus'), minus: node('minus'), out: node('out') }];
     case 'ammeter':

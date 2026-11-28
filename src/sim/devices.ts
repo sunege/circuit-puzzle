@@ -18,6 +18,7 @@ import {
   stampVccs,
 } from './stamps';
 import type { System } from './stamps';
+import { mosModel } from './mos';
 import { pnpModel } from './pnp';
 import type { ElementSpec, NodeId } from './types';
 
@@ -56,7 +57,7 @@ export interface StatefulModel<E extends ElementSpec, S extends string> {
 }
 
 /** 状態を持つ素子の kind。新しい素子はここと MODELS に足す。 */
-export type DeviceKind = 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'opamp';
+export type DeviceKind = 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp';
 export type DeviceSpec = Extract<ElementSpec, { kind: DeviceKind }>;
 type DiodeSpec = Extract<ElementSpec, { kind: 'diode' }>;
 type LedSpec = Extract<ElementSpec, { kind: 'led' }>;
@@ -232,6 +233,8 @@ export const MODELS: ModelTable = {
   zener: zenerModel,
   npn: npnModel,
   pnp: pnpModel, // T100(src/sim/pnp.ts)
+  nmos: mosModel, // T101(src/sim/mos.ts)。N と P で同じオブジェクト
+  pmos: mosModel,
   opamp: opampModel,
 };
 

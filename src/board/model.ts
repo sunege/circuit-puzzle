@@ -22,6 +22,8 @@ export type PartType =
   | 'zener'
   | 'npn'
   | 'pnp'
+  | 'nmos'
+  | 'pmos'
   | 'opamp'
   | 'acSource'
   | 'ammeter';

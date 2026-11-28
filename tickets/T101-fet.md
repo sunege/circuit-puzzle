@@ -39,3 +39,8 @@
 - 面 65〜67(T115)
 
 ## 実装メモ
+- モデルは `src/sim/mos.ts` の `mosModel`(`MODELS.nmos`・`MODELS.pmos` が同じオブジェクト。`ModelTable` の型はそのまま通った)。`mosDrainCurrent(el, state, v)` が `<id>:d` の式。仕様の実測値(0.021 V・20.52 mA、NOT・NAND・NOR)はそのまま通り、警告なし。テストは `src/sim/mos.test.ts`。
+- 部品の端子の並びは位置の順(nmos: gate・drain・source、pmos: gate・source・drain)。wireFlow は gate 0・drain `<id>:d`・source −`<id>:d`。potential の辺はドレイン–ソースだけ(ゲートは FET を通しては定まらない)。
+- 記号は NPN と同じ丸・同じ枠(`isForkShaped` に nmos・pmos を足した)。ゲートの線 x=30、3 つに切れたチャネルの線 x=40、基板の線はソースへつなぎ矢印は N 内向き・P 外向き。
+- 部品カードのデモは N = 下側のスイッチ(5 V・1 kΩ)、P = 上側のスイッチ(1 kΩ を GND へ)。
+- 下側のスイッチで入力が 0 V の間、LED は gmin で 7 pA ほど「オン」のまま残る(既存の LED モデルの振る舞い。表示上は 0)。T102 の焼けの判定には影響しない量。

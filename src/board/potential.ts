@@ -44,6 +44,9 @@ function edgesOf(el: ElementSpec, t: number): [number, number][] {
         [el.base, el.collector],
         [el.base, el.emitter],
       ];
+    case 'nmos':
+    case 'pmos':
+      return [[el.drain, el.source]]; // ゲートには電流が流れないので辺にしない(T101)
     case 'opamp':
       return [[el.out, 0]]; // 出力は GND に対して出す。+ と − は辺にしない
   }

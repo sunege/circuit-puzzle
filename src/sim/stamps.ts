@@ -149,3 +149,7 @@ export const NPN_SAT_OHMS = 1;
 export const OPAMP_GAIN = 1e5;
 export const OPAMP_OUT_OHMS = 1;
 export const OPAMP_VSAT = 9;
+
+/** FET(T101)のしきい値電圧 [V] と相互コンダクタンス [S]。lin のドレイン–ソースは 1/gm [Ω] */
+export const MOS_VTH = 2;
+export const MOS_GM = 1;

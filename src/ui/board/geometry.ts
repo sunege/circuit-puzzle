@@ -106,9 +106,9 @@ export function contentBounds(board: BoardState, markers: readonly Marker[], col
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
-/** 基準点から右上・右下の 2 端子へ分かれる形の部品(切替スイッチ・トランジスタ NPN / PNP)。 */
+/** 基準点から右上・右下の 2 端子へ分かれる形の部品(切替スイッチ・トランジスタ NPN / PNP・FET)。 */
 export function isForkShaped(type: PlacedPart['type']): boolean {
-  return type === 'spdt' || type === 'npn' || type === 'pnp';
+  return type === 'spdt' || type === 'npn' || type === 'pnp' || type === 'nmos' || type === 'pmos';
 }
 
 /**
