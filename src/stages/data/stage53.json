@@ -1,0 +1,357 @@
+{
+  "id": 53,
+  "title": "倍率を上げる",
+  "goal": "0.05 V の揺れを、上下が逆の約 ±0.28 V の揺れにして OUT に出す(1 秒から判定)",
+  "durationS": 2,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05,
+    "fromS": 1
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 10,
+      "y": 8
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 1,
+      "y": 3,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 0.05,
+        "hz": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "x": 2,
+      "y": 6,
+      "rot": 0,
+      "value": 0.00001,
+      "fixed": true
+    },
+    {
+      "id": "c2",
+      "type": "capacitor",
+      "x": 8,
+      "y": 5,
+      "rot": 0,
+      "value": 0.00001,
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 4,
+      "y": 2,
+      "rot": 90,
+      "value": 39000,
+      "fixed": true
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "x": 4,
+      "y": 7,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    },
+    {
+      "id": "q1",
+      "type": "npn",
+      "x": 6,
+      "y": 6,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "r3",
+      "type": "resistor",
+      "x": 8,
+      "y": 2,
+      "rot": 90,
+      "value": 4700,
+      "fixed": true
+    },
+    {
+      "id": "r5",
+      "type": "resistor",
+      "x": 10,
+      "y": 8,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 1,
+        "y": 5
+      },
+      "to": {
+        "x": 1,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 1,
+        "y": 3
+      },
+      "to": {
+        "x": 1,
+        "y": 1
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 1,
+        "y": 1
+      },
+      "to": {
+        "x": 4,
+        "y": 1
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 4,
+        "y": 1
+      },
+      "to": {
+        "x": 4,
+        "y": 2
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 4,
+        "y": 1
+      },
+      "to": {
+        "x": 8,
+        "y": 1
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 8,
+        "y": 1
+      },
+      "to": {
+        "x": 8,
+        "y": 2
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 4,
+        "y": 4
+      },
+      "to": {
+        "x": 4,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 4,
+        "y": 6
+      },
+      "to": {
+        "x": 6,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 4,
+        "y": 6
+      },
+      "to": {
+        "x": 4,
+        "y": 7
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 4,
+        "y": 9
+      },
+      "to": {
+        "x": 4,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw11",
+      "from": {
+        "x": 8,
+        "y": 4
+      },
+      "to": {
+        "x": 8,
+        "y": 5
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw12",
+      "from": {
+        "x": 10,
+        "y": 10
+      },
+      "to": {
+        "x": 10,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw13",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw14",
+      "from": {
+        "x": 2,
+        "y": 8
+      },
+      "to": {
+        "x": 2,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw15",
+      "from": {
+        "x": 10,
+        "y": 5
+      },
+      "to": {
+        "x": 10,
+        "y": 8
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "hints": [
+    "倍率は、およそ コレクタの抵抗 ÷ エミッタの抵抗。エミッタの抵抗を小さくすると倍率は上がりますが、動作点も変わってしまいます。",
+    "エミッタの抵抗を 2 本に分け、片方だけをコンデンサで GND につなぎます。揺れに対してだけ、その抵抗がないのと同じになります。",
+    "470 Ω を 2 本直列にして、下の 470 Ω に 100 µF を並べます。"
+  ],
+  "circuitName": "エミッタ抵抗の部分バイパス",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 8,
+        "y": 8,
+        "rot": 90,
+        "value": 470
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 8,
+        "y": 10,
+        "rot": 90,
+        "value": 470
+      },
+      {
+        "id": "p3",
+        "type": "capacitor",
+        "x": 9,
+        "y": 10,
+        "rot": 90,
+        "value": 0.0001
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 8,
+          "y": 7
+        },
+        "to": {
+          "x": 8,
+          "y": 8
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 8,
+          "y": 10
+        },
+        "to": {
+          "x": 9,
+          "y": 10
+        }
+      }
+    ]
+  }
+}

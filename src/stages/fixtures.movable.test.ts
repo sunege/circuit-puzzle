@@ -15,8 +15,8 @@ import { constraintsOf, netlistContextOf, stageMarkers, withStageFixtures } from
 // 電源と OUT を動かせる仕組み(T87)
 
 /** 試作で求めた、動かせない電源の面と動かせない OUT の面(37 は OUT1・OUT2 とも)。 */
-const FIXED_SOURCE_STAGES = [17, 18, 22, 31, 32, 33, 34, 35, 36, 40, 41, 42, 43, 44, 45, 46, 47]; // 40〜43 は故障の面(T104)で盤が固定、44〜47 は GND への固定の配線で電源が動かせない
-const FIXED_MARKER_STAGES = [8, 9, 10, 18, 19, 20, 24, 31, 33, 34, 35, 36, 37, 40, 41, 42, 43];
+const FIXED_SOURCE_STAGES = [17, 18, 22, 31, 32, 33, 34, 35, 36, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54]; // 40〜43 は故障の面(T104)で盤が固定、44〜47・50〜54 は GND への固定の配線で電源が動かせない
+const FIXED_MARKER_STAGES = [8, 9, 10, 18, 19, 20, 24, 31, 33, 34, 35, 36, 37, 40, 41, 42, 43, 50, 51, 52, 53, 54];
 
 const p = (x: number, y: number): GridPoint => ({ x, y });
 const isSource = (type: string): boolean => type === 'battery' || type === 'acSource';
@@ -27,8 +27,8 @@ const stage2 = () => getStage(2);
 const solved2 = (): BoardState => withStageFixtures(stage2(), stage2().reference);
 
 describe('動かせる固定部品と OUT(fixtures.ts)', () => {
-  it('47 面の結果が試作と一致する', () => {
-    expect(allStages()).toHaveLength(47);
+  it('52 面の結果が試作と一致する', () => {
+    expect(allStages()).toHaveLength(52);
     for (const stage of allStages()) {
       const sources = stage.fixedParts.filter((f) => isSource(f.type)).map((f) => f.id);
       const want = FIXED_SOURCE_STAGES.includes(stage.id) ? [] : sources;
