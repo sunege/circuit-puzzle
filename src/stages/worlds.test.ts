@@ -5,21 +5,21 @@ import { WORLDS, displayNo, groupByWorld, nextStageId, orderIndex, stageOrder, w
 import type { WorldDef } from './worlds';
 
 describe('ワールドと面の並び(T55、T73)', () => {
-  it('6 つのワールドが面 1〜39 と 40〜43 を今の並びで持つ', () => {
+  it('6 つのワールドが面 1〜39 と 40〜47 を今の並びで持つ', () => {
     expect(WORLDS.map((w) => [w.stages[0], w.stages[w.stages.length - 1], w.stages.length])).toEqual([
       [1, 10, 15],
       [11, 15, 5],
       [16, 20, 6],
       [21, 25, 7],
       [26, 30, 6],
-      [40, 43, 4],
+      [40, 47, 8],
     ]);
     expect(WORLDS[0].stages).toEqual([1, 31, 2, 32, 3, 4, 5, 38, 6, 7, 39, 8, 9, 33, 10]);
     expect(WORLDS[2].stages).toEqual([16, 17, 34, 18, 19, 20]);
     expect(WORLDS[3].stages).toEqual([21, 22, 23, 35, 24, 36, 25]);
     expect(WORLDS[4].stages).toEqual([26, 27, 28, 29, 37, 30]);
     expect(WORLDS.map((w) => w.id)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(WORLDS[5].stages).toEqual([40, 41, 42, 43]);
+    expect(WORLDS[5].stages).toEqual([40, 44, 41, 45, 42, 46, 43, 47]);
     expect(WORLDS[5].opensAfter).toBe(10);
   });
 
@@ -41,11 +41,12 @@ describe('ワールドと面の並び(T55、T73)', () => {
     expect(worldOf(37)?.id).toBe(5);
     expect(worldOf(38)?.id).toBe(1);
     expect(worldOf(40)?.id).toBe(6);
-    expect(worldOf(44)).toBeUndefined();
+    expect(worldOf(44)?.id).toBe(6);
+    expect(worldOf(999)).toBeUndefined();
   });
 
   it('ワールド 2 以降は表示の番号は並びの位置(練習の面が差し込まれる)、最後は null', () => {
-    expect(stageOrder().map((id) => displayNo(id))).toEqual(Array.from({ length: 43 }, (_, i) => i + 1));
+    expect(stageOrder().map((id) => displayNo(id))).toEqual(Array.from({ length: 47 }, (_, i) => i + 1));
     expect(displayNo(31)).toBe(2);
     expect(displayNo(38)).toBe(8);
     expect(displayNo(39)).toBe(11);
@@ -62,14 +63,16 @@ describe('ワールドと面の並び(T55、T73)', () => {
     expect(nextStageId(17)).toBe(34);
     expect(nextStageId(34)).toBe(18);
     expect(nextStageId(30)).toBe(40);
-    expect(nextStageId(43)).toBeNull();
+    expect(nextStageId(43)).toBe(47);
+    expect(nextStageId(47)).toBeNull();
+    expect(nextStageId(40)).toBe(44);
     expect(nextStageId(999)).toBeNull();
     expect(displayNo(999)).toBe(0);
   });
 
-  it('groupByWorld は全 43 面を 15・5・6・7・6・4 に分ける', () => {
+  it('groupByWorld は全 47 面を 15・5・6・7・6・8 に分ける', () => {
     const groups = groupByWorld(allStages());
-    expect(groups.map((g) => g.stages.length)).toEqual([15, 5, 6, 7, 6, 4]);
+    expect(groups.map((g) => g.stages.length)).toEqual([15, 5, 6, 7, 6, 8]);
     expect(groups.flatMap((g) => g.stages.map((s) => s.id))).toEqual(stageOrder());
   });
 
