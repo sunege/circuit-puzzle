@@ -49,6 +49,6 @@ export const PART_DEBUT_STAGE = {
   npn: 23,
   pnp: 55, // 面 55(上側のスイッチ。T112)
   opamp: 26,
-  nmos: 65, // 面 65・66 は T115 で作る。それまでは授業モード・全開放でだけ出る
+  nmos: 65, // 面 65(電圧で開け閉め。T115)
   pmos: 66,
 } as const;

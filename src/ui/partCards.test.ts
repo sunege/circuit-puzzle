@@ -70,6 +70,9 @@ describe('debutCardType / nextPreview', () => {
     expect(nextPreview(54)?.id).toBe(55);
     expect(nextPreview(54)?.newPart).toBe('pnp');
     expect(nextPreview(58)?.id).toBe(60);
-    expect(nextPreview(64)).toBeNull();
+    expect(nextPreview(64)?.id).toBe(65);
+    expect(nextPreview(64)?.newPart).toBe('nmos');
+    expect(nextPreview(66)?.id).toBe(67);
+    expect(nextPreview(67)).toBeNull();
   });
 });

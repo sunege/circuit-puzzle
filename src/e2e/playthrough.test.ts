@@ -1,4 +1,4 @@
-// ゲート 3・7: 初期データから、報酬だけで 61 面を想定解でクリアできる(DOM なし)。
+// ゲート 3・7: 初期データから、報酬だけで 64 面を想定解でクリアできる(DOM なし)。
 // 「先に遊べる解放」で 1 面飛ばしたとき(T55)と、練習の面をすべて飛ばしたとき(T78)も詰まらないことを確かめる。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
@@ -94,7 +94,7 @@ function playStage(start: SaveData, stage: StageDef, policy: StarPolicy): StageR
   return { save: cleared.save, bought, earned: cleared.coinsEarned, spent };
 }
 
-/** 面 1〜47・50〜58・60〜64 を並びどおりに、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
+/** 面 1〜47・50〜58・60〜67 を並びどおりに、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
 function playAll(policy: StarPolicy, skip: ReadonlySet<number> = new Set()): Playthrough {
   let save = createInitialSave();
   const bought: Record<ItemKey, number> = {};
@@ -127,7 +127,7 @@ const CLEAR_ONLY: StarPolicy = () => ({ clear: true, precision: false, cost: fal
 /**
  * 買う必要があるのは面 4 の 3 kΩ ×1、面 10 のダイオード ×2(面 8 の 1 個と面 33 の支給 1 個を足して 2 個ある)・330 µF ×1、面 19 の 1 H ×1、面 20 の 1000 µF ×1、
  * 面 21 の 680 Ω ×1、面 22 の 470 Ω ×1、面 24 の 4.7 kΩ ×1、面 25 のトランジスタ ×1・47 kΩ ×2(10 µF は面 36 の支給で足りる)、
- * 面 38 の支給で足りるので 20 kΩ は買わず、面 30 のオペアンプ ×1・10 kΩ ×1・22 µF ×1、面 50 の 39 kΩ ×1、面 53 の 470 Ω ×1、面 57 の 100 Ω ×1・4.7 kΩ ×2、面 58 の 10 kΩ ×1・220 Ω ×1・820 Ω ×1 だけ
+ * 面 38 の支給で足りるので 20 kΩ は買わず、面 30 のオペアンプ ×1・10 kΩ ×1・22 µF ×1、面 50 の 39 kΩ ×1、面 53 の 470 Ω ×1、面 57 の 100 Ω ×1・4.7 kΩ ×2、面 58 の 10 kΩ ×1・220 Ω ×1・820 Ω ×1、面 67 の FET(N)×1・FET(P)×1(面 65・66 の支給は 1 個ずつ) だけ
  * (面 11〜18・23・26・28・29・34〜47 は支給と手持ちで足りる)。
  */
 const EXPECTED_PURCHASES = {
@@ -144,6 +144,7 @@ const EXPECTED_PURCHASES = {
   53: { 'resistor:470': 1 },
   57: { 'resistor:100': 1, 'resistor:4700': 2 },
   58: { 'resistor:10000': 1, 'resistor:220': 1, 'resistor:820': 1 },
+  67: { nmos: 1, pmos: 1 },
 };
 
 /** 練習の面を飛ばすと、面 10 のダイオードは 3 個(面 8 の 1 個 + 2 個買う → 面 33 の支給がない分 +1)、面 25 の 10 µF も買う。 */
@@ -153,10 +154,10 @@ const EXPECTED_PURCHASES_NO_PRACTICE = {
   25: { npn: 1, 'resistor:47000': 2, 'capacitor:0.00001': 1 },
 };
 
-describe('ゲート 3: 報酬だけで面 1〜47・50〜58・60〜64 を通しでクリアする', () => {
-  it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19〜22・24・25・30・50・53・57・58 だけ', () => {
+describe('ゲート 3: 報酬だけで面 1〜47・50〜58・60〜67 を通しでクリアする', () => {
+  it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19〜22・24・25・30・50・53・57・58・67 だけ', () => {
     const { save, boughtAt } = playAll(ALL_STARS);
-    expect(allStages()).toHaveLength(61);
+    expect(allStages()).toHaveLength(64);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
@@ -185,11 +186,13 @@ describe('ゲート 3: 報酬だけで面 1〜47・50〜58・60〜64 を通し�
       'resistor:100': 1,
       'resistor:220': 1,
       'resistor:820': 1,
+      nmos: 1,
+      pmos: 1,
     });
   });
 });
 
-describe('ゲート 7: 61 面の経済(T55、T77)', () => {
+describe('ゲート 7: 64 面の経済(T55、T77)', () => {
   it('報酬の合計 − 買った金額 = 最後のコイン(初期 0)', () => {
     for (const policy of [ALL_STARS, CLEAR_ONLY]) {
       const { save, earned, spent } = playAll(policy);
@@ -197,11 +200,11 @@ describe('ゲート 7: 61 面の経済(T55、T77)', () => {
     }
   });
 
-  it('星を全部取る進行は 報酬 2135・買い物 395・残り 1740、クリアの星だけは 報酬 1525・買い物 395・残り 1130', () => {
+  it('星を全部取る進行は 報酬 2240・買い物 495・残り 1745、クリアの星だけは 報酬 1600・買い物 495・残り 1105', () => {
     const all = playAll(ALL_STARS);
-    expect([all.earned, all.spent, all.save.coins]).toEqual([2135, 395, 1740]);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([2240, 495, 1745]);
     const clearOnly = playAll(CLEAR_ONLY);
-    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([1525, 395, 1130]);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([1600, 495, 1105]);
   });
 });
 
@@ -244,11 +247,11 @@ describe('ゲート 7: 練習の面をすべて飛ばしても詰まない(T78)'
     expect(boughtAt).toEqual(EXPECTED_PURCHASES_NO_PRACTICE);
   });
 
-  it('練習なしは 星全部 報酬 1890・買い物 465・残り 1425、クリアの星だけ 報酬 1350・買い物 465・残り 885', () => {
+  it('練習なしは 星全部 報酬 1995・買い物 565・残り 1430、クリアの星だけ 報酬 1425・買い物 565・残り 860', () => {
     const all = playAll(ALL_STARS, PRACTICE_IDS);
-    expect([all.earned, all.spent, all.save.coins]).toEqual([1890, 465, 1425]);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([1995, 565, 1430]);
     const clearOnly = playAll(CLEAR_ONLY, PRACTICE_IDS);
-    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([1350, 465, 885]);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([1425, 565, 860]);
     expect(clearOnly.save.coins).toBe(clearOnly.earned - clearOnly.spent);
   });
 });
