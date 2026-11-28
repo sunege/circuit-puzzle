@@ -111,13 +111,18 @@ export function isForkShaped(type: PlacedPart['type']): boolean {
   return type === 'spdt' || type === 'npn' || type === 'pnp' || type === 'nmos' || type === 'pmos';
 }
 
+/** オペアンプと同じ形(入力 2 つが左の上下、出力が右の (3,0))の部品(オペアンプ・論理ゲート。T116)。 */
+export function isTriangleShaped(type: PlacedPart['type']): boolean {
+  return type === 'opamp' || type === 'gateNand' || type === 'gateXor';
+}
+
 /**
  * 部品の選択の枠(回す前の、部品の原点からのワールド座標)。本体と端子を囲む。
  * overlay の選択の枠と、ツールバーの位置決め(toolbarPlace)で使う。
  */
 export function selectionFrame(type: PlacedPart['type']): Rect {
   if (isForkShaped(type)) return { x: -12, y: -52, w: 104, h: 104 };
-  if (type === 'opamp') return { x: -12, y: -52, w: 144, h: 104 }; // − (0,-40)・+ (0,40)・out (120,0)
+  if (isTriangleShaped(type)) return { x: -12, y: -52, w: 144, h: 104 }; // − (0,-40)・+ (0,40)・out (120,0)
   if (type === 'pot') return { x: -12, y: -52, w: 104, h: 78 }; // 中点 w (40, -40) まで
   return { x: -12, y: -26, w: 104, h: 52 };
 }

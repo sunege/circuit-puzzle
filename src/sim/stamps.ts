@@ -153,3 +153,8 @@ export const OPAMP_VSAT = 9;
 /** FET(T101)のしきい値電圧 [V] と相互コンダクタンス [S]。lin のドレイン–ソースは 1/gm [Ω] */
 export const MOS_VTH = 2;
 export const MOS_GM = 1;
+
+/** 論理ゲート(T116)の内蔵電源 [V]・入力のしきい値 [V]・出力抵抗 [Ω]。出力は GND に対して出す */
+export const GATE_VDD = 5;
+export const GATE_VTH = 2.5;
+export const GATE_OUT_OHMS = 10;

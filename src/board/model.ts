@@ -27,6 +27,8 @@ export type PartType =
   | 'nmos'
   | 'pmos'
   | 'opamp'
+  | 'gateNand'
+  | 'gateXor'
   | 'acSource'
   | 'ammeter';
 export type Rot = 0 | 90 | 180 | 270;

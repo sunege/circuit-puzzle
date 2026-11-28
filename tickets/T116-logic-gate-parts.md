@@ -35,3 +35,8 @@
 - ゲートの遅れ(伝わる時間)
 
 ## 実装メモ
+- シミュレータは `src/sim/gate.ts`(`gateModel`・`gateLogic`・`gateTarget`・`gateOutCurrent`、devices.ts は MODELS に 1 行)。`ElementSpec` の gate は `op: GateOp`(types.ts)。仕様の実測値(NAND・XOR・NAND 4 個の XOR・SR ラッチ(並び逆も)・全加算器・輪の警告)はそのまま通った。テスト `src/sim/gate.test.ts`。
+- 部品は端子の並び a・b・y(terminalPositions もこの順)。`src/board/gates.ts` に `GATE_OPS`・`isGateType`・`gateRingWarning`。GND への戻りは `opampGroundReturns` をゲートの y にも広げた(名前はそのまま)。盤のテスト `src/board/gates.test.ts`(rawStage の論理の面に NAND・XOR を置いて合格)。
+- 輪の警告はバナーに新しい層 `setAlert`(知らせ > 盤面の案内 > 警告 > はじめの案内)。部品を選んでいる間は「盤面をタップして置く」が優先して隠れる。
+- 部品カードの「中は面 64・67 で作った回路」は、表示の番号(`displayNo(64)`・`displayNo(67)` = 今は 61・64)で出す。チケットの番号は面の id と読んだ。
+- オペアンプと同じ形の判定は `ui/board/geometry.ts` の `isTriangleShaped(type)`(labels.ts は 399 行のまま)。validate.ts は変更不要だった(395 行のまま)。

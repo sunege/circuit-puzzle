@@ -95,6 +95,7 @@ src/
 | `pnp` | base, collector, emitter | NPN の電圧・電流の向きを全部逆にしたもの(T100。`src/sim/pnp.ts`)。能動: E–B は 0.7 V + 10 Ω、E → C に β·(v_EB − 0.7)/10。飽和: E–B は同じ、E–C は 0.2 V + 1 Ω。記録は NPN と同じくコレクタ・ベースへ**流れ込む**電流 `<id>:c`・`<id>:b`(導通中は負) |
 | `nmos` / `pmos` | gate, drain, source | FET(T101。`src/sim/mos.ts`)。区分線形の 3 状態 off・sat・lin(V_th = 2 V、gm = 1 S)。ゲートに電流は流れない。s = N +1・P −1、v_GS = s·(v_G − v_S)、v_DS = s·(v_D − v_S)、v_ov = v_GS − 2。off: 何も書かない。sat: N はドレイン → ソースに gm·v_ov(P はソース → ドレイン)。lin: ドレイン–ソースに 1/gm = 1 Ω。ドレインへ**流れ込む**電流(off 0、sat s·gm·v_ov、lin s·gm·v_DS。P の導通中は負)を `<id>:d` に記録 |
 | `opamp` | plus, minus, out | 区分線形の 3 状態(T48)。電源は内蔵とみなし、出力は GND に対して出す。入力に電流は流れない。線形: out–GND に 1 Ω と、GND → out に A·(v₊ − v₋)/1 Ω の電圧制御電流源(A = 1e5)。上: out–GND に 1 Ω と +9 V/1 Ω の電流源。下: −9 V。オペアンプから out へ流れ出る電流 (目標 − v_out)/1 Ω(目標は線形 A·(v₊ − v₋)・上 +9・下 −9)を `<id>:out` に記録(T65) |
+| `gate` | inputs[], out | 論理ゲート(T116。`src/sim/gate.ts`)。`op` は `'nand' \| 'xor'`(`GateOp`)。電源は内蔵 5 V とみなし、出力は GND に対して出す。入力に電流は流れない(つないでいない入力は gmin で 0 V = 0)。状態 low・high: out–GND に 1/10 Ω と、high なら GND → out に 5/10 A の電流源。ゲートから out へ流れ出る電流 (目標 5 V か 0 V − v_out)/10 Ω を `<id>:out` に記録 |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
 状態を持つ素子の反復(T42。`src/sim/devices.ts`): ダイオードなど「状態ごとに線形な素子」は `StatefulModel` で表し、`DeviceBank` が 1 ステップの中で「今の状態でスタンプ → 解く → `next` で矛盾を調べて切り替える」を収束するまで繰り返す。前ステップの状態から始める。上限は `MAX_DEVICE_ITERATIONS` = 40 回。収束しなければ最後に解いた状態のまま進め、`warnings` に 1 件(`devices did not converge at t=…`)記録する。
@@ -109,7 +110,7 @@ interface StatefulModel<E extends ElementSpec, S extends string> {
   current?(el: E, state: S, v): number; // 記録する電流(T46)。省略した素子は currents に入れない
   terminalCurrents?: { suffixes: readonly string[]; of(el, state, v): number[] }; // 複数の電流を `<id>:<suffix>` で記録(T47)
 }
-type DeviceKind = 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp'; // 新しい素子はここと MODELS に足す
+type DeviceKind = 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gate'; // 新しい素子はここと MODELS に足す
 class DeviceBank {                   // constructor(elements, models: Partial<ModelTable> = MODELS)。models はテストで差し替える用(書いていない kind は MODELS)
   beginStep(): void; stamp(sys): void;
   propose(v): { index: number; to: string }[]; apply(changes): void; states(): Record<string, string>;
@@ -125,6 +126,7 @@ class DeviceBank {                   // constructor(elements, models: Partial<Mo
 - トランジスタ(`npnModel`、T47): 状態 `'cutoff' | 'active' | 'saturation'`、初期 `'cutoff'`、`'one'`(`priority` は遮断へが 0・それ以外 1 なので、遮断への切り替えを先にする)。「遮断: v_BE > 0.7 → 能動」「能動: I_B < 0 → 遮断、v_CE < 0.2 → 飽和」「飽和: I_B < 0 → 遮断、I_C > β·I_B → 能動」(I_B = (v_BE − 0.7)/10、I_C は能動で β·I_B・飽和で (v_CE − 0.2)/1)。定数は `stamps.ts` の `NPN_BETA` = 100・`NPN_VCE_SAT` = 0.2・`NPN_SAT_OHMS` = 1。
 - PNP(`pnpModel`、T100。`src/sim/pnp.ts`): NPN と同じ 3 状態・初期 `'cutoff'`・`'one'`・同じ `priority`・同じ定数で、**別のオブジェクト**(`'one'` はモデルごとなので、NPN 1 個と PNP 1 個を同じ反復で切り替えうる)。「遮断: v_EB > 0.7 → 能動」「能動: I_B < 0 → 遮断、v_EC < 0.2 → 飽和」「飽和: I_B < 0 → 遮断、I_C > β·I_B → 能動」。ここの I_B = (v_EB − 0.7)/10・I_C(能動 β·I_B、飽和 (v_EC − 0.2)/1)は端子から**流れ出る**向きで、記録はその符号を反転したもの。
 - FET(`mosModel`、T101。`src/sim/mos.ts`): 状態 `'off' | 'sat' | 'lin'`、初期 `'off'`、`'one'`、`priority` は off へが 0・それ以外 1。**`MODELS.nmos` と `MODELS.pmos` は同じオブジェクト**(`'one'` はモデルごとに 1 個なので、CMOS の N と P が同じ反復で同時に切り替わらない)。「v_ov ≤ 0 → off」「off: v_DS > v_ov なら sat・それ以外 lin」「sat: v_DS < v_ov → lin」「lin: v_DS > v_ov → sat」。`mosDrainCurrent(el, state, v)` が記録の式。定数は `stamps.ts` の `MOS_VTH` = 2・`MOS_GM` = 1。型 `MosSpec`・`MosState`。
+- 論理ゲート(`gateModel`、T116。`src/sim/gate.ts`): 状態 `'low' | 'high'`、初期 `'low'`、**`'one'`**(NAND を 2 つ交差させたラッチが行き来しないように)、`priority` なし(素子の並び順)。`next` は入力の電圧 > `GATE_VTH` = 2.5 V を 1 として `gateLogic(op, bits)` を計算し、1 なら high・0 なら low(`gateTarget(el, v)`)。遅れはない。反転が奇数個の輪は収束せず `devices did not converge` の警告になる(UI は `board/gates.ts` の `gateRingWarning` で盤の上端に出す)。`gateOutCurrent(el, state, v)` が記録の式。定数は `stamps.ts` の `GATE_VDD` = 5・`GATE_VTH` = 2.5・`GATE_OUT_OHMS` = 10。型 `GateSpec`・`GateState`。新しい op は `types.ts` の `GateOp` と `gateLogic` に足す。
 - オペアンプ(`opampModel`、T48): 状態 `'linear' | 'high' | 'low'`、**初期 `'high'`**(全部 0 V から始まる発振器が動き出すように)、`'all'`。「線形: v_out > 9 → 上、< −9 → 下」「上・下: A·(v₊ − v₋) ≥ 9 → 上、≤ −9 → 下、それ以外 → 線形」。**移る先の飽和の状態がそのステップの `history` にすでにあれば(ステップ開始時の状態も数える)線形にする**(負帰還で上下を行き来しないように)。定数は `stamps.ts` の `OPAMP_GAIN` = 1e5・`OPAMP_OUT_OHMS` = 1・`OPAMP_VSAT` = 9。
 
 ショート検出: 電池・交流電源の電流の絶対値が 1 A を超えた最初の時刻を `short` に記録する。計算は止めない。
@@ -165,6 +167,7 @@ export type ElementSpec =
   | { kind: 'nmos'; id: string; gate: NodeId; drain: NodeId; source: NodeId } // T101
   | { kind: 'pmos'; id: string; gate: NodeId; drain: NodeId; source: NodeId } // T101
   | { kind: 'opamp'; id: string; plus: NodeId; minus: NodeId; out: NodeId } // T48。出力は GND に対して出す
+  | { kind: 'gate'; id: string; op: GateOp; inputs: NodeId[]; out: NodeId } // T116。GateOp = 'nand' | 'xor'
   | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
 
 export interface Netlist {
@@ -180,7 +183,7 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array;               // 長さ S+1
   voltages: Float64Array[];          // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタは `<id>:c`・`<id>:b`(T47。コレクタ・ベースへ流れ込む向き。T100 の PNP も同じキー・同じ向きで、導通中は負)。FET(T101)は `<id>:d`(ドレインへ流れ込む向き。P の導通中は負)。T65 で抵抗・コンデンサ・スイッチ(a→b。可変抵抗は `<id>:aw`・`<id>:wb`)、切替スイッチの `<id>:a`・`<id>:b`(common → a・b)、オペアンプの `<id>:out`(out へ流れ出る向き)を足した
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタは `<id>:c`・`<id>:b`(T47。コレクタ・ベースへ流れ込む向き。T100 の PNP も同じキー・同じ向きで、導通中は負)。FET(T101)は `<id>:d`(ドレインへ流れ込む向き。P の導通中は負)。T65 で抵抗・コンデンサ・スイッチ(a→b。可変抵抗は `<id>:aw`・`<id>:wb`)、切替スイッチの `<id>:a`・`<id>:b`(common → a・b)、オペアンプの `<id>:out`(out へ流れ出る向き)を足した。論理ゲート(T116)も `<id>:out`(ゲートから out へ流れ出る向き)
   short: { t: number; elementId: string; amps: number } | null;
   spark: { t: number; volts: number } | null; // T44。どこかの節点が初めて |v| > 1000 V になった時刻
   warnings: string[];
@@ -240,6 +243,8 @@ export function inductorCurrent(henries, dt, iPrev, vab): number;   // i_prev + 
 export function stampVccs(sys, from, to, p, q, gm): void; // 電流 gm·(v_p − v_q) を from から引き出し to へ流し込む(行列は非対称)
 // T101 で追加
 export const MOS_VTH = 2, MOS_GM = 1; // FET のしきい値 [V]・相互コンダクタンス [S](lin は 1/gm Ω)
+// T116 で追加
+export const GATE_VDD = 5, GATE_VTH = 2.5, GATE_OUT_OHMS = 10; // 論理ゲートの内蔵電源 [V]・入力のしきい値 [V]・出力抵抗 [Ω]
 ```
 
 `simulate` は最初に全素子を検証し(節点の範囲外は `Error`、未実装の kind は `Error('not implemented: <kind>')`)、ステップごとに `createSystem` → スタンプ → `solveLinear` で解く。`short` は電池・交流電源の電流が初めて 1 A を超えたステップで記録する(`amps` は絶対値)。スイッチのイベントは配列の順序によらず、時刻の昇順に適用する。ダイオードは区分線形(`DeviceBank` で状態を最大 40 回反復)。
@@ -307,7 +312,7 @@ export function judge(input: JudgeInput): JudgeResult;
 - 盤面はグリッドの**格子点**で表す。x = 0..cols−1、y = 0..rows−1。y は下向き。
 - 素子は基準点 (x, y) と回転 rot(0/90/180/270、時計回り)を持つ。端子位置 = 基準点 + 回転後のオフセット。
 - 回転: オフセット (dx, dy) を 90° 回すと (−dy, dx)。部品を回すときは、中心(rot 0 のオフセット (1,0) の点)を動かさずに回す(T20)。
-- 各部品は端子のほかに**本体の点**(`PartDef.body`、rot 0 のオフセット)を持つ。2 端子の部品は (1,0)、切替スイッチとトランジスタ(NPN・PNP)・FET は (1,0) と (2,0)、オペアンプは三角形が覆う (1,−1)・(1,0)・(1,1)・(2,0)(T48)。本体の点は、他の部品の本体・端子・配線と重ねられない(T20)。
+- 各部品は端子のほかに**本体の点**(`PartDef.body`、rot 0 のオフセット)を持つ。2 端子の部品は (1,0)、切替スイッチとトランジスタ(NPN・PNP)・FET は (1,0) と (2,0)、オペアンプと論理ゲートは三角形が覆う (1,−1)・(1,0)・(1,1)・(2,0)(T48・T116)。本体の点は、他の部品の本体・端子・配線と重ねられない(T20)。
 - 同じ格子点にある端子どうしは接続される。配線は 2 つの格子点を結ぶ線分(UI が引くのは縦横だけ。前の版の斜めの配線も読める)で、**線分上のすべての格子点**で、その点の端子・マーカー・他の配線の**端点**とつながる(T22)。2 本の配線が、どちらにとっても途中の点で交わるだけならつながらない。部品の本体の点は接続点ではない。
 
 | PartType | 端子(rot 0 のオフセット) | value の意味 |
@@ -328,6 +333,7 @@ export function judge(input: JudgeInput): JudgeResult;
 | `nmos` | gate (0,0)、drain (2,−1)、source (2,1) | なし(T101) |
 | `pmos` | gate (0,0)、source (2,−1)、drain (2,1)(ソースが上) | なし(T101) |
 | `opamp` | minus (0,−1)、plus (0,1)、out (3,0) | なし(T48。基準点は端子でない。回転の中心は他と同じ (1,0)) |
+| `gateNand` / `gateXor` | a (0,−1)、b (0,1)、y (3,0) | なし(T116。オペアンプと同じ形。ネットリストは kind `gate`、op は種類から `GATE_OPS`) |
 | `acSource` | pos (0,0)、neg (2,0) | なし(params に `SourceParams`) |
 | `ammeter` | a (0,0)、b (2,0) | なし |
 
@@ -336,7 +342,7 @@ export function judge(input: JudgeInput): JudgeResult;
 ### 5.2 型
 
 ```ts
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'acSource' | 'ammeter';
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateNand' | 'gateXor' | 'acSource' | 'ammeter';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint { x: number; y: number }
 
@@ -377,6 +383,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは、時刻が決まっている面は `stage.switchEvents` から、決められる面は部品の `timing` から付ける(5.4)。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
 - トランジスタの見た目(T47): 丸の中にベースの縦線、コレクタ・エミッタへの斜線、エミッタに外向きの矢印。切替スイッチと同じ形なので、トレイの縦長のアイコン・選択の枠(`selectionFrame`)・文字の障害物(基準点から残りの 2 端子への線)・鍵の位置は切替スイッチと同じ扱い。PNP(T100)は同じ形で、エミッタ(上)の矢印がベースへ向く(内向き)。FET(T101)も同じ形の枠で、丸の中に離れたゲートの線と 3 つに切れたチャネルの線、ドレイン・ソースへの折れ線、ソースにつながる真ん中の線に矢印(N は内向き・P は外向き)。この 5 種類は `ui/board/geometry.ts` の `isForkShaped(type)` でまとめて判定する(トレイのアイコン・`selectionFrame`・labels.ts の障害物と鍵)。
 - オペアンプの見た目(T48): 右向きの三角形(局所 (20,±56)・(106,0))に、− (0,−40)・+ (0,40)・out (120,0) への線。− と + の印は部品を回しても横向きに見えるよう -rot だけ回し戻す(`symbolShapes` の rot。ドラッグ中の影も rot を渡す)。選択の枠は `{ x: -12, y: -52, w: 144, h: 104 }`、トレイのアイコンの viewBox は `-8 -60 136 120`、文字の障害物は 3 端子を結ぶ三角形の 3 辺、鍵は局所 (84, ±28)。空の盤(13×13・GND レールあり)では、置けるどの位置・向きからでも回せる(`placement.test.ts`)。
+- **論理ゲートの部品(T116。`board/gates.ts`、純粋)**: `GatePartType = 'gateNand' | 'gateXor'`、`GATE_OPS`(種類 → `GateOp`)、`isGateType(type)`、`GATE_RING_WARNING`「ゲートが輪になって決まりません(反転が奇数個の輪は揺れ続けます)」、`gateRingWarning(board, sim)`(sim の warnings に `devices did not converge` があり、盤にゲートがあれば `GATE_RING_WARNING`、それ以外は null。play が評価のたびに `.board-banner` の `setAlert` へ渡す)。見た目(`ui/board/symbols.ts`): NAND は D 字形と出力の丸、XOR は後ろがへこんだ盾形と後ろの弧。電源の線は描かない。選択の枠・トレイのアイコン・文字の障害物・鍵の位置はオペアンプと同じ扱いで、`ui/board/geometry.ts` の `isTriangleShaped(type)`(opamp・gateNand・gateXor)で判定する。
 - ElementSpec の id は PlacedPart の id をそのまま使う。ただし可変抵抗は抵抗 2 本 `<id>:aw`(a–w)・`<id>:wb`(w–b)になる(T45)。可変コンデンサは今の容量(`varcapFarads`)のコンデンサ。
 
 ### 5.4 公開関数(T06 で実装済み)
@@ -397,18 +404,18 @@ export interface SegmentFlow { wireId: string; from: GridPoint; to: GridPoint; a
 export function sampleIndex(sim: Pick<SimResult, 'times'>, t: number): number;   // 時刻 t に最も近いステップ
 export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number): number[]; // 端子ごとの、配線から部品へ入る電流。並びは terminalPositions(part)
 export function wireFlows(board, markers, sim, pointNodes, n): SegmentFlow[];
-export function opampGroundReturns(board, markers, sim, n): { x: number; y: number; amps: number }[];
+export function opampGroundReturns(board, markers, sim, n): { x: number; y: number; amps: number }[]; // T116 から論理ゲートの y も含む
 ```
 
 - 配線を、線分上のうち 5.1 の規則でつながりが起きる点(両端・端子・マーカー・他の配線の端点)で区間に分け、GND レールの隣り合う格子点も区間にする(`rail`)。区間をすべて 1 Ω とみなした網に、端子から配線へ入る電流を流し込み、つながった成分ごとにラプラシアン L·φ = s を解く。区間の電流 = φ_from − φ_to(網が木なら一意、輪があれば全体で最も小さい流れ方)。`pointNodes` に点が 1 つもない成分は 0。
-- オペアンプの out は GND に対して出る(3.3)ので、`<id>:out` と同じ量が GND から引き込まれる。`opampGroundReturns` は、その分を out にいちばん近い GND マーカーの点から配線へ入る電流として返す(`wireFlows` が足す)。
+- オペアンプの out と論理ゲートの y(T116)は GND に対して出る(3.3)ので、`<id>:out` と同じ量が GND から引き込まれる。`opampGroundReturns` は、その分を out にいちばん近い GND マーカーの点から配線へ入る電流として返す(`wireFlows` が足す)。
 - **ひと続きの道**(T86。`src/board/currentPaths.ts`、純粋): `currentPaths(flows: SegmentFlow[], board, markers): CurrentPath[]`、`CurrentPath { segments: SegmentFlow[]; amps: number }`。ちょうど 2 つの区間だけが集まり、端子・マーカーがない点でつながる区間を 1 本の道にまとめる(そこでは電流が分かれない)。`segments` は道をたどる向き(最初の区間の from → to)にそろえ(逆向きの区間は from・to を入れ替えて amps を反転)、各区間の `amps` は道の `amps` と同じ。GND レール(`wireId = 'rail'`)と長さ 0 の区間は道にしない。
-- `partTerminalCurrents` の約束: 電池・信号源は + から出る向きが記録の正。ダイオード類は anode → cathode。トランジスタ(NPN・PNP)は c・b が入る向きで e = −(c + b)。FET は gate 0、drain は `<id>:d`、source は −`<id>:d`。オペアンプの − と + は 0、out は −`<id>:out`。可変抵抗の w は `<id>:wb` − `<id>:aw`。
+- `partTerminalCurrents` の約束: 電池・信号源は + から出る向きが記録の正。ダイオード類は anode → cathode。トランジスタ(NPN・PNP)は c・b が入る向きで e = −(c + b)。FET は gate 0、drain は `<id>:d`、source は −`<id>:d`。オペアンプの − と + は 0、out は −`<id>:out`。論理ゲート(T116)は a・b が 0、y が −`<id>:out`。可変抵抗の w は `<id>:wb` − `<id>:aw`。
 
 ### 5.6 電位の色の計算(T85 で実装済み)
 
 `src/board/potential.ts`(純粋)。
-- `definedNodes(netlist, t): boolean[]`(長さ nodeCount): 節点 0 から、2 端子の素子の両端・閉じたスイッチ(3.2 の約束で時刻 t + 1e-9 以下のイベントを適用)・切替スイッチの common とつながっている側・トランジスタ(NPN・PNP)の 3 端子・FET のドレインとソース(ゲートはつながない)・オペアンプの out と節点 0 をたどって届く節点が true。届かないものは電位不定。
+- `definedNodes(netlist, t): boolean[]`(長さ nodeCount): 節点 0 から、2 端子の素子の両端・閉じたスイッチ(3.2 の約束で時刻 t + 1e-9 以下のイベントを適用)・切替スイッチの common とつながっている側・トランジスタ(NPN・PNP)の 3 端子・FET のドレインとソース(ゲートはつながない)・オペアンプと論理ゲート(T116)の出力と節点 0 をたどって届く節点が true(ゲートの入力はつながない)。届かないものは電位不定。
 - `potentialRange(sim): { lo; hi }`(全節点・全ステップの最小・最大に 0 を含める)、`potentialFraction(v, range)`(0〜1。幅 1e-6 未満は 0)。
 
 ### 5.3 値の候補
@@ -424,6 +431,7 @@ export function opampGroundReturns(board, markers, sim, n): { x: number; y: numb
 - PNP(T100): 値なし(品物のキーは `pnp`、表示名「トランジスタ(PNP)」)。
 - FET(T101): 値なし(品物のキーは `nmos`・`pmos`、表示名「FET(N)」「FET(P)」)。
 - オペアンプ(T48): 値なし(品物のキーは `opamp`、表示名「オペアンプ」)。
+- 論理ゲート(T116): 値なし(品物のキーは `gateNand`・`gateXor`、表示名「NAND」「XOR」)。
 - 電池: 1.5 / 3 / 5 / 9 V。
 - ステージの `allowedValues` があれば、その値だけに絞る。
 - 浮動小数の誤差を避けるため、値は候補リストの要素そのもの(同じ number)を使う。
@@ -527,14 +535,14 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
 
 ```ts
 // economy.ts(初期案。プレイテストで調整)
-export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40, led: 15, zener: 40, npn: 50, pnp: 50, nmos: 50, pmos: 50, opamp: 60 } as const; // 種類ごと(値によらない。setting も関係しない)
+export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40, led: 15, zener: 40, npn: 50, pnp: 50, nmos: 50, pmos: 50, opamp: 60, gateNand: 30, gateXor: 40 } as const; // 種類ごと(値によらない。setting も関係しない)
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5;          // 新しく取った星 1 つごと(クリアの星も含む)
 export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {   // T31: 品物ごと
   'battery:1.5': 1, 'battery:9': 1, 'resistor:1000': 2, 'resistor:2000': 1, 'resistor:10000': 1, 'resistor:20000': 1,
 };
 export const SELL_RATE = 1.0;              // 買値と同額で売り戻せる
-export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14, led: 21, zener: 22, npn: 23, pnp: 55, opamp: 26, nmos: 65, pmos: 66 } as const; // この面をクリアするとショップで買える
+export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14, led: 21, zener: 22, npn: 23, pnp: 55, opamp: 26, nmos: 65, pmos: 66, gateNand: 68, gateXor: 70 } as const; // この面をクリアするとショップで買える
 ```
 
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
@@ -786,7 +794,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - 置き直すのは、描き直し(履歴の変化・回転・移動)・`viewport.onChange`・バナーの出し入れのたび。部品の移動中・パン中(`gesture.moving()`)は `.concealed`、`.board-svg.panning` / `.powered`(測定の演出中)の間は CSS で `visibility: hidden`。テスター中は選択がないので出ない。
 - `board/interaction.ts`: `InteractionOptions` に `toolbarAvoid?()`(重ねない要素。play は `[banner.el, corner]`)・`onHint(message | null, warn)`(「盤面をタップして置く」と置けなかった理由・回せない理由。1.6 秒で元に戻る。play は `.board-banner` に出す)。T38 で `panelHost`・`onEditingChange` はなくした。Esc は選択を外す(`clearSelection`)。
 - **トレイは出したまま**(T38): 部品・配線を選んでいる間もトレイを出す。トレイの品物を押すと(`setArmed(key)`)、またはトレイからドラッグを始めると、部品・配線の選択を外して置く状態にする。`.tray-body` は `min-height: calc(2 * var(--tap) + var(--space-1))` で、375×812 で `.tray` は 123 px(どの面も同じ。プレイ中に変わらない)。
-- 知らせ(支給の知らせ、3 秒)> 盤面の案内(`onHint`)は `screens/boardBanner.ts` の `createBoardBanner(): BoardBanner { el; toast(text, ms); setHint(message | null, warn); destroy() }` が `.board-banner` に出す(半透明、`pointer-events: none`、warn で赤 `.warn`)。`.goal` は置き換えない(T28)。
+- 知らせ(支給の知らせ、3 秒)> 盤面の案内(`onHint`)> 盤面の警告(T116。`setAlert(message | null)`、赤。play がゲートの輪の `gateRingWarning` を評価のたびに渡す)> はじめの案内(`setCoach`)は `screens/boardBanner.ts` の `createBoardBanner(): BoardBanner { el; toast(text, ms); setHint(message | null, warn); setAlert(message | null); setCoach(message | null); destroy() }` が `.board-banner` に出す(半透明、`pointer-events: none`、warn で赤 `.warn`)。`.goal` は置き換えない(T28)。
 
 ### 8.10 テスター(T25 で実装、T41 でミニ波形を追加)
 
@@ -810,7 +818,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.12 部品カードと次の面の予告(T62 で実装済み)
 
-- `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`。`DemoSpec = { netlist, durationS, dt?, probe, caption }`)。波形は `demoSeries(demo, n)` が `simulate` でその場で解く(コンデンサ・インダクタ・ダイオード・ツェナーの 4 種と、T100 の PNP の上側のスイッチ、T101 の FET(N)の下側・FET(P)の上側のスイッチ)。`debutCardType(granted, stageId)` は支給に `PART_DEBUT_STAGE` がこの面の種類があれば最初の 1 つ、`nextPreview(stageId)` は `{ id, no, title, newPart }`(次の面は `nextStageId`。`no` は表示の番号。最後の面は null)。
+- `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`。`DemoSpec = { netlist, durationS, dt?, probe, caption }`)。波形は `demoSeries(demo, n)` が `simulate` でその場で解く(コンデンサ・インダクタ・ダイオード・ツェナーの 4 種と、T100 の PNP の上側のスイッチ、T101 の FET(N)の下側・FET(P)の上側のスイッチ、T116 の NAND・XOR(A 0.5 Hz・B 1 Hz の方形波を入れた出力。共通の一文「中は面 N・M で作った回路」は id 64・67 の表示の番号を `displayNo` で出す))。`debutCardType(granted, stageId)` は支給に `PART_DEBUT_STAGE` がこの面の種類があれば最初の 1 つ、`nextPreview(stageId)` は `{ id, no, title, newPart }`(次の面は `nextStageId`。`no` は表示の番号。最後の面は null)。
 - `screens/partCard.ts`: `openPartCard(host, type): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`)。
 - 開く場所: 初登場の面に入ったとき(`play.ts`)、トレイの「? 説明」(`.tray-help`。`TrayContext.openCard(type)`)、動かせない固定部品の本体のタップ(`InteractionOptions.onFixedPartTap`。`board/fixedTap.ts` の `tapFixedPart`。固定部品は `hitPart(…, withFixed = true)` でだけ当たる)、動かせる固定部品のツールバーの「? 説明」(`InteractionOptions.onPartCard`。T88)。
 - `ResultOptions.next`(`NextPreview | null`)があると、結果シートの「実は…」の下に 1 行「次は: 面 N『題名』」と、新しい部品があれば記号つきの「新しい部品: 名前」(`.result-next`)。1 行に収めて 375×812 で高さ 35% 以下。
@@ -994,4 +1002,4 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 - **面の id と並び**(T105 で面 40〜43、T107 で箱の面 44〜47 を実装済み。`WORLDS` のワールド 6 は [40, 44, 41, 45, 42, 46, 43, 47]。面の表示の番号は並びの位置なので 44〜47 は 41〜44 などになる): ワールド 6「調べる」[40, 44, 41, 45, 42, 46, 43, 47]、ワールド 7「増幅」[50〜58](T111・T112 で実装済み: `{ id: 7, title: '増幅', stages: [50, 51, 52, 53, 54, 55, 56, 57, 58], opensAfter: 25 }`、表示は 48〜56。面は固定の配線で電源・OUT が動かせない。面 55 が PNP の初登場(`limits: { pnp: 1, resistor: 1 }`・`debut: { pnp: 1 }`)、面 56・57・58 は ±9 V(電池 2 つ。2 つ目は rot 270 で + を GND に置き、− を −9 V の線にする)、56 は 13×13・57 は 17×13・58 は 21×15)、ワールド 8「論理」[60〜71]。
 - **論理の判定**(T113。実装済み。4・8.5・8.6): `{ type: 'logic'; inputs: string[]; rows: { atS; in: (0|1)[]; out: (0|1)[] }[] }`(out は測定点の順)。時刻 atS に最も近いステップの電圧が 3.5 V 以上なら 1、1.5 V 以下なら 0、その間は「決まらない」。全部の行が合えば合格、精度の星は全部の行で想定解との差が 0.5 V 以内。入力は 0/5 V の方形波(A 0.5 Hz・B 1 Hz・C 2 Hz、t = 0 で 1)で、行は各区間の真ん中(2 入力は 0.25・0.75・1.25・1.75 s)。入力の名前の印(A・B)は `markers` に信号源の端子で足し、プローブにしない(T114。面 60〜64、ワールド 8「論理」は `opensAfter: 23`)。T115 で面 65〜67 を足して `WORLDS[7].stages = [60〜67]`(表示 57〜64、全 64 面)。面 65 は FET(N)の初登場(`judge` は waveform、`debut: { nmos: 1 }`)、面 66 は FET(P)の初登場(`debut: { pmos: 1 }`、`limits: { pmos: 1, nmos: 1 }`)、面 67 は自由な面で P・N を各 2 個買う。
-- **論理ゲートの部品**(T116): `gateNand`「NAND」・`gateXor`「XOR」(オペアンプと同じ形: 入力 a (0,−1)・b (0,1)、出力 y (3,0))。シミュレータの kind は `gate`(`op` と入力の節点)。電源は内蔵 5 V、入力のしきい値 2.5 V(入力に電流は流れず、つないでいない入力は 0)、出力は 5 V か 0 V を 10 Ω 経由。状態 `low`・`high`、初期 low、**`flip: 'one'`**(NAND を 2 つ交差させたラッチが行き来しないように。試作で確認)。奇数個の反転の輪は収束しない(警告)ので、「ゲートが輪になって決まりません」と出す。値段 NAND 30・XOR 40、初登場 面 68(NAND)・面 70(XOR)。
+- **論理ゲートの部品**(T116。実装済み。3.3・3.4・3.5・5.1〜5.3・5.5・5.6・7・8.12): `gateNand`「NAND」・`gateXor`「XOR」(オペアンプと同じ形: 入力 a (0,−1)・b (0,1)、出力 y (3,0))。シミュレータの kind は `gate`(`op` と入力の節点)。電源は内蔵 5 V、入力のしきい値 2.5 V(入力に電流は流れず、つないでいない入力は 0)、出力は 5 V か 0 V を 10 Ω 経由。状態 `low`・`high`、初期 low、**`flip: 'one'`**(NAND を 2 つ交差させたラッチが行き来しないように。試作で確認)。奇数個の反転の輪は収束しない(警告)ので、「ゲートが輪になって決まりません」と出す。値段 NAND 30・XOR 40、初登場 面 68(NAND)・面 70(XOR)。

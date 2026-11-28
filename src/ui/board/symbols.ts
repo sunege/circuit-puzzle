@@ -39,7 +39,7 @@ function signGlyph(d: string, cx: number, cy: number, rot: Rot): SVGElement {
  * 回路図記号。端子 a(基準点)を原点、端子 b を (80, 0) とした rot 0 の局所座標で描く
  * (spdt だけ common が原点、a が (80, -40)、b が (80, 40)。npn はベースが原点、コレクタが (80, -40)、
  * エミッタが (80, 40)。pnp は npn の上下が逆でエミッタが (80, -40)、コレクタが (80, 40)。nmos はゲートが原点、ドレインが (80, -40)、ソースが (80, 40)、pmos はソースとドレインが逆。pot は中点 w が (40, -40)。opamp は基準点が端子でなく、− が (0, -40)、+ が (0, 40)、
- * out が (120, 0))。1 マス = 40 px。
+ * out が (120, 0)。論理ゲート gateNand・gateXor も同じ位置で a・b・y)。1 マス = 40 px。
  * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
  * params と rot は acSource の波の印に使う(params 省略は正弦波。rot は印を回し戻す角度)。
  * rot はオペアンプの − と + の印を回し戻すのにも使う。
@@ -172,6 +172,24 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         line(106, 0, 120, 0),
         signGlyph('M27 -40 h10', 32, -40, rot), // −
         signGlyph('M27 40 h10 M32 35 v10', 32, 40, rot), // +
+      ];
+    case 'gateNand':
+      // NAND(T116): D 字形と出力の丸。電源の線は描かない(内蔵)
+      return [
+        line(0, -40, 24, -40),
+        line(0, 40, 24, 40),
+        s('path', { d: 'M24 -44 H62 A44 44 0 0 1 62 44 H24 Z' }),
+        s('circle', { cx: 111, cy: 0, r: 5 }),
+        line(116, 0, 120, 0),
+      ];
+    case 'gateXor':
+      // XOR(T116): OR の形(後ろがへこんだ盾形)の後ろに、もう 1 本の弧
+      return [
+        line(0, -40, 25, -40),
+        line(0, 40, 25, 40),
+        s('path', { d: 'M22 -44 Q40 0 22 44 Q80 44 108 0 Q80 -44 22 -44 Z' }),
+        s('path', { d: 'M11 -44 Q29 0 11 44' }),
+        line(108, 0, 120, 0),
       ];
     case 'acSource':
       return [

@@ -2,7 +2,7 @@ import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { adjustedText } from '../../board/adjustable';
 import { formatSource, formatValue } from '../format';
-import { CELL, boardBounds, isForkShaped, partBox, rotatePx } from './geometry';
+import { CELL, boardBounds, isForkShaped, isTriangleShaped, partBox, rotatePx } from './geometry';
 
 export interface LabelPlacement {
   x: number;
@@ -119,7 +119,7 @@ function obstaclesOf(board: BoardState, markers: Marker[], withBoxes = false): O
     }
     const t = terminalPositions(p);
     for (const q of t) out.push({ owner: p.id, kind: 'point', x: px(q.x), y: px(q.y) });
-    if (p.type === 'opamp') {
+    if (isTriangleShaped(p.type)) {
       // オペアンプは 3 端子を結ぶ三角形の範囲に記号がある
       for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) {
         out.push({ owner: p.id, kind: 'seg', x0: px(t[i].x), y0: px(t[i].y), x1: px(t[j].x), y1: px(t[j].y) });
@@ -293,7 +293,7 @@ export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?:
       const lockCands: [number, number][] =
         isForkShaped(part.type)
           ? [-labelSign, labelSign].map((sg) => [8, 14 * sg] as [number, number])
-          : part.type === 'opamp'
+          : isTriangleShaped(part.type)
             ? [-labelSign, labelSign].map((sg) => [84, 28 * sg] as [number, number]) // 三角形の斜辺の外側
             : [
                 ...[-labelSign, labelSign].map((sg) => [40, (round ? 30 : 25) * sg] as [number, number]),

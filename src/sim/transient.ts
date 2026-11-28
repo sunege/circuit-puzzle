@@ -52,6 +52,8 @@ function terminals(el: ElementSpec): NodeId[] {
       return [el.gate, el.drain, el.source];
     case 'opamp':
       return [el.plus, el.minus, el.out];
+    case 'gate':
+      return [...el.inputs, el.out];
   }
 }
 
@@ -158,6 +160,7 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
           case 'nmos':
           case 'pmos':
           case 'opamp':
+          case 'gate':
             break; // devices.stamp で書く
         }
       }

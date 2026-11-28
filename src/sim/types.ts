@@ -14,6 +14,9 @@ export interface SourceParams {
   extra?: { amplitude: number; hz: number }; // 2 つ目の正弦波を足す(混ざった波)
 }
 
+/** 論理ゲートの種類(T116。足すときは src/sim/gate.ts の gateLogic にも足す) */
+export type GateOp = 'nand' | 'xor';
+
 export type ElementSpec =
   | { kind: 'resistor'; id: string; a: NodeId; b: NodeId; ohms: number }
   | { kind: 'battery'; id: string; pos: NodeId; neg: NodeId; volts: number }
@@ -30,6 +33,7 @@ export type ElementSpec =
   | { kind: 'nmos'; id: string; gate: NodeId; drain: NodeId; source: NodeId } // T101。FET(N チャネル)
   | { kind: 'pmos'; id: string; gate: NodeId; drain: NodeId; source: NodeId } // T101。FET(P チャネル)
   | { kind: 'opamp'; id: string; plus: NodeId; minus: NodeId; out: NodeId } // T48。出力は GND に対して出す
+  | { kind: 'gate'; id: string; op: GateOp; inputs: NodeId[]; out: NodeId } // T116。論理ゲート(電源は内蔵、出力は GND に対して出す)
   | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
 
 export interface Netlist {
@@ -45,7 +49,7 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array; // 長さ S+1
   voltages: Float64Array[]; // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタ(NPN・PNP)は `<id>:c`(コレクタへ流れ込む)・`<id>:b`(ベースへ流れ込む。PNP では負)。FET(T101)は `<id>:d`(ドレインへ流れ込む。P では導通中は負)
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタ(NPN・PNP)は `<id>:c`(コレクタへ流れ込む)・`<id>:b`(ベースへ流れ込む。PNP では負)。FET(T101)は `<id>:d`(ドレインへ流れ込む。P では導通中は負)。論理ゲート(T116)は `<id>:out`(ゲートから out へ流れ出る)
   short: { t: number; elementId: string; amps: number } | null;
   /** どこかの節点の電圧の絶対値が 1000 V を超えた最初の時刻(T44。計算は止めない) */
   spark: { t: number; volts: number } | null;

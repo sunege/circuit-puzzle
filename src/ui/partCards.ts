@@ -5,7 +5,7 @@ import { PART_DEBUT_STAGE } from '../game/economy';
 import { readProbe, sampleUniform } from '../sim/probe';
 import type { Probe } from '../sim/probe';
 import { simulate } from '../sim/transient';
-import type { Netlist } from '../sim/types';
+import type { GateOp, Netlist } from '../sim/types';
 import { getStage } from '../stages';
 import { displayNo, nextStageId } from '../stages/worlds';
 
@@ -22,6 +22,32 @@ export interface PartCard {
   lead: string;
   points: string[];
   demo?: DemoSpec;
+}
+
+/** 論理ゲートのカードの共通の一文(面の番号は表示の番号。id 64・67 が NAND を組んだ面) */
+const GATE_INSIDE = `中は面 ${displayNo(64)}・${displayNo(67)} で作った回路。電源は中に入っている。`;
+
+/** 論理ゲートのデモ: A = 0/5 V・0.5 Hz、B = 1 Hz の方形波を入れた出力 */
+function gateDemo(op: GateOp, caption: string): DemoSpec {
+  const square = (id: string, pos: number, hz: number): Netlist['elements'][number] => ({
+    kind: 'acSource',
+    id,
+    pos,
+    neg: 0,
+    amplitude: 2.5,
+    offset: 2.5,
+    hz,
+    wave: 'square',
+  });
+  return {
+    netlist: {
+      nodeCount: 4,
+      elements: [square('A', 1, 0.5), square('B', 2, 1), { kind: 'gate', id: 'G', op, inputs: [1, 2], out: 3 }],
+    },
+    durationS: 2,
+    probe: { kind: 'voltage', node: 3 },
+    caption,
+  };
 }
 
 export const PART_CARDS: Record<PartType, PartCard> = {
@@ -204,6 +230,20 @@ export const PART_CARDS: Record<PartType, PartCard> = {
   opamp: {
     lead: '+ と − の電圧の差を、とても大きくして出す部品(オペアンプ)。',
     points: ['出力は ±9 V まで。', '出力を抵抗で − に戻すと、+ と − が等しくなるように出力が動く(倍率を決められる)。'],
+  },
+  gateNand: {
+    lead: 'A と B が両方 1(高い電圧)のときだけ 0 V、それ以外は 5 V を出す部品(NAND)。',
+    points: [
+      GATE_INSIDE,
+      '入力は 2.5 V より高いと 1。入力に電流は流れず、つないでいない入力は 0。',
+      'NAND をいくつか組み合わせると、どんな論理でも作れる。',
+    ],
+    demo: gateDemo('nand', 'A・B が両方 5 V の間だけ、出力が 0 V'),
+  },
+  gateXor: {
+    lead: 'A と B が違うときだけ 5 V、同じなら 0 V を出す部品(XOR)。',
+    points: [GATE_INSIDE, '入力は 2.5 V より高いと 1。入力に電流は流れない。', '足し算の 1 の位(1 + 1 = 10 の 0)と同じ。'],
+    demo: gateDemo('xor', 'A と B が違う間だけ、出力が 5 V'),
   },
   acSource: {
     lead: '時間とともに電圧が変わる電源(信号源)。',

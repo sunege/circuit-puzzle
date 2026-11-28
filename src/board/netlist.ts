@@ -1,6 +1,7 @@
 import type { ElementSpec, Netlist, NodeId, SpdtEvent, SwitchEvent } from '../sim/types';
 import type { Probe } from '../sim/probe';
 import { potResistances, varcapFarads } from './adjustable';
+import { GATE_OPS } from './gates';
 import { wireGridPoints } from './layout';
 import { terminalPositions } from './model';
 import type { BoardState, Marker, PlacedPart, StageProbe } from './model';
@@ -152,6 +153,9 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
       return [{ kind: part.type, id, gate: node('gate'), drain: node('drain'), source: node('source') }];
     case 'opamp':
       return [{ kind: 'opamp', id, plus: node('plus'), minus: node('minus'), out: node('out') }];
+    case 'gateNand':
+    case 'gateXor':
+      return [{ kind: 'gate', id, op: GATE_OPS[part.type], inputs: [node('a'), node('b')], out: node('y') }];
     case 'ammeter':
       return [{ kind: 'ammeter', id, a: node('a'), b: node('b') }];
   }

@@ -1,6 +1,7 @@
 import { stageMarkers } from '../../stages/types';
 import { createBoardTime } from './boardTime';
 import { EMPTY_BOARD } from '../../board/model';
+import { gateRingWarning } from '../../board/gates';
 import type { BoardState, PartType } from '../../board/model';
 import { buy, isCleared, sell } from '../../game/progress';
 import { getStage } from '../../stages';
@@ -160,8 +161,9 @@ export const mountPlay: MountScreen = (root, store) => {
   const evals = createEvalScheduler({
     stage,
     isPreview: (b) => b !== presentBoard(),
-    onEvaluated: (ev) => {
+    onEvaluated: (ev, b) => {
       showEvaluation(ev);
+      banner.setAlert(gateRingWarning(b, ev.sim)); // ゲートの輪(T116)
       boardTime.glow(ev); // LED の光(T46)
     },
   });

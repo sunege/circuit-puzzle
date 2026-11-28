@@ -19,6 +19,8 @@ export const PRICES = {
   nmos: 50,
   pmos: 50,
   opamp: 60,
+  gateNand: 30, // T116
+  gateXor: 40,
 } as const;
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5; // 新しく取った星 1 つごと(クリアの星も含む)
@@ -51,4 +53,6 @@ export const PART_DEBUT_STAGE = {
   opamp: 26,
   nmos: 65, // 面 65(電圧で開け閉め。T115)
   pmos: 66,
+  gateNand: 68, // 面 68(ゲートを組み合わせる。T117)
+  gateXor: 70,
 } as const;

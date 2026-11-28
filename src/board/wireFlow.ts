@@ -1,5 +1,6 @@
 import { solveLinear } from '../sim/linalg';
 import type { NodeId, SimResult } from '../sim/types';
+import { isGateType } from './gates';
 import { wireGridPoints } from './layout';
 import { terminalPositions } from './model';
 import type { BoardState, GridPoint, Marker, PlacedPart } from './model';
@@ -83,11 +84,14 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
     }
     case 'opamp':
       return into({ minus: 0, plus: 0, out: -at(`${id}:out`) });
+    case 'gateNand':
+    case 'gateXor':
+      return into({ a: 0, b: 0, y: -at(`${id}:out`) }); // T116。入力には流れない
   }
 }
 
 /**
- * オペアンプの出力は GND に対して出る(3.3)。out へ流れ出た電流 `<id>:out` は、GND の側から同じ量が引き込まれる。
+ * オペアンプと論理ゲート(T116。出力の端子は y)の出力は GND に対して出る(3.3)。out へ流れ出た電流 `<id>:out` は、GND の側から同じ量が引き込まれる。
  * その分を、out の端子にいちばん近い GND マーカーの点(同じ近さなら先に出てきた方)から配線へ入る電流として返す
  * (`amps` が配線へ入る向き。= −`<id>:out`)。GND マーカーがなければ返さない。
  */
@@ -101,8 +105,10 @@ export function opampGroundReturns(
   const out: { x: number; y: number; amps: number }[] = [];
   if (grounds.length === 0) return out;
   for (const part of board.parts) {
-    if (part.type !== 'opamp') continue;
-    const term = terminalPositions(part).find((t) => t.name === 'out');
+    // 論理ゲート(T116)の出力 y も GND に対して出る
+    const outName = part.type === 'opamp' ? 'out' : isGateType(part.type) ? 'y' : null;
+    if (outName === null) continue;
+    const term = terminalPositions(part).find((t) => t.name === outName);
     if (!term) continue;
     let best = grounds[0];
     let bestD = Infinity;

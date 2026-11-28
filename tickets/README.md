@@ -219,7 +219,7 @@
 | T113 | [論理の判定(真理値表)](T113-logic-judge.md) | T112 | 完了 |
 | T114 | [論理の面 60〜64(ダイオードとトランジスタのゲート)](T114-logic-stages-60-64.md) | T113 | 完了 |
 | T115 | [論理の面 65〜67(FET と CMOS)](T115-logic-stages-65-67.md) | T114 | 完了 |
-| T116 | [論理ゲートの部品(NAND・XOR)](T116-logic-gate-parts.md) | T115 | 未着手 |
+| T116 | [論理ゲートの部品(NAND・XOR)](T116-logic-gate-parts.md) | T115 | 完了 |
 | T117 | [論理の面 68〜71(ゲートを組み合わせる)](T117-logic-stages-68-71.md) | T116 | 未着手 |
 | T118 | [新しい 3 ワールドの仕上げ](T118-phase-finish.md) | T117 | 未着手 |
 
