@@ -53,9 +53,9 @@ export function speedLabel(speed: number): string {
   return `×${speed}`;
 }
 
-/** 時刻の札(「2.31 s」。観測時間が 1 秒未満の面は ms「25 ms」。T92)。 */
-export function formatPlayTime(t: number, durationS: number): string {
-  return formatTime(t, durationS);
+/** 時刻の札(「2.31 s」。観測時間が 1 秒未満の実験室は ms「25 ms」。T92)。 */
+export function formatPlayTime(t: number, durationS: number, lab = false): string {
+  return formatTime(t, durationS, lab);
 }
 
 /**

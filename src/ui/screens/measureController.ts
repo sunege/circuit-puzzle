@@ -132,6 +132,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   // 再生(T83)。時刻が変わるたびに盤の流れ・スイッチの記号・LED の光(onPlayback)を合わせる
   const playback = createPlaybackController({
     durationS: stage.durationS,
+    lab: stage.lab === true,
     graphSvg,
     corner: opts.corner,
     tools: opts.tools,

@@ -13,6 +13,8 @@ import { createTransport } from './transport';
 
 export interface PlaybackControllerOptions {
   durationS: number;
+  /** 実験室(時刻を ms で書く。T92)。 */
+  lab?: boolean;
   graphSvg: SVGSVGElement;
   /** 盤の右下の隅(.board-corner)。再生の行をここに足す。 */
   corner?: HTMLElement | null;
@@ -52,6 +54,7 @@ export interface PlaybackController {
 
 export function createPlaybackController(opts: PlaybackControllerOptions): PlaybackController {
   const d = opts.durationS;
+  const lab = opts.lab === true; // ms 表記は実験室だけ(T92)
   let active = false;
   let phase: PlayPhase = 'ended';
   let speed: PlaySpeed = DEFAULT_PLAY_SPEED;
@@ -64,7 +67,7 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
     const t = clock.time();
     transport?.sync(t, phase);
     if (phase === 'first') scope?.draw(t / d);
-    else if (geometry) cursor.show(geometry, t, d);
+    else if (geometry) cursor.show(geometry, t, d, lab);
     opts.onTime({ phase, t });
   };
   const endFirst = (): void => {
@@ -118,6 +121,7 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
     corner && tools
       ? createTransport({
           durationS: d,
+          lab,
           reduced: opts.reduced,
           onToggle: toggle,
           onSeek: seek,
@@ -192,7 +196,7 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
     view: () => (active ? { phase, t: clock.time() } : null),
     redrawn(geom) {
       geometry = geom;
-      if (active && phase !== 'first') cursor.show(geom, clock.time(), d);
+      if (active && phase !== 'first') cursor.show(geom, clock.time(), d, lab);
     },
     deactivate,
     destroy() {

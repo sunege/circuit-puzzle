@@ -41,9 +41,13 @@ export function formatCurrent(amps: number): string {
   return '< 1 µA';
 }
 
-/** 時刻 t [s] の文字。観測時間が 1 s 未満なら ms(「12.5 ms」)、1 s 以上は「2.31 s」(T92)。 */
-export function formatTime(t: number, durationS: number): string {
-  return durationS < 1 ? `${short(t * 1000)} ms` : `${t.toFixed(2)} s`;
+/**
+ * 時刻 t [s] の文字。実験室(lab)で観測時間が 1 s 未満なら ms(「12.5 ms」。T92)。
+ * それ以外は従来どおり(1 s 以上は「2.31 s」、1 s 未満は 3 桁「0.025 s」)。
+ */
+export function formatTime(t: number, durationS: number, lab = false): string {
+  if (lab && durationS < 1) return `${short(t * 1000)} ms`;
+  return `${t.toFixed(durationS < 1 ? 3 : 2)} s`;
 }
 
 /** 観測時間の選択肢の文字(「10 ms」「2 s」)。 */

@@ -44,8 +44,8 @@ export function voltageAt(evaluation: Evaluation | null, point: GridPoint, t: nu
 }
 
 /** 止めた時刻の吹き出しの文字。「2.31 V (2.31 s)」。読めなければ「—」。 */
-export function formatAtTime(v: number | null, t: number, durationS = 1): string {
-  return v === null ? '—' : `${formatVolts(v)} (${formatTime(t, durationS)})`;
+export function formatAtTime(v: number | null, t: number, durationS = 1, lab = false): string {
+  return v === null ? '—' : `${formatVolts(v)} (${formatTime(t, durationS, lab)})`;
 }
 
 /**

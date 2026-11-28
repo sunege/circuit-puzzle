@@ -7,7 +7,7 @@ import { formatPlayTime } from './playback';
 
 export interface GraphCursor {
   /** 時刻 t の位置に出す(geometry は直前に描いたグラフの座標)。 */
-  show(geometry: GraphGeometry, t: number, durationS: number): void;
+  show(geometry: GraphGeometry, t: number, durationS: number, lab?: boolean): void;
   hide(): void;
 }
 
@@ -40,7 +40,7 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
   let dots: SVGCircleElement[] = [];
 
   return {
-    show(geometry, t, durationS) {
+    show(geometry, t, durationS, lab = false) {
       const { box } = geometry;
       const x = geometry.xAt(t);
       if (!layer.isConnected) svg.append(layer);
@@ -52,7 +52,7 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
       line.setAttribute('y1', String(box.y1));
       line.setAttribute('y2', String(box.y0));
       // 札は線の右に出し、右端に近ければ左に出す
-      label.textContent = formatPlayTime(t, durationS);
+      label.textContent = formatPlayTime(t, durationS, lab);
       const w = label.textContent.length * 6.4 + 8;
       const left = x + w + 2 > box.x1 ? x - w - 2 : x + 2;
       labelBg.setAttribute('x', left.toFixed(1));

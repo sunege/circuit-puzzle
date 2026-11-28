@@ -35,6 +35,6 @@
 ## 実装メモ
 - 設定のシートは `screens/labSettingsSheet.ts`(`applyLabSettings` が保存→一覧を挟んで `gotoStage` で play を作り直す。履歴は初期化。T93 は同じシートに盤の大きさの欄を足す)。
 - 実験室のコンデンサは `allowedValues.capacitor`(`labStageFor`)で表す。`trayItems`・`parseItemKey`・`decadeTabs(type, lab)`・`createValueGrid({lab})` が対応。
-- `formatTime` は 1 s 未満の観測時間すべてで ms なので、ふつうの面 0.3 s・0.5 s の面の時間軸も ms になった(仕様どおり。「ふつうの面は変わらない」とは食い違う)。`formatPlayTime` は `formatTime` に委ねる。
+- ms 表記は実験室だけ(`formatTime(t, durationS, lab)`。ふつうの面は 0.3 s・0.5 s も従来の「0.025 s」「2.31 s」)。`formatPlayTime`・`cursor.show`・`TransportOptions.lab`・グラフの目盛りが `stage.lab` を渡す。
 - 「計算中…」は出していない(評価が同期で、描画できない。既存の仕組みもない)。盤が大きくなる T93 で、評価の前に 1 フレーム描かせる方式を検討。
 - 試作の実測: RC(1 kHz・100 nF・観測 0.02 s)の最後の周期は ±4.93 V 内(テストで ±0.02)。

@@ -11,10 +11,15 @@ import { readProbe } from '../sim/probe';
 
 describe('formatTime(T92)', () => {
   it('観測 1 s 未満は ms、1 s 以上は今の書き方', () => {
-    expect(formatTime(0.0125, 0.02)).toBe('12.5 ms');
-    expect(formatTime(0.025, 0.2)).toBe('25 ms');
+    expect(formatTime(0.0125, 0.02, true)).toBe('12.5 ms');
+    expect(formatTime(0.025, 0.2, true)).toBe('25 ms');
     expect(formatTime(1.5, 2)).toBe('1.50 s');
     expect(formatTime(2.3141, 5)).toBe('2.31 s');
+    expect(formatTime(1.5, 2, true)).toBe('1.50 s');
+  });
+  it('ふつうの面 0.5 s の観測は従来の書き方', () => {
+    expect(formatTime(0.25, 0.5)).toBe('0.250 s');
+    expect(formatTime(0.0125, 0.02)).toBe('0.013 s');
   });
   it('観測時間・周波数の文字', () => {
     expect(formatDuration(0.01)).toBe('10 ms');

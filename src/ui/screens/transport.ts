@@ -7,6 +7,7 @@ import type { PlayPhase } from '../playback';
 
 export interface TransportOptions {
   durationS: number;
+  lab?: boolean;
   /** prefers-reduced-motion: ⏯ を出さない(シークバーと速さは使える)。 */
   reduced: boolean;
   onToggle(): void;
@@ -64,8 +65,8 @@ export function createTransport(opts: TransportOptions): Transport {
     el,
     sync(t, phase) {
       seek.value = String(t);
-      timeText.textContent = `${formatPlayTime(t, durationS).replace(/ m?s$/, '')} / ${formatPlayTime(durationS, durationS)}`;
-      seek.setAttribute('aria-valuetext', formatPlayTime(t, durationS));
+      timeText.textContent = `${formatPlayTime(t, durationS, opts.lab).replace(/ m?s$/, '')} / ${formatPlayTime(durationS, durationS, opts.lab)}`;
+      seek.setAttribute('aria-valuetext', formatPlayTime(t, durationS, opts.lab));
       const playing = phase === 'playing' || phase === 'first';
       toggle.textContent = playing ? '❚❚' : '▶';
       toggle.setAttribute('aria-label', playing ? '一時停止' : '再生');

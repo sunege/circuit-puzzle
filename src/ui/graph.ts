@@ -231,7 +231,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const YC = (v: number): number => Math.min(y0, Math.max(y1, Y(v)));
 
   // 目盛り・格子(観測時間が 1 s 未満なら時間軸は ms。T92)
-  const inMs = stage.durationS < 1;
+  const inMs = stage.lab === true && stage.durationS < 1;
   const grid = s('g', { class: 'g-grid' });
   for (const t of yTicks) {
     const y = y0 - ((y0 - y1) * (t - lo)) / (hi - lo);
