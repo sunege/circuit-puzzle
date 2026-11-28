@@ -36,8 +36,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('56 面すべて validateStage を通り、id 順に 1〜47 と 50〜58 を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58]);
+  it('61 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜64 を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64]);
   });
 
   it('coach は面 1 だけ。省略か true だけ受け付ける', () => {
@@ -99,12 +99,15 @@ describe('ステージ定義の検証', () => {
   it('全面の GND レールは最下段で、OUT は右端から 2〜3 列目(13 列なら x = 10 か 11)・レールから 4 マス以上・OUT どうしは 3 マス以上離れている', () => {
     for (const stage of allStages()) {
       expect(stage.ground.y).toBe(stage.board.rows - 1);
-      for (const m of stage.markers) {
+      // 論理の面の入力の名前の印(A・B)は信号源の端子に付くので、OUT の位置の規則から外す(T114)
+      const names = stage.judge.type === 'logic' ? stage.judge.inputs : [];
+      const outs = stage.markers.filter((k) => !names.includes(k.label));
+      for (const m of outs) {
         expect(stage.ground.y - m.y, `面 ${stage.id} の ${m.label}`).toBeGreaterThanOrEqual(4);
         expect([stage.board.cols - 3, stage.board.cols - 2], `面 ${stage.id} の ${m.label}`).toContain(m.x);
       }
-      for (const a of stage.markers) {
-        for (const b of stage.markers) {
+      for (const a of outs) {
+        for (const b of outs) {
           if (a !== b) expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(3);
         }
       }

@@ -1,0 +1,347 @@
+{
+  "id": 64,
+  "title": "両方 1 のときだけ 0",
+  "goal": "A と B が両方 1 のときだけ OUT を 0 に、それ以外は 1 にする(NAND)",
+  "durationS": 2,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "logic",
+    "inputs": [
+      "A",
+      "B"
+    ],
+    "rows": [
+      {
+        "atS": 0.25,
+        "in": [
+          1,
+          1
+        ],
+        "out": [
+          0
+        ]
+      },
+      {
+        "atS": 0.75,
+        "in": [
+          1,
+          0
+        ],
+        "out": [
+          1
+        ]
+      },
+      {
+        "atS": 1.25,
+        "in": [
+          0,
+          1
+        ],
+        "out": [
+          1
+        ]
+      },
+      {
+        "atS": 1.75,
+        "in": [
+          0,
+          0
+        ],
+        "out": [
+          1
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 4
+    },
+    {
+      "label": "A",
+      "x": 3,
+      "y": 10
+    },
+    {
+      "label": "B",
+      "x": 5,
+      "y": 10
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 1,
+      "y": 3,
+      "rot": 90,
+      "value": 5,
+      "fixed": true
+    },
+    {
+      "id": "a1",
+      "type": "acSource",
+      "x": 3,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 2.5,
+        "hz": 0.5,
+        "wave": "square",
+        "offset": 2.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "b2",
+      "type": "acSource",
+      "x": 5,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 2.5,
+        "hz": 1,
+        "wave": "square",
+        "offset": 2.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "r9",
+      "type": "resistor",
+      "x": 11,
+      "y": 8,
+      "rot": 90,
+      "value": 100000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw3",
+      "from": {
+        "x": 1,
+        "y": 5
+      },
+      "to": {
+        "x": 1,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 1,
+        "y": 3
+      },
+      "to": {
+        "x": 1,
+        "y": 1
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 1,
+        "y": 1
+      },
+      "to": {
+        "x": 6,
+        "y": 1
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 3,
+        "y": 10
+      },
+      "to": {
+        "x": 3,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 5,
+        "y": 10
+      },
+      "to": {
+        "x": 5,
+        "y": 9
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 11,
+        "y": 4
+      },
+      "to": {
+        "x": 11,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 11,
+        "y": 10
+      },
+      "to": {
+        "x": 11,
+        "y": 12
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "hints": [
+    "両方のスイッチが入ったときだけ、OUT から GND へ道ができればよいのです。",
+    "トランジスタを縦に 2 段重ねます。上のエミッタを下のコレクタへ。",
+    "5 V から 1 kΩ で OUT(上のコレクタ)へ。入力ごとに 10 kΩ を通して、それぞれのベースへ。"
+  ],
+  "circuitName": "トランジスタの NAND",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 9,
+        "y": 1,
+        "rot": 90,
+        "value": 1000
+      },
+      {
+        "id": "q1",
+        "type": "npn",
+        "x": 7,
+        "y": 5,
+        "rot": 0
+      },
+      {
+        "id": "q2",
+        "type": "npn",
+        "x": 7,
+        "y": 9,
+        "rot": 0
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 3,
+        "y": 5,
+        "rot": 0,
+        "value": 10000
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 5,
+        "y": 9,
+        "rot": 0,
+        "value": 10000
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 3,
+          "y": 8
+        },
+        "to": {
+          "x": 3,
+          "y": 5
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 5,
+          "y": 5
+        },
+        "to": {
+          "x": 7,
+          "y": 5
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 6,
+          "y": 1
+        },
+        "to": {
+          "x": 9,
+          "y": 1
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 9,
+          "y": 3
+        },
+        "to": {
+          "x": 9,
+          "y": 4
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 9,
+          "y": 4
+        },
+        "to": {
+          "x": 11,
+          "y": 4
+        }
+      },
+      {
+        "id": "w6",
+        "from": {
+          "x": 9,
+          "y": 6
+        },
+        "to": {
+          "x": 9,
+          "y": 8
+        }
+      },
+      {
+        "id": "w7",
+        "from": {
+          "x": 9,
+          "y": 10
+        },
+        "to": {
+          "x": 9,
+          "y": 12
+        }
+      }
+    ]
+  }
+}
