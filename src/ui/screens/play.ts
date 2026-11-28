@@ -29,6 +29,7 @@ import { createBoardBanner } from './boardBanner';
 import { createCoach } from './coachController';
 import { createBoardSaver } from './boardSaver';
 import { attachHistoryButtons } from './playHistory';
+import { openLabFiles } from './labFilesSheet';
 import { openLabSettings } from './labSettingsSheet';
 import { openSourceSheet } from './sourceSheet';
 import { createGhost } from './ghostController';
@@ -62,6 +63,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
   const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings' }, '⚙ 設定') : null;
+  const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files' }, '📁 回路') : null;
 
   const coins = createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
   const header = h(
@@ -79,6 +81,7 @@ export const mountPlay: MountScreen = (root, store) => {
     redo,
     clear,
     hintButton,
+    filesButton,
     settingsButton,
   );
 
@@ -159,6 +162,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const hints = (): Node[] => [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n), showGhost)];
   hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
   settingsButton?.addEventListener('click', () => openOverlay(() => openLabSettings(screen, store))); // T92
+  filesButton?.addEventListener('click', () => openOverlay(() => openLabFiles(screen, store))); // T94
   /** 部品カード(初登場の面・トレイの「? 説明」・固定部品のタップ。T62)。 */
   const openCard = (type: PartType): void => openOverlay(() => openPartCard(screen, type));
   helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));

@@ -35,3 +35,8 @@
 - ファイルへの書き出し・読み込み(T95)、URL(T96)
 
 ## 実装メモ
+- 純粋ロジックは progress.ts ではなく `src/game/labSlots.ts`(progress.ts の行数のため)。型 `LabSlot`・`LabSave.slots/currentName` は progress.ts。`saveLabBoard`/`saveLabSettings` が slots・currentName を残すよう直した。
+- `saveLabSlot` は今の名前も設定する。`labIsDirty` は盤面の JSON 比較(名前なしなら初めの盤面と比較。組みかけの無名の回路は「新しい回路」で確認が出る)。
+- 開く・新しい回路は入り直しで履歴が初期化。UI は `labFilesSheet.ts`。play.ts は 400 行ちょうど。
+- プレビューで 2 回路の保存・切り替え(観測時間・盤の大きさも戻る)・名前変更(衝突はエラー)・消す・再読み込み後の一覧を確認。
+

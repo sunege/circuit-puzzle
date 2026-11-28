@@ -8,7 +8,7 @@ import { readSourceParams } from '../sim/source';
 import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY } from './economy';
 import { parseLabSettings } from '../stages/lab';
-import { createInitialSave, priceOf, type LabSave, type SaveData, type StageProgress } from './progress';
+import { createInitialSave, priceOf, type LabSave, type LabSlot, type SaveData, type StageProgress } from './progress';
 
 export const SAVE_KEY = 'circuit-puzzle:save:v1';
 
@@ -150,7 +150,25 @@ function parseLab(v: unknown): LabSave | undefined {
   if (source) lab.source = source;
   const settings = parseLabSettings(v.settings);
   if (settings) lab.settings = settings;
-  return lab.board || lab.source || lab.settings ? lab : undefined;
+  const slots = parseLabSlots(v.slots);
+  if (slots.length > 0) lab.slots = slots;
+  if (typeof v.currentName === 'string' && v.currentName !== '') lab.currentName = v.currentName;
+  return lab.board || lab.source || lab.settings || lab.slots || lab.currentName ? lab : undefined;
+}
+
+/** 名前を付けた回路(T94)。壊れた項目・同じ名前の 2 つ目は捨てる。 */
+function parseLabSlots(v: unknown): LabSlot[] {
+  if (!Array.isArray(v)) return [];
+  const out: LabSlot[] = [];
+  for (const raw of v) {
+    if (!isObj(raw) || typeof raw.name !== 'string' || raw.name === '' || raw.name.length > 60) continue;
+    if (typeof raw.savedAt !== 'number' || !Number.isFinite(raw.savedAt)) continue;
+    const settings = parseLabSettings(raw.settings);
+    const board = parseBoard(raw.board);
+    if (!settings || !board || out.some((s) => s.name === raw.name)) continue;
+    out.push({ name: raw.name, savedAt: raw.savedAt, settings, board });
+  }
+  return out.slice(0, 30);
 }
 
 /** version 1〜3 の手持ち(種類ごと)を検証し、値段どおりのコインに換える。不正なら null。 */

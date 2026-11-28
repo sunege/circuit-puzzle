@@ -289,3 +289,76 @@
 .sheet-overlay.peek > .result-bar {
   pointer-events: auto;
 }
+
+/* ---- 実験室の回路のシート(T94) ---- */
+.lab-current {
+  margin: 0;
+  font-weight: 600;
+}
+
+.lab-entry-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.lab-name-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.lab-slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.lab-slot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-2);
+}
+
+.lab-slot-open {
+  flex: 1;
+  min-width: 8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.lab-slot-open[aria-current='true'] .lab-slot-name::before {
+  content: '● ';
+}
+
+.lab-slot-name {
+  font-weight: 600;
+}
+
+.lab-slot-meta {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.lab-slot-actions {
+  display: flex;
+  gap: var(--space-2);
+}

@@ -28,11 +28,21 @@ export interface LabSave {
   board?: BoardState;
   source?: SourceParams;
   settings?: LabSettings; // 観測時間・盤の大きさ(T91。省くと既定)
+  slots?: LabSlot[]; // 名前を付けて保存した回路(T94。新しい順、最大 LAB_SLOT_MAX)
+  currentName?: string; // 今開いている・保存した回路の名前(T94。なければ「名前なし」)
+}
+
+/** 名前を付けて保存した回路(T94)。 */
+export interface LabSlot {
+  name: string;
+  savedAt: number; // ms(Date.now())
+  settings: LabSettings;
+  board: BoardState;
 }
 
 /** 実験室の設定を保存する(盤面は残す)。 */
 export function saveLabSettings(save: SaveData, settings: LabSettings): SaveData {
-  return { ...save, lab: { ...(save.lab?.board ? { board: save.lab.board } : {}), settings } };
+  return { ...save, lab: { ...save.lab, settings } };
 }
 
 /** 実験室を開く面(id 10 = ワールド 1 のボス。表示の番号は `displayNo`)。 */
@@ -73,7 +83,8 @@ export function canPlayLab(save: SaveData): boolean {
 
 /** 実験室の盤面を保存する(`stages` には入れない)。盤面だけを書く(古い `lab.source` は消す)。 */
 export function saveLabBoard(save: SaveData, board: BoardState): SaveData {
-  return { ...save, lab: { board, ...(save.lab?.settings ? { settings: save.lab.settings } : {}) } };
+  const { source: _source, ...rest } = save.lab ?? {};
+  return { ...save, lab: { ...rest, board } };
 }
 
 /**

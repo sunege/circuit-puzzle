@@ -761,6 +761,8 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.14 実験室(T72 で実装済み)
 
+- **回路のシート(T94)**: 「📁 回路」→ `openLabFiles`。詳しくは 10「名前を付けて保存」。
+
 - **設定のシート(T92)**: ヘッダーの「⚙ 設定」(`data-action="lab-settings"`)→ `screens/labSettingsSheet.ts` の `openLabSettings(host, store)`(観測時間・盤の大きさのチップ。`choiceRow` は labMode.ts から export)。選ぶと `applyLabSettings(store, settings)`: 盤面を保存 → `saveLabSettings` → `gotoStageSelect` → `gotoStage(LAB_STAGE_ID)`(同じ画面のままでは作り直されないので、いったん一覧を挟んで play を作り直す。履歴は初期化、再生の行・試しの線は消える)。
 
 - **盤の大きさ(T93)**: 設定のシートの「盤の大きさ」(小 15×13・中 21×15・大 27×19)。押すと `labSettingsSheet.ts` の `applyLabResize(store, current, to): string | null` が `stages/labResize.ts` の `resizeLabBoard(board, from, to): { board } | { error }`(純粋。下端をそろえて部品・配線・`markerMoves` を dy = to.rows − from.rows だけずらす。盤の外・レールの行に出る部品・配線・動かした OUT、動かしていない OUT の新しい位置(x = cols − 3)にある部品は error。最後に `validateBoard`)を呼ぶ。成功なら盤面と設定を保存して `gotoStage` で入り直す(履歴は初期化されるので、元に戻すで古い大きさの盤面には戻らない。T92 と同じ)。失敗なら理由をシートの `.lab-error` に出して何も変えない。動かしていない OUT は新しい大きさの位置に置き直され、旧位置にあった配線の端はつながらなくなる。
@@ -908,7 +910,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **動的な面**(T91): 中身が変わる面(実験室・自作の問題)は `src/stages/dynamic.ts` の `setDynamicStage(stage)` で登録し、`getStage(id)` が先に見る。UI はいままでどおり `getStage(play.stageId)` を使う。`getTarget` は `WeakMap<StageDef>` なので、作り直した面は目標も作り直される。
 - **信号源と値**(T92。実装済み): 実験室の信号源の周波数は 0.5〜5000 Hz(`LAB_HZS` = 0.5・1・2・5・10・20・50・100・200・500・1000・2000・5000)、大きさは 0.1・0.2・0.5・1・2・5・9 V。実験室のコンデンサは 1 nF〜1000 µF(E6。ショップ・ふつうの面は今の 0.1 µF〜のまま)。時間軸は実験室で観測時間が 1 s 未満のとき ms で書く(`format.ts` の `formatTime(t, durationS, lab)`。グラフの目盛り・単位、カーソル・再生・テスターの時刻。ふつうの面は 1 s 未満でも従来の書き方)。`formatDuration`・`formatHertz` もここ。実験室のコンデンサの候補は `eseries.ts` の `LAB_CAPACITOR_VALUES`(37 個)で、`labStageFor` が `allowedValues.capacitor` に入れる(`trayItems` は実験室なら allowedValues を候補の源にし、`parseItemKey` は実験室の値も読み、`createValueGrid`・`decadeTabs` は `lab` で 1 nF 台から)。
 - **盤の大きさを変える**(T93。実装済み): 下端(GND レール)をそろえて、部品・配線・`markerMoves` を dy = 新しい行数 − 古い行数 だけずらす。はみ出す物があれば変えずに理由を出す。入り直すので履歴は初期化。
-- **名前を付けて保存**(T94): `LabSave.slots?: LabSlot[]`(`{ name; savedAt; settings; board }`、最大 30)。今の盤面(`LabSave.board`)は自動保存のまま。
+- **名前を付けて保存**(T94。実装済み): `LabSave.slots?: LabSlot[]`(`{ name; savedAt; settings; board }`、新しい順、`LAB_SLOT_MAX` = 30)と `LabSave.currentName?`。今の盤面(`LabSave.board`)は自動保存のまま。純粋ロジックは `game/labSlots.ts`: `saveLabSlot(save, name, settings, board, now)`(同名は上書きで先頭へ・名前は trim して 30 文字・空は「名前なし N」・今の名前にする)、`deleteLabSlot`、`renameLabSlot(save, from, to): { save } | { error }`、`openLabSlot(save, name)`(盤面・設定・名前を差し替え)、`newLabCircuit(save)`、`labIsDirty(save, board)`(名前があればその保存と、なければ初めの盤面と比べる)。`saveLabBoard`・`saveLabSettings` は slots・currentName を残す。`parseLab` が slots を検証(壊れた項目・同名の 2 つ目は捨てる)。UI は `screens/labFilesSheet.ts` の `openLabFiles(host, store)`(ヘッダーの「📁 回路」`data-action="lab-files"`。保存・名前を付けて保存・新しい回路・一覧(開く・名前を変える・消す)。開く・新しい回路は入り直し(`gotoStageSelect` → `gotoStage`)で履歴を初期化。変更を捨てる・消すは `confirmDialog`)。
 - **回路ファイル**(T95): `{ format: 'circuit-puzzle/lab', version: 1, name, settings, board }` の JSON。読むときは形・座標・種類・値を検証し、壊れていれば理由を出して読まない。波形の CSV は `t,OUT1,…`(全ステップ、ヘッダーの単位は V か A)。
 - **URL で共有**(T96): `#lab=<base64url(deflate-raw(JSON))>`(`CompressionStream`)。開くと、実験室が開いていなくても、その回路を実験室に読み込む(今の盤面は名前付きの保存に退避してから)。QR は作らない(依存を足さない)。
 - **授業モード**(T96): `SaveData.classroom?: true`(version は 4 のまま)。設定のシートで切り替え、実験室と自作の問題がすぐ使え、実験室のトレイに全種類が出る。面の解放・星・コイン・ショップには触れない。
