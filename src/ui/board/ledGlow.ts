@@ -106,6 +106,7 @@ const BLUR_ID = 'led-glow-blur';
 /** svg の光の層を描き直す(前の層は消す)。光は操作の邪魔にならないよう pointer-events を切る。 */
 export function renderLedGlows(svg: SVGSVGElement, glows: readonly LedGlow[]): void {
   svg.querySelector(`.${LAYER_CLASS}`)?.remove();
+  glows = glows.filter((g) => !svg.querySelector(`.part.burned[data-part="${CSS.escape(g.id)}"]`)); // 焼けた LED は光らない(T102)
   if (glows.length === 0) return;
   const blur = s('filter', { id: BLUR_ID, x: '-100%', y: '-100%', width: '300%', height: '300%' }, s('feGaussianBlur', { stdDeviation: 6 }));
   const layer = s(

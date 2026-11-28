@@ -1,0 +1,44 @@
+/* 焼けた部品(T102): 本体を黒くして、小さな煙を立てる */
+.board-svg .part.burned {
+  filter: brightness(0) drop-shadow(0 0 3px var(--warn));
+}
+
+.board-svg .burn-smoke {
+  pointer-events: none;
+}
+
+.board-svg .burn-smoke .puff {
+  fill: var(--text-dim);
+  stroke: none;
+  opacity: 0;
+  animation: burn-rise 2.2s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.board-svg .burn-smoke .puff-1 {
+  animation-delay: 0.7s;
+}
+
+.board-svg .burn-smoke .puff-2 {
+  animation-delay: 1.4s;
+}
+
+@keyframes burn-rise {
+  0% {
+    opacity: 0.7;
+    transform: translateY(0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-svg .burn-smoke .puff {
+    animation: none;
+    opacity: 0.55;
+    transform: translateY(-10px);
+  }
+}

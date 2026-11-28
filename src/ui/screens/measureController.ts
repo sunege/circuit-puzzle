@@ -2,17 +2,19 @@ import type { BoardState } from '../../board/model';
 import type { Evaluation } from '../../stages/evaluate';
 import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
+import { createBurnMarks } from '../board/burnMarks';
 import { createFlowLayer } from '../board/flowLayer';
 import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
 import { renderGraph, switchMarks } from '../graph';
 import { renderXyGraph } from '../graphXy';
 import type { GraphZoom } from '../graphRange';
-import { TREND_ARROW, TREND_LABEL, canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend, trendTitle } from '../measure';
-import type { HeadPart, MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
+import { canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend } from '../measure';
+import type { MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
 import type { PlaybackView } from '../playback';
 import type { PlaybackKey } from '../playbackKeys';
 import { attachGraphScrub } from './graphScrub';
+import { renderHead } from './measureHead';
 import { createPlaybackController } from './playbackController';
 import { createPotentialController } from './potentialController';
 import type { XyToggle } from './xyToggle';
@@ -122,6 +124,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let lastKey = '';
   let liveSerial = 0; // 試しの線の元の評価が変わるたびに増える(描き直しの判定用)
   const flow = createFlowLayer(opts.boardSvg);
+  const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
+  let burnKey = '';
   let flowOn = false;
   const potential = createPotentialController(stage, opts.boardSvg); // 再生の間の電位の色(T85)
   const stopFlow = (): void => {
@@ -168,34 +172,14 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     opts.onPlayback?.(null);
   };
 
-  /** 見出し行の項目を 1 行で出す。入りきらなければ短い表記 → 小さい文字 → 省略記号(CSS)の順に詰める。 */
-  const renderInfo = (parts: HeadPart[], close: boolean): void => {
-    const make = (useShort: boolean): void => {
-      infoEl.replaceChildren(
-        ...parts.map((p) => {
-          const cls = p.ok === null ? 'graph-metric' : p.ok ? 'graph-metric ok' : close ? 'graph-metric ng near' : 'graph-metric ng';
-          const t = p.trend;
-          const mark = t ? [h('span', { class: `trend ${t.kind}`, title: trendTitle(t) }, useShort ? TREND_ARROW[t.kind] : TREND_LABEL[t.kind])] : [];
-          return h('span', { class: cls, title: p.text }, useShort && p.short ? p.short : p.text, ...mark);
-        }),
-      );
-    };
-    const overflows = (): boolean => [...infoEl.children].some((c) => c.scrollWidth > c.clientWidth + 1);
-    infoEl.classList.remove('tight');
-    make(false);
-    if (!overflows()) return;
-    if (parts.some((p) => p.short)) make(true);
-    if (overflows()) infoEl.classList.add('tight'); // 文字を小さくする(それでも入らなければ …)
-  };
-
   const setHead = (text: string | null, status: MeasureStatus): void => {
     if (text !== null) {
-      renderInfo([{ text, ok: null }], false);
+      renderHead(infoEl, [{ text, ok: null }], false);
       opts.onHints(null);
       return;
     }
     const hints = measureHints(stage, measurement, status, trend);
-    renderInfo(headParts(stage, measurement, status, trend), hints?.close === true);
+    renderHead(infoEl, headParts(stage, measurement, status, trend), hints?.close === true);
     opts.onHints(hints);
   };
 
@@ -238,6 +222,16 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     });
   };
 
+  /** 測定した盤面のままなら焼けた部品に印を付け、盤が変わったら消す。 */
+  const syncBurns = (status: MeasureStatus): void => {
+    const ids = status === 'fresh' && measurement ? measurement.evaluation.burned.map((b) => b.partId) : [];
+    const key = ids.join(',');
+    if (key === burnKey) return;
+    burnKey = key;
+    if (ids.length > 0) burns.show(ids);
+    else burns.clear();
+  };
+
   const refresh = (ev?: Evaluation | null, force = false): void => {
     if (ev !== undefined && ev !== live) {
       live = ev;
@@ -249,6 +243,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       return;
     }
     if (status !== 'fresh') deactivate();
+    syncBurns(status);
     opts.onSwitchTime?.(playback.view()?.t ?? (status === 'fresh' ? stage.durationS : 0));
     if (flowOn) {
       if (status === 'fresh') {
@@ -321,6 +316,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     ran = true;
     opts.onChange?.();
     version++;
+    burnKey = '';
+    burns.clear();
     startFlow(measurement);
     if (!animate) {
       playback.begin(null);
@@ -382,6 +379,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       if (!busy()) playback.key(k);
     },
     reattach: () => {
+      burns.reattach();
       potential.reattach(); // 電流の破線より下に入れるので先
       if (flowOn) flow.reattach();
     },
@@ -389,6 +387,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     destroy: () => {
       detachScrub();
       flow.destroy();
+      burns.clear();
       potential.destroy();
       playback.destroy();
       window.clearTimeout(holdTimer);

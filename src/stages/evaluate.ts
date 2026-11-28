@@ -6,6 +6,8 @@ import type { JudgeResult } from '../judge/judge';
 import type { Probe } from '../sim/probe';
 import { simulate } from '../sim/transient';
 import type { NodeId, SimResult } from '../sim/types';
+import { burnedParts, partIdOf } from './burn';
+import type { Burn } from './burn';
 import { boardCost } from './cost';
 import { getTarget } from './target';
 import { activeProbes, constraintsOf, netlistContextOf, withStageFixtures } from './types';
@@ -20,6 +22,8 @@ export interface Evaluation {
   probeLabels: string[];
   pointNodes: Record<string, NodeId> | null; // 格子点 "x,y" → 節点(テスター用)。issues があれば null
   playerCost: number;
+  /** 焼けた部品(T102。issues があれば空)。見せるだけで、シミュレーションと judge は変えない */
+  burned: Burn[];
 }
 
 /** 盤面(固定部品込み)を検証 → ネットリスト → シミュレーション → 判定する。UI もテストもこれを使う。 */
@@ -27,10 +31,10 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   const full = withStageFixtures(stage, board); // 固定部品が欠けていても評価できるようにする
   const playerCost = boardCost(full);
   const issues = validateBoard(full, constraintsOf(stage));
-  if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost };
+  if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost, burned: [] };
 
   const { netlist, probes, pointNodes } = boardToNetlist(full, netlistContextOf(stage, full));
   const sim = simulate(netlist, { duration: stage.durationS, dt: stage.dtS });
   const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes, playerCost });
-  return { issues, sim, judge: result, probes, probeLabels: activeProbes(stage, full).map((p) => p.label), pointNodes, playerCost };
+  return { issues, sim, judge: result, probes, probeLabels: activeProbes(stage, full).map((p) => p.label), pointNodes, playerCost, burned: burnedParts(netlist, sim, stage.dtS ?? 1e-3, partIdOf) };
 }

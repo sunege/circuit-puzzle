@@ -289,6 +289,7 @@ export function judge(input: JudgeInput): JudgeResult;
 - oscillation(T49): `measureOscillation(times, values, fromS): OscillationStats`(export、純粋)が全ステップの fromS 以降から 振れ幅 pp = max − min と、中間の高さ (max + min)/2 を下から上へ横切る時刻(線形補間)を集めて 周波数 = (回数 − 1)/(最後 − 最初) を出す。横切り 2 回未満は hz = null。`oscillationError(player, goal)`(export)= 発振していなければ 1、それ以外は 周波数・振れ幅の相対誤差の大きいほう。error はプローブごとの最大。
 - passed = 誤差 ≤ tolerance(ripple は加えて ripple ≤ rippleMaxV)かつ short でない。
 - stars.clear = passed。stars.precision = passed かつ 誤差 ≤ 0.01。stars.cost = passed かつ playerCost ≤ referenceCost。
+- 部品が焼ける(T102。`src/stages/burn.ts`、純粋): `burnedParts(netlist, sim, dt, partOf): Burn[]`(`Burn = { partId; kind: 'resistor' | 'led' | 'transistor' | 'fet'; value; limit; what }`)。窓 = min(0.1 s, 観測時間)の移動平均(`maxMovingAverage`)の最大が `BURN_LIMITS`(抵抗の電力 > 1 W、LED の電流の絶対値 > 50 mA、トランジスタのベース > 50 mA・コレクタ > 500 mA、FET のドレイン > 1 A)を超えた部品。可変抵抗の `:aw`・`:wb` は `partIdOf` で部品 1 つにまとめる。`judge.passed` は変えず、`evaluateBoard` が `Evaluation.burned` に入れる(issues があれば空)。`burnText(b)` が手がかりの文。
 
 ## 5. 盤面モデル(src/board)
 
@@ -689,6 +690,8 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `play.ts`: 評価は検証エラー・ショートの警告・試しの線・LED の光のために回す(上の `evalScheduler`)。評価が変わる・確定した盤面が変わる・グラフの大きさが変わるたびに `measure.refresh()`。ショート警告(`.short-warning`、`judge.short` で表示)は今の盤面の評価に従う。開発時は評価時間を console に出す。
 - 色: `--out-2`(2 本目のプローブ)`--ok` `--danger`。
 
+- **焼けた部品(T102)**: `measureOutcome` は `evaluation.burned` が空でなければ(ふつうの面で)合格にしない(目標と同じでも。judge は変えない)。`measureHints` は手がかりの先頭に `burnText` を置き「おしい!」を出さない。見出し行の誤差の ✓ も付けない。見せ方は `ui/board/burnMarks.ts` の `createBurnMarks(svg)`(`show(ids)`・`reattach()`・`clear()`): 部品の `g.part` に `.burned`(`burn.css`で黒く + 煙 `.burn-smoke`)を付け、その LED の光は消す。`measureController` が、測定した盤面のままのとき(演出が終わったあと)だけ出し、盤を編集したら消す。実験室でも出る(合否はない)。試し(T67)の線では出さない。見出し行の描画は `screens/measureHead.ts` の `renderHead`。
+
 ### 8.5b 電流の流れの表示(T66 で実装済み)
 
 - `ui/board/flowModel.ts`(純粋): `flowSource(stage, board, evaluation): FlowSource | null`(T83 で 60 時刻の前計算 `flowFrames` をやめた。`FlowSource { segments; iMax; at(t) }`: 固定部品込みの盤面と `stageMarkers` で、`at(t)` は `sampleIndex(sim, t)` のステップの `wireFlows` をその場で求め、同じステップは使い回す。`iMax` は `terminalCurrentMax`(部品の端子の電流の |最大|。全ステップから最大 `FLOW_SCALE_SAMPLES` = 2000 個を等間隔に見る))、`maxFlow` `minFlow(I_max)`(= max(1 µA, I_max × 1e-3))、`flowSpeed(amps, iMax)`(= 20 + 100 × clamp(log10(|I|/I_min)/log10(I_max/I_min), 0, 1) px/s。I_min 未満は 0)。
@@ -939,7 +942,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 - **PNP**(T100。実装済み。3.3・3.4・5.1〜5.3・7・8.12): NPN の向きを全部逆にしたもの。状態・切り替えの規則・定数(β 100・0.7 V + 10 Ω・飽和 0.2 V + 1 Ω)・`flip: 'one'`・遮断を先は NPN と同じ。能動は E → C に β·(v_EB − 0.7)/10。記録はコレクタ・ベースへ**流れ込む**電流 `<id>:c`・`<id>:b`(PNP では負になる)。部品は `pnp`「トランジスタ(PNP)」、端子は base (0,0)・emitter (2,−1)・collector (2,1)(エミッタが上)。値段 50、初登場 面 55。
 - **FET**(T101。実装済み。3.3・3.4・3.5・5.1〜5.3・5.5・5.6・7・8.12): `nmos`「FET(N)」・`pmos`「FET(P)」。区分線形の 3 状態 `off`・`sat`・`lin`(しきい値 V_th = 2 V、gm = 1 S)。N: v_GS ≤ 2 → off、sat はドレイン → ソースに gm·(v_GS − 2)、lin はドレイン–ソースに 1/gm = 1 Ω。「v_DS > v_GS − 2 なら sat、それ以外 lin」。P は電圧と電流の向きを全部逆。ゲートに電流は流れない。**N と P は同じモデルのオブジェクトを使い**(`flip: 'one'` がまとめて 1 個になる)、off への切り替えを先にする。記録はドレインへ流れ込む電流 `<id>:d`。端子は gate (0,0)・N は drain (2,−1)・source (2,1)、P は source (2,−1)・drain (2,1)。値段どちらも 50、初登場 面 65(N)・面 66(P)。試作で CMOS の NOT・NAND・NOR が 0 V / 5 V で収束(警告なし)。
-- **部品が焼ける**(T102): 測定のあとで、0.1 秒の移動平均(観測時間が短ければ全体の平均)が次を超えた部品を「焼けた」とする。抵抗(可変抵抗の半分ずつも)の電力 > 1 W、LED の電流 > 50 mA、トランジスタ(NPN・PNP)のベース電流 > 50 mA かコレクタ電流 > 500 mA、FET のドレイン電流 > 1 A。シミュレーションは変えない(焼けても回路はそのまま)。ふつうの面では焼けたら合格にしない。既存の 39 面の想定解の最大は 抵抗 0.81 W(面 17)・LED 10.1 mA・ベース 1.25 mA・コレクタ 9.4 mA。
+- **部品が焼ける**(T102。実装済み。4・8.5): 測定のあとで、0.1 秒の移動平均(観測時間が短ければ全体の平均)が次を超えた部品を「焼けた」とする。抵抗(可変抵抗の半分ずつも)の電力 > 1 W、LED の電流 > 50 mA、トランジスタ(NPN・PNP)のベース電流 > 50 mA かコレクタ電流 > 500 mA、FET のドレイン電流 > 1 A。シミュレーションは変えない(焼けても回路はそのまま)。ふつうの面では焼けたら合格にしない。既存の 39 面の想定解の最大は 抵抗 0.81 W(面 17)・LED 10.1 mA・ベース 1.25 mA・コレクタ 9.4 mA。
 
 **調べる面と自作の問題(フェーズ 3.12)**
 

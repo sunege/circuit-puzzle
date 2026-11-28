@@ -2,6 +2,7 @@ import type { BoardState } from '../board/model';
 import type { JudgeResult } from '../judge/judge';
 import type { Evaluation } from '../stages/evaluate';
 import type { StageDef } from '../stages/types';
+import { burnText } from '../stages/burn';
 import { diagnose } from '../stages/diagnose';
 import { getTarget } from '../stages/target';
 import { rippleParts, rippleSummary } from './graph';
@@ -40,12 +41,12 @@ export function boardWarningText(ev: Pick<Evaluation, 'judge' | 'sim'>): string 
 
 export type MeasureOutcome = 'pass' | 'fail' | 'short';
 
-/** 測定の結果。ショートは合格にしない。 */
+/** 測定の結果。ショートと、部品が焼けた(T102)ときは合格にしない(実験室は合否を出さない)。 */
 export function measureOutcome(ev: Evaluation): MeasureOutcome {
   const result = ev.judge;
   if (!result) return 'fail';
   if (result.short) return 'short';
-  return result.passed ? 'pass' : 'fail';
+  return result.passed && ev.burned.length === 0 ? 'pass' : 'fail';
 }
 
 /** 見出し行に出す項目。ok は条件を満たしたか(色と ✓/✗ の出し分けに使う)、null は中立。 */
@@ -145,7 +146,7 @@ export function measureHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
       return { text: `${label} 誤差 ${pct}${mark}`, short: `${label} ${pct}${mark}`, ok };
     });
   }
-  return [{ text: `誤差 ${(result.error * 100).toFixed(1)}%`, ok: result.passed }];
+  return [{ text: `誤差 ${(result.error * 100).toFixed(1)}%`, ok: result.passed && m.evaluation.burned.length === 0 }];
 }
 
 /** 見出し行の項目全体。測定前は案内、盤が変わったあとは先頭に「前回:」を付ける。 */
@@ -174,8 +175,11 @@ export function measureHints(stage: StageDef, measurement: Measurement | null, s
   if (!measurement || status === 'none' || stage.lab) return null;
   if (measureOutcome(measurement.evaluation) !== 'fail') return null;
   const d = diagnose(stage, getTarget(stage), measurement.evaluation, measurement.board);
-  if (d.messages.length === 0 && !d.close) return null;
-  const hints: MeasureHints = { lines: d.messages, close: d.close, dim: status === 'stale' };
+  const burn = measurement.evaluation.burned[0];
+  const lines = burn ? [burnText(burn), ...d.messages].slice(0, 2) : d.messages; // 焼けた理由が先頭(T102)
+  const close = burn ? false : d.close;
+  if (lines.length === 0 && !close) return null;
+  const hints: MeasureHints = { lines, close, dim: status === 'stale' };
   if (status === 'fresh' && trend?.kind === 'better') hints.note = `前回より近づきました(誤差 ${trend.from} → ${trend.to})`;
   return hints;
 }

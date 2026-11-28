@@ -37,3 +37,7 @@ LED に抵抗を付け忘れる、トランジスタのベースに直接つな�
 - ダイオード・ツェナー・オペアンプ・インダクタの焼け
 
 ## 実装メモ
+- 焼けの判定は src/stages/burn.ts(`burnedParts`・`BURN_LIMITS`・`burnText`・`partIdOf`)。`Evaluation.burned` は必須フィールドで、`measureOutcome`(src/ui/measure.ts)が焼けを不合格にし、`measureHints` の先頭に焼けの文を置く。電流の記録の向きに関係なく絶対値で比べる。
+- 見せ方は src/ui/board/burnMarks.ts(`.burned` + 煙)と styles/burn.css。measureController の `syncBurns` が測定した盤面のままのときだけ出す。400 行対策で見出し描画を screens/measureHead.ts の `renderHead` に切り出した(動作は同じ)。焼けた LED は ledGlow から外した。
+- ブラウザ確認: 面 27(id 21)の LED を抵抗なしでつなぎ「出力」→ LED が黒くなり煙、手がかりに「LED が焼けました(約 693 mA…)」。再生中の電位の色(T85)の間は部品が黒くならず、閉じると黒くなる。
+- 前のログの「Cannot access 'measure' before initialization」は古いコードの記録(play.ts:157・labCsvButton の sync)で、今のコードでは新しく出ない。
