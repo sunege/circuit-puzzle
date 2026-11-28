@@ -171,7 +171,8 @@ export function createPotentialLayer(svg: SVGSVGElement): PotentialLayer {
         const stops = (spec.smooth ? [0, 1] : [0, 0.5, 0.5, 1]).map((offset) => s('stop', { offset }));
         defs.append(s('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 80, y2: 0 }, ...stops));
         gradients.push({ stops, nodes: [nodeOf(spec.ends[0]), nodeOf(spec.ends[1])] });
-        const g = s('g', { class: 'pot-body' });
+        const burned = evaluation?.burned.some((b) => b.partId === part.id) ?? false; // 焼けた部品は電位の色の上でも黒(T118)
+        const g = s('g', { class: burned ? 'pot-body burned' : 'pot-body' });
         copyBody(part, g, id);
         bodies.push({ part, g, gradientId: id });
         topEls.push(g);

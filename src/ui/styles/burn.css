@@ -1,5 +1,6 @@
 /* 焼けた部品(T102): 本体を黒くして、小さな煙を立てる */
-.board-svg .part.burned {
+.board-svg .part.burned,
+.board-svg .pot-body.burned {
   filter: brightness(0) drop-shadow(0 0 3px var(--warn));
 }
 

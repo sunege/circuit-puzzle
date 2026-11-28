@@ -108,3 +108,13 @@
     animation: none;
   }
 }
+
+/* 375 px ではボタンで満杯になり題が幅 0 になるので、箱の面のヘッダーは折り返して題に幅を残す(T118) */
+.header:has(.answer-button) {
+  flex-wrap: wrap;
+}
+
+.header:has(.answer-button) .header-title {
+  flex: 1 1 8em;
+  min-width: 8em;
+}
