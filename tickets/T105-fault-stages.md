@@ -52,3 +52,8 @@ T104 の仕組みで、断線・ショート・値違い・ボスの 4 面を作
 - ブラックボックスの面(T107)
 
 ## 実装メモ
+- 面 40〜43 は `src/stages/data/stage40〜43.json`(盤は 13×13、固定部品・固定の配線のみ。OUT は面 40・41・42 が (11,2)、面 43 が (10,2))。`WORLDS` に `{ id: 6, title: '調べる', stages: [40, 41, 42, 43], opensAfter: 10 }`。テストは `src/stages/faultStages.test.ts`(試作の実測値どおり)。
+- e2e の `playStage` は `reference.repaired` を盤に入れる。報酬の合計: 星全部 1505(+140)・クリアの星だけ 1075(+100)、買い物なし(355 のまま)。練習なしは 1260 / 900。
+- 面 43 の判定は waveform・fromS 1。故障のままでは OUT の揺れで不合格、ほかの部品を交換しても合格しない(テスト済み)。
+- 既存テストの数を 43 面に直した(stages・fixtures.movable・progress・worlds・partCards・labels)。`nextStageId(30)` は 40 になった。
+- T107 は WORLDS[5].stages を [40, 44, 41, 45, 42, 46, 43, 47] にする。表示の番号は並びの位置(今は 40〜43 のまま、T107 で変わる)。

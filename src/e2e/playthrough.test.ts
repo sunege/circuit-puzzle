@@ -1,4 +1,4 @@
-// ゲート 3・7: 初期データから、報酬だけで39 面を想定解でクリアできる(DOM なし)。
+// ゲート 3・7: 初期データから、報酬だけで 43 面を想定解でクリアできる(DOM なし)。
 // 「先に遊べる解放」で 1 面飛ばしたとき(T55)と、練習の面をすべて飛ばしたとき(T78)も詰まらないことを確かめる。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
@@ -71,7 +71,7 @@ function playStage(start: SaveData, stage: StageDef, policy: StarPolicy): StageR
     expect(placeableItemCount(save, stage, board, partItemKey(p)), `面 ${stage.id}: ${p.id}`).toBeGreaterThan(0);
     board = { ...board, parts: [...board.parts, p] };
   }
-  board = { ...board, wires: stage.reference.wires };
+  board = { ...board, wires: stage.reference.wires, ...(stage.reference.repaired ? { repaired: stage.reference.repaired } : {}) }; // 故障の面は交換(T105)
 
   const ev = evaluateBoard(stage, board);
   expect(ev.issues, `面 ${stage.id} の issues`).toEqual([]);
@@ -84,7 +84,7 @@ function playStage(start: SaveData, stage: StageDef, policy: StarPolicy): StageR
   return { save: cleared.save, bought, earned: cleared.coinsEarned, spent };
 }
 
-/** 面 1〜39 を並びどおりに、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
+/** 面 1〜43 を並びどおりに、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
 function playAll(policy: StarPolicy, skip: ReadonlySet<number> = new Set()): Playthrough {
   let save = createInitialSave();
   const bought: Record<ItemKey, number> = {};
@@ -118,7 +118,7 @@ const CLEAR_ONLY: StarPolicy = () => ({ clear: true, precision: false, cost: fal
  * 買う必要があるのは面 4 の 3 kΩ ×1、面 10 のダイオード ×2(面 8 の 1 個と面 33 の支給 1 個を足して 2 個ある)・330 µF ×1、面 19 の 1 H ×1、面 20 の 1000 µF ×1、
  * 面 21 の 680 Ω ×1、面 22 の 470 Ω ×1、面 24 の 4.7 kΩ ×1、面 25 のトランジスタ ×1・47 kΩ ×2(10 µF は面 36 の支給で足りる)、
  * 面 38 の支給で足りるので 20 kΩ は買わず、面 30 のオペアンプ ×1・10 kΩ ×1・22 µF ×1 だけ
- * (面 11〜18・23・26・28・29・34〜39 は支給と手持ちで足りる)。
+ * (面 11〜18・23・26・28・29・34〜43 は支給と手持ちで足りる)。
  */
 const EXPECTED_PURCHASES = {
   4: { 'resistor:3000': 1 },
@@ -139,10 +139,10 @@ const EXPECTED_PURCHASES_NO_PRACTICE = {
   25: { npn: 1, 'resistor:47000': 2, 'capacitor:0.00001': 1 },
 };
 
-describe('ゲート 3: 報酬だけで面 1〜39 を通しでクリアする', () => {
+describe('ゲート 3: 報酬だけで面 1〜43 を通しでクリアする', () => {
   it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19〜22・24・25・30 だけ', () => {
     const { save, boughtAt } = playAll(ALL_STARS);
-    expect(allStages()).toHaveLength(39);
+    expect(allStages()).toHaveLength(43);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
@@ -171,7 +171,7 @@ describe('ゲート 3: 報酬だけで面 1〜39 を通しでクリアする', (
   });
 });
 
-describe('ゲート 7: 39 面の経済(T55、T77)', () => {
+describe('ゲート 7: 43 面の経済(T55、T77)', () => {
   it('報酬の合計 − 買った金額 = 最後のコイン(初期 0)', () => {
     for (const policy of [ALL_STARS, CLEAR_ONLY]) {
       const { save, earned, spent } = playAll(policy);
@@ -179,11 +179,11 @@ describe('ゲート 7: 39 面の経済(T55、T77)', () => {
     }
   });
 
-  it('星を全部取る進行は 報酬 1365・買い物 355・残り 1010、クリアの星だけは 報酬 975・買い物 355・残り 620', () => {
+  it('星を全部取る進行は 報酬 1505・買い物 355・残り 1150、クリアの星だけは 報酬 1075・買い物 355・残り 720', () => {
     const all = playAll(ALL_STARS);
-    expect([all.earned, all.spent, all.save.coins]).toEqual([1365, 355, 1010]);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([1505, 355, 1150]);
     const clearOnly = playAll(CLEAR_ONLY);
-    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([975, 355, 620]);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([1075, 355, 720]);
   });
 });
 
@@ -226,11 +226,11 @@ describe('ゲート 7: 練習の面をすべて飛ばしても詰まない(T78)'
     expect(boughtAt).toEqual(EXPECTED_PURCHASES_NO_PRACTICE);
   });
 
-  it('練習なしは 星全部 報酬 1120・買い物 425・残り 695、クリアの星だけ 報酬 800・買い物 425・残り 375', () => {
+  it('練習なしは 星全部 報酬 1260・買い物 425・残り 835、クリアの星だけ 報酬 900・買い物 425・残り 475', () => {
     const all = playAll(ALL_STARS, PRACTICE_IDS);
-    expect([all.earned, all.spent, all.save.coins]).toEqual([1120, 425, 695]);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([1260, 425, 835]);
     const clearOnly = playAll(CLEAR_ONLY, PRACTICE_IDS);
-    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([800, 425, 375]);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([900, 425, 475]);
     expect(clearOnly.save.coins).toBe(clearOnly.earned - clearOnly.spent);
   });
 });

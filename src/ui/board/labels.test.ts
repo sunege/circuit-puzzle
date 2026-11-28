@@ -75,7 +75,7 @@ describe('信号源の文字(T43)', () => {
 
 // ---- T57: 盤の枠と部品の記号を避ける ----
 
-const STAGE_IDS = Array.from({ length: 39 }, (_, i) => i + 1);
+const STAGE_IDS = Array.from({ length: 43 }, (_, i) => i + 1);
 
 function stageCase(id: number): { board: BoardState; markers: Marker[]; bounds: Rect } {
   const stage = getStage(id);
