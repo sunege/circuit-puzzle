@@ -36,8 +36,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('64 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜67 を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67]);
+  it('68 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜71 を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71]);
   });
 
   it('coach は面 1 だけ。省略か true だけ受け付ける', () => {
