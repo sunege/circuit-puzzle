@@ -75,3 +75,10 @@ export function fnv1a32(text: string): string {
 export function customKeyOf(stage: StageDef): string {
   return fnv1a32(stringifyStageFile(toStageFile(stage)));
 }
+
+export const STAGE_HASH_KEY = 'stage';
+
+/** 問題の共有の URL: 今のページの URL の `#stage=…`(T110)。 */
+export function stageShareUrl(pageUrl: string, encoded: string): string {
+  return `${pageUrl.split('#')[0]}#${STAGE_HASH_KEY}=${encoded}`;
+}

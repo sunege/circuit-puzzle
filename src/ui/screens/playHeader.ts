@@ -42,7 +42,7 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     'header',
     { class: 'header' },
     back,
-    h('h1', { class: 'header-title' }, stage.lab || stage.id === CUSTOM_PREVIEW_ID ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`, stage.practice ? practiceTag() : null),
+    h('h1', { class: 'header-title' }, stage.lab || stage.custom ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`, stage.practice ? practiceTag() : null),
     coins.el,
     measureCount,
     undo,

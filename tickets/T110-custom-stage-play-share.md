@@ -30,3 +30,7 @@
 - 問題の並べ替え・フォルダ分け
 
 ## 実装メモ
+- 純粋: `game/shareHash.ts`(`shareHashOf`・`decodeShareHash`。`#lab=`/`#stage=` 共通)、`customSectionVisible`・`customKeyAt`(customStages.ts)、`customIndexOf`(stages/custom.ts)。テストは `shareHash.test.ts`。UI は `screens/customList.ts`・`customPlay.ts`・`styles/customList.css`。`watchLabShare` が両方を読む(名前は据え置き)。
+- T108・T109 の持ち越しを直した: 信号源の「設定」を custom に、ショップの戻る文言(「問題に戻る」)、結果シートは custom でコイン行・「ショップへ」・「次は」を出さない(試しの面も同じ)、ヘッダーは「面 N」なし。stageSelect のサムネ・星は `stageCardParts.ts` に切り出し。
+- プレビューで確認: 一覧から遊ぶ→想定解を置いてクリア(`__cp.loadReference(1000)`)→カードにクリアの印、`#stage=` を新しいセーブで開くと即遊べ一覧にも入る、壊れた URL の帯、消す(確認)、ファイル読み込み(成功・失敗)。URL コピーはクリップボードの許可がなく手でコピーの表示になる点まで。ファイルの書き出しボタンはクリックしていない。
+- 気になった点: 自作の問題が 0 件で実験室が閉じていると欄ごと消える(仕様どおり)。コスト行「想定解 N コイン」は自作でも出る。

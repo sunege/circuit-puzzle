@@ -9,6 +9,7 @@ import type { History } from '../board/history';
 import { getStage } from '../stages';
 import { restoreFixtures } from '../stages/fixtures';
 import { withPlayerFixtures } from '../stages/types';
+import { customIndexOf } from '../stages/custom';
 import { CUSTOM_PREVIEW_ID } from '../stages/customDraft';
 import { setDynamicStage } from '../stages/dynamic';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID, fitLabBoard, labInitialBoard, labStageFor, migrateLabBoard } from '../stages/lab';
@@ -131,7 +132,7 @@ export function updateSave(store: AppStore, update: (save: SaveData) => SaveData
 
 /** 盤面を進行データの lastBoard に保存する(未クリアでも)。 */
 export function saveBoardNow(store: AppStore, stageId: number, board: BoardState): void {
-  if (stageId === CUSTOM_PREVIEW_ID) return; // 問題を作る途中の試しはセーブに入れない(T109)
+  if (stageId === CUSTOM_PREVIEW_ID || customIndexOf(stageId) !== null) return; // 問題を作る途中の試し・自作の問題の盤面はセーブに入れない(T109・T110)
   updateSave(store, (save) => (stageId === LAB_STAGE_ID ? saveLabBoard(save, board) : saveStageBoard(save, stageId, board)));
 }
 

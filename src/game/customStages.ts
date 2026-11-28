@@ -1,6 +1,7 @@
 // 自作の問題の保存(T108)。SaveData を書き換えず新しいものを返す純粋ロジック。報酬・コインは付けない。
 import type { StageDef } from '../stages/types';
 import { validateStage } from '../stages/validate';
+import { canPlayLab } from './progress';
 import type { CustomEntry, SaveData, StageStars } from './progress';
 import { customKeyOf } from './stageFile';
 
@@ -67,4 +68,14 @@ export function parseCustomEntries(v: unknown): CustomEntry[] {
     out.push(entry);
   }
   return out;
+}
+
+/** 一覧の「自作の問題」の欄を出すか(T110): 問題が 1 つ以上ある、実験室が開いている、授業モード。 */
+export function customSectionVisible(save: SaveData): boolean {
+  return customEntriesOf(save).length > 0 || canPlayLab(save) || save.classroom === true;
+}
+
+/** 遊んでいる自作の問題の key(id から。なければ null)。 */
+export function customKeyAt(save: SaveData, index: number): string | null {
+  return customEntriesOf(save)[index]?.key ?? null;
 }

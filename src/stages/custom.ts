@@ -24,6 +24,11 @@ export function customStageId(index: number): number {
   return CUSTOM_STAGE_ID_BASE + index;
 }
 
+/** `customStageId` の逆(自作の問題の id でなければ null)。 */
+export function customIndexOf(stageId: number): number | null {
+  return stageId >= CUSTOM_STAGE_ID_BASE ? stageId - CUSTOM_STAGE_ID_BASE : null;
+}
+
 export interface CustomStageInput {
   settings: LabSettings;
   /** 実験室の盤面 */

@@ -148,7 +148,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   const bar = h(
     'button',
     { class: 'result-bar', type: 'button', 'aria-label': '結果を開く' },
-    h('span', { class: 'result-bar-text' }, resultBarText(result.stars, opts.coinsEarned)),
+    h('span', { class: 'result-bar-text' }, resultBarText(result.stars, stage.custom ? 0 : opts.coinsEarned)),
     h('span', { class: 'result-bar-open' }, '結果 ▴'),
   );
   let stopIdle = (): void => {};
@@ -182,16 +182,20 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
       // 測定点が 2 つの面は行が長いので、1 段小さい文字にして高さを抑える(T59)
       ...resultMetrics(stage, result, opts.answer).map((line) => h('p', { class: stage.probes.length > 1 ? 'result-error multi' : 'result-error' }, line)),
       stars,
-      opts.coinsEarned > 0
-        ? h('p', { class: 'result-coins' }, `+${opts.coinsEarned} コイン`)
-        : h('p', { class: 'result-coins none' }, '新しいコインはありません(星を増やすともらえます)'),
+      ...(stage.custom
+        ? [] // 自作の問題は報酬・コインなし(T110)
+        : [
+            opts.coinsEarned > 0
+              ? h('p', { class: 'result-coins' }, `+${opts.coinsEarned} コイン`)
+              : h('p', { class: 'result-coins none' }, '新しいコインはありません(星を増やすともらえます)'),
+          ]),
       h('p', { class: 'result-name' }, '実はこれは『', h('strong', {}, stage.circuitName), '』です'),
       ...(opts.next ? [nextLine(opts.next)] : []),
     ],
     actions: [
       { label: '続ける', onClick: () => {} },
       { label: '想定解を見る', onClick: opts.onReference },
-      { label: 'ショップへ', onClick: opts.onShop },
+      ...(stage.custom ? [] : [{ label: 'ショップへ', onClick: opts.onShop }]),
       { label: opts.nextLabel ?? (isLast ? '一覧へ' : '次の面へ'), primary: true, onClick: opts.onNext },
     ],
   });

@@ -81,7 +81,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
       const part = selectedPart();
       if (part) opts.onPartCard?.(part.type);
     },
-    ...(stage.lab ? { source: () => selectedPart() && opts.onSourceSettings?.(ctx.selected ?? '') } : {}), // 実験室の信号源の「設定」(T89)
+    ...(stage.lab || stage.custom ? { source: () => selectedPart() && opts.onSourceSettings?.(ctx.selected ?? '') } : {}), // 実験室・自作の問題の信号源の「設定」(T89・T110)
     ...repairHandlers(ctx), // 故障の面の「新品に交換」(T104)
   });
   opts.host.append(toolbar.el);

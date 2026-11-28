@@ -15,35 +15,12 @@ import { h } from '../dom';
 import type { Sheet } from '../sheet';
 import { gotoShop, gotoStage, setNotice } from '../state';
 import type { MountScreen } from '../state';
-import { stageThumb } from '../thumb';
 import { symbolIcon } from '../tray';
 import { openDataSheet } from './dataSheet';
-import { remainingStarsText } from './result';
+import { customList } from './customList';
+import { starsView, thumbOf } from './stageCardParts';
 
 const STAR_KEYS = ['clear', 'precision', 'cost'] as const;
-
-/** サムネイルは面ごとに 1 回だけ作り、描き直しのたびに複製する(getTarget もメモ化されている)。 */
-const thumbCache = new Map<StageDef, SVGSVGElement>();
-function thumbOf(stage: StageDef): SVGSVGElement {
-  let svg = thumbCache.get(stage);
-  if (!svg) {
-    svg = stageThumb(stage);
-    thumbCache.set(stage, svg);
-  }
-  return svg.cloneNode(true) as SVGSVGElement;
-}
-
-function starsEl(save: SaveData, stage: StageDef): HTMLElement {
-  const stars = save.stages[stage.id]?.stars;
-  const got = STAR_KEYS.filter((k) => stars?.[k]).length;
-  const star = h(
-    'span',
-    { class: 'stage-stars', role: 'img', 'aria-label': `星 ${got} / 3` },
-    ...STAR_KEYS.map((k) => h('span', { class: stars?.[k] ? 'on' : 'off' }, stars?.[k] ? '★' : '☆')),
-  );
-  const rest = remainingStarsText(isCleared(save, stage.id), stars);
-  return h('span', { class: 'stage-progress' }, star, rest ? h('span', { class: 'stage-rest' }, rest) : null);
-}
 
 /** そのワールドで取った星の数と、取れる星の数(面の数 × 3)。 */
 export function worldStars(save: SaveData, stages: readonly StageDef[]): { got: number; total: number } {
@@ -107,7 +84,7 @@ function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLEle
       thumbOf(stage),
       playable ? null : h('span', { class: 'stage-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), lockText(stage.id)),
     ),
-    h('span', { class: 'stage-card-foot' }, playable ? starsEl(save, stage) : null, debutEl(stage)),
+    h('span', { class: 'stage-card-foot' }, playable ? starsView(isCleared(save, stage.id), save.stages[stage.id]?.stars) : null, debutEl(stage)),
   );
   if (playable) button.addEventListener('click', onPick);
   else button.disabled = true;
@@ -171,7 +148,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
     const t0 = performance.now();
     const save = store.getState().save;
     const pick = (stage: StageDef): void => gotoStage(store, stage.id);
-    list.replaceChildren(labCard(save, () => gotoStage(store, LAB_STAGE_ID)), ...groupByWorld(allStages()).map((g) => worldSection(save, g.world, g.stages, pick)));
+    list.replaceChildren(labCard(save, () => gotoStage(store, LAB_STAGE_ID)), ...customList(store, () => screen), ...groupByWorld(allStages()).map((g) => worldSection(save, g.world, g.stages, pick)));
     if (import.meta.env.DEV) console.debug(`一覧の描画 ${(performance.now() - t0).toFixed(1)} ms`);
   };
   renderList();

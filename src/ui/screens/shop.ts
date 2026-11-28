@@ -35,7 +35,7 @@ const typeOpen = (save: SaveData, t: PartType): boolean => save.debugUnlockAll =
 export const mountShop: MountScreen = (root, store) => {
   const fromId = store.getState().shopFrom;
   const stage: StageDef | null = fromId === null ? null : getStage(fromId);
-  const backLabel = !stage ? '戻る' : stage.lab ? '実験室に戻る' : `面 ${displayNo(stage.id)} に戻る`;
+  const backLabel = !stage ? '戻る' : stage.lab ? '実験室に戻る' : stage.custom ? '問題に戻る' : `面 ${displayNo(stage.id)} に戻る`;
   const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': backLabel }, '←');
   back.addEventListener('click', () => leaveShop(store));
   const coins = createCoinChip(store.getState().save.coins);
