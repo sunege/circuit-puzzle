@@ -8,6 +8,7 @@ import { readSourceParams } from '../sim/source';
 import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY } from './economy';
 import { parseLabSettings } from '../stages/lab';
+import { parseCustomEntries } from './customStages';
 import { createInitialSave, priceOf, type LabSave, type LabSlot, type SaveData, type StageProgress } from './progress';
 
 export const SAVE_KEY = 'circuit-puzzle:save:v1';
@@ -235,6 +236,8 @@ export function parseSave(raw: unknown): SaveData | null {
   if (lab) save.lab = lab;
   if (raw.debugUnlockAll === true) save.debugUnlockAll = true;
   if (raw.classroom === true) save.classroom = true;
+  const custom = parseCustomEntries(raw.custom); // 自作の問題(T108)
+  if (custom.length > 0) save.custom = custom;
   return save;
 }
 

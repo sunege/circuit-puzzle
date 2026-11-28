@@ -40,3 +40,7 @@
 - 作る画面(T109)、一覧・遊ぶ・共有の画面(T110)
 
 ## 実装メモ
+- 純粋: `stages/custom.ts`(`customStageFromLab`・`checkCustomStage`・`customStageId`)、`game/stageFile.ts`(ファイル・`encodeStageShare`/`decodeStageShare`・`customKeyOf`)、`game/customStages.ts`(保存)、共通の符号化 `game/shareCodec.ts`(labShare も使う)。テストは `stages/custom.test.ts`・`game/stageFile.test.ts`。
+- custom の面は `validateStage` で id 0 を許す。ヒント 0 個なら `CUSTOM_DEFAULT_HINT`、goal が空なら既定の文。信号源の `slots` は custom だけ許す。想定解の合格には焼けなしも含める。
+- 決定(管理者): 外す部品に電池・信号源以外が 1 個もなければ error「電池・信号源だけを外すことはできません」。電池・信号源を他の部品と一緒に外すのは許す(T110 で信号源の設定を custom に開く前提)。
+- 後続へ: 信号源の「設定」・測定点の足す/消す・ms 表記は `stage.lab` のまま。自作の問題で信号源を置くと既定(正弦 5 V 1 Hz)で変えられないので、信号源を外す問題は T110 で「設定」を custom にも開く必要がある。ショップの戻る文言も custom では「面 1000 に戻る」になる。

@@ -5,7 +5,7 @@ import { removePart, removeWire, setPartSetting, setPartTiming, setPartValue } f
 import type { BoardState } from '../../board/model';
 import { buy } from '../../game/progress';
 import { placeCheck, rotateCheck, swapOptions } from '../placement';
-import { isTimingLocked, stageMarkers } from '../../stages/types';
+import { isInventoryFree, isTimingLocked, stageMarkers } from '../../stages/types';
 import { movableFixedPartIds } from '../../stages/fixtures';
 import { pushBoard, updateSave } from '../state';
 import { openAdjustPopover } from './adjustPopover';
@@ -286,7 +286,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
   /** 置いた直後、手持ちの値が 2 つ以上あれば値の選択(手持ちの段の交換ポップアップ)を開く(T82)。実験室は常に開く(T89)。 */
   function offerValues(): void {
     const part = selectedPart();
-    if (!part || !hasItemValue(part.type) || (!stage.lab && ownedSwapKeys(store.getState().save, stage, ctx.present(), part).length < 2)) return;
+    if (!part || !hasItemValue(part.type) || (!isInventoryFree(stage) && ownedSwapKeys(store.getState().save, stage, ctx.present(), part).length < 2)) return;
     pop?.popover.close();
     openSwap(`${CATALOG[part.type].label}の値を選ぶ`);
   }
@@ -307,7 +307,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     if (!ctx.selected || value === undefined) return;
     const board = ctx.present();
     const part = board.parts.find((p) => p.id === ctx.selected);
-    if (!part || !(stage.lab || swapOptions(store.getState().save, stage, board, part)?.some((o) => o.key === key))) return;
+    if (!part || !(isInventoryFree(stage) || swapOptions(store.getState().save, stage, board, part)?.some((o) => o.key === key))) return;
     pushBoard(store, setPartValue(board, part.id, value));
   }
 

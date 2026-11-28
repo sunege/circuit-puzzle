@@ -235,7 +235,7 @@ export function validateStage(raw: unknown): StageDef {
   const o = obj(raw, 'stage');
   const b = obj(o.board, 'board');
   const stage: StageDef = {
-    id: int(o.id, 'id', 1),
+    id: int(o.id, 'id', o.custom === true ? 0 : 1), // 自作の問題は 0(使う側でふる。T108)
     title: str(o.title, 'title'),
     goal: str(o.goal, 'goal'),
     durationS: num(o.durationS, 'durationS'),
@@ -270,6 +270,11 @@ export function validateStage(raw: unknown): StageDef {
     if (o.lab !== true) fail('lab', 'は省略か true でなければなりません');
     stage.lab = true;
   }
+  if (o.custom !== undefined) {
+    if (o.custom !== true) fail('custom', 'は省略か true でなければなりません');
+    if (stage.lab) fail('custom', 'は実験室の面には付けられません');
+    stage.custom = true;
+  }
   if (o.fault !== undefined) stage.fault = fault(o.fault, 'fault');
   if (o.blackBox !== undefined) stage.blackBox = blackBox(o.blackBox, 'blackBox');
   checkConsistency(stage);
@@ -286,8 +291,8 @@ function checkConsistency(stage: StageDef): void {
     if (/面 ?[0-9]/.test(text)) fail(path, 'に「面 N」と書けません(題名で言い換える)');
   }
   if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');
-  if (stage.lab) {
-    // 実験室(T91): 観測時間に合わせて刻みが変わるので、候補ではなく範囲で確かめる
+  if (stage.lab || stage.custom) {
+    // 実験室(T91)・自作の問題(T108): 観測時間に合わせて刻みが変わるので、候補ではなく範囲で確かめる
     if (stage.dtS !== undefined && !(stage.dtS >= 1e-6 && Math.round(stage.durationS / stage.dtS) <= 20000)) {
       fail('dtS', 'は 1e-6 以上で、ステップ数(durationS / dtS)が 20000 以下でなければなりません');
     }

@@ -7,6 +7,7 @@ import type { SaveData } from '../../game/progress';
 import { buy, isCleared, isPurchasable, ownedCount, priceOf, sell } from '../../game/progress';
 import { getStage } from '../../stages';
 import { displayNo } from '../../stages/worlds';
+import { isInventoryFree } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
@@ -42,7 +43,7 @@ export const mountShop: MountScreen = (root, store) => {
   // 面から来たとき(play が残っている)は、今の盤面に置いた品物を売れない(T80)。実験室の部品は手持ちを使わないので数えない(T89)。
   const sellableOf = (key: ItemKey): number => {
     const s = store.getState();
-    return s.play && !stage?.lab ? sellableCount(s.save, s.play.history.present, key) : ownedCount(s.save, key);
+    return s.play && !(stage && isInventoryFree(stage)) ? sellableCount(s.save, s.play.history.present, key) : ownedCount(s.save, key);
   };
   const placedOf = (key: ItemKey): number => ownedCount(store.getState().save, key) - sellableOf(key);
 

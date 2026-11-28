@@ -4,7 +4,7 @@ import type { ItemKey } from '../board/items';
 import { CATALOG, PART_TYPES } from '../board/catalog';
 import type { BoardState, PartType, ValuedType } from '../board/model';
 import type { SourceParams } from '../sim/types';
-import { typeLimitOf } from '../stages/types';
+import { isInventoryFree, typeLimitOf } from '../stages/types';
 import { nextStageId, orderIndex, stageOrder, WORLDS, worldOf } from '../stages/worlds';
 import type { WorldDef } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
@@ -40,6 +40,15 @@ export interface LabSlot {
   board: BoardState;
 }
 
+/** 自作の問題(T108)。key は `customKeyOf(stage)`(ファイルの文字の FNV-1a)。報酬・コインは付けない。 */
+export interface CustomEntry {
+  key: string;
+  stage: StageDef; // id は 0(遊ぶときに customStageId でふる)
+  addedAt: number; // ms(Date.now())
+  cleared?: true;
+  best?: StageStars;
+}
+
 /** 実験室の設定を保存する(盤面は残す)。 */
 export function saveLabSettings(save: SaveData, settings: LabSettings): SaveData {
   return { ...save, lab: { ...save.lab, settings } };
@@ -57,6 +66,7 @@ export interface SaveData {
   lab?: LabSave; // 実験室の盤面と信号源(T72。省ける)
   debugUnlockAll?: true; // デバッグ用の全開放(T79。クリア・星・コインには触れない)
   classroom?: true; // 授業モード(T96。実験室をすぐ使え、すべての部品を置ける。進行・コインは変えない)
+  custom?: CustomEntry[]; // 自作の問題(T108。読み込んだ順。省ける)
 }
 
 export const NO_STARS: StageStars = { clear: false, precision: false, cost: false };
@@ -244,7 +254,7 @@ export function sell(save: SaveData, key: ItemKey): SaveData {
   return { ...save, coins: save.coins + Math.floor(price * SELL_RATE), inventory };
 }
 
-type StageLimits = Pick<StageDef, 'limits' | 'allowedValues' | 'lab'>;
+type StageLimits = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom'>;
 
 /** その品物の値が面の allowedValues で許されるか(値のない種類・制限のない面は許す)。 */
 function valueAllowed(stage: StageLimits, type: PartType, value: number | undefined): boolean {
@@ -258,11 +268,13 @@ function valueAllowed(stage: StageLimits, type: PartType, value: number | undefi
  * min(種類の上限 − 盤上のその種類の数, 手持ちのその品物 − 盤上のその品物の数)、下限 0。
  * 固定部品は数えない。キーが不正、または allowedValues にない値の品物は 0。
  * 実験室(T89)は手持ちを見ない: 開放済みの種類(`labUnlockedTypes`)なら無制限、そうでなければ 0。
+ * 自作の問題(T108)も手持ちを見ず、種類の上限 − 盤上のその種類の数。
  */
 export function placeableItemCount(save: SaveData, stage: StageLimits, board: BoardState, key: ItemKey): number {
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
   if (stage.lab) return labUnlockedTypes(save).includes(item.type) ? Infinity : 0;
+  const free = isInventoryFree(stage); // 自作の問題(T108)
   let sameType = 0;
   let sameItem = 0;
   for (const p of board.parts) {
@@ -271,16 +283,17 @@ export function placeableItemCount(save: SaveData, stage: StageLimits, board: Bo
     if (partItemKey(p) === key) sameItem++;
   }
   const byLimit = typeLimitOf(stage, item.type) - sameType;
-  const byOwned = ownedCount(save, key) - sameItem;
+  const byOwned = free ? Infinity : ownedCount(save, key) - sameItem;
   return Math.max(0, Math.min(byLimit, byOwned));
 }
 
 /**
  * 前回の盤面を手持ちに合わせる。品物ごとの手持ちと種類ごとの上限のどちらかを超える部品は、
- * 後ろのものから外す(固定部品は触らない。配線はそのまま残す)。実験室は何もしない。
+ * 後ろのものから外す(固定部品は触らない。配線はそのまま残す)。実験室は何もしない。自作の問題(T108)は種類の上限だけを見る。
  */
 export function fitBoardToInventory(save: SaveData, stage: StageDef, board: BoardState): BoardState {
   if (stage.lab) return board; // 実験室は手持ちを使わない(T89)
+  const free = isInventoryFree(stage);
   const byType: Partial<Record<PartType, number>> = {};
   const byItem: Record<ItemKey, number> = {};
   const parts = board.parts.filter((p) => {
@@ -288,7 +301,7 @@ export function fitBoardToInventory(save: SaveData, stage: StageDef, board: Boar
     const key = partItemKey(p);
     const t = byType[p.type] ?? 0;
     const k = byItem[key] ?? 0;
-    if (t >= typeLimitOf(stage, p.type) || k >= ownedCount(save, key)) return false;
+    if (t >= typeLimitOf(stage, p.type) || (!free && k >= ownedCount(save, key))) return false;
     byType[p.type] = t + 1;
     byItem[key] = k + 1;
     return true;

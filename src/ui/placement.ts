@@ -10,13 +10,13 @@ import { isPurchasable, labUnlockedTypes, ownedCount, ownedTypeCount, placeableI
 import type { SaveData } from '../game/progress';
 import { LAB_DEFAULT_SOURCE } from '../stages/lab';
 import { markerRulesOf } from '../stages/fixtures';
-import { isFreeStage, isTimingLocked, typeLimitOf } from '../stages/types';
+import { isFreeStage, isInventoryFree, isTimingLocked, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { CELL, rotatePx } from './board/geometry';
 
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'blackBox'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'blackBox'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
 
 /** 部品の本体(端子を除く中央部)の当たり判定の、中心からの半長(ワールド px)。端子は ±40 にある。 */
 const BODY_HALF_LENGTH = 24;
@@ -87,10 +87,10 @@ export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
 
 /**
  * トレイにカードを出す、その種類の品物(手持ちが 1 個以上で、allowedValues で許される値)。値の小さい順。
- * 値のない種類は、持っていれば type だけ。実験室(T89)は手持ちによらず、値の候補のすべて(allowedValues で許される値)。
+ * 値のない種類は、持っていれば type だけ。実験室(T89)・自作の問題(T108)は手持ちによらず、値の候補のすべて(allowedValues で許される値)。
  */
 export function trayItems(save: SaveData, stage: StageLike, type: PartType): ItemKey[] {
-  if (stage.lab) {
+  if (isInventoryFree(stage)) {
     if (!hasItemValue(type)) return [type];
     const values = stage.allowedValues?.[type as ValuedType] ?? CATALOG[type].candidates ?? []; // 実験室のコンデンサは allowedValues が 1 nF〜(T92)
     return [...values].sort((a, b) => a - b).map((v) => itemKey(type, v));

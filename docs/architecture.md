@@ -430,7 +430,7 @@ export interface StageDef {
   title: string;                    // 例: "電池をつなぐ"
   goal: string;                     // プレイヤーに見せる目標文
   durationS: number;
-  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4 のどれか(ALLOWED_DT_S)。省くと 1e-3(T42)。実験室(`lab`)は例外で、1e-6 以上かつ durationS/dtS ≤ 20000(T91)
+  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4 のどれか(ALLOWED_DT_S)。省くと 1e-3(T42)。実験室(`lab`)と自作の問題(`custom`)は例外で、1e-6 以上かつ durationS/dtS ≤ 20000(T91・T108)
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[];                // OUT・OUT1・OUT2 など。GND は書かない
@@ -444,6 +444,7 @@ export interface StageDef {
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };  // あれば「時刻が決まっている面」(部品の timing は使わない)。なければ「時刻を決められる面」(T70。`isTimingLocked(stage)`)
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(T31。例 { "resistor:1800": 2 })
   lab?: true;                       // 実験室(T72。id 900 だけ。目標・判定・報酬なし。allStages() に入らない)
+  custom?: true;                    // 自作の問題(T108。実験室の盤面から作る。id はファイル・保存では 0、遊ぶときは customStageId(i) = 1000 + i。lab とは同時に付けられない)
   coach?: true;                     // はじめの案内を出す面(T63。面 1 だけ。validateStage は省略か true だけ受け付ける)
   hints: string[];                  // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個。T36)
   circuitName: string;              // クリア後に明かす回路の名前
@@ -484,6 +485,7 @@ export type StageProbe =
   - `worlds.ts`(T55、T73): `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[]; opensAfter?: number }`。`opensAfter`(T103)はそのワールドの最初の面を開く面の id。`stages` はそのワールドの面の id を並び順に。1 直流と時間 `[1,31,2,32,3,4,5,38,6,7,39,8,9,33,10]`(15 面)・2 波の形を変える 11〜15・3 コイル `[16,17,34,18,19,20]`・4 半導体 `[21,22,23,35,24,36,25]`・5 オペアンプ `[26,27,28,29,37,30]`。全 39 面。T73〜T77)。面の id はセーブのキーで不変、**並び順と表示の番号はここから決める**。純粋関数(末尾の引数 `worlds = WORLDS` でテスト用に並びを差し替えられる): `stageOrder()`(全ワールドをつないだ id の列)、`orderIndex(id)`(0 から、なければ −1)、`displayNo(id)`(1 から。表示の「面 N」。なければ 0)、`nextStageId(id)`(最後・なければ null)、`worldOf(id)`、`groupByWorld(stages)`(ワールドの順・ワールド内は並び順に `{ world; stages }`。面のないワールドは出さない)。`StageDef.practice?: true` は練習の面で、一覧のカードと play のヘッダーに `ui/practiceTag.ts` の `.practice-tag`「練習」を出す。goal・hints に「面 N」と書くと `validateStage` が拒否する(題名で言い換える)。
   - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(`PRICES` にない種類は 0)。T104: `board.repaired` の固定部品は値段を足す。`getTarget` の `referenceCost` と「想定解を見る」は `withStageFixtures(stage, stage.reference)` で数える(固定部品は今までどおり 0)。
   - `blackBox.ts`(T106、純粋): `isBlackBoxStage(stage)`・`measuresOnly(stage)`(実験室か answer の面 = 測るだけ。graph・measure の見出し・手がかりが実験室と同じ扱いにする)・`blackBoxParts(box)` / `blackBoxWires(box)`(id を box-<id>、fixed: true にしたもの。メモ化)・`withoutBlackBox(board)`・`isCorrectChoice(box, index)`・`answerStars(tries, measures, budget)`(`{ clear: true, precision: tries === 1, cost: measures ≤ budget }`。tries は正解を含めて答えた回数)・`checkBlackBox(stage, fail)`(`validateStage` が使う: answer と blackBox はどちらも、またはどちらもなし・w,h ≥ 2・盤の中で GND レールの行にかからない・端子 2 つ以上・縁の点で重複なし・部品(端子と本体)と配線が箱の長方形の中・id の重複・choices 2〜6 個で correct ちょうど 1 つ・measureBudget ≥ 1 の整数・固定部品/固定の配線/マーカーが箱の中にない)。`constraintsOf` は `blackBox` を渡すので、想定解(実験の回路)も箱の中に置けない。**`withStageFixtures(stage, board)` は箱の部品・配線も足す**(評価・目標・流れ・電位・想定解を見る)。プレイヤーの盤面(履歴)は `withPlayerFixtures(stage, board)`(固定部品と固定の配線だけ。`state.ts` の `gotoStage`・`loadReference`)。
+  - `custom.ts`(T108、純粋): `customStageFromLab(input: CustomStageInput): { stage } | { error }`。input は `{ settings: LabSettings; board(実験室の盤面); removed: string[](プレイヤーが置く部品の id); mode: 'blank' | 'fill'; title; goal; tolerance(`CUSTOM_TOLERANCES` = 0.05・0.1); fromS?; sameTypeUnlimited; hints(0〜3。trim して空は捨て、0 個なら `CUSTOM_DEFAULT_HINT`) }`。面は id 0・`custom: true`・`durationS`/`dtS`/`board`/`ground`/`allowedValues`(コンデンサは 1 nF〜)は `labStageFor(settings)` と同じ・測定点は `markerOff` を除き `markerMoves` の位置・`fixedParts` = 残す部品(`f1`〜、fixed)・`limits` = 外した種類ごとの数(`sameTypeUnlimited` なら `CUSTOM_SAME_TYPE_LIMIT` = 99)・judge `{ type: 'waveform', tolerance, fromS? }`・`circuitName` = 題(goal が空なら既定の文)。`fill` は配線すべてを `fixedWires`(`fw1`〜)、外した部品の位置と向きを `slots`、`reference` は外した部品(`p1`〜)だけ。`blank` は `reference` = 外した部品 + 配線すべて(`w1`〜)。error: 題が空・外す部品が 0 個・外す部品が電池・信号源だけ(他の部品と一緒なら可)・誤差が候補にない・ヒント 4 個以上・`validateStage` の失敗・`checkCustomStage` の理由。`checkCustomStage(stage): string | null`(ファイル・URL から読むときも使う): 想定解の issues・ショート・`sim.warnings`・焼け・自分の判定に不合格、何も置かない盤(固定だけ)で合格(「部品を置かなくても目標と同じになります」)を拒否。`customStageId(index)` = `CUSTOM_STAGE_ID_BASE`(1000)+ index。信号源の置き場所の印(`slots` の acSource)は custom の面だけ許す(`validateFixtures.ts`)。
   - `fault.ts`(T104、純粋): `isFaultStage(stage)`・`isRepairable(part)`(固定・2 端子・電池と信号源以外)・`repairableIds(stage)`(故障の面の交換できる固定部品の id。メモ化)・`isRepaired(board, id)`・`repairPart(board, id)`(`repaired` に足す。交換できない・交換済みなら同じ盤面)・`checkFault(stage, fail)`(`validateStage` が使う: 部品がない・2 端子でない・電池/信号源・value の抜け・候補にない値・元と同じ値・value 以外の value・故障のない面の `reference.repaired`・交換できない部品の `reference.repaired` を拒否)。故障の面では `movableFixedPartIds`・`movableMarkerLabels` は空(電源も OUT も動かせない)。`getTarget` は `netlistContextOf(stage, { repaired: 想定解の repaired })` で直した回路を解く。
   - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形へ組み替える。`StageDef` は `board.cols/rows` を持つので直接は渡せない。自由な面は全種類の上限の記録を入れる)、`isFreeStage(stage)`・`typeLimitOf(stage, type)`(T50)、`isTimingLocked(stage)`(T70。`switchEvents` があるか。`constraintsOf` は `durationS` も渡す)。`validateStage` は `reference` の timing の形を調べ、時刻が決まっている面の `reference` が timing を持てば拒否する。
 - 盤面の評価は 1 つの関数にまとめ、UI もテストもこれを使う:
@@ -501,7 +503,7 @@ export interface Evaluation {
 export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation; // board は固定部品込み
 ```
 
-`evaluateBoard` と `getTarget` は `simulate(netlist, { duration: stage.durationS, dt: stage.dtS })` で解く。`validateStage` は `dtS` が `ALLOWED_DT_S`(`types.ts`)にない値ならエラーにする(`lab` の面は 1e-6 以上かつ `round(durationS / dtS)` ≤ 20000 を確かめる。T91)。`evaluateBoard` は内部で `withFixedParts` を通すので、固定部品が欠けた盤面でも評価できる(すでにあれば何もしない)。`playerCost` は `issues` があっても計算して返す。
+`evaluateBoard` と `getTarget` は `simulate(netlist, { duration: stage.durationS, dt: stage.dtS })` で解く。`validateStage` は `dtS` が `ALLOWED_DT_S`(`types.ts`)にない値ならエラーにする(`lab`・`custom` の面は 1e-6 以上かつ `round(durationS / dtS)` ≤ 20000 を確かめる。T91・T108)。`evaluateBoard` は内部で `withFixedParts` を通すので、固定部品が欠けた盤面でも評価できる(すでにあれば何もしない)。`playerCost` は `issues` があっても計算して返す。
 
 - 外れたときの手がかり(T24。`src/stages/diagnose.ts`、純粋):
 
@@ -547,10 +549,13 @@ export interface SaveData {
   lab?: { board?: BoardState; source?: SourceParams; settings?: LabSettings };   // 実験室の盤面(T72。省ける。version は上げない)。source は T88 までのセーブを読むためだけで、T89 から書かない
   debugUnlockAll?: true;                                  // デバッグ用の全開放(T79。省ける。parseSave は true のときだけ残す)
   classroom?: true;                                       // 授業モード(T96。省ける。実験室がすぐ開き、全種類が出る)
+  custom?: CustomEntry[];                                 // 自作の問題(T108。省ける。読み込んだ順)。CustomEntry = { key; stage(id 0); addedAt; cleared?: true; best?: StageStars }
 }
 ```
 
 - **全開放**(T79): `debugUnlockAll` があると、`canPlay` は並びにあるすべての id で true(並びにない id は false)、`canPlayLab` は true、`isPurchasable` は値段のある品物すべてで true。クリア・星・`debutsGranted`・コインは変えず、星の合計・全面クリアの判定は本当にクリアした面だけで数える。付け外しは `state.ts` の `setUnlockAll(store, on)`。
+- **手持ちを使わない面**(T108): `types.ts` の `isInventoryFree(stage)` = `stage.lab || stage.custom`。手持ちを見ない分岐(`trayItems`(値は候補のすべて)・`defaultPlaceKey`・`swapChoice`(free)・`ownedSwapKeys`・交換のポップアップ(最初から値の格子、`lab` の桁)・選んだ部品の交換・ショップの売れる数)はこれを見る。実験室だけの分岐(`labUnlockedTypes`・`trayTypes` の開放・`LAB_LIMITS`・測定点を足す・消す・信号源の「設定」・グラフの ms 表記など)は `stage.lab` のまま。自作の問題では `placeableItemCount` = 種類の上限 − 盤上のその種類(手持ちを見ない。allowedValues は見る)、`fitBoardToInventory` は上限だけで外す。トレイの種類は `limits` が 1 以上の種類(ふつうの上限のある面と同じ)。
+- **自作の問題の保存とファイル**(T108、純粋): `game/stageFile.ts` の `StageFile`(`{ format: 'circuit-puzzle/stage'; version: 1; stage }`)・`toStageFile(stage)`(id を 0 に)・`stringifyStageFile`(2 文字字下げ)・`parseStageFile(text): { file } | { error }`(JSON・format・version・stage の形・`custom: true`・`validateStage`・`checkCustomStage`)・`encodeStageShare(file)`・`decodeStageShare(text)`(T96 と同じ deflate-raw + base64url。共通の `game/shareCodec.ts` の `packShareText`・`unpackShareText`・`compactJson` を `labShare.ts` も使う)・`fnv1a32(text)`(UTF-8 のバイト列、16 進 8 桁)・`customKeyOf(stage)` = `fnv1a32(stringifyStageFile(toStageFile(stage)))`。`game/customStages.ts` の `customEntriesOf(save)`・`addCustomStage(save, stage, now): { save; key; added }`(末尾に足す。同じ key は増やさず同じ save)・`removeCustomStage(save, key)`(最後の 1 つで `custom` ごと省く)・`recordCustomResult(save, key, stars)`(星は論理和、clear なら `cleared`。コインは変えない)・`parseCustomEntries(raw)`(`parseSave` が使う。key が 16 進 8 桁でない・`custom` の印がない・`validateStage` が通らない・同じ key の 2 つ目は捨てる。読むときは想定解を解き直さない)。version は 4 のまま。
 - **実験室の進行**(T72): `canPlayLab(save)` = 面 10(`LAB_UNLOCK_STAGE`)をクリア済み。盤面は `stages` ではなく `save.lab.board` に保存する(`saveLabBoard` は盤面だけを書き、古い `source` は消す。T89)。`labUnlockedTypes(save)`(T89)= 電池・信号源と、置ける種類のうち初登場の面(`PART_DEBUT_STAGE`)をクリア済み・1 個以上持っている・全開放のもの(`CATALOG` の順。トレイに出す種類)。`placeableItemCount` は `stage.lab` のとき手持ちを見ず、開放済みの種類なら `Infinity`、そうでなければ 0。`fitBoardToInventory` は実験室では何もしない。`parseSave` は `lab` の盤面・信号源を別々に検証し、不正な項目だけ捨てる(どちらも空なら `lab` ごとなし)。
 
 - セーブの盤面の部品の種類は `catalog.ts` の `PART_TYPES` で検証する(T44。前は save.ts に独自の一覧があり、新しい種類を含む盤面でセーブ全体が初期化された)。`setting` は adjustable の部品だけが 0〜1 で持つ(T45。外れたらその盤面を含むセーブは不正)。`timing` は switch・spdt だけが `timingProblem` を満たす形で持てる(T70。外れたらその盤面を含むセーブは不正。省略できる項目なので version は上げず、古いセーブはそのまま読める)。
@@ -972,7 +977,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **ワールドの分かれ道**(T103。実装済み。6・7.1。一覧は `opensAfter` のあるワールドが閉じている間、見出しに `.stage-world-opens`「面 N をクリアで開く」を出す): `WorldDef.opensAfter?: number`。このワールドの最初の面は、その面をクリアしたら遊べる(並びの 1 つ前は見ない)。ワールドの中の 2 面目からは今の規則だが、2 つ前を数えるのはワールドの中だけ。新しいワールドは 6「調べる」(opensAfter 10)・7「増幅」(opensAfter 25)・8「論理」(opensAfter 23)。
 - **故障**(T104。実装済み。5.2・6・8.3・8.9): `StageDef.fault: { partId; mode: 'open' | 'short' | 'value'; value? }`(固定の 2 端子の部品)。ネットリストでは、`BoardState.repaired` にその id がなければ、open = 1 GΩ の抵抗、short = 1 mΩ の抵抗、value = 別の値の同じ部品に置き換える。故障の面は盤を編集できず(置く・線を引く・動かす・消すができない)、固定部品のツールバーの「新品に交換」で `repaired` に足す(履歴 1 件)。コストは交換した部品の値段の合計、想定解は `{ parts: [], wires: [], repaired: [故障の id] }`。だから星は「出力が合う」「精度」「故障の部品だけを交換した」になる。
 - **ブラックボックス**(T106。実装済み。4・5.2・6・8.5・8.6・8.10): `StageDef.blackBox: { x; y; w; h; terminals: GridPoint[]; parts: PlacedPart[]; wires?: Wire[]; choices: { label; correct?: true }[]; measureBudget }`。箱の中の部品は見せず(灰色の箱と端子の番号)、箱の中には置けず、テスターも端子以外は「?」。判定は新しい `{ type: 'answer' }`: 「出力」は測るだけで合否を出さず、ヘッダーの「答える」で選ぶ。星は 正解・1 回目で正解・「出力」が measureBudget 回以内。
-- **自作の問題**(T108〜T110): 実験室の盤面から作る面。`{ format: 'circuit-puzzle/stage', version: 1, stage }`。プレイヤーが置く部品(既定は電池・信号源以外すべて)を選び、「白紙」(残す部品だけ固定、配線はなし)か「穴埋め」(配線も固定にして、外した部品の場所を置き場所の印に)で作る。`limits` は外した部品の種類ごとの数(「同じ種類は何個でも」も選べる)、目標は想定解(外した部品 + 白紙なら配線)のシミュレーション。手持ちを使わず値は全部選べる(`stage.custom`)。コイン・星は付けず、クリアの印だけ `SaveData.custom` に持つ。id は読み込むたびに 1000 からふる。
+- **自作の問題**(T108〜T110。T108 のモデル・ファイル・保存は実装済み。6・7): 実験室の盤面から作る面。`{ format: 'circuit-puzzle/stage', version: 1, stage }`。プレイヤーが置く部品(既定は電池・信号源以外すべて)を選び、「白紙」(残す部品だけ固定、配線はなし)か「穴埋め」(配線も固定にして、外した部品の場所を置き場所の印に)で作る。`limits` は外した部品の種類ごとの数(「同じ種類は何個でも」も選べる)、目標は想定解(外した部品 + 白紙なら配線)のシミュレーション。手持ちを使わず値は全部選べる(`stage.custom`)。コインは付けず、クリアの印と星の記録(`best`)だけ `SaveData.custom` に持つ。id は読み込むたびに 1000 からふる。
 
 **増幅と論理(フェーズ 3.13)**
 

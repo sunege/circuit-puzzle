@@ -4,6 +4,7 @@ import { formatValue, partItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
 import type { BoardState, PlacedPart } from '../../board/model';
 import type { SaveData } from '../../game/progress';
+import { isInventoryFree } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
 import { openPopover } from '../popover';
 import type { AnchorRect, Popover, PopoverOptions } from '../popover';
@@ -56,13 +57,13 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
   const showShop = (): void => {
     grid = createValueGrid({
       type: o.part.type,
-      lab: o.stage.lab,
+      lab: isInventoryFree(o.stage), // 実験室・自作の問題はコンデンサが 1 nF〜(T92・T108)
       selected: current,
       chipInfo: (key) => swapChipInfo(choice(key)),
       onPick: pick,
     });
     body.replaceChildren(grid.el);
-    if (!o.stage.lab) popover.el.querySelector('.popover-head')?.prepend(back);
+    if (!isInventoryFree(o.stage)) popover.el.querySelector('.popover-head')?.prepend(back);
     popover.reposition();
   };
   back.addEventListener('click', showOwned);
@@ -79,7 +80,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
       o.onClose?.();
     },
   });
-  if (o.stage.lab) showShop(); // 実験室は手持ちの段を出さず、最初からすべての値の格子(T89)
+  if (isInventoryFree(o.stage)) showShop(); // 実験室・自作の問題は手持ちの段を出さず、最初からすべての値の格子(T89・T108)
   else showOwned();
   return popover;
 }

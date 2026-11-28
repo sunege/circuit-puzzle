@@ -43,7 +43,8 @@ export function checkFixtures(stage: StageDef, fail: Fail): void {
   const withWires = { parts: stage.fixedParts, wires: fixedWires };
   (stage.slots ?? []).forEach((slot, i) => {
     const path = `slots[${i}]`;
-    if (!CATALOG[slot.type].placeable) fail(path, `の ${slot.type} は置ける種類ではありません`);
+    // 自作の問題(T108)は実験室と同じく信号源も置ける
+    if (!CATALOG[slot.type].placeable && !(stage.custom && slot.type === 'acSource')) fail(path, `の ${slot.type} は置ける種類ではありません`);
     if (terminalPositions(slot).some((t) => !inside(t))) fail(path, 'が盤面の外にはみ出しています');
     if (placementConflict(withWires, slot, undefined, stage.ground.y)) fail(path, 'が固定部品・固定の配線・GND レールと重なっています');
   });
