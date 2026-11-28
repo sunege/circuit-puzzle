@@ -67,6 +67,8 @@ describe('debutCardType / nextPreview', () => {
     expect(nextPreview(38)?.id).toBe(6);
     expect(nextPreview(38)?.newPart).toBe('capacitor');
     expect(nextPreview(47)?.id).toBe(50);
-    expect(nextPreview(54)).toBeNull();
+    expect(nextPreview(54)?.id).toBe(55);
+    expect(nextPreview(54)?.newPart).toBe('pnp');
+    expect(nextPreview(58)).toBeNull();
   });
 });

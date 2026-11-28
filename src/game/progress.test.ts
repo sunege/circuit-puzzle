@@ -308,7 +308,7 @@ describe('詰み防止', () => {
   });
 
   it('全ステージが定義されている', () => {
-    expect(allStages()).toHaveLength(52);
+    expect(allStages()).toHaveLength(56);
   });
 });
 
