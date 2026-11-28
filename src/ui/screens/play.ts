@@ -30,7 +30,7 @@ import { createCoach } from './coachController';
 import { createBoardSaver } from './boardSaver';
 import { attachHistoryButtons } from './playHistory';
 import { openLabFiles } from './labFilesSheet';
-import { createCsvButton } from './labCsvButton';
+import { createLabHeadButtons } from './labHeadButtons';
 import { openLabSettings } from './labSettingsSheet';
 import { openSourceSheet } from './sourceSheet';
 import { createGhost } from './ghostController';
@@ -107,7 +107,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const graphSvg = s('svg', { class: 'graph-svg', role: 'img', 'aria-label': '目標と出力の波形' });
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
   const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '', title: `出力 (${SHORTCUTS.run})` });
-  const csv = stage.lab ? createCsvButton(() => measure.last(), () => store.getState().save.lab?.currentName ?? '名前なし') : null; // T95
+  const csv = stage.lab ? createLabHeadButtons(() => measure.last(), () => store.getState().save.lab?.currentName ?? '名前なし', (t) => banner.toast(t, 8000)) : null; // T95・T99
   const graphHead = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), csv?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
   const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
@@ -383,7 +383,7 @@ export const mountPlay: MountScreen = (root, store) => {
   return () => {
     detachKeys();
     stopWide();
-    banner.destroy();
+    banner.destroy(), csv?.destroy();
     status.destroy();
     unsubscribe();
     saver.destroy();

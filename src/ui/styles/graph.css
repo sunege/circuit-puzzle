@@ -24,13 +24,21 @@
   white-space: nowrap;
 }
 
-.graph-csv {
+.graph-lab-buttons {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.graph-csv,
+.graph-sound {
   flex: none;
   padding: 0 var(--space-2);
   font-size: 0.8rem;
 }
 
-.graph-csv[hidden] {
+.graph-csv[hidden],
+.graph-sound[hidden] {
   display: none;
 }
 

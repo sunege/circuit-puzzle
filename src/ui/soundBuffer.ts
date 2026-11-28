@@ -1,0 +1,44 @@
+// 実験室の「音で聞く」(T99)。測った波形を、AudioBuffer に入れる値の並びにする(純粋)。
+const RAMP_SECONDS = 0.005;
+const PEAK = 0.8;
+
+/**
+ * 平均を引き、最大の絶対値が 0.8 になるようにそろえ、実時間(sampleRate)で並べ直す(線形補間)。
+ * 観測時間が minSeconds より短ければ、minSeconds になるまでくり返す。最初と最後の 5 ms は音量を上げ下げする。
+ */
+export function toSoundSamples(times: Float64Array, values: Float64Array, sampleRate: number, minSeconds = 1): Float32Array<ArrayBuffer> {
+  const n = Math.min(times.length, values.length);
+  if (n < 2 || !(sampleRate > 0)) return new Float32Array(Math.max(0, Math.round(sampleRate * minSeconds)));
+  const t0 = times[0] as number;
+  const duration = (times[n - 1] as number) - t0;
+  const total = Math.max(1, Math.round(sampleRate * Math.max(duration, minSeconds)));
+  const out = new Float32Array(total);
+  if (!(duration > 0)) return out;
+
+  let mean = 0;
+  for (let i = 0; i < n; i++) mean += values[i] as number;
+  mean /= n;
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs((values[i] as number) - mean));
+  if (peak < 1e-6) return out;
+  const gain = PEAK / peak;
+
+  let j = 0; // times[j] <= t < times[j+1]
+  for (let k = 0; k < total; k++) {
+    const t = (k / sampleRate) % duration;
+    if (t < (times[j] as number) - t0) j = 0;
+    while (j < n - 2 && (times[j + 1] as number) - t0 <= t) j++;
+    const ta = (times[j] as number) - t0;
+    const tb = (times[j + 1] as number) - t0;
+    const f = tb > ta ? Math.min(1, Math.max(0, (t - ta) / (tb - ta))) : 0;
+    const v = (values[j] as number) * (1 - f) + (values[j + 1] as number) * f;
+    out[k] = (v - mean) * gain;
+  }
+  const ramp = Math.min(Math.floor(sampleRate * RAMP_SECONDS), Math.floor(total / 2));
+  for (let i = 0; i < ramp; i++) {
+    const g = i / ramp;
+    out[i] = (out[i] as number) * g;
+    out[total - 1 - i] = (out[total - 1 - i] as number) * g;
+  }
+  return out;
+}

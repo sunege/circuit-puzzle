@@ -762,6 +762,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 ### 8.14 実験室(T72 で実装済み)
 
+- **音で聞く(T99)**: グラフの見出し行(CSV の左)の「🔊」(`button[data-action=lab-sound]`、`aria-label="測定点 1 を音で聞く"`。`screens/labSoundButton.ts` の `createSoundButton(getMeasurement, toast)`: `{ el, sync(), stop() }`。測定したあとだけ出る)。押すと `ui/soundBuffer.ts` の純粋関数 `toSoundSamples(times, values, sampleRate, minSeconds = 1): Float32Array`(平均を引き最大の絶対値 0.8・実時間に線形補間で並べ直し・minSeconds までくり返し・最初と最後の 5 ms はランプ)の結果を `AudioContext` で音量 0.3 で鳴らし、鳴っている間は「■」で止められる。最初に押したとき 1 回だけバナーで説明を出す。測定点 1 だけ(選択はなし)。「CSV」と合わせて `screens/labHeadButtons.ts` の `createLabHeadButtons(getMeasurement, getName, toast): { el, sync(), destroy() }` が play.ts に渡す(行数対策)。
 - **XY 表示(T98)**: 測定点が 2 つ以上のとき、グラフ本体の右上(判定区間の拡大と同じ場所・同じ見た目)に「XY」のトグル(`screens/xyToggle.ts` の `createXyToggle(onChange)`: `{ el, get(), setCount(n) }`。`aria-pressed`、測定点が 2 つ未満の間は `hidden`、状態は実験室の間だけ)。オンのとき `measureController` が `renderGraph` の代わりに `graphXy.ts` の `renderXyGraph(svg, input)`(同じ `GraphInput`)を呼び、横 = 1 つ目・縦 = 2 つ目の測定点の折れ線(`.g-out probe-0`)を描く(軸の名前は測定点の名前と単位。試しの線は同じ色の `.g-live` 点線。両方の範囲を合わせる)。点は時間で 1000 点に等間隔にとり、範囲と間引きは純粋な `ui/xyPath.ts` の `xyPath(x, y, maxPoints = 1000): { points, xRange, yRange }`(余白 5%・幅 0 は ±0.5)。返す `GraphGeometry` は `xy: true`・`paths[0]` = 時刻順の点の列(最初の再生の輝点もこの上を走る)。`graphCursor` は `xy` のとき時刻の線と札を出さず、`spotAt` で時刻 t の丸だけを出す。グラフをなぞる操作は無効(`timeAtX` が null)。
 - **見本(T97)**: `stages/labSamples.ts` の `LAB_SAMPLES: { title, note, file: LabFile }[]`(10 個。15×13。測定点は `markerMoves`・`markerOff` で置く)。回路のシートの末尾「見本から開く」(`button[data-action=lab-sample]`)を押すと、T95 と同じ `importLabFile`(今の盤面を自動退避)で開いて入り直す。
 - **回路のシート(T94)**: 「📁 回路」→ `openLabFiles`。詳しくは 10「名前を付けて保存」。**ファイル(T95)**: 同じシートの「ファイルに書き出す」(`<名前>.circuit.json`。`ui/download.ts` の `downloadText`・`safeFileName`)と「ファイルから読む」(`input[type=file]`)。読むと `game/labFile.ts` の `parseLabFile` で検証し、エラーは `.lab-error` に「読み込めません: 理由」と出して何も変えない。成功なら `importLabFile` で今の盤面を「(自動退避) 日時」で slots に退避し、ファイルの回路を(名前が重なれば「 (2)」を付けて)開いて入り直す。**CSV(T95)**: グラフの見出し行の「CSV」(`.graph-csv`、`screens/labCsvButton.ts` の `createCsvButton`。実験室だけ・測定したあとだけ。`MeasureController.last()` の最後の測定)→ `<名前>-wave.csv`(`ui/waveCsv.ts` の `waveCsv`)。
@@ -917,7 +918,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **回路ファイル**(T95。実装済み): `game/labFile.ts` の `LabFile`・`toLabFile`・`stringifyLabFile`(2 文字字下げ)・`parseLabFile(text): { file } | { error }`・`uniqueLabName`・`importLabFile(save, file, current, now)`。`{ format: 'circuit-puzzle/lab', version: 1, name, settings, board }` の JSON。読むときは形・座標・種類・値を検証し、壊れていれば理由を出して読まない。波形の CSV は `t [s],OUT1 [V],…`(全ステップ、有効数字 6 桁、単位は V か A)。
 - **URL で共有**(T96): `#lab=<base64url(deflate-raw(JSON))>`(`CompressionStream`)。開くと、実験室が開いていなくても、その回路を実験室に読み込む(今の盤面は名前付きの保存に退避してから)。QR は作らない(依存を足さない)。
 - **授業モード**(T96): `SaveData.classroom?: true`(version は 4 のまま)。設定のシートで切り替え、実験室と自作の問題がすぐ使え、実験室のトレイに全種類が出る。面の解放・星・コイン・ショップには触れない。
-- **見本の回路**(T97。実装済み。8.14)・**XY 表示**(T98。実装済み。8.14)・**音で聞く**(T99): 実験室だけ。音は Web Audio で、測定点 1 の波形を平均を引いて最大 0.8 にそろえ、実時間で鳴らす(観測時間が 1 s 未満なら 1 s になるまでくり返す)。
+- **見本の回路**(T97。実装済み。8.14)・**XY 表示**(T98。実装済み。8.14)・**音で聞く**(T99。実装済み。8.14): 実験室だけ。音は Web Audio で、測定点 1 の波形を平均を引いて最大 0.8 にそろえ、実時間で鳴らす(観測時間が 1 s 未満なら 1 s になるまでくり返す)。
 
 **新しい素子(フェーズ 3.11)**
 
