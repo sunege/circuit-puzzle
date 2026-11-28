@@ -50,6 +50,8 @@ export interface GraphGeometry {
   paths: Float64Array[];
   /** 時刻 [s] → 画面の x(T83。時刻の線を重ねるのに使う)。 */
   xAt(t: number): number;
+  /** XY 表示(T98)。true のとき paths[0] は時刻順の点の列(時刻の線は出さず、丸だけ)。 */
+  xy?: boolean;
   /** 描画の枠(画面座標。y0 が下端、y1 が上端)。 */
   box: { x0: number; x1: number; y0: number; y1: number };
 }

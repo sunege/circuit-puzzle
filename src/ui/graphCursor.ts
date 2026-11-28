@@ -1,6 +1,7 @@
 import type { GraphGeometry } from './graph';
 import { s } from './board/svg';
 import { formatPlayTime } from './playback';
+import { spotAt } from './scope';
 
 // グラフの時刻の線(T83)。縦線 .g-cursor・プローブごとの線の上の点 .g-cursor-dot・上端の時刻の札。
 // renderGraph が svg を作り直すと外れるので、描き直すたびに show で付け直す(位置だけ変える)。
@@ -44,6 +45,24 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
       const { box } = geometry;
       const x = geometry.xAt(t);
       if (!layer.isConnected) svg.append(layer);
+      // XY 表示(T98): 時刻の線と札は出さず、点の列の上の丸だけ
+      for (const el of [line, labelBg, label]) el.style.display = geometry.xy === true ? 'none' : '';
+      if (geometry.xy === true) {
+        layer.style.display = '';
+        while (dots.length < 1) {
+          const dot = s('circle', { class: 'g-cursor-dot probe-0', r: 4 });
+          dots.push(dot);
+          layer.append(dot);
+        }
+        dots.forEach((dot, p) => {
+          dot.style.display = p === 0 && geometry.paths[0] ? '' : 'none';
+          if (p !== 0 || !geometry.paths[0]) return;
+          const spot = spotAt(geometry.paths[0], durationS > 0 ? t / durationS : 0);
+          dot.setAttribute('cx', spot.x.toFixed(1));
+          dot.setAttribute('cy', spot.y.toFixed(1));
+        });
+        return;
+      }
       const inside = x >= box.x0 - 0.5 && x <= box.x1 + 0.5;
       layer.style.display = inside ? '' : 'none';
       if (!inside) return;

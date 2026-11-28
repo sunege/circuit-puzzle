@@ -182,7 +182,7 @@
 | T95 | [回路ファイル(JSON)の書き出し・読み込みと、波形の CSV](T95-lab-file-export.md) | T94 | 完了 |
 | T96 | [URL で回路を共有する・授業モード](T96-lab-share-url-classroom.md) | T95 | 完了 |
 | T97 | [実験室の見本の回路](T97-lab-samples.md) | T96 | 完了 |
-| T98 | [実験室の XY 表示](T98-lab-xy.md) | T92 | 未着手 |
+| T98 | [実験室の XY 表示](T98-lab-xy.md) | T92 | 完了 |
 | T99 | [実験室の波形を音で聞く](T99-lab-sound.md) | T92 | 未着手 |
 
 ## フェーズ 3.11: 新しい素子

@@ -6,6 +6,7 @@ import { createFlowLayer } from '../board/flowLayer';
 import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
 import { renderGraph, switchMarks } from '../graph';
+import { renderXyGraph } from '../graphXy';
 import type { GraphZoom } from '../graphRange';
 import { TREND_ARROW, TREND_LABEL, canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend, trendTitle } from '../measure';
 import type { HeadPart, MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
@@ -14,6 +15,7 @@ import type { PlaybackKey } from '../playbackKeys';
 import { attachGraphScrub } from './graphScrub';
 import { createPlaybackController } from './playbackController';
 import { createPotentialController } from './potentialController';
+import type { XyToggle } from './xyToggle';
 
 /** 合格したとき、帯を光らせる時間(CSS の band-glow と同じ)。 */
 export const GLOW_MS = 600;
@@ -49,6 +51,8 @@ export interface MeasureControllerOptions {
   getZoom(): GraphZoom;
   /** 見せ方の切り替えボタン。演出中は押せなくする。 */
   zoomButton?: HTMLButtonElement | null;
+  /** 実験室の XY の切り替え(T98)。 */
+  xy?: XyToggle;
   /** 試しの切り替えボタン(T67)。演出中は押せなくする。 */
   liveButton?: HTMLButtonElement | null;
   /** 試し(いまの回路の点線)を出す設定か。 */
@@ -200,6 +204,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     runButton.disabled = blocked;
     if (opts.zoomButton) opts.zoomButton.disabled = busy();
     if (opts.liveButton) opts.liveButton.disabled = busy();
+    if (opts.xy) opts.xy.el.disabled = busy();
     dot.hidden = status !== 'stale';
     runButton.setAttribute('aria-label', status === 'stale' ? '出力(回路が変わりました)' : '出力');
   };
@@ -219,7 +224,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
 
   const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus) => {
     const issues = live?.issues ?? [];
-    return renderGraph(graphSvg, {
+    return (opts.xy?.get() ? renderXyGraph : renderGraph)(graphSvg, {
       stage,
       target,
       issues,
@@ -229,7 +234,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       legendLeft: opts.getLiveInset?.() ?? 0,
       board: opts.getShown?.() ?? opts.getPresent(),
       zoom: opts.getZoom(),
-      legendReserve: opts.zoomButton?.offsetWidth ?? 0,
+      legendReserve: (opts.zoomButton ?? (opts.xy?.get() ? null : opts.xy?.el))?.offsetWidth ?? 0,
     });
   };
 
@@ -251,7 +256,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
         flow.reattach();
       } else stopFlow();
     }
-    const key = [status, version, opts.getZoom(), (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, liveShown() ? liveSerial : 0, markKey()].join(':');
+    const probeN = (measurement?.evaluation ?? live)?.probes.length ?? 0;
+    if (probeN > 0) opts.xy?.setCount(probeN);
+    const key = [status, version, opts.getZoom(), opts.xy?.get() ?? false, (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, liveShown() ? liveSerial : 0, markKey()].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       playback.redrawn(draw(status === 'fresh' ? 'solid' : 'ghost', status));

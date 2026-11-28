@@ -184,7 +184,7 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
       if (active && phase === 'first') endFirst();
     },
     inFirst: () => active && phase === 'first',
-    timeAtX: (x) => (geometry ? xToTime(x, geometry.xAt, d) : null),
+    timeAtX: (x) => (geometry && !geometry.xy ? xToTime(x, geometry.xAt, d) : null),
     seekTo: seek,
     key(k) {
       if (!active || phase === 'first') return;

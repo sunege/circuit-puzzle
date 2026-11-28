@@ -45,6 +45,7 @@ import { announcePlayback } from './playbackHint';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { showReference } from './reference';
 import { finaleText, showResult } from './result';
+import { createXyToggle } from './xyToggle';
 import { createZoomToggle } from './zoomToggle';
 
 const TOAST_MS = 3000;
@@ -188,12 +189,11 @@ export const mountPlay: MountScreen = (root, store) => {
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
   const nextId = stage.lab ? null : nextStageId(stage.id);
   const isLast = nextId === null;
-  // ripple の面だけ、グラフ本体の右上に「判定区間を拡大」(状態はこの画面の中だけ)
-  const zoom = createZoomToggle(stage, () => measure.refresh());
+  const zoom = createZoomToggle(stage, () => measure.refresh()); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
-  // 試し(いまの回路の点線)のオン・オフ(T67)
-  const live = createLiveToggle(() => measure.refresh());
-  graphBody.append(live.el);
+  const live = createLiveToggle(() => measure.refresh()); // 試し(いまの回路の点線)のオン・オフ(T67)
+  const xy = stage.lab ? createXyToggle(() => measure.refresh()) : undefined; // 実験室の XY(T98)
+  graphBody.append(live.el, ...(xy ? [xy.el] : []));
   const measure = createMeasureController({
     stage,
     runButton,
@@ -206,6 +206,7 @@ export const mountPlay: MountScreen = (root, store) => {
     getZoom: zoom.get,
     zoomButton: zoom.el,
     liveButton: live.el,
+    xy,
     getLive: live.get,
     getLiveInset: () => (live.faceWidth() > 0 ? live.faceWidth() + 10 : 0),
     getShown: () => drawnBoard ?? presentBoard(),

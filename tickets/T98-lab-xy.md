@@ -27,3 +27,7 @@
 - ふつうの面の XY
 
 ## 実装メモ
+- `renderXyGraph`(`ui/graphXy.ts`)を `renderGraph` の代わりに measureController の `draw` で切り替える(graph.ts を太らせないため)。`GraphGeometry.xy` を足し、graphCursor・playbackController(`timeAtX`)が見る。
+- トグルは `screens/xyToggle.ts`(`.graph-zoom` と同じ CSS + `.graph-xy[hidden]`)。凡例は XY では出さない。縦軸の名前は回転した文字。
+- プレビューで RC(正弦 0〜5 V・1 kHz)の OUT1×OUT2 が楕円になり、再生の丸が動くのを確認。xyPath のテスト 3 件(合計 1017)。
+- play.ts は 400 行ちょうど、measureController.ts は 399 行(足すなら分ける)。
