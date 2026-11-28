@@ -513,6 +513,7 @@ export interface SaveData {
   debutsGranted: number[];   // debut を支給済みの面 id
   lab?: { board?: BoardState; source?: SourceParams; settings?: LabSettings };   // 実験室の盤面(T72。省ける。version は上げない)。source は T88 までのセーブを読むためだけで、T89 から書かない
   debugUnlockAll?: true;                                  // デバッグ用の全開放(T79。省ける。parseSave は true のときだけ残す)
+  classroom?: true;                                       // 授業モード(T96。省ける。実験室がすぐ開き、全種類が出る)
 }
 ```
 

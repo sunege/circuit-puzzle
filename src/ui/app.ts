@@ -1,5 +1,6 @@
 import { loadSave, writeSave } from '../game/save';
 import type { KeyValueStorage } from '../game/save';
+import { watchLabShare } from './labShareLoader';
 import { mountPlay } from './screens/play';
 import { mountShop } from './screens/shop';
 import { mountStageSelect } from './screens/stageSelect';
@@ -56,5 +57,6 @@ export function startApp(root: HTMLElement, storage: KeyValueStorage | null = nu
 
   store.subscribe(render);
   render();
+  watchLabShare(store);
   return store;
 }

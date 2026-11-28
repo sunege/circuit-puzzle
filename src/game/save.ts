@@ -232,6 +232,7 @@ export function parseSave(raw: unknown): SaveData | null {
   const lab = parseLab(raw.lab);
   if (lab) save.lab = lab;
   if (raw.debugUnlockAll === true) save.debugUnlockAll = true;
+  if (raw.classroom === true) save.classroom = true;
   return save;
 }
 

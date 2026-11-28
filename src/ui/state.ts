@@ -33,6 +33,8 @@ export interface AppState {
   save: SaveData;
   /** ショップに来る前にいた面(戻るボタンで戻る先)。一覧から来たなら null。 */
   shopFrom: number | null;
+  /** 一覧に出す知らせ(URL の回路を開けなかった理由など。T96)。 */
+  notice?: string;
 }
 
 export type AppStore = Store<AppState>;
@@ -137,6 +139,15 @@ export function addCoins(store: AppStore, n: number): void {
 }
 
 /** デバッグ用の全開放を付け外しする(T79)。 */
+export function setClassroom(store: AppStore, on: boolean): void {
+  updateSave(store, (save) => {
+    const next: SaveData = { ...save };
+    if (on) next.classroom = true;
+    else delete next.classroom;
+    return next;
+  });
+}
+
 export function setUnlockAll(store: AppStore, on: boolean): void {
   updateSave(store, (save) => {
     const next: SaveData = { ...save };
@@ -176,4 +187,9 @@ export function clearAll(store: AppStore): void {
   const board = store.getState().play?.history.present;
   if (!board || (board.wires.length === 0 && board.parts.every((p) => p.fixed))) return;
   pushBoard(store, clearBoard(board));
+}
+
+/** 一覧の知らせを出す・消す(T96)。 */
+export function setNotice(store: AppStore, notice: string | null): void {
+  store.setState(({ notice: _old, ...s }) => (notice === null ? s : { ...s, notice }));
 }

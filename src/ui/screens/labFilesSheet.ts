@@ -1,6 +1,7 @@
 // 実験室の「📁 回路」シート(T94): 名前を付けて保存・開く・名前を変える・消す・新しい回路。
 import { deleteLabSlot, labIsDirty, labSlotsOf, newLabCircuit, openLabSlot, renameLabSlot, saveLabSlot, LAB_NAME_MAX } from '../../game/labSlots';
 import { importLabFile, parseLabFile, stringifyLabFile, toLabFile } from '../../game/labFile';
+import { LAB_SHARE_LONG, encodeLabShare, labShareUrl } from '../../game/labShare';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID } from '../../stages/lab';
 import { downloadText, safeFileName } from '../download';
 import { confirmDialog } from '../dialog';
@@ -123,6 +124,30 @@ export function openLabFiles(host: HTMLElement, store: AppStore): Sheet {
         const board = present();
         if (!board) return;
         downloadText(`${safeFileName(name ?? NO_NAME)}.circuit.json`, stringifyLabFile(toLabFile(name ?? NO_NAME, settingsNow(), board)), 'application/json');
+      }),
+      button('URL をコピー', 'lab-share', () => {
+        const board = present();
+        if (!board) return;
+        void encodeLabShare(toLabFile(name ?? NO_NAME, settingsNow(), board)).then((enc) => {
+          const url = labShareUrl(location.href, enc);
+          const long = url.length > LAB_SHARE_LONG ? '長いので、ファイルで配るほうが確実です。' : '';
+          const manual = (): void => {
+            const box = h('textarea', { class: 'data-text', readonly: '', rows: '3', 'aria-label': '共有の URL', spellcheck: 'false' });
+            box.value = url;
+            box.addEventListener('focus', () => box.select());
+            entry.replaceChildren(box);
+            box.select();
+            message.textContent = `コピーできませんでした。選択した URL を手でコピーしてください。${long}`;
+          };
+          if (!navigator.clipboard) return manual();
+          navigator.clipboard.writeText(url).then(
+            () => {
+              entry.replaceChildren();
+              message.textContent = `URL をコピーしました。${long}`;
+            },
+            manual,
+          );
+        });
       }),
       button('ファイルから読む', 'lab-import', () => fileInput.click()),
       button('新しい回路', 'lab-new', () => {

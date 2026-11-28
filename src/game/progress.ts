@@ -56,6 +56,7 @@ export interface SaveData {
   debutsGranted: number[]; // debut を支給済みの面 id
   lab?: LabSave; // 実験室の盤面と信号源(T72。省ける)
   debugUnlockAll?: true; // デバッグ用の全開放(T79。クリア・星・コインには触れない)
+  classroom?: true; // 授業モード(T96。実験室をすぐ使え、すべての部品を置ける。進行・コインは変えない)
 }
 
 export const NO_STARS: StageStars = { clear: false, precision: false, cost: false };
@@ -78,7 +79,7 @@ export function isCleared(save: SaveData, stageId: number): boolean {
 
 /** 実験室に入れるか(面 10 をクリア済み。T72)。 */
 export function canPlayLab(save: SaveData): boolean {
-  return save.debugUnlockAll === true || isCleared(save, LAB_UNLOCK_STAGE);
+  return save.debugUnlockAll === true || save.classroom === true || isCleared(save, LAB_UNLOCK_STAGE);
 }
 
 /** 実験室の盤面を保存する(`stages` には入れない)。盤面だけを書く(古い `lab.source` は消す)。 */
@@ -96,7 +97,7 @@ export function labUnlockedTypes(save: SaveData): PartType[] {
     if (t === 'battery' || t === 'acSource') return true;
     if (!CATALOG[t].placeable) return false;
     const debut = debutStageOf(t);
-    return save.debugUnlockAll === true || ownedTypeCount(save, t) > 0 || (debut !== undefined && isCleared(save, debut));
+    return save.debugUnlockAll === true || save.classroom === true || ownedTypeCount(save, t) > 0 || (debut !== undefined && isCleared(save, debut));
   });
 }
 /** 新しい種類が初登場する面(`PART_DEBUT_STAGE` の値)か。 */

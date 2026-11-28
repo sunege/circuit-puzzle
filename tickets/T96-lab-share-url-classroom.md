@@ -36,3 +36,6 @@
 - 自作の問題の URL(T110)
 
 ## 実装メモ
+- 純粋: `src/game/labShare.ts`(往復のテストは Node の `CompressionStream` で動く)。読み込みは `src/ui/labShareLoader.ts`(`watchLabShare`、`app.ts` から起動)。実験室の盤面がなければ初めの盤面を退避する。
+- 失敗の理由は `AppState.notice`(新設、`setNotice`)で一覧の赤い帯に出す。授業モードは `SaveData.classroom`、`setClassroom`、設定のシートのボタン。
+- プレビューで `#lab=` から実験室が開く・壊れた URL の帯・授業モードで実験室のカードが開くことを確認。URL コピーのボタンはクリップボードの許可の都合で未操作(組み立ては単体テスト)。play.ts は変更なし。

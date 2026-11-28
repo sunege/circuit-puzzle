@@ -13,7 +13,7 @@ import type { WorldDef } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
 import type { Sheet } from '../sheet';
-import { gotoShop, gotoStage } from '../state';
+import { gotoShop, gotoStage, setNotice } from '../state';
 import type { MountScreen } from '../state';
 import { stageThumb } from '../thumb';
 import { symbolIcon } from '../tray';
@@ -157,6 +157,12 @@ function worldSection(save: SaveData, world: WorldDef, stages: StageDef[], onPic
 export const mountStageSelect: MountScreen = (root, store) => {
   // スクロールするのはワールドをまとめた箱(描き直しても位置を保つ)
   const list = h('div', { class: 'stage-worlds' });
+  const banner = h('p', { class: 'lab-error stage-notice', role: 'alert' });
+  const paintNotice = (): void => {
+    banner.textContent = store.getState().notice ?? '';
+  };
+  banner.addEventListener('click', () => setNotice(store, null));
+  paintNotice();
 
   const renderList = (): void => {
     const t0 = performance.now();
@@ -181,11 +187,13 @@ export const mountStageSelect: MountScreen = (root, store) => {
     'div',
     { class: 'screen stage-select' },
     h('header', { class: 'header' }, h('h1', { class: 'header-title' }, '回路パズル'), coins.el, shop, settings),
+    banner,
     list,
   );
   root.append(screen);
 
   const unsubscribe = store.subscribe((state, prev) => {
+    if (state.notice !== prev.notice) paintNotice();
     if (state.save === prev.save) return;
     coins.set(state.save.coins);
     renderList();
