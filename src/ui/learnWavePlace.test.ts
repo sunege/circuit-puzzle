@@ -20,6 +20,13 @@ describe('placeMarkTexts', () => {
     const [a, b] = placeMarkTexts([{ t: 1, text: '1 秒' }, { t: 1, text: '閉じる' }], map(3, 0, 4));
     expect(a!.box.y1 <= b!.box.y0 || b!.box.y1 <= a!.box.y0).toBe(true);
   });
+  it('点の印は、線に触れる右上を避けて右下へ置く', () => {
+    const m = map(3, 0, 5);
+    const line = Array.from({ length: 301 }, (_, k) => ({ x: m.px(k / 100), y: m.py(5 * (1 - Math.exp(-k / 100))) }));
+    const [p] = placeMarkTexts([{ t: 1.5, v: 3.2, text: '1τで 63%' }], m, WAVE_PLOT, WAVE_W, 13, [line]);
+    expect(p!.y).toBeGreaterThan(m.py(3.2)); // 点より下
+    expect(inside(p!.box)).toBe(true);
+  });
   it('第 2 章の全部の波形の図で、印の文字が図に収まり重ならない', () => {
     const figs: WaveFigure[] = [];
     const visit = (f: LessonFigure | undefined): void => {

@@ -53,7 +53,14 @@ const overlaps = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0
  * 印の文字の置き場所。端に近ければ反対側へ寄せ、先に置いた文字と重なったら 1 行ずつ下げる。
  * t だけ: 縦線の右上(図の上の余白)/ v だけ: 右端の線の上 / 両方: 点の右上。
  */
-export function placeMarkTexts(marks: readonly MarkInput[], m: Mapper, plot: Box = WAVE_PLOT, width = WAVE_W, font = WAVE_FONT): PlacedMarkText[] {
+export function placeMarkTexts(
+  marks: readonly MarkInput[],
+  m: Mapper,
+  plot: Box = WAVE_PLOT,
+  width = WAVE_W,
+  font = WAVE_FONT,
+  avoid: ReadonlyArray<ReadonlyArray<{ x: number; y: number }>> = [],
+): PlacedMarkText[] {
   const placed: PlacedMarkText[] = [];
   for (const mk of marks) {
     const w = textWidth(mk.text, font);
@@ -74,13 +81,25 @@ export function placeMarkTexts(marks: readonly MarkInput[], m: Mapper, plot: Box
     } else {
       const px = m.px(mk.t ?? 0);
       const py = m.py(mk.v ?? 0);
-      x = px + 9;
-      y = py - 9;
-      if (x + w > width - 2) {
-        anchor = 'end';
-        x = px - 9;
-      }
-      if (y - font < plot.y0 - 12) y = py + 9 + font; // 上に入らなければ下へ
+      // 点の右上 → 右下 → 左上 → 左下の順に、図に収まり、線に触れない最初の置き場所
+      const cands: Array<{ x: number; y: number; a: PlacedMarkText['anchor'] }> = [
+        { x: px + 9, y: py - 9, a: 'start' },
+        { x: px + 9, y: py + 9 + font, a: 'start' },
+        { x: px - 9, y: py - 9, a: 'end' },
+        { x: px - 9, y: py + 9 + font, a: 'end' },
+      ];
+      const fits = (c: (typeof cands)[number]): boolean => {
+        const b = boxOf(c.x, c.y, c.a, w, font);
+        return b.x0 >= 2 && b.x1 <= width - 2 && b.y0 >= plot.y0 - 12 && b.y1 <= plot.y1;
+      };
+      const free = (c: (typeof cands)[number]): boolean => {
+        const b = boxOf(c.x, c.y, c.a, w, font);
+        return !avoid.some((pts) => pts.some((p) => p.x >= b.x0 - 1 && p.x <= b.x1 + 1 && p.y >= b.y0 - 1 && p.y <= b.y1 + 1));
+      };
+      const pick = cands.find((c) => fits(c) && free(c)) ?? cands.find(fits) ?? cands[0]!;
+      x = pick.x;
+      y = pick.y;
+      anchor = pick.a;
     }
     let box = boxOf(x, y, anchor, w, font);
     for (let guard = 0; guard < 6 && placed.some((p) => overlaps(p.box, box)); guard++) {

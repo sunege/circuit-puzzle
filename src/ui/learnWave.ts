@@ -71,7 +71,8 @@ export function waveSvg(input: WaveSvgInput): SVGSVGElement {
     });
 
   // 印の点と文字
-  const placed = placeMarkTexts(marks, { px, py });
+  const avoid = input.lines.map((l) => Array.from(l.values, (v, k) => ({ x: px(input.times[k] ?? 0), y: py(v) })));
+  const placed = placeMarkTexts(marks, { px, py }, WAVE_PLOT, WAVE_W, WAVE_FONT, avoid);
   marks.forEach((m, i) => {
     if (m.t !== undefined && m.v !== undefined) svg.append(s('circle', { class: 'wv-dot', cx: px(m.t), cy: py(m.v), r: 4 }));
     const p = placed[i];
