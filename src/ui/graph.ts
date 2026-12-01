@@ -10,14 +10,16 @@ import { formatQuantity } from './format';
 import { appendLegend, legendLine, LEGEND_Y, probeLegendItem } from './graphLegend';
 import type { LegendItem } from './graphLegend';
 import { isHidden, timeWindow as labTimeWindow, visibleItems, VOLT_GRID, voltRange, voltToY, yToVolt } from './labView';
-import { appendGrid } from './graphGrid';
+import { appendGrid, appendRightAxis } from './graphGrid';
+import { autoRange, axisUnit, probeAxes } from './graphAxes';
+import type { AutoRange, AxisSide } from './graphAxes';
 import type { LabGraphView } from './labView';
 import type { BodeInput } from './graphBode';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
 export type { SwitchMark } from './graphMarks';
-import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, labBaseRange, timeWindow } from './graphRange';
+import { clipSeries, JUDGE_TICKS, judgeYRange, labBaseRange, timeWindow } from './graphRange';
 import { envelopePoints, rangeValues, traceSeries } from './graphLab';
 import type { RefinedTrace } from './graphLab';
 import type { GraphZoom, Series, TimeWindow } from './graphRange';
@@ -80,19 +82,14 @@ export interface GraphGeometry {
   vAt(y: number): number;
 }
 
-/** 縦軸の単位。電流プローブ(面 3)は mA、電圧は V。 */
-export interface Unit {
-  scale: number; // 内部値(V か A)にかけて表示値にする
-  label: string;
-}
-
-export function unitOf(stage: StageDef): Unit {
-  return stage.probes[0]?.kind === 'current' ? { scale: 1000, label: 'mA' } : { scale: 1, label: 'V' };
-}
+export { axisUnit, isMixedUnits, probeAxes, unitOf } from './graphAxes';
+export type { AxisSide, Unit } from './graphAxes';
 
 export { bandHalfWidth, clipLabel, niceTicks } from './graphAxis';
 
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
+/** 電圧と電流を混ぜた面の右の余白(右の mA の軸の数値と単位。T155)。 */
+const MARGIN_RIGHT_MIXED = 32;
 /** 枠の左端の x(縦軸の目盛りの数値と単位はこれより左)。試しの札をここから置く。 */
 export const PLOT_LEFT = MARGIN.left;
 
@@ -104,7 +101,11 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.replaceChildren();
 
-  const unit = unitOf(stage);
+  // 縦軸(T155): 電圧と電流を混ぜた面は、電流のプローブを右の mA の軸で描く。それ以外は軸 1 つ
+  const axes = probeAxes(stage);
+  const sideOf = (p: number): AxisSide => axes[p] ?? 'left';
+  const mixed = axes.includes('right');
+  const unit = axisUnit(stage, 'left');
   const marks = switchMarks(stage, input.board);
   const k = unit.scale;
   const probeCount = target.samples.length;
@@ -131,7 +132,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const targets: Series[] = target.samples.map((t) =>
     judgeZoom ? clipSeries(t, stage.durationS, win.t0) : { t0: 0, t1: stage.durationS, values: t },
   );
-  const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - MARGIN.right)) : null };
+  const marginRight = mixed ? MARGIN_RIGHT_MIXED : MARGIN.right;
+  const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - marginRight)) : null };
   const outputs: Series[] = measured?.sim ? traceSeries(measured.sim, measured.probes, { ...trace, refined: input.refined }) : [];
   // 試しの線(T67)。出力と同じ取り方
   const lv = input.live;
@@ -139,6 +141,19 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const halves = target.samples.map((t) => (tolerance === null ? 0 : bandHalfWidth(t.subarray(bandFrom), tolerance)));
   const rippleHalf = ripple ? ripple.rippleMaxV / 2 : 0;
   const rippleBand = ripple && avg !== undefined ? ripple.tolerance * Math.abs(avg) : 0;
+  /** その軸のプローブの、見えている出力・試しの値(内部値)。 */
+  const onSide = <T>(items: readonly T[], side: AxisSide): T[] => items.filter((_, p) => !isHidden(view, p) && sideOf(p) === side);
+  const shownOn = (side: AxisSide): ArrayLike<number>[] => [...onSide(outputs, side), ...onSide(lives, side)].flatMap(rangeValues);
+  const rangeOf = (side: AxisSide, scale: number): AutoRange =>
+    autoRange({
+      k: scale,
+      targets: lab ? [] : target.samples.filter((_, p) => sideOf(p) === side),
+      halves: halves.filter((_, p) => sideOf(p) === side),
+      bandFrom,
+      base: lab ? labBaseRange(input.board ?? { parts: stage.fixedParts, wires: [] }) : null,
+      ripple: ripple && avg !== undefined && sideOf(0) === side ? { average: avg, half: Math.max(rippleHalf, rippleBand) } : null,
+      outputs: shownOn(side),
+    });
 
   let lo = 0;
   let hi = 0;
@@ -168,42 +183,11 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     const vmin = Math.min(...ext) * k;
     clip = { over: ext.length > 0 && vmax > hi ? vmax : null, under: ext.length > 0 && vmin < lo ? vmin : null };
   } else {
-    // 縦軸の範囲: 目標・帯・出力が収まり、0 を含む
-    const grow = (v: number): void => {
-      if (!Number.isFinite(v)) return;
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
-    };
-    if (lab) {
-      const base = labBaseRange(input.board ?? { parts: stage.fixedParts, wires: [] });
-      grow(base.lo);
-      grow(base.hi);
-    } else {
-      target.samples.forEach((t, i) => {
-        t.forEach((v, j) => {
-          const half = j >= bandFrom ? halves[i] : 0;
-          grow((v - half) * k);
-          grow((v + half) * k);
-        });
-      });
-    }
-    if (ripple && avg !== undefined) {
-      grow((avg + Math.max(rippleHalf, rippleBand)) * k);
-      grow((avg - Math.max(rippleHalf, rippleBand)) * k);
-    }
-    // 出力が大きく外れるときは軸を切り、はみ出しを端の札で示す(T49)
-    const fit = fitOutputRange(
-      { lo, hi },
-      [...visibleItems(outputs, view), ...visibleItems(lives, view)].flatMap(rangeValues).map((v) => Float64Array.from(v, (x) => x * k)),
-    );
-    ({ lo, hi } = fit);
-    clip = { over: fit.overMax, under: fit.underMin };
-    if (hi === lo) hi = lo + 1;
-    const pad = (hi - lo) * 0.06;
-    if (hi > 0 && clip.over === null) hi += pad;
-    if (lo < 0 && clip.under === null) lo -= pad;
-    yTicks = niceTicks(lo, hi, 5);
+    // 縦軸の範囲: 目標・帯・出力が収まり、0 を含む。出力が大きく外れるときは軸を切る(T49)
+    ({ lo, hi, ticks: yTicks, clip } = rangeOf('left', k));
   }
+  // 右の mA の軸(混ぜた面だけ)。範囲と目盛りは電流の値だけから(0 を含む)
+  const right = mixed ? rangeOf('right', axisUnit(stage, 'right').scale) : null;
   if (yTicks.length > 1 && voltDiv === null) {
     // 目盛りの端まで軸を伸ばして、一番上・下の目盛りが枠内に収まるようにする
     hi = Math.max(hi, yTicks[yTicks.length - 1]);
@@ -211,7 +195,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   }
 
   const x0 = MARGIN.left;
-  const x1 = W - MARGIN.right;
+  const x1 = W - marginRight;
   const y0 = H - MARGIN.bottom; // 下端
   const y1 = MARGIN.top; // 上端
   const span = Math.max(1e-12, win.t1 - win.t0);
@@ -220,12 +204,19 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const XS = (series: Series, i: number): number =>
     XT(series.t0 + ((series.t1 - series.t0) * i) / Math.max(1, series.values.length - 1));
   const Y = (v: number): number => y0 - ((y0 - y1) * (v * k - lo)) / (hi - lo);
+  const YR = right ? (v: number): number => y0 - ((y0 - y1) * (v * axisUnit(stage, 'right').scale - right.lo)) / (right.hi - right.lo) : Y;
+  /** プローブ p の軸の、内部値 → 画面の y。 */
+  const yOf = (p: number): ((v: number) => number) => (sideOf(p) === 'right' ? YR : Y);
   /** 軸の外の値は端に張り付ける(縦軸を切ったとき)。 */
-  const YC = (v: number): number => Math.min(y0, Math.max(y1, Y(v)));
+  const ycOf = (p: number): ((v: number) => number) => {
+    const y = yOf(p);
+    return (v) => Math.min(y0, Math.max(y1, y(v)));
+  };
 
   // 目盛り・格子(観測時間が 1 s 未満なら時間軸は ms。T92)
   const inMs = stage.lab === true && stage.durationS < 1;
   appendGrid(svg, { x0, x1, y0, y1, H, lo, hi, yTicks, yFixed: voltDiv !== null, win, xAt: XT, inMs, unitLabel: unit.label, timeDiv: labZoom ? (view?.time?.div ?? null) : null });
+  if (right) appendRightAxis(svg, { x1, y0, y1, lo: right.lo, hi: right.hi, ticks: right.ticks, unitLabel: axisUnit(stage, 'right').label, probe: axes.indexOf('right') });
 
   // 判定しない区間(fromS より前)を薄く塗る(ripple・oscillation・fromS 付きの waveform)
   if (skipUntil !== null) {
@@ -263,36 +254,40 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   targets.forEach((t, p) => {
     if (tolerance !== null) {
       const b = bandFrom > 0 ? clipSeries(target.samples[p], stage.durationS, skipUntil ?? 0) : t;
-      const upper = pts(b, halves[p]);
-      const lower = pts(b, -halves[p]).reverse();
+      const upper = pts(b, halves[p], yOf(p));
+      const lower = pts(b, -halves[p], yOf(p)).reverse();
       svg.append(s('polygon', { class: `g-band probe-${p}`, points: [...upper, ...lower].join(' ') }));
     }
   });
   if (!lab) {
     targets.forEach((t, p) => {
-      svg.append(s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0).join(' ') }));
+      svg.append(s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0, yOf(p)).join(' ') }));
     });
   }
   if (input.trace !== 'reserve') {
     outputs.forEach((o, p) => {
       if (hide(p)) return;
-      svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, YC).join(' ') }));
+      svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
     });
   }
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {
     if (hide(p)) return;
-    svg.append(s('polyline', { class: `g-live probe-${p}`, points: pts(o, 0, YC).join(' ') }));
+    svg.append(s('polyline', { class: `g-live probe-${p}`, points: pts(o, 0, ycOf(p)).join(' ') }));
   });
   // 縦軸を切ったときの札(「↑ 1.2 kV」)。測定があれば演出中も出す
   if (outputs.length > 0 || lives.length > 0) {
-    const unitKey = unit.label === 'mA' ? 'mA' : 'V';
-    for (const [v, y, mark] of [
-      [clip.over, y1 + 10, '↑'],
-      [clip.under, y0 - 8, '↓'],
-    ] as const) {
-      if (v === null) continue;
-      svg.append(s('text', { class: 'g-clip', x: x1 - 4, y, 'text-anchor': 'end', 'dominant-baseline': 'central' }, `${mark} ${clipLabel(v / k, unitKey)}`));
+    // 右の軸の札は左の軸の札の 1 行内側(T155)
+    const clips: { c: typeof clip; scale: number; unitKey: 'V' | 'mA'; dy: number }[] = [{ c: clip, scale: k, unitKey: unit.label === 'mA' ? 'mA' : 'V', dy: 0 }];
+    if (right) clips.push({ c: right.clip, scale: axisUnit(stage, 'right').scale, unitKey: 'mA', dy: 13 });
+    for (const { c, scale, unitKey, dy } of clips) {
+      for (const [v, y, mark] of [
+        [c.over, y1 + 10 + dy, '↑'],
+        [c.under, y0 - 8 - dy, '↓'],
+      ] as const) {
+        if (v === null) continue;
+        svg.append(s('text', { class: 'g-clip', x: x1 - 4, y, 'text-anchor': 'end', 'dominant-baseline': 'central' }, `${mark} ${clipLabel(v / scale, unitKey)}`));
+      }
     }
   }
 
@@ -317,7 +312,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       const series = outputs[p] ?? t;
       if ((lab && !outputs[p]) || hide(p)) return;
       const i = Math.round((series.values.length - 1) * 0.82);
-      const y = Y(series.values[i]) - 7;
+      const y = yOf(p)(series.values[i]) - 7;
       svg.append(
         s(
           'text',
@@ -339,7 +334,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     svg.append(s('text', { class: 'g-issue', x: (x0 + x1) / 2, y: (y0 + y1) / 2, 'text-anchor': 'middle' }, issues[0]));
   }
 
-  // 凡例(左上の小さな見本線 + 文字)。実験室は測定点ごとに 1 項目(T90)
+  // 凡例(左上の小さな見本線 + 文字)。実験室は測定点ごとに 1 項目(T90)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
   const items: LegendItem[] = lab
     ? []
     : [{ sample: legendLine('g-target'), text: '目標', width: 34, short: '目標', shortWidth: 30 }];
@@ -354,15 +349,16 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (lives.length > 0) {
     items.push({ sample: legendLine('g-live'), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26 });
   }
-  appendLegend(svg, items, x0, W, input.legendLeft ?? 0, input.legendReserve ?? 0, lab ? { hidden: (p) => hide(p), toggle: input.onToggleProbe } : undefined);
+  appendLegend(svg, items, x0, right ? x1 : W, input.legendLeft ?? 0, input.legendReserve ?? 0, lab ? { hidden: (p) => hide(p), toggle: input.onToggleProbe } : undefined);
 
   const paths = outputs.map((o, p) => {
     if (hide(p)) return new Float64Array(0);
     const n = o.values.length;
+    const yc = ycOf(p);
     const xy = new Float64Array(n * 2);
     for (let i = 0; i < n; i++) {
       xy[i * 2] = XS(o, i);
-      xy[i * 2 + 1] = YC(o.values[i]);
+      xy[i * 2 + 1] = yc(o.values[i]);
     }
     return xy;
   });

@@ -1,0 +1,109 @@
+// グラフの縦軸の単位と、目標・帯・出力から決める縦の範囲(graph.ts から分けた純粋な関数。T155)。
+// 電圧と電流を両方測る面(単元の面 805・809・812)は、電圧を左の軸(V)、電流を右の軸(mA)で描く。
+import type { StageDef } from '../stages/types';
+import { niceTicks } from './graphAxis';
+import { fitOutputRange } from './graphRange';
+
+/** 縦軸の単位。電流プローブ(面 3)は mA、電圧は V。 */
+export interface Unit {
+  scale: number; // 内部値(V か A)にかけて表示値にする
+  label: string;
+}
+
+const VOLT: Unit = { scale: 1, label: 'V' };
+const MILLIAMP: Unit = { scale: 1000, label: 'mA' };
+
+/** 種類が 1 つの面の縦軸の単位(最初のプローブの種類で決める)。 */
+export function unitOf(stage: StageDef): Unit {
+  return stage.probes[0]?.kind === 'current' ? MILLIAMP : VOLT;
+}
+
+/** 縦軸の左右。 */
+export type AxisSide = 'left' | 'right';
+
+/** 電圧と電流のプローブを両方持つ面か(右の mA の軸を出す)。 */
+export function isMixedUnits(stage: StageDef): boolean {
+  return stage.probes.some((p) => p.kind === 'current') && stage.probes.some((p) => p.kind !== 'current');
+}
+
+/** プローブごとの軸。混ぜた面は電流が右、それ以外はすべて左。 */
+export function probeAxes(stage: StageDef): AxisSide[] {
+  const mixed = isMixedUnits(stage);
+  return stage.probes.map((p) => (mixed && p.kind === 'current' ? 'right' : 'left'));
+}
+
+/** 軸の単位。混ぜた面は左が V・右が mA、それ以外の左は unitOf のまま。 */
+export function axisUnit(stage: StageDef, side: AxisSide): Unit {
+  if (side === 'right') return MILLIAMP;
+  return isMixedUnits(stage) ? VOLT : unitOf(stage);
+}
+
+export interface AutoRangeInput {
+  /** 内部値 → 表示値の倍率(Unit.scale)。 */
+  k: number;
+  /** 目標の点列と、帯の半幅(内部値)。帯は bandFrom 番目以降の点だけ。 */
+  targets: readonly ArrayLike<number>[];
+  halves: readonly number[];
+  bandFrom: number;
+  /** 目標の代わりの基準の範囲(内部値。実験室)。あれば targets は使わない。 */
+  base: { lo: number; hi: number } | null;
+  /** ripple の面の「平均 ± 半幅」(内部値)。 */
+  ripple: { average: number; half: number } | null;
+  /** 出力・試しの値(内部値)。 */
+  outputs: readonly ArrayLike<number>[];
+}
+
+export interface AutoRange {
+  /** 縦の範囲(表示の単位。目盛りの端まで伸ばしたもの)。 */
+  lo: number;
+  hi: number;
+  ticks: number[];
+  /** 縦軸を切った側の出力の最大・最小(表示の単位。切っていなければ null)。 */
+  clip: { over: number | null; under: number | null };
+}
+
+/** 縦軸の範囲: 目標・帯・出力が収まり、0 を含む。出力が大きく外れるときは軸を切る(T49)。 */
+export function autoRange(input: AutoRangeInput): AutoRange {
+  const { k } = input;
+  let lo = 0;
+  let hi = 0;
+  const grow = (v: number): void => {
+    if (!Number.isFinite(v)) return;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  };
+  if (input.base) {
+    grow(input.base.lo);
+    grow(input.base.hi);
+  } else {
+    input.targets.forEach((t, i) => {
+      for (let j = 0; j < t.length; j++) {
+        const half = j >= input.bandFrom ? input.halves[i] : 0;
+        grow((t[j] - half) * k);
+        grow((t[j] + half) * k);
+      }
+    });
+  }
+  if (input.ripple) {
+    grow((input.ripple.average + input.ripple.half) * k);
+    grow((input.ripple.average - input.ripple.half) * k);
+  }
+  const fit = fitOutputRange(
+    { lo, hi },
+    input.outputs.map((v) => Float64Array.from(v, (x) => x * k)),
+  );
+  ({ lo, hi } = fit);
+  const clip = { over: fit.overMax, under: fit.underMin };
+  if (hi === lo) hi = lo + 1;
+  const pad = (hi - lo) * 0.06;
+  if (hi > 0 && clip.over === null) hi += pad;
+  if (lo < 0 && clip.under === null) lo -= pad;
+  const ticks = niceTicks(lo, hi, 5);
+  return { ...extendToTicks(lo, hi, ticks), ticks, clip };
+}
+
+/** 目盛りの端まで軸を伸ばして、一番上・下の目盛りが枠内に収まるようにする。 */
+export function extendToTicks(lo: number, hi: number, ticks: readonly number[]): { lo: number; hi: number } {
+  if (ticks.length <= 1) return { lo, hi };
+  return { lo: Math.min(lo, ticks[0]), hi: Math.max(hi, ticks[ticks.length - 1]) };
+}

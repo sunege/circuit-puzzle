@@ -78,3 +78,33 @@ export function appendGrid(svg: SVGSVGElement, g: GridInput): void {
   );
   svg.append(grid);
 }
+
+export interface RightAxisInput {
+  /** 枠の右端と上下端(y0 が下端)。 */
+  x1: number;
+  y0: number;
+  y1: number;
+  /** 右の軸の範囲(表示の単位)と目盛り。 */
+  lo: number;
+  hi: number;
+  ticks: readonly number[];
+  unitLabel: string;
+  /** この軸で描くプローブの番号(数値と単位をその線の色にする)。 */
+  probe: number;
+}
+
+/** 右の縦軸(T155。電圧と電流を混ぜた面の mA)。枠の右の外に短い目盛りと数値・単位を出す。横の目盛り線は引かない。 */
+export function appendRightAxis(svg: SVGSVGElement, a: RightAxisInput): void {
+  const { x1, y0, y1, lo, hi } = a;
+  const cls = `g-axis-r probe-${a.probe}`;
+  const axis = s('g', { class: 'g-grid' });
+  for (const t of a.ticks) {
+    const y = y0 - ((y0 - y1) * (t - lo)) / (hi - lo);
+    axis.append(
+      s('line', { class: `g-axis-r-tick ${cls}`, x1, x2: x1 + 3, y1: y, y2: y }),
+      s('text', { class: `g-tick ${cls}`, x: x1 + 5, y, 'text-anchor': 'start', 'dominant-baseline': 'central' }, fmtTick(t)),
+    );
+  }
+  axis.append(s('text', { class: `g-unit ${cls}`, x: x1 + 5, y: y1 - 8, 'text-anchor': 'start' }, a.unitLabel));
+  svg.append(axis);
+}
