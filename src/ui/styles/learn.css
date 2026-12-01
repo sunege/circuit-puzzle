@@ -55,6 +55,39 @@
   font-size: var(--font-l);
 }
 
+.learn-chapter-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.learn-chapter-toggle .learn-chapter-title {
+  flex: 1;
+}
+
+.learn-chapter-arrow {
+  width: 1em;
+  color: var(--text-dim);
+}
+
+.learn-chapter-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.learn-chapter-body[hidden] {
+  display: none;
+}
+
 .learn-chapter-count {
   font-size: var(--font-s);
   font-weight: 400;

@@ -12,12 +12,14 @@ import { displayNo, groupByWorld } from '../../stages/worlds';
 import type { WorldDef } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
 import { chaptersForWorld } from '../../learn/chapters';
+import { worldLearnTarget } from '../../learn/progress';
 import { h } from '../dom';
 import type { Sheet } from '../sheet';
 import { gotoLearn, gotoShop, gotoStage, setNotice } from '../state';
 import type { AppStore, MountScreen } from '../state';
 import { symbolIcon } from '../tray';
 import { openDataSheet } from './dataSheet';
+import { openChapter } from './learn';
 import { customList } from './customList';
 import { homeTabs } from './homeTabs';
 import { starsView, thumbOf } from './stageCardParts';
@@ -107,14 +109,22 @@ function labCard(save: SaveData, onPick: () => void): HTMLElement {
   return h('section', { class: 'stage-lab', 'aria-label': '実験室' }, button);
 }
 
-/** 見出しの「学ぶ」。学ぶの一覧を開いて、その章へ送る(T145)。 */
+/** 見出しの「学ぶ」。学ぶの一覧でその章を開いて、そこへ送る(T145・T153)。 */
 export function learnButton(chapterId: number, title: string, store: AppStore): HTMLElement {
   const b = h('button', { class: 'stage-world-learn', type: 'button', 'aria-label': `第 ${chapterId} 章 ${title} を学ぶ` }, '学ぶ');
   b.addEventListener('click', () => {
+    openChapter(store, chapterId);
     gotoLearn(store);
     requestAnimationFrame(() => document.getElementById(`learn-chapter-${chapterId}`)?.scrollIntoView({ block: 'start' }));
   });
   return b;
+}
+
+function worldLearnButtons(worldId: number, save: SaveData, store: AppStore): HTMLElement[] {
+  const chapters = chaptersForWorld(worldId);
+  if (chapters.length === 0) return [];
+  const c = worldLearnTarget(chapters, save);
+  return [learnButton(c.id, c.title, store)];
 }
 
 /** ワールドの見出しと、その面のカードのグリッド(T55)。 */
@@ -133,7 +143,7 @@ function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: 
       ...(world.opensAfter !== undefined && !canPlay(save, world.stages[0])
         ? [h('span', { class: 'stage-world-opens' }, `面 ${displayNo(world.opensAfter)} をクリアで開く`)]
         : []),
-      ...chaptersForWorld(world.id).map((c) => learnButton(c.id, c.title, store)),
+      ...worldLearnButtons(world.id, save, store),
       h(
         'span',
         {

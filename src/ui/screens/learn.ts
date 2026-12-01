@@ -1,6 +1,6 @@
 // 「学ぶ」の画面(T142)。lessonId が null なら単元の一覧、あればその単元のカード。
 import { allChapters, lessonNo } from '../../learn/chapters';
-import { isLearned, learnedCount } from '../../learn/progress';
+import { currentChapterId, isLearned, learnedCount } from '../../learn/progress';
 import { createCoinChip } from '../coins';
 import { h } from '../dom';
 import type { Sheet } from '../sheet';
@@ -25,20 +25,48 @@ function lessonRow(store: AppStore, chapterIdx: number, lessonIdx: number): HTML
   return b;
 }
 
+// 開いている章。アプリを開いている間だけ覚える(セーブには入れない)。
+let openChapters: Set<number> | null = null;
+
+function openSet(store: AppStore): Set<number> {
+  if (!openChapters) openChapters = new Set([currentChapterId(allChapters(), store.getState().save)]);
+  return openChapters;
+}
+
+/** 「学ぶ」の一覧へ来る前に、その章を開いておく(T153)。 */
+export function openChapter(store: AppStore, id: number): void {
+  openSet(store).add(id);
+}
+
 function chapterSection(store: AppStore, chapterIdx: number): HTMLElement {
   const chapter = allChapters()[chapterIdx];
   const count = learnedCount(store.getState().save, chapter);
+  const done = count === chapter.lessons.length;
+  const bodyId = `learn-chapter-body-${chapter.id}`;
+  const open = openSet(store);
+  const toggle = h(
+    'button',
+    { class: 'learn-chapter-toggle', type: 'button', 'aria-expanded': String(open.has(chapter.id)), 'aria-controls': bodyId },
+    h('span', { class: 'learn-chapter-arrow', 'aria-hidden': 'true' }, open.has(chapter.id) ? '▾' : '▸'),
+    h('span', { class: 'learn-chapter-title' }, `第 ${chapter.id} 章 ${chapter.title}${done ? ' ✓' : ''}`),
+    h('span', { class: 'learn-chapter-count' }, chapterCountText(count, chapter.lessons)),
+  );
+  const body = h('div', { class: 'learn-chapter-body', id: bodyId }, ...chapter.lessons.map((_, i) => lessonRow(store, chapterIdx, i)));
+  body.hidden = !open.has(chapter.id);
+  toggle.addEventListener('click', () => {
+    const next = !open.has(chapter.id);
+    if (next) open.add(chapter.id);
+    else open.delete(chapter.id);
+    body.hidden = !next;
+    toggle.setAttribute('aria-expanded', String(next));
+    toggle.querySelector('.learn-chapter-arrow')!.textContent = next ? '▾' : '▸';
+  });
   return h(
     'section',
     { class: 'learn-chapter', id: `learn-chapter-${chapter.id}` },
-    h(
-      'h2',
-      { class: 'learn-chapter-head' },
-      h('span', { class: 'learn-chapter-title' }, `第 ${chapter.id} 章 ${chapter.title}`),
-      h('span', { class: 'learn-chapter-count' }, chapterCountText(count, chapter.lessons)),
-    ),
+    h('h2', { class: 'learn-chapter-head' }, toggle),
     h('p', { class: 'learn-chapter-lead' }, chapter.lead),
-    ...chapter.lessons.map((_, i) => lessonRow(store, chapterIdx, i)),
+    body,
   );
 }
 
