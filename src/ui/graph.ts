@@ -2,7 +2,7 @@ import type { Evaluation } from '../stages/evaluate';
 import { errorDenominator, windowStartIndex } from '../judge/judge';
 import type { Target } from '../judge/judge';
 import type { BoardState } from '../board/model';
-import { switchMarks } from './graphMarks';
+import { appendBurnMark, burnMark, switchMarks } from './graphMarks';
 import { bandHalfWidth, clipLabel, niceTicks } from './graphAxis';
 import type { StageDef } from '../stages/types';
 import { s } from './board/svg';
@@ -304,6 +304,10 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       s('text', { class: 'g-switch-text', x: nearRight ? x - 3 : x + 3, y: y0 - 4, 'text-anchor': nearRight ? 'end' : 'start' }, m.label),
     );
   }
+
+  // 焼けた印(T136。測定の線のときだけ)
+  const burn = measured && input.trace !== 'ghost' ? burnMark(measured.burned) : null;
+  if (burn) appendBurnMark(svg, burn, { xAt: XT, x0, x1, y0, y1, switches: marks });
 
   // プローブが複数のときは線の近くにラベル(目標の右端の少し左、出力があればその線の近く)
   if (probeCount > 1) {

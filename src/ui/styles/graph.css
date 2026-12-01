@@ -221,6 +221,22 @@
   font-size: 10px;
 }
 
+.graph-svg .g-burn-mark {
+  stroke: var(--warn);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.graph-svg .g-burn-mark[hidden] {
+  display: none;
+}
+
+.graph-svg .g-burn-text {
+  fill: var(--warn);
+  stroke: none;
+  font-size: 10px;
+}
+
 .graph-svg .g-out {
   fill: none;
   stroke: var(--out);

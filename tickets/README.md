@@ -253,7 +253,7 @@
 | --- | --- | --- | --- |
 | T134 | [焼けた時刻と熱くなった部品(純粋)](T134-burn-time-heat.md) | T133 | 完了 |
 | T135 | [焼ける見せ方を再生の時刻に合わせる](T135-burn-on-playback.md) | T134 | 完了 |
-| T136 | [焼けた時刻をグラフに印](T136-burn-graph-mark.md) | T135 | 未着手 |
+| T136 | [焼けた時刻をグラフに印](T136-burn-graph-mark.md) | T135 | 完了 |
 | T137 | [LED の光を強く](T137-led-glow-stronger.md) | T136 | 未着手 |
 | T138 | [信号源の「雑音」の波](T138-noise-source.md) | T137 | 未着手 |
 | T139 | [抵抗の熱雑音(実験室)](T139-thermal-noise.md) | T138 | 未着手 |

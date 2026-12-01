@@ -9,6 +9,7 @@ import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
 import { renderGraph, switchMarks } from '../graph';
 import type { GraphGeometry } from '../graph';
+import { showBurnMarksAt } from '../graphMarks';
 import { createGraphHCursor } from '../graphHCursor';
 import { renderBodeGraph } from '../graphBode';
 import { renderSpectrumGraph } from '../graphSpectrum';
@@ -66,6 +67,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const flow = createFlowLayer(opts.boardSvg);
   const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
   let burnsOn = false;
+  let burnT = Infinity; // 盤と同じ時刻。グラフの焼けた印を出すかどうか(T136)
   let flowOn = false;
   const potential = createPotentialController(stage, opts.boardSvg); // 再生の間の電位の色(T85)
   const stopFlow = (): void => {
@@ -91,6 +93,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     onTime: (view) => {
       flow.setTime(view.t);
       burns.setTime(view.t);
+      setBurnTime(view.t);
       opts.onSwitchTime?.(view.t);
       potential.setView(view);
       opts.onPlayback?.(view);
@@ -99,6 +102,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     onClose: () => {
       flow.setTime(stage.durationS);
       burns.setTime(stage.durationS);
+      setBurnTime(stage.durationS);
       potential.stop();
       opts.onSwitchTime?.(stage.durationS);
       opts.onPlayback?.(null);
@@ -156,6 +160,11 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     return refine()?.canRefine() ? `${coarse}。拡大中は 表示 → この区間を細かく計算` : coarse;
   };
 
+  const setBurnTime = (t: number): void => {
+    burnT = t;
+    showBurnMarksAt(graphSvg, t);
+  };
+
   const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
     // 凡例の項目に焦点があれば、描き直したあとに戻す(T133)
     const active = document.activeElement;
@@ -184,6 +193,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       onToggleProbe: stage.lab ? opts.onToggleProbe : undefined,
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,
     });
+    showBurnMarksAt(graphSvg, burnT);
     if (stage.lab) hcursor.show(geometry, opts.labView?.().cursors ?? []);
     return geometry;
   };
@@ -287,6 +297,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     burnsOn = true;
     startFlow(measurement);
     burns.setTime(animate && !reducedMotion() ? 0 : stage.durationS);
+    setBurnTime(animate && !reducedMotion() ? 0 : stage.durationS);
     if (!animate) {
       playback.begin(null);
       conclude();

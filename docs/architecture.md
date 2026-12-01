@@ -1067,7 +1067,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
   - 熱い印 `.hot`(橙色のにじみと波線。`--hot`)
 
   焼けた LED は光らない(`ledGlows` が評価の `burned` と時刻で除く)。シークバーで戻すと外れる。盤を変えたらすぐ全部外す。
-- **グラフの焼けた印**(T136。未着手): 波形のグラフに、いちばん早い `atS` の縦線「焼けた(LED)」を引く(`g-burn-mark`)。再生の時刻が届いたら出す。
+- **グラフの焼けた印**(T136。実装済み): 波形のグラフに、いちばん早い `atS` の縦線「焼けた(LED)」を引く(`g-burn-mark`、`--warn` の破線)。`graphMarks.ts` の `burnMark(burned)`・`appendBurnMark`(スイッチのラベルと重なるときは 1 段上げる)・`showBurnMarksAt(svg, t)`(`data-t` が t より後なら `hidden`)。測定の線(solid・reserve)だけで、試しと ghost では出さない。`measureController` が `onTime`・`onClose`・測定開始・描き直しのたびに時刻を合わせる。`KIND_NAME` は `burn.ts` から export。
 - **LED の光**(T137。未着手): 光の層を、電位の色・電流の流れの層より上に描く。外側のにじみ(`--led-glow`)と白に近い芯(`--led-core`)の 2 重にし、光っている LED の三角も塗る。原因は、光の赤が電位の「高い」の赤と同じ色で、層も下にあったこと。
 - **雑音の信号源**(T138。未着手): `Wave` に `'noise'`、`SourceParams.seed` を足す。`sim/noise.ts` の `bandNoise(seed, amplitude, hz, t)` は、間隔 1/(4·hz) の正規乱数を直線でつないだ雑音で、実効値は amplitude/3(ほとんどが ±amplitude に入る)。t と seed だけで決まるので、細かく計算し直しても・共有しても同じ波になる。
 - **熱雑音**(T139。未着手): 実験室の設定 `LabSettings.noise` → `StageDef.thermalNoise` → `SimOptions.thermalNoise`。
