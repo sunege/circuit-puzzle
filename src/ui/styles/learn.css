@@ -449,16 +449,19 @@
 
 .learn-figure .board-svg.static-board {
   position: static;
-  display: inline-block;
-  width: 100%;
+  display: block;
+  margin: 0 auto;
+  width: min(100%, calc(300px * var(--fig-ratio, 1)));
   height: auto;
-  max-height: 220px;
+  max-height: 300px;
+  overflow: hidden;
   pointer-events: none;
 }
 
 @media (min-width: 768px) {
   .learn-figure .board-svg.static-board {
-    max-height: 300px;
+    width: min(100%, calc(360px * var(--fig-ratio, 1)));
+    max-height: 360px;
   }
 }
 

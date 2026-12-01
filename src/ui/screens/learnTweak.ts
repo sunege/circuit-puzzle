@@ -5,7 +5,7 @@ import type { TweakResult } from '../../learn/tweak';
 import type { LessonCard } from '../../learn/types';
 import { withStageFixtures } from '../../stages/types';
 import { h } from '../dom';
-import { staticBoardSvg } from '../staticBoard';
+import { lessonBoardSvg } from '../learnCircuit';
 import type { CardContext } from './learnCards';
 import { inline } from './learnText';
 import { heatBadge, readingLine, tweakDone } from './learnTweakModel';
@@ -18,7 +18,7 @@ export function tweak(card: Extract<LessonCard, { kind: 'tweak' }>, ctx: CardCon
     let m = memo.get(i);
     if (!m) {
       const board = tweakBoard(stage, card, i);
-      m = { svg: staticBoardSvg(stage, withStageFixtures(stage, board), '回路の図'), result: tweakReadings(stage, card, board) };
+      m = { svg: lessonBoardSvg(stage, withStageFixtures(stage, board)).svg, result: tweakReadings(stage, card, board) };
       memo.set(i, m);
     }
     return m;

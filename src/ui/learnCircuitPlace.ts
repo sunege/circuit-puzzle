@@ -1,0 +1,286 @@
+// 単元の回路の図に重ねる札・吹き出しの置き場所(T147)。純粋で、DOM には触れない。
+import { terminalPositions } from '../board/model';
+import type { BoardState, Marker, PlacedPart } from '../board/model';
+import { isForkShaped, isTriangleShaped, partBox } from './board/geometry';
+import type { Rect as BoxRect } from './board/geometry';
+import { CELL } from './board/geometry';
+import { labelSize, layoutAnnotations, markerTagRect, placeCalloutScored } from './board/labels';
+import type { Rect } from './board/labels';
+
+/** スマホ幅(375 px)での図の箱の大きさの目安(CSS px。カードと図の枠の内側。高さは learn.css の上限)。 */
+export const PHONE_FIG_W = 325;
+export const PHONE_FIG_H = 300;
+/** スマホ幅で文字をこの大きさ(CSS px)以上に見せる。 */
+const MIN_SHOWN_PX = 12.5;
+const FONT_MIN = 16;
+const FONT_MAX = 22;
+const NOTE_PAD_X = 8;
+/** 置き場所を探す範囲を、回路の範囲からどれだけ広げるか(px。横は広め: 図はたいてい高さで縮むので、横は空いている)。 */
+export const NOTE_MARGIN_X = 150;
+export const NOTE_MARGIN_Y = 16;
+/** 札がピンからこれより離れたら引き出し線を引く(吹き出しはいつも引く)。 */
+const LEADER_MIN = 8;
+
+/** 吹き出し(問い)・数値の札・電流の札(矢印と値)。 */
+export type NoteKind = 'callout' | 'reading' | 'current';
+
+/** 電流の札の付け先の候補: 配線の区間の真ん中と、電流の向き(度。x 軸から時計回り)。 */
+export interface NoteSpot {
+  pin: { x: number; y: number };
+  angle: number;
+}
+
+export interface FigureNote {
+  kind: NoteKind;
+  text: string;
+  /** 付け先(ワールド座標) */
+  pin: { x: number; y: number };
+  /** 電流の札だけ: 付け先の候補(長い区間から。pin は最初の候補) */
+  spots?: NoteSpot[];
+}
+
+export interface PlacedNote extends FigureNote {
+  rect: Rect;
+  /** ピンから札の縁までの引き出し線(引かないなら null) */
+  leader: { x1: number; y1: number; x2: number; y2: number } | null;
+  /** 電流の札の矢印の向き(度) */
+  angle: number;
+}
+
+/**
+ * 図の中の文字(値の文字・札・吹き出し)の大きさ(ワールド座標の px)。スマホ幅でこの表示範囲を描いたときに
+ * MIN_SHOWN_PX 以上に見える大きさ(FONT_MIN〜FONT_MAX)。
+ */
+export function figureFont(view: { w: number; h: number }): number {
+  const scale = Math.min(PHONE_FIG_W / view.w, PHONE_FIG_H / view.h);
+  return Math.min(FONT_MAX, Math.max(FONT_MIN, Math.ceil(MIN_SHOWN_PX / scale)));
+}
+
+/** 札・吹き出しの高さ(ワールド座標の px)。 */
+export const noteHeight = (font: number): number => font + 12;
+
+/** 文字の幅の目安(`labelSize` は 13 px の太字なので、font に合わせて広げる)。 */
+const textWidth = (text: string, font: number): number => Math.ceil((labelSize(text).w * font) / 13);
+
+/** 電流の札の、矢印のぶんの幅(文字の大きさと同じ)。 */
+export const arrowWidth = (font: number): number => font;
+
+/** 札・吹き出しの幅。電流の札は枠なしで、矢印と文字のぶん。 */
+export function noteWidth(text: string, font: number, kind: NoteKind = 'callout'): number {
+  return kind === 'current' ? arrowWidth(font) + textWidth(text, font) + 4 : textWidth(text, font) + NOTE_PAD_X * 2;
+}
+
+/** 値の文字(大きくした font の大きさ)の長方形。図の中では文字を大きくするので、置き場所の計算(13 px)とは別に避ける。 */
+export function scaledLabelRects(board: BoardState, markers: Marker[], bounds: Rect, font: number): Rect[] {
+  const out: Rect[] = [];
+  for (const ann of layoutAnnotations(board, markers, bounds).values()) {
+    const l = ann.label;
+    if (!l) continue;
+    const base = labelSize(l.text);
+    const w = (base.w * font) / 13;
+    const h = (base.h * font) / 13;
+    const x0 = l.anchor === 'start' ? l.x : l.anchor === 'end' ? l.x - w : l.x - w / 2;
+    out.push({ x0, y0: l.y - h / 2, x1: x0 + w, y1: l.y + h / 2 });
+  }
+  return out;
+}
+
+/** 付け先: 部品の id(部品の真ん中)・印の名前(印の点)・格子の点。見つからなければ null。 */
+export function anchorPin(
+  board: BoardState,
+  markers: readonly Marker[],
+  a: { part?: string; marker?: string; x?: number; y?: number },
+): { x: number; y: number } | null {
+  if (a.part !== undefined) {
+    const part = board.parts.find((p) => p.id === a.part);
+    if (!part) return null;
+    const b = partBox(part);
+    return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  }
+  if (a.marker !== undefined) {
+    const m = markers.find((k) => k.label === a.marker && !k.rail);
+    return m ? { x: m.x * CELL, y: m.y * CELL } : null;
+  }
+  if (a.x !== undefined && a.y !== undefined) return { x: a.x * CELL, y: a.y * CELL };
+  return null;
+}
+
+export const toEdges = (r: BoxRect): Rect => ({ x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
+
+export const grow = (r: Rect, mx: number, my = mx): Rect => ({ x0: r.x0 - mx, y0: r.y0 - my, x1: r.x1 + mx, y1: r.y1 + my });
+
+/** 2 端子の部品の記号の太さの半分(電流計の丸の半径 18 まで)。 */
+const BODY_HALF = 18;
+
+/** 部品の記号の長方形。2 端子は端子どうしの線に BODY_HALF の幅を付けたもの、ほかは選択の枠(`partBox`)。 */
+export function bodyRect(part: PlacedPart): Rect {
+  const t = terminalPositions(part);
+  if (t.length !== 2 || isForkShaped(part.type) || isTriangleShaped(part.type)) return toEdges(partBox(part));
+  const xs = t.map((q) => q.x * CELL);
+  const ys = t.map((q) => q.y * CELL);
+  return { x0: Math.min(...xs) - BODY_HALF, y0: Math.min(...ys) - BODY_HALF, x1: Math.max(...xs) + BODY_HALF, y1: Math.max(...ys) + BODY_HALF };
+}
+
+/** 印のタグの文字(board.css の .marker-text)の大きさ(px)。 */
+const MARKER_TEXT_PX = 12;
+
+/** 図の中で印(OUT など)を、点を中心に拡大する倍率(タグの文字を font の大きさにする)。 */
+export const markerScale = (font: number): number => font / MARKER_TEXT_PX;
+
+/** 拡大した印(点とタグ)の長方形。 */
+export function scaledMarkerRect(m: Marker, markers: readonly Marker[], font: number): Rect {
+  const tag = markerTagRect(m, markers);
+  const x = m.x * CELL;
+  const y = m.y * CELL;
+  const k = markerScale(font);
+  const r = { x0: Math.min(x - 7, tag.x0), y0: Math.min(y - 7, tag.y0), x1: Math.max(x + 7, tag.x1), y1: Math.max(y + 7, tag.y1) };
+  return { x0: x + (r.x0 - x) * k, y0: y + (r.y0 - y) * k, x1: x + (r.x1 - x) * k, y1: y + (r.y1 - y) * k };
+}
+
+/**
+ * ピンのまわりに空きがないとき、ピンをずらして探す(マス。引き出し線は元のピンから引く)。
+ * 縦の ±0.5 マスあたりのずらしは、placeCalloutScored の上・下の候補がピンの上に重なる位置(切れた所の真ん中など)。
+ */
+const PIN_SHIFTS: readonly [number, number][] = [
+  [0, 0],
+  [0, -1],
+  [0, 1],
+  [-1, 0],
+  [1, 0],
+  [0, -2],
+  [0, 2],
+  [-2, 0],
+  [2, 0],
+  [-3, 0],
+  [3, 0],
+];
+
+type Pt = { x: number; y: number };
+
+/** 線分 ab と cd が交わるか(端の接触も含む)。 */
+function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+  const cross = (o: Pt, p: Pt, q: Pt): number => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+  const d1 = cross(c, d, a);
+  const d2 = cross(c, d, b);
+  const d3 = cross(a, b, c);
+  const d4 = cross(a, b, d);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+  const on = (p: Pt, q: Pt, r: Pt): boolean =>
+    Math.min(p.x, q.x) <= r.x && r.x <= Math.max(p.x, q.x) && Math.min(p.y, q.y) <= r.y && r.y <= Math.max(p.y, q.y);
+  return (d1 === 0 && on(c, d, a)) || (d2 === 0 && on(c, d, b)) || (d3 === 0 && on(a, b, c)) || (d4 === 0 && on(a, b, d));
+}
+
+const insideRect = (r: Rect, p: Pt): boolean => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1;
+
+/** 引き出し線(ピン → 札の縁)が、配線か部品の記号を横切るか(ピンが乗っている配線・部品は除く)。横切ると配線と見まちがえる。 */
+export function leaderCrosses(board: BoardState, pin: Pt, rect: Rect): boolean {
+  const end = { x: Math.min(Math.max(pin.x, rect.x0), rect.x1), y: Math.min(Math.max(pin.y, rect.y0), rect.y1) };
+  if (Math.hypot(end.x - pin.x, end.y - pin.y) < 1) return false;
+  for (const w of board.wires) {
+    const a = { x: w.from.x * CELL, y: w.from.y * CELL };
+    const b = { x: w.to.x * CELL, y: w.to.y * CELL };
+    if (segmentsCross(a, b, pin, pin)) continue; // ピンが乗っている配線
+    if (segmentsCross(a, b, pin, end)) return true;
+  }
+  for (const part of board.parts) {
+    const r = bodyRect(part);
+    if (insideRect(r, pin)) continue;
+    const corners = [
+      { x: r.x0, y: r.y0 },
+      { x: r.x1, y: r.y0 },
+      { x: r.x1, y: r.y1 },
+      { x: r.x0, y: r.y1 },
+    ];
+    if (insideRect(r, end) || corners.some((c, i) => segmentsCross(c, corners[(i + 1) % 4], pin, end))) return true;
+  }
+  return false;
+}
+
+function placeOne(
+  board: BoardState,
+  markers: Marker[],
+  note: FigureNote,
+  used: Rect[],
+  visible: Rect,
+  bounds: Rect,
+  font: number,
+): { rect: Rect; spot: NoteSpot } | null {
+  const h = noteHeight(font);
+  const w = noteWidth(note.text, font, note.kind);
+  const spots = note.spots ?? [{ pin: note.pin, angle: 0 }];
+  const over = 16 + h / 2; // ピンをこれだけ上下にずらすと、下・上の候補がピンを中心にした位置になる
+  // 電流の札は、まず長い区間から順にそのそば(遊ぶ画面と同じ)。次に最初の付け先のまわりを、ピンをずらして探す。
+  // ピンの上に重ねる位置を先に試す(部品・印のピンでは部品・印に重なるので選ばれない。格子の点の吹き出しが、切れた所などの上に乗る)
+  const tries: { spot: NoteSpot; dx: number; dy: number }[] = [
+    ...spots.map((spot) => ({ spot, dx: 0, dy: 0 })),
+    ...[[0, over] as const, [0, -over] as const, ...PIN_SHIFTS.slice(1).map(([dx, dy]) => [dx * CELL, dy * CELL] as const)].map(([dx, dy]) => ({
+      spot: spots[0],
+      dx,
+      dy,
+    })),
+  ];
+  let fallback: { rect: Rect; spot: NoteSpot } | null = null;
+  for (const { spot, dx, dy } of tries) {
+    const { rect, free } = placeCalloutScored(board, markers, { x: spot.pin.x + dx, y: spot.pin.y + dy }, w, used, visible, h, bounds);
+    if (!free) continue;
+    if (!leaderCrosses(board, spot.pin, rect)) return { rect, spot };
+    fallback ??= { rect, spot }; // 引き出し線が横切るものは、ほかになければ使う
+  }
+  return fallback;
+}
+
+/**
+ * 札・吹き出しを、部品(記号の枠 `partBox`)・配線・値の文字・すでに置いたもの(taken を含む)に重ならない所に置く。
+ * 吹き出し → 数値の札 → 電流の札の順に置く(問いの方が大事)。どこにも置けないものは `rest`(図の外の下に文字で出す)。
+ * visible は置いてよい範囲、font は文字の大きさ、bounds は値の文字の置き場の計算に使う盤の枠(`boardRect`)。
+ */
+export function placeNotes(
+  board: BoardState,
+  markers: Marker[],
+  notes: readonly FigureNote[],
+  visible: Rect,
+  bounds: Rect,
+  font: number,
+  taken: readonly Rect[] = [],
+): { placed: PlacedNote[]; rest: FigureNote[] } {
+  const ordered = (['callout', 'reading', 'current'] as const).flatMap((k) => notes.filter((n) => n.kind === k));
+  // 部品の記号(電流計の丸など)と、大きくした値の文字・印のタグも避ける(placeCalloutScored は部品を端子どうしの線、文字と印を元の大きさで見る)
+  const used = [
+    ...taken,
+    ...board.parts.map(bodyRect),
+    ...scaledLabelRects(board, markers, bounds, font),
+    ...markers.filter((m) => !m.rail).map((m) => scaledMarkerRect(m, markers, font)),
+  ];
+  const placed: PlacedNote[] = [];
+  const rest: FigureNote[] = [];
+  for (const note of ordered) {
+    const found = placeOne(board, markers, note, used, visible, bounds, font);
+    if (!found) {
+      rest.push(note);
+      continue;
+    }
+    const { rect, spot } = found;
+    used.push(rect);
+    const { pin } = spot;
+    const nx = Math.min(Math.max(pin.x, rect.x0), rect.x1);
+    const ny = Math.min(Math.max(pin.y, rect.y0), rect.y1);
+    const far = Math.hypot(nx - pin.x, ny - pin.y) > (note.kind === 'callout' ? 0 : LEADER_MIN);
+    placed.push({ ...note, pin, rect, angle: spot.angle, leader: far ? { x1: pin.x, y1: pin.y, x2: nx, y2: ny } : null });
+  }
+  return { placed, rest };
+}
+
+/** 図の表示の範囲: 回路の範囲(content)に、置いた札などの長方形が入るように広げたもの(pad はその外側の余白)。 */
+export function figureViewBox(content: BoxRect, rects: readonly Rect[], pad = 6): BoxRect {
+  let x0 = content.x;
+  let y0 = content.y;
+  let x1 = content.x + content.w;
+  let y1 = content.y + content.h;
+  for (const r of rects) {
+    x0 = Math.min(x0, r.x0 - pad);
+    y0 = Math.min(y0, r.y0 - pad);
+    x1 = Math.max(x1, r.x1 + pad);
+    y1 = Math.max(y1, r.y1 + pad);
+  }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}

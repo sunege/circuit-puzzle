@@ -1,0 +1,138 @@
+/* 単元の回路の図(T147): 札・吹き出し・強調・凡例。大きさは learn.css の .learn-figure */
+.learn-figure {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.board-svg .fig-hl {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.board-svg .fig-hl * {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board-svg .fig-notes {
+  pointer-events: none;
+}
+
+.board-svg .fig-text {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.board-svg .fig-reading .fig-box {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.board-svg .fig-reading .fig-text {
+  fill: var(--text);
+}
+
+.board-svg .fig-reading .fig-leader {
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+
+.board-svg .fig-callout .fig-box {
+  fill: var(--accent);
+}
+
+.board-svg .fig-callout .fig-text {
+  fill: var(--accent-text);
+}
+
+.board-svg .fig-callout .fig-leader {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 5 3; /* 配線と見まちがえないように破線 */
+}
+
+.board-svg .fig-pin {
+  fill: var(--accent);
+}
+
+/* 置けなかった札・吹き出し(図の外の下に文字で) */
+.fig-rest {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.fig-rest p {
+  margin: 0;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fig-rest .fig-rest-callout {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.fig-rest .fig-rest-reading {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* 電位の色の凡例 */
+.fig-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.fig-legend-bar {
+  width: 64px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(in oklch to right, var(--pot-high), var(--pot-low));
+}
+
+.learn-figure-caption {
+  margin-top: var(--space-2);
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+/* 図の中だけ文字を大きくする(スマホ幅で 12 px 以上に見えるように。--fig-font は learnCircuit.ts の figureFont) */
+.learn-figure .board-svg .label {
+  font-size: var(--fig-font, 16px);
+}
+
+.learn-figure .board-svg .label.letter {
+  font-size: calc(var(--fig-font, 16px) * 1.15);
+}
+
+.learn-figure .board-svg .gnd-rail-text {
+  font-size: var(--fig-font, 16px);
+}
+
+
+.learn-figure .board-svg .cur-text {
+  font-size: var(--fig-font, 16px);
+}
+
+/* 図は枠の中に回路だけ(盤の枠は札の分だけ広げた範囲と合わないので描かない) */
+.learn-figure .board-svg .board-frame {
+  display: none;
+}

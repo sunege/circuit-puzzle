@@ -73,9 +73,16 @@ function extraRects(board: BoardState, markers: readonly Marker[], cols: number,
  * GND レールのマーカー(rail)は y だけを含める。
  * 値の文字・鍵・マーカーのタグ(T58)と、回路の左端が x ≤ 3 のとき、または何も置いていないときの GND の接地記号も含める。
  * 最小 FIT_MIN_CELLS × FIT_MIN_CELLS マス(中心は回路の中心)で、盤面(boardBounds)の内側に収める。
- * 何もなければ盤面全体。
+ * 何もなければ盤面全体。pad(余白)と minCells(最小の大きさ)はマス。単元の図(T147)は小さめにして図を大きく見せる。
  */
-export function contentBounds(board: BoardState, markers: readonly Marker[], cols: number, rows: number): Rect {
+export function contentBounds(
+  board: BoardState,
+  markers: readonly Marker[],
+  cols: number,
+  rows: number,
+  pad = FIT_PAD_CELLS,
+  minCells = FIT_MIN_CELLS,
+): Rect {
   const whole = boardBounds(cols, rows);
   // GND レールの点(rail)は y だけを含める(レールの行まで見えるように下へ広げるが、横は回路の範囲のまま)
   const pts: GridPoint[] = markers.filter((m) => !m.rail);
@@ -91,9 +98,9 @@ export function contentBounds(board: BoardState, markers: readonly Marker[], col
   const xs = [...pts.map((p) => p.x * CELL), ...extras.flatMap((r) => [r.x, r.x + r.w])];
   const ys = [...pts.map((p) => p.y * CELL), ...railYs.map((y) => y * CELL), ...extras.flatMap((r) => [r.y, r.y + r.h])];
   const span = (vals: number[], min: number, max: number): [number, number] => {
-    let lo = Math.min(...vals) - FIT_PAD_CELLS * CELL;
-    let hi = Math.max(...vals) + FIT_PAD_CELLS * CELL;
-    const least = FIT_MIN_CELLS * CELL;
+    let lo = Math.min(...vals) - pad * CELL;
+    let hi = Math.max(...vals) + pad * CELL;
+    const least = minCells * CELL;
     if (hi - lo < least) {
       const mid = (lo + hi) / 2;
       lo = mid - least / 2;
