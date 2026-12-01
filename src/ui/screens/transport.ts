@@ -22,7 +22,7 @@ export interface Transport {
   sync(t: number, phase: PlayPhase): void;
   setSpeed(speed: number): void;
   /** テスターのボタンをこの行に移す(行を閉じるときは呼ぶ側が戻す)。 */
-  adoptTester(button: HTMLButtonElement): void;
+  adoptTester(button: HTMLElement): void;
 }
 
 /** 行の幅がこれ以上なら ⏮ と時刻の文字を出す [px]。 */

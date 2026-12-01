@@ -70,7 +70,7 @@ export interface MeasureControllerOptions {
   /** 盤の右下の隅・道具の行・テスターのボタン(再生の行と入れ替える。T83)。 */
   corner?: HTMLElement | null;
   tools?: HTMLElement | null;
-  tester?: HTMLButtonElement | null;
+  tester?: HTMLElement | null;
   /** 「出力」を押したときに呼ばれる(はじめの案内が段階を見直す。T63)。 */
   onChange?(): void;
 }

@@ -35,7 +35,7 @@ export interface InteractionOptions {
   isLocked?(): boolean;
   /** テスター用: 盤面(固定部品込み)の評価。同じ盤面の参照なら再計算しない実装を渡す。 */
   evaluate(board: BoardState): Evaluation;
-  /** 「範囲」「消す」が(1 回きりの範囲選択の終わりやトレイの選択などで)内部から切り替わったとき呼ばれる。ボタンの見た目を直す。 */
+  /** 「範囲」「消す」・テスター(ピンを立てる状態・ピンの数)が(1 回きりの範囲選択の終わりやトレイの選択などで)内部から切り替わったとき呼ばれる。ボタンの見た目を直す。 */
   onToolChange(): void;
   /** テスターのピンが 2 本のときの「2 点の差」の文字(それ以外は null)。変わったときだけ呼ばれる。 */
   onTesterDiff(text: string | null): void;
@@ -52,9 +52,14 @@ export interface InteractionOptions {
 export interface BoardInteraction extends TraySink {
   /** 盤面と重ね描き(選択・置く位置の影)を描き直す。履歴が変わったときに呼ぶ。 */
   render(): void;
-  /** テスターの入り切り。切るとピンは消える。 */
+  /** テスターの「ピンを立てる」状態の入り切り。切ってもピンは盤に刺したまま残る(T123)。 */
   setTester(on: boolean): void;
+  /** ピンを立てる状態か。 */
   isTester(): boolean;
+  /** 刺しているテスターのピンの数(0〜2)。 */
+  testerPins(): number;
+  /** 「ピンを外す」: テスターのピンを全部外す。 */
+  clearTesterPins(): void;
   /** 再生の段階と時刻(再生の行を閉じたら null)。一時停止の間、テスターは止めた時刻の電圧を読む(T86)。 */
   setPlayback(view: PlaybackView | null): void;
   /** 「範囲」(select)・「消す」(erase)の入り切り。入れると選択・トレイの選択は外れる。null で切る。 */
@@ -153,7 +158,14 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     const at = view?.phase === 'paused' ? view.t : null;
     if (at === ctx.pausedAt) return;
     ctx.pausedAt = at;
-    if (tester.isOn()) render();
+    if (tester.pinCount() > 0) render();
+  }
+
+  /** ピンを立てる状態で置く・道具を使い始めたら、ピンを残してオフにする(T123)。 */
+  function leavePlacing(): void {
+    if (!tester.isOn()) return;
+    tester.setOn(false);
+    opts.onToolChange();
   }
 
   function setTool(tool: 'select' | 'erase' | null): void {
@@ -177,6 +189,11 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     setTester,
     setPlayback,
     isTester: () => tester.isOn(),
+    testerPins: () => tester.pinCount(),
+    clearTesterPins() {
+      tester.clear();
+      render();
+    },
     setTool,
     getTool: () => ctx.tool,
     getArmed: () => ctx.armed,
@@ -184,8 +201,14 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     isProbeArmed: () => ctx.probeArmed,
     canAddProbe: () => probes.canAdd(ctx.present()),
     hasSelection: () => ctx.selectedMarker !== null || ctx.probeArmed || ctx.selected !== null || ctx.selectedWire !== null || ctx.multi !== null || ctx.armed !== null || ctx.tool !== null,
-    setArmed: selection.setArmed,
-    trayDrag: gestures.trayDrag,
+    setArmed(key) {
+      if (key) leavePlacing();
+      selection.setArmed(key);
+    },
+    trayDrag(key, phase, x, y) {
+      if (phase !== 'cancel') leavePlacing();
+      gestures.trayDrag(key, phase, x, y);
+    },
     destroy() {
       gestures.destroy();
       window.removeEventListener('keydown', selection.onKey);

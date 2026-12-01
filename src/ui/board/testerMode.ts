@@ -1,9 +1,9 @@
 import { terminalPositions } from '../../board/model';
 import { stageMarkers } from '../../stages/types';
 import type { BoardState, GridPoint } from '../../board/model';
-import { formatAtTime, formatDifference, formatReading, isSteady, pointKey, testerPoints, testerReading, testerSeries, togglePin, voltageAt } from '../tester';
+import { clearPins, formatAtTime, formatDifference, formatReading, isSteady, NO_PINS, pointKey, setPlacing, tapPin, testerPoints, testerReading, testerSeries, testerState, voltageAt } from '../tester';
 import type { Evaluation } from '../../stages/evaluate';
-import type { TesterReading } from '../tester';
+import type { TesterPins, TesterReading, TesterState } from '../tester';
 import { thumbPath, thumbY } from '../thumb';
 import { hitConnection } from '../wiring';
 import type { InteractionCtx } from './context';
@@ -56,31 +56,46 @@ function calloutBody(ev: Evaluation | null, p: GridPoint, r: TesterReading | nul
 }
 
 export interface TesterMode {
+  /** ピンを立てる状態か(テスターのボタンがオン)。 */
   isOn(): boolean;
-  /** 入り切りの状態だけを変える。切るとピンは消える。 */
+  /** ピンを立てる状態の入り切り。切ってもピンは残す(刺したまま。T123)。 */
   setOn(on: boolean): void;
+  state(): TesterState;
+  /** 刺しているピンの数。 */
+  pinCount(): number;
+  /** ピンを全部外す。 */
+  clear(): void;
   /** 押した位置の、ピンを立てられる点(なければ null)。 */
   pinAt(board: BoardState, wx: number, wy: number, scale: number): GridPoint | null;
   /** 部品の本体を押したとき: その部品の、押した位置に近いほうの端子(部品がなければ null)。 */
   pinOnPart(board: BoardState, partId: string, wx: number, wy: number): GridPoint | null;
   /** 押した位置がブラックボックスの中か(端子以外。T106)。 */
   hiddenAt(w: { x: number; y: number }): boolean;
-  /** 同じ点なら外し、違えば立てる(2 本を超えたら古いほうを消す)。 */
+  /** ピンを立てる状態で、同じ点なら外し、違えば立てる(2 本を超えたら古いほうを消す)。 */
   toggle(p: GridPoint): void;
-  /** ピンと吹き出しを svg に重ね、「2 点の差」が変わったら知らせる。 */
+  /** ピンと吹き出しを svg に重ね、「2 点の差」が変わったら知らせる。ピンがあれば入り切りによらず描く。 */
   draw(shown: BoardState): void;
 }
 
-/** テスターのピンと吹き出し。値は今の(移動中・スライダ操作中は仮の)盤面の評価から読む。 */
+/**
+ * テスターのピンと吹き出し。値は今の(移動中・スライダ操作中は仮の)盤面の評価から読む。
+ * ピンを立てる状態を抜けてもピンは残り、描き直すたびに今の盤面で読み直す(T123)。
+ */
 export function createTesterMode(ctx: InteractionCtx): TesterMode {
   const { svg, stage, viewport } = ctx.opts;
-  let testerOn = false;
-  let pins: GridPoint[] = []; // テスターのピン(古い順)
+  let st: TesterPins = NO_PINS;
   let lastDiff: string | null = null;
+  // ピンの数が変わったら、ボタン(.has-pins・「ピンを外す」)の見た目を直してもらう
+  const update = (next: TesterPins): void => {
+    const changed = next.pins.length !== st.pins.length;
+    st = next;
+    if (changed) ctx.opts.onToolChange();
+  };
 
   function draw(shown: BoardState): void {
     let diff: string | null = null;
-    if (testerOn && pins.length > 0) {
+    const pins = st.pins;
+    if (pins.length > 0) {
       const view = viewport.getView();
       const box = svg.getBoundingClientRect();
       const visible: Rect = { x0: view.x + 4, y0: view.y + 4, x1: view.x + box.width / view.scale - 4, y1: view.y + box.height / view.scale - 4 };
@@ -134,11 +149,11 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
   }
 
   return {
-    isOn: () => testerOn,
-    setOn(on) {
-      testerOn = on;
-      if (!on) pins = [];
-    },
+    isOn: () => st.on,
+    setOn: (on) => update(setPlacing(st, on)),
+    state: () => testerState(st.on, st.pins),
+    pinCount: () => st.pins.length,
+    clear: () => update(clearPins(st)),
     // ブラックボックスの端子は、つないでいなくてもピンを立てられる(中の点は立てられない。T106)
     pinAt: (board, wx, wy, scale) => hitConnection([...testerPoints(board, stageMarkers(stage, board)), ...(stage.blackBox?.terminals ?? [])], wx, wy, scale),
     hiddenAt: (w) => boxHiddenAt(stage.blackBox, w.x, w.y),
@@ -156,9 +171,7 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
       }
       return best;
     },
-    toggle(p) {
-      pins = togglePin(pins, p);
-    },
+    toggle: (p) => update(tapPin(st, p)),
     draw,
   };
 }

@@ -5,7 +5,7 @@ import { evaluateBoard } from '../stages/evaluate';
 import type { Evaluation } from '../stages/evaluate';
 import { addPart, addWire, EMPTY_BOARD, setPartValue, withFixedParts } from '../board/model';
 import { boardToNetlist } from '../board/netlist';
-import { formatAtTime, formatDifference, formatReading, formatVolts, isSteady, pointKey, testerReading, testerSeries, togglePin, voltageAt } from './tester';
+import { clearPins, formatAtTime, formatDifference, formatReading, formatVolts, isSteady, NO_PINS, pointKey, setPlacing, tapPin, testerReading, testerSeries, testerState, togglePin, voltageAt } from './tester';
 
 const refEvaluation = (id: number): Evaluation => {
   const stage = getStage(id);
@@ -198,5 +198,32 @@ describe('止めた時刻の読み(T86)', () => {
     expect(voltageAt(null, out, t)).toBeNull();
     expect(formatAtTime(2.314, 2.31)).toBe('2.31 V (2.31 s)');
     expect(formatAtTime(null, 1)).toBe('—');
+  });
+});
+
+describe('テスターの状態(T123)', () => {
+  const a = { x: 1, y: 1 };
+  const b = { x: 2, y: 2 };
+  it('testerState: オンなら placing、オフでピンがあれば pinned、なければ off', () => {
+    expect(testerState(true, [])).toBe('placing');
+    expect(testerState(true, [a])).toBe('placing');
+    expect(testerState(false, [a, b])).toBe('pinned');
+    expect(testerState(false, [])).toBe('off');
+  });
+  it('ピンを立ててオフにしてもピンが残り、「ピンを外す」で消える', () => {
+    let s = setPlacing(NO_PINS, true);
+    s = tapPin(tapPin(s, a), b);
+    s = setPlacing(s, false);
+    expect(s.pins).toEqual([a, b]);
+    expect(testerState(s.on, s.pins)).toBe('pinned');
+    // 刺したままの間のタップではピンは変わらない(編集はふだんどおり)
+    expect(tapPin(s, a)).toBe(s);
+    s = clearPins(s);
+    expect(s.pins).toEqual([]);
+    expect(testerState(s.on, s.pins)).toBe('off');
+  });
+  it('ピンを立てる状態で同じ点を押すと外れる', () => {
+    const s = tapPin(tapPin(setPlacing(NO_PINS, true), a), a);
+    expect(s.pins).toEqual([]);
   });
 });

@@ -36,3 +36,8 @@
 - テスターで電流を測る(電流計の部品を使う)
 
 ## 実装メモ
+- 状態は `tester.ts` の `TesterPins`・`testerState`・`setPlacing`・`tapPin`・`clearPins`(純粋)。`BoardInteraction` に `testerPins()`・`clearTesterPins()`。ピンの数の変化・トレイでの自動オフは `onToolChange()` で知らせる。
+- gesture.ts は変更不要だった(`tester.isOn()` = ピンを立てる状態のままで、刺したままの間はふだんの分岐に入る)。390 行のまま。
+- 逸脱: 375 px の道具の行に 7 個目のボタンが入らない(6 個で残り 30 px)ので、「ピンを外す」はテスターの「隣」ではなく真上に浮かせた(`.tester-group` ごと再生の行にも移る。出ている間は `.board-corner` に上の余白)。
+- 状態の行: ピンを立てる間は案内か差、刺したままの間は 2 本あるときの差だけ。`attachBoardTools` の第 4 引数 `onTesterOn` で道具の行の流れを止める。
+- 実験室の盤の大きさの変更は面を開き直すので、ピンは必ず消える(点ごとの判定は不要)。

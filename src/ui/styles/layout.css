@@ -305,6 +305,55 @@
   font-weight: 700;
 }
 
+/* テスターと「ピンを外す」の入れ物(T123)。375 px の道具の行に 7 個目は入らないので、
+   「ピンを外す」はテスターのボタンの真上に浮かせ、その高さぶん右下の隅を上に広げる */
+.tester-group {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.board-corner:has(.tester-clear:not([hidden])) {
+  padding-top: calc(var(--tap) + var(--space-2));
+}
+
+/* ピンを刺したままオフの間は、右肩にピンの数の小さな印 */
+.board-tester.has-pins {
+  position: relative;
+  border-color: var(--danger);
+}
+
+.board-tester.has-pins::after {
+  content: attr(data-pins);
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.tester-clear {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  right: 0;
+  font-size: var(--font-s);
+  padding: 0 var(--space-2);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.tester-clear[hidden] {
+  display: none;
+}
+
 
 /* 広いときだけ出す ⏮ と時刻の文字(T84)。hidden を .btn の display より優先させる */
 .transport-start[hidden],

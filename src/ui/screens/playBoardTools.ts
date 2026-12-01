@@ -4,6 +4,10 @@ import { SHORTCUTS } from './playKeys';
 
 export interface BoardToolButtons {
   tester: HTMLButtonElement;
+  /** 「ピンを外す」(ピンがあるときだけ出す。T123)。 */
+  testerClear: HTMLButtonElement;
+  /** テスターと「ピンを外す」を並べた入れ物(再生の行にはこれごと移す。CSS は display: contents)。 */
+  testerGroup: HTMLElement;
   select: HTMLButtonElement;
   erase: HTMLButtonElement;
   /** 実験室だけ: 「＋ 測定点」(T90)。 */
@@ -18,6 +22,12 @@ export function createBoardToolButtons(lab = false, locked = false): BoardToolBu
     { class: 'btn board-tester', type: 'button', 'aria-pressed': 'false', 'aria-label': 'テスター(点の電圧を測る)', title: `テスター (${SHORTCUTS.tester})` },
     'テスター',
   );
+  const testerClear = h(
+    'button',
+    { class: 'btn tester-clear', type: 'button', 'aria-label': 'テスターのピンを全部外す', title: 'テスターのピンを全部外す', hidden: '' },
+    'ピンを外す',
+  );
+  const testerGroup = h('span', { class: 'tester-group' }, tester, testerClear);
   const select = h(
     'button',
     { class: 'btn board-select', type: 'button', 'aria-pressed': 'false', 'aria-label': '範囲選択(囲んだ部品と配線をまとめて選ぶ)', title: '範囲選択 (Shift+ドラッグ)' },
@@ -29,13 +39,13 @@ export function createBoardToolButtons(lab = false, locked = false): BoardToolBu
     '消す',
   );
   if (locked) select.hidden = erase.hidden = true;
-  if (!lab) return { tester, select, erase };
+  if (!lab) return { tester, testerClear, testerGroup, select, erase };
   const probe = h(
     'button',
     { class: 'btn board-probe', type: 'button', 'aria-pressed': 'false', 'aria-label': '測定点を足す(盤面をタップして置く)', title: '測定点を足す(3 つまで)' },
     '＋ 測定点',
   );
-  return { tester, select, erase, probe };
+  return { tester, testerClear, testerGroup, select, erase, probe };
 }
 
 export interface BoardTools {
@@ -46,18 +56,29 @@ export interface BoardTools {
 }
 
 /**
- * テスター・範囲・消すは同時にオンにならない(1 つをオンにすると他はオフ)。
- * ボタンのクリックを interaction につなぐ。
+ * テスター(ピンを立てる)・範囲・消すは同時にオンにならない(1 つをオンにすると他はオフ)。
+ * ボタンのクリックを interaction につなぐ。テスターを切ってもピンは残り、
+ * 「2 点の差」は刺したままの間も状態の行に出す(T123)。
+ * setTesterRow(show, diff): 状態の行のテスターの文字。onTesterOn: 道具の行でピンを立てる状態にしたとき。
  */
 export function attachBoardTools(
   buttons: BoardToolButtons,
   interaction: BoardInteraction,
-  setTesterRow: (on: boolean, diff: string | null) => void,
+  setTesterRow: (show: boolean, diff: string | null) => void,
+  onTesterOn?: () => void,
 ): BoardTools {
-  let testerOn = false;
   let testerDiff: string | null = null;
-  const syncTesterRow = (): void => setTesterRow(testerOn, testerDiff);
+  // ピンを立てる間は案内か差を、刺したままの間は差だけを出す
+  const syncTesterRow = (): void => setTesterRow(interaction.isTester() || testerDiff !== null, testerDiff);
   const sync = (): void => {
+    const pins = interaction.testerPins();
+    const pinned = !interaction.isTester() && pins > 0;
+    buttons.tester.classList.toggle('has-pins', pinned);
+    if (pinned) buttons.tester.dataset.pins = String(pins);
+    else delete buttons.tester.dataset.pins;
+    buttons.tester.setAttribute('aria-label', pinned ? `テスター(点の電圧を測る。ピン ${pins} 本を刺したまま)` : 'テスター(点の電圧を測る)');
+    buttons.testerClear.hidden = pins === 0;
+    syncTesterRow();
     const tool = interaction.getTool();
     for (const [button, on] of [
       [buttons.tester, interaction.isTester()],
@@ -78,9 +99,8 @@ export function attachBoardTools(
   const setTester = (on: boolean): void => {
     if (on) interaction.setTool(null);
     if (on) interaction.setProbeArmed(false);
-    testerOn = on;
     interaction.setTester(on);
-    syncTesterRow();
+    if (on) onTesterOn?.();
     sync();
   };
   const toggleTool = (tool: 'select' | 'erase'): void => {
@@ -90,6 +110,10 @@ export function attachBoardTools(
     sync();
   };
   buttons.tester.addEventListener('click', () => setTester(!interaction.isTester()));
+  buttons.testerClear.addEventListener('click', () => {
+    interaction.clearTesterPins();
+    sync();
+  });
   buttons.select.addEventListener('click', () => toggleTool('select'));
   buttons.erase.addEventListener('click', () => toggleTool('erase'));
   buttons.probe?.addEventListener('click', () => {

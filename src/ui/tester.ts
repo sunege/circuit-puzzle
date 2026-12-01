@@ -111,3 +111,31 @@ export function testerPoints(board: BoardState, markers: readonly Marker[]): Gri
   for (const w of board.wires) for (const p of wireGridPoints(w)) add(p);
   return out;
 }
+
+/**
+ * テスターの状態(T123)。'placing' = ピンを立てる(テスターのボタンがオン)、
+ * 'pinned' = ボタンはオフでピンが盤に刺さったまま(編集はふだんどおり)、'off' = ピンなし。
+ */
+export type TesterState = 'off' | 'placing' | 'pinned';
+
+export function testerState(on: boolean, pins: readonly GridPoint[]): TesterState {
+  if (on) return 'placing';
+  return pins.length > 0 ? 'pinned' : 'off';
+}
+
+/** ピンを立てる状態の入り切りと、刺したピン(古い順)。 */
+export interface TesterPins {
+  on: boolean;
+  pins: readonly GridPoint[];
+}
+
+export const NO_PINS: TesterPins = { on: false, pins: [] };
+
+/** ピンを立てる状態の入り切り。切ってもピンは残す。 */
+export const setPlacing = (s: TesterPins, on: boolean): TesterPins => (s.on === on ? s : { ...s, on });
+
+/** ピンを立てる状態でだけ、同じ点なら外し違えば立てる。 */
+export const tapPin = (s: TesterPins, p: GridPoint): TesterPins => (s.on ? { ...s, pins: togglePin(s.pins, p) } : s);
+
+/** 「ピンを外す」: ピンを全部外す(状態の入り切りはそのまま)。 */
+export const clearPins = (s: TesterPins): TesterPins => (s.pins.length === 0 ? s : { ...s, pins: [] });

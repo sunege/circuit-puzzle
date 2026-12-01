@@ -20,8 +20,8 @@ export interface PlaybackControllerOptions {
   corner?: HTMLElement | null;
   /** 盤の道具の行(再生の行を出している間は隠す)。 */
   tools?: HTMLElement | null;
-  /** テスターのボタン(再生の行を出している間はそちらへ移す)。 */
-  tester?: HTMLButtonElement | null;
+  /** テスターのボタン(と「ピンを外す」の入れ物。再生の行を出している間はそちらへ移す)。 */
+  tester?: HTMLElement | null;
   reduced: boolean;
   /** 時刻か段階が変わった(1 回目の掃引の間も)。 */
   onTime(view: PlaybackView): void;
