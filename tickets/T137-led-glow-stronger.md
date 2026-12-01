@@ -47,3 +47,5 @@
 - LED の色を選べるようにすること
 
 ## 実装メモ
+
+(T137) 光の層を svg の最後の子にし、電位の topLayer は光の層の前に入れる(potentialLayer.insertTop)。外側のにじみ + 芯(`--led-core`)の 2 重、光る LED は `.led-glow-body` で三角を塗る(`LedGlow` に ox・oy・rot を追加)。`glowShape(level)` が半径・不透明度。LED_MIN_AMPS は保った。

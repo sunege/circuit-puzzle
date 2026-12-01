@@ -72,6 +72,10 @@ export interface LedGlow {
   /** 記号の中央(ワールド座標 px) */
   x: number;
   y: number;
+  /** 部品の原点(ワールド座標 px)と向き。本体の三角を塗るのに使う */
+  ox: number;
+  oy: number;
+  rot: number;
   /** 明るさ 0〜1(0 より大きいものだけ返す) */
   level: number;
 }
@@ -100,34 +104,76 @@ export function ledGlows(
     const level = amps < LED_MIN_AMPS ? 0 : ledBrightness(amps); // 漏れ電流(nA)では光らせない
     if (level <= 0) continue;
     const [mx, my] = rotatePx(40, 0, part.rot);
-    out.push({ id: part.id, x: part.x * CELL + mx, y: part.y * CELL + my, level });
+    out.push({ id: part.id, x: part.x * CELL + mx, y: part.y * CELL + my, ox: part.x * CELL, oy: part.y * CELL, rot: part.rot, level });
   }
   return out;
 }
 
 const LAYER_CLASS = 'led-glow-layer';
 const BLUR_ID = 'led-glow-blur';
+const CORE_BLUR_ID = 'led-core-blur';
 
-/** svg の光の層を描き直す(前の層は消す)。光は操作の邪魔にならないよう pointer-events を切る。 */
+/** 光の円の半径と不透明度(level 0〜1)。外側のにじみと芯(T137)。 */
+export function glowShape(level: number): { outerR: number; outerOpacity: number; coreR: number; coreOpacity: number } {
+  return {
+    outerR: 14 + 16 * level,
+    outerOpacity: 0.35 + 0.55 * level,
+    coreR: 4 + 5 * level,
+    coreOpacity: 0.55 + 0.45 * level,
+  };
+}
+
+/**
+ * svg の光の層を描き直す(前の層は消す)。光は操作の邪魔にならないよう pointer-events を切る。
+ * 電位の色の層・電流の流れの層より上に見せるため、svg の最後の子に足す(T137)。
+ */
 export function renderLedGlows(svg: SVGSVGElement, glows: readonly LedGlow[]): void {
   svg.querySelector(`.${LAYER_CLASS}`)?.remove();
   if (glows.length === 0) return;
-  const blur = s('filter', { id: BLUR_ID, x: '-100%', y: '-100%', width: '300%', height: '300%' }, s('feGaussianBlur', { stdDeviation: 6 }));
+  const blur = (id: string, dev: number): SVGElement =>
+    s('filter', { id, x: '-100%', y: '-100%', width: '300%', height: '300%' }, s('feGaussianBlur', { stdDeviation: dev }));
   const layer = s(
     'g',
-    { class: LAYER_CLASS },
-    s('defs', {}, blur),
+    { class: LAYER_CLASS, 'aria-hidden': 'true' },
+    s('defs', {}, blur(BLUR_ID, 8), blur(CORE_BLUR_ID, 2)),
     ...glows.map((g) =>
-      s('circle', {
-        cx: g.x,
-        cy: g.y,
-        r: 10 + 8 * g.level,
-        class: 'led-glow',
-        filter: `url(#${BLUR_ID})`,
-        opacity: (0.25 + 0.65 * g.level).toFixed(3),
-        'data-led': g.id,
-      }),
+      s(
+        'g',
+        { 'data-led': g.id },
+        s('polygon', {
+          class: 'led-glow-body',
+          points: '28,-13 28,13 52,0',
+          transform: `translate(${g.ox} ${g.oy}) rotate(${g.rot})`,
+          'fill-opacity': g.level.toFixed(3),
+          'data-led': g.id,
+        }),
+        ...glowCircles(g),
+      ),
     ),
   );
   svg.append(layer);
+}
+
+function glowCircles(g: LedGlow): SVGElement[] {
+  const sh = glowShape(g.level);
+  return [
+    s('circle', {
+      cx: g.x,
+      cy: g.y,
+      r: sh.outerR,
+      class: 'led-glow',
+      filter: `url(#${BLUR_ID})`,
+      opacity: sh.outerOpacity.toFixed(3),
+      'data-led': g.id,
+    }),
+    s('circle', {
+      cx: g.x,
+      cy: g.y,
+      r: sh.coreR,
+      class: 'led-core',
+      filter: `url(#${CORE_BLUR_ID})`,
+      opacity: sh.coreOpacity.toFixed(3),
+      'data-led': g.id,
+    }),
+  ];
 }

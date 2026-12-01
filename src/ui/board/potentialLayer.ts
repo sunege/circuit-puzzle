@@ -78,6 +78,13 @@ export function createPotentialLayer(svg: SVGSVGElement): PotentialLayer {
     if (anchor) svg.insertBefore(wiresLayer, anchor);
     else svg.append(wiresLayer);
   };
+  /** 端子と本体の層は、LED の光の層(T137)があればその前に入れる */
+  const insertTop = (): void => {
+    if (!topLayer) return;
+    const glow = svg.querySelector('.led-glow-layer');
+    if (glow) svg.insertBefore(topLayer, glow);
+    else svg.append(topLayer);
+  };
   const clear = (): void => {
     wiresLayer?.remove();
     topLayer?.remove();
@@ -184,7 +191,7 @@ export function createPotentialLayer(svg: SVGSVGElement): PotentialLayer {
         topEls.push(c);
       }
       topLayer = s('g', { class: `${POTENTIAL_LAYER_CLASS} pot-top`, 'aria-hidden': 'true' }, ...topEls);
-      svg.append(topLayer);
+      insertTop();
       lastIndex = -1;
       apply(0, 0);
     },
@@ -198,7 +205,7 @@ export function createPotentialLayer(svg: SVGSVGElement): PotentialLayer {
     },
     reattach() {
       if (wiresLayer && !wiresLayer.isConnected) insertWires();
-      if (topLayer && !topLayer.isConnected) svg.append(topLayer);
+      if (topLayer && !topLayer.isConnected) insertTop();
     },
     stop: clear,
     destroy: clear,

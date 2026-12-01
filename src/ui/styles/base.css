@@ -25,6 +25,7 @@
   --warn: #e3a008; /* つながっていない端子の輪 */
   --hot: #ff8a00; /* 熱い部品の印(T135) */
   --led-glow: #ff3b30;
+  --led-core: #fff3c4;
   --ghost: #1f6feb;
   --flow: #fff; /* 電流の流れの破線(配線の上) */
   --pot-high: #e5322d; /* 電位の色(T85): 高い = 赤、低い = 青、不定 = 灰色 */
@@ -56,6 +57,7 @@
     --accent-text: #0b1220;
     --part: #e8ebf1;
     --led-glow: #ff6b5e;
+    --led-core: #fffbe8;
     --ghost: #5b9bff;
     --part-fixed: #7d8798;
     --wire: #5b9bff;

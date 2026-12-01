@@ -35,6 +35,16 @@
   fill: var(--led-glow);
 }
 
+/* 芯(白に近い)と、光っている LED の本体の三角(T137) */
+.board-svg .led-core {
+  fill: var(--led-core);
+}
+
+.board-svg .led-glow-body {
+  fill: var(--led-glow);
+  stroke: none;
+}
+
 .board-svg .grid-dot {
   fill: var(--grid-dot);
 }

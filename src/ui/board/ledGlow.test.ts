@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../../board/model';
 import type { SimResult } from '../../sim/types';
 import { CELL } from './geometry';
-import { LED_FULL_AMPS, ledBrightness, ledGlows, meanAround, tailMean } from './ledGlow';
+import { LED_FULL_AMPS, glowShape, ledBrightness, ledGlows, meanAround, tailMean } from './ledGlow';
 
 describe('tailMean', () => {
   it('最後の 20% の時刻の点だけを平均する', () => {
@@ -87,5 +87,15 @@ describe('meanAround', () => {
     expect(meanAround(times, times, 0.33, 0.01)).toBeCloseTo(0.3, 9);
     expect(meanAround(times, times, 0.37, 0.01)).toBeCloseTo(0.4, 9);
     expect(meanAround([], [], 0.5, 0.1)).toBe(0);
+  });
+});
+
+describe('glowShape', () => {
+  it('level 0.5 で外側の半径 22・不透明度 0.625、芯の半径 6.5・不透明度 0.775', () => {
+    const sh = glowShape(0.5);
+    expect(sh.outerR).toBeCloseTo(22, 9);
+    expect(sh.outerOpacity).toBeCloseTo(0.625, 9);
+    expect(sh.coreR).toBeCloseTo(6.5, 9);
+    expect(sh.coreOpacity).toBeCloseTo(0.775, 9);
   });
 });
