@@ -37,7 +37,6 @@ export interface LabRefineOptions {
   getView(): LabGraphView;
   /** グラフの描画の枠の幅(px。まだ描いていなければ 0)。 */
   plotWidth(): number;
-  isXy(): boolean;
   onChange(): void;
 }
 
@@ -71,7 +70,7 @@ export function createLabRefine(o: LabRefineOptions): LabRefine {
   const canRefine = (): boolean => {
     const m = fresh();
     const w = window();
-    if (!m || !w || o.isXy() || m.evaluation.probes.length === 0 || current() !== null) return false;
+    if (!m || !w || o.getView().mode !== 'wave' || m.evaluation.probes.length === 0 || current() !== null) return false;
     const width = o.plotWidth();
     const dt = labDtFor(d, m.board);
     if (!(width > 0) || labRefineDt(w.t0, w.t1) >= dt) return false;

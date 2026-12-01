@@ -190,7 +190,7 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
     },
     inFirst: () => active && phase === 'first',
     // 実験室の拡大中(T126)は窓の中の時刻を選ぶ
-    timeAtX: (x) => (geometry && !geometry.xy ? clampToWindow(xToTime(x, geometry.xAt, d), geometry) : null),
+    timeAtX: (x) => (geometry && (geometry.kind ?? 'wave') === 'wave' ? clampToWindow(xToTime(x, geometry.xAt, d), geometry) : null),
     seekTo: seek,
     key(k) {
       if (!active || phase === 'first') return;

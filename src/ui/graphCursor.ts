@@ -46,8 +46,12 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
       const x = geometry.xAt(t);
       if (!layer.isConnected) svg.append(layer);
       // XY 表示(T98): 時刻の線と札は出さず、点の列の上の丸だけ
-      for (const el of [line, labelBg, label]) el.style.display = geometry.xy === true ? 'none' : '';
-      if (geometry.xy === true) {
+      for (const el of [line, labelBg, label]) el.style.display = geometry.kind === 'xy' || geometry.kind === 'spectrum' ? 'none' : '';
+      if (geometry.kind === 'spectrum') {
+        layer.style.display = 'none';
+        return;
+      }
+      if (geometry.kind === 'xy') {
         layer.style.display = '';
         while (dots.length < 1) {
           const dot = s('circle', { class: 'g-cursor-dot probe-0', r: 4 });

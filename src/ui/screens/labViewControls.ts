@@ -2,7 +2,7 @@
 import { h } from '../dom';
 import type { GraphGeometry } from '../graph';
 import { formatDiv, panTime, selectableTimeDivs, timeWindow, VOLT_DIVS, zoomTime, zoomVolt } from '../labView';
-import type { LabGraphView } from '../labView';
+import type { GraphMode, LabGraphView } from '../labView';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
 import { xToTime } from '../playback';
@@ -21,7 +21,8 @@ export interface LabViewControlsOptions {
   /** マウスホイールを受けるグラフ本体と、x の原点の svg。 */
   graphBody: HTMLElement;
   graphSvg: SVGSVGElement;
-  isXy(): boolean;
+  /** 今のグラフの種類(T130)。 */
+  mode(): GraphMode;
   /** 再生の行の時刻(出ていなければ null)。時間の [＋] の中心。 */
   playTime(): number | null;
   /** 直前に描いたグラフ(まだなら null)。 */
@@ -74,11 +75,26 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   refineBtn.addEventListener('click', () => o.refine?.run());
   const row = (name: string, ...children: HTMLElement[]): HTMLElement =>
     h('div', { class: 'lab-view-row' }, h('span', { class: 'lab-view-name' }, name), ...children);
+  // スペクトルのときだけ出す設定(T130)
+  const choice = <K extends string>(label: string, items: readonly (readonly [K, string])[], set: (k: K) => void): [HTMLElement, [K, HTMLButtonElement][]] => {
+    const btns: [K, HTMLButtonElement][] = items.map(([k, text]) => {
+      const b = h('button', { class: 'btn lab-view-step lab-view-choice', type: 'button', 'data-value': k }, text);
+      b.addEventListener('click', () => set(k));
+      return [k, b];
+    });
+    const r = h('div', { class: 'lab-view-row' }, h('span', { class: 'lab-view-name' }, label), ...btns.map(([, b]) => b));
+    r.hidden = true;
+    return [r, btns];
+  };
+  const [freqRow, fAxisBtns] = choice('周波数', [['lin', '線形'], ['log', '対数']] as const, (k) => set({ ...view(), freqAxis: k }));
+  const [vAxisRow, vAxisBtns] = choice('縦軸', [['v', 'V'], ['db', 'dB']] as const, (k) => set({ ...view(), vAxis: k }));
   const body = h(
     'div',
     { class: 'lab-view-body' },
     row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight)),
     row('電圧', vMinus, vText, vPlus),
+    freqRow,
+    vAxisRow,
     reset,
     refineBtn,
   );
@@ -88,16 +104,23 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     el.setAttribute('aria-expanded', String(pop !== null));
     if (!pop) return;
     const v = view();
-    const xy = o.isXy();
+    const mode = o.mode();
+    const xy = mode !== 'wave'; // 時間の拡大・電圧はスペクトルでは波形の区間・使わない
+    const spec = mode === 'spectrum';
+    freqRow.hidden = !spec;
+    vAxisRow.hidden = !spec;
+    fAxisBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(v.freqAxis === k)));
+    vAxisBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(v.vAxis === k)));
     const divs = selectableTimeDivs(d);
     tText.textContent = v.time ? formatDiv(v.time.div, 's') : '全体';
-    tMinus.disabled = xy || v.time === null;
-    tPlus.disabled = xy || divs.length === 0 || (v.time !== null && v.time.div <= divs[0] * (1 + 1e-9));
-    tLeft.disabled = xy || v.time === null;
-    tRight.disabled = xy || v.time === null;
+    const noTime = mode === 'xy';
+    tMinus.disabled = noTime || v.time === null;
+    tPlus.disabled = noTime || divs.length === 0 || (v.time !== null && v.time.div <= divs[0] * (1 + 1e-9));
+    tLeft.disabled = noTime || v.time === null;
+    tRight.disabled = noTime || v.time === null;
     vText.textContent = v.volt ? formatDiv(v.volt.div, 'V') : '自動';
-    vMinus.disabled = v.volt === null;
-    vPlus.disabled = v.volt !== null && v.volt.div <= VOLT_DIVS[0] * (1 + 1e-9);
+    vMinus.disabled = xy || v.volt === null;
+    vPlus.disabled = xy || (v.volt !== null && v.volt.div <= VOLT_DIVS[0] * (1 + 1e-9));
     reset.disabled = v.time === null && v.volt === null;
     const running = o.refine?.running() ?? false;
     const showRefine = running || (o.refine?.canRefine() ?? false);
@@ -132,14 +155,14 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   let acc = 0;
   const onWheel = (e: WheelEvent): void => {
     const geom = o.geometry();
-    if (!geom || geom.xy === true || o.isXy() || e.ctrlKey) return;
+    if (!geom || (geom.kind ?? 'wave') === 'xy' || o.mode() === 'xy' || e.ctrlKey) return;
     e.preventDefault();
     acc += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1);
     if (Math.abs(acc) < WHEEL_STEP) return;
     const dir = acc < 0 ? 1 : -1;
     acc = 0;
     const win = geom.win ?? { t0: 0, t1: d };
-    const t = xToTime(e.clientX - o.graphSvg.getBoundingClientRect().left, geom.xAt, d);
+    const t = geom.kind === 'spectrum' ? (win.t0 + win.t1) / 2 : xToTime(e.clientX - o.graphSvg.getBoundingClientRect().left, geom.xAt, d);
     set(zoomTime(view(), dir, d, Math.min(win.t1, Math.max(win.t0, t))));
   };
   o.graphBody.addEventListener('wheel', onWheel, { passive: false });

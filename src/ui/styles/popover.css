@@ -298,7 +298,7 @@
 
 .lab-view-name {
   flex: none;
-  width: 2.6em;
+  width: 3.6em;
   font-size: var(--font-s);
   color: var(--text-dim);
 }

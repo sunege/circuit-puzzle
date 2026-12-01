@@ -101,3 +101,53 @@
 .lab-measure-empty {
   margin: 0;
 }
+
+/* ---- 実験室のスペクトル(T130) ---- */
+.graph-svg .g-spec-hit {
+  fill: transparent;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.graph-svg .g-spec-line {
+  stroke: var(--text);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.graph-svg .g-spec-readout-bg {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 0.6;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.graph-svg .g-spec-readout {
+  fill: var(--text);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ---- グラフの種類(T130) ---- */
+.graph-mode-btn {
+  flex: none;
+  padding: 0 var(--space-2);
+  font-size: 0.8rem;
+}
+
+.graph-mode-btn[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+.lab-mode-body {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.lab-mode-opt.on {
+  border-color: var(--accent);
+}

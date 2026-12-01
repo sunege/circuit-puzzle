@@ -9,9 +9,23 @@ export interface LabGraphView {
   volt: { div: number } | null;
   /** T127。0〜2 本 [V] */
   cursors: readonly number[];
+  /** T130。グラフの種類(T131 で 'bode' を足す) */
+  mode: GraphMode;
+  /** T130。スペクトルの周波数の軸 */
+  freqAxis: 'lin' | 'log';
+  /** T130。スペクトルの縦軸(V か dBV) */
+  vAxis: 'v' | 'db';
 }
 
-export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], time: null, volt: null, cursors: [] };
+/** グラフの種類。波形・XY(測定点が 2 つ以上)・スペクトル。 */
+export type GraphMode = 'wave' | 'xy' | 'spectrum';
+
+export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', spectrum: 'スペクトル' };
+
+export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db' };
+
+/** 測定点が 2 つ未満なら XY は選べないので波形に戻す。 */
+export const effectiveMode = (view: LabGraphView, probeCount: number): GraphMode => (view.mode === 'xy' && probeCount < 2 ? 'wave' : view.mode);
 
 /** 測定点 p を隠していれば true。 */
 export const isHidden = (view: LabGraphView | undefined, p: number): boolean => view?.hidden[p] === true;

@@ -45,3 +45,7 @@
 - 周波数特性(T131)
 
 ## 実装メモ
+- `ui/spectrum.ts`(fft・spectrum・nyquist・dbv・spectrumPeak)と `ui/graphSpectrum.ts`(`renderSpectrumGraph`)。試作の数値はすべて一致。種類は `LabGraphView.mode`、ボタンは `screens/graphModeButton.ts`(既存の `labMode.ts` は別物で名前がぶつかるため)。`xyToggle.ts` は削除、`GraphGeometry.xy` は `kind` に置き換え。
+- 見出し行がボタン 1 つぶん増えて 800px 幅でも入らなくなったため、`.graph-head` を `flex-wrap`、`.graph-lab-buttons` を `flex: 1 0 auto` にして、入らなければボタンの組が 2 段目へ回る。375px は未確認。
+- T131 は `GraphMode` に 'bode' を足し、`measureController.ts` の `RENDERERS`・`graphModeButton.ts` の `MODES`・`GRAPH_MODE_LABELS` に足す。スペクトルは `measured.sim` から計算(細かく計算し直した窓は使わない。種類が波形以外の間は「細かく計算」も出ない)。
+- スペクトルの dB 軸の最上段の目盛りの文字が「試し」の札と重なって一部隠れる。低域フィルタ(RC)の並べ表示は UI では未確認。

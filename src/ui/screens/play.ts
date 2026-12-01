@@ -51,7 +51,6 @@ import { createClearHandler } from './playPass';
 import { createAnswerFlow } from './answerSheet';
 import { createPlayHeader } from './playHeader';
 import { createLabScope } from './labScope';
-import { createXyToggle } from './xyToggle';
 import { createZoomToggle } from './zoomToggle';
 
 const TOAST_MS = 3000;
@@ -92,13 +91,13 @@ export const mountPlay: MountScreen = (root, store) => {
   const labRefine = stage.lab
     ? createLabRefine({
         stage, getMeasurement: () => measure.last(), getPresent: () => presentBoard(), getView: labScope?.get ?? (() => DEFAULT_LAB_VIEW),
-        plotWidth: () => { const b = measure.geometry()?.box; return b ? b.x1 - b.x0 : 0; }, isXy: () => xy?.get() ?? false,
+        plotWidth: () => { const b = measure.geometry()?.box; return b ? b.x1 - b.x0 : 0; },
         onChange: () => (measure.refresh(), csv?.syncView()),
       })
     : undefined; // 拡大した区間の細かい計算(T129)
   const csv: LabHeadButtons | null = labScope ? createLabHeadButtons(() => measure.last(), () => store.getState().save.lab?.currentName ?? '名前なし', (t) => banner.toast(t, 8000), {
     scope: labScope, durationS: stage.durationS, host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t),
-    graphBody, graphSvg, isXy: () => xy?.get() ?? false, playTime: () => measure.playback()?.t ?? null, geometry: () => measure.geometry(), refine: labRefine,
+    graphBody, graphSvg, mode: () => csv?.mode.get() ?? 'wave', playTime: () => measure.playback()?.t ?? null, geometry: () => measure.geometry(), refine: labRefine,
   }) : null; // T95・T99・T126
   const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), csv?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
@@ -187,8 +186,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const zoom = createZoomToggle(stage, () => measure.refresh()); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
   const live = createLiveToggle(() => measure.refresh()); // 試し(いまの回路の点線)のオン・オフ(T67)
-  const xy = stage.lab ? createXyToggle(() => (measure.refresh(), csv?.syncView())) : undefined; // 実験室の XY(T98)
-  graphBody.append(live.el, ...(xy ? [xy.el] : []));
+  graphBody.append(live.el);
   const measure = createMeasureController({
     stage,
     labView: labScope?.get,
@@ -205,7 +203,7 @@ export const mountPlay: MountScreen = (root, store) => {
     getZoom: zoom.get,
     zoomButton: zoom.el,
     liveButton: live.el,
-    xy,
+    mode: csv?.mode, // 実験室のグラフの種類(T98・T130)
     getLive: live.get,
     getLiveInset: () => (live.faceWidth() > 0 ? live.faceWidth() + 10 : 0),
     getShown: () => drawnBoard ?? presentBoard(),

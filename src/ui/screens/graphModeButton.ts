@@ -1,0 +1,79 @@
+// 実験室の「グラフの種類」のボタンとポップアップ(T130。T98 の XY のトグルの後継)。
+import { h } from '../dom';
+import { effectiveMode, GRAPH_MODE_LABELS } from '../labView';
+import type { GraphMode } from '../labView';
+import { openPopover } from '../popover';
+import type { Popover } from '../popover';
+import type { LabViewControlsOptions } from './labViewControls';
+
+export interface GraphModeButton {
+  /** 見出し行のボタン `.graph-mode-btn`(今の種類を文字にする)。 */
+  el: HTMLButtonElement;
+  /** 今の種類(XY は測定点が 2 つ以上のときだけ。足りなければ波形)。 */
+  get(): GraphMode;
+  /** 今の測定点の数を知らせる。 */
+  setCount(n: number): void;
+  /** 表示の状態が変わった(ボタンの文字・ポップアップの印を合わせる)。 */
+  sync(): void;
+  destroy(): void;
+}
+
+const MODES: readonly GraphMode[] = ['wave', 'xy', 'spectrum'];
+
+export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButton {
+  let count = 0;
+  const el = h('button', { class: 'btn graph-mode-btn', type: 'button', 'data-action': 'lab-mode', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', title: 'グラフの種類' }, '波形');
+  const get = (): GraphMode => effectiveMode(o.scope.get(), count);
+  let pop: Popover | null = null;
+  const options = new Map<GraphMode, HTMLButtonElement>();
+  const body = h('div', { class: 'lab-mode-body' });
+  for (const m of MODES) {
+    const b = h('button', { class: 'btn lab-mode-opt', type: 'button', 'data-mode': m }, GRAPH_MODE_LABELS[m]);
+    b.addEventListener('click', () => {
+      o.scope.set({ ...o.scope.get(), mode: m });
+      pop?.close();
+    });
+    options.set(m, b);
+    body.append(b);
+  }
+  const sync = (): void => {
+    el.textContent = GRAPH_MODE_LABELS[get()];
+    el.setAttribute('aria-expanded', String(pop !== null));
+    for (const [m, b] of options) {
+      b.setAttribute('aria-pressed', String(get() === m));
+      b.classList.toggle('on', get() === m);
+      b.disabled = m === 'xy' && count < 2;
+      b.title = m === 'xy' && count < 2 ? '測定点が 2 つ以上のときに選べます' : '';
+    }
+  };
+  el.addEventListener('click', () => {
+    if (pop) {
+      pop.close();
+      return;
+    }
+    pop = openPopover(o.host(), () => o.anchor().getBoundingClientRect(), body, {
+      title: 'グラフの種類',
+      className: 'lab-mode-pop',
+      width: 260,
+      ignoreOutside: (t) => el.contains(t) || o.keepOpen(t),
+      onClose: () => {
+        pop = null;
+        sync();
+      },
+    });
+    sync();
+    pop.reposition();
+  });
+  sync();
+  return {
+    el,
+    get,
+    setCount(n) {
+      if (n === count) return;
+      count = n;
+      sync();
+    },
+    sync,
+    destroy: () => pop?.close(),
+  };
+}

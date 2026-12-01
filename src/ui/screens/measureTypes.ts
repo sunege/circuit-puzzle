@@ -8,7 +8,7 @@ import type { LabRefine } from './labRefine';
 import type { MeasureHints, MeasureStatus, Measurement } from '../measure';
 import type { PlaybackView } from '../playback';
 import type { PlaybackKey } from '../playbackKeys';
-import type { XyToggle } from './xyToggle';
+import type { GraphModeButton } from './graphModeButton';
 
 export interface MeasureControllerOptions {
   stage: StageDef;
@@ -37,8 +37,8 @@ export interface MeasureControllerOptions {
   getZoom(): GraphZoom;
   /** 見せ方の切り替えボタン。演出中は押せなくする。 */
   zoomButton?: HTMLButtonElement | null;
-  /** 実験室の XY の切り替え(T98)。 */
-  xy?: XyToggle;
+  /** 実験室のグラフの種類の切り替え(T98・T130)。 */
+  mode?: GraphModeButton;
   /** 試しの切り替えボタン(T67)。演出中は押せなくする。 */
   liveButton?: HTMLButtonElement | null;
   /** 試し(いまの回路の点線)を出す設定か。 */

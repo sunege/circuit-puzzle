@@ -380,7 +380,3 @@
   border-radius: var(--radius-s, 6px);
 }
 
-/* 実験室の XY(T98。判定区間の拡大と同じ見た目・同じ場所。測定点が 2 つ未満の間は隠す) */
-.graph-xy[hidden] {
-  display: none;
-}

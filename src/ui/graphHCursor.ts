@@ -134,7 +134,7 @@ export function createGraphHCursor(svg: SVGSVGElement, o: GraphHCursorOptions): 
     show(g, vs) {
       geometry = g;
       values = [...vs];
-      if (g.xy === true || vs.length === 0) {
+      if ((g.kind ?? 'wave') !== 'wave' || vs.length === 0) {
         layer.remove();
         return;
       }
