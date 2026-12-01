@@ -255,8 +255,25 @@
   margin-top: var(--space-2);
 }
 
-.learn-pending {
-  color: var(--text-dim);
+.learn-build {
+  margin-top: var(--space-3);
+  min-width: 160px;
+}
+
+.learn-build-done {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.learn-build-done .learn-why {
+  margin: 0;
+}
+
+.learn-build-again {
+  font-size: var(--font-s);
 }
 
 .learn-nav {

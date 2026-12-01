@@ -5,7 +5,7 @@ import { createCoinChip } from '../coins';
 import { h } from '../dom';
 import { practiceTag } from '../practiceTag';
 import { CUSTOM_PREVIEW_ID } from '../../stages/customDraft';
-import { gotoShop, gotoStageSelect } from '../state';
+import { gotoShop, gotoStageSelect, returnToLesson } from '../state';
 import { reenterLab } from './customMaker';
 import type { AppStore } from '../state';
 import { SHORTCUTS } from './playKeys';
@@ -25,10 +25,21 @@ export interface PlayHeader {
   coins: ReturnType<typeof createCoinChip>;
 }
 
+/** ヘッダーの題。単元の面は「練習: 〜」(T144)、実験室・自作は題だけ、ほかは面の番号つき。 */
+function headerTitle(stage: StageDef): string {
+  if (stage.lesson) return `練習: ${stage.title}`;
+  return stage.lab || stage.custom ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`;
+}
+
 /** ヘッダーを作る。戻るボタン(一覧へ)とコイン(ショップへ)はここでつなぐ。 */
 export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
-  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '一覧へ戻る' }, '←');
-  back.addEventListener('click', () => (stage.id === CUSTOM_PREVIEW_ID ? reenterLab(store) : gotoStageSelect(store))); // 試しの面からは問題を作る実験室へ(T109)
+  const lesson = stage.lesson === true; // 単元の面(T144): 単元へ戻る・題に番号を出さない・ショップへ行かない
+  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': lesson ? '単元へ戻る' : '一覧へ戻る' }, '←');
+  back.addEventListener('click', () => {
+    if (stage.id === CUSTOM_PREVIEW_ID) reenterLab(store); // 試しの面からは問題を作る実験室へ(T109)
+    else if (lesson) returnToLesson(store, false);
+    else gotoStageSelect(store);
+  });
   const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
@@ -37,12 +48,12 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
   const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files' }, '📁 回路') : null;
   const answerButton = stage.blackBox ? h('button', { class: 'btn btn-primary answer-button', type: 'button', 'data-action': 'answer' }, '答える') : null;
   const measureCount = stage.blackBox ? h('span', { class: 'measure-count', 'aria-live': 'polite' }) : null;
-  const coins = createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
+  const coins = createCoinChip(store.getState().save.coins, lesson ? undefined : () => gotoShop(store, stage.id));
   const header = h(
     'header',
     { class: 'header' },
     back,
-    h('h1', { class: 'header-title' }, stage.lab || stage.custom ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`, stage.practice ? practiceTag() : null),
+    h('h1', { class: 'header-title' }, headerTitle(stage), stage.practice ? practiceTag() : null),
     coins.el,
     measureCount,
     undo,

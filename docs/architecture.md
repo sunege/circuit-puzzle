@@ -656,7 +656,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 ### 8.1 骨格(T09 で実装済み)
 
 - `store.ts`: `createStore<T>(initial)` → `Store<T> { getState; setState(updater); subscribe(listener(state, prev)) → unsubscribe }`。updater が同じ参照を返したら通知しない。
-- `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop'; play: PlayState | null; save: SaveData; shopFrom: number | null }`、`PlayState { stageId; history: History<BoardState>; granted; restored }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。遷移は `gotoStage(store, id)`(固定部品だけの盤面から始める)・`gotoStageSelect`・`gotoShop`(面から来たときは `play` を残す。T80)。
+- `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop'; play: PlayState | null; save: SaveData; shopFrom: number | null }`、`PlayState { stageId; history: History<BoardState>; granted; restored }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。遷移は `gotoStage(store, id)`(固定部品だけの盤面から始める。T144 から `learn` は引き継ぐ)・`gotoStageSelect`・`gotoShop`(面から来たときは `play` を残す。T80)。
 - `app.ts`: `startApp(root): AppStore`。`screen` か `play.stageId` が変わるたびに現在の画面を unmount して新しい画面を mount する(同じ面の中の `play.history` の変化では作り直さない。盤面などの再描画は各画面が `subscribe` で行う)。
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
 - `screens/play.ts` のクラス名: `.header` `.goal`(常に目標文。2 行まで `line-clamp`、はみ出すと「…」。タップ・Enter で全文をシート)`.board-area`(残りの高さを使う。上端中央に知らせのバナー `.board-banner`)`.graph-area`(3 段: 見出し行 `.graph-head` = 左に「▶ 出力」ボタン `.graph-run`・測定結果 `.graph-info`(1 行。折り返さない)・右端に 44 px 角の開閉ボタン `.graph-toggle`(▾/▸)/ 状態の行 `.graph-status`(常に 1 行 22 px)/ `.graph-body`。`.collapsed` で状態の行と本体を畳む)`.tray`(1 行目にコストの目安 `.tray-cost`、2 行目に部品トレイ `.tray-body`。T38 から部品を選んでいる間も出したまま。選んだ部品の操作は盤の上のツールバー `.part-toolbar`)。グラフの開閉状態は play 画面のローカル変数。グラフ本体の高さは `clamp(110px, 22dvh, 190px)`(375×812 でグラフを開いて部品を選んでも `.board-area` が 330 px 以上)。
@@ -881,13 +881,15 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `screens/coachController.ts`: `createCoach(opts, enabled): { update(state?) }`。`enabled` は面 1 をクリアしていないとき。バナーの `setCoach`(知らせ・盤面の案内より弱い)、`.graph-run.coach`(run のとき光る)、盤の svg 末尾の `.coach-layer`(wire のとき点線・矢印・`.coach-finger`(SMIL の `animateMotion` で 1.4 秒くり返し。reduced-motion では動かさず始点に置く)。部品を選んでいる間・配線中・測定の演出中は外す。同じ線の層は使い回す)。
 - `InteractionOptions.onRendered({ armed, wiring })`(描き終えるたびに案内を更新)、`MeasureControllerOptions.onChange()`(「出力」を押したとき)、`MeasureController.hasRun()`(この画面で一度でも出力したか。再入場すると忘れる)。
 
-### 8.15 学ぶ(T142・T143 で実装済み)
+### 8.15 学ぶ(T142〜T144 で実装済み)
 
 - 状態(`state.ts`): `ScreenId` に `'learn'`。`AppState.learn: LearnState | null`(`{ lessonId: string | null; card; done: number[] }`。`lessonId` が null なら一覧、`card === cards.length` ならまとめ)。`gotoLearn(store, lessonId = null)`(`play` を捨てて最初のカードから)・`setLearnCard`・`markCardDone`(重ならない)・`finishLesson(store): number`(`applyLearned` で記録して増えたコインを返す。2 回目からは 0)。`gotoStageSelect` は `learn` を null にする。
 - `app.ts`: `screenKey` は `learn:<lessonId ?? 'list'>`(カードの移動では作り直さない)、`mountFor` は `mountLearn`。
 - `screens/homeTabs.ts`: `homeTabs(store, 'puzzle' | 'learn')` → `nav.home-tabs`(高さ 44 px、押されている方に `aria-current="page"`)。面の一覧と学ぶの一覧のヘッダーの下に置く。
 - `screens/learn.ts`: `mountLearn`(一覧 `.learn-list` > `section.learn-chapter` > `button.learn-lesson`(修了で `.learned`・`.learn-check`))。`screens/learnLesson.ts`: `mountLesson`(ヘッダー・`.learn-progress`・`.learn-body`・`.learn-nav`。まとめは `.learn-summary`。「これで解ける」の面は `button.learn-stage`(解放前は `.locked` で押せない))。`screens/learnCards.ts`: `renderCard(card, { done, onDone })`(text・choice・number・tweak。build は「(このカードは準備中)」で、T144 が置き換える。figure は text・choice・number の先頭に出す)。`screens/learnModel.ts`: 純粋な小関数(`counterText`・`progressRatio`・`canAdvance`・`answerText`・`chapterCountText`)。
 - T143: `ui/staticBoard.ts` の `staticBoardSvg(stage, board, label)`(操作できない図。`createReferenceSvg` もこれを使い `reference-svg` クラスを足す)。`screens/learnFigure.ts` の `figureEl(figure)`(`.learn-figure`。`fixed` は `withStageFixtures(stage, EMPTY_BOARD)`、`reference` は想定解)。`screens/learnTweak.ts` の `tweak(card, ctx)`(`.learn-tweak-options` > `.learn-tweak-option[aria-pressed]`、`.learn-readings`(`.hot`・`.burned`)・`.learn-heat` の札。選択肢ごとに盤・読み値をメモ化。2 つ試すと済み)。`screens/learnTweakModel.ts`: 純粋な `tweakDone`・`heatBadge`・`readingLine`。
+- T144(「組む」と単元の面): `state.ts` の `gotoLessonStage(store, stageId)`(`setDynamicStage(getLessonStage(id))` → `gotoStage`。`gotoStage` は `learn` を引き継ぐので単元の状態が残る)・`returnToLesson(store, solved)`(`screen: 'learn'`・`play: null`、solved なら `learn.card` を `done` に足す。`learn` が null なら `gotoLearn(store)`)。`saveBoardNow` は単元の面(`isLessonStageId`)を保存しない。`screens/learnBuild.ts` の `build(card, ctx)`(問い・固定部品だけの図・`button.learn-build`「盤で組む」。済みなら `.learn-build-done` に「できた!」と `button.learn-build-again`「もう一度組む」)。`CardContext.onBuild(stageId)` を `learnLesson.ts` が `gotoLessonStage` につなぐ。
+- 遊ぶ画面の単元の面(`stage.lesson`)の違い: ヘッダーの題は「練習: <title>」、戻るは `aria-label="単元へ戻る"` で `returnToLesson(store, false)`、コインは押せない表示(ショップへ行かない)。合格の記録は `screens/playPassModel.ts` の純粋な `recordClear(save, stage, stars, measured)`(試し・単元の面は記録しない、自作は星だけ、ほかは `applyClear`)。結果シートは「次へ」が「単元にもどる」(`returnToLesson(store, true)`)、次の面の予告・締めの一言・コインの行・「ショップへ」は出さない(`ResultOptions.onShop` は省略可。省くとボタンなし)。「想定解を見る」は出す。トレイは `isInventoryFree` で `allowedValues` と上限だけ(手持ち不足・買う導線は出ない)。ヒントは面の `hints`。
 - CSS: `styles/learn.css`(`index.css` の最後)。正誤は `.right`・`.wrong`(`--ok`・`--danger`)。単元の画面は `#app` を 720 px まで、カードは 640 px まで。
 
 ## 9. 開発コマンド
@@ -1109,6 +1111,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **単元の面**: id 800〜899(`StageDef.lesson: true`)。手持ちを使わず(`isInventoryFree`)、記録・コインに入れず、盤面も保存しない。`allStages()` に入れない。遊ぶときは `setDynamicStage` で登録する。第 1 章は 801〜809(801 電池の直列・802 輪を閉じる・803 抵抗と電流(動かす)・804 0.9 mA・805 直列の電圧(動かす)・806 6 V の分圧・807 並列で 18 mA・808 抵抗と熱(動かす)・809 3 本の直列と断線(動かす))。
 - **T142 実装済み**(画面: 一覧・text・choice・number・まとめ。8.15)。
 - **T143 実装済み**(図と「動かす」カード。8.15)。
+- **T144 実装済み**(「組む」カードと単元の面を遊ぶ。8.15)。
 - **T141 実装済み**(データと判定。純粋): `src/learn/` に型・検証・答え合わせ・「動かす」の読み値・修了の記録。`StageDef.lesson`・`SaveData.learned`。画面は T142〜。
 - **型**(`src/learn/types.ts`。T141):
 

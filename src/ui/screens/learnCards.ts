@@ -1,10 +1,11 @@
-// 「学ぶ」のカード 1 枚の描き方(T142)。text・choice・number。build は T144 で置き換える。
+// 「学ぶ」のカード 1 枚の描き方(T142)。text・choice・number。tweak は learnTweak.ts(T143)、build は learnBuild.ts(T144)。
 import { isNumberCorrect, parseNumberInput } from '../../learn/check';
 import type { LessonCard } from '../../learn/types';
 import { h } from '../dom';
 import { answerText } from './learnModel';
 import { figureEl } from './learnFigure';
 import { tweak } from './learnTweak';
+import { build } from './learnBuild';
 
 type Card<K extends LessonCard['kind']> = Extract<LessonCard, { kind: K }>;
 
@@ -13,6 +14,8 @@ export interface CardContext {
   done: boolean;
   /** このカードが済んだとき */
   onDone: () => void;
+  /** 「組む」カードの「盤で組む」: 単元の面へ行く(T144) */
+  onBuild: (stageId: number) => void;
 }
 
 function text(card: Card<'text'>, ctx: CardContext): HTMLElement {
@@ -110,11 +113,6 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
   );
 }
 
-function pending(card: Card<'build'>, ctx: CardContext): HTMLElement {
-  ctx.onDone();
-  return h('div', { class: 'learn-card' }, h('p', {}, card.prompt), h('p', { class: 'learn-pending' }, '(このカードは準備中)'));
-}
-
 /** カード 1 枚の本体を作る。 */
 export function renderCard(card: LessonCard, ctx: CardContext): HTMLElement {
   switch (card.kind) {
@@ -127,6 +125,6 @@ export function renderCard(card: LessonCard, ctx: CardContext): HTMLElement {
     case 'tweak':
       return tweak(card, ctx);
     case 'build':
-      return pending(card, ctx);
+      return build(card, ctx);
   }
 }

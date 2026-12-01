@@ -48,3 +48,8 @@
 - パズルの画面からのつなぎ(T145)
 
 ## 実装メモ
+- `gotoStage` は `learn: s.learn` で引き継ぐ(単元以外の面でも残るが、一覧へ戻ると `gotoStageSelect` が消す)。`notice` は今までどおり落とす。
+- 合格の記録の分岐を `screens/playPassModel.ts` の `recordClear` に切り出した(試し・単元は記録なし、自作は星だけ)。結果シートは単元の面でコインの行も出さない(`stage.lesson` を custom と同じ扱い)。
+- 単元の面ではヘッダーのコインを押せない表示にした(ショップへの導線を出さない、の解釈)。星は結果シートに出る(記録はしない)。
+- 「組む」は `learnCards.ts` から `learnBuild.ts` に分け、`CardContext.onBuild` を足した。済んだかは state の `done` だけで決まる。
+- プレビューで 1-1・1-2・1-3・1-5・1-6 を盤で組んで合格(スマホ幅と PC 幅)。save.stages は不変。コインの増加は単元の修了(5 枚)だけ。

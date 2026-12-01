@@ -4,7 +4,7 @@ import { canPlay } from '../../game/progress';
 import { getStage } from '../../stages';
 import { displayNo } from '../../stages/worlds';
 import { h } from '../dom';
-import { finishLesson, gotoLearn, gotoStage, markCardDone, setLearnCard } from '../state';
+import { finishLesson, gotoLearn, gotoLessonStage, gotoStage, markCardDone, setLearnCard } from '../state';
 import type { AppStore } from '../state';
 import { renderCard } from './learnCards';
 import { canAdvance, counterText, progressRatio } from './learnModel';
@@ -85,7 +85,16 @@ export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string
     if (card >= total) {
       showSummary();
     } else {
-      body.replaceChildren(renderCard(lesson.cards[card], { done: done.includes(card), onDone: () => { markCardDone(store, card); paint(); } }));
+      body.replaceChildren(
+        renderCard(lesson.cards[card], {
+          done: done.includes(card),
+          onDone: () => {
+            markCardDone(store, card);
+            paint();
+          },
+          onBuild: (stageId) => gotoLessonStage(store, stageId),
+        }),
+      );
     }
     paint();
   };

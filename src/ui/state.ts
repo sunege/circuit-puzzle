@@ -15,6 +15,7 @@ import { setDynamicStage } from '../stages/dynamic';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID, fitLabBoard, labInitialBoard, labStageFor, migrateLabBoard } from '../stages/lab';
 import { applyLearned } from '../learn/progress';
 import { getLesson } from '../learn/chapters';
+import { getLessonStage, isLessonStageId } from '../learn/stages';
 import { createStore } from './store';
 import type { Store } from './store';
 
@@ -130,7 +131,7 @@ export function gotoStage(store: AppStore, stageId: number): void {
     return {
       screen: 'play',
       shopFrom: null,
-      learn: null,
+      learn: s.learn, // 単元の面から単元へ戻れるように残す(T144)
       save,
       play: {
         stageId,
@@ -139,6 +140,26 @@ export function gotoStage(store: AppStore, stageId: number): void {
         restored: last !== undefined,
       },
     };
+  });
+}
+
+/** 単元の面(800〜899)を遊ぶ。`learn` は残るので、`returnToLesson` で同じカードへ戻れる(T144)。 */
+export function gotoLessonStage(store: AppStore, stageId: number): void {
+  setDynamicStage(getLessonStage(stageId));
+  gotoStage(store, stageId);
+}
+
+/** 単元の面から単元の画面へ戻る。solved なら今のカードを済みにする。learn がなければ単元の一覧へ(T144)。 */
+export function returnToLesson(store: AppStore, solved: boolean): void {
+  if (!store.getState().learn) {
+    gotoLearn(store);
+    return;
+  }
+  store.setState((s) => {
+    if (!s.learn) return s;
+    const { card, done } = s.learn;
+    const nextDone = solved && !done.includes(card) ? [...done, card] : done;
+    return { ...s, screen: 'learn', play: null, shopFrom: null, learn: { ...s.learn, done: nextDone } };
   });
 }
 
@@ -168,7 +189,8 @@ export function updateSave(store: AppStore, update: (save: SaveData) => SaveData
 
 /** 盤面を進行データの lastBoard に保存する(未クリアでも)。 */
 export function saveBoardNow(store: AppStore, stageId: number, board: BoardState): void {
-  if (stageId === CUSTOM_PREVIEW_ID || customIndexOf(stageId) !== null) return; // 問題を作る途中の試し・自作の問題の盤面はセーブに入れない(T109・T110)
+  // 問題を作る途中の試し・自作の問題・単元の面の盤面はセーブに入れない(T109・T110・T144)
+  if (stageId === CUSTOM_PREVIEW_ID || customIndexOf(stageId) !== null || isLessonStageId(stageId)) return;
   updateSave(store, (save) => (stageId === LAB_STAGE_ID ? saveLabBoard(save, board) : saveStageBoard(save, stageId, board)));
 }
 
