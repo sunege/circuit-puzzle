@@ -7,6 +7,8 @@ export interface LegendItem {
   width: number;
   short: string;
   shortWidth: number;
+  /** 実験室: 測定点の番号(押して隠す・出す。T125) */
+  probe?: number;
 }
 
 export const LEGEND_Y = 8;
@@ -17,22 +19,49 @@ export const legendLine = (cls: string) => (x: number): SVGElement => s('line', 
 /** 実験室の凡例の、測定点 1 つぶんの項目(線の色と線種は p 本目のもの。T90)。 */
 export function probeLegendItem(p: number, label: string): LegendItem {
   const width = 8 * label.length + 4;
-  return { sample: legendLine(`g-out probe-${p}`), text: label, width, short: label, shortWidth: width };
+  return { sample: legendLine(`g-out probe-${p}`), text: label, width, short: label, shortWidth: width, probe: p };
 }
 
 /**
  * 凡例を svg の左上に足す。右端の予約(拡大のトグル)に届くなら短い表記にする。
+ * toggle があれば、probe を持つ項目は押して隠す・出すボタンになる(T125)。
  * left は凡例の左端(画面の x。軸の左端より左にはならない)。
  */
-export function appendLegend(svg: SVGSVGElement, items: readonly LegendItem[], x0: number, width: number, left: number, reserve: number): void {
+export function appendLegend(svg: SVGSVGElement, items: readonly LegendItem[], x0: number, width: number, left: number, reserve: number, toggle?: LegendToggle): void {
   const legendX = Math.max(x0, left);
   const fullEnd = items.reduce((x, it) => x + 22 + it.width, legendX);
   const compact = fullEnd > width - reserve;
   const legend = s('g', { class: 'g-legend' });
   let lx = legendX;
   for (const it of items) {
-    legend.append(it.sample(lx), s('text', { x: lx + 22, y: LEGEND_Y, 'dominant-baseline': 'central' }, compact ? it.short : it.text));
-    lx += 22 + (compact ? it.shortWidth : it.width);
+    const w = 22 + (compact ? it.shortWidth : it.width);
+    const parts = [it.sample(lx), s('text', { x: lx + 22, y: LEGEND_Y, 'dominant-baseline': 'central' }, compact ? it.short : it.text)];
+    if (toggle?.toggle && it.probe !== undefined) legend.append(toggleItem(it.probe, it.text, lx, w, parts, toggle.hidden(it.probe), toggle.toggle));
+    else legend.append(...parts);
+    lx += w;
   }
   svg.append(legend);
+}
+
+export interface LegendToggle {
+  hidden(p: number): boolean;
+  toggle?: (p: number) => void;
+}
+
+/** 押せる範囲(幅 w × 高さ 24)の透明な rect を敷いた、凡例の 1 項目のボタン。 */
+function toggleItem(p: number, label: string, x: number, w: number, parts: SVGElement[], hidden: boolean, toggle: (p: number) => void): SVGElement {
+  const g = s('g', { class: `g-legend-item${hidden ? ' off' : ''}`, role: 'button', tabindex: '0', 'aria-pressed': String(!hidden), 'aria-label': `${label} を${hidden ? '出す' : '隠す'}` });
+  g.append(s('rect', { class: 'g-legend-hit', x: x - 2, y: LEGEND_Y - 12, width: w + 2, height: 24 }), ...parts);
+  g.addEventListener('pointerdown', (e) => e.stopPropagation()); // グラフをなぞる操作(graphScrub)を始めない
+  g.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggle(p);
+  });
+  g.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    e.stopPropagation();
+    toggle(p);
+  });
+  return g;
 }

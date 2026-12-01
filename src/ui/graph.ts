@@ -9,6 +9,8 @@ import { s } from './board/svg';
 import { formatQuantity } from './format';
 import { appendLegend, legendLine, LEGEND_Y, probeLegendItem } from './graphLegend';
 import type { LegendItem } from './graphLegend';
+import { isHidden, visibleItems } from './labView';
+import type { LabGraphView } from './labView';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
@@ -44,6 +46,10 @@ export interface GraphInput {
   board?: BoardState;
   /** 枠の左下に小さく出す注意(T124。実験室の「細かく計算しきれません」)。 */
   note?: string;
+  /** 実験室の表示の状態(T125)。hidden の測定点は線・範囲・丸を出さない。 */
+  labView?: LabGraphView;
+  /** 実験室の凡例を押したとき(測定点 p の表示・非表示)。あれば凡例の項目がボタンになる。 */
+  onToggleProbe?: (p: number) => void;
 }
 
 /** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
@@ -93,6 +99,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 測定点の名前。実験室は消した測定点を除いた測定の並びから(T90)
   const labelOf = (p: number): string => (lab ? (measured ?? input.live)?.probeLabels[p] : undefined) ?? stage.probes[p]?.label ?? `OUT${p + 1}`;
   const issues = input.issues;
+  const view = input.labView;
+  const hide = (p: number): boolean => stage.lab === true && isHidden(view, p);
   const lab = measuresOnly(stage); // 実験室(T72)・ブラックボックス(T106): 目標・帯・判定区間は描かない
   const tolerance = !lab && stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
   const N = target.samples[0]?.length ?? 200;
@@ -128,7 +136,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       rippleMaxV: ripple.rippleMaxV,
       tolerance: ripple.tolerance,
       ripple: measured?.judge?.ripple ?? null,
-      values: [...targets, ...outputs, ...lives].flatMap(rangeValues),
+      values: [...targets, ...visibleItems(outputs, view), ...visibleItems(lives, view)].flatMap(rangeValues),
     });
     lo = r.lo * k;
     hi = r.hi * k;
@@ -160,7 +168,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     // 出力が大きく外れるときは軸を切り、はみ出しを端の札で示す(T49)
     const fit = fitOutputRange(
       { lo, hi },
-      [...outputs, ...lives].flatMap(rangeValues).map((v) => Float64Array.from(v, (x) => x * k)),
+      [...visibleItems(outputs, view), ...visibleItems(lives, view)].flatMap(rangeValues).map((v) => Float64Array.from(v, (x) => x * k)),
     );
     ({ lo, hi } = fit);
     clip = { over: fit.overMax, under: fit.underMin };
@@ -260,11 +268,13 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   }
   if (input.trace !== 'reserve') {
     outputs.forEach((o, p) => {
+      if (hide(p)) return;
       svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, YC).join(' ') }));
     });
   }
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {
+    if (hide(p)) return;
     svg.append(s('polyline', { class: `g-live probe-${p}`, points: pts(o, 0, YC).join(' ') }));
   });
   // 縦軸を切ったときの札(「↑ 1.2 kV」)。測定があれば演出中も出す
@@ -294,7 +304,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (probeCount > 1) {
     targets.forEach((t, p) => {
       const series = outputs[p] ?? t;
-      if (lab && !outputs[p]) return;
+      if ((lab && !outputs[p]) || hide(p)) return;
       const i = Math.round((series.values.length - 1) * 0.82);
       const y = Y(series.values[i]) - 7;
       svg.append(
@@ -333,9 +343,10 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (lives.length > 0) {
     items.push({ sample: legendLine('g-live'), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26 });
   }
-  appendLegend(svg, items, x0, W, input.legendLeft ?? 0, input.legendReserve ?? 0);
+  appendLegend(svg, items, x0, W, input.legendLeft ?? 0, input.legendReserve ?? 0, lab ? { hidden: (p) => hide(p), toggle: input.onToggleProbe } : undefined);
 
-  const paths = outputs.map((o) => {
+  const paths = outputs.map((o, p) => {
+    if (hide(p)) return new Float64Array(0);
     const n = o.values.length;
     const xy = new Float64Array(n * 2);
     for (let i = 0; i < n; i++) {

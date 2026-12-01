@@ -46,3 +46,7 @@
 - 拡大・カーソル(T126・T127)
 
 ## 実装メモ
+- `ui/labView.ts`(`isHidden`・`visibleItems` も)、`screens/labScope.ts`、`LegendToggle`(graphLegend.ts)。測定点を隠すと `paths[p]` は空で、graphCursor の丸も自動で消える。
+- measureController.ts は 400 行対策でインターフェースを `measureTypes.ts` に出した(325 行。re-export あり)。graph.ts は 359 行。
+- 隠したときの縦軸は `visibleItems` で範囲から外す(ripple の拡大・通常の両方)。凡例を押して描き直すと、キーボードの焦点は外れる。
+- プレビューでの画面確認はしていない(テスト・型のみ)。

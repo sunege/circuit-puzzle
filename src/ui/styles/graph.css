@@ -472,3 +472,26 @@
 .graph-svg .g-live.probe-1 {
   stroke: var(--out-2);
 }
+
+.graph-svg .g-legend-item {
+  cursor: pointer;
+  outline: none;
+}
+
+.graph-svg .g-legend-hit {
+  fill: transparent;
+}
+
+.graph-svg .g-legend-item:focus-visible .g-legend-hit {
+  stroke: var(--text-dim);
+  stroke-width: 1;
+}
+
+.graph-svg .g-legend-item.off line,
+.graph-svg .g-legend-item.off text {
+  opacity: 0.35;
+}
+
+.graph-svg .g-legend-item.off text {
+  text-decoration: line-through;
+}

@@ -47,6 +47,7 @@ import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { createClearHandler } from './playPass';
 import { createAnswerFlow } from './answerSheet';
 import { createPlayHeader } from './playHeader';
+import { createLabScope } from './labScope';
 import { createXyToggle } from './xyToggle';
 import { createZoomToggle } from './zoomToggle';
 
@@ -174,8 +175,11 @@ export const mountPlay: MountScreen = (root, store) => {
   const live = createLiveToggle(() => measure.refresh()); // 試し(いまの回路の点線)のオン・オフ(T67)
   const xy = stage.lab ? createXyToggle(() => measure.refresh()) : undefined; // 実験室の XY(T98)
   graphBody.append(live.el, ...(xy ? [xy.el] : []));
+  const labScope = stage.lab ? createLabScope(() => measure.refresh()) : undefined; // 実験室のグラフの表示の状態(T125)
   const measure = createMeasureController({
     stage,
+    labView: labScope?.get,
+    onToggleProbe: labScope?.toggle,
     runButton,
     infoEl: errorEl,
     onHints: (hints, m, st) => (status.setHints(hints), logic?.update(m ?? null, st ?? 'none')),
