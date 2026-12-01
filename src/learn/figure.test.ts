@@ -16,6 +16,18 @@ function lines(fig: CircuitFigure): string[] {
   return figureReadings(stage, figureBoard(stage, fig), figureEvaluation(stage, fig)).map((r) => `${r.label} ${r.text}`);
 }
 
+describe('figureReadings(第 3 章)', () => {
+  it('ダイオード', () => {
+    const a = lines(circuitOf('c3-diode', '向きがそろうと流れる'));
+    expect(a.join(' ')).toContain('4.26 V');
+    expect(a.join(' ')).toContain('4.26 mA');
+    const stage = getLessonStage(823);
+    const fig = circuitOf('c3-diode', '逆向きは通さない');
+    const rs = figureReadings(stage, figureBoard(stage, fig), figureEvaluation(stage, fig));
+    expect(rs.length).toBeGreaterThan(0);
+  });
+});
+
 describe('figureReadings', () => {
   it('1-4 色で見る高さ', () => {
     expect(lines(circuitOf('c1-series', '色で見る高さ'))).toEqual(['電流 3.00 mA', '真ん中 6.00 V']);

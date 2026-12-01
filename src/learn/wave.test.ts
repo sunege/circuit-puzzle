@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { allChapters, parseChapter } from './chapters';
 import { getLessonStage } from './stages';
+import { tweakBoard } from './tweak';
 import type { LessonCard, WaveFigure } from './types';
 import { WAVE_POINTS, tweakWaveData, waveFigureData, waveYRange } from './wave';
 import type { WaveData } from './wave';
@@ -70,6 +71,73 @@ describe('waveFigureData', () => {
   });
 });
 
+const wf = (stage: number, over: Partial<WaveFigure> = {}): WaveFigure => ({ kind: 'wave', stage, show: 'reference', ...over });
+const after = (d: WaveData, line: number, from: number): number[] => Array.from(d.lines[line]!.values).filter((_, i) => d.times[i]! >= from);
+
+describe('waveFigureData(第 3 章)', () => {
+  it('3-1 交流のグラフ', () => {
+    const d = dataOf(waveCard('c3-ac', '交流のグラフ'));
+    expect(at(d, 0, 0.025)).toBeCloseTo(5, 2);
+    expect(at(d, 0, 0.075)).toBeCloseTo(-5, 2);
+  });
+  it('3-1 交流でも分圧', () => {
+    const d = dataOf(waveCard('c3-ac', '交流でも分圧'));
+    expect(d.lines).toHaveLength(2);
+    expect(at(d, 0, 0.05)).toBeCloseTo(2.5, 2);
+    expect(at(d, 0, 0.15)).toBeCloseTo(-2.5, 2);
+    expect(at(d, 1, 0.05)).toBeCloseTo(5, 2);
+  });
+  it('3-3 半分だけ残る・逆向き', () => {
+    const d = dataOf(waveCard('c3-halfwave', '半分だけ残る'));
+    expect(at(d, 0, 0.025)).toBeCloseTo(4.26, 2);
+    expect(at(d, 0, 0.075)).toBeLessThan(0.01);
+    expect(at(d, 1, 0.075)).toBeCloseTo(-5, 2);
+    const r = dataOf(wf(828, { probes: ['OUT'] }));
+    expect(at(r, 0, 0.075)).toBeCloseTo(-4.26, 2);
+    expect(Math.abs(at(r, 0, 0.025))).toBeLessThan(0.01);
+  });
+  it('3-4 リップル', () => {
+    const d = dataOf(wf(825, { probes: ['OUT'] }));
+    expect(Math.max(...after(d, 0, 0.4))).toBeCloseTo(3.99, 2);
+    expect(Math.min(...after(d, 0, 0.4))).toBeCloseTo(3.66, 2);
+    const e = dataOf(wf(825, { probes: ['OUT'], set: { p1: 0.0001 } }));
+    expect(Math.max(...after(e, 0, 0.4))).toBeCloseTo(4.23, 2);
+    expect(Math.min(...after(e, 0, 0.4))).toBeCloseTo(1.89, 2);
+  });
+  it('3-5 全波整流', () => {
+    const d = dataOf(waveCard('c3-bridge', '全波整流'));
+    expect(at(d, 0, 0.025)).toBeCloseTo(3.53, 2);
+    expect(at(d, 0, 0.075)).toBeCloseTo(3.53, 2);
+    expect(at(d, 0, 0.05)).toBeLessThan(0.01);
+    expect(end(d, 0)).toBeCloseTo(3.53, 2);
+    const f = dataOf(wf(826, { show: 'fixed' }));
+    expect(at(f, 0, 0.025)).toBeCloseTo(3.53, 2);
+    expect(at(f, 0, 0.075)).toBeLessThan(0.01);
+    const g = dataOf(waveCard('c3-bridge', '平らにしやすい'));
+    expect(Math.max(...after(g, 0, 0.4))).toBeCloseTo(3.26, 2);
+    expect(Math.min(...after(g, 0, 0.4))).toBeCloseTo(3.14, 2);
+  });
+});
+
+describe('tweakWaveData(第 3 章)', () => {
+  it('3-1 周波数', () => {
+    const c = tweakCard('c3-ac', 820);
+    const d = tweakWaveData(getLessonStage(820), c);
+    expect(d.lines.map((l) => l.label)).toEqual(['5 Hz', '10 Hz', '20 Hz']);
+    expect(at(d, 0, 0.05)).toBeCloseTo(5, 2);
+    expect(at(d, 0, 0.1)).toBeLessThan(0.01);
+    expect(at(d, 1, 0.025)).toBeCloseTo(5, 2);
+    expect(at(d, 2, 0.0125)).toBeCloseTo(4.99, 2);
+    expect(at(d, 2, 0.05)).toBeLessThan(0.01);
+    for (const i of [0, 1, 2]) expect(Math.max(...d.lines[i]!.values)).toBeGreaterThan(4.98);
+    expect(tweakBoard(getLessonStage(820), c, 2).parts.find((p) => p.id === 'v1')?.params).toEqual({ amplitude: 5, hz: 20 });
+  });
+  it('3-4 容量', () => {
+    const d = tweakWaveData(getLessonStage(825), tweakCard('c3-smooth', 825));
+    expect(d.lines).toHaveLength(3);
+  });
+});
+
 describe('tweakWaveData', () => {
   it('810 閉じる時刻', () => {
     const c = tweakCard('c2-time', 810);
@@ -110,6 +178,15 @@ describe('waveYRange', () => {
     expect(r.hi).toBeLessThanOrEqual(3.6);
     expect(waveYRange(d.lines, [{ v: 5, text: 'x' }]).hi).toBeGreaterThan(5);
   });
+  it('負の値は下にも余白', () => {
+    const a = waveYRange(dataOf(waveCard('c3-ac', '交流のグラフ')).lines);
+    expect(a.lo).toBeCloseTo(-6, 1);
+    expect(a.hi).toBeCloseTo(6, 1);
+    const b = waveYRange(dataOf(wf(828, { probes: ['OUT'] })).lines);
+    expect(b.lo).toBeCloseTo(-4.68, 2);
+    expect(b.hi).toBeCloseTo(0.43, 2);
+    expect(waveYRange(dataOf(wf(810)).lines).lo).toBe(0);
+  });
 });
 
 describe('wave・flips の検証の拒否', () => {
@@ -135,6 +212,8 @@ describe('wave・flips の検証の拒否', () => {
   });
   it('tweak', () => {
     expect(() => parseChapter(tw({}, [{ label: 'a', value: 1, flips: [1] }, { label: 'b', flips: [2] }]))).toThrow();
+    expect(() => parseChapter(tw({}, [{ label: 'a', value: 1, hz: 5 }, { label: 'b', flips: [2] }]))).toThrow('1 つだけ');
+    expect(() => parseChapter(tw({ stage: 812, part: 'r1' }, [{ label: 'a', hz: 5 }, { label: 'b', hz: 10 }]))).toThrow('交流電源');
     expect(() => parseChapter(tw({ stage: 812, part: 'r1' }, [{ label: 'a', flips: [1] }, { label: 'b', flips: [2] }]))).toThrow('スイッチ');
     expect(() => parseChapter(tw({}, [{ label: 'a', flips: [0.05] }, { label: 'b', flips: [2] }]))).toThrow();
     expect(() => parseChapter(tw({}, [{ label: 'a', flips: [99] }, { label: 'b', flips: [2] }]))).toThrow('観測時間');

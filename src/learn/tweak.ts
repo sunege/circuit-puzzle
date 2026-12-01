@@ -20,6 +20,8 @@ export function tweakBoard(stage: StageDef, card: TweakCard, index: number): Boa
   const board = withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
   if (opt.remove) return editParts(board, [card.part]);
   if (opt.flips) return { ...board, parts: board.parts.map((p) => (p.id === card.part ? { ...p, timing: { start: 0, flips: [...(opt.flips as number[])] } } : p)) };
+  const hz = opt.hz;
+  if (hz !== undefined) return { ...board, parts: board.parts.map((p) => (p.id === card.part && p.params ? { ...p, params: { ...p.params, hz } } : p)) };
   if (opt.value === undefined) return board;
   return editParts(board, [], { [card.part]: opt.value });
 }

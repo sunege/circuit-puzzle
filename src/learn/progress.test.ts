@@ -27,7 +27,7 @@ describe('worldLearnTarget', () => {
     expect(cs.length).toBeGreaterThan(1);
     expect(worldLearnTarget(cs, createInitialSave()).id).toBe(1);
     expect(worldLearnTarget(cs, saveWith(ids(1))).id).toBe(2);
-    expect(worldLearnTarget(cs, saveWith([...ids(1), ...ids(2)])).id).toBe(1);
+    expect(worldLearnTarget(cs, saveWith([...ids(1), ...ids(2)])).id).toBe(3);
   });
   it('ワールド 6 はいつも第 1 章', () => {
     const cs = chaptersForWorld(6);

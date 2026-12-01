@@ -17,16 +17,26 @@ type NumberCard = Extract<LessonCard, { kind: 'number' }>;
 
 describe('データ', () => {
   it('章・単元・面が通る', () => {
-    expect(allChapters()).toHaveLength(2);
+    expect(allChapters()).toHaveLength(3);
     expect(allChapters()[0]?.lessons).toHaveLength(8);
     expect(allChapters()[1]?.lessons.map((l) => l.id)).toEqual(['c2-time', 'c2-capacitor', 'c2-tau', 'c2-discharge']);
-    expect(lessonStages()).toHaveLength(14);
+    expect(lessonStages()).toHaveLength(24);
     expect(lessonNo('c2-tau')).toBe('2-3');
     expect(lessonsForStage(6).map((l) => l.id)).toEqual(['c2-capacitor', 'c2-tau']);
     expect(lessonsForStage(14).map((l) => l.id)).toEqual(['c2-tau']);
     expect(lessonNo('c1-ohm')).toBe('1-3');
     expect(nextLessonId('c1-tester')).toBe('c2-time');
-    expect(nextLessonId('c2-discharge')).toBeNull();
+    expect(nextLessonId('c2-discharge')).toBe('c3-ac');
+    expect(nextLessonId('c3-bridge')).toBeNull();
+    expect(lessonNo('c3-smooth')).toBe('3-4');
+    const c3 = allChapters()[2]!;
+    expect(c3.lessons.map((l) => l.id)).toEqual(['c3-ac', 'c3-diode', 'c3-halfwave', 'c3-smooth', 'c3-bridge']);
+    expect(c3.lessons.map((l) => l.cards.length)).toEqual([8, 7, 7, 8, 8]);
+    expect(lessonsForStage(8).map((l) => l.id)).toEqual(['c3-diode', 'c3-halfwave']);
+    expect(lessonsForStage(9).map((l) => l.id)).toEqual(['c3-smooth']);
+    expect(lessonsForStage(33).map((l) => l.id)).toEqual(['c3-bridge']);
+    expect(lessonsForStage(10).map((l) => l.id)).toEqual(['c3-bridge']);
+    expect(chaptersForWorld(1).map((c) => c.id)).toEqual([1, 2, 3]);
     expect(nextLessonId('c1-voltage')).toBe('c1-current');
     expect(lessonsForStage(32).map((l) => l.id)).toEqual(['c1-current', 'c1-ohm']);
     expect(chaptersForWorld(6).map((c) => c.id)).toEqual([1]);
@@ -58,6 +68,19 @@ describe('データ', () => {
     run(807, (b) => ({ ...b, parts: b.parts.slice(0, 1) })); // 抵抗 1 本
     const val = (v: number) => (b: BoardState): BoardState => ({ ...b, parts: b.parts.map((p) => ({ ...p, value: v })) });
     run(810, (b) => ({ ...b, parts: [], wires: [] }));
+    const setVal = (v: number) => (b: BoardState): BoardState => ({ ...b, parts: b.parts.map((p) => ({ ...p, value: v })) });
+    const none = (b: BoardState): BoardState => ({ ...b, parts: [] });
+    const diode = (x: number, y: number, rot: 0 | 90 | 180 | 270) => (b: BoardState): BoardState => ({ ...b, parts: [{ id: 'p1', type: 'diode', x, y, rot }] });
+    for (const v of [4700, 20000]) run(821, setVal(v));
+    run(821, none);
+    run(822, none);
+    run(822, diode(10, 3, 180));
+    run(824, none);
+    run(824, diode(8, 8, 180));
+    for (const v of [0.0001, 0.00033]) run(825, setVal(v));
+    run(825, none);
+    run(826, none);
+    run(826, diode(4, 8, 90));
     run(810, (b) => ({ ...b, parts: b.parts.map((p) => ({ ...p, timing: { start: 0, flips: [1] } })) }));
     run(812, val(0.00001));
     run(812, val(0.001));

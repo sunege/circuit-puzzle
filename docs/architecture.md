@@ -1239,8 +1239,8 @@ export interface WaveFigure {
 }
 export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure;
 
-/** value・remove・flips のどれか 1 つ。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })*/
-export interface TweakOption { label: string; value?: number; remove?: true; flips?: number[] }
+/** value・remove・flips・hz のどれか 1 つ。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })。hz は交流電源の周波数(T156) */
+export interface TweakOption { label: string; value?: number; remove?: true; flips?: number[]; hz?: number }
 
 // tweak のカードに足す(どちらも省略できる)
 //   view?: 'readings' | 'wave'   省略は 'readings'(第 1 章のまま: 最後の時刻の読み値と熱)
@@ -1266,7 +1266,7 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
 
 - **中身は Opus が書いた**: `src/learn/data/chapter3.json`(5 単元: 3-1 交流 `c3-ac`・3-2 ダイオード `c3-diode`・3-3 半波整流 `c3-halfwave`・3-4 なめらかにする `c3-smooth`・3-5 全波整流とブリッジ `c3-bridge`)、単元の面 `lesson820.json`〜`lesson829.json`、挿し絵 `src/learn/illust/ac-water.svg`・`check-valve.svg`・`tank-smooth.svg`。数値は Opus が今のパイプライン(`validateStage` → `evaluateBoard`)で確かめた実測(T156 の「テスト」)。中身(文・数値)を変えたくなったら、止めてユーザーに確認する。
 - **単元の面**(第 3 章は 820〜829 の 10 個を全部使う): 820 交流を見る(交流 5 V・10 Hz と 1 kΩ。図と「動かす」だけ)・821 交流を分ける(5 Hz。抵抗 1 本を置く「組む」)・822 ダイオードの向き(電池 5 V・ダイオード・1 kΩ・電流計。「組む」)・823 逆向きのダイオード(図だけ)・824 半分だけ通す(半波整流の「組む」)・825 なめらかにする(1000 µF を置く「組む」)・826 負の半分も使う(ブリッジの右上の 1 個を置く「組む」。観測 0.325 秒で、最後の時刻が + の山)・827 全波をなめらかに(図だけ)・828 逆向きの半波整流(図だけ)・829 ブリッジの負の半分(図だけ。観測 0.275 秒で、最後の時刻が − の山。電流の流れの図で − のときの道を見せる)。「図だけ」の面は全部が固定部品で、想定解は空(そのままで合格する)。
-- **「動かす」で交流電源の周波数を変える**(T156): 選択肢に `hz` を足す。
+- **「動かす」で交流電源の周波数を変える**(T156。実装済み。`chapters.ts` の `tweakOption`・`tweak.ts` の `tweakBoard`・`wave.ts` の `waveYRange`・第 3 章は `allChapters()` と `stages.ts` の `RAW` に登録済み): 選択肢に `hz` を足す。
 
 ```ts
 /** value・remove・flips・hz のどれか 1 つ。hz は交流電源(acSource)の周波数 [Hz](params の hz だけを替える) */

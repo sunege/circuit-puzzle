@@ -74,7 +74,7 @@ export function tweakWaveData(stage: StageDef, card: TweakCard): WaveData {
   return data;
 }
 
-/** 縦軸の範囲。0 と全部の値と印の v を含み、上に 1 割ほどの余白。 */
+/** 縦軸の範囲。0 と全部の値と印の v を含み、上に 1 割ほどの余白(lo が 0 より下なら下にも)。 */
 export function waveYRange(lines: readonly WaveLine[], marks: readonly WaveMark[] = []): { lo: number; hi: number } {
   let lo = 0;
   let hi = 0;
@@ -91,6 +91,6 @@ export function waveYRange(lines: readonly WaveLine[], marks: readonly WaveMark[
   }
   if (hi === 0 && lo === 0) hi = 1;
   const span = hi - lo;
-  return { lo, hi: hi + span * 0.1 };
+  return { lo: lo < 0 ? lo - span * 0.1 : lo, hi: hi + span * 0.1 };
 }
 

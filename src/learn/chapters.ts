@@ -7,6 +7,7 @@ import { arr, block, fail, figure, lessonStage, num, obj, rich, richList, str, t
 import type { StageDef } from '../stages/types';
 import chapter1 from './data/chapter1.json';
 import chapter2 from './data/chapter2.json';
+import chapter3 from './data/chapter3.json';
 
 function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: string }): TweakOption {
   const o = obj(v, path);
@@ -14,7 +15,14 @@ function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: st
   const hasValue = o.value !== undefined;
   const hasRemove = o.remove !== undefined;
   const hasFlips = o.flips !== undefined;
-  if ([hasValue, hasRemove, hasFlips].filter(Boolean).length !== 1) fail(path, 'は value・remove・flips のどれか 1 つだけを持ちます');
+  const hasHz = o.hz !== undefined;
+  if ([hasValue, hasRemove, hasFlips, hasHz].filter(Boolean).length !== 1) fail(path, 'は value・remove・flips・hz のどれか 1 つだけを持ちます');
+  if (hasHz) {
+    if (part.type !== 'acSource') fail(`${path}.hz`, `は 交流電源にだけ付けられます(${part.type})`);
+    const hz = num(o.hz, `${path}.hz`);
+    if (!(hz > 0 && hz <= 1000)) fail(`${path}.hz`, `は 0 より大きく 1000 以下でなければなりません(${hz})`);
+    return { label, hz };
+  }
   if (hasFlips) {
     if (part.type !== 'switch' && part.type !== 'spdt') fail(`${path}.flips`, `は スイッチか切替スイッチにだけ付けられます(${part.type})`);
     const flips = arr(o.flips, `${path}.flips`).map((x, i) => num(x, `${path}.flips[${i}]`));
@@ -165,7 +173,7 @@ let cache: ChapterDef[] | null = null;
 export function allChapters(): ChapterDef[] {
   if (!cache) {
     const seen = new Set<string>();
-    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen)];
+    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen)];
   }
   return cache;
 }
