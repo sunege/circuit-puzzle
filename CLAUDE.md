@@ -31,7 +31,7 @@
 ## コーディング規約
 
 - `strict` を守る。`any` と `// @ts-ignore` は使わない。
-- `src/sim` `src/judge` `src/board` `src/stages` `src/game` は DOM・`window`・`localStorage` に触れない純粋なロジックにする(`src/game/save.ts` の localStorage アクセスだけは例外で、ストレージを引数で受け取れるようにする)。
+- `src/sim` `src/judge` `src/board` `src/stages` `src/game` `src/learn` は DOM・`window`・`localStorage` に触れない純粋なロジックにする(`src/game/save.ts` の localStorage アクセスだけは例外で、ストレージを引数で受け取れるようにする)。
 - テストは対象ファイルの隣に `*.test.ts`。数値は `toBeCloseTo` か相対誤差で比べる。
 - 依存パッケージを追加しない(チケットに書かれている場合を除く)。
 - UI の文言とコメントは日本語でよい。識別子は英語。

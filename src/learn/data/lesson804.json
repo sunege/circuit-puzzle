@@ -1,0 +1,130 @@
+{
+  "id": 804,
+  "title": "0.9 mA を流す",
+  "goal": "9 V の電池で、電流計に 0.9 mA を流す",
+  "durationS": 1,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 6,
+      "y": 8,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "a1",
+      "type": "ammeter",
+      "x": 10,
+      "y": 10,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "current",
+      "fixedPartId": "a1",
+      "label": "電流"
+    }
+  ],
+  "hints": [
+    "電流 = 電圧 ÷ 抵抗。",
+    "点線の場所に抵抗を置き、下の端を電流計につなぎます。",
+    "9 V ÷ 0.9 mA = 10 kΩ。"
+  ],
+  "circuitName": "電流を決める抵抗",
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 6,
+        "y": 8
+      },
+      "to": {
+        "x": 6,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 6,
+        "y": 6
+      },
+      "to": {
+        "x": 10,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 6,
+        "y": 10
+      },
+      "to": {
+        "x": 6,
+        "y": 12
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "resistor",
+      "x": 10,
+      "y": 6,
+      "rot": 90
+    }
+  ],
+  "limits": {
+    "resistor": 1
+  },
+  "allowedValues": {
+    "resistor": [
+      1000,
+      3000,
+      10000,
+      30000
+    ]
+  },
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 10,
+        "y": 6,
+        "rot": 90,
+        "value": 10000
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 10,
+          "y": 8
+        },
+        "to": {
+          "x": 10,
+          "y": 10
+        }
+      }
+    ]
+  },
+  "lesson": true
+}

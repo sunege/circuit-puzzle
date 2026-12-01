@@ -1078,3 +1078,43 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
   - 自作の問題・周波数特性・目標の計算では使わない。
 
 - **T140 実装済み**(仕上げ): 上の項目はすべて実装済み。spec.md に 3.15 の節を足した。`stages/validate.ts` を `validateParse.ts`(JSON の読み取り部品)・`validateCheck.ts`(整合性の検査)・`validate.ts`(`validateStage`)に分けた。次回以降に回したもの: 「学ぶ」タブ、雑音を使う面、平均化、ヒューズ。
+
+### 第 9 回: 学ぶ(フェーズ 3.16、T141〜T145)
+
+2026-12-01 に、ユーザーの要望(中学のオームの法則からスモールステップで学び、パズルが解けるようになる)を受けて決めた。ユーザーは Opus の「おすすめ」をすべて採った。各チケットで実装したら、上の各節も書き換え、ここに「実装済み」と書く。
+
+- **入口と縛り**: ホームの上に「パズル | 学ぶ」の切り替え。単元はいつでも開け、面の解放とは関係しない(縛らない)。パズルからは、ワールドの見出しとヒントのシートから関係する単元へ行ける(T145)。
+- **段階的に作る**: 今回は仕組みと第 1 章「電気の基本」(8 単元)だけ。第 2 章以降(時間で変わる・交流と整流・コイル・半導体・オペアンプ・調べる・増幅・論理)は、ユーザーが第 1 章を触ってから。
+- **中身は Opus が書く**: `src/learn/data/chapter1.json`(単元の文)と `src/learn/data/lesson801.json`〜`lesson809.json`(単元の面)は Opus が書いて置いた。面の想定解の合格・間違いの不合格・「動かす」の数値は、Opus が今のパイプライン(`validateStage` → `evaluateBoard`)で確かめた実測(T141 の「テスト」)。値は E24 の抵抗だけ(`allowedValues` も)。
+- **ごほうび**: 単元を初めて修了すると 5 コイン(`LESSON_REWARD`)。面の初クリアは 20。
+- **単元の面**: id 800〜899(`StageDef.lesson: true`)。手持ちを使わず(`isInventoryFree`)、記録・コインに入れず、盤面も保存しない。`allStages()` に入れない。遊ぶときは `setDynamicStage` で登録する。第 1 章は 801〜809(801 電池の直列・802 輪を閉じる・803 抵抗と電流(動かす)・804 0.9 mA・805 直列の電圧(動かす)・806 6 V の分圧・807 並列で 18 mA・808 抵抗と熱(動かす)・809 3 本の直列と断線(動かす))。
+- **型**(`src/learn/types.ts`。T141):
+
+```ts
+export interface ChapterDef {
+  id: number;            // 1 から。「第 1 章」
+  title: string;         // "電気の基本"
+  lead: string;          // 一覧に出す一文
+  worlds: number[];      // 見出しに「学ぶ」を出すワールドの id(T145)
+  lessons: LessonDef[];
+}
+export interface LessonDef {
+  id: string;            // "c1-ohm"(全章で重ならない。セーブの learned に入る)
+  title: string;
+  lead: string;
+  cards: LessonCard[];
+  summary: string[];     // まとめ(1〜4 行)
+  stages: number[];      // 「これで解ける」面の id(空でもよい)
+}
+export interface LessonFigure { stage: number; show: 'fixed' | 'reference' }   // 単元の面の盤を図にする
+export interface TweakOption { label: string; value?: number; remove?: true }    // value か remove のどちらか
+export type LessonCard =
+  | { kind: 'text'; body: string[]; figure?: LessonFigure }
+  | { kind: 'choice'; question: string; figure?: LessonFigure; options: { label: string; correct?: true; why: string }[] }
+  | { kind: 'number'; question: string; figure?: LessonFigure; unit: string; answer: number; tolerance?: number; hint: string; explain: string }
+  | { kind: 'tweak'; stage: number; part: string; prompt: string; options: TweakOption[] }
+  | { kind: 'build'; stage: number; prompt: string };
+```
+
+- **カードの済み方**(T142〜T144): text は出したら、choice は正解を選んだら、number は正解か「答えを見る」で、tweak は 2 つ以上の選択肢を試したら、build は単元の面に合格したら済む。済むまで「次へ」は押せない。最後のカードの次がまとめの画面で、そこで修了を記録する。単元の途中の位置は保存しない(入り直すと最初から)。
+- **数値の答え**: 相対誤差 2%(`tolerance` で変えられる)まで正解。全角の数字も読む(`parseNumberInput`)。
