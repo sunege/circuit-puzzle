@@ -44,3 +44,7 @@
 - 一覧の章(T153)
 
 ## 実装メモ
+- `learnTweakWave.ts`(`tweakWaveCard(stage, card)` → `{ el, show(roles) }`)と、純粋な `waveRoles(count, tried, current, done)`(`learnTweakModel.ts`)。縦軸は全選択肢で固定、線の名前は線の端ではなく図の下の凡例(いまの線は太字)にした。
+- 線は全部 `color: 0`(出力の色)で、main と faint の違いは太さと薄さ。`view: 'wave'` のときだけカードに `learn-tweak-wave` を付け、盤は 200 px・波形は 180 px まで。
+- 画面で確認: 2-1〜2-4(スマホ・PC・ダーク)、1-3・1-8 の読み値。未確認: 1-4・1-7 の「動かす」(読み値側は無変更)、`ctx.done` で戻った表示(テストのみ)。
+

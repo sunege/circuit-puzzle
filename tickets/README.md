@@ -292,7 +292,7 @@
 | --- | --- | --- | --- |
 | T150 | [波形の図と「動かす」の時刻(データと純粋な計算)](T150-learn-wave-model.md) | T149 | 完了 |
 | T151 | [波形の図を描く](T151-learn-wave-figure.md) | T150 | 完了 |
-| T152 | [「動かす」カードの波形](T152-learn-tweak-wave.md) | T151 | 未着手 |
+| T152 | [「動かす」カードの波形](T152-learn-tweak-wave.md) | T151 | 完了 |
 | T153 | [「学ぶ」の一覧の章を畳む](T153-learn-chapter-list.md) | T150 | 未着手 |
 | T154 | [第 2 章の通しと仕上げ](T154-learn-chapter2-finish.md) | T152, T153 | 未着手 |
 

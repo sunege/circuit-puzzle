@@ -8,7 +8,8 @@ import { h } from '../dom';
 import { lessonBoardSvg } from '../learnCircuit';
 import type { CardContext } from './learnCards';
 import { inline } from './learnText';
-import { heatBadge, readingLine, tweakDone } from './learnTweakModel';
+import { heatBadge, readingLine, tweakDone, waveRoles } from './learnTweakModel';
+import { tweakWaveCard } from './learnTweakWave';
 
 export function tweak(card: Extract<LessonCard, { kind: 'tweak' }>, ctx: CardContext): HTMLElement {
   const stage = getLessonStage(card.stage);
@@ -24,6 +25,7 @@ export function tweak(card: Extract<LessonCard, { kind: 'tweak' }>, ctx: CardCon
     return m;
   };
 
+  const wave = card.view === 'wave' ? tweakWaveCard(stage, card) : null;
   const figure = h('div', { class: 'learn-figure' });
   const readings = h('div', { class: 'learn-readings', role: 'status' });
   const hint = h('p', { class: 'learn-tweak-hint' }, 'ほかの値も試してみよう');
@@ -36,26 +38,30 @@ export function tweak(card: Extract<LessonCard, { kind: 'tweak' }>, ctx: CardCon
   const select = (i: number): void => {
     const { svg, result } = compute(i);
     tried.add(i);
+    wave?.show(waveRoles(card.options.length, tried, i, false));
     buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
     figure.replaceChildren(svg);
-    const badge = heatBadge(result.heat);
-    readings.className = `learn-readings${result.heat === 'ok' ? '' : ` ${result.heat}`}`;
-    readings.replaceChildren(...result.readings.map((r) => h('p', { class: 'learn-reading' }, readingLine(r.label, r.text))));
-    if (badge) readings.append(h('span', { class: `learn-heat ${result.heat}` }, badge));
+    if (!wave) {
+      const badge = heatBadge(result.heat);
+      readings.className = `learn-readings${result.heat === 'ok' ? '' : ` ${result.heat}`}`;
+      readings.replaceChildren(...result.readings.map((r) => h('p', { class: 'learn-reading' }, readingLine(r.label, r.text))));
+      if (badge) readings.append(h('span', { class: `learn-heat ${result.heat}` }, badge));
+    }
     const done = tweakDone(tried);
     hint.hidden = done;
     if (done) ctx.onDone();
   };
   select(0);
+  if (ctx.done) wave?.show(waveRoles(card.options.length, tried, 0, true));
 
   return h(
     'div',
-    { class: 'learn-card' },
+    { class: `learn-card${wave ? ' learn-tweak-wave' : ''}` },
     h('h2', { class: 'learn-card-title' }, card.title),
     h('p', { class: 'learn-question' }, ...inline(card.prompt)),
     figure,
     h('div', { class: 'learn-tweak-options' }, ...buttons),
-    readings,
+    wave ? wave.el : readings,
     hint,
   );
 }
