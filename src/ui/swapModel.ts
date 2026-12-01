@@ -11,7 +11,7 @@ import { placedCount, placedItemCount, trayTypeShown } from './placement';
 import { usableInStage } from './shopModel';
 import type { ValueGridChipInfo } from './valueGrid';
 
-type StageLike = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom'>;
+type StageLike = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson'>;
 
 /**
  * 交換の候補 1 つの状態。

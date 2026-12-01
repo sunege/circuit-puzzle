@@ -16,7 +16,7 @@ import { CELL, rotatePx } from './board/geometry';
 
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'blackBox'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson' | 'blackBox'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
 
 /** 部品の本体(端子を除く中央部)の当たり判定の、中心からの半長(ワールド px)。端子は ±40 にある。 */
 const BODY_HALF_LENGTH = 24;

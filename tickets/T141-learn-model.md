@@ -92,3 +92,7 @@
 - 第 2 章より後の中身(次回以降)
 
 ## 実装メモ
+- 仕様どおり。数値(動かす 5 組・間違いの盤 5 つ・想定解の合格)は Opus の実測と一致した。
+- `tweakBoard` は `withFixedParts` に `stage.fixedWires` も渡す(固定の配線を含めるため)。`parseChapter(raw, seen?)` は第 2 引数で単元 id の重なり検査の集合を共有できる(`allChapters` が使う)。
+- `tweakReadings` の電流は 1 µA 未満を `'0 mA'`、1 A 以上を A 表記。`currentText`・`voltageText` も export。
+- `isInventoryFree` の `Pick` を広げたので `swapModel.ts`・`placement.ts` の `StageLike` に `'lesson'` を足した。

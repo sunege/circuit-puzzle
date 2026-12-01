@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import { withFixedParts } from '../board/fixed';
+import type { BoardState } from '../board/model';
+import { createInitialSave } from '../game/progress';
+import { parseSave } from '../game/save';
+import { evaluateBoard } from '../stages/evaluate';
+import { validateStage } from '../stages/validate';
+import { allChapters, chapterOf, chaptersForWorld, getLesson, lessonNo, lessonsForStage, nextLessonId, parseChapter } from './chapters';
+import { isNumberCorrect, parseNumberInput } from './check';
+import { applyLearned, isLearned, learnedCount } from './progress';
+import { getLessonStage, lessonStages } from './stages';
+import { tweakBoard, tweakReadings } from './tweak';
+import type { LessonCard } from './types';
+
+type TweakCard = Extract<LessonCard, { kind: 'tweak' }>;
+type NumberCard = Extract<LessonCard, { kind: 'number' }>;
+
+describe('データ', () => {
+  it('章・単元・面が通る', () => {
+    expect(allChapters()).toHaveLength(1);
+    expect(allChapters()[0]?.lessons).toHaveLength(8);
+    expect(lessonStages()).toHaveLength(9);
+    expect(lessonNo('c1-ohm')).toBe('1-3');
+    expect(nextLessonId('c1-tester')).toBeNull();
+    expect(nextLessonId('c1-voltage')).toBe('c1-current');
+    expect(lessonsForStage(32).map((l) => l.id)).toEqual(['c1-current', 'c1-ohm']);
+    expect(chaptersForWorld(6).map((c) => c.id)).toEqual([1]);
+    expect(chapterOf('c1-ohm').id).toBe(1);
+  });
+
+  it('build の想定解が合格する', () => {
+    for (const l of allChapters().flatMap((c) => c.lessons)) {
+      for (const c of l.cards) {
+        if (c.kind !== 'build') continue;
+        const stage = getLessonStage(c.stage);
+        const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires));
+        expect(ev.judge?.passed, `${l.id} ${c.stage}`).toBe(true);
+      }
+    }
+  });
+
+  it('間違いの盤は通らない', () => {
+    const run = (id: number, edit: (b: BoardState) => BoardState) => {
+      const stage = getLessonStage(id);
+      const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, edit(stage.reference), stage.fixedWires));
+      expect(ev.issues, `${id}`).toEqual([]);
+      expect(ev.judge?.passed, `${id}`).toBe(false);
+    };
+    run(801, (b) => ({ ...b, parts: b.parts.slice(0, 1), wires: [] })); // 電池 1 個
+    run(802, (b) => ({ ...b, wires: [] })); // 線なし
+    run(804, (b) => ({ ...b, parts: b.parts.map((p) => ({ ...p, value: 3000 })) }));
+    run(806, (b) => ({ ...b, parts: b.parts.map((p) => ({ ...p, value: 1000 })) }));
+    run(807, (b) => ({ ...b, parts: b.parts.slice(0, 1) })); // 抵抗 1 本
+  });
+});
+
+function reading(lessonId: string, stageId: number, index: number): ReturnType<typeof tweakReadings> {
+  const card = getLesson(lessonId).cards.find((c): c is TweakCard => c.kind === 'tweak' && c.stage === stageId);
+  if (!card) throw new Error('no tweak');
+  const stage = getLessonStage(stageId);
+  return tweakReadings(stage, card, tweakBoard(stage, card, index));
+}
+
+describe('tweakReadings', () => {
+  const texts = (r: ReturnType<typeof tweakReadings>) => r.readings.map((x) => x.text);
+  it('c1-ohm', () => {
+    expect([0, 1, 2, 3].map((i) => texts(reading('c1-ohm', 803, i))[0])).toEqual(['9.00 mA', '6.00 mA', '4.50 mA', '3.00 mA']);
+  });
+  it('c1-series', () => {
+    expect([0, 1, 2, 3].map((i) => texts(reading('c1-series', 805, i)))).toEqual([
+      ['4.50 mA', '4.50 V'],
+      ['3.00 mA', '6.00 V'],
+      ['2.25 mA', '6.75 V'],
+      ['0.978 mA', '8.02 V'],
+    ]);
+  });
+  it('c1-power', () => {
+    const rs = [0, 1, 2, 3, 4].map((i) => reading('c1-power', 808, i));
+    expect(rs.map((r) => texts(r)[0])).toEqual(['9.00 mA', '19.1 mA', '40.9 mA', '89.9 mA', '191 mA']);
+    expect(rs.map((r) => r.heat)).toEqual(['ok', 'ok', 'ok', 'hot', 'burned']);
+  });
+  it('c1-tester', () => {
+    expect(texts(reading('c1-tester', 809, 0))).toEqual(['3.00 mA', '6.00 V', '3.00 V']);
+    const open = reading('c1-tester', 809, 1);
+    expect(texts(open)).toEqual(['0 mA', '9.00 V', '0 V']);
+    expect(open.heat).toBe('ok');
+  });
+});
+
+describe('parseNumberInput / isNumberCorrect', () => {
+  it('読む', () => {
+    expect(parseNumberInput('20')).toBe(20);
+    expect(parseNumberInput('２０')).toBe(20);
+    expect(parseNumberInput('0.9')).toBe(0.9);
+    expect(parseNumberInput('０．９')).toBe(0.9);
+    expect(parseNumberInput('1,000')).toBe(1000);
+    expect(parseNumberInput(' 3 ')).toBe(3);
+    expect(parseNumberInput('−2')).toBe(-2);
+    expect(parseNumberInput('－２')).toBe(-2);
+    expect(parseNumberInput('')).toBeNull();
+    expect(parseNumberInput('abc')).toBeNull();
+    expect(parseNumberInput('1ー2')).toBeNull();
+  });
+  it('答え合わせ', () => {
+    const c: NumberCard = { kind: 'number', question: 'q', unit: 'Ω', answer: 900, hint: 'h', explain: 'e' };
+    expect(isNumberCorrect(c, 900)).toBe(true);
+    expect(isNumberCorrect(c, 910)).toBe(true);
+    expect(isNumberCorrect(c, 930)).toBe(false);
+    expect(isNumberCorrect({ ...c, tolerance: 0.1 }, 980)).toBe(true);
+    expect(isNumberCorrect({ ...c, answer: 0 }, 0)).toBe(true);
+    expect(isNumberCorrect({ ...c, answer: 0 }, 0.1)).toBe(false);
+  });
+});
+
+describe('parseChapter の拒否', () => {
+  const base = () => JSON.parse(JSON.stringify(allChapters()[0])) as ReturnType<typeof structuredClone>;
+  const withCards = (cards: unknown[], extra: Record<string, unknown> = {}) => {
+    const c = base() as { lessons: { cards: unknown[]; [k: string]: unknown }[] };
+    c.lessons = [{ ...c.lessons[0]!, cards, ...extra }];
+    return c;
+  };
+  const choice = (opts: unknown[]) => ({ kind: 'choice', question: 'q', options: opts });
+  const o = (correct: boolean) => ({ label: 'a', why: 'w', ...(correct ? { correct: true } : {}) });
+  it('正解の数', () => {
+    expect(() => parseChapter(withCards([choice([o(true), o(true)])]))).toThrow('単元の定義が不正です');
+    expect(() => parseChapter(withCards([choice([o(false), o(false)])]))).toThrow('単元の定義が不正です');
+    expect(() => parseChapter(withCards([choice([o(true), o(false)])]))).not.toThrow();
+  });
+  it('面・部品・値', () => {
+    expect(() => parseChapter(withCards([{ kind: 'build', stage: 899, prompt: 'p' }]))).toThrow();
+    const tw = (over: Record<string, unknown>, opts: unknown[] = [{ label: 'a', value: 1000 }, { label: 'b', value: 2000 }]) => ({ kind: 'tweak', stage: 803, part: 'p1', prompt: 'p', options: opts, ...over });
+    expect(() => parseChapter(withCards([tw({})]))).not.toThrow();
+    expect(() => parseChapter(withCards([tw({}, [{ label: 'a', value: 1000 }, { label: 'b', value: 1234 }])]))).toThrow();
+    expect(() => parseChapter(withCards([tw({ part: 'zz' })]))).toThrow();
+    expect(() => parseChapter(withCards([tw({}, [{ label: 'a', value: 1000, remove: true }, { label: 'b', value: 2000 }])]))).toThrow();
+  });
+  it('id の重なりと面', () => {
+    const c = base() as { lessons: { id: string }[] };
+    c.lessons[1]!.id = c.lessons[0]!.id;
+    expect(() => parseChapter(c)).toThrow();
+    expect(() => parseChapter(withCards([{ kind: 'text', body: ['x'] }], { stages: [9999] }))).toThrow();
+  });
+});
+
+describe('学んだ記録', () => {
+  it('applyLearned', () => {
+    const s0 = createInitialSave();
+    const a = applyLearned(s0, 'c1-ohm');
+    expect(a.coinsEarned).toBe(5);
+    expect(a.save.coins).toBe(s0.coins + 5);
+    expect(isLearned(a.save, 'c1-ohm')).toBe(true);
+    const b = applyLearned(a.save, 'c1-ohm');
+    expect(b.coinsEarned).toBe(0);
+    expect(b.save).toBe(a.save);
+    expect(learnedCount(a.save, allChapters()[0]!)).toBe(1);
+  });
+  it('parseSave', () => {
+    const a = applyLearned(applyLearned(createInitialSave(), 'c1-ohm').save, 'c1-series').save;
+    expect(parseSave(JSON.parse(JSON.stringify(a)))?.learned).toEqual(['c1-ohm', 'c1-series']);
+    expect(parseSave({ ...a, learned: ['x', 'x'] })?.learned).toEqual(['x']);
+    const bad = parseSave({ ...a, learned: 3 });
+    expect(bad).not.toBeNull();
+    expect(bad?.learned).toBeUndefined();
+    expect(parseSave({ ...a, learned: [] })?.learned).toBeUndefined();
+  });
+});
+
+describe('validateStage の lesson', () => {
+  const raw = (): Record<string, unknown> => JSON.parse(JSON.stringify(lessonStages()[0]));
+  it('受け入れ・拒否', () => {
+    expect(() => validateStage(raw())).not.toThrow();
+    expect(() => validateStage({ ...raw(), id: 700 })).toThrow();
+    expect(() => validateStage({ ...raw(), lab: true })).toThrow();
+    const noLesson = raw();
+    delete noLesson.lesson;
+    expect(() => validateStage(noLesson)).toThrow();
+    expect(() => validateStage({ ...raw(), lesson: false })).toThrow();
+  });
+});

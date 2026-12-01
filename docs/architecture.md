@@ -48,6 +48,14 @@ src/
     economy.ts      価格・報酬などの定数
     progress.ts     SaveData とその更新関数
     save.ts         localStorage・書き出し・読み込み
+  learn/            「学ぶ」(T141。DOM 禁止・純粋)
+    types.ts        ChapterDef / LessonDef / LessonCard など
+    chapters.ts     parseChapter・allChapters・getLesson・chapterOf・lessonNo・nextLessonId・lessonsForStage・chaptersForWorld
+    stages.ts       lessonStages・getLessonStage・isLessonStageId(単元の面 801〜809。allStages には入れない)
+    check.ts        parseNumberInput・isNumberCorrect
+    tweak.ts        tweakBoard・tweakReadings(「動かす」カードの盤と読み値・熱)
+    progress.ts     LESSON_REWARD・isLearned・applyLearned・learnedCount
+    data/           chapter1.json・lesson801〜809.json(Opus が書いた中身。書き換えない)
   e2e/              DOM なしの通しテスト(全面の想定解で進行を再現)
   ui/               画面(DOM を触ってよいのはここだけ)
     store.ts  app.ts  screens/  board/  graph.ts  tray.ts
@@ -475,6 +483,7 @@ export interface StageDef {
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };  // あれば「時刻が決まっている面」(部品の timing は使わない)。なければ「時刻を決められる面」(T70。`isTimingLocked(stage)`)
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(T31。例 { "resistor:1800": 2 })
   lab?: true;                       // 実験室(T72。id 900 だけ。目標・判定・報酬なし。allStages() に入らない)
+  lesson?: true;                    // 単元の中の面(T141。id は 800〜899 だけ。手持ちを使わず(isInventoryFree)allStages には入らない。lab・custom とは同時に付けられず、ほかの面の id が 800〜899 なら validateStage が拒否する。getLessonStage は src/learn/stages.ts)
   custom?: true;                    // 自作の問題(T108。実験室の盤面から作る。id はファイル・保存では 0、遊ぶときは customStageId(i) = 1000 + i。lab とは同時に付けられない)
   coach?: true;                     // はじめの案内を出す面(T63。面 1 だけ。validateStage は省略か true だけ受け付ける)
   hints: string[];                  // 段階ヒント(方針 → 並べ方 → 値の目安。1〜3 個。T36)
@@ -582,12 +591,13 @@ export interface SaveData {
   lab?: { board?: BoardState; source?: SourceParams; settings?: LabSettings };   // 実験室の盤面(T72。省ける。version は上げない)。source は T88 までのセーブを読むためだけで、T89 から書かない
   debugUnlockAll?: true;                                  // デバッグ用の全開放(T79。省ける。parseSave は true のときだけ残す)
   classroom?: true;                                       // 授業モード(T96。省ける。実験室がすぐ開き、全種類が出る)
+  learned?: string[];                                     // 修了した単元の id(T141。修了した順。省ける。parseSave は形違いならこの項目だけ捨てる)。applyLearned で初回 +LESSON_REWARD(5)コイン
   custom?: CustomEntry[];                                 // 自作の問題(T108。省ける。読み込んだ順)。CustomEntry = { key; stage(id 0); addedAt; cleared?: true; best?: StageStars }
 }
 ```
 
 - **全開放**(T79): `debugUnlockAll` があると、`canPlay` は並びにあるすべての id で true(並びにない id は false)、`canPlayLab` は true、`isPurchasable` は値段のある品物すべてで true。クリア・星・`debutsGranted`・コインは変えず、星の合計・全面クリアの判定は本当にクリアした面だけで数える。付け外しは `state.ts` の `setUnlockAll(store, on)`。
-- **手持ちを使わない面**(T108): `types.ts` の `isInventoryFree(stage)` = `stage.lab || stage.custom`。手持ちを見ない分岐(`trayItems`(値は候補のすべて)・`defaultPlaceKey`・`swapChoice`(free)・`ownedSwapKeys`・交換のポップアップ(最初から値の格子、`lab` の桁)・選んだ部品の交換・ショップの売れる数)はこれを見る。実験室だけの分岐(`labUnlockedTypes`・`trayTypes` の開放・`LAB_LIMITS`・測定点を足す・消す・信号源の「設定」・グラフの ms 表記など)は `stage.lab` のまま。自作の問題では `placeableItemCount` = 種類の上限 − 盤上のその種類(手持ちを見ない。allowedValues は見る)、`fitBoardToInventory` は上限だけで外す。トレイの種類は `limits` が 1 以上の種類(ふつうの上限のある面と同じ)。
+- **手持ちを使わない面**(T108): `types.ts` の `isInventoryFree(stage)` = `stage.lab || stage.custom || stage.lesson`。手持ちを見ない分岐(`trayItems`(値は候補のすべて)・`defaultPlaceKey`・`swapChoice`(free)・`ownedSwapKeys`・交換のポップアップ(最初から値の格子、`lab` の桁)・選んだ部品の交換・ショップの売れる数)はこれを見る。実験室だけの分岐(`labUnlockedTypes`・`trayTypes` の開放・`LAB_LIMITS`・測定点を足す・消す・信号源の「設定」・グラフの ms 表記など)は `stage.lab` のまま。自作の問題では `placeableItemCount` = 種類の上限 − 盤上のその種類(手持ちを見ない。allowedValues は見る)、`fitBoardToInventory` は上限だけで外す。トレイの種類は `limits` が 1 以上の種類(ふつうの上限のある面と同じ)。
 - **自作の問題の保存とファイル**(T108、純粋): `game/stageFile.ts` の `StageFile`(`{ format: 'circuit-puzzle/stage'; version: 1; stage }`)・`toStageFile(stage)`(id を 0 に)・`stringifyStageFile`(2 文字字下げ)・`parseStageFile(text): { file } | { error }`(JSON・format・version・stage の形・`custom: true`・`validateStage`・`checkCustomStage`)・`encodeStageShare(file)`・`decodeStageShare(text)`(T96 と同じ deflate-raw + base64url。共通の `game/shareCodec.ts` の `packShareText`・`unpackShareText`・`compactJson` を `labShare.ts` も使う)・`fnv1a32(text)`(UTF-8 のバイト列、16 進 8 桁)・`customKeyOf(stage)` = `fnv1a32(stringifyStageFile(toStageFile(stage)))`。`game/customStages.ts` の `customEntriesOf(save)`・`addCustomStage(save, stage, now): { save; key; added }`(末尾に足す。同じ key は増やさず同じ save)・`removeCustomStage(save, key)`(最後の 1 つで `custom` ごと省く)・`recordCustomResult(save, key, stars)`(星は論理和、clear なら `cleared`。コインは変えない)・`parseCustomEntries(raw)`(`parseSave` が使う。key が 16 進 8 桁でない・`custom` の印がない・`validateStage` が通らない・同じ key の 2 つ目は捨てる。読むときは想定解を解き直さない)。version は 4 のまま。
 - **実験室の進行**(T72): `canPlayLab(save)` = 面 10(`LAB_UNLOCK_STAGE`)をクリア済み。盤面は `stages` ではなく `save.lab.board` に保存する(`saveLabBoard` は盤面だけを書き、古い `source` は消す。T89)。`labUnlockedTypes(save)`(T89)= 電池・信号源と、置ける種類のうち初登場の面(`PART_DEBUT_STAGE`)をクリア済み・1 個以上持っている・全開放のもの(`CATALOG` の順。トレイに出す種類)。`placeableItemCount` は `stage.lab` のとき手持ちを見ず、開放済みの種類なら `Infinity`、そうでなければ 0。`fitBoardToInventory` は実験室では何もしない。`parseSave` は `lab` の盤面・信号源を別々に検証し、不正な項目だけ捨てる(どちらも空なら `lab` ごとなし)。
 
@@ -1088,6 +1098,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **中身は Opus が書く**: `src/learn/data/chapter1.json`(単元の文)と `src/learn/data/lesson801.json`〜`lesson809.json`(単元の面)は Opus が書いて置いた。面の想定解の合格・間違いの不合格・「動かす」の数値は、Opus が今のパイプライン(`validateStage` → `evaluateBoard`)で確かめた実測(T141 の「テスト」)。値は E24 の抵抗だけ(`allowedValues` も)。
 - **ごほうび**: 単元を初めて修了すると 5 コイン(`LESSON_REWARD`)。面の初クリアは 20。
 - **単元の面**: id 800〜899(`StageDef.lesson: true`)。手持ちを使わず(`isInventoryFree`)、記録・コインに入れず、盤面も保存しない。`allStages()` に入れない。遊ぶときは `setDynamicStage` で登録する。第 1 章は 801〜809(801 電池の直列・802 輪を閉じる・803 抵抗と電流(動かす)・804 0.9 mA・805 直列の電圧(動かす)・806 6 V の分圧・807 並列で 18 mA・808 抵抗と熱(動かす)・809 3 本の直列と断線(動かす))。
+- **T141 実装済み**(データと判定。純粋): `src/learn/` に型・検証・答え合わせ・「動かす」の読み値・修了の記録。`StageDef.lesson`・`SaveData.learned`。画面は T142〜。
 - **型**(`src/learn/types.ts`。T141):
 
 ```ts

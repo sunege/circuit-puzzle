@@ -238,6 +238,10 @@ export function parseSave(raw: unknown): SaveData | null {
   if (raw.classroom === true) save.classroom = true;
   const custom = parseCustomEntries(raw.custom); // 自作の問題(T108)
   if (custom.length > 0) save.custom = custom;
+  if (Array.isArray(raw.learned) && raw.learned.every((x) => typeof x === 'string' && x !== '')) {
+    const learned = [...new Set(raw.learned as string[])];
+    if (learned.length > 0) save.learned = learned;
+  }
   return save;
 }
 

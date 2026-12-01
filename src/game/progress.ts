@@ -67,6 +67,7 @@ export interface SaveData {
   debugUnlockAll?: true; // デバッグ用の全開放(T79。クリア・星・コインには触れない)
   classroom?: true; // 授業モード(T96。実験室をすぐ使え、すべての部品を置ける。進行・コインは変えない)
   custom?: CustomEntry[]; // 自作の問題(T108。読み込んだ順。省ける)
+  learned?: string[]; // 修了した単元の id(T141。修了した順。省ける)
 }
 
 export const NO_STARS: StageStars = { clear: false, precision: false, cost: false };

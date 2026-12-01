@@ -55,6 +55,14 @@ export function validateStage(raw: unknown): StageDef {
     if (stage.lab) fail('custom', 'は実験室の面には付けられません');
     stage.custom = true;
   }
+  if (o.lesson !== undefined) {
+    if (o.lesson !== true) fail('lesson', 'は省略か true でなければなりません');
+    if (stage.lab || stage.custom) fail('lesson', 'は実験室・自作の問題には付けられません');
+    if (stage.id < 800 || stage.id > 899) fail('lesson', 'の面の id は 800〜899 でなければなりません');
+    stage.lesson = true;
+  } else if (stage.id >= 800 && stage.id <= 899) {
+    fail('id', 'の 800〜899 は単元の面(lesson)だけです');
+  }
   if (o.fault !== undefined) stage.fault = fault(o.fault, 'fault');
   if (o.blackBox !== undefined) stage.blackBox = blackBox(o.blackBox, 'blackBox');
   checkConsistency(stage);

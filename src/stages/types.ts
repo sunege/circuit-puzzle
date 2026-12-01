@@ -47,6 +47,8 @@ export interface StageDef {
   thermalNoise?: true;
   /** 自作の問題(T108)。実験室の盤面から作る。手持ちを使わず(`isInventoryFree`)、上限は `limits` のとおり、値は実験室の候補。id は読み込んだ順に 1000 から */
   custom?: true;
+  /** 単元の中の面(T141)。id は 800〜899。手持ちを使わず(`isInventoryFree`)、allStages() には入らない */
+  lesson?: true;
   /** 練習の面(T73)。一覧のカードと play のヘッダーに「練習」の札を出す */
   practice?: true;
   coach?: true; // はじめの案内(置く → 線を引く → 出力。T63)。面 1 だけ
@@ -88,8 +90,8 @@ const LAB_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
 ) as Record<PartType, number>;
 
 /** 手持ちを使わない面か(実験室と自作の問題。T108)。置ける数は面の上限だけで決まり、値は候補のすべてから選べる。 */
-export function isInventoryFree(stage: Pick<StageDef, 'lab' | 'custom'>): boolean {
-  return stage.lab === true || stage.custom === true;
+export function isInventoryFree(stage: Pick<StageDef, 'lab' | 'custom' | 'lesson'>): boolean {
+  return stage.lab === true || stage.custom === true || stage.lesson === true;
 }
 
 /** その種類の面の上限。`limits` がある面は書いていない種類が 0、自由な面は FREE_LIMITS、実験室は LAB_LIMITS。 */
