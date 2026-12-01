@@ -4,10 +4,12 @@ import { s } from '../board/svg';
 import { h } from '../dom';
 import { demoSeries, PART_CARDS } from '../partCards';
 import type { DemoSpec } from '../partCards';
+import { PART_SPECS } from '../partSpecs';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 import { thumbPath, thumbRange, thumbY } from '../thumb';
 import { symbolIcon } from '../tray';
+import { specView } from './specView';
 
 const DEMO_W = 300;
 const DEMO_H = 90;
@@ -36,6 +38,7 @@ export function openPartCard(host: HTMLElement, type: PartType): Sheet {
       h('p', { class: 'card-lead' }, card.lead),
       h('ul', { class: 'card-points' }, ...card.points.map((p) => h('li', {}, p))),
       card.demo ? demoView(card.demo) : null,
+      ...(PART_SPECS[type] ? specView(PART_SPECS[type]) : []),
     ].filter((n): n is HTMLElement => n !== null),
     actions: [{ label: '閉じる', primary: true, onClick: () => {} }],
   });

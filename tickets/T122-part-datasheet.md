@@ -59,3 +59,7 @@
 - 温度・ばらつきのシミュレーション
 
 ## 実装メモ
+- データは `src/ui/partSpecs.ts`(`PART_SPECS`・`ohmsText`)、描画は `src/ui/screens/specView.ts`(`specView`・`curveView`)、CSS は partCard.css の末尾。
+- ゲート 6 種は同じ `gateSpec` を共有(NOT の例のグラフ)。ツェナーの行の降伏電圧は値「値」(交換で選ぶ)。
+- NPN の飽和の立ち上がりは 1 Ω なので 0.2 V のすぐ右で垂直に近く見える(モデルどおり)。
+- 375×812 のライト・ダークで LED・NPN を確認、抵抗・コンデンサはグラフなしを DOM で確認。

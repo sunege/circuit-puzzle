@@ -825,7 +825,8 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 ### 8.12 部品カードと次の面の予告(T62 で実装済み)
 
 - `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`。`DemoSpec = { netlist, durationS, dt?, probe, caption }`)。波形は `demoSeries(demo, n)` が `simulate` でその場で解く(コンデンサ・インダクタ・ダイオード・ツェナーの 4 種と、T100 の PNP の上側のスイッチ、T101 の FET(N)の下側・FET(P)の上側のスイッチ、T116 の NAND・XOR(A 0.5 Hz・B 1 Hz の方形波を入れた出力。共通の一文「中は面 N・M で作った回路」は id 64・67 の表示の番号を `displayNo` で出す))。`debutCardType(granted, stageId)` は支給に `PART_DEBUT_STAGE` がこの面の種類があれば最初の 1 つ、`nextPreview(stageId)` は `{ id, no, title, newPart }`(次の面は `nextStageId`。`no` は表示の番号。最後の面は null)。
-- `screens/partCard.ts`: `openPartCard(host, type): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`)。
+- `screens/partCard.ts`: `openPartCard(host, type): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`、その下に T122 のデータ)。
+- **簡易データシート(T122)**: `partSpecs.ts`(純粋): `PART_SPECS: Partial<Record<PartType, PartSpec>>`(`{ rows: SpecRow[], curve?: SpecCurve, real? }`。値の文字は `sim/stamps.ts` と `BURN_LIMITS` の定数から作る。`ohmsText(ohms)`)。置ける種類と信号源・電流計のすべてにある。`screens/specView.ts`: `specView(spec): HTMLElement[]`(見出し「データ」・`.card-spec` の表・あれば `.card-curve`(`curveView(curve)`、300×120 の svg)・`.card-real`)。グラフの点はモデルの式の折れ点。
 - 開く場所: 初登場の面に入ったとき(`play.ts`)、トレイの「? 説明」(`.tray-help`。`TrayContext.openCard(type)`)、動かせない固定部品の本体のタップ(`InteractionOptions.onFixedPartTap`。`board/fixedTap.ts` の `tapFixedPart`。固定部品は `hitPart(…, withFixed = true)` でだけ当たる)、動かせる固定部品のツールバーの「? 説明」(`InteractionOptions.onPartCard`。T88)。
 - `ResultOptions.next`(`NextPreview | null`)があると、結果シートの「実は…」の下に 1 行「次は: 面 N『題名』」と、新しい部品があれば記号つきの「新しい部品: 名前」(`.result-next`)。1 行に収めて 375×812 で高さ 35% 以下。
 
@@ -1023,7 +1024,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **一時停止中の電流の流れ**(T119・実装済み): `paused` の間も破線を、その時刻の電流の向きと速さで動かし続ける(T83 の「止めると流れも止める」をやめる)。`prefers-reduced-motion` では今までどおり動かさない。
 - **部品のまとまり**(T120・T121。T120 実装済み(トランジスタ)): トレイの 1 つのボタンにまとめる種類の組 `PART_FAMILIES`。`transistor` = NPN・PNP・FET(N)・FET(P)、`gate` = AND・OR・NOT・NAND・NOR・XOR。4 つのトランジスタは同じ形(端子の位置が同じ)、6 つのゲートは本体が同じ形なので、置いたあとに種類だけ替えても位置・向き・配線は変わらない。置いた直後と「⇄ 交換」で、その面で使える仲間の種類をチップで選ぶ(手持ち・買う・使えないの見せ方は値の交換と同じ `SwapChoice`)。仲間が 1 種類しか使えない面では今までと同じ。セーブ・回路ファイル・共有の URL の部品の種類はそのまま(UI だけまとめる)。
 - **AND・OR・NOT・NOR**(T121。実装済み。`PartFamily` に `'gate'`、表の本体は同じで NOT だけ端子 2 つ。カード `partCards.ts`): ゲートの op を足す。NOT は入力 1 本(端子 a が (0,0))。値段 AND 30・OR 30・NOT 20・NOR 30。初登場の面は持たず(`PART_DEBUT_STAGE` に入れない)、面 id 68 のクリアで NAND と同時に買える・実験室に出る(`PART_UNLOCK_STAGE`)。面 68〜71 の `limits` には入っていないので、「NAND で作る」面は易しくならない。
-- **簡易データシート**(T122): 部品の説明カードに「データ」の表(定格・特性値。値は `src/sim/stamps.ts` と `src/stages/burn.ts` の定数から作る)と、半導体・オペアンプ・ゲートには特性のグラフ、「実物では」の 1 行を足す。
+- **簡易データシート**(T122。実装済み): 部品の説明カードに「データ」の表(定格・特性値。値は `src/sim/stamps.ts` と `src/stages/burn.ts` の定数から作る)と、半導体・オペアンプ・ゲートには特性のグラフ、「実物では」の 1 行を足す。
 - **刺したままのテスター**(T123): ピンを立てる状態(テスターのオン)を抜けても、ピンと吹き出しは盤に残り、部品の交換や配線の変更のたびに読みが変わる。外すのは「ピンを外す」ボタンか、ピンを立てる状態で同じ点を押す。
 
 **実験室の計測器**

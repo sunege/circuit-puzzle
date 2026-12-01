@@ -97,3 +97,123 @@
   font-weight: 700;
   color: var(--accent);
 }
+
+/* ---- 簡易データシート(T122) ---- */
+.card-spec-head {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.card-spec {
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  border-collapse: collapse;
+  font-size: var(--font-s);
+}
+
+.card-spec th,
+.card-spec td {
+  padding: 4px var(--space-2);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-spec th {
+  width: 48%;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
+.card-spec td {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.card-spec-note {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.card-curve {
+  margin: 0 0 var(--space-3);
+}
+
+.card-curve-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 4px);
+}
+
+.card-curve-svg .curve-frame {
+  fill: none;
+  stroke: var(--border);
+}
+
+.card-curve-svg .curve-grid {
+  stroke: var(--border);
+  stroke-width: 0.5;
+  opacity: 0.6;
+}
+
+.card-curve-svg .curve-axis {
+  stroke: var(--text-dim);
+  stroke-width: 0.8;
+}
+
+.card-curve-svg .curve-text {
+  font-size: 9px;
+  fill: var(--text-dim);
+}
+
+.card-curve-svg .curve-line {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.card-curve-svg .curve-line.probe-1 {
+  stroke: var(--out-2);
+}
+
+.card-curve-svg .curve-line.probe-2 {
+  stroke: var(--out-3);
+}
+
+.card-curve-svg .curve-name {
+  stroke: none;
+  fill: var(--out);
+}
+
+.card-curve-svg .curve-name.probe-1 {
+  fill: var(--out-2);
+}
+
+.card-curve-svg .curve-name.probe-2 {
+  fill: var(--out-3);
+}
+
+.card-curve-svg .curve-limit {
+  stroke: var(--danger, #e03131);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.card-curve-svg .curve-limit-label {
+  fill: var(--danger, #e03131);
+}
+
+.card-real {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-s);
+  line-height: 1.5;
+  color: var(--text-dim);
+}

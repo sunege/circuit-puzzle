@@ -232,7 +232,7 @@
 | T119 | [Ω の字体・ライトの電流の色・一時停止中の流れ](T119-font-flow-colors.md) | T118 | 完了 |
 | T120 | [部品のまとまり(トランジスタを置いてから種類を選ぶ)](T120-part-families.md) | T119 | 完了 |
 | T121 | [論理ゲートのまとまりと AND・OR・NOT・NOR](T121-gate-family.md) | T120 | 完了 |
-| T122 | [部品の簡易データシート](T122-part-datasheet.md) | T121 | 未着手 |
+| T122 | [部品の簡易データシート](T122-part-datasheet.md) | T121 | 完了 |
 | T123 | [刺したままのテスター](T123-tester-stays.md) | T122 | 未着手 |
 | T124 | [実験室の計算の刻みと、細かい波の帯](T124-lab-timestep-envelope.md) | T123 | 未着手 |
 | T125 | [実験室のグラフの表示の状態と、凡例のトグル](T125-lab-view-legend.md) | T124 | 未着手 |
