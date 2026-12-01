@@ -1278,3 +1278,19 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
 - **T157 実装済み**(通しと仕上げ。データ・単元の面・挿し絵は変えていない): 第 3 章を、スマホ・PC(幅 1100)・ダークで通し、5 つの「組む」を想定解で合格させた。直したのは 3 点。(1) `placeMarkTexts` の文字の箱を字の高さに合わせて詰めた(`boxOf`: 上 0.9・下 0.15 font)ので、近い 2 本の横線の印(「3.99 V」「3.66 V」)が、時刻の印と 1 行ずれて線にかぶることがなくなった。(2) `src/ui/learnLabelFit.ts` の `spreadLabelLines(svg, font)`: 回路の図で文字が大きくなると、2 行の値の文字(交流電源の「交流」と「±5 V・10 Hz」)の行が重なるので、行の間を font に合わせて広げる。(3) 同じファイルの `dropCoveredLocks(svg, font)`: 大きくなった値の文字(1 mF など)に、隣の部品の鍵の印がかかったら、その鍵を外す。どちらも `learnCircuit.ts` の `applyFont` から呼ぶ。
 - **検証**(T156。今の作法どおり、理由つきの Error): 選択肢は value・remove・flips・hz のちょうど 1 つ。hz は部品が acSource で、0 より大きく 1000 以下。
 - **負の値の縦軸**(T156): 交流の線は 0 V より下に行く。`waveYRange` は、lo が 0 より小さいときは下にも上と同じ 1 割(余白を足す前の幅 hi − lo の 1 割)の余白を足す(線が下の枠に付かない)。lo が 0 のときは今のまま。
+
+### 第 13 回: 学ぶの第 4 章「波の形を変える」(フェーズ 3.20、T159〜T160)
+
+2026-12-02 のゲート 25 の確認(第 3 章と T158 とも良好)のあと、Opus が `docs/learn-roadmap.md` の第 4 章を書いた。各チケットで実装したら、上の各節も書き換え、ここに「実装済み」と書く。
+
+- **中身は Opus が書いた**: `src/learn/data/chapter4.json`(5 単元: 4-1 可変抵抗 `c4-pot`・4-2 方形波 `c4-square`・4-3 角を丸める(ローパス)`c4-lowpass`・4-4 とげを作る(ハイパス)`c4-highpass`・4-5 分圧とローパス `c4-divlow`)、単元の面 `lesson830.json`〜`lesson837.json`、挿し絵 `src/learn/illust/pot-slider.svg`・`tap-onoff.svg`・`membrane.svg`。数値は Opus が今のパイプライン(`validateStage` → `evaluateBoard`)で確かめた実測(T159 の「テスト」)。中身(文・数値)を変えたくなったら、止めてユーザーに確認する。
+- **単元の面**(第 4 章は 830〜837): 830 つまみで分ける(9 V と可変抵抗 10 kΩ を縦に置く「組む」。a が GND なので OUT = 9 V × setting、想定解 33.3%)・831 容量を回す(5 V・0.2 秒で閉じるスイッチ・10 kΩ・可変コンデンサ 100 µF。図と「動かす」だけ)・832 方形波を作る(切替スイッチを置いて 0.5・1・1.5 秒に切り替える「組む」)・833 信号源の方形波(0〜5 V・1 Hz と 1 kΩ。図と「動かす」だけ)・834 角を丸める(10 kΩ のあとに 10 µF を置く「組む」。τ = 0.1 秒)・835 とげを作る(10 µF のあとに 4.7 kΩ を置く「組む」。τ = 47 ms、OUT は ±4.9 V)・836 分けてから丸める(0〜6 V の方形波・上 10 kΩ・10 µF に下の抵抗 10 kΩ を置く「組む」。τ = 5 kΩ × 10 µF = 50 ms)・837 分けるだけ(836 からコンデンサを除いた図だけの面)。838・839 は空き。「図だけ」の面は全部が固定部品で、想定解は空(そのままで合格する)。
+- **固定部品は図の `remove` で外せない**: `evaluateBoard` は欠けた固定部品を `withStageFixtures` で足し戻す。図で固定部品を除いた盤を見せたいときは、別の図だけの面を作る(837)。
+- **「動かす」で可変抵抗・可変コンデンサのつまみを変える**(T159): 選択肢に `setting` を足す。
+
+```ts
+/** value・remove・flips・hz・setting のどれか 1 つ。setting は可変抵抗・可変コンデンサ(adjustable)のつまみ 0〜1(0.001 刻み。value はそのまま) */
+export interface TweakOption { label: string; value?: number; remove?: true; flips?: number[]; hz?: number; setting?: number }
+```
+
+- **検証**(T159。今の作法どおり、理由つきの Error): 選択肢は value・remove・flips・hz・setting のちょうど 1 つ。setting は部品が `CATALOG[type].adjustable` で、0 以上 1 以下、`roundSetting(setting) === setting`。

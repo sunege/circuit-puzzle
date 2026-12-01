@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="160" y="16" font-size="13" text-anchor="middle" class="il-f-ink">ゴムの膜は、水を通さないが「押し」は伝える</text>
+  <text x="10" y="54" font-size="13" font-weight="700" class="il-f-accent">押した瞬間</text>
+  <path d="M100 50 H306" class="il-f-none il-s-water" stroke-width="18"/>
+  <path d="M200 40 Q214 50 200 60" class="il-f-none il-s-ink" stroke-width="3"/>
+  <polygon points="150,50 138,43 138,57" class="il-f-flow"/>
+  <polygon points="270,50 258,43 258,57" class="il-f-flow"/>
+  <text x="10" y="110" font-size="13" font-weight="700" class="il-f-dim">押し続ける</text>
+  <path d="M100 106 H306" class="il-f-none il-s-water" stroke-width="18"/>
+  <path d="M200 96 Q222 106 200 116" class="il-f-none il-s-ink" stroke-width="3"/>
+  <polygon points="150,106 138,99 138,113" class="il-f-flow"/>
+  <path d="M252 99 L266 113 M266 99 L252 113" class="il-f-none il-s-hot" stroke-width="3"/>
+  <text x="10" y="166" font-size="13" font-weight="700" class="il-f-accent">やめた瞬間</text>
+  <path d="M100 162 H306" class="il-f-none il-s-water" stroke-width="18"/>
+  <path d="M200 152 Q186 162 200 172" class="il-f-none il-s-ink" stroke-width="3"/>
+  <polygon points="250,162 262,155 262,169" class="il-f-flow"/>
+  <text x="160" y="196" font-size="12" text-anchor="middle" class="il-f-dim">変わった瞬間だけ、向こうの水が動く</text>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="160" y="16" font-size="13" text-anchor="middle" class="il-f-ink">つまみを回すと、中点 w が上下に動く</text>
+  <rect x="120" y="40" width="28" height="140" rx="3" class="il-f-soft il-s-ink" stroke-width="2"/>
+  <path d="M134 40 V32 M134 180 V188" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="156" y="44" font-size="13" class="il-f-dim">b</text>
+  <text x="156" y="184" font-size="13" class="il-f-dim">a</text>
+  <text x="112" y="44" font-size="14" font-weight="700" text-anchor="end" class="il-f-high">9 V</text>
+  <text x="112" y="192" font-size="14" font-weight="700" text-anchor="end" class="il-f-ink">0 V(GND)</text>
+  <polygon points="118,133 98,123 98,143" class="il-f-accent"/>
+  <path d="M98 133 H60" class="il-f-none il-s-accent" stroke-width="3"/>
+  <text x="56" y="128" font-size="14" font-weight="700" text-anchor="end" class="il-f-accent">w</text>
+  <text x="56" y="148" font-size="13" text-anchor="end" class="il-f-accent">OUT 3 V</text>
+  <path d="M168 40 H178 V130 H168" class="il-f-none il-s-dim" stroke-width="1.5"/>
+  <path d="M168 136 H178 V180 H168" class="il-f-none il-s-dim" stroke-width="1.5"/>
+  <text x="186" y="82" font-size="13" class="il-f-ink">w–b</text>
+  <text x="186" y="98" font-size="12" class="il-f-dim">上の抵抗(67%)</text>
+  <text x="186" y="156" font-size="13" class="il-f-ink">a–w</text>
+  <text x="186" y="172" font-size="12" class="il-f-dim">下の抵抗(33%)</text>
+</svg>

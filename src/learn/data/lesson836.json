@@ -1,0 +1,43 @@
+{
+  "id": 836,
+  "title": "分けてから丸める",
+  "goal": "0〜6 V の方形波を、下の抵抗を置いて 0〜3 V の角の丸い波にする",
+  "durationS": 2,
+  "board": { "cols": 13, "rows": 13 },
+  "judge": { "type": "waveform", "tolerance": 0.05 },
+  "ground": { "y": 12 },
+  "markers": [
+    { "label": "入力", "x": 6, "y": 7 },
+    { "label": "OUT", "x": 11, "y": 7 }
+  ],
+  "fixedParts": [
+    { "id": "v1", "type": "acSource", "x": 6, "y": 10, "rot": 90, "fixed": true, "params": { "amplitude": 3, "hz": 1, "wave": "square", "offset": 3 } },
+    { "id": "r1", "type": "resistor", "x": 6, "y": 7, "rot": 0, "value": 10000, "fixed": true },
+    { "id": "c1", "type": "capacitor", "x": 9, "y": 7, "rot": 90, "value": 0.00001, "fixed": true }
+  ],
+  "fixedWires": [
+    { "id": "fw1", "from": { "x": 6, "y": 10 }, "to": { "x": 6, "y": 7 } },
+    { "id": "fw2", "from": { "x": 8, "y": 7 }, "to": { "x": 9, "y": 7 } },
+    { "id": "fw3", "from": { "x": 9, "y": 7 }, "to": { "x": 11, "y": 7 } },
+    { "id": "fw4", "from": { "x": 11, "y": 9 }, "to": { "x": 11, "y": 12 } },
+    { "id": "fw5", "from": { "x": 9, "y": 9 }, "to": { "x": 11, "y": 9 } }
+  ],
+  "slots": [{ "type": "resistor", "x": 11, "y": 7, "rot": 90 }],
+  "probes": [
+    { "kind": "voltage", "marker": "OUT", "label": "OUT" },
+    { "kind": "voltage", "marker": "入力", "label": "入力" }
+  ],
+  "limits": { "resistor": 1 },
+  "allowedValues": { "resistor": [4700, 10000, 20000] },
+  "hints": [
+    "点線の場所(OUT と GND の間)に抵抗を置きます。コンデンサと並んで GND へつながります。",
+    "高さは分圧で決まります。0〜6 V を 0〜3 V にするには、上と下を同じにします。",
+    "上と同じ 10 kΩ です。"
+  ],
+  "circuitName": "分圧つきローパスフィルタ",
+  "reference": {
+    "parts": [{ "id": "p1", "type": "resistor", "x": 11, "y": 7, "rot": 90, "value": 10000 }],
+    "wires": []
+  },
+  "lesson": true
+}
