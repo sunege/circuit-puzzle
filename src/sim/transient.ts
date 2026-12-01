@@ -1,5 +1,6 @@
 import { DeviceBank, MAX_DEVICE_ITERATIONS } from './devices';
 import { solveLinear } from './linalg';
+import { noiseGauss, thermalSources } from './noise';
 import { sourceEmf } from './source';
 import {
   AMMETER_RESISTANCE,
@@ -9,6 +10,7 @@ import {
   createSystem,
   stampAmmeter,
   stampCapacitor,
+  stampCurrent,
   stampGmin,
   stampInductor,
   inductorCurrent,
@@ -111,6 +113,9 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
       currents[`${el.id}:b`] = new Float64Array(len); // common → b
     }
   }
+  // 熱雑音(T139): 抵抗ごとの列と強さ。添字は elements の並び
+  const thermal = thermalSources(elements, options.thermalNoise, dt);
+  const thermalAmps = new Float64Array(elements.length);
   // コンデンサの直前の両端電圧(a − b)。n = 0 の直前は 0 V
   const capVoltage = new Map<string, number>();
   // インダクタの直前の電流(a → b)。n = 0 の直前は 0 A
@@ -129,13 +134,16 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
     if (r >= 0) times[r] = t;
     let x: Float64Array = new Float64Array(0);
     devices.beginStep();
+    for (const th of thermal) thermalAmps[th.index] = th.sigma * noiseGauss(th.stream, n);
     for (let iter = 0; iter < MAX_DEVICE_ITERATIONS; iter++) {
       const sys = createSystem(nodeCount);
       stampGmin(sys);
-      for (const el of elements) {
+      for (let j = 0; j < elements.length; j++) {
+        const el = elements[j];
         switch (el.kind) {
           case 'resistor':
             stampResistor(sys, el.a, el.b, el.ohms);
+            if (thermal.length > 0 && thermalAmps[j] !== 0) stampCurrent(sys, el.a, el.b, thermalAmps[j]);
             break;
           case 'battery':
           case 'acSource':
@@ -189,7 +197,8 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
     }
 
     for (const [id, amps] of devices.currents(v)) currents[id][r] = amps;
-    for (const el of elements) {
+    for (let j = 0; j < elements.length; j++) {
+      const el = elements[j];
       if (el.kind === 'battery' || el.kind === 'acSource') {
         const amps = (emf(el, t) - (v(el.pos) - v(el.neg))) / SOURCE_RESISTANCE;
         currents[el.id][r] = amps;
@@ -197,7 +206,7 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
       } else if (el.kind === 'ammeter') {
         currents[el.id][r] = (v(el.a) - v(el.b)) / AMMETER_RESISTANCE;
       } else if (el.kind === 'resistor') {
-        currents[el.id][r] = (v(el.a) - v(el.b)) / el.ohms;
+        currents[el.id][r] = (v(el.a) - v(el.b)) / el.ohms + thermalAmps[j];
       } else if (el.kind === 'switch') {
         const ohms = switchClosed(el.events, t) ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS;
         currents[el.id][r] = (v(el.a) - v(el.b)) / ohms;

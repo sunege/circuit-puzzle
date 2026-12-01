@@ -66,6 +66,21 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
         if (!error) sheet?.close();
       },
     ),
+    choiceRow<boolean>(
+      '熱雑音',
+      [
+        { value: false, label: 'なし' },
+        { value: true, label: 'あり' },
+      ],
+      (on) => (current.noise === true) === on,
+      (on) => {
+        if ((current.noise === true) === on) return;
+        sheet?.close();
+        const { noise: _noise, ...rest } = current;
+        applyLabSettings(store, on ? { ...rest, noise: true } : rest);
+      },
+    ),
+    h('p', { class: 'lab-note' }, '抵抗が出す小さな雑音(熱雑音)を計算に入れます。µV ほどなので、オペアンプで大きくして FFT で見てください'),
     message,
   );
   sheet = openSheet(host, { title: '実験室の設定', className: 'lab-sheet', body: [body], actions: [{ label: '閉じる', primary: true, onClick: () => {} }] });

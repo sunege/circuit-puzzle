@@ -1,4 +1,6 @@
-// 信号源の「雑音」(T138)。時刻 t と種だけで決まる純粋な関数(乱数の状態を持たない)。
+import type { ElementSpec, SimOptions } from './types';
+
+// 信号源の「雑音」(T138)と抵抗の熱雑音(T139)。時刻 t と種だけで決まる純粋な関数(乱数の状態を持たない)。
 
 /** 32 ビットの整数を混ぜる(murmur3 の最後の混ぜ方)。 */
 export function mix32(x: number): number {
@@ -34,4 +36,27 @@ export function bandNoise(seed: number, amplitude: number, hz: number, t: number
   const s = mix32(seed);
   const g = (1 - u) * noiseGauss(s, k) + u * noiseGauss(s, k + 1);
   return (amplitude / 3) * Math.sqrt(1.5) * g;
+}
+
+/** ボルツマン定数 [J/K](T139) */
+export const BOLTZMANN = 1.380649e-23;
+
+export interface ThermalSource {
+  /** elements の並びの添字 */
+  index: number;
+  stream: number;
+  /** 電流の標準偏差 [A] */
+  sigma: number;
+}
+
+/** 熱雑音を並べる抵抗ごとの列と強さ。thermal が undefined なら空。 */
+export function thermalSources(elements: ElementSpec[], thermal: SimOptions['thermalNoise'], dt: number): ThermalSource[] {
+  if (!thermal) return [];
+  const kt = BOLTZMANN * (thermal.kelvin ?? 300);
+  const out: ThermalSource[] = [];
+  elements.forEach((el, j) => {
+    if (el.kind !== 'resistor' || !(el.ohms > 0)) return;
+    out.push({ index: j, stream: mix32(thermal.seed + Math.imul(j + 1, 0x9e3779b9)), sigma: Math.sqrt((2 * kt) / (el.ohms * dt)) });
+  });
+  return out;
 }

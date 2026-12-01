@@ -38,7 +38,7 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
 
   const { netlist, probes, pointNodes } = boardToNetlist(full, netlistContextOf(stage, full));
   const dt = stage.lab ? labDtFor(stage.durationS, full) : stage.dtS; // 実験室は信号源の周波数に合わせる(T124)
-  const sim = simulate(netlist, { duration: stage.durationS, dt });
+  const sim = simulate(netlist, { duration: stage.durationS, dt, ...(stage.thermalNoise ? { thermalNoise: { seed: 1 } } : {}) });
   const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes, playerCost });
   const heat = partHeat(netlist, sim, dt ?? 1e-3, partIdOf);
   return { issues, sim, judge: result, probes, probeLabels: activeProbes(stage, full).map((p) => p.label), pointNodes, playerCost, burned: heat.burned, hot: heat.hot };

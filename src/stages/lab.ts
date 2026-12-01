@@ -41,6 +41,8 @@ export interface LabSettings {
   durationS: number;
   cols: number;
   rows: number;
+  /** 熱雑音(T139)。抵抗に熱雑音の電流源を並べる。なしは持たない */
+  noise?: true;
 }
 
 export const LAB_DURATIONS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
@@ -93,7 +95,8 @@ export function parseLabSettings(raw: unknown): LabSettings | undefined {
   if (typeof durationS !== 'number' || typeof cols !== 'number' || typeof rows !== 'number') return undefined;
   if (!LAB_DURATIONS.includes(durationS)) return undefined;
   if (!LAB_SIZES.some((z) => z.cols === cols && z.rows === rows)) return undefined;
-  return { durationS, cols, rows };
+  if (o.noise !== undefined && o.noise !== true) return undefined;
+  return o.noise === true ? { durationS, cols, rows, noise: true } : { durationS, cols, rows };
 }
 
 /** 設定から実験室の面を作る(検証済み)。 */
@@ -102,6 +105,7 @@ export function labStageFor(settings: LabSettings): StageDef {
   return validateStage({
     id: LAB_STAGE_ID,
     lab: true,
+    ...(settings.noise ? { thermalNoise: true } : {}),
     title: '実験室',
     goal: '部品を自由につないで、測定点の波形を見よう(判定はありません)。電池と信号源もトレイから置けます',
     durationS,

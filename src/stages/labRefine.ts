@@ -28,6 +28,6 @@ export function refineLabWindow(stage: StageDef, board: BoardState, t0: number, 
   if (issues.length > 0) return { error: issues[0] };
   const { netlist, probes } = boardToNetlist(full, netlistContextOf(stage, full));
   const dt = labRefineDt(t0, t1);
-  const sim = simulate(netlist, { duration: t1, dt, recordFromS: t0 });
+  const sim = simulate(netlist, { duration: t1, dt, recordFromS: t0, ...(stage.thermalNoise ? { thermalNoise: { seed: 1 } } : {}) });
   return { times: sim.times, series: probes.map((p) => readProbe(sim, p)), dt };
 }

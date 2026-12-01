@@ -71,7 +71,8 @@ export function customStageFromLab(input: CustomStageInput): { stage: StageDef }
   // 電池・信号源は他の部品と一緒なら外してよいが、それだけは不可(T108 の決定)
   if (removed.every((p) => p.type === 'battery' || p.type === 'acSource')) return { error: '電池・信号源だけを外すことはできません' };
 
-  const lab = labStageFor(input.settings);
+  const { noise: _noise, ...settings } = input.settings; // 自作の問題は熱雑音なし(T139)
+  const lab = labStageFor(settings);
   const markers: Marker[] = stageMarkers(lab, input.board)
     .filter((m) => !m.rail)
     .map((m) => ({ label: m.label, x: m.x, y: m.y }));

@@ -23,6 +23,12 @@ describe('labFile', () => {
     expect('file' in r && r.file).toEqual(file);
   });
 
+  it('熱雑音の設定も往復する(T139)', () => {
+    const file = toLabFile('雑音', { ...settings, noise: true }, board);
+    const r = parseLabFile(stringifyLabFile(file));
+    expect('file' in r && r.file.settings.noise).toBe(true);
+  });
+
   it.each([
     ['JSON でない', '{oops', 'JSON'],
     ['format 違い', mutate((o) => (o.format = 'x')), 'format'],

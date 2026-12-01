@@ -50,6 +50,8 @@ export interface SimOptions {
   dt?: number; // 既定 1e-3
   /** T129: この時刻以降(t ≥ recordFromS − dt/2)のステップだけを結果に入れる。計算は 0 から全ステップ。省略は全部。 */
   recordFromS?: number;
+  /** T139: あると、すべての抵抗に熱雑音の電流源を並べる(sigma = √(2kT/(R·dt)))。kelvin の省略は 300。 */
+  thermalNoise?: { seed: number; kelvin?: number };
 }
 
 export interface SimResult {

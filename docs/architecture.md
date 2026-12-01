@@ -75,6 +75,7 @@ src/
 - ステップ n = 0, 1, …, S。S = round(duration / Δt)。tₙ = n·Δt。
 - n = 0 から後退オイラーで解く。コンデンサの「直前の電圧」は n = 0 のとき 0 V(全コンデンサ未充電で開始)。
 - スイッチの状態は、時刻 tₙ + 1e-9 以下のイベントをすべて適用した状態。
+- 熱雑音(T139): `SimOptions.thermalNoise` があると、各抵抗に電流源(標準偏差 √(2kT/(R·dt)))を並列に足す(10 章)。
 - 雑音(T138): `wave: 'noise'` のとき主な波は `bandNoise(seed ?? 1, amplitude, hz, t)`(`src/sim/noise.ts`。`mix32`・`noiseGauss(stream, k)`・`NOISE_POINTS_PER_HZ` = 4 も export。t と seed だけで決まる)。offset・extra は足す。
 - 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ) + extra.amplitude·sin(2π·extra.hz·tₙ)`(T43。`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1(t = 0 で +1)、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1。wave 省略は sine、offset 省略は 0。
 
@@ -1071,7 +1072,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **グラフの焼けた印**(T136。実装済み): 波形のグラフに、いちばん早い `atS` の縦線「焼けた(LED)」を引く(`g-burn-mark`、`--warn` の破線)。`graphMarks.ts` の `burnMark(burned)`・`appendBurnMark`(スイッチのラベルと重なるときは 1 段上げる)・`showBurnMarksAt(svg, t)`(`data-t` が t より後なら `hidden`)。測定の線(solid・reserve)だけで、試しと ghost では出さない。`measureController` が `onTime`・`onClose`・測定開始・描き直しのたびに時刻を合わせる。`KIND_NAME` は `burn.ts` から export。
 - **LED の光**(T137。実装済み): 光の層を、電位の色・電流の流れの層より上に描く。外側のにじみ(`--led-glow`)と白に近い芯(`--led-core`)の 2 重にし、光っている LED の三角も塗る。原因は、光の赤が電位の「高い」の赤と同じ色で、層も下にあったこと。
 - **雑音の信号源**(T138。実装済み): `Wave` に `'noise'`、`SourceParams.seed` を足す。`sim/noise.ts` の `bandNoise(seed, amplitude, hz, t)` は、間隔 1/(4·hz) の正規乱数を直線でつないだ雑音で、実効値は amplitude/3(ほとんどが ±amplitude に入る)。t と seed だけで決まるので、細かく計算し直しても・共有しても同じ波になる。
-- **熱雑音**(T139。未着手): 実験室の設定 `LabSettings.noise` → `StageDef.thermalNoise` → `SimOptions.thermalNoise`。
+- **熱雑音**(T139。実装済み): 実験室の設定 `LabSettings.noise?: true` → `StageDef.thermalNoise?: true`(`labStageFor`。lab の面だけ。自作の問題は外す)→ `SimOptions.thermalNoise?: { seed; kelvin? }`(`evaluateBoard`・`refineLabWindow` が seed 1 で渡す。sweep・target・部品カードは渡さない)。`sim/noise.ts` の `BOLTZMANN`・`thermalSources(elements, thermal, dt)`。抵抗(elements の添字 j、ohms > 0)ごとに列 `mix32(seed + imul(j+1, 0x9e3779b9))`、ステップ n の並列電流源 `i = √(2kT/(R·dt)) · noiseGauss(stream, n)` を `stampCurrent(a, b, i)` で書く。記録する抵抗の電流は `(v_a − v_b)/R + i`。刻みを変えると波形の大きさは √(1/dt) で変わるが、密度は変わらない。設定のシートに「熱雑音」の行(`labSettingsSheet.ts`)。
   - 抵抗ごとに、並列の電流源 `√(2kT/(R·dt))·N(0,1)` を置く(T = 300 K、ステップごとに乱数を引く)。
   - 試作では、+ 入力を 1 MΩ で GND につないだ 1001 倍の非反転増幅で、dt 1e-5 のとき出力が約 28 mV rms。
   - 自作の問題・周波数特性・目標の計算では使わない。

@@ -38,6 +38,10 @@ const errorOf = (over: Partial<CustomStageInput>): string => {
 };
 
 describe('customStageFromLab(T108)', () => {
+  it('熱雑音の設定でも、自作の問題の面には熱雑音がない(T139)', () => {
+    expect(make({ settings: { ...divider.settings, noise: true } }).thermalNoise).toBeUndefined();
+  });
+
   it('blank: 残す部品が固定、外した部品と配線すべてが想定解、limits は外した種類の数', () => {
     const s = make();
     expect(s.id).toBe(0);

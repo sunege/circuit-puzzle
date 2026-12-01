@@ -43,6 +43,8 @@ export interface StageDef {
   debut?: Record<ItemKey, number>; // 初登場で無料支給する品物と個数
   /** 実験室(T72。id 900 だけ)。目標・判定・報酬がなく、allStages() には入らない */
   lab?: true;
+  /** 実験室の「熱雑音」(T139)。すべての抵抗に熱雑音の電流源を並べて計算する。lab が必要 */
+  thermalNoise?: true;
   /** 自作の問題(T108)。実験室の盤面から作る。手持ちを使わず(`isInventoryFree`)、上限は `limits` のとおり、値は実験室の候補。id は読み込んだ順に 1000 から */
   custom?: true;
   /** 練習の面(T73)。一覧のカードと play のヘッダーに「練習」の札を出す */
