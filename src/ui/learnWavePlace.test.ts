@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { allChapters } from '../learn/chapters';
+import { getLessonStage } from '../learn/stages';
+import type { LessonFigure, WaveFigure } from '../learn/types';
+import { waveFigureData, waveYRange } from '../learn/wave';
+import { WAVE_H, WAVE_PLOT, WAVE_W, inside, placeMarkTexts, timeTicks, valueTicks } from './learnWavePlace';
+
+const map = (dur: number, lo: number, hi: number) => ({
+  px: (t: number) => WAVE_PLOT.x0 + (t / dur) * (WAVE_PLOT.x1 - WAVE_PLOT.x0),
+  py: (v: number) => WAVE_PLOT.y1 - ((v - lo) / (hi - lo)) * (WAVE_PLOT.y1 - WAVE_PLOT.y0),
+});
+
+describe('placeMarkTexts', () => {
+  it('端に近い縦の印の文字は、反対側(線の左)へ寄る', () => {
+    const [p] = placeMarkTexts([{ t: 2.9, text: 'スイッチが閉じる' }], map(3, 0, 4));
+    expect(p?.anchor).toBe('end');
+    expect(inside(p!.box)).toBe(true);
+  });
+  it('同じ場所の 2 つの印は重ならない', () => {
+    const [a, b] = placeMarkTexts([{ t: 1, text: '1 秒' }, { t: 1, text: '閉じる' }], map(3, 0, 4));
+    expect(a!.box.y1 <= b!.box.y0 || b!.box.y1 <= a!.box.y0).toBe(true);
+  });
+  it('第 2 章の全部の波形の図で、印の文字が図に収まり重ならない', () => {
+    const figs: WaveFigure[] = [];
+    const visit = (f: LessonFigure | undefined): void => {
+      if (f?.kind === 'wave') figs.push(f);
+    };
+    for (const ch of allChapters())
+      for (const l of ch.lessons)
+        for (const c of l.cards) {
+          if ('figure' in c) visit(c.figure);
+          if (c.kind === 'choice') c.options.forEach((o) => visit(o.figure));
+        }
+    expect(figs.length).toBeGreaterThan(0);
+    for (const f of figs) {
+      const data = waveFigureData(getLessonStage(f.stage), f);
+      const r = waveYRange(data.lines, f.marks);
+      const placed = placeMarkTexts(f.marks ?? [], map(data.durationS, r.lo, r.hi));
+      placed.forEach((p, i) => {
+        expect(inside(p.box), `${f.stage} ${f.marks?.[i]?.text}`).toBe(true);
+        for (let j = 0; j < i; j++) {
+          const q = placed[j]!;
+          const hit = p.box.x0 < q.box.x1 && q.box.x0 < p.box.x1 && p.box.y0 < q.box.y1 && q.box.y0 < p.box.y1;
+          expect(hit, `${f.stage} ${f.marks?.[i]?.text}`).toBe(false);
+        }
+      });
+    }
+  });
+});
+
+describe('目盛り', () => {
+  it('3 秒は 0.5 秒刻みで 1.5 秒が読める', () => {
+    const t = timeTicks(3);
+    expect(t.length).toBeGreaterThanOrEqual(4);
+    expect(t.length).toBeLessThanOrEqual(7);
+    expect(t.some((x) => x.value === 1.5)).toBe(true);
+  });
+  it('電流は mA の文字、値は A のまま', () => {
+    const t = valueTicks(0, 0.001, 'current');
+    expect(t.at(-1)?.label).toMatch(/mA$/);
+    expect(t.at(-1)?.value).toBeCloseTo(0.001);
+  });
+  it('寸法は定数どおり', () => {
+    expect(WAVE_W / WAVE_H).toBeGreaterThan(1.5);
+  });
+});
