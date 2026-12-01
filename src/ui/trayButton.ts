@@ -1,9 +1,11 @@
 // トレイの種類のボタン 1 つ(T82): 記号・名前・右肩の数・置けない理由。タップ・ドラッグ・長押し・右クリックを受ける。
-import { CATALOG } from '../board/catalog';
+// まとまり(T120)のボタンは名前がまとまりの名前で、記号はそのとき「置く」仲間のもの。
+import { CATALOG, PART_FAMILY_LABELS } from '../board/catalog';
 import type { ItemKey } from '../board/items';
 import type { PartType } from '../board/model';
 import { h } from './dom';
 import type { AvailabilityReason } from './placement';
+import type { TrayGroup } from './trayModel';
 import { symbolIcon } from './traySymbol';
 
 /** 置けないときに 1 語で添える理由。 */
@@ -29,23 +31,26 @@ export interface TrayButtonHandlers {
 }
 
 export interface TrayButton {
-  type: PartType;
+  group: TrayGroup;
   el: HTMLButtonElement;
-  /** 右肩の数・理由・選択状態を合わせる。 */
-  update(count: string, reason: AvailabilityReason, pressed: boolean): void;
+  /** 右肩の数・理由・選択状態と、記号を出す種類(まとまりは「置く」仲間)を合わせる。 */
+  update(count: string, reason: AvailabilityReason, pressed: boolean, shown: PartType): void;
   /** 置けないときに横に揺らす。 */
   shake(): void;
 }
 
-export function createTrayButton(type: PartType, on: TrayButtonHandlers): TrayButton {
+export function createTrayButton(group: TrayGroup, on: TrayButtonHandlers): TrayButton {
   const count = h('span', { class: 'tray-type-count' });
   const reasonEl = h('span', { class: 'tray-reason', hidden: '' });
+  let shownType = group.members[0];
+  let icon = symbolIcon(shownType);
+  const label = group.family ? PART_FAMILY_LABELS[group.family] : CATALOG[shownType].label;
   const el = h(
     'button',
-    { class: 'tray-type', type: 'button', 'data-type': type },
+    { class: 'tray-type', type: 'button', 'data-type': shownType, ...(group.family ? { 'data-family': group.family } : {}) },
     h('span', { class: 'tray-type-top' }, reasonEl, count),
-    symbolIcon(type),
-    h('span', { class: 'tray-type-name' }, CATALOG[type].label),
+    icon,
+    h('span', { class: 'tray-type-name' }, label),
   );
 
   let pid: number | null = null;
@@ -118,16 +123,23 @@ export function createTrayButton(type: PartType, on: TrayButtonHandlers): TrayBu
   el.addEventListener('animationend', () => el.classList.remove('shake'));
 
   return {
-    type,
+    group,
     el,
-    update(countText, reason, pressed) {
+    update(countText, reason, pressed, shown) {
+      if (shown !== shownType) {
+        shownType = shown;
+        const next = symbolIcon(shown);
+        icon.replaceWith(next);
+        icon = next;
+        el.dataset.type = shown;
+      }
       count.textContent = countText;
       reasonEl.textContent = REASON_LABEL[reason];
       reasonEl.hidden = reason === 'ok';
       el.dataset.reason = reason;
       el.classList.toggle('full', reason === 'stageLimit');
       el.setAttribute('aria-pressed', String(pressed));
-      el.setAttribute('aria-label', `${CATALOG[type].label} ${countText}${reason === 'ok' ? '' : ` ${REASON_LABEL[reason]}`}`);
+      el.setAttribute('aria-label', `${label} ${countText}${reason === 'ok' ? '' : ` ${REASON_LABEL[reason]}`}`);
     },
     shake() {
       el.classList.remove('shake');

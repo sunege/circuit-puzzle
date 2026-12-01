@@ -1,5 +1,6 @@
 // トレイの種類タブ(T40)の純粋な計算。DOM には触れない。
-import { CATALOG } from '../board/catalog';
+import { CATALOG, PART_FAMILIES, familyOf } from '../board/catalog';
+import type { PartFamily } from '../board/catalog';
 import { defaultItemKey, hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType } from '../board/model';
@@ -7,7 +8,7 @@ import { ownedCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { isFreeStage, isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
-import { availableCount, placedCount, placedItemCount, trayItems, trayTypes, typeLimitReached } from './placement';
+import { availableCount, placedCount, placedItemCount, trayItems, trayTypeShown, trayTypes, typeLimitReached } from './placement';
 import type { AvailabilityReason } from './placement';
 import { usableInStage } from './shopModel';
 
@@ -55,4 +56,56 @@ export function defaultPlaceKey(save: SaveData, stage: StageLike, board: BoardSt
   const items = trayItems(save, stage, type);
   const first = isInventoryFree(stage) && items.includes(defaultItemKey(type)) ? defaultItemKey(type) : undefined;
   return first !== undefined && availableCount(stage, board, first, save) > 0 ? first : (items.find((k) => availableCount(stage, board, k, save) > 0) ?? null);
+}
+
+/** トレイのボタン 1 つ(T120)。ふつうの種類は members が 1 つ。まとまりはトレイに出る仲間を `PART_FAMILIES` の順に。 */
+export interface TrayGroup {
+  /** ボタンの識別(まとまりの名前か種類)。 */
+  id: string;
+  family: PartFamily | null;
+  members: PartType[];
+}
+
+/** トレイに出る種類を、まとまりの仲間は 1 つのボタンにまとめる(並びは最初に出てくる仲間の位置)。 */
+export function trayGroups(types: readonly PartType[]): TrayGroup[] {
+  const groups: TrayGroup[] = [];
+  const seen = new Set<PartFamily>();
+  for (const type of types) {
+    const family = familyOf(type);
+    if (family === null) groups.push({ id: type, family: null, members: [type] });
+    else if (!seen.has(family)) {
+      seen.add(family);
+      groups.push({ id: family, family, members: PART_FAMILIES[family].filter((t) => types.includes(t)) });
+    }
+  }
+  return groups;
+}
+
+/** その面で使えるまとまりの仲間(トレイに出る種類。`PART_FAMILIES` の順)。 */
+export function familyMembersInStage(save: SaveData | undefined, stage: Pick<StageDef, 'limits' | 'lab'>, family: PartFamily): PartType[] {
+  return PART_FAMILIES[family].filter((t) => trayTypeShown(stage, t, save));
+}
+
+/**
+ * まとまりのボタンを押したときに「置く」仲間(T120)。最後に置いた・替えた種類(lastUsed)が置ければそれ、
+ * なければ仲間の並びで最初に置ける種類。どれも置けなければ null。
+ */
+export function defaultFamilyMember(save: SaveData, stage: StageLike, board: BoardState, family: PartFamily, lastUsed?: PartType): PartType | null {
+  const members = familyMembersInStage(save, stage, family);
+  const can = (t: PartType): boolean => defaultPlaceKey(save, stage, board, t) !== null;
+  if (lastUsed !== undefined && members.includes(lastUsed) && can(lastUsed)) return lastUsed;
+  return members.find(can) ?? null;
+}
+
+/** ボタンの状態: 仲間のどれかが置ければ ok、どれも置けなければ最初の仲間の理由。 */
+export function groupReason(save: SaveData, stage: StageLike, board: BoardState, members: readonly PartType[]): AvailabilityReason {
+  const reasons = members.map((t) => trayTypeReason(save, stage, board, t));
+  return reasons.includes('ok') ? 'ok' : (reasons[0] ?? 'stageLimit');
+}
+
+/** ボタンの右肩: 仲間の盤上の数の合計 / 上限の合計。自由な面は「N 個」。 */
+export function groupCountText(stage: StageLike, board: BoardState, members: readonly PartType[]): string {
+  if (members.length === 1) return tabCountText(stage, board, members[0]);
+  const n = members.reduce((sum, t) => sum + placedCount(board, t), 0);
+  return isFreeStage(stage) ? `${n} 個` : `${n}/${members.reduce((sum, t) => sum + typeLimitOf(stage, t), 0)}`;
 }

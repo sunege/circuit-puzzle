@@ -1,4 +1,4 @@
-import type { PlacedPart, SwitchTiming } from '../../board/model';
+import type { PartType, PlacedPart, SwitchTiming } from '../../board/model';
 import type { Popover } from '../popover';
 import type { SettingSlider } from '../valueSlider';
 import type { TimingView } from './timingPopover';
@@ -8,6 +8,8 @@ export interface OpenPop {
   kind: 'swap' | 'adjust' | 'timing';
   popover: Popover;
   partId: string;
+  /** 開いたときの部品の種類(まとまりの種類を替えたら閉じる。T120)。 */
+  type: PartType;
   value: number | undefined;
   setting: number | undefined;
   slider?: SettingSlider;

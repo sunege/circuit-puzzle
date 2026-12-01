@@ -2,6 +2,7 @@
 // 動かせる固定部品(T88)は「回転」「? 説明」だけ。実験室の信号源は「設定」(T89)。故障の面の固定部品は「新品に交換」「? 説明」(T104)。
 import { CATALOG } from '../../board/catalog';
 import { hasItemValue } from '../../board/items';
+import type { PlacedPart } from '../../board/model';
 import { isSwitchLike } from './selectionPop';
 import { createPartToolbar } from './toolbar';
 import type { PartToolbar, ToolbarTarget } from './toolbar';
@@ -9,6 +10,8 @@ import type { PartToolbar, ToolbarTarget } from './toolbar';
 export interface SelectionToolbarHandlers {
   rotate(): void;
   swap(): void;
+  /** 種類を選べるまとまりの部品か(T120。使える仲間が 2 種類以上)。値のない部品でも「交換」を出す。 */
+  canSwapType(part: PlacedPart): boolean;
   adjust(): void;
   timing(): void;
   delete(): void;
@@ -40,7 +43,7 @@ export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolba
       id: 'swap',
       icon: '⇄',
       label: '交換',
-      visible: (t) => playerPart(t) && t.kind === 'part' && hasItemValue(t.part.type),
+      visible: (t) => playerPart(t) && t.kind === 'part' && (hasItemValue(t.part.type) || on.canSwapType(t.part)),
       onClick: on.swap,
     },
     {

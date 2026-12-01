@@ -4,7 +4,9 @@ import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
 import type { StageDef } from '../stages/types';
-import { defaultPlaceKey, initialBuyKey, initialTrayType, sellableCount, tabCountText, trayTypeReason } from './trayModel';
+import { LAB_STAGE } from '../stages/lab';
+import { trayTypes } from './placement';
+import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, initialBuyKey, initialTrayType, sellableCount, tabCountText, trayGroups, trayTypeReason } from './trayModel';
 
 const stage4 = getStage(4);
 const stage10 = getStage(10);
@@ -108,5 +110,46 @@ describe('defaultPlaceKey(T82)', () => {
 
   it('値のない種類はその 1 つ', () => {
     expect(defaultPlaceKey(withInventory({ diode: 2 }), stage10, EMPTY_BOARD, 'diode')).toBe('diode');
+  });
+});
+
+describe('部品のまとまり(T120)', () => {
+  const stage23 = getStage(23);
+  const both = { ...stage23, limits: { npn: 1, pnp: 1, nmos: 1, resistor: 2 } };
+
+  it('NPN だけの面(面 29 = id 23)はボタンが 1 つで、置くのは NPN', () => {
+    const save = withInventory({ npn: 1, 'resistor:1000': 2 });
+    const groups = trayGroups(trayTypes(stage23, save));
+    expect(groups.map((g) => g.id)).toEqual(['resistor', 'transistor']);
+    expect(groups[1].members).toEqual(['npn']);
+    expect(defaultFamilyMember(save, stage23, EMPTY_BOARD, 'transistor')).toBe('npn');
+  });
+
+  it('実験室の授業モードでは 4 種類が 1 つのボタンにまとまる', () => {
+    const save: SaveData = { ...createInitialSave(), classroom: true };
+    const groups = trayGroups(trayTypes(LAB_STAGE, save));
+    const tr = groups.filter((g) => g.family === 'transistor');
+    expect(tr).toHaveLength(1);
+    expect(tr[0].members).toEqual(['npn', 'pnp', 'nmos', 'pmos']);
+    expect(groups.some((g) => g.id === 'npn' || g.id === 'pmos')).toBe(false);
+  });
+
+  it('defaultFamilyMember: 最後に使った種類が置ければそれ、なければ並びで最初の置ける種類、どれもなければ null', () => {
+    const save = withInventory({ npn: 1, pnp: 1, nmos: 1 });
+    expect(defaultFamilyMember(save, both, EMPTY_BOARD, 'transistor', 'pnp')).toBe('pnp');
+    expect(defaultFamilyMember(save, both, EMPTY_BOARD, 'transistor')).toBe('npn');
+    const placedPnp = addPart(EMPTY_BOARD, { type: 'pnp', x: 3, y: 4 });
+    expect(defaultFamilyMember(save, both, placedPnp, 'transistor', 'pnp')).toBe('npn');
+    expect(defaultFamilyMember(withInventory({ nmos: 1 }), both, EMPTY_BOARD, 'transistor', 'pmos')).toBe('nmos');
+    expect(defaultFamilyMember(withInventory({}), both, EMPTY_BOARD, 'transistor')).toBeNull();
+  });
+
+  it('右肩の数は仲間の合計、理由は仲間のどれも置けないときだけ', () => {
+    const save = withInventory({ npn: 1, pnp: 1 });
+    const board = addPart(EMPTY_BOARD, { type: 'npn', x: 3, y: 4 });
+    const members = ['npn', 'pnp', 'nmos'] as const;
+    expect(groupCountText(both, board, members)).toBe('1/3');
+    expect(groupReason(save, both, board, members)).toBe('ok');
+    expect(groupReason(withInventory({ npn: 1 }), both, board, members)).toBe('stageLimit');
   });
 });

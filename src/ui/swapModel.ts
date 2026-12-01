@@ -1,13 +1,13 @@
-// 交換のポップアップ(T39)で、値のチップをどう見せ、押したら何をするか。純粋な計算。
-import { CATALOG } from '../board/catalog';
+// 交換のポップアップ(T39)で、値のチップ(と、まとまりの部品の種類のチップ。T120)をどう見せ、押したら何をするか。純粋な計算。
+import { CATALOG, PART_FAMILIES, familyOf } from '../board/catalog';
 import { hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
-import type { BoardState, PlacedPart } from '../board/model';
+import type { BoardState, PartType, PlacedPart } from '../board/model';
 import { isPurchasable, ownedCount, priceOf } from '../game/progress';
 import type { SaveData } from '../game/progress';
-import { isInventoryFree } from '../stages/types';
+import { isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
-import { placedItemCount } from './placement';
+import { placedCount, placedItemCount, trayTypeShown } from './placement';
 import { usableInStage } from './shopModel';
 import type { ValueGridChipInfo } from './valueGrid';
 
@@ -30,12 +30,20 @@ export type SwapChoice =
 
 export const SWAP_UNUSABLE = { short: '使えません', title: 'この面では使えません' } as const;
 
-/** 置いた部品 part を key の品物に替えるとき、その品物はどの状態か。 */
+/**
+ * 置いた部品 part を key の品物に替えるとき、その品物はどの状態か。
+ * key は同じ種類の別の値か、同じまとまりの別の種類(T120。値のない種類はキー = 種類)。
+ */
 export function swapChoice(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart, key: ItemKey): SwapChoice {
   const item = parseItemKey(key);
-  if (!item || item.type !== part.type) return { kind: 'blocked', ...SWAP_UNUSABLE };
+  const family = familyOf(part.type);
+  const otherType = item !== null && item.type !== part.type;
+  if (!item || (otherType && (family === null || familyOf(item.type) !== family))) return { kind: 'blocked', ...SWAP_UNUSABLE };
   if (key === partItemKey(part)) return { kind: 'current' };
   if (!usableInStage(stage, item.type, item.value)) return { kind: 'blocked', ...SWAP_UNUSABLE };
+  if (otherType && placedCount(board, item.type) >= typeLimitOf(stage, item.type)) {
+    return { kind: 'blocked', short: '上限', title: 'この面の上限に達しています' };
+  }
   if (isInventoryFree(stage)) return { kind: 'free' };
   const left = ownedCount(save, key) - placedItemCount(board, key);
   if (left > 0) return { kind: 'spare', left };
@@ -81,4 +89,19 @@ export function ownedSwapKeys(save: SaveData, stage: StageLike, board: BoardStat
       const kind = swapChoice(save, stage, board, part, key).kind;
       return kind === 'current' || kind === 'spare';
     });
+}
+
+/**
+ * まとまりのある部品(T120)の種類のチップに並べる種類: その面で使える仲間(トレイに出る種類)を `PART_FAMILIES` の順に。
+ * 今の種類はいつも含む。まとまりのない部品は空。
+ */
+export function familySwapTypes(save: SaveData, stage: StageLike, part: PlacedPart): PartType[] {
+  const family = familyOf(part.type);
+  if (family === null) return [];
+  return PART_FAMILIES[family].filter((t) => t === part.type || trayTypeShown(stage, t, save));
+}
+
+/** 種類を選べる(使える仲間が 2 種類以上の)まとまりの部品か。置いた直後の選択と「⇄ 交換」に使う。 */
+export function canSwapFamily(save: SaveData, stage: StageLike, part: PlacedPart): boolean {
+  return familySwapTypes(save, stage, part).length >= 2;
 }

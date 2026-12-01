@@ -323,3 +323,33 @@ export const CATALOG: Record<PartType, PartDef> = {
     adjustable: false,
   },
 };
+
+/**
+ * 部品のまとまり(T120): トレイの 1 つのボタンにまとめ、置いたあとに種類だけを替えられる組。
+ * 同じまとまりの種類は端子の位置と本体の形が同じ(種類を替えても位置・向き・配線はそのまま)。T121 で 'gate' を足す。
+ */
+export type PartFamily = 'transistor';
+
+export const PART_FAMILIES: Record<PartFamily, readonly PartType[]> = {
+  transistor: ['npn', 'pnp', 'nmos', 'pmos'],
+};
+
+/** まとまりのボタンの名前。 */
+export const PART_FAMILY_LABELS: Record<PartFamily, string> = {
+  transistor: 'トランジスタ',
+};
+
+/** 仲間の種類の短い名前(種類のチップに出す)。カード・ショップは `CATALOG[type].label` のまま。 */
+export const FAMILY_MEMBER_LABELS: Partial<Record<PartType, string>> = {
+  npn: 'NPN',
+  pnp: 'PNP',
+  nmos: 'FET(N)',
+  pmos: 'FET(P)',
+};
+
+const FAMILY_KEYS = Object.keys(PART_FAMILIES) as PartFamily[];
+
+/** その種類が属するまとまり。なければ null。 */
+export function familyOf(type: PartType): PartFamily | null {
+  return FAMILY_KEYS.find((f) => PART_FAMILIES[f].includes(type)) ?? null;
+}

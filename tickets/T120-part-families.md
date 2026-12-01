@@ -46,3 +46,8 @@
 - ショップの種類のタブのまとめ(ショップは種類ごとのまま)
 
 ## 実装メモ
+- 先に `selection.ts` の置く・交換(`place`・置いた直後の選択・`openSwap`・`swapSelected`)を `board/selectionSwap.ts` の `createSelectionSwap` に分けた(selection.ts は 351 行)。
+- 「その面で使える仲間」は `usableInStage` に加えて、トレイに出る種類(`placement.ts` の `trayTypeShown`。実験室は開放済み、自由な面は手持ちか買える)に絞った(`swapModel.ts` の `familySwapTypes`・`canSwapFamily`)。
+- 仕様にない追加: 種類の交換で、替える先の種類が面の上限に達していれば `swapChoice` が `blocked`「上限」(上限を超えないように)。ポップアップの見出しは既定で「トランジスタ(PNP)を交換」。
+- 仲間が 1 種類だけの面でもボタン名は「トランジスタ」(記号はその仲間)。押せない仲間を押したときの「買う」は最初の仲間。
+- T121 は `PART_FAMILIES`・`PART_FAMILY_LABELS`・`FAMILY_MEMBER_LABELS` と `PartFamily` に `gate` を足せば、トレイ・ポップアップ・ツールバーはそのまま動く(`catalog.test.ts` が形の一致を守る)。

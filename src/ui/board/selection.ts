@@ -1,13 +1,11 @@
 import { CATALOG } from '../../board/catalog';
-import { hasItemValue, parseItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
-import { removePart, removeWire, setPartSetting, setPartTiming, setPartValue } from '../../board/model';
+import { removePart, removeWire, setPartSetting, setPartTiming } from '../../board/model';
 import type { BoardState } from '../../board/model';
-import { buy } from '../../game/progress';
-import { placeCheck, rotateCheck, swapOptions } from '../placement';
-import { isInventoryFree, isTimingLocked, stageMarkers } from '../../stages/types';
+import { rotateCheck } from '../placement';
+import { isTimingLocked, stageMarkers } from '../../stages/types';
 import { movableFixedPartIds } from '../../stages/fixtures';
-import { pushBoard, updateSave } from '../state';
+import { pushBoard } from '../state';
 import { openAdjustPopover } from './adjustPopover';
 import type { InteractionCtx } from './context';
 import { partBox } from './geometry';
@@ -16,9 +14,8 @@ import { removeSelection, selectionBounds } from './multiSelect';
 import { isSwitchLike } from './selectionPop';
 import type { OpenPop } from './selectionPop';
 import { createSelectionKeys } from './selectionKeys';
-import { openSwapPopover } from './swapPopover';
-import { setLastUsed } from '../lastUsed';
-import { ownedSwapKeys } from '../swapModel';
+import { createSelectionSwap } from './selectionSwap';
+import { canSwapFamily } from '../swapModel';
 import { openPartTimingPopover } from './timingPopover';
 import { createSelectionToolbar } from './selectionToolbar';
 import { repairHandlers } from './repair';
@@ -74,6 +71,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
   const toolbar = createSelectionToolbar({
     rotate: () => rotateSelected(),
     swap: () => togglePop('swap'),
+    canSwapType: (part) => canSwapFamily(store.getState().save, stage, part),
     adjust: () => togglePop('adjust'),
     timing: () => togglePop('timing'),
     delete: () => deleteSelected(),
@@ -164,28 +162,6 @@ export function createSelection(ctx: InteractionCtx): Selection {
     },
   });
 
-  /** 「交換」: 選んだ部品の種類の値の格子。title は置いた直後の「値を選ぶ」(T82)のとき。 */
-  function openSwap(title?: string): void {
-    const part = selectedPart();
-    if (!part) return;
-    const popover = openSwapPopover({
-      ...popPlacing('swap'),
-      ...(title === undefined ? {} : { title }),
-      stage,
-      part,
-      save: () => store.getState().save,
-      board: ctx.present,
-      onSwap: (key, purchase) => {
-        if (purchase) updateSave(store, (save) => buy(save, key));
-        swapSelected(key);
-        setLastUsed(key);
-      },
-    });
-    pop = { kind: 'swap', popover, partId: part.id, value: part.value, setting: part.setting };
-    toolbar.setExpanded('swap', true);
-    applyConceal();
-  }
-
   /** 「調整」: 可変抵抗・可変コンデンサの setting のスライダ。動かしている間は仮の盤面、決まったら履歴に 1 件。 */
   function openAdjust(): void {
     const part = selectedPart();
@@ -200,7 +176,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
       },
       commit: (id, setting) => commitSetting(id, setting),
     });
-    pop = { kind: 'adjust', popover, partId: part.id, value: part.value, setting: part.setting, slider };
+    pop = { kind: 'adjust', popover, partId: part.id, type: part.type, value: part.value, setting: part.setting, slider };
     toolbar.setExpanded('adjust', true);
     applyConceal();
   }
@@ -220,7 +196,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
       },
       commit: (timing) => commitEdit((b) => setPartTiming(b, part.id, timing)),
     });
-    pop = { kind: 'timing', popover, partId: part.id, value: part.value, setting: part.setting, timing: part.timing, timingView: view };
+    pop = { kind: 'timing', popover, partId: part.id, type: part.type, value: part.value, setting: part.setting, timing: part.timing, timingView: view };
     toolbar.setExpanded('timing', true);
     applyConceal();
   }
@@ -237,6 +213,19 @@ export function createSelection(ctx: InteractionCtx): Selection {
   }
   const commitSetting = (id: string, setting: number): void => commitEdit((b) => setPartSetting(b, id, setting));
   const stopViewport = opts.viewport.onChange(layoutToolbar);
+
+  const { place, openSwap } = createSelectionSwap({
+    ctx,
+    selectedPart,
+    flash: flashHint,
+    placing: () => popPlacing('swap'),
+    closePop: () => pop?.popover.close(),
+    opened: (p) => {
+      pop = p;
+      toolbar.setExpanded('swap', true);
+      applyConceal();
+    },
+  });
 
   /** 選択(部品・配線)を外す。 */
   function clearSelection(): void {
@@ -265,32 +254,6 @@ export function createSelection(ctx: InteractionCtx): Selection {
     opts.onArmedChange();
   };
 
-  const place = (key: ItemKey, x: number, y: number): boolean => {
-    const r = placeCheck(ctx.present(), stage, key, x, y, store.getState().save);
-    if (!r.ok) {
-      flashHint(r.reason);
-      return false;
-    }
-    const next = r.board;
-    ctx.selected = next.parts[next.parts.length - 1].id;
-    ctx.selectedWire = null;
-    ctx.armed = null;
-    pushBoard(store, next);
-    ctx.render();
-    opts.onArmedChange();
-    setLastUsed(key);
-    offerValues();
-    return true;
-  };
-
-  /** 置いた直後、手持ちの値が 2 つ以上あれば値の選択(手持ちの段の交換ポップアップ)を開く(T82)。実験室は常に開く(T89)。 */
-  function offerValues(): void {
-    const part = selectedPart();
-    if (!part || !hasItemValue(part.type) || (!isInventoryFree(stage) && ownedSwapKeys(store.getState().save, stage, ctx.present(), part).length < 2)) return;
-    pop?.popover.close();
-    openSwap(`${CATALOG[part.type].label}の値を選ぶ`);
-  }
-
   function rotateSelected(): void {
     if (!ctx.selected) return;
     const r = rotateCheck(ctx.present(), stage, ctx.selected, movableFixedPartIds(stage));
@@ -299,16 +262,6 @@ export function createSelection(ctx: InteractionCtx): Selection {
       return;
     }
     pushBoard(store, r.board);
-  }
-
-  /** 選択中の部品の値を、手持ちの別の値の品物に差し替える(配線と位置はそのまま。履歴に 1 件。買って交換も履歴はこの 1 件)。 */
-  function swapSelected(key: ItemKey): void {
-    const value = parseItemKey(key)?.value;
-    if (!ctx.selected || value === undefined) return;
-    const board = ctx.present();
-    const part = board.parts.find((p) => p.id === ctx.selected);
-    if (!part || !(isInventoryFree(stage) || swapOptions(store.getState().save, stage, board, part)?.some((o) => o.key === key))) return;
-    pushBoard(store, setPartValue(board, part.id, value));
   }
 
   function deleteSelected(): void {
@@ -334,8 +287,8 @@ export function createSelection(ctx: InteractionCtx): Selection {
     moving = isMoving;
     const selWire = ctx.selectedWire ? board.wires.find((w) => w.id === ctx.selectedWire) : undefined;
     const base = ctx.selected ? board.parts.find((p) => p.id === ctx.selected) : undefined;
-    // 選択が変わった・部品がなくなった・値が変わった(キーで元に戻すなど)らポップアップを閉じる
-    if (pop && (pop.partId !== base?.id || pop.value !== base.value)) pop.popover.close();
+    // 選択が変わった・部品がなくなった・値や種類が変わった(キーで元に戻すなど)らポップアップを閉じる
+    if (pop && (pop.partId !== base?.id || pop.type !== base.type || pop.value !== base.value)) pop.popover.close();
     // 調整が変わった(確定・元に戻す・キー)ら、スライダを合わせる
     if (pop && base && pop.setting !== base.setting) {
       pop.setting = base.setting;
@@ -350,7 +303,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     const key = multi
       ? `m|${multi.parts.join(',')}|${multi.wires.join(',')}`
       : base
-        ? `p|${base.id}|${base.value ?? ''}|${board.repaired?.length ?? 0}`
+        ? `p|${base.id}|${base.type}|${base.value ?? ''}|${board.repaired?.length ?? 0}`
         : selWire
           ? `w|${selWire.id}`
           : '';

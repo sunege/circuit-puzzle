@@ -1,0 +1,123 @@
+// 選択の「置く」と「交換」(T120 で selection.ts から分けた): トレイの品物を置いて選ぶ・置いた直後の値(種類)の選択・
+// 「⇄ 交換」のポップアップと、値・種類の差し替え。
+import { CATALOG, PART_FAMILY_LABELS, familyOf } from '../../board/catalog';
+import { hasItemValue, parseItemKey } from '../../board/items';
+import type { ItemKey } from '../../board/items';
+import { setPartType, setPartValue } from '../../board/model';
+import type { PlacedPart } from '../../board/model';
+import { buy } from '../../game/progress';
+import { isInventoryFree } from '../../stages/types';
+import { setLastUsed } from '../lastUsed';
+import { placeCheck, swapOptions } from '../placement';
+import { pushBoard, updateSave } from '../state';
+import { canSwapFamily, ownedSwapKeys, swapChoice } from '../swapModel';
+import type { InteractionCtx } from './context';
+import type { OpenPop } from './selectionPop';
+import { openSwapPopover } from './swapPopover';
+import type { SwapPopoverOptions } from './swapPopover';
+
+/** 交換のポップアップの置き方(selection の popPlacing('swap'))。 */
+export type SwapPlacing = Pick<SwapPopoverOptions, 'host' | 'anchor' | 'prefer' | 'onPlace' | 'ignoreOutside' | 'onClose'>;
+
+export interface SelectionSwapDeps {
+  ctx: InteractionCtx;
+  selectedPart(): PlacedPart | undefined;
+  /** 置けなかった理由を一時的に出す。 */
+  flash(message: string): void;
+  placing(): SwapPlacing;
+  /** 開いているポップアップ(交換・調整・タイミング)を閉じる。 */
+  closePop(): void;
+  /** 交換のポップアップを開いた(selection が覚えて、ツールバーの「交換」を開いた状態にする)。 */
+  opened(pop: OpenPop): void;
+}
+
+export interface SelectionSwap {
+  /** 品物を置いて選択する。置けなければ理由を一時的に出して false。 */
+  place(key: ItemKey, x: number, y: number): boolean;
+  /** 「交換」: 選んだ部品の値の格子(まとまりの部品は種類のチップ)。title は置いた直後の「値を選ぶ」「種類を選ぶ」のとき。 */
+  openSwap(title?: string): void;
+}
+
+export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
+  const { ctx } = d;
+  const { store, stage } = ctx.opts;
+  const save = () => store.getState().save;
+
+  function openSwap(title?: string): void {
+    const part = d.selectedPart();
+    if (!part) return;
+    const popover = openSwapPopover({
+      ...d.placing(),
+      ...(title === undefined ? {} : { title }),
+      stage,
+      part,
+      save,
+      board: ctx.present,
+      onSwap: (key, purchase) => {
+        if (purchase) updateSave(store, (s) => buy(s, key));
+        swapSelected(key);
+        setLastUsed(key);
+      },
+    });
+    d.opened({ kind: 'swap', popover, partId: part.id, type: part.type, value: part.value, setting: part.setting });
+  }
+
+  const place = (key: ItemKey, x: number, y: number): boolean => {
+    const r = placeCheck(ctx.present(), stage, key, x, y, save());
+    if (!r.ok) {
+      d.flash(r.reason);
+      return false;
+    }
+    const next = r.board;
+    ctx.selected = next.parts[next.parts.length - 1].id;
+    ctx.selectedWire = null;
+    ctx.armed = null;
+    pushBoard(store, next);
+    ctx.render();
+    ctx.opts.onArmedChange();
+    setLastUsed(key);
+    offerChoice();
+    return true;
+  };
+
+  /**
+   * 置いた直後、手持ちの値が 2 つ以上あれば値の選択(手持ちの段の交換ポップアップ)を開く(T82)。実験室は常に開く(T89)。
+   * まとまりの部品(T120)は、その面で使える仲間が 2 種類以上なら種類の選択を開く(実験室も同じ条件)。
+   */
+  function offerChoice(): void {
+    const part = d.selectedPart();
+    if (!part) return;
+    const family = familyOf(part.type);
+    if (family !== null) {
+      if (!canSwapFamily(save(), stage, part)) return;
+      d.closePop();
+      openSwap(`${PART_FAMILY_LABELS[family]}の種類を選ぶ`);
+      return;
+    }
+    if (!hasItemValue(part.type) || (!isInventoryFree(stage) && ownedSwapKeys(save(), stage, ctx.present(), part).length < 2)) return;
+    d.closePop();
+    openSwap(`${CATALOG[part.type].label}の値を選ぶ`);
+  }
+
+  /**
+   * 選択中の部品を、手持ちの別の値の品物(まとまりの部品は同じまとまりの別の種類。T120)に差し替える。
+   * 配線と位置はそのまま。履歴に 1 件(買って交換も履歴はこの 1 件)。
+   */
+  function swapSelected(key: ItemKey): void {
+    const item = parseItemKey(key);
+    if (!ctx.selected || !item) return;
+    const board = ctx.present();
+    const part = board.parts.find((p) => p.id === ctx.selected);
+    if (!part) return;
+    if (item.type !== part.type) {
+      const kind = swapChoice(save(), stage, board, part, key).kind;
+      if (kind === 'spare' || kind === 'free') pushBoard(store, setPartType(board, part.id, item.type));
+      return;
+    }
+    if (item.value === undefined) return;
+    if (!(isInventoryFree(stage) || swapOptions(save(), stage, board, part)?.some((o) => o.key === key))) return;
+    pushBoard(store, setPartValue(board, part.id, item.value));
+  }
+
+  return { place, openSwap };
+}

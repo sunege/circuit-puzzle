@@ -1,4 +1,5 @@
 // 「交換」のポップアップ(T39): 選んだ部品の種類の値の格子。手持ちの値は「×N」、持っていない値は値段。
+// まとまりのある部品(T120。トランジスタ)は、使える仲間の種類のチップ 1 段。
 import { CATALOG } from '../../board/catalog';
 import { formatValue, partItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
@@ -9,21 +10,21 @@ import type { StageDef } from '../../stages/types';
 import { openPopover } from '../popover';
 import type { AnchorRect, Popover, PopoverOptions } from '../popover';
 import { h } from '../dom';
-import { ownedSwapKeys, swapChipInfo, swapChoice } from '../swapModel';
-import { createSwapOwned } from './swapOwned';
+import { familySwapTypes, ownedSwapKeys, swapChipInfo, swapChoice } from '../swapModel';
+import { createSwapFamily, createSwapOwned } from './swapOwned';
 import { createValueGrid } from '../valueGrid';
 
 export interface SwapPopoverOptions extends Pick<PopoverOptions, 'prefer' | 'onPlace' | 'ignoreOutside' | 'onClose'> {
   host: HTMLElement;
   anchor(): AnchorRect | null;
   stage: StageDef;
-  /** 見出し。なければ「抵抗 1 kΩ を交換」。置いた直後の「値を選ぶ」(T82)で渡す。 */
+  /** 見出し。なければ「抵抗 1 kΩ を交換」。置いた直後の「値を選ぶ」(T82)・「種類を選ぶ」(T120)で渡す。 */
   title?: string;
   /** 交換する部品(開いたときのもの)。 */
   part: PlacedPart;
   save(): SaveData;
   board(): BoardState;
-  /** 値を選んだ。purchase なら先に 1 個買う。ポップアップは閉じてから呼ぶ。 */
+  /** 値(まとまりの部品は種類)を選んだ。purchase なら先に 1 個買う。ポップアップは閉じてから呼ぶ。 */
   onSwap(key: ItemKey, purchase: boolean): void;
 }
 
@@ -80,7 +81,11 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
       o.onClose?.();
     },
   });
-  if (isInventoryFree(o.stage)) showShop(); // 実験室・自作の問題は手持ちの段を出さず、最初からすべての値の格子(T89・T108)
+  const family = familySwapTypes(o.save(), o.stage, o.part);
+  if (family.length > 0) {
+    body.replaceChildren(createSwapFamily({ types: family, chipInfo: (key) => swapChipInfo(choice(key)), onPick: pick }));
+    popover.reposition();
+  } else if (isInventoryFree(o.stage)) showShop(); // 実験室・自作の問題は手持ちの段を出さず、最初からすべての値の格子(T89・T108)
   else showOwned();
   return popover;
 }

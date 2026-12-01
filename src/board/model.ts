@@ -1,5 +1,5 @@
 import type { SourceParams } from '../sim/types';
-import { CATALOG } from './catalog';
+import { CATALOG, familyOf } from './catalog';
 import { followTerminals, normalizeWires } from './fixed';
 import { boxAreaIssues } from './blackBox';
 import type { BoxArea } from './blackBox';
@@ -229,6 +229,18 @@ export function setPartValue(board: BoardState, id: string, value: number): Boar
   const part = findPart(board, id);
   if (!part || part.fixed || CATALOG[part.type].valueKind === null || part.value === value) return board;
   return replacePart(board, { ...part, value });
+}
+
+/**
+ * 部品の種類を同じまとまりの別の種類に替える(T120)。id・位置・向き・配線はそのまま、value・setting・params・timing は消す。
+ * 違うまとまり・同じ種類・固定部品なら元の盤面。
+ */
+export function setPartType(board: BoardState, id: string, type: PartType): BoardState {
+  const part = findPart(board, id);
+  const family = part ? familyOf(part.type) : null;
+  if (!part || part.fixed || part.type === type || family === null || familyOf(type) !== family) return board;
+  const { value: _v, setting: _s, params: _p, timing: _t, ...rest } = part;
+  return replacePart(board, { ...rest, type });
 }
 
 /** adjustable の部品の調整を変える(0〜1、0.001 刻みに丸める)。それ以外の部品・固定部品・同じ値なら元の盤面。 */

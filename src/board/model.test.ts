@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EMPTY_BOARD,
   addPart,
   bodyPositions,
   addWire,
@@ -9,6 +10,7 @@ import {
   removePart,
   removeWire,
   rotatePart,
+  setPartType,
   setPartValue,
   terminalPositions,
   validateBoard,
@@ -208,5 +210,30 @@ describe('validateBoard', () => {
     expect(validateBoard(b, constraints)).toHaveLength(1);
     b = addWire(good(), { x: 3, y: 0 }, { x: 2, y: 0 }); // 既存 w1 と逆向きで重複
     expect(validateBoard(b, constraints)).toHaveLength(1);
+  });
+});
+
+describe('setPartType(T120)', () => {
+  const base = (): ReturnType<typeof addPart> => {
+    let b = addPart(EMPTY_BOARD, { type: 'npn', x: 3, y: 4, rot: 90 });
+    b = addPart(b, { type: 'resistor', x: 6, y: 2, value: 1000 });
+    b = addWire(b, { x: 3, y: 4 }, { x: 3, y: 1 });
+    return b;
+  };
+  it('NPN → PNP: id・位置・向き・配線はそのまま、種類だけ変わる', () => {
+    const b = base();
+    const next = setPartType(b, 'p1', 'pnp');
+    expect(next).not.toBe(b);
+    expect(next.parts[0]).toEqual({ ...b.parts[0], type: 'pnp' });
+    expect(next.wires).toBe(b.wires);
+    expect(next.parts[1]).toBe(b.parts[1]);
+  });
+  it('違うまとまり・同じ種類・固定部品は元の盤面', () => {
+    const b = base();
+    expect(setPartType(b, 'p2', 'npn')).toBe(b);
+    expect(setPartType(b, 'p1', 'npn')).toBe(b);
+    expect(setPartType(b, 'p1', 'resistor')).toBe(b);
+    const fixed = addPart(EMPTY_BOARD, { type: 'npn', x: 3, y: 4, fixed: true });
+    expect(setPartType(fixed, 'p1', 'pnp')).toBe(fixed);
   });
 });

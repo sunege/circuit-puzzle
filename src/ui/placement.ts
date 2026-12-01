@@ -76,13 +76,15 @@ export function availabilityReason(save: SaveData, stage: StageLike, board: Boar
  * 実験室(T89)は電池・信号源を含み、開放済みの種類(`labUnlockedTypes`。save がなければ全部)。
  */
 export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
-  const unlocked = stage.lab && save ? labUnlockedTypes(save) : null;
-  return PART_TYPES.filter((t) => {
-    if ((!CATALOG[t].placeable && t !== 'acSource') || typeLimitOf(stage, t) <= 0) return false;
-    if (unlocked) return unlocked.includes(t);
-    if (!isFreeStage(stage) || !save) return true;
-    return ownedTypeCount(save, t) > 0 || isPurchasable(save, defaultItemKey(t));
-  });
+  return PART_TYPES.filter((t) => trayTypeShown(stage, t, save));
+}
+
+/** その種類がトレイに出るか(`trayTypes` の 1 種類分。まとまりの仲間を絞るのにも使う。T120)。 */
+export function trayTypeShown(stage: Pick<StageDef, 'limits' | 'lab'>, t: PartType, save?: SaveData): boolean {
+  if ((!CATALOG[t].placeable && t !== 'acSource') || typeLimitOf(stage, t) <= 0) return false;
+  if (stage.lab && save) return labUnlockedTypes(save).includes(t);
+  if (!isFreeStage(stage) || !save) return true;
+  return ownedTypeCount(save, t) > 0 || isPurchasable(save, defaultItemKey(t));
 }
 
 /**

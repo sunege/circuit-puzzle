@@ -3,7 +3,7 @@ import { EMPTY_BOARD, addPart } from '../board/model';
 import { NO_STARS, createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
-import { ownedSwapKeys, swapChipInfo, swapChoice } from './swapModel';
+import { canSwapFamily, familySwapTypes, ownedSwapKeys, swapChipInfo, swapChoice } from './swapModel';
 
 const stage4 = getStage(4);
 const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
@@ -70,5 +70,34 @@ describe('ownedSwapKeys', () => {
 
   it('allowedValues の外の値は入らない', () => {
     expect(ownedSwapKeys(save, stage, board, board.parts[0])).not.toContain('resistor:3300');
+  });
+});
+
+describe('まとまりの種類の交換(T120)', () => {
+  const stage = { ...getStage(23), limits: { npn: 1, pnp: 1, resistor: 2 } };
+  const board = addPart(EMPTY_BOARD, { type: 'npn', x: 3, y: 4 });
+  const part = board.parts[0];
+  const unlocked: SaveData = { ...createInitialSave(), coins: 500, debugUnlockAll: true, inventory: { npn: 1 } };
+
+  it('手持ちに PNP があれば spare、なく買えれば buy、limits にない種類は blocked', () => {
+    expect(swapChoice(unlocked, stage, board, part, 'npn')).toEqual({ kind: 'current' });
+    expect(swapChoice({ ...unlocked, inventory: { npn: 1, pnp: 2 } }, stage, board, part, 'pnp')).toEqual({ kind: 'spare', left: 2 });
+    expect(swapChoice(unlocked, stage, board, part, 'pnp').kind).toBe('buy');
+    expect(swapChoice(unlocked, stage, board, part, 'nmos').kind).toBe('blocked');
+    expect(swapChoice(unlocked, stage, board, part, 'resistor:1000').kind).toBe('blocked');
+  });
+
+  it('替える先の種類が面の上限に達していれば blocked', () => {
+    const two = addPart(board, { type: 'pnp', x: 8, y: 4 });
+    expect(swapChoice({ ...unlocked, inventory: { npn: 1, pnp: 2 } }, stage, two, part, 'pnp').kind).toBe('blocked');
+  });
+
+  it('familySwapTypes / canSwapFamily: その面で使える仲間だけ。NPN だけの面は選べない', () => {
+    expect(familySwapTypes(unlocked, stage, part)).toEqual(['npn', 'pnp']);
+    expect(canSwapFamily(unlocked, stage, part)).toBe(true);
+    expect(familySwapTypes(unlocked, getStage(23), part)).toEqual(['npn']);
+    expect(canSwapFamily(unlocked, getStage(23), part)).toBe(false);
+    const r = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1000 }).parts[0];
+    expect(familySwapTypes(unlocked, stage, r)).toEqual([]);
   });
 });
