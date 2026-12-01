@@ -7,6 +7,6 @@
   <text x="122" y="175" font-size="12" text-anchor="middle" class="il-f-dim">抵抗</text>
   <text x="198" y="156" font-size="30" font-weight="700" text-anchor="middle" class="il-f-flow">I</text>
   <text x="198" y="175" font-size="12" text-anchor="middle" class="il-f-dim">電流</text>
-  <text x="284" y="70" font-size="12" text-anchor="start" class="il-f-dim">横は ×</text>
-  <text x="284" y="88" font-size="12" text-anchor="start" class="il-f-dim">縦は ÷</text>
+  <text x="258" y="70" font-size="12" text-anchor="start" class="il-f-dim">横は ×</text>
+  <text x="258" y="88" font-size="12" text-anchor="start" class="il-f-dim">縦は ÷</text>
 </svg>
