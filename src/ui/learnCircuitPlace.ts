@@ -18,6 +18,8 @@ const NOTE_PAD_X = 8;
 /** 置き場所を探す範囲を、回路の範囲からどれだけ広げるか(px。横は広め: 図はたいてい高さで縮むので、横は空いている)。 */
 export const NOTE_MARGIN_X = 150;
 export const NOTE_MARGIN_Y = 16;
+/** 引き出し線が横切らない場所がないとき、置いてよい範囲を左右にこれだけ広げて探す(px)。 */
+const WIDE_EXTRA_X = 150;
 /** 札がピンからこれより離れたら引き出し線を引く(吹き出しはいつも引く)。 */
 const LEADER_MIN = 8;
 
@@ -219,12 +221,17 @@ function placeOne(
       dy,
     })),
   ];
+  // 範囲の中で引き出し線が何も横切らない場所がなければ、横に広げた範囲(図は縦で縮むことが多く、横は空いている)で探し直す。
+  // それでもなければ、横切る場所を使う。
   let fallback: { rect: Rect; spot: NoteSpot } | null = null;
-  for (const { spot, dx, dy } of tries) {
-    const { rect, free } = placeCalloutScored(board, markers, { x: spot.pin.x + dx, y: spot.pin.y + dy }, w, used, visible, h, bounds);
-    if (!free) continue;
-    if (!leaderCrosses(board, spot.pin, rect)) return { rect, spot };
-    fallback ??= { rect, spot }; // 引き出し線が横切るものは、ほかになければ使う
+  for (const wide of [0, WIDE_EXTRA_X]) {
+    const vis = wide === 0 ? visible : { ...visible, x0: visible.x0 - wide, x1: visible.x1 + wide };
+    for (const { spot, dx, dy } of tries) {
+      const { rect, free } = placeCalloutScored(board, markers, { x: spot.pin.x + dx, y: spot.pin.y + dy }, w, used, vis, h, bounds);
+      if (!free) continue;
+      if (!leaderCrosses(board, spot.pin, rect)) return { rect, spot };
+      if (wide === 0) fallback ??= { rect, spot }; // 引き出し線が横切るものは、ほかになければ使う
+    }
   }
   return fallback;
 }

@@ -16,7 +16,7 @@ import { flowSource } from './board/flowModel';
 import type { FlowSource } from './board/flowModel';
 import { CELL, contentBounds } from './board/geometry';
 import type { Rect as BoxRect } from './board/geometry';
-import { boardRect } from './board/labels';
+import { boardRect, railSymbolAt } from './board/labels';
 import { createPotentialLayer } from './board/potentialLayer';
 import { s } from './board/svg';
 import { h } from './dom';
@@ -27,6 +27,9 @@ import { staticBoardSvg } from './staticBoard';
 
 const reducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** 図の中の文字を、画面でこの大きさ(CSS px)より大きくは見せない。 */
+const MAX_SHOWN_PX = 20;
 
 /** つながる前に捨てられた図の見張りを、これだけのフレームであきらめる。 */
 const WATCH_LIMIT_FRAMES = 600;
@@ -199,7 +202,10 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   const notes = [...notesOf(stage, fig, board, markers, ev), ...(fig.currents && source ? currentNotes(source, board, markers, tEnd) : [])];
   const layout = (font: number): { placed: PlacedNote[]; rest: FigureNote[]; view: BoxRect } => {
     const r = placeNotes(board, markers, notes, visible, boardRect(cols, rows), font);
-    return { ...r, view: figureViewBox(content, r.placed.map((n) => n.rect)) };
+    // 接地記号の上の「GND」は図では大きく描くので、左右にはみ出して切れないように範囲へ入れる
+    const sym = railSymbolAt(markers.filter((m) => m.rail));
+    const gnd = sym && sym.x + 12 > content.x ? [{ x0: sym.x - font * 1.3, y0: sym.y - 8 - font, x1: sym.x + font * 1.3, y1: sym.y }] : [];
+    return { ...r, view: figureViewBox(content, [...r.placed.map((n) => n.rect), ...gnd]) };
   };
   let font = base.font;
   let out = layout(font);
@@ -214,6 +220,8 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   const texts = [...placed, ...rest].map((n) => (n.kind === 'current' ? `電流 ${n.text}` : n.text));
   if (texts.length > 0) svg.setAttribute('aria-label', `回路の図。${texts.join('、')}`);
   fitView(svg, view);
+  // PC 幅で横長の図が広がって文字が大きくなりすぎないよう、文字が MAX_SHOWN_PX を超える幅にはしない
+  svg.style.maxWidth = `${Math.round((view.w * MAX_SHOWN_PX) / font)}px`;
 
   return h(
     'figure',

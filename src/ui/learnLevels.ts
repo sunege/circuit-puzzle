@@ -7,9 +7,14 @@ import { h } from './dom';
 
 const ARROW = { down: '↓', up: '↑', flat: '' } as const;
 
+/** 高さの図を、描いた大きさ(viewBox の幅)の何倍まで広げてよいか。 */
+const MAX_ZOOM = 1.3;
+
 export function levelsFigureEl(fig: LevelsFigure): HTMLElement {
   const l = levelsLayout(fig);
   const svg = s('svg', { class: 'levels-svg', viewBox: `0 0 ${l.width} ${l.height}`, role: 'img', 'aria-label': levelsLabel(fig) });
+  // PC 幅で文字が大きくなりすぎないよう、図の大きさに上限を付ける(描いた大きさの 1.3 倍まで)
+  svg.style.maxWidth = `${Math.round(l.width * MAX_ZOOM)}px`;
   const text = (cls: string, x: number, y: number, size: number, content: string, anchor = 'middle'): SVGTextElement =>
     s('text', { class: cls, x, y, 'font-size': size, 'text-anchor': anchor }, content);
 

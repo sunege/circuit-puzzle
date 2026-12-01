@@ -28,8 +28,15 @@ function text(card: Card<'text'>, ctx: CardContext): HTMLElement {
   return h('div', { class: 'learn-card' }, titleEl(card.title), figureEl(card.figure), ...card.body.map(blockEl));
 }
 
+/** 全部の選択肢に図があれば、図のタイルで並べる。 */
+export function hasOptionFigures(card: Card<'choice'>): boolean {
+  return card.options.length > 0 && card.options.every((o) => o.figure !== undefined);
+}
+
 function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
-  const list = h('div', { class: 'learn-choices' });
+  const tiled = hasOptionFigures(card);
+  const list = h('div', { class: tiled ? 'learn-choices learn-choice-tiles' : 'learn-choices' });
+  const tileWhy = h('p', { class: 'learn-why', role: 'status' });
   const buttons: HTMLButtonElement[] = [];
   const whys: HTMLElement[] = [];
   let solved = ctx.done;
@@ -42,8 +49,9 @@ function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
     const ok = opt.correct === true;
     buttons[i].classList.add(ok ? 'right' : 'wrong');
     buttons[i].setAttribute('aria-pressed', 'true');
-    whys[i].replaceChildren(`${ok ? '正解。' : 'ちがいます。'}`, ...inline(opt.why));
-    whys[i].className = ok ? 'learn-why right' : 'learn-why wrong';
+    const why = tiled ? tileWhy : whys[i];
+    why.replaceChildren(`${ok ? '正解。' : 'ちがいます。'}`, ...inline(opt.why));
+    why.className = ok ? 'learn-why right' : 'learn-why wrong';
     if (ok) {
       solved = true;
       lock();
@@ -51,21 +59,25 @@ function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
     }
   };
   card.options.forEach((opt, i) => {
-    const b = h('button', { class: 'learn-choice', type: 'button' }, opt.label);
+    const fig = tiled ? figureEl(opt.figure) : null;
+    const b = tiled
+      ? h('button', { class: 'learn-choice has-figure', type: 'button' }, h('span', { class: 'learn-choice-fig' }, fig), h('span', { class: 'learn-choice-label' }, opt.label))
+      : h('button', { class: 'learn-choice', type: 'button' }, opt.label);
     const why = h('p', { class: 'learn-why', role: 'status' });
     b.addEventListener('click', () => {
       if (!solved) pick(i);
     });
     buttons.push(b);
     whys.push(why);
-    list.append(h('div', { class: 'learn-choice-item' }, b, why));
+    if (tiled) list.append(b);
+    else list.append(h('div', { class: 'learn-choice-item' }, b, why));
   });
   // 戻ってきたカードは、正解を選んだ状態で出す
   if (ctx.done) {
     const i = card.options.findIndex((o) => o.correct === true);
     pick(i);
   }
-  return h('div', { class: 'learn-card' }, titleEl(card.title), figureEl(card.figure), h('p', { class: 'learn-question' }, ...inline(card.question)), list);
+  return h('div', { class: 'learn-card' }, titleEl(card.title), figureEl(card.figure), h('p', { class: 'learn-question' }, ...inline(card.question)), list, tiled ? tileWhy : null);
 }
 
 function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
