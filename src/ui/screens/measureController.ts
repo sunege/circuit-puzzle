@@ -65,7 +65,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const hcursor = createGraphHCursor(graphSvg, { onMove: (i, v) => opts.onMoveCursor?.(i, v) }); // 実験室の水平カーソル(T127)
   const flow = createFlowLayer(opts.boardSvg);
   const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
-  let burnKey = '';
+  let burnsOn = false;
   let flowOn = false;
   const potential = createPotentialController(stage, opts.boardSvg); // 再生の間の電位の色(T85)
   const stopFlow = (): void => {
@@ -90,6 +90,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     reduced: reducedMotion(),
     onTime: (view) => {
       flow.setTime(view.t);
+      burns.setTime(view.t);
       opts.onSwitchTime?.(view.t);
       potential.setView(view);
       opts.onPlayback?.(view);
@@ -97,6 +98,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     onFirstEnd: () => onSweepDone(),
     onClose: () => {
       flow.setTime(stage.durationS);
+      burns.setTime(stage.durationS);
       potential.stop();
       opts.onSwitchTime?.(stage.durationS);
       opts.onPlayback?.(null);
@@ -186,14 +188,11 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     return geometry;
   };
 
-  /** 測定した盤面のままなら焼けた部品に印を付け、盤が変わったら消す。 */
+  /** 盤が測定した盤面から変わったら、焼けた・熱い印をすぐ外す(印は測定のとき set、時刻ごとに setTime で付く。T135)。 */
   const syncBurns = (status: MeasureStatus): void => {
-    const ids = status === 'fresh' && measurement ? measurement.evaluation.burned.map((b) => b.partId) : [];
-    const key = ids.join(',');
-    if (key === burnKey) return;
-    burnKey = key;
-    if (ids.length > 0) burns.show(ids);
-    else burns.clear();
+    if (status === 'fresh' || !burnsOn) return;
+    burnsOn = false;
+    burns.clear();
   };
 
   const refresh = (ev?: Evaluation | null, force = false): void => {
@@ -202,16 +201,17 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       liveSerial++;
     }
     const status = measureStatus(measurement, opts.getPresent());
+    syncBurns(status);
     if (busy()) {
       syncButton(status);
       return;
     }
     if (status !== 'fresh') deactivate();
-    syncBurns(status);
     opts.onSwitchTime?.(playback.view()?.t ?? (status === 'fresh' ? stage.durationS : 0));
     if (flowOn) {
       if (status === 'fresh') {
         potential.reattach();
+        burns.reattach();
         flow.reattach();
       } else stopFlow();
     }
@@ -283,9 +283,10 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     ran = true;
     opts.onChange?.();
     version++;
-    burnKey = '';
-    burns.clear();
+    burns.set(ev.burned, ev.hot);
+    burnsOn = true;
     startFlow(measurement);
+    burns.setTime(animate && !reducedMotion() ? 0 : stage.durationS);
     if (!animate) {
       playback.begin(null);
       conclude();
@@ -347,8 +348,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       if (!busy()) playback.key(k);
     },
     reattach: () => {
-      burns.reattach();
       potential.reattach(); // 電流の破線より下に入れるので先
+      burns.reattach();
       if (flowOn) flow.reattach();
     },
     boardTime: (b) => (measurement?.board === b ? (playback.view()?.t ?? stage.durationS) : 0),

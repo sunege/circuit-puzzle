@@ -6,6 +6,8 @@ import { s } from './svg';
 
 /** この電流 [A] 以上で最大の明るさ */
 export const LED_FULL_AMPS = 0.02;
+/** これ未満の電流 [A] では光らない(スイッチが開いている間の漏れ電流など。T135) */
+export const LED_MIN_AMPS = 1e-6;
 /** 明るさに使う、観測時間の終わりの割合 */
 export const LED_TAIL_FRACTION = 0.2;
 
@@ -78,10 +80,11 @@ export interface LedGlow {
  * 盤の LED ごとの光。位置は board(今描いている盤面)、電流は評価(部品 id で引く)から。
  * 評価がない・検証エラーがある盤は光らせない。
  * around があれば時刻 around.t の前後 around.half の平均の電流(再生中。T83)、なければ最後の 20% の平均。
+ * 焼けた LED(`burned`)は、焼けた時刻 atS に届いていれば(around なしは届いた扱い)光らない(T135)。
  */
 export function ledGlows(
   board: BoardState,
-  evaluation: Pick<Evaluation, 'issues' | 'sim'> | null,
+  evaluation: Pick<Evaluation, 'issues' | 'sim' | 'burned'> | null,
   around?: { t: number; half: number },
 ): LedGlow[] {
   const sim = evaluation?.sim;
@@ -89,10 +92,12 @@ export function ledGlows(
   const out: LedGlow[] = [];
   for (const part of board.parts) {
     if (part.type !== 'led') continue;
+    const burn = evaluation.burned.find((b) => b.partId === part.id);
+    if (burn && burn.atS <= (around ? around.t : Infinity) + 1e-9) continue;
     const series = sim.currents[part.id];
     if (!series) continue;
     const amps = around ? meanAround(sim.times, series, around.t, around.half) : tailMean(sim.times, series);
-    const level = ledBrightness(amps);
+    const level = amps < LED_MIN_AMPS ? 0 : ledBrightness(amps); // 漏れ電流(nA)では光らせない
     if (level <= 0) continue;
     const [mx, my] = rotatePx(40, 0, part.rot);
     out.push({ id: part.id, x: part.x * CELL + mx, y: part.y * CELL + my, level });
@@ -106,7 +111,6 @@ const BLUR_ID = 'led-glow-blur';
 /** svg の光の層を描き直す(前の層は消す)。光は操作の邪魔にならないよう pointer-events を切る。 */
 export function renderLedGlows(svg: SVGSVGElement, glows: readonly LedGlow[]): void {
   svg.querySelector(`.${LAYER_CLASS}`)?.remove();
-  glows = glows.filter((g) => !svg.querySelector(`.part.burned[data-part="${CSS.escape(g.id)}"]`)); // 焼けた LED は光らない(T102)
   if (glows.length === 0) return;
   const blur = s('filter', { id: BLUR_ID, x: '-100%', y: '-100%', width: '300%', height: '300%' }, s('feGaussianBlur', { stdDeviation: 6 }));
   const layer = s(

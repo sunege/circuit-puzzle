@@ -46,7 +46,7 @@ describe('ledGlows', () => {
 
   it('LED ごとに、記号の中央へ明るさを付けて返す。流れていない LED は返さない', () => {
     const sim = fakeSim({ [a.id]: [0, 0, 0, 0, 0.01], [b.id]: [0, 0, 0, 0, 0] });
-    const glows = ledGlows(board, { issues: [], sim });
+    const glows = ledGlows(board, { issues: [], burned: [], sim });
     expect(glows).toHaveLength(1);
     expect(glows[0].id).toBe(a.id);
     expect(glows[0].level).toBeCloseTo(0.5, 9);
@@ -58,8 +58,17 @@ describe('ledGlows', () => {
   it('評価がない・検証エラーがある盤は光らせない', () => {
     const sim = fakeSim({ [a.id]: [0.02, 0.02, 0.02, 0.02, 0.02] });
     expect(ledGlows(board, null)).toEqual([]);
-    expect(ledGlows(board, { issues: ['上限を超えています'], sim })).toEqual([]);
-    expect(ledGlows(board, { issues: [], sim: null })).toEqual([]);
+    expect(ledGlows(board, { issues: ['上限を超えています'], burned: [], sim })).toEqual([]);
+    expect(ledGlows(board, { issues: [], burned: [], sim: null })).toEqual([]);
+  });
+
+  it('焼けた LED は、焼けた時刻に届くまでは光り、届いたら(around なしも)光らない', () => {
+    const sim = fakeSim({ [a.id]: [0.02, 0.02, 0.02, 0.02, 0.02] });
+    const burned = [{ partId: a.id, kind: 'led' as const, value: 0.06, limit: 0.05, what: 'current' as const, atS: 1 }];
+    const ev = { issues: [], burned, sim };
+    expect(ledGlows(board, ev, { t: 0.5, half: 0.05 }).map((g) => g.id)).toEqual([a.id]);
+    expect(ledGlows(board, ev, { t: 1.5, half: 0.05 })).toEqual([]);
+    expect(ledGlows(board, ev)).toEqual([]);
   });
 });
 

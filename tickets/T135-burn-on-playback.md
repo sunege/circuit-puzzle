@@ -81,3 +81,7 @@
 - 焼けたあとの計算を変えること
 
 ## 実装メモ
+- `burnMarks`: `set(burned, hot)`・`setTime(t)`・純粋な `marksAt`。`.pot-body` に `data-part`。熱い印は `.hot` + `.burn-heat`(波線 2 本)。`--hot` は base.css。
+- `ledGlows` は `burned.atS` と時刻で除く。DOM 判定は廃止。スイッチが開いている間の漏れ電流(nA)でも 0.25 の光が出たため `LED_MIN_AMPS`(1 µA)未満は光らせない(仕様への追加)。
+- `syncBurns` は「測定から盤が変わったら外す」だけで、`busy()` の前に呼ぶ。measureController.ts は 368 行。
+- プレビュー確認済み(電池 9 V・スイッチ 1 秒・LED で 1 秒前は元の見た目・光なし、後は黒+煙、シークで戻る・進む、盤を変えると消える、150 Ω で hot、220 Ω で出ない)。

@@ -23,6 +23,7 @@
   --ok: #1a7f37;
   --danger: #c62828;
   --warn: #e3a008; /* つながっていない端子の輪 */
+  --hot: #ff8a00; /* 熱い部品の印(T135) */
   --led-glow: #ff3b30;
   --ghost: #1f6feb;
   --flow: #fff; /* 電流の流れの破線(配線の上) */
@@ -68,6 +69,7 @@
     --ok: #56d364;
     --danger: #ef5350;
     --warn: #f5c542;
+    --hot: #ffa640;
     --pot-high: #ff5a52;
     --pot-low: #4a8dff;
     --pot-none: #7b8494;

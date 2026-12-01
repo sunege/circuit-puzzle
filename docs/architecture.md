@@ -749,7 +749,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 - **論理の面の真理値表(T113)**: `ui/logicTable.ts` の `buildLogicTable(stage, cells | null, dim)`(列は入力名・測定点の名前、cells なしは期待の 0/1、あれば「4.30 V ✓ / ✗ / ?」。`.logic-table`)。`createLogicPanel(stage)`(logic の面だけ。グラフの見出し行の下の、たためる「真理値表 ▾」)は `MeasureController` の `onHints(hints, measurement, status)` の第 2・3 引数で更新する(測る前・測定中は期待だけ、stale は薄く)。見出し行は「一致 N/M ✓/✗」、結果シートは同じ表と「真理値表 N/M 一致」、星の説明は `starItems(stars, answer, logic)`。グラフは waveform と同じ(目標の線あり、帯なし)。
 - **ブラックボックスの面(T106)**: `measuresOnly(stage)` の面は、グラフに目標・帯を描かず(`graph.ts` の `lab`)、見出し行は `labHeadParts`(測定点ごとの最小〜最大)、手がかり・前回との比べは出さない。judge が合格にしないので演出・結果シートも出ない。盤の流れ(`flowSource` が box- の配線の区間を除く)・電位の色(`potentialController` が `withoutBlackBox` の盤面を層に渡す)・電流の札(流れの区間から作る)は箱の中を出さない。
-- **焼けた部品(T102)**: `measureOutcome` は `evaluation.burned` が空でなければ(ふつうの面で)合格にしない(目標と同じでも。judge は変えない)。`measureHints` は手がかりの先頭に `burnText` を置き「おしい!」を出さない。見出し行の誤差の ✓ も付けない。見せ方は `ui/board/burnMarks.ts` の `createBurnMarks(svg)`(`show(ids)`・`reattach()`・`clear()`): 部品の `g.part` に `.burned`(`burn.css`で黒く + 煙 `.burn-smoke`)を付け、その LED の光は消す。`measureController` が、測定した盤面のままのとき(演出が終わったあと)だけ出し、盤を編集したら消す。実験室でも出る(合否はない)。試し(T67)の線では出さない。見出し行の描画は `screens/measureHead.ts` の `renderHead`。
+- **焼けた部品(T102・T135)**: `measureOutcome` は `evaluation.burned` が空でなければ(ふつうの面で)合格にしない(目標と同じでも。judge は変えない)。`measureHints` は手がかりの先頭に `burnText` を置き「おしい!」を出さない。見出し行の誤差の ✓ も付けない。見せ方は `ui/board/burnMarks.ts` の `createBurnMarks(svg)`(`set(burned, hot)`・`setTime(t)`・`reattach()`・`clear()`)と純粋な `marksAt(burned, hot, t)`: 盤の時刻 t(再生中は `view.t`、閉じたあとは観測時間の終わり)に `atS ≤ t` の部品の `g.part` と電位の層の `.pot-body[data-part]` に `.burned`(`burn.css` で黒く + 煙 `.burn-smoke`)、`Evaluation.hot` の部品に `.hot`(橙色のにじみ `--hot` + 波線 `.burn-heat`)を付ける。集まりが変わったときだけ付け直し、シークバーで戻すと外れる。LED の光は `ledGlows` が `burned` の `atS` と時刻で除く(漏れ電流 `LED_MIN_AMPS` = 1 µA 未満も光らせない)。`measureController` は測定のとき `set`+`setTime`、`onTime`・`onClose` で `setTime`、盤が測定から変わったら(演出の最中でも)すぐ `clear`。実験室でも出る(合否はない)。試し(T67)の線では出さない。見出し行の描画は `screens/measureHead.ts` の `renderHead`。
 
 ### 8.5b 電流の流れの表示(T66 で実装済み)
 
@@ -1061,7 +1061,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 2026-12-01 に、ユーザーの要望(3 項目)と Opus の意見を受けて決めた。ユーザーは Opus の「おすすめの範囲」を採った。「学ぶ」タブは次回以降。数値は Opus の試作の実測(`src/sim` の写しに雑音を足した小さなスクリプト)。各チケットで実装したら、上の各節も書き換え、ここに「実装済み」と書く。
 
 - **焼けた時刻と熱い部品**(T134。実装済み): `Burn.atS` は、窓の移動平均が限度を初めて超えた時刻。始まる前は 0 とみなすので、抵抗なしの LED は 0.007 秒で焼ける。`Hot` は限度の 70%(`BURN_HOT_RATIO`)以上・100% 以下の部品。`partHeat` が `{ burned; hot }` を返し、`Evaluation.hot` に入る。合否と、焼けたかどうかの判定は変えない。焼けたあとの計算も、焼けていない扱いのまま。
-- **焼ける見せ方を再生の時刻に合わせる**(T135。未着手): 次の 3 つを、盤の時刻(再生中は `view.t`、ほかは観測時間の終わり)が `atS` に届いたときに付ける。
+- **焼ける見せ方を再生の時刻に合わせる**(T135。実装済み): 次の 3 つを、盤の時刻(再生中は `view.t`、ほかは観測時間の終わり)が `atS` に届いたときに付ける。
   - 部品の `.burned`(電位の層の `.pot-body` にも)
   - 煙
   - 熱い印 `.hot`(橙色のにじみと波線。`--hot`)
