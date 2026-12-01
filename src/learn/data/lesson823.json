@@ -1,0 +1,32 @@
+{
+  "id": 823,
+  "title": "逆向きのダイオード",
+  "goal": "ダイオードが逆向きのとき、電流が流れないのを見る",
+  "durationS": 1,
+  "board": { "cols": 13, "rows": 13 },
+  "judge": { "type": "waveform", "tolerance": 0.05 },
+  "ground": { "y": 12 },
+  "markers": [{ "label": "OUT", "x": 10, "y": 5 }],
+  "fixedParts": [
+    { "id": "b1", "type": "battery", "x": 6, "y": 8, "rot": 90, "value": 5, "fixed": true },
+    { "id": "d1", "type": "diode", "x": 10, "y": 3, "rot": 180, "fixed": true },
+    { "id": "r1", "type": "resistor", "x": 10, "y": 5, "rot": 90, "value": 1000, "fixed": true },
+    { "id": "a1", "type": "ammeter", "x": 10, "y": 8, "rot": 90, "fixed": true }
+  ],
+  "fixedWires": [
+    { "id": "fw1", "from": { "x": 6, "y": 8 }, "to": { "x": 6, "y": 3 } },
+    { "id": "fw2", "from": { "x": 6, "y": 3 }, "to": { "x": 8, "y": 3 } },
+    { "id": "fw3", "from": { "x": 10, "y": 3 }, "to": { "x": 10, "y": 5 } },
+    { "id": "fw4", "from": { "x": 10, "y": 7 }, "to": { "x": 10, "y": 8 } },
+    { "id": "fw5", "from": { "x": 10, "y": 10 }, "to": { "x": 10, "y": 12 } },
+    { "id": "fw6", "from": { "x": 6, "y": 10 }, "to": { "x": 6, "y": 12 } }
+  ],
+  "probes": [
+    { "kind": "voltage", "marker": "OUT", "label": "OUT" },
+    { "kind": "current", "fixedPartId": "a1", "label": "電流" }
+  ],
+  "hints": ["▶ の先が電池の側を向いているので、電流は流れません。"],
+  "circuitName": "逆向きのダイオード",
+  "reference": { "parts": [], "wires": [] },
+  "lesson": true
+}

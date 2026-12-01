@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="14" y="55" font-size="14" font-weight="700" class="il-f-accent">通す</text>
+  <path d="M80 50 H150 M190 50 H306" class="il-f-none il-s-water" stroke-width="10"/>
+  <rect x="150" y="30" width="40" height="40" class="il-f-soft il-s-ink" stroke-width="2"/>
+  <rect x="151" y="45" width="38" height="10" class="il-f-water"/>
+  <path d="M162 32 L184 58" class="il-f-none il-s-ink" stroke-width="3"/>
+  <circle cx="162" cy="32" r="3" class="il-f-ink"/>
+  <polygon points="122,50 110,43 110,57" class="il-f-flow"/>
+  <polygon points="262,50 250,43 250,57" class="il-f-flow"/>
+  <text x="170" y="22" font-size="12" text-anchor="middle" class="il-f-dim">押されると開く</text>
+  <text x="14" y="127" font-size="14" font-weight="700" class="il-f-hot">通さない</text>
+  <path d="M80 122 H150" class="il-f-none il-s-line" stroke-width="10"/>
+  <path d="M190 122 H306" class="il-f-none il-s-water" stroke-width="10"/>
+  <rect x="150" y="102" width="40" height="40" class="il-f-soft il-s-ink" stroke-width="2"/>
+  <rect x="171" y="117" width="18" height="10" class="il-f-water"/>
+  <path d="M168 104 V140" class="il-f-none il-s-ink" stroke-width="3"/>
+  <circle cx="168" cy="104" r="3" class="il-f-ink"/>
+  <polygon points="238,122 250,115 250,129" class="il-f-flow"/>
+  <path d="M110 115 L124 129 M124 115 L110 129" class="il-f-none il-s-hot" stroke-width="3"/>
+  <text x="170" y="94" font-size="12" text-anchor="middle" class="il-f-dim">逆から押すと閉じる</text>
+  <text x="14" y="175" font-size="13" class="il-f-dim">ダイオード</text>
+  <path d="M100 170 H146 M174 170 H200" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="146,157 146,183 172,170" class="il-f-ink"/>
+  <path d="M174 157 V183" class="il-f-none il-s-ink" stroke-width="3"/>
+  <text x="210" y="175" font-size="14" font-weight="700" class="il-f-accent">▶ の向きに通す</text>
+</svg>

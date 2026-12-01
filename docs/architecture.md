@@ -1259,3 +1259,19 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
 **T153 実装済み**: 章の畳みと `worldLearnTarget`(上の「章の一覧」と 8.15 の T153)。
 
 **T154 実装済み**: 第 2 章を通しで確かめ、直したのは点の印の置き場所だけ(`placeMarkTexts` の `avoid`)。`docs/spec.md` に第 2 章・波形の図・章の畳みを書き、フェーズ 3.18 は完了。
+
+### 第 12 回: 学ぶの第 3 章「交流と整流」(フェーズ 3.19、T156〜T157)
+
+2026-12-02 のゲート 24 の確認(「とても良い」)と T155 のあと、Opus が `docs/learn-roadmap.md` の第 3 章を書いた。各チケットで実装したら、上の各節も書き換え、ここに「実装済み」と書く。
+
+- **中身は Opus が書いた**: `src/learn/data/chapter3.json`(5 単元: 3-1 交流 `c3-ac`・3-2 ダイオード `c3-diode`・3-3 半波整流 `c3-halfwave`・3-4 なめらかにする `c3-smooth`・3-5 全波整流とブリッジ `c3-bridge`)、単元の面 `lesson820.json`〜`lesson829.json`、挿し絵 `src/learn/illust/ac-water.svg`・`check-valve.svg`・`tank-smooth.svg`。数値は Opus が今のパイプライン(`validateStage` → `evaluateBoard`)で確かめた実測(T156 の「テスト」)。中身(文・数値)を変えたくなったら、止めてユーザーに確認する。
+- **単元の面**(第 3 章は 820〜829 の 10 個を全部使う): 820 交流を見る(交流 5 V・10 Hz と 1 kΩ。図と「動かす」だけ)・821 交流を分ける(5 Hz。抵抗 1 本を置く「組む」)・822 ダイオードの向き(電池 5 V・ダイオード・1 kΩ・電流計。「組む」)・823 逆向きのダイオード(図だけ)・824 半分だけ通す(半波整流の「組む」)・825 なめらかにする(1000 µF を置く「組む」)・826 負の半分も使う(ブリッジの右上の 1 個を置く「組む」。観測 0.325 秒で、最後の時刻が + の山)・827 全波をなめらかに(図だけ)・828 逆向きの半波整流(図だけ)・829 ブリッジの負の半分(図だけ。観測 0.275 秒で、最後の時刻が − の山。電流の流れの図で − のときの道を見せる)。「図だけ」の面は全部が固定部品で、想定解は空(そのままで合格する)。
+- **「動かす」で交流電源の周波数を変える**(T156): 選択肢に `hz` を足す。
+
+```ts
+/** value・remove・flips・hz のどれか 1 つ。hz は交流電源(acSource)の周波数 [Hz](params の hz だけを替える) */
+export interface TweakOption { label: string; value?: number; remove?: true; flips?: number[]; hz?: number }
+```
+
+- **検証**(T156。今の作法どおり、理由つきの Error): 選択肢は value・remove・flips・hz のちょうど 1 つ。hz は部品が acSource で、0 より大きく 1000 以下。
+- **負の値の縦軸**(T156): 交流の線は 0 V より下に行く。`waveYRange` は、lo が 0 より小さいときは下にも上と同じ 1 割(余白を足す前の幅 hi − lo の 1 割)の余白を足す(線が下の枠に付かない)。lo が 0 のときは今のまま。

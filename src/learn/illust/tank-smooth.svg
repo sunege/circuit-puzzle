@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <path d="M18 40 Q30 14 42 40 H62 Q74 14 86 40 H106" class="il-f-none il-s-flow" stroke-width="2.5"/>
+  <path d="M14 58 H172" class="il-f-none il-s-water" stroke-width="10" stroke-dasharray="20 14"/>
+  <polygon points="173,94 166,80 180,80" class="il-f-flow"/>
+  <text x="14" y="84" font-size="12" class="il-f-dim">とぎれとぎれに入る</text>
+  <rect x="130" y="108" width="86" height="60" class="il-f-water"/>
+  <path d="M128 70 V170 H218 V70" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M218 155 H298" class="il-f-none il-s-water" stroke-width="6"/>
+  <polygon points="310,155 298,148 298,162" class="il-f-flow"/>
+  <path d="M236 118 H302" class="il-f-none il-s-flow" stroke-width="2.5"/>
+  <text x="269" y="140" font-size="13" text-anchor="middle" class="il-f-ink">一定に出る</text>
+  <text x="173" y="190" font-size="13" text-anchor="middle" class="il-f-ink">タンク = コンデンサ</text>
+  <text x="254" y="22" font-size="14" font-weight="700" text-anchor="middle" class="il-f-accent">でこぼこをならす</text>
+  <text x="254" y="42" font-size="12" text-anchor="middle" class="il-f-dim">山でためて、谷で出す</text>
+</svg>

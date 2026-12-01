@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="14" y="55" font-size="14" font-weight="700" class="il-f-accent">+ のとき</text>
+  <path d="M88 50 H306" class="il-f-none il-s-water" stroke-width="10"/>
+  <polygon points="114,50 102,43 102,57" class="il-f-flow"/>
+  <polygon points="240,50 228,43 228,57" class="il-f-flow"/>
+  <polygon points="294,50 282,43 282,57" class="il-f-flow"/>
+  <circle cx="160" cy="50" r="18" class="il-f-card il-s-ink" stroke-width="2"/>
+  <path d="M150 50 H170 M164 44 L170 50 L164 56" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="14" y="133" font-size="14" font-weight="700" class="il-f-accent">− のとき</text>
+  <path d="M88 128 H306" class="il-f-none il-s-water" stroke-width="10"/>
+  <polygon points="102,128 114,121 114,135" class="il-f-flow"/>
+  <polygon points="228,128 240,121 240,135" class="il-f-flow"/>
+  <polygon points="282,128 294,121 294,135" class="il-f-flow"/>
+  <circle cx="160" cy="128" r="18" class="il-f-card il-s-ink" stroke-width="2"/>
+  <path d="M170 128 H150 M156 122 L150 128 L156 134" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="197" y="94" font-size="13" text-anchor="middle" class="il-f-ink">水は右へ、左へ、行ったり来たり</text>
+  <text x="160" y="164" font-size="13" text-anchor="middle" class="il-f-dim">ポンプ = 交流電源</text>
+  <text x="160" y="190" font-size="15" font-weight="700" text-anchor="middle" class="il-f-accent">押す向きが入れ替わる = 交流</text>
+</svg>

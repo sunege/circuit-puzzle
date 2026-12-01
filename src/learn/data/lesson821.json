@@ -1,0 +1,41 @@
+{
+  "id": 821,
+  "title": "交流を分ける",
+  "goal": "抵抗を 1 本置いて、交流の山の高さを半分(2.5 V)にする",
+  "durationS": 0.4,
+  "board": { "cols": 13, "rows": 13 },
+  "judge": { "type": "waveform", "tolerance": 0.05 },
+  "ground": { "y": 12 },
+  "markers": [
+    { "label": "入力", "x": 6, "y": 3 },
+    { "label": "OUT", "x": 10, "y": 5 }
+  ],
+  "fixedParts": [
+    { "id": "v1", "type": "acSource", "x": 6, "y": 8, "rot": 90, "fixed": true, "params": { "amplitude": 5, "hz": 5 } },
+    { "id": "r1", "type": "resistor", "x": 10, "y": 3, "rot": 90, "value": 10000, "fixed": true }
+  ],
+  "fixedWires": [
+    { "id": "fw1", "from": { "x": 6, "y": 8 }, "to": { "x": 6, "y": 3 } },
+    { "id": "fw2", "from": { "x": 6, "y": 3 }, "to": { "x": 10, "y": 3 } },
+    { "id": "fw3", "from": { "x": 6, "y": 10 }, "to": { "x": 6, "y": 12 } },
+    { "id": "fw4", "from": { "x": 10, "y": 7 }, "to": { "x": 10, "y": 12 } }
+  ],
+  "slots": [{ "type": "resistor", "x": 10, "y": 5, "rot": 90 }],
+  "probes": [
+    { "kind": "voltage", "marker": "OUT", "label": "OUT" },
+    { "kind": "voltage", "marker": "入力", "label": "入力" }
+  ],
+  "limits": { "resistor": 1 },
+  "allowedValues": { "resistor": [4700, 10000, 20000] },
+  "hints": [
+    "点線の場所(OUT と GND の間)に抵抗を置きます。",
+    "第 1 章の分圧と同じです。交流でも、どの時刻でも同じ割合で分かれます。",
+    "上と同じ 10 kΩ にすると、ちょうど半分になります。"
+  ],
+  "circuitName": "交流の分圧回路",
+  "reference": {
+    "parts": [{ "id": "p1", "type": "resistor", "x": 10, "y": 5, "rot": 90, "value": 10000 }],
+    "wires": []
+  },
+  "lesson": true
+}
