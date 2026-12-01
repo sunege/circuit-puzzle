@@ -1076,3 +1076,5 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
   - 抵抗ごとに、並列の電流源 `√(2kT/(R·dt))·N(0,1)` を置く(T = 300 K、ステップごとに乱数を引く)。
   - 試作では、+ 入力を 1 MΩ で GND につないだ 1001 倍の非反転増幅で、dt 1e-5 のとき出力が約 28 mV rms。
   - 自作の問題・周波数特性・目標の計算では使わない。
+
+- **T140 実装済み**(仕上げ): 上の項目はすべて実装済み。spec.md に 3.15 の節を足した。`stages/validate.ts` を `validateParse.ts`(JSON の読み取り部品)・`validateCheck.ts`(整合性の検査)・`validate.ts`(`validateStage`)に分けた。次回以降に回したもの: 「学ぶ」タブ、雑音を使う面、平均化、ヒューズ。

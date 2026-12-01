@@ -1,0 +1,105 @@
+import { bodyPositions, terminalPositions, validateBoard } from '../board/model';
+import type { JudgeSpec, Target } from '../judge/judge';
+import { getTarget } from './target';
+import { checkFault } from './fault';
+import { checkBlackBox } from './blackBox';
+import { checkFixtures } from './validateFixtures';
+import { ALLOWED_DT_S, constraintsOf, isTimingLocked } from './types';
+import type { StageDef } from './types';
+import { fail } from './validateParse';
+
+export function checkConsistency(stage: StageDef): void {
+  const { cols, rows } = stage.board;
+  const inside = (x: number, y: number): boolean => x >= 0 && x < cols && y >= 0 && y < rows;
+  const where = `ステージ ${stage.id}`;
+
+  // 面の番号は並びで変わるので、文に「面 N」と書かない(T73。題名で言い換える)
+  for (const [path, text] of [['goal', stage.goal], ...stage.hints.map((t, i): [string, string] => [`hints[${i}]`, t])]) {
+    if (/面 ?[0-9]/.test(text)) fail(path, 'に「面 N」と書けません(題名で言い換える)');
+  }
+  if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');
+  if (stage.lab || stage.custom) {
+    // 実験室(T91)・自作の問題(T108): 観測時間に合わせて刻みが変わるので、候補ではなく範囲で確かめる
+    if (stage.dtS !== undefined && !(stage.dtS >= 1e-6 && Math.round(stage.durationS / stage.dtS) <= 20000)) {
+      fail('dtS', 'は 1e-6 以上で、ステップ数(durationS / dtS)が 20000 以下でなければなりません');
+    }
+  } else if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) {
+    fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4 のどれかでなければなりません');
+  }
+  const fromS = stage.judge.fromS;
+  if (fromS !== undefined && !(fromS >= 0 && fromS < stage.durationS)) fail('judge.fromS', 'は 0 以上 durationS 未満でなければなりません');
+  if (stage.probes.length === 0) fail('probes', 'は 1 つ以上必要です');
+  if (stage.judge.type === 'logic') checkLogicShape(stage, stage.judge, fail);
+  if (stage.judge.type === 'ripple' && stage.probes.length !== 1) fail('probes', 'は ripple の面では 1 つだけです');
+
+  if (stage.ground.y >= rows) fail('ground.y', 'が盤面の外です');
+  if (stage.markers.some((m) => m.label === 'GND')) fail('markers', 'に GND を書いてはいけません(ground のレールが GND です)');
+  const labels = new Set<string>();
+  for (const m of stage.markers) {
+    if (labels.has(m.label)) fail('markers', `のラベル ${m.label} が重複しています`);
+    labels.add(m.label);
+    if (!inside(m.x, m.y)) fail('markers', `の ${m.label} が盤面の外です`);
+    if (m.y === stage.ground.y) fail('markers', `の ${m.label} が GND レールの上にあります`);
+  }
+
+  const fixedIds = new Set<string>();
+  for (const p of stage.fixedParts) {
+    if (!p.fixed) fail('fixedParts', `の ${p.id} に fixed: true がありません`);
+    if (fixedIds.has(p.id)) fail('fixedParts', `の id ${p.id} が重複しています`);
+    fixedIds.add(p.id);
+    if (terminalPositions(p).some((t) => !inside(t.x, t.y))) fail('fixedParts', `の ${p.id} が盤面の外にはみ出しています`);
+    if (bodyPositions(p).some((b) => b.y === stage.ground.y)) fail('fixedParts', `の ${p.id} の本体が GND レールの上にあります`);
+  }
+
+  checkFixtures(stage, fail);
+  checkFault(stage, fail);
+  checkBlackBox(stage, fail);
+
+  for (const p of stage.probes) {
+    if (p.kind === 'voltage') {
+      if (!labels.has(p.marker)) fail('probes', `のマーカー ${p.marker} が markers にありません`);
+    } else {
+      const target = stage.fixedParts.find((f) => f.id === p.fixedPartId);
+      if (!target || target.type !== 'ammeter') fail('probes', `の ${p.fixedPartId} は固定の電流計ではありません`);
+    }
+  }
+
+  for (const p of stage.reference.parts) {
+    if (p.fixed || fixedIds.has(p.id)) fail('reference', `に固定部品 ${p.id} を入れてはいけません`);
+  }
+  if (isTimingLocked(stage) && stage.reference.parts.some((p) => p.timing !== undefined)) {
+    fail('reference', 'は、スイッチの時刻が決まっている面(switchEvents がある面)では timing を持てません');
+  }
+  const issues = validateBoard(stage.reference, constraintsOf(stage));
+  if (issues.length > 0) throw new Error(`${where}の想定解が不正です: ${issues.join(' / ')}`);
+
+  if (stage.judge.type === 'oscillation') checkOscillation(stage, stage.judge);
+}
+
+/** logic の面(T113): 行が 1 個以上、in・out の長さがそろい、atS が観測時間の中。想定解の出力が out と合うかは面のテストで確かめる。 */
+function checkLogicShape(stage: StageDef, spec: Extract<JudgeSpec, { type: 'logic' }>, fail: (path: string, msg: string) => never): void {
+  if (spec.inputs.length === 0) fail('judge.inputs', 'は 1 つ以上必要です');
+  if (spec.rows.length === 0) fail('judge.rows', 'は 1 行以上必要です');
+  spec.rows.forEach((r, i) => {
+    if (r.in.length !== spec.inputs.length) fail(`judge.rows[${i}].in`, 'の長さが inputs と違います');
+    if (r.out.length !== stage.probes.length) fail(`judge.rows[${i}].out`, 'の長さが probes と違います');
+    if (!(r.atS >= 0 && r.atS <= stage.durationS)) fail(`judge.rows[${i}].atS`, 'は 0 以上 durationS 以下でなければなりません');
+  });
+}
+
+/** oscillation の面: 想定解が判定区間(fromS〜終わり)に 2 周期以上発振していること。 */
+function checkOscillation(stage: StageDef, spec: Extract<JudgeSpec, { type: 'oscillation' }>): void {
+  const where = `ステージ ${stage.id}`;
+  let goals: NonNullable<Target['oscillation']>;
+  try {
+    goals = getTarget(stage).oscillation ?? [];
+  } catch (e) {
+    throw new Error(`${where}の想定解が不正です: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const window = stage.durationS - spec.fromS;
+  goals.forEach((o, k) => {
+    if (o.hz * window < 2) {
+      throw new Error(`${where}の想定解が不正です: プローブ ${k} は判定区間に ${(o.hz * window).toFixed(2)} 周期しかありません(2 周期以上必要)`);
+    }
+  });
+}

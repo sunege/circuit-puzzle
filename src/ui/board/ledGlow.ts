@@ -151,7 +151,10 @@ export function renderLedGlows(svg: SVGSVGElement, glows: readonly LedGlow[]): v
       ),
     ),
   );
-  svg.append(layer);
+  // 熱い印の波線(T135)は光より上に見せる(T140)。すでにあればその手前に入れる。
+  const heat = svg.querySelector('.burn-heat');
+  if (heat) svg.insertBefore(layer, heat);
+  else svg.append(layer);
 }
 
 function glowCircles(g: LedGlow): SVGElement[] {
