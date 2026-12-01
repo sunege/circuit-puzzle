@@ -12,6 +12,8 @@ function wavePath(wave: Wave, cy: number, a: number): string {
       return `M28 ${cy} v${-a} h12 v${2 * a} h12 v${-a}`;
     case 'triangle':
       return `M28 ${cy} l6 ${-a} l12 ${2 * a} l6 ${-a}`;
+    case 'noise':
+      return `M28 ${cy} l3 ${-a} l3 ${1.6 * a} l3 ${-1.2 * a} l3 ${0.8 * a} l3 ${-1.4 * a} l3 ${1.8 * a} l3 ${-1.1 * a} l3 ${0.5 * a}`;
   }
 }
 

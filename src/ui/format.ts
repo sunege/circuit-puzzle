@@ -3,7 +3,7 @@ import type { SourceParams, Wave } from '../sim/types';
 
 export { formatValue } from '../board/items';
 
-const WAVE_NAMES: Record<Wave, string> = { sine: '交流', square: '方形波', triangle: '三角波' };
+const WAVE_NAMES: Record<Wave, string> = { sine: '交流', square: '方形波', triangle: '三角波', noise: '雑音' };
 
 const short = (x: number): string => String(Number(x.toPrecision(3)));
 const volts = (amplitude: number, offset: number): string => {

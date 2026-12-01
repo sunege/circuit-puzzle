@@ -214,3 +214,10 @@
   font-size: 0.75rem;
   color: var(--text-dim);
 }
+
+/* 信号源のシートの雑音の説明(T138) */
+.lab-note {
+  margin: 0;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}

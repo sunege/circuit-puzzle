@@ -257,7 +257,7 @@ export function setPartSetting(board: BoardState, id: string, setting: number): 
 }
 
 const sameParams = (a: SourceParams | undefined, b: SourceParams): boolean =>
-  a !== undefined && a.wave === b.wave && a.amplitude === b.amplitude && a.hz === b.hz && a.offset === b.offset && JSON.stringify(a.extra) === JSON.stringify(b.extra);
+  a !== undefined && a.wave === b.wave && a.amplitude === b.amplitude && a.hz === b.hz && a.seed === b.seed && a.offset === b.offset && JSON.stringify(a.extra) === JSON.stringify(b.extra);
 
 /** 信号源の設定(波の形・大きさ・速さ)を変える(T89)。信号源でない・固定部品・同じ値なら元の盤面。 */
 export function setPartParams(board: BoardState, id: string, params: SourceParams): BoardState {

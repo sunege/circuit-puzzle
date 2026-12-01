@@ -3,13 +3,17 @@ export type NodeId = number; // 0 = 接地
 export type SwitchEvent = { t: number; closed: boolean };
 export type SpdtEvent = { t: number; to: 'a' | 'b' };
 
-export type Wave = 'sine' | 'square' | 'triangle';
+export type Wave = 'sine' | 'square' | 'triangle' | 'noise';
+
+/** 周期のある波(waveShape の引数)。 */
+export type PeriodicWave = Exclude<Wave, 'noise'>;
 
 /** 信号源(acSource)の設定。起電力 = offset + amplitude·w(hz·t) + extra.amplitude·sin(2π·extra.hz·t) */
 export interface SourceParams {
   amplitude: number; // V
   hz: number;
   wave?: Wave; // 省略は sine
+  seed?: number; // 雑音(wave: 'noise')の種。0〜2147483647 の整数、省略は 1(T138)
   offset?: number; // V。省略は 0
   extra?: { amplitude: number; hz: number }; // 2 つ目の正弦波を足す(混ざった波)
 }

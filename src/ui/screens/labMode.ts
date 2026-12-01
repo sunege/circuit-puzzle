@@ -10,6 +10,7 @@ const WAVE_CHOICES: readonly { wave: Wave; label: string }[] = [
   { wave: 'sine', label: '正弦' },
   { wave: 'square', label: '方形' },
   { wave: 'triangle', label: '三角' },
+  { wave: 'noise', label: '雑音' },
 ];
 
 /** 1 行ぶんの選択肢(見出し + 横に並んだボタン)。選ばれているものに aria-pressed を付ける。 */
@@ -33,6 +34,26 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
     cur = { ...cur, ...patch };
     onPick(cur);
   };
+  const newSeed = (): number => Math.floor(Math.random() * 2147483647);
+  const noisy = (): boolean => cur.wave === 'noise';
+  const pickWave = (wave: Wave): void => {
+    if (wave === 'noise') {
+      set({ wave, seed: cur.seed ?? newSeed() });
+    } else {
+      const { seed: _seed, ...rest } = cur;
+      cur = { ...rest, wave };
+      onPick(cur);
+    }
+    syncNoise();
+  };
+  const seedBtn = h('button', { class: 'lab-chip', type: 'button' }, '別の雑音にする');
+  seedBtn.addEventListener('click', () => set({ seed: newSeed() }));
+  const seedRow = h('div', { class: 'lab-row' }, h('span', { class: 'lab-row-title' }, '雑音の種'), h('div', { class: 'lab-chips' }, seedBtn));
+  const noiseNote = h('p', { class: 'lab-note' }, '雑音はほとんどが ±大きさ に入ります(実効値はその 1/3)。速さは含まれる成分の上限の目安です');
+  const syncNoise = (): void => {
+    seedRow.hidden = !noisy();
+    noiseNote.hidden = !noisy();
+  };
   const extraHzRow = choiceRow('足す波の速さ', LAB_HZS.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.extra?.hz === f, (hz) => {
     cur = withExtraHz(cur, hz);
     onPick(cur);
@@ -49,11 +70,14 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
   const body = h(
     'div',
     { class: 'lab-source' },
-    choiceRow('波の形', WAVE_CHOICES.map((c) => ({ value: c.wave, label: c.label })), (w) => (cur.wave ?? 'sine') === w, (wave) => set({ wave })),
+    choiceRow('波の形', WAVE_CHOICES.map((c) => ({ value: c.wave, label: c.label })), (w) => (cur.wave ?? 'sine') === w, pickWave),
     choiceRow('大きさ', LAB_AMPLITUDES.map((a) => ({ value: a, label: `${a} V` })), (a) => cur.amplitude === a, (amplitude) => set({ amplitude })),
+    noiseNote,
     choiceRow('速さ', LAB_HZS.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.hz === f, (hz) => set({ hz })),
+    seedRow,
     extraRow,
     extraHzRow,
   );
+  syncNoise();
   return openSheet(host, { title: '信号源', className: 'lab-sheet', body: [body], actions: [{ label: '閉じる', primary: true, onClick: () => {} }] });
 }

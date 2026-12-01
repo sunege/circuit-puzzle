@@ -125,3 +125,35 @@ describe('方形波を RC に入れる', () => {
     }
   });
 });
+
+describe('雑音の信号源', () => {
+  const net: Netlist = {
+    nodeCount: 3,
+    elements: [
+      { kind: 'acSource', id: 'S', pos: 1, neg: 0, amplitude: 5, hz: 1000, wave: 'noise', seed: 1 },
+      { kind: 'resistor', id: 'R', a: 1, b: 2, ohms: 1000 },
+      { kind: 'capacitor', id: 'C', a: 2, b: 0, farads: 1e-6 },
+    ],
+  };
+  const dt = 1 / 40000;
+  const r = simulate(net, { duration: 0.2, dt });
+  const rms = (node: number): number => {
+    let sq = 0;
+    let n = 0;
+    for (let i = Math.round(0.02 / dt); i < r.voltages[node].length; i++) {
+      sq += r.voltages[node][i] ** 2;
+      n++;
+    }
+    return Math.sqrt(sq / n);
+  };
+  it('入力 ≈ 1.6696 V・RC 出力 ≈ 0.6639 V(実効値)', () => {
+    expect(Math.abs(rms(1) - 1.6696) / 1.6696).toBeLessThan(0.02);
+    expect(Math.abs(rms(2) - 0.6639) / 0.6639).toBeLessThan(0.02);
+  });
+  it('readSourceParams は seed と noise を読み、不正な seed は拒む', () => {
+    expect(readSourceParams({ amplitude: 1, hz: 1, wave: 'noise', seed: 3 }, 'p', fail)).toEqual({ amplitude: 1, hz: 1, wave: 'noise', seed: 3 });
+    for (const seed of [1.5, -1, 2147483648]) {
+      expect(() => readSourceParams({ amplitude: 1, hz: 1, wave: 'noise', seed }, 'p', fail)).toThrow();
+    }
+  });
+});

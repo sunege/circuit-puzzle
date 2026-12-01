@@ -111,3 +111,6 @@ export function bandNoise(seed: number, amplitude: number, hz: number, t: number
 - 雑音を使う新しい面
 
 ## 実装メモ
+- `src/sim/noise.ts` を新規(チケットの式どおり)。`SEED_MAX`(source.ts)・`PeriodicWave`(types.ts)・`sameParams` に seed を追加。
+- 信号源のシート: 雑音を選ぶと seed がなければ乱数で入れ、ほかの波に替えると seed を消す。「雑音の種」の行と説明 `.lab-note`(labCursor.css)は雑音のときだけ出す。
+- プレビューで 5 V・1 kHz・0.2 秒: 実効値 OUT1 1.69 V・OUT2 0.669 V(種が違うので試作の値と少し違う)。音(T99)は耳で確かめていない。

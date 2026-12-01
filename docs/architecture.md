@@ -75,6 +75,7 @@ src/
 - ステップ n = 0, 1, …, S。S = round(duration / Δt)。tₙ = n·Δt。
 - n = 0 から後退オイラーで解く。コンデンサの「直前の電圧」は n = 0 のとき 0 V(全コンデンサ未充電で開始)。
 - スイッチの状態は、時刻 tₙ + 1e-9 以下のイベントをすべて適用した状態。
+- 雑音(T138): `wave: 'noise'` のとき主な波は `bandNoise(seed ?? 1, amplitude, hz, t)`(`src/sim/noise.ts`。`mix32`・`noiseGauss(stream, k)`・`NOISE_POINTS_PER_HZ` = 4 も export。t と seed だけで決まる)。offset・extra は足す。
 - 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ) + extra.amplitude·sin(2π·extra.hz·tₙ)`(T43。`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1(t = 0 で +1)、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1。wave 省略は sine、offset 省略は 0。
 
 ### 3.3 素子モデル
@@ -143,7 +144,7 @@ export type SwitchEvent = { t: number; closed: boolean };
 export type SpdtEvent = { t: number; to: 'a' | 'b' };
 
 export type Wave = 'sine' | 'square' | 'triangle';
-export interface SourceParams {       // T43
+export interface SourceParams {       // T43。T138 で wave に 'noise'、seed?(0〜2147483647 の整数、省略は 1。noise のときだけ意味を持つ)を追加。PeriodicWave = Exclude<Wave, 'noise'>(waveShape の引数)
   amplitude: number;                  // V
   hz: number;
   wave?: Wave;                        // 省略は sine
@@ -1069,7 +1070,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
   焼けた LED は光らない(`ledGlows` が評価の `burned` と時刻で除く)。シークバーで戻すと外れる。盤を変えたらすぐ全部外す。
 - **グラフの焼けた印**(T136。実装済み): 波形のグラフに、いちばん早い `atS` の縦線「焼けた(LED)」を引く(`g-burn-mark`、`--warn` の破線)。`graphMarks.ts` の `burnMark(burned)`・`appendBurnMark`(スイッチのラベルと重なるときは 1 段上げる)・`showBurnMarksAt(svg, t)`(`data-t` が t より後なら `hidden`)。測定の線(solid・reserve)だけで、試しと ghost では出さない。`measureController` が `onTime`・`onClose`・測定開始・描き直しのたびに時刻を合わせる。`KIND_NAME` は `burn.ts` から export。
 - **LED の光**(T137。実装済み): 光の層を、電位の色・電流の流れの層より上に描く。外側のにじみ(`--led-glow`)と白に近い芯(`--led-core`)の 2 重にし、光っている LED の三角も塗る。原因は、光の赤が電位の「高い」の赤と同じ色で、層も下にあったこと。
-- **雑音の信号源**(T138。未着手): `Wave` に `'noise'`、`SourceParams.seed` を足す。`sim/noise.ts` の `bandNoise(seed, amplitude, hz, t)` は、間隔 1/(4·hz) の正規乱数を直線でつないだ雑音で、実効値は amplitude/3(ほとんどが ±amplitude に入る)。t と seed だけで決まるので、細かく計算し直しても・共有しても同じ波になる。
+- **雑音の信号源**(T138。実装済み): `Wave` に `'noise'`、`SourceParams.seed` を足す。`sim/noise.ts` の `bandNoise(seed, amplitude, hz, t)` は、間隔 1/(4·hz) の正規乱数を直線でつないだ雑音で、実効値は amplitude/3(ほとんどが ±amplitude に入る)。t と seed だけで決まるので、細かく計算し直しても・共有しても同じ波になる。
 - **熱雑音**(T139。未着手): 実験室の設定 `LabSettings.noise` → `StageDef.thermalNoise` → `SimOptions.thermalNoise`。
   - 抵抗ごとに、並列の電流源 `√(2kT/(R·dt))·N(0,1)` を置く(T = 300 K、ステップごとに乱数を引く)。
   - 試作では、+ 入力を 1 MΩ で GND につないだ 1001 倍の非反転増幅で、dt 1e-5 のとき出力が約 28 mV rms。
