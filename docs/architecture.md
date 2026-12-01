@@ -1273,5 +1273,6 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
 export interface TweakOption { label: string; value?: number; remove?: true; flips?: number[]; hz?: number }
 ```
 
+- **T157 実装済み**(通しと仕上げ。データ・単元の面・挿し絵は変えていない): 第 3 章を、スマホ・PC(幅 1100)・ダークで通し、5 つの「組む」を想定解で合格させた。直したのは 3 点。(1) `placeMarkTexts` の文字の箱を字の高さに合わせて詰めた(`boxOf`: 上 0.9・下 0.15 font)ので、近い 2 本の横線の印(「3.99 V」「3.66 V」)が、時刻の印と 1 行ずれて線にかぶることがなくなった。(2) `src/ui/learnLabelFit.ts` の `spreadLabelLines(svg, font)`: 回路の図で文字が大きくなると、2 行の値の文字(交流電源の「交流」と「±5 V・10 Hz」)の行が重なるので、行の間を font に合わせて広げる。(3) 同じファイルの `dropCoveredLocks(svg, font)`: 大きくなった値の文字(1 mF など)に、隣の部品の鍵の印がかかったら、その鍵を外す。どちらも `learnCircuit.ts` の `applyFont` から呼ぶ。
 - **検証**(T156。今の作法どおり、理由つきの Error): 選択肢は value・remove・flips・hz のちょうど 1 つ。hz は部品が acSource で、0 より大きく 1000 以下。
 - **負の値の縦軸**(T156): 交流の線は 0 V より下に行く。`waveYRange` は、lo が 0 より小さいときは下にも上と同じ 1 割(余白を足す前の幅 hi − lo の 1 割)の余白を足す(線が下の枠に付かない)。lo が 0 のときは今のまま。

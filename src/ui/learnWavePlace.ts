@@ -44,7 +44,7 @@ export interface Mapper {
 
 function boxOf(x: number, y: number, anchor: PlacedMarkText['anchor'], w: number, font: number): Box {
   const x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
-  return { x0, y0: y - font, x1: x0 + w, y1: y + font * 0.3 };
+  return { x0, y0: y - font * 0.9, x1: x0 + w, y1: y + font * 0.15 }; // 字の高さ(全角でも上 0.88・下 0.12 ほど)
 }
 
 const overlaps = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;

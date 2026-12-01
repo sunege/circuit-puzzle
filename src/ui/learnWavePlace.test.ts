@@ -20,6 +20,14 @@ describe('placeMarkTexts', () => {
     const [a, b] = placeMarkTexts([{ t: 1, text: '1 秒' }, { t: 1, text: '閉じる' }], map(3, 0, 4));
     expect(a!.box.y1 <= b!.box.y0 || b!.box.y1 <= a!.box.y0).toBe(true);
   });
+  it('近い 2 本の横線の値の印(3.99 V と 3.66 V)は、時刻の印と重ならず、上の線の文字は上の線の上に残る(T157)', () => {
+    const m = map(0.5, 0, 4.4);
+    const [t, hi, lo] = placeMarkTexts([{ t: 0.4, text: '0.4 秒' }, { v: 3.99, text: '3.99 V' }, { v: 3.66, text: '3.66 V' }], m);
+    expect(hi!.y).toBeLessThan(m.py(3.99)); // 3.99 V の線の上
+    expect(lo!.y).toBeGreaterThan(m.py(3.66)); // 3.66 V の線の下
+    expect(t!.box.y1 <= hi!.box.y0 || hi!.box.y1 <= t!.box.y0).toBe(true);
+    expect(hi!.box.y1 <= lo!.box.y0 || lo!.box.y1 <= hi!.box.y0).toBe(true);
+  });
   it('点の印は、線に触れる右上を避けて右下へ置く', () => {
     const m = map(3, 0, 5);
     const line = Array.from({ length: 301 }, (_, k) => ({ x: m.px(k / 100), y: m.py(5 * (1 - Math.exp(-k / 100))) }));

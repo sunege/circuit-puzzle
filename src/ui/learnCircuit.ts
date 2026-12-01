@@ -23,6 +23,7 @@ import { h } from './dom';
 import { formatCurrent } from './format';
 import { NOTE_MARGIN_X, NOTE_MARGIN_Y, anchorPin, arrowWidth, figureFont, markerScale, figureViewBox, grow, placeNotes, toEdges } from './learnCircuitPlace';
 import type { FigureNote, PlacedNote } from './learnCircuitPlace';
+import { dropCoveredLocks, spreadLabelLines } from './learnLabelFit';
 import { staticBoardSvg } from './staticBoard';
 
 const reducedMotion = (): boolean =>
@@ -147,6 +148,8 @@ function fitView(svg: SVGSVGElement, view: BoxRect): void {
 /** 図の中の文字の大きさ: 値の文字は CSS の --fig-font、印(OUT など)はタグごと拡大する。 */
 function applyFont(svg: SVGSVGElement, font: number): void {
   svg.style.setProperty('--fig-font', `${font}px`);
+  spreadLabelLines(svg, font);
+  dropCoveredLocks(svg, font);
   const k = markerScale(font);
   for (const g of Array.from(svg.querySelectorAll('g.marker.out'))) {
     const ring = g.querySelector('.marker-ring');
