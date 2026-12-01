@@ -1,5 +1,6 @@
 // 単元の読み込みと検証(T141)。
-import { timingProblem } from '../board/model';
+import { CATALOG } from '../board/catalog';
+import { roundSetting, timingProblem } from '../board/model';
 import { allStages } from '../stages';
 import { getLessonStage } from './stages';
 import type { ChapterDef, LessonCard, LessonDef, LessonFigure, TweakOption } from './types';
@@ -8,6 +9,7 @@ import type { StageDef } from '../stages/types';
 import chapter1 from './data/chapter1.json';
 import chapter2 from './data/chapter2.json';
 import chapter3 from './data/chapter3.json';
+import chapter4 from './data/chapter4.json';
 
 function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: string }): TweakOption {
   const o = obj(v, path);
@@ -16,7 +18,15 @@ function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: st
   const hasRemove = o.remove !== undefined;
   const hasFlips = o.flips !== undefined;
   const hasHz = o.hz !== undefined;
-  if ([hasValue, hasRemove, hasFlips, hasHz].filter(Boolean).length !== 1) fail(path, 'は value・remove・flips・hz のどれか 1 つだけを持ちます');
+  const hasSetting = o.setting !== undefined;
+  if ([hasValue, hasRemove, hasFlips, hasHz, hasSetting].filter(Boolean).length !== 1) fail(path, 'は value・remove・flips・hz・setting のどれか 1 つだけを持ちます');
+  if (hasSetting) {
+    if (!(part.type in CATALOG) || !CATALOG[part.type as keyof typeof CATALOG].adjustable) fail(`${path}.setting`, `は 可変抵抗・可変コンデンサにだけ付けられます(${part.type})`);
+    const setting = num(o.setting, `${path}.setting`);
+    if (!(setting >= 0 && setting <= 1)) fail(`${path}.setting`, `は 0 以上 1 以下でなければなりません(${setting})`);
+    if (roundSetting(setting) !== setting) fail(`${path}.setting`, `は 0.001 刻みでなければなりません(${setting})`);
+    return { label, setting };
+  }
   if (hasHz) {
     if (part.type !== 'acSource') fail(`${path}.hz`, `は 交流電源にだけ付けられます(${part.type})`);
     const hz = num(o.hz, `${path}.hz`);
@@ -173,7 +183,7 @@ let cache: ChapterDef[] | null = null;
 export function allChapters(): ChapterDef[] {
   if (!cache) {
     const seen = new Set<string>();
-    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen)];
+    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen)];
   }
   return cache;
 }

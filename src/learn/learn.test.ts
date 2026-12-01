@@ -17,17 +17,17 @@ type NumberCard = Extract<LessonCard, { kind: 'number' }>;
 
 describe('データ', () => {
   it('章・単元・面が通る', () => {
-    expect(allChapters()).toHaveLength(3);
+    expect(allChapters()).toHaveLength(4);
     expect(allChapters()[0]?.lessons).toHaveLength(8);
     expect(allChapters()[1]?.lessons.map((l) => l.id)).toEqual(['c2-time', 'c2-capacitor', 'c2-tau', 'c2-discharge']);
-    expect(lessonStages()).toHaveLength(24);
+    expect(lessonStages()).toHaveLength(32);
     expect(lessonNo('c2-tau')).toBe('2-3');
     expect(lessonsForStage(6).map((l) => l.id)).toEqual(['c2-capacitor', 'c2-tau']);
-    expect(lessonsForStage(14).map((l) => l.id)).toEqual(['c2-tau']);
     expect(lessonNo('c1-ohm')).toBe('1-3');
     expect(nextLessonId('c1-tester')).toBe('c2-time');
     expect(nextLessonId('c2-discharge')).toBe('c3-ac');
-    expect(nextLessonId('c3-bridge')).toBeNull();
+    expect(nextLessonId('c3-bridge')).toBe('c4-pot');
+    expect(nextLessonId('c4-divlow')).toBeNull();
     expect(lessonNo('c3-smooth')).toBe('3-4');
     const c3 = allChapters()[2]!;
     expect(c3.lessons.map((l) => l.id)).toEqual(['c3-ac', 'c3-diode', 'c3-halfwave', 'c3-smooth', 'c3-bridge']);
@@ -36,9 +36,18 @@ describe('データ', () => {
     expect(lessonsForStage(9).map((l) => l.id)).toEqual(['c3-smooth']);
     expect(lessonsForStage(33).map((l) => l.id)).toEqual(['c3-bridge']);
     expect(lessonsForStage(10).map((l) => l.id)).toEqual(['c3-bridge']);
+    expect(lessonNo('c4-lowpass')).toBe('4-3');
+    expect(allChapters()[3]!.lessons.map((l) => l.id)).toEqual(['c4-pot', 'c4-square', 'c4-lowpass', 'c4-highpass', 'c4-divlow']);
+    expect(allChapters()[3]!.lessons.map((l) => l.cards.length)).toEqual([8, 7, 7, 8, 8]);
+    expect(lessonsForStage(11).map((l) => l.id)).toEqual(['c4-pot']);
+    expect(lessonsForStage(12).map((l) => l.id)).toEqual(['c4-square', 'c4-lowpass']);
+    expect(lessonsForStage(13).map((l) => l.id)).toEqual(['c4-highpass']);
+    expect(lessonsForStage(14).map((l) => l.id)).toEqual(['c2-tau', 'c4-pot']);
+    expect(lessonsForStage(15).map((l) => l.id)).toEqual(['c4-divlow']);
     expect(chaptersForWorld(1).map((c) => c.id)).toEqual([1, 2, 3]);
     expect(nextLessonId('c1-voltage')).toBe('c1-current');
     expect(lessonsForStage(32).map((l) => l.id)).toEqual(['c1-current', 'c1-ohm']);
+    expect(chaptersForWorld(2).map((c) => c.id)).toEqual([4]);
     expect(chaptersForWorld(6).map((c) => c.id)).toEqual([1]);
     expect(chapterOf('c1-ohm').id).toBe(1);
   });

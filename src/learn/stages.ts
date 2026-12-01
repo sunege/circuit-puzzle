@@ -25,6 +25,14 @@ import lesson826 from './data/lesson826.json';
 import lesson827 from './data/lesson827.json';
 import lesson828 from './data/lesson828.json';
 import lesson829 from './data/lesson829.json';
+import lesson830 from './data/lesson830.json';
+import lesson831 from './data/lesson831.json';
+import lesson832 from './data/lesson832.json';
+import lesson833 from './data/lesson833.json';
+import lesson834 from './data/lesson834.json';
+import lesson835 from './data/lesson835.json';
+import lesson836 from './data/lesson836.json';
+import lesson837 from './data/lesson837.json';
 
 export const LESSON_STAGE_ID_MIN = 800;
 export const LESSON_STAGE_ID_MAX = 899;
@@ -33,7 +41,7 @@ export function isLessonStageId(id: number): boolean {
   return Number.isInteger(id) && id >= LESSON_STAGE_ID_MIN && id <= LESSON_STAGE_ID_MAX;
 }
 
-const RAW: unknown[] = [lesson801, lesson802, lesson803, lesson804, lesson805, lesson806, lesson807, lesson808, lesson809, lesson810, lesson811, lesson812, lesson813, lesson814, lesson820, lesson821, lesson822, lesson823, lesson824, lesson825, lesson826, lesson827, lesson828, lesson829];
+const RAW: unknown[] = [lesson801, lesson802, lesson803, lesson804, lesson805, lesson806, lesson807, lesson808, lesson809, lesson810, lesson811, lesson812, lesson813, lesson814, lesson820, lesson821, lesson822, lesson823, lesson824, lesson825, lesson826, lesson827, lesson828, lesson829, lesson830, lesson831, lesson832, lesson833, lesson834, lesson835, lesson836, lesson837];
 
 let cache: StageDef[] | null = null;
 

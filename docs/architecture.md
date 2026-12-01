@@ -1286,7 +1286,7 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
 - **中身は Opus が書いた**: `src/learn/data/chapter4.json`(5 単元: 4-1 可変抵抗 `c4-pot`・4-2 方形波 `c4-square`・4-3 角を丸める(ローパス)`c4-lowpass`・4-4 とげを作る(ハイパス)`c4-highpass`・4-5 分圧とローパス `c4-divlow`)、単元の面 `lesson830.json`〜`lesson837.json`、挿し絵 `src/learn/illust/pot-slider.svg`・`tap-onoff.svg`・`membrane.svg`。数値は Opus が今のパイプライン(`validateStage` → `evaluateBoard`)で確かめた実測(T159 の「テスト」)。中身(文・数値)を変えたくなったら、止めてユーザーに確認する。
 - **単元の面**(第 4 章は 830〜837): 830 つまみで分ける(9 V と可変抵抗 10 kΩ を縦に置く「組む」。a が GND なので OUT = 9 V × setting、想定解 33.3%)・831 容量を回す(5 V・0.2 秒で閉じるスイッチ・10 kΩ・可変コンデンサ 100 µF。図と「動かす」だけ)・832 方形波を作る(切替スイッチを置いて 0.5・1・1.5 秒に切り替える「組む」)・833 信号源の方形波(0〜5 V・1 Hz と 1 kΩ。図と「動かす」だけ)・834 角を丸める(10 kΩ のあとに 10 µF を置く「組む」。τ = 0.1 秒)・835 とげを作る(10 µF のあとに 4.7 kΩ を置く「組む」。τ = 47 ms、OUT は ±4.9 V)・836 分けてから丸める(0〜6 V の方形波・上 10 kΩ・10 µF に下の抵抗 10 kΩ を置く「組む」。τ = 5 kΩ × 10 µF = 50 ms)・837 分けるだけ(836 からコンデンサを除いた図だけの面)。838・839 は空き。「図だけ」の面は全部が固定部品で、想定解は空(そのままで合格する)。
 - **固定部品は図の `remove` で外せない**: `evaluateBoard` は欠けた固定部品を `withStageFixtures` で足し戻す。図で固定部品を除いた盤を見せたいときは、別の図だけの面を作る(837)。
-- **「動かす」で可変抵抗・可変コンデンサのつまみを変える**(T159): 選択肢に `setting` を足す。
+- **「動かす」で可変抵抗・可変コンデンサのつまみを変える**(T159。実装済み: `chapters.ts` の `tweakOption`・`tweak.ts` の `tweakBoard`。第 4 章は `allChapters()`、面 830〜837 は `stages.ts` の `RAW` に登録済み): 選択肢に `setting` を足す。
 
 ```ts
 /** value・remove・flips・hz・setting のどれか 1 つ。setting は可変抵抗・可変コンデンサ(adjustable)のつまみ 0〜1(0.001 刻み。value はそのまま) */

@@ -59,13 +59,14 @@ export interface WaveFigure {
 }
 export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure;
 
-/** value・remove・flips・hz のどれか 1 つ。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })。hz は交流電源の周波数 */
+/** value・remove・flips・hz・setting のどれか 1 つ。setting は可変抵抗・可変コンデンサのつまみ 0〜1。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })。hz は交流電源の周波数 */
 export interface TweakOption {
   label: string;
   value?: number;
   remove?: true;
   flips?: number[];
   hz?: number;
+  setting?: number;
 }
 
 export type LessonCard =

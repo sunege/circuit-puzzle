@@ -17,7 +17,7 @@ describe('currentChapterId', () => {
   });
   it('全部修了 → 最後の章', () => {
     const last = allChapters().length;
-    expect(currentChapterId(allChapters(), saveWith([...ids(1), ...ids(2)]))).toBe(last);
+    expect(currentChapterId(allChapters(), saveWith([...ids(1), ...ids(2), ...ids(3), ...ids(4)]))).toBe(last);
   });
 });
 
@@ -28,6 +28,12 @@ describe('worldLearnTarget', () => {
     expect(worldLearnTarget(cs, createInitialSave()).id).toBe(1);
     expect(worldLearnTarget(cs, saveWith(ids(1))).id).toBe(2);
     expect(worldLearnTarget(cs, saveWith([...ids(1), ...ids(2)])).id).toBe(3);
+  });
+  it('ワールド 2 は第 4 章、ワールド 1 は第 4 章へ送らない', () => {
+    const all = saveWith([...ids(1), ...ids(2), ...ids(3)]);
+    expect(worldLearnTarget(chaptersForWorld(2), createInitialSave()).id).toBe(4);
+    expect(chaptersForWorld(1).map((c) => c.id)).toEqual([1, 2, 3]);
+    expect(worldLearnTarget(chaptersForWorld(1), all).id).toBe(1); // 全部修了なら最初の章
   });
   it('ワールド 6 はいつも第 1 章', () => {
     const cs = chaptersForWorld(6);
