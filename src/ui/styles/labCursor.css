@@ -67,3 +67,37 @@
 .graph-hcursor-btn.on {
   border-color: var(--accent);
 }
+
+/* ---- 自動測定(T128) ---- */
+.graph-measure-btn {
+  flex: none;
+  padding: 0 var(--space-2);
+  font-size: 0.8rem;
+}
+
+.graph-measure-btn[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+.lab-measure-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-measure-table th,
+.lab-measure-table td {
+  padding: 2px var(--space-2);
+  text-align: right;
+}
+
+.lab-measure-table th[scope='row'] {
+  text-align: left;
+  font-weight: normal;
+  color: var(--text-dim, var(--text));
+}
+
+.lab-measure-empty {
+  margin: 0;
+}

@@ -36,3 +36,6 @@
 - ふつうの面の自動測定
 
 ## 実装メモ
+- `ui/autoMeasure.ts`(`measureWave`・`formatStats`)、`screens/labMeasureButton.ts`(`createLabMeasureButton`)。ボタンは `labHeadButtons.ts` の「表示」と「カーソル」の間。CSS は `labCursor.css`。
+- テストの数値(正弦・方形波・直流・3 周期の区間)はチケットどおりで通った。単位は V か A(電流プローブ)。
+- 区間は `t0 ≤ t ≤ t1` のステップ(境界は 1e-9 の許容)。拡大で窓が変わると表が更新されることをプレビューで確認(2 ms/div で 505 Hz)。

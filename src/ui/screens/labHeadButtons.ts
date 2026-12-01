@@ -4,6 +4,7 @@ import type { Measurement } from '../measure';
 import { createCsvButton } from './labCsvButton';
 import { createSoundButton } from './labSoundButton';
 import { cycleCursors } from '../labView';
+import { createLabMeasureButton } from './labMeasureButton';
 import { createLabViewControls } from './labViewControls';
 import type { LabViewControlsOptions } from './labViewControls';
 
@@ -24,6 +25,7 @@ export function createLabHeadButtons(
   const csv = createCsvButton(getMeasurement, getName);
   const sound = createSoundButton(getMeasurement, toast);
   const view = createLabViewControls(viewOptions);
+  const measureBtn = createLabMeasureButton(getMeasurement, viewOptions); // 自動測定(T128)
   // 水平カーソル(T127)。押すたびに 0 → 1 → 2 → 0 本
   const cursorBtn = h('button', { class: 'btn graph-hcursor-btn', type: 'button', 'data-action': 'lab-hcursor' }, 'カーソル');
   const syncCursor = (xy = viewOptions.isXy()): void => {
@@ -39,9 +41,9 @@ export function createLabHeadButtons(
   });
   syncCursor(false); // xy はこの時点ではまだ作られていない
   return {
-    el: h('span', { class: 'graph-lab-buttons' }, view.el, cursorBtn, sound.el, csv.el),
-    sync: () => (csv.sync(), sound.sync()),
-    syncView: () => (view.sync(), syncCursor()),
-    destroy: () => (sound.stop(), view.destroy()),
+    el: h('span', { class: 'graph-lab-buttons' }, view.el, measureBtn.el, cursorBtn, sound.el, csv.el),
+    sync: () => (csv.sync(), sound.sync(), measureBtn.sync()),
+    syncView: () => (view.sync(), syncCursor(), measureBtn.sync()),
+    destroy: () => (sound.stop(), view.destroy(), measureBtn.destroy()),
   };
 }
