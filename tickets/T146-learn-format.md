@@ -68,3 +68,9 @@
 - 単元の面(`lesson801〜809.json`)と挿し絵の SVG の中身は変えない(誤りに見えたら止まって報告)
 
 ## 実装メモ
+
+- 検証の道具(`fail`・`obj`・`rich` など)と文・図の検証は `src/learn/validate.ts` に切り出した(chapters.ts は単元・カードの組み立て)。`figure.ts` の `editParts(board, remove, set)` を `tweakBoard` と共有。
+- `figureEl(fig)` は circuit だけ描く(`levels`・`illust` は null。T148)。選択肢の `figure` は検証だけで描かない(T149)。callout・highlight・readings などは検証だけ(T147)。
+- 見出しは各カードの先頭 `h2.learn-card-title`。強調は `inline`(`ui/screens/learnText.ts`)で、tweak の `prompt`・build の `prompt` も通す。テストは `src/learn/format.test.ts`。
+- 画面確認: 8 単元を最後(組むカードかまとめ)まで進め、1-3・1-7 の式・ポイント・注意の箱をスマホ幅/PC 幅、ライト/ダークで見た。
+

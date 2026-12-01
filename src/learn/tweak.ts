@@ -4,6 +4,7 @@ import type { BoardState } from '../board/model';
 import { evaluateBoard } from '../stages/evaluate';
 import type { StageDef } from '../stages/types';
 import { readProbe } from '../sim/probe';
+import { editParts } from './figure';
 import type { LessonCard } from './types';
 
 type TweakCard = Extract<LessonCard, { kind: 'tweak' }>;
@@ -18,8 +19,9 @@ export function tweakBoard(stage: StageDef, card: TweakCard, index: number): Boa
   const opt = card.options[index];
   if (!opt) throw new Error(`tweak の選択肢 ${index} はありません`);
   const board = withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
-  if (opt.remove) return { ...board, parts: board.parts.filter((p) => p.id !== card.part) };
-  return { ...board, parts: board.parts.map((p) => (p.id === card.part ? { ...p, value: opt.value } : p)) };
+  if (opt.remove) return editParts(board, [card.part]);
+  if (opt.value === undefined) return board;
+  return editParts(board, [], { [card.part]: opt.value });
 }
 
 function three(x: number): string {

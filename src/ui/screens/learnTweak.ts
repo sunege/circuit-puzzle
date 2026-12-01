@@ -7,6 +7,7 @@ import { withStageFixtures } from '../../stages/types';
 import { h } from '../dom';
 import { staticBoardSvg } from '../staticBoard';
 import type { CardContext } from './learnCards';
+import { inline } from './learnText';
 import { heatBadge, readingLine, tweakDone } from './learnTweakModel';
 
 export function tweak(card: Extract<LessonCard, { kind: 'tweak' }>, ctx: CardContext): HTMLElement {
@@ -50,7 +51,8 @@ export function tweak(card: Extract<LessonCard, { kind: 'tweak' }>, ctx: CardCon
   return h(
     'div',
     { class: 'learn-card' },
-    h('p', { class: 'learn-question' }, card.prompt),
+    h('h2', { class: 'learn-card-title' }, card.title),
+    h('p', { class: 'learn-question' }, ...inline(card.prompt)),
     figure,
     h('div', { class: 'learn-tweak-options' }, ...buttons),
     readings,

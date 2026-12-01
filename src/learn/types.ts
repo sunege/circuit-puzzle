@@ -1,8 +1,47 @@
 // 「学ぶ」の型(T141)。中身は src/learn/data/chapter1.json。
-export interface LessonFigure {
-  stage: number;
-  show: 'fixed' | 'reference';
+/** 文 1 つ(`**語**` で強調)か、ブロック */
+export type LessonBlock =
+  | string
+  | { kind: 'formula'; text: string; caption?: string } // 式の箱(text は大きく。caption は上に小さく)
+  | { kind: 'point'; text: string } // ポイント
+  | { kind: 'warn'; text: string }; // 注意
+
+/** 吹き出し。part(部品の id)・marker(印の名前)・x と y(格子の点)のどれか 1 つ */
+export interface FigureCallout {
+  part?: string;
+  marker?: string;
+  x?: number;
+  y?: number;
+  text: string;
 }
+
+export interface CircuitFigure {
+  kind: 'circuit';
+  stage: number; // 単元の面
+  show: 'fixed' | 'reference'; // 固定部品と固定の配線だけ / 想定解
+  set?: Record<string, number>; // 部品の id → 値
+  remove?: string[]; // 外す部品の id(配線は残す)
+  readings?: true; // 面の probes の値の札
+  currents?: true; // 配線の電流の札
+  potential?: true; // 電位の色
+  flow?: true; // 電流の流れ
+  highlight?: string[]; // 目立たせる部品の id
+  callouts?: FigureCallout[]; // 1〜3 個
+  caption?: string;
+}
+export interface LevelsFigure {
+  kind: 'levels';
+  points: { label: string; v: number; hide?: true }[]; // 2〜5 個。hide は値を「?」で出す
+  steps?: string[]; // points.length − 1 個('' はその間に出さない)
+  caption?: string;
+}
+export interface IllustFigure {
+  kind: 'illust';
+  name: string; // src/learn/illust/<name>.svg
+  alt: string;
+  caption?: string;
+}
+export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure;
 
 /** value か remove のどちらか一方 */
 export interface TweakOption {
@@ -12,11 +51,17 @@ export interface TweakOption {
 }
 
 export type LessonCard =
-  | { kind: 'text'; body: string[]; figure?: LessonFigure }
-  | { kind: 'choice'; question: string; figure?: LessonFigure; options: { label: string; correct?: true; why: string }[] }
-  | { kind: 'number'; question: string; figure?: LessonFigure; unit: string; answer: number; tolerance?: number; hint: string; explain: string }
-  | { kind: 'tweak'; stage: number; part: string; prompt: string; options: TweakOption[] }
-  | { kind: 'build'; stage: number; prompt: string };
+  | { kind: 'text'; title: string; body: LessonBlock[]; figure?: LessonFigure }
+  | {
+      kind: 'choice';
+      title: string;
+      question: string;
+      figure?: LessonFigure;
+      options: { label: string; correct?: true; why: string; figure?: LessonFigure }[]; // figure は全部の選択肢にあるか、どれにもないか
+    }
+  | { kind: 'number'; title: string; question: string; figure?: LessonFigure; unit: string; answer: number; tolerance?: number; hint: string; explain: string }
+  | { kind: 'tweak'; title: string; stage: number; part: string; prompt: string; options: TweakOption[] }
+  | { kind: 'build'; title: string; stage: number; prompt: string };
 
 export interface LessonDef {
   id: string; // "c1-ohm"(全章で重ならない。セーブの learned に入る)

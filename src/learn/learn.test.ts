@@ -102,7 +102,7 @@ describe('parseNumberInput / isNumberCorrect', () => {
     expect(parseNumberInput('1ー2')).toBeNull();
   });
   it('答え合わせ', () => {
-    const c: NumberCard = { kind: 'number', question: 'q', unit: 'Ω', answer: 900, hint: 'h', explain: 'e' };
+    const c: NumberCard = { kind: 'number', title: 't', question: 'q', unit: 'Ω', answer: 900, hint: 'h', explain: 'e' };
     expect(isNumberCorrect(c, 900)).toBe(true);
     expect(isNumberCorrect(c, 910)).toBe(true);
     expect(isNumberCorrect(c, 930)).toBe(false);
@@ -119,7 +119,7 @@ describe('parseChapter の拒否', () => {
     c.lessons = [{ ...c.lessons[0]!, cards, ...extra }];
     return c;
   };
-  const choice = (opts: unknown[]) => ({ kind: 'choice', question: 'q', options: opts });
+  const choice = (opts: unknown[]) => ({ kind: 'choice', title: 't', question: 'q', options: opts });
   const o = (correct: boolean) => ({ label: 'a', why: 'w', ...(correct ? { correct: true } : {}) });
   it('正解の数', () => {
     expect(() => parseChapter(withCards([choice([o(true), o(true)])]))).toThrow('単元の定義が不正です');
@@ -127,8 +127,8 @@ describe('parseChapter の拒否', () => {
     expect(() => parseChapter(withCards([choice([o(true), o(false)])]))).not.toThrow();
   });
   it('面・部品・値', () => {
-    expect(() => parseChapter(withCards([{ kind: 'build', stage: 899, prompt: 'p' }]))).toThrow();
-    const tw = (over: Record<string, unknown>, opts: unknown[] = [{ label: 'a', value: 1000 }, { label: 'b', value: 2000 }]) => ({ kind: 'tweak', stage: 803, part: 'p1', prompt: 'p', options: opts, ...over });
+    expect(() => parseChapter(withCards([{ kind: 'build', title: 't', stage: 899, prompt: 'p' }]))).toThrow();
+    const tw = (over: Record<string, unknown>, opts: unknown[] = [{ label: 'a', value: 1000 }, { label: 'b', value: 2000 }]) => ({ kind: 'tweak', title: 't', stage: 803, part: 'p1', prompt: 'p', options: opts, ...over });
     expect(() => parseChapter(withCards([tw({})]))).not.toThrow();
     expect(() => parseChapter(withCards([tw({}, [{ label: 'a', value: 1000 }, { label: 'b', value: 1234 }])]))).toThrow();
     expect(() => parseChapter(withCards([tw({ part: 'zz' })]))).toThrow();
@@ -138,7 +138,7 @@ describe('parseChapter の拒否', () => {
     const c = base() as { lessons: { id: string }[] };
     c.lessons[1]!.id = c.lessons[0]!.id;
     expect(() => parseChapter(c)).toThrow();
-    expect(() => parseChapter(withCards([{ kind: 'text', body: ['x'] }], { stages: [9999] }))).toThrow();
+    expect(() => parseChapter(withCards([{ kind: 'text', title: 't', body: ['x'] }], { stages: [9999] }))).toThrow();
   });
 });
 

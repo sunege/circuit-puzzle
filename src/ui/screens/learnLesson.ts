@@ -7,6 +7,7 @@ import { h } from '../dom';
 import { finishLesson, gotoLearn, gotoLessonStage, gotoStage, markCardDone, setLearnCard } from '../state';
 import type { AppStore } from '../state';
 import { renderCard } from './learnCards';
+import { inline } from './learnText';
 import { canAdvance, counterText, progressRatio } from './learnModel';
 import { lockText } from './stageSelect';
 
@@ -71,7 +72,7 @@ export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string
         'div',
         { class: 'learn-card learn-summary' },
         h('h2', { class: 'learn-summary-head' }, 'まとめ'),
-        h('ul', {}, ...lesson.summary.map((s) => h('li', {}, s))),
+        h('ul', {}, ...lesson.summary.map((s) => h('li', {}, ...inline(s)))),
         earned > 0 ? h('p', { class: 'learn-reward' }, `+${earned} コイン`) : null,
         stageButtons.length > 0 ? h('div', { class: 'learn-stages' }, h('h3', {}, 'これで解ける'), ...stageButtons) : null,
         h('div', { class: 'learn-summary-nav' }, nextBtn, toList),

@@ -6,6 +6,7 @@ import { answerText } from './learnModel';
 import { figureEl } from './learnFigure';
 import { tweak } from './learnTweak';
 import { build } from './learnBuild';
+import { blockEl, inline } from './learnText';
 
 type Card<K extends LessonCard['kind']> = Extract<LessonCard, { kind: K }>;
 
@@ -18,9 +19,13 @@ export interface CardContext {
   onBuild: (stageId: number) => void;
 }
 
+function titleEl(t: string): HTMLElement {
+  return h('h2', { class: 'learn-card-title' }, t);
+}
+
 function text(card: Card<'text'>, ctx: CardContext): HTMLElement {
   ctx.onDone();
-  return h('div', { class: 'learn-card' }, figureEl(card.figure), ...card.body.map((p) => h('p', {}, p)));
+  return h('div', { class: 'learn-card' }, titleEl(card.title), figureEl(card.figure), ...card.body.map(blockEl));
 }
 
 function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
@@ -37,7 +42,7 @@ function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
     const ok = opt.correct === true;
     buttons[i].classList.add(ok ? 'right' : 'wrong');
     buttons[i].setAttribute('aria-pressed', 'true');
-    whys[i].textContent = `${ok ? '正解。' : 'ちがいます。'}${opt.why}`;
+    whys[i].replaceChildren(`${ok ? '正解。' : 'ちがいます。'}`, ...inline(opt.why));
     whys[i].className = ok ? 'learn-why right' : 'learn-why wrong';
     if (ok) {
       solved = true;
@@ -60,7 +65,7 @@ function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
     const i = card.options.findIndex((o) => o.correct === true);
     pick(i);
   }
-  return h('div', { class: 'learn-card' }, figureEl(card.figure), h('p', { class: 'learn-question' }, card.question), list);
+  return h('div', { class: 'learn-card' }, titleEl(card.title), figureEl(card.figure), h('p', { class: 'learn-question' }, ...inline(card.question)), list);
 }
 
 function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
@@ -78,7 +83,7 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
     reveal.hidden = true;
     feedback.replaceChildren(
       h('p', { class: ok ? 'learn-why right' : 'learn-why' }, shown ? answerText(card.answer, card.unit) : '正解!'),
-      h('p', { class: 'learn-explain' }, card.explain),
+      h('p', { class: 'learn-explain' }, ...inline(card.explain)),
     );
     ctx.onDone();
   };
@@ -91,7 +96,7 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
     }
     if (isNumberCorrect(card, v)) solve(false, true);
     else {
-      feedback.replaceChildren(h('p', { class: 'learn-why wrong' }, `ちがいます。${card.hint}`));
+      feedback.replaceChildren(h('p', { class: 'learn-why wrong' }, 'ちがいます。', ...inline(card.hint)));
       reveal.hidden = false;
     }
   };
@@ -105,8 +110,9 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
   return h(
     'div',
     { class: 'learn-card' },
+    titleEl(card.title),
     figureEl(card.figure),
-    h('p', { class: 'learn-question' }, card.question),
+    h('p', { class: 'learn-question' }, ...inline(card.question)),
     h('div', { class: 'learn-answer-row' }, input, h('span', { class: 'learn-unit' }, card.unit), submit),
     feedback,
     reveal,

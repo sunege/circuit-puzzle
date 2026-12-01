@@ -163,10 +163,79 @@
 
 .learn-card p {
   margin: 0 0 var(--space-3);
+  font-size: 17px;
+  line-height: 1.8;
 }
 
-.learn-question {
-  font-weight: 600;
+.learn-card-title {
+  margin: 0 0 var(--space-3);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.learn-card .learn-question {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.learn-em {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.learn-formula,
+.learn-point,
+.learn-warn {
+  margin: 12px 0;
+}
+
+.learn-formula {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px var(--space-3);
+  text-align: center;
+  background: color-mix(in oklch, var(--accent) 10%, var(--surface));
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.learn-formula-text {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-formula-caption {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.learn-point,
+.learn-warn {
+  --bar: var(--warn);
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in oklch, var(--bar) 12%, var(--surface));
+  border-left: 4px solid var(--bar);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.learn-warn {
+  --bar: var(--danger);
+}
+
+.learn-tag {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: color-mix(in oklch, var(--bar) 55%, var(--text));
+}
+
+.learn-card .learn-point p,
+.learn-card .learn-warn p {
+  margin: 0;
 }
 
 .learn-choices {

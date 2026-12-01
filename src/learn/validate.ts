@@ -1,0 +1,204 @@
+// 単元の定義の検証の道具と、文・図の検証(T146)。
+import { withFixedParts } from '../board/fixed';
+import { EMPTY_BOARD } from '../board/model';
+import type { BoardState } from '../board/model';
+import { stageMarkers, withStageFixtures } from '../stages/types';
+import type { StageDef } from '../stages/types';
+import { illustNames } from './illust';
+import { hasPairedEmphasis } from './richText';
+import { getLessonStage, isLessonStageId } from './stages';
+import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure } from './types';
+
+export type Obj = Record<string, unknown>;
+
+export function fail(path: string, msg: string): never {
+  throw new Error(`単元の定義が不正です: ${path} ${msg}`);
+}
+export function obj(v: unknown, path: string): Obj {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) fail(path, 'はオブジェクトでなければなりません');
+  return v as Obj;
+}
+export function arr(v: unknown, path: string): unknown[] {
+  if (!Array.isArray(v)) fail(path, 'は配列でなければなりません');
+  return v as unknown[];
+}
+export function str(v: unknown, path: string): string {
+  if (typeof v !== 'string' || v === '') fail(path, 'は空でない文字列でなければなりません');
+  return v as string;
+}
+export function num(v: unknown, path: string): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) fail(path, 'は有限の数でなければなりません');
+  return v as number;
+}
+function optTrue(v: unknown, path: string): true | undefined {
+  if (v === undefined) return undefined;
+  if (v !== true) fail(path, 'は省略か true でなければなりません');
+  return true;
+}
+
+/** 強調を使える文字列(`**` が対になっていること) */
+export function rich(v: unknown, path: string): string {
+  const s = str(v, path);
+  if (!hasPairedEmphasis(s)) fail(path, 'の ** が対になっていません');
+  return s;
+}
+export function richList(v: unknown, path: string, min: number, max: number): string[] {
+  const a = arr(v, path);
+  if (a.length < min || a.length > max) fail(path, `は ${min}〜${max} 個でなければなりません`);
+  return a.map((x, i) => rich(x, `${path}[${i}]`));
+}
+
+export function lessonStage(v: unknown, path: string): StageDef {
+  const id = num(v, path);
+  if (!isLessonStageId(id)) fail(path, `の ${id} は単元の面ではありません`);
+  try {
+    return getLessonStage(id);
+  } catch {
+    return fail(path, `の単元の面 ${id} がありません`);
+  }
+}
+
+export function title(v: unknown, path: string): string {
+  const t = str(v, path);
+  if ([...t].length > 24) fail(path, 'は 24 文字までです');
+  return t;
+}
+
+export function block(v: unknown, path: string): LessonBlock {
+  if (typeof v === 'string') return rich(v, path);
+  const o = obj(v, path);
+  switch (o.kind) {
+    case 'formula': {
+      const out: Extract<LessonBlock, { kind: 'formula' }> = { kind: 'formula', text: str(o.text, `${path}.text`) };
+      if (o.caption !== undefined) out.caption = str(o.caption, `${path}.caption`);
+      return out;
+    }
+    case 'point':
+      return { kind: 'point', text: rich(o.text, `${path}.text`) };
+    case 'warn':
+      return { kind: 'warn', text: rich(o.text, `${path}.text`) };
+    default:
+      return fail(`${path}.kind`, 'は formula・point・warn のどれかでなければなりません');
+  }
+}
+
+function baseBoard(stage: StageDef, show: 'fixed' | 'reference'): BoardState {
+  return show === 'fixed' ? withStageFixtures(stage, EMPTY_BOARD) : withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
+}
+
+function idList(v: unknown, path: string, ids: Set<string>): string[] {
+  return arr(v, path).map((x, i) => {
+    const id = str(x, `${path}[${i}]`);
+    if (!ids.has(id)) fail(`${path}[${i}]`, `の ${id} が図の盤にありません`);
+    return id;
+  });
+}
+
+function callout(v: unknown, path: string, stage: StageDef, ids: Set<string>): FigureCallout {
+  const o = obj(v, path);
+  const out: FigureCallout = { text: str(o.text, `${path}.text`) };
+  const hasXY = o.x !== undefined || o.y !== undefined;
+  const kinds = [o.part !== undefined, o.marker !== undefined, hasXY].filter(Boolean).length;
+  if (kinds !== 1) fail(path, 'は part・marker・(x と y)のどれか 1 つだけを持ちます');
+  if (o.part !== undefined) {
+    out.part = str(o.part, `${path}.part`);
+    if (!ids.has(out.part)) fail(`${path}.part`, `の ${out.part} が図の盤にありません`);
+  } else if (o.marker !== undefined) {
+    out.marker = str(o.marker, `${path}.marker`);
+    if (!stageMarkers(stage).some((m) => m.label === out.marker)) fail(`${path}.marker`, `の ${out.marker} が面 ${stage.id} の印にありません`);
+  } else {
+    const x = num(o.x, `${path}.x`);
+    const y = num(o.y, `${path}.y`);
+    for (const [k, n, max] of [['x', x, stage.board.cols], ['y', y, stage.board.rows]] as const) {
+      if (!Number.isInteger(n) || n < 0 || n > max) fail(`${path}.${k}`, `は盤の中の整数でなければなりません(0〜${max})`);
+    }
+    out.x = x;
+    out.y = y;
+  }
+  return out;
+}
+
+function circuit(o: Obj, path: string): CircuitFigure {
+  const stage = lessonStage(o.stage, `${path}.stage`);
+  if (o.show !== 'fixed' && o.show !== 'reference') fail(`${path}.show`, "は 'fixed' か 'reference' でなければなりません");
+  const out: CircuitFigure = { kind: 'circuit', stage: stage.id, show: o.show };
+  const parts = baseBoard(stage, o.show).parts;
+  const ids = new Set(parts.map((p) => p.id));
+  if (o.remove !== undefined) out.remove = idList(o.remove, `${path}.remove`, ids);
+  if (o.set !== undefined) {
+    const set = obj(o.set, `${path}.set`);
+    out.set = {};
+    for (const [id, raw] of Object.entries(set)) {
+      const p = `${path}.set.${id}`;
+      const part = parts.find((x) => x.id === id);
+      if (!part) fail(p, `の ${id} が図の盤にありません`);
+      const value = num(raw, p);
+      if (!(value > 0)) fail(p, 'は 0 より大きい数でなければなりません');
+      if (!part.fixed) {
+        const list = (stage.allowedValues as Record<string, number[] | undefined> | undefined)?.[part.type];
+        if (!list || !list.includes(value)) fail(p, `の ${value} が面 ${stage.id} の allowedValues(${part.type})にありません`);
+      }
+      out.set[id] = value;
+    }
+  }
+  if (o.highlight !== undefined) {
+    out.highlight = idList(o.highlight, `${path}.highlight`, ids);
+    for (const id of out.highlight) if (out.remove?.includes(id)) fail(`${path}.highlight`, `の ${id} は remove した部品です`);
+  }
+  if (o.callouts !== undefined) {
+    const list = arr(o.callouts, `${path}.callouts`);
+    if (list.length < 1 || list.length > 3) fail(`${path}.callouts`, 'は 1〜3 個でなければなりません');
+    out.callouts = list.map((c, i) => callout(c, `${path}.callouts[${i}]`, stage, ids));
+  }
+  for (const k of ['readings', 'currents', 'potential', 'flow'] as const) {
+    const t = optTrue(o[k], `${path}.${k}`);
+    if (t) out[k] = t;
+  }
+  return out;
+}
+
+function levels(o: Obj, path: string): LessonFigure {
+  const pts = arr(o.points, `${path}.points`);
+  if (pts.length < 2 || pts.length > 5) fail(`${path}.points`, 'は 2〜5 個でなければなりません');
+  const points = pts.map((x, i) => {
+    const q = obj(x, `${path}.points[${i}]`);
+    const v = num(q.v, `${path}.points[${i}].v`);
+    if (v < 0) fail(`${path}.points[${i}].v`, 'は 0 以上でなければなりません');
+    const point: { label: string; v: number; hide?: true } = { label: str(q.label, `${path}.points[${i}].label`), v };
+    if (optTrue(q.hide, `${path}.points[${i}].hide`)) point.hide = true;
+    return point;
+  });
+  const out: LessonFigure = { kind: 'levels', points };
+  if (o.steps !== undefined) {
+    const steps = arr(o.steps, `${path}.steps`);
+    if (steps.length !== points.length - 1) fail(`${path}.steps`, `は ${points.length - 1} 個でなければなりません`);
+    out.steps = steps.map((s, i) => {
+      if (typeof s !== 'string') fail(`${path}.steps[${i}]`, 'は文字列でなければなりません');
+      return s as string;
+    });
+  }
+  return out;
+}
+
+export function figure(v: unknown, path: string): LessonFigure {
+  const o = obj(v, path);
+  let out: LessonFigure;
+  switch (o.kind) {
+    case 'circuit':
+      out = circuit(o, path);
+      break;
+    case 'levels':
+      out = levels(o, path);
+      break;
+    case 'illust': {
+      const name = str(o.name, `${path}.name`);
+      if (!illustNames().includes(name)) fail(`${path}.name`, `の挿し絵 ${name} がありません`);
+      out = { kind: 'illust', name, alt: str(o.alt, `${path}.alt`) };
+      break;
+    }
+    default:
+      return fail(`${path}.kind`, 'は circuit・levels・illust のどれかでなければなりません');
+  }
+  if (o.caption !== undefined) out.caption = str(o.caption, `${path}.caption`);
+  return out;
+}

@@ -1,53 +1,10 @@
 // 単元の読み込みと検証(T141)。
 import { allStages } from '../stages';
-import { getLessonStage, isLessonStageId } from './stages';
+import { getLessonStage } from './stages';
 import type { ChapterDef, LessonCard, LessonDef, LessonFigure, TweakOption } from './types';
+import { arr, block, fail, figure, lessonStage, num, obj, rich, richList, str, title } from './validate';
 import type { StageDef } from '../stages/types';
 import chapter1 from './data/chapter1.json';
-
-type Obj = Record<string, unknown>;
-
-function fail(path: string, msg: string): never {
-  throw new Error(`単元の定義が不正です: ${path} ${msg}`);
-}
-function obj(v: unknown, path: string): Obj {
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) fail(path, 'はオブジェクトでなければなりません');
-  return v as Obj;
-}
-function arr(v: unknown, path: string): unknown[] {
-  if (!Array.isArray(v)) fail(path, 'は配列でなければなりません');
-  return v as unknown[];
-}
-function str(v: unknown, path: string): string {
-  if (typeof v !== 'string' || v === '') fail(path, 'は空でない文字列でなければなりません');
-  return v as string;
-}
-function num(v: unknown, path: string): number {
-  if (typeof v !== 'number' || !Number.isFinite(v)) fail(path, 'は有限の数でなければなりません');
-  return v as number;
-}
-function strList(v: unknown, path: string, min: number, max: number): string[] {
-  const a = arr(v, path);
-  if (a.length < min || a.length > max) fail(path, `は ${min}〜${max} 個でなければなりません`);
-  return a.map((x, i) => str(x, `${path}[${i}]`));
-}
-
-function lessonStage(v: unknown, path: string): StageDef {
-  const id = num(v, path);
-  if (!isLessonStageId(id)) fail(path, `の ${id} は単元の面ではありません`);
-  try {
-    return getLessonStage(id);
-  } catch {
-    return fail(path, `の単元の面 ${id} がありません`);
-  }
-}
-
-function figure(v: unknown, path: string): LessonFigure {
-  const o = obj(v, path);
-  const stage = lessonStage(o.stage, `${path}.stage`);
-  if (o.show !== 'fixed' && o.show !== 'reference') fail(`${path}.show`, "は 'fixed' か 'reference' でなければなりません");
-  return { stage: stage.id, show: o.show };
-}
 
 function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: string }): TweakOption {
   const o = obj(v, path);
@@ -68,20 +25,22 @@ function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: st
 function card(v: unknown, path: string): LessonCard {
   const o = obj(v, path);
   const fig = o.figure !== undefined ? { figure: figure(o.figure, `${path}.figure`) } : {};
+  const t = title(o.title, `${path}.title`);
   switch (o.kind) {
     case 'text': {
       const body = arr(o.body, `${path}.body`);
       if (body.length === 0) fail(`${path}.body`, 'は 1 つ以上必要です');
-      return { kind: 'text', body: body.map((b, i) => str(b, `${path}.body[${i}]`)), ...fig };
+      return { kind: 'text', title: t, body: body.map((b, i) => block(b, `${path}.body[${i}]`)), ...fig };
     }
     case 'choice': {
-      const question = str(o.question, `${path}.question`);
+      const question = rich(o.question, `${path}.question`);
       const opts = arr(o.options, `${path}.options`);
       if (opts.length < 2 || opts.length > 4) fail(`${path}.options`, 'は 2〜4 個でなければなりません');
       let correct = 0;
       const options = opts.map((x, i) => {
         const q = obj(x, `${path}.options[${i}]`);
-        const out: { label: string; correct?: true; why: string } = { label: str(q.label, `${path}.options[${i}].label`), why: str(q.why, `${path}.options[${i}].why`) };
+        const out: { label: string; correct?: true; why: string; figure?: LessonFigure } = { label: str(q.label, `${path}.options[${i}].label`), why: rich(q.why, `${path}.options[${i}].why`) };
+        if (q.figure !== undefined) out.figure = figure(q.figure, `${path}.options[${i}].figure`);
         if (q.correct !== undefined) {
           if (q.correct !== true) fail(`${path}.options[${i}].correct`, 'は省略か true でなければなりません');
           out.correct = true;
@@ -90,16 +49,18 @@ function card(v: unknown, path: string): LessonCard {
         return out;
       });
       if (correct !== 1) fail(`${path}.options`, `の correct: true はちょうど 1 つ必要です(${correct} 個)`);
-      return { kind: 'choice', question, options, ...fig };
+      if (options.some((x) => x.figure) && !options.every((x) => x.figure)) fail(`${path}.options`, 'の figure は全部の選択肢にあるか、どれにもないかです');
+      return { kind: 'choice', title: t, question, options, ...fig };
     }
     case 'number': {
       const out: Extract<LessonCard, { kind: 'number' }> = {
         kind: 'number',
-        question: str(o.question, `${path}.question`),
+        title: t,
+        question: rich(o.question, `${path}.question`),
         unit: str(o.unit, `${path}.unit`),
         answer: num(o.answer, `${path}.answer`),
-        hint: str(o.hint, `${path}.hint`),
-        explain: str(o.explain, `${path}.explain`),
+        hint: rich(o.hint, `${path}.hint`),
+        explain: rich(o.explain, `${path}.explain`),
         ...fig,
       };
       if (o.tolerance !== undefined) {
@@ -118,15 +79,16 @@ function card(v: unknown, path: string): LessonCard {
       if (opts.length < 2 || opts.length > 6) fail(`${path}.options`, 'は 2〜6 個でなければなりません');
       return {
         kind: 'tweak',
+        title: t,
         stage: stage.id,
         part: partId,
-        prompt: str(o.prompt, `${path}.prompt`),
+        prompt: rich(o.prompt, `${path}.prompt`),
         options: opts.map((x, i) => tweakOption(x, `${path}.options[${i}]`, stage, part)),
       };
     }
     case 'build': {
       const stage = lessonStage(o.stage, `${path}.stage`);
-      return { kind: 'build', stage: stage.id, prompt: str(o.prompt, `${path}.prompt`) };
+      return { kind: 'build', title: t, stage: stage.id, prompt: rich(o.prompt, `${path}.prompt`) };
     }
     default:
       return fail(`${path}.kind`, 'は text・choice・number・tweak・build のどれかでなければなりません');
@@ -150,7 +112,7 @@ function lesson(v: unknown, path: string, seen: Set<string>, puzzleIds: Set<numb
     title: str(o.title, `${path}.title`),
     lead: str(o.lead, `${path}.lead`),
     cards: cards.map((c, i) => card(c, `${path}.cards[${i}]`)),
-    summary: strList(o.summary, `${path}.summary`, 1, 4),
+    summary: richList(o.summary, `${path}.summary`, 1, 4),
     stages,
   };
 }
