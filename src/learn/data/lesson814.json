@@ -1,0 +1,38 @@
+{
+  "id": 814,
+  "title": "ためて、出す",
+  "goal": "切替スイッチで充電と放電をする回路に、抵抗を 1 本入れて、目標の山を作る",
+  "durationS": 4,
+  "board": { "cols": 13, "rows": 13 },
+  "judge": { "type": "waveform", "tolerance": 0.05 },
+  "ground": { "y": 12 },
+  "markers": [{ "label": "OUT", "x": 10, "y": 7 }],
+  "fixedParts": [
+    { "id": "b1", "type": "battery", "x": 6, "y": 8, "rot": 90, "value": 5, "fixed": true },
+    { "id": "s1", "type": "spdt", "x": 10, "y": 5, "rot": 270, "timing": { "start": 0, "flips": [2] }, "fixed": true },
+    { "id": "c1", "type": "capacitor", "x": 10, "y": 7, "rot": 90, "value": 0.0001, "fixed": true }
+  ],
+  "fixedWires": [
+    { "id": "fw1", "from": { "x": 6, "y": 8 }, "to": { "x": 6, "y": 3 } },
+    { "id": "fw2", "from": { "x": 6, "y": 3 }, "to": { "x": 9, "y": 3 } },
+    { "id": "fw3", "from": { "x": 6, "y": 10 }, "to": { "x": 6, "y": 12 } },
+    { "id": "fw4", "from": { "x": 11, "y": 3 }, "to": { "x": 12, "y": 3 } },
+    { "id": "fw5", "from": { "x": 12, "y": 3 }, "to": { "x": 12, "y": 12 } },
+    { "id": "fw6", "from": { "x": 10, "y": 9 }, "to": { "x": 10, "y": 12 } }
+  ],
+  "slots": [{ "type": "resistor", "x": 10, "y": 5, "rot": 90 }],
+  "probes": [{ "kind": "voltage", "marker": "OUT", "label": "OUT" }],
+  "limits": { "resistor": 1 },
+  "allowedValues": { "resistor": [1000, 10000, 100000] },
+  "hints": [
+    "切替スイッチの下(左の端子)とコンデンサの間に抵抗を置きます。",
+    "充電も放電も、同じ抵抗を通ります。速さは 抵抗 × 容量。",
+    "目標の時定数は 1 秒。100 µF なら 10 kΩ です。"
+  ],
+  "circuitName": "RC 充放電回路",
+  "reference": {
+    "parts": [{ "id": "p1", "type": "resistor", "x": 10, "y": 5, "rot": 90, "value": 10000 }],
+    "wires": []
+  },
+  "lesson": true
+}

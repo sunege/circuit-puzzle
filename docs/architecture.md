@@ -1208,3 +1208,42 @@ export type LessonCard =
 - **T148 実装済み**(高さの図と挿し絵。8.15)。
 - **T149 実装済み**(選択肢の図と第 1 章の通し。8.15)。次回以降に回したもの: 第 2 章以降の中身、単元の途中の保存。
 - **挿し絵の SVG**: `viewBox` の幅は 320。色は属性で書かず、クラスで塗る(ライトとダークの両方で読めるように)。塗り `il-f-ink`(文字の色)・`il-f-dim`(薄い文字)・`il-f-soft`(`--surface-2`)・`il-f-card`(`--surface`)・`il-f-water`・`il-f-flow`・`il-f-hot`(`--hot`)・`il-f-high`(`--pot-high`)・`il-f-accent`・`il-f-burnt`・`il-f-none`、線 `il-s-ink`・`il-s-dim`・`il-s-line`(`--border`)・`il-s-water`・`il-s-flow`・`il-s-hot`・`il-s-high`・`il-s-accent`。新しい変数(`base.css`): `--il-water`(ライト `#a9d4f5`・ダーク `#2c5f86`)・`--il-flow`(`#1f5fe0`・`#9cc7ff`)・`--il-burnt`(`#2a2622`・`#07080a`)。線の太さ・文字の大きさは SVG の属性(`stroke-width`・`font-size`)。文字の書体はページから引き継ぐ。`id` と `<marker>` は使わない(矢じりは多角形)。
+
+### 第 11 回: 学ぶの第 2 章と時間の図(フェーズ 3.18、T150〜T154)
+
+2026-12-02 のゲート 23 で、ユーザーから「第 1 章はかなり良い。この方向で」。Opus が第 2 章以降の計画(`docs/learn-roadmap.md`。9 章・49 単元・フェーズ 3.18〜3.22)を出し、ユーザーが採った。各チケットで実装したら、上の各節も書き換え、ここに「実装済み」と書く。
+
+- **中身は Opus が書いた**: 第 2 章「スイッチとコンデンサ」(4 単元)は `src/learn/data/chapter2.json`、単元の面は `lesson810.json`〜`lesson814.json`、挿し絵は `src/learn/illust/tank-fill.svg`・`tank-pipe.svg`・`tank-drain.svg`。面の想定解の合格・間違いの盤の不合格・波形の数値は、Opus が今のパイプライン(`validateStage` → `evaluateBoard`)で確かめた実測(T150 の「テスト」)。中身(文・数値)を変えたくなったら、止めてユーザーに確認する。
+- **単元の面の id**: 章ごとに 10 個ずつ。第 1 章 801〜809、第 2 章 810〜819、…、第 10 章 890〜899。第 2 章は 810(スイッチの時刻)・811(スイッチ 2 つの階段)・812(コンデンサにためる。電流計つき)・813(時定数を合わせる)・814(ためて、出す。切替スイッチ)。
+- **時間で変わる図**: 第 1 章の図は「最後の時刻の値」だけだった。第 2 章からは時間で変わるので、**波形の図**(`kind: 'wave'`)と、**「動かす」の波形**(`tweak` の `view: 'wave'`)を足す。スイッチの時刻を変える「動かす」のために、選択肢に `flips` を足す。
+- **型**(`src/learn/types.ts` に足す。T150):
+
+```ts
+/** 波形の図の印。t だけ: 縦の破線(上に文字)/ v だけ: 横の破線(右に文字)/ 両方: 点と、軸までの破線(点のそばに文字) */
+export interface WaveMark {
+  t?: number;     // 時刻 [s]。0〜durationS
+  v?: number;     // 値。電圧は V、電流は A(図では mA で書く)
+  text: string;   // 16 文字まで。強調なし
+}
+export interface WaveFigure {
+  kind: 'wave';
+  stage: number;                  // 単元の面
+  show: 'fixed' | 'reference';    // 回路の図と同じ(盤の作り方は figureBoard と同じ)
+  set?: Record<string, number>;
+  remove?: string[];
+  probes?: string[];              // 描く測定点の label(面の probes の label)。省くと全部。電圧と電流を混ぜない
+  marks?: WaveMark[];             // 0〜4 個
+  caption?: string;
+}
+export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure;
+
+/** value・remove・flips のどれか 1 つ。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })*/
+export interface TweakOption { label: string; value?: number; remove?: true; flips?: number[] }
+
+// tweak のカードに足す(どちらも省略できる)
+//   view?: 'readings' | 'wave'   省略は 'readings'(第 1 章のまま: 最後の時刻の読み値と熱)
+//   probe?: string               view が 'wave' のときだけ。描く測定点の label。省くと面の最初の測定点
+```
+
+- **検証**(T150。今の検証の作法どおり、理由つきの Error): wave の `stage` は単元の面、`probes` の各 label は面の測定点にある、選んだ測定点の種類(電圧・電流)がそろう(省いたときは面の全部の測定点でそろう)、`marks` は 0〜4 個で `t` と `v` の少なくとも一方、`t` は 0〜durationS、`text` は 1〜16 文字。tweak の選択肢は value・remove・flips のちょうど 1 つ、flips は部品が switch か spdt で `timingProblem({ start: 0, flips }, durationS)` が null。`view` は 'readings' か 'wave'、`probe` は `view: 'wave'` のときだけで、面の測定点にある。
+- **章の一覧**(T153): 章が増えるので、章ごとの修了数と畳み。ワールドの見出しの「学ぶ」は、章が複数あっても 1 つ。

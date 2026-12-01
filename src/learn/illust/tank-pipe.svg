@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="160" y="20" font-size="13" text-anchor="middle" class="il-f-ink">細い管・大きいタンク → ゆっくり(τ が大きい)</text>
+  <path d="M20 62 H84" class="il-f-none il-s-water" stroke-width="12"/>
+  <rect x="84" y="52" width="80" height="20" class="il-f-soft il-s-line" stroke-width="1.5"/>
+  <path d="M84 62 H164" class="il-f-none il-s-water" stroke-width="4"/>
+  <path d="M164 62 H194" class="il-f-none il-s-water" stroke-width="12"/>
+  <polygon points="58,62 48,56 48,68" class="il-f-flow"/>
+  <rect x="196" y="88" width="100" height="10" class="il-f-water"/>
+  <path d="M194 32 V100 H298 V32" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="160" y="126" font-size="13" text-anchor="middle" class="il-f-ink">太い管・小さいタンク → 速い(τ が小さい)</text>
+  <path d="M20 160 H242" class="il-f-none il-s-water" stroke-width="16"/>
+  <polygon points="66,160 54,152 54,168" class="il-f-flow"/>
+  <polygon points="166,160 154,152 154,168" class="il-f-flow"/>
+  <rect x="244" y="150" width="50" height="40" class="il-f-water"/>
+  <path d="M242 140 V192 H296 V140" class="il-f-none il-s-ink" stroke-width="2.5"/>
+</svg>

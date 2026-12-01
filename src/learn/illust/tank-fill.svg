@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <path d="M14 180 H306" class="il-f-none il-s-line" stroke-width="2"/>
+  <path d="M50 142 V54 H118" class="il-f-none il-s-water" stroke-width="10"/>
+  <rect x="118" y="44" width="72" height="20" class="il-f-soft il-s-line" stroke-width="1.5"/>
+  <path d="M118 54 H190" class="il-f-none il-s-water" stroke-width="4"/>
+  <path d="M190 54 H258 V84" class="il-f-none il-s-water" stroke-width="10"/>
+  <polygon points="50,90 43,104 57,104" class="il-f-flow"/>
+  <polygon points="98,54 86,47 86,61" class="il-f-flow"/>
+  <polygon points="232,54 220,47 220,61" class="il-f-flow"/>
+  <rect x="219" y="124" width="78" height="54" class="il-f-water"/>
+  <path d="M216 78 V180 H300 V78" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="258,96 249,112 267,112" class="il-f-accent"/>
+  <circle cx="50" cy="160" r="18" class="il-f-card il-s-ink" stroke-width="2"/>
+  <path d="M50 170 V150 M44 156 L50 150 L56 156" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="154" y="32" font-size="13" text-anchor="middle" class="il-f-ink">細い管 = 抵抗</text>
+  <text x="76" y="196" font-size="13" text-anchor="middle" class="il-f-dim">ポンプ = 電池</text>
+  <text x="312" y="196" font-size="13" text-anchor="end" class="il-f-ink">タンク = コンデンサ</text>
+  <text x="258" y="146" font-size="14" font-weight="700" text-anchor="middle" class="il-f-accent">水位 = 電圧</text>
+</svg>

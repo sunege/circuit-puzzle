@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <path d="M14 62 H110" class="il-f-none il-s-dim" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="62" y="54" font-size="12" text-anchor="middle" class="il-f-dim">始めの水位</text>
+  <rect x="22" y="104" width="82" height="56" class="il-f-water"/>
+  <path d="M20 40 V162 H106 V40" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="62,92 53,76 71,76" class="il-f-accent"/>
+  <path d="M106 150 H150" class="il-f-none il-s-water" stroke-width="10"/>
+  <rect x="150" y="140" width="72" height="20" class="il-f-soft il-s-line" stroke-width="1.5"/>
+  <path d="M150 150 H222" class="il-f-none il-s-water" stroke-width="4"/>
+  <path d="M222 150 H272 V172" class="il-f-none il-s-water" stroke-width="10"/>
+  <polygon points="138,150 126,143 126,157" class="il-f-flow"/>
+  <polygon points="272,174 265,162 279,162" class="il-f-flow"/>
+  <path d="M236 182 H308" class="il-f-none il-s-line" stroke-width="2"/>
+  <text x="186" y="128" font-size="13" text-anchor="middle" class="il-f-ink">細い管 = 抵抗</text>
+  <text x="272" y="198" font-size="13" text-anchor="middle" class="il-f-dim">床 = GND</text>
+  <text x="62" y="182" font-size="13" text-anchor="middle" class="il-f-ink">タンク = コンデンサ</text>
+  <text x="214" y="40" font-size="14" font-weight="700" text-anchor="middle" class="il-f-accent">水位がゆっくり下がる</text>
+  <text x="214" y="62" font-size="12" text-anchor="middle" class="il-f-dim">抜けるほど、押す力も弱くなる</text>
+</svg>
