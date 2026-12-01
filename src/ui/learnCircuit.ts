@@ -106,7 +106,7 @@ const CURRENT_TRIES = 3; // 道の中で、長い区間から数えて何本ま�
 
 /** 電流の札(遊ぶ画面の T86 と同じ道ごとの値。最後の時刻)。置き場所は札・吹き出しと同じ探し方。 */
 function currentNotes(source: FlowSource, board: BoardState, markers: Marker[], t: number): FigureNote[] {
-  return labelPaths(source.at(t), board, markers, source.iMax).map((path) => {
+  return labelPaths(source.wiresAt(t), board, markers, source.iMax).map((path) => {
     const spots = [...path.segments]
       .sort((x, y) => segLength(y) - segLength(x))
       .slice(0, CURRENT_TRIES)

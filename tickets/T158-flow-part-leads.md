@@ -69,3 +69,6 @@
 - 配線と端子の線で破線の位相をつなげること
 
 ## 実装メモ
+- `partLeads.ts` は表どおり。`FlowSource.wiresAt(t)` を足した(`at` に `lead:` が混ざると `currentPaths` の道・電流の札が端子の線にも出てしまうため。`currentLabels`・`learnCircuit` は `wiresAt` を使う)。
+- 電位の層の `.pot-top` が 2 端子の部品の記号(端子の線を含む)を塗り直して上に被さるので、`flow-leads` は `.pot-top` の直後に入れ、`potentialLayer.insertTop` は `.flow-leads` の手前に入れる(設計書の外の 1 行の変更)。
+- 画面確認: 面 12(ダイオード)のスマホ幅・PC 幅、ダーク(学ぶ 3-5 のブリッジ)で端子の線に破線を確認。コンデンサは手持ちがなく置けず、縦置きは面 13 の縦の抵抗の座標で確認(破線の動きまでは見ていない)。

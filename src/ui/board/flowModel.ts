@@ -1,6 +1,7 @@
 import { partTerminalCurrents, sampleIndex, wireFlows } from '../../board/wireFlow';
 import type { SegmentFlow } from '../../board/wireFlow';
 import type { BoardState } from '../../board/model';
+import { partLeadFlows } from '../../board/partLeads';
 import { isBoxId } from '../../board/blackBox';
 import { stageMarkers, withStageFixtures } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
@@ -26,7 +27,12 @@ export interface FlowSource {
   iMax: number;
   /** 時刻 t [s] に最も近いステップ(`sampleIndex`)の区間の電流。同じステップは使い回す(同じ配列を返す)。 */
   at(t: number): readonly SegmentFlow[];
+  /** `at(t)` から端子の線(`lead:`)の区間を除いたもの(電流の札・道の計算用)。同じステップは同じ配列を返す。 */
+  wiresAt(t: number): readonly SegmentFlow[];
 }
+
+/** 端子の線の区間か(T158。`partLeadFlows` の wireId は `lead:` で始まる) */
+export const isLeadFlow = (seg: SegmentFlow): boolean => seg.wireId.startsWith('lead:');
 
 /**
  * 電流の大きさの目安: 部品の端子から入る電流の |最大|(全ステップのうち最大 FLOW_SCALE_SAMPLES 個を等間隔に見る)。
@@ -55,11 +61,26 @@ export function flowSource(stage: StageDef, board: BoardState, evaluation: Evalu
     let f = cache.get(n);
     if (!f) {
       f = wireFlows(full, markers, sim, pointNodes, n).filter((seg) => !isBoxId(seg.wireId)); // ブラックボックスの中は出さない(T106)
+      for (const part of full.parts) if (!isBoxId(part.id)) f.push(...partLeadFlows(part, sim, n)); // 端子の線(T158)
       cache.set(n, f);
     }
     return f;
   };
-  return { segments: atIndex(0), iMax: terminalCurrentMax(full, sim), at: (t) => atIndex(sampleIndex(sim, t)) };
+  const wireCache = new Map<number, SegmentFlow[]>();
+  const wiresIndex = (n: number): SegmentFlow[] => {
+    let f = wireCache.get(n);
+    if (!f) {
+      f = atIndex(n).filter((seg) => !isLeadFlow(seg));
+      wireCache.set(n, f);
+    }
+    return f;
+  };
+  return {
+    segments: atIndex(0),
+    iMax: terminalCurrentMax(full, sim),
+    at: (t) => atIndex(sampleIndex(sim, t)),
+    wiresAt: (t) => wiresIndex(sampleIndex(sim, t)),
+  };
 }
 
 /** frames の中の |電流| の最大 */

@@ -1,10 +1,12 @@
 import type { SegmentFlow } from '../../board/wireFlow';
 import type { FlowSource } from './flowModel';
 import { CELL } from './geometry';
-import { flowSpeed, minFlow } from './flowModel';
+import { flowSpeed, isLeadFlow, minFlow } from './flowModel';
 import { s } from './svg';
 
 export const FLOW_LAYER_CLASS = 'flow-layer';
+export const FLOW_LEADS_CLASS = 'flow-layer flow-leads';
+const isLead = isLeadFlow;
 
 export interface FlowLayer {
   /** 測定した盤面の電流の元を受け取って、盤の svg に層を作る(時刻 0 の流れ)。 */
@@ -29,8 +31,9 @@ const DASH = '8 7';
  */
 export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
   let layer: SVGGElement | null = null;
+  let leadLayer: SVGGElement | null = null; // 端子の線(部品の記号の上。T158)
   let lines: SVGLineElement[] = [];
-  let arrows: SVGPolygonElement[] = [];
+  let arrows: (SVGPolygonElement | null)[] = [];
   let source: FlowSource | null = null;
   let frame: readonly SegmentFlow[] = [];
   let iMax = 0;
@@ -42,6 +45,13 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
 
   const insert = (): void => {
     if (!layer) return;
+    if (leadLayer) {
+      // 部品の記号と、電位の層(端子・本体を塗り直す。T85)の上
+      const parts = svg.querySelectorAll('.part');
+      const above = svg.querySelector('.pot-top') ?? parts[parts.length - 1];
+      if (above) above.after(leadLayer);
+      else svg.append(leadLayer);
+    }
     const firstPart = svg.querySelector('.part');
     if (firstPart) svg.insertBefore(layer, firstPart);
     else svg.append(layer);
@@ -91,7 +101,9 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
   const clear = (): void => {
     halt();
     layer?.remove();
+    leadLayer?.remove();
     layer = null;
+    leadLayer = null;
     lines = [];
     arrows = [];
     source = null;
@@ -119,8 +131,13 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
           'stroke-dasharray': DASH,
         }),
       );
-      arrows = reduced ? segs.map(() => s('polygon', { class: 'flow-arrow', points: '-5,-5.5 6,0 -5,5.5' })) : [];
-      layer = s('g', { class: FLOW_LAYER_CLASS, 'aria-hidden': 'true' }, ...lines, ...arrows);
+      // 端子の線の区間には矢印を出さない(短くて記号に重なる)
+      arrows = reduced ? segs.map((seg) => (isLead(seg) ? null : s('polygon', { class: 'flow-arrow', points: '-5,-5.5 6,0 -5,5.5' }))) : [];
+      const wireIdx = segs.map((_, i) => i).filter((i) => !isLead(segs[i]));
+      const leadIdx = segs.map((_, i) => i).filter((i) => isLead(segs[i]));
+      const arrowEls = arrows.filter((a): a is SVGPolygonElement => a !== null);
+      layer = s('g', { class: FLOW_LAYER_CLASS, 'aria-hidden': 'true' }, ...wireIdx.map((i) => lines[i]), ...arrowEls);
+      if (leadIdx.length > 0) leadLayer = s('g', { class: FLOW_LEADS_CLASS, 'aria-hidden': 'true' }, ...leadIdx.map((i) => lines[i]));
       insert();
       apply();
       run();
@@ -133,7 +150,7 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
       apply();
     },
     reattach() {
-      if (layer && !layer.isConnected) insert();
+      if (layer && (!layer.isConnected || (leadLayer && !leadLayer.isConnected))) insert();
     },
     stop: clear,
     destroy: clear,

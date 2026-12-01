@@ -101,7 +101,7 @@ export function createCurrentLabels(svg: SVGSVGElement, bounds: Rect): CurrentLa
         clear();
         return;
       }
-      const frame = source.at(view.t);
+      const frame = source.wiresAt(view.t);
       if (layer && frame === drawn) return;
       clear();
       layer = build(frame, board, source.iMax);

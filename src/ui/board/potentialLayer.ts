@@ -78,10 +78,10 @@ export function createPotentialLayer(svg: SVGSVGElement): PotentialLayer {
     if (anchor) svg.insertBefore(wiresLayer, anchor);
     else svg.append(wiresLayer);
   };
-  /** 端子と本体の層は、LED の光の層(T137)があればその前に入れる */
+  /** 端子と本体の層は、電流の端子の線の層(T158)・LED の光の層(T137)があればその前に入れる */
   const insertTop = (): void => {
     if (!topLayer) return;
-    const glow = svg.querySelector('.led-glow-layer');
+    const glow = svg.querySelector('.flow-leads') ?? svg.querySelector('.led-glow-layer');
     if (glow) svg.insertBefore(topLayer, glow);
     else svg.append(topLayer);
   };
