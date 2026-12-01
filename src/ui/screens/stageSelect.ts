@@ -11,10 +11,11 @@ import { practiceTag } from '../practiceTag';
 import { displayNo, groupByWorld } from '../../stages/worlds';
 import type { WorldDef } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
+import { chaptersForWorld } from '../../learn/chapters';
 import { h } from '../dom';
 import type { Sheet } from '../sheet';
-import { gotoShop, gotoStage, setNotice } from '../state';
-import type { MountScreen } from '../state';
+import { gotoLearn, gotoShop, gotoStage, setNotice } from '../state';
+import type { AppStore, MountScreen } from '../state';
 import { symbolIcon } from '../tray';
 import { openDataSheet } from './dataSheet';
 import { customList } from './customList';
@@ -106,8 +107,18 @@ function labCard(save: SaveData, onPick: () => void): HTMLElement {
   return h('section', { class: 'stage-lab', 'aria-label': '実験室' }, button);
 }
 
+/** 見出しの「学ぶ」。学ぶの一覧を開いて、その章へ送る(T145)。 */
+export function learnButton(chapterId: number, title: string, store: AppStore): HTMLElement {
+  const b = h('button', { class: 'stage-world-learn', type: 'button', 'aria-label': `第 ${chapterId} 章 ${title} を学ぶ` }, '学ぶ');
+  b.addEventListener('click', () => {
+    gotoLearn(store);
+    requestAnimationFrame(() => document.getElementById(`learn-chapter-${chapterId}`)?.scrollIntoView({ block: 'start' }));
+  });
+  return b;
+}
+
 /** ワールドの見出しと、その面のカードのグリッド(T55)。 */
-function worldSection(save: SaveData, world: WorldDef, stages: StageDef[], onPick: (stage: StageDef) => void): HTMLElement {
+function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: StageDef[], onPick: (stage: StageDef) => void): HTMLElement {
   const stars = worldStars(save, stages);
   const headId = `world-${world.id}`;
   return h(
@@ -122,6 +133,7 @@ function worldSection(save: SaveData, world: WorldDef, stages: StageDef[], onPic
       ...(world.opensAfter !== undefined && !canPlay(save, world.stages[0])
         ? [h('span', { class: 'stage-world-opens' }, `面 ${displayNo(world.opensAfter)} をクリアで開く`)]
         : []),
+      ...chaptersForWorld(world.id).map((c) => learnButton(c.id, c.title, store)),
       h(
         'span',
         {
@@ -149,7 +161,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
     const t0 = performance.now();
     const save = store.getState().save;
     const pick = (stage: StageDef): void => gotoStage(store, stage.id);
-    list.replaceChildren(labCard(save, () => gotoStage(store, LAB_STAGE_ID)), ...customList(store, () => screen), ...groupByWorld(allStages()).map((g) => worldSection(save, g.world, g.stages, pick)));
+    list.replaceChildren(labCard(save, () => gotoStage(store, LAB_STAGE_ID)), ...customList(store, () => screen), ...groupByWorld(allStages()).map((g) => worldSection(store, save, g.world, g.stages, pick)));
     if (import.meta.env.DEV) console.debug(`一覧の描画 ${(performance.now() - t0).toFixed(1)} ms`);
   };
   renderList();

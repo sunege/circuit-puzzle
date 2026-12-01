@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialSave } from '../../game/progress';
 import { allStages } from '../../stages';
+import { chaptersForWorld } from '../../learn/chapters';
+import { groupByWorld } from '../../stages/worlds';
 import { lockText, worldStars, worldStarsText } from './stageSelect';
 
 describe('鍵の文(T50)', () => {
@@ -21,5 +23,12 @@ describe('ワールドの星(T55)', () => {
     save.stages[3] = { cleared: true, stars: { clear: true, precision: true, cost: true } }; // 別のワールド
     expect(worldStars(save, stages)).toEqual({ got: 5, total: 15 });
     expect(worldStarsText(worldStars(save, stages))).toBe('★ 5 / 15');
+  });
+});
+
+describe('ワールドの「学ぶ」(T145)', () => {
+  it('見出しに「学ぶ」が出るのはワールド 1 と 6 だけ', () => {
+    const ids = groupByWorld(allStages()).filter((g) => chaptersForWorld(g.world.id).length > 0).map((g) => g.world.id);
+    expect(ids).toEqual([1, 6]);
   });
 });

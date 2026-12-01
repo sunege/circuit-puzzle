@@ -30,7 +30,7 @@ function chapterSection(store: AppStore, chapterIdx: number): HTMLElement {
   const count = learnedCount(store.getState().save, chapter);
   return h(
     'section',
-    { class: 'learn-chapter' },
+    { class: 'learn-chapter', id: `learn-chapter-${chapter.id}` },
     h(
       'h2',
       { class: 'learn-chapter-head' },

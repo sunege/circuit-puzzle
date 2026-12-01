@@ -20,7 +20,7 @@ import { boardWarningText } from '../measure';
 import { setMeasureHook } from '../devHooks';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { redoBoard, undoBoard, updateSave } from '../state';
+import { redoBoard, saveBoardNow, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { createBoardBanner } from './boardBanner';
@@ -28,6 +28,7 @@ import { currentDraft } from '../customDraftStore';
 import { mountCustomMaker } from './customMaker';
 import { createCoach } from './coachController';
 import { createBoardSaver } from './boardSaver';
+import { hintLessons } from './hintLessons';
 import { attachHistoryButtons } from './playHistory';
 import { openLabFiles } from './labFilesSheet';
 import { createLabHeadButtons } from './labHeadButtons';
@@ -152,7 +153,10 @@ export const mountPlay: MountScreen = (root, store) => {
   });
   let hintsShown = 1; // 何段目まで開いたか(T36)。面を出たら戻る
   const showGhost = (): void => (sheet?.close(), ghost.show());
-  const hints = (): Node[] => [hintBody(stage.hints, hintsShown, (n) => (hintsShown = n), stage.fault ? undefined : showGhost)]; // 故障の面は置き場所がない(T104)
+  const hints = (): Node[] => [
+    hintBody(stage.hints, hintsShown, (n) => (hintsShown = n), stage.fault ? undefined : showGhost), // 故障の面は置き場所がない(T104)
+    hintLessons(store, stage.id, () => saveBoardNow(store, stage.id, presentBoard())), // 単元へ(T145)
+  ].filter((n): n is HTMLElement => n !== null);
   hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
   settingsButton?.addEventListener('click', () => openOverlay(() => openLabSettings(screen, store))); // T92
   filesButton?.addEventListener('click', () => openOverlay(() => openLabFiles(screen, store))); // T94

@@ -461,3 +461,40 @@
 .learn-tweak-hint {
   color: var(--text-dim);
 }
+
+/* ワールドの見出しの「学ぶ」と、ヒントのシートの単元(T145) */
+.stage-world-learn {
+  font: inherit;
+  font-size: var(--font-s);
+  font-weight: 600;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.stage-world-learn + .stage-world-stars {
+  margin-left: 0;
+}
+
+.hint-lessons {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.hint-lessons-head {
+  margin: 0;
+  font-size: var(--font-s);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.hint-lesson .learn-check {
+  margin-left: var(--space-1);
+}

@@ -39,3 +39,5 @@
 - 第 2 章より後の中身(次回以降。単元の面の id は 800〜899 を章ごとに使う予定)
 
 ## 実装メモ
+- 見出しの「学ぶ」は `learnButton`(stageSelect.ts)、ヒントの単元は `screens/hintLessons.ts`。章への移動は一覧の `#learn-chapter-N` に `scrollIntoView`(第 1 章だけなので見た目の差は小さい)。
+- テストは DOM のない環境なので `chaptersForWorld` でワールド 1・6 だけを確かめた。画面は PC 幅・スマホ幅で確認(面 4 で盤に抵抗を置く→ヒント→1-3→戻る→面 4 に抵抗が残る、面 21 のヒントは変化なし)。
