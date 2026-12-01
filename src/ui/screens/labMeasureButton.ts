@@ -21,6 +21,13 @@ export function createLabMeasureButton(getMeasurement: () => Measurement | null,
   let pop: Popover | null = null;
 
   const render = (): void => {
+    // 周波数特性の間は使えない(T133)
+    const bode = o.mode() === 'bode';
+    el.disabled = bode;
+    if (bode) {
+      el.title = '波形・XY・FFT のときに使えます';
+      pop?.close();
+    } else el.removeAttribute('title');
     el.setAttribute('aria-expanded', String(pop !== null));
     if (!pop) return;
     const ev = getMeasurement()?.evaluation;

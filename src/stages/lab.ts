@@ -19,6 +19,23 @@ export const LAB_DEFAULT_SOURCE: SourceParams = { wave: 'sine', amplitude: 5, hz
 export const LAB_AMPLITUDES: readonly number[] = [0.1, 0.2, 0.5, 1, 2, 5, 9];
 export const LAB_HZS: readonly number[] = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
 
+/** 足す波の速さの初めの値(T133): hz の 10 倍以上で最小の LAB_HZS。なければ最後。 */
+export function defaultExtraHz(hz: number): number {
+  return LAB_HZS.find((f) => f >= hz * 10) ?? LAB_HZS[LAB_HZS.length - 1];
+}
+
+/** 足す波の大きさを amplitude にした信号源(null なら extra を持たない形に。速さは今のものを保つ)。 */
+export function withExtraAmplitude(params: SourceParams, amplitude: number | null): SourceParams {
+  const { extra, ...rest } = params;
+  if (amplitude === null) return rest;
+  return { ...rest, extra: { amplitude, hz: extra?.hz ?? defaultExtraHz(params.hz) } };
+}
+
+/** 足す波の速さを hz にした信号源(extra がなければ変えない)。 */
+export function withExtraHz(params: SourceParams, hz: number): SourceParams {
+  return params.extra ? { ...params, extra: { ...params.extra, hz } } : params;
+}
+
 /** 実験室の設定(T91): 観測時間 [s] と盤の大きさ。 */
 export interface LabSettings {
   durationS: number;

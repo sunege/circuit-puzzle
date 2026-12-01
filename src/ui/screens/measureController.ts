@@ -155,6 +155,15 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   };
 
   const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
+    // 凡例の項目に焦点があれば、描き直したあとに戻す(T133)
+    const active = document.activeElement;
+    const focusProbe = active instanceof Element && graphSvg.contains(active) ? active.closest('.g-legend-item')?.getAttribute('data-probe') : null;
+    const g = drawGraph(trace, status);
+    if (focusProbe != null) graphSvg.querySelector<SVGElement>(`.g-legend-item[data-probe="${focusProbe}"]`)?.focus();
+    return g;
+  };
+
+  const drawGraph = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
     const issues = live?.issues ?? [];
     geometry = (RENDERERS[opts.mode?.get() ?? 'wave'])(graphSvg, {
       stage,
@@ -209,6 +218,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const probeN = (measurement?.evaluation ?? live)?.probes.length ?? 0;
     if (probeN > 0) opts.mode?.setCount(probeN);
     if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
+    // スペクトル・周波数特性は試しの線を描かないので「試し」の札を隠す(T133)
+    if (opts.liveButton && opts.mode) opts.liveButton.hidden = opts.mode.get() === 'spectrum' || opts.mode.get() === 'bode';
     const key = [status, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), liveShown() ? liveSerial : 0, markKey(), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;

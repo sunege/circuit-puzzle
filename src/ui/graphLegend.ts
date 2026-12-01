@@ -50,7 +50,7 @@ export interface LegendToggle {
 
 /** 押せる範囲(幅 w × 高さ 24)の透明な rect を敷いた、凡例の 1 項目のボタン。 */
 function toggleItem(p: number, label: string, x: number, w: number, parts: SVGElement[], hidden: boolean, toggle: (p: number) => void): SVGElement {
-  const g = s('g', { class: `g-legend-item${hidden ? ' off' : ''}`, role: 'button', tabindex: '0', 'aria-pressed': String(!hidden), 'aria-label': `${label} を${hidden ? '出す' : '隠す'}` });
+  const g = s('g', { class: `g-legend-item${hidden ? ' off' : ''}`, 'data-probe': String(p), role: 'button', tabindex: '0', 'aria-pressed': String(!hidden), 'aria-label': `${label} を${hidden ? '出す' : '隠す'}` });
   g.append(s('rect', { class: 'g-legend-hit', x: x - 2, y: LEGEND_Y - 12, width: w + 2, height: 24 }), ...parts);
   g.addEventListener('pointerdown', (e) => e.stopPropagation()); // グラフをなぞる操作(graphScrub)を始めない
   g.addEventListener('click', (e) => {

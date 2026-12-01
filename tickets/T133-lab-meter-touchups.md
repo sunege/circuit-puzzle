@@ -68,3 +68,6 @@
 - 周波数特性での自動測定(利得・位相の表)
 
 ## 実装メモ
+- 札は measureController の refresh で `effectiveMode` が spectrum/bode のとき `hidden`、描き直し(`draw`)は焦点の `data-probe` を戻す。測定ボタンは `labMeasureButton.render` で bode のとき disabled。
+- 足す波は `lab.ts` の `defaultExtraHz`・`withExtraAmplitude`・`withExtraHz`(テストは `labExtra.test.ts`)。シートに 2 行。
+- プレビューでの画面確認はしていない(テストと型のみ)。盤の札が 2 行で重ならないかも未確認。

@@ -108,6 +108,10 @@
   cursor: pointer;
 }
 
+.graph-live[hidden] {
+  display: none;
+}
+
 .graph-live-face {
   padding: 1px 8px;
   border: 1px solid var(--border);
