@@ -9,7 +9,7 @@ import { s } from './board/svg';
 import { formatQuantity } from './format';
 import { appendLegend, legendLine, LEGEND_Y, probeLegendItem } from './graphLegend';
 import type { LegendItem } from './graphLegend';
-import { isHidden, timeWindow as labTimeWindow, visibleItems, VOLT_GRID, voltRange } from './labView';
+import { isHidden, timeWindow as labTimeWindow, visibleItems, VOLT_GRID, voltRange, voltToY, yToVolt } from './labView';
 import { appendGrid } from './graphGrid';
 import type { LabGraphView } from './labView';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
@@ -69,6 +69,9 @@ export interface GraphGeometry {
   win?: TimeWindow;
   /** 縦軸の範囲(表示の単位)。電圧の拡大を自動から始めるときに使う(T126)。 */
   yRange?: { lo: number; hi: number };
+  /** 電圧(表示の単位)→ 画面の y と、その逆(T127。水平カーソル)。XY のときは枠の中の目安だけ。 */
+  yAt(v: number): number;
+  vAt(y: number): number;
 }
 
 /** 縦軸の単位。電流プローブ(面 3)は mA、電圧は V。 */
@@ -351,5 +354,5 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     }
     return xy;
   });
-  return { n: outputs[0]?.values.length ?? N, paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi } };
+  return { n: outputs[0]?.values.length ?? N, paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi) };
 }

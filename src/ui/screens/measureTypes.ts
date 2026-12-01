@@ -59,6 +59,8 @@ export interface MeasureControllerOptions {
   /** 実験室のグラフの表示の状態(T125)と、凡例を押したとき(測定点 p の表示・非表示を切り替える)。 */
   labView?: () => LabGraphView;
   onToggleProbe?(p: number): void;
+  /** 水平カーソルをドラッグ・キーで動かした(i 本目を電圧 v へ。T127)。 */
+  onMoveCursor?(i: number, v: number): void;
 }
 
 export interface MeasureController {

@@ -152,3 +152,41 @@ export function formatDiv(div: number, unit: 's' | 'V'): string {
   }
   return div >= 0.1 ? `${short3(div)} V/div` : `${short3(div * 1e3)} mV/div`;
 }
+
+// ---- 水平カーソル(T127)。電圧で持つので、縦の範囲が変わっても同じ電圧の位置に描く ----
+
+/** カーソルの本数を 0 → 1 → 2 → 0 と進める。A は範囲の 3/4、B は 1/4 の高さ。 */
+export function cycleCursors(view: LabGraphView, range: { lo: number; hi: number }): LabGraphView {
+  const span = range.hi - range.lo;
+  const n = view.cursors.length;
+  if (n === 0) return { ...view, cursors: [range.lo + 0.75 * span] };
+  if (n === 1) return { ...view, cursors: [view.cursors[0], range.lo + 0.25 * span] };
+  return { ...view, cursors: [] };
+}
+
+/** i 本目のカーソルの電圧を v にする。 */
+export function moveCursor(view: LabGraphView, i: number, v: number): LabGraphView {
+  if (i < 0 || i >= view.cursors.length || view.cursors[i] === v) return view;
+  return { ...view, cursors: view.cursors.map((c, j) => (j === i ? v : c)) };
+}
+
+/** カーソルの電圧の文字(有効数字 3 桁。「2.50 V」「−1.20 V」。0.001 V 未満は mV)。 */
+export function formatCursorVolts(v: number): string {
+  const x = Math.abs(v) < 1e-9 ? 0 : v;
+  const abs = Math.abs(x);
+  const body = abs !== 0 && abs < 1e-3 ? `${Number((abs * 1e3).toPrecision(3))} mV` : `${abs >= 1000 ? abs.toFixed(0) : abs.toPrecision(3)} V`;
+  return x < 0 ? `−${body}` : body;
+}
+
+/** 読みの文字。0 本は空、1 本は「A 2.50 V」、2 本は「A 2.50 V B −1.20 V ΔV 3.70 V」。 */
+export function cursorReadout(cursors: readonly number[]): string {
+  const parts = cursors.slice(0, 2).map((v, i) => `${'AB'[i]} ${formatCursorVolts(v)}`);
+  if (cursors.length >= 2) parts.push(`ΔV ${formatCursorVolts(Math.abs(cursors[0] - cursors[1]))}`);
+  return parts.join(' ');
+}
+
+/** 電圧 v → 画面の y(下端 y0 が lo、上端 y1 が hi)。 */
+export const voltToY = (v: number, y0: number, y1: number, lo: number, hi: number): number => y0 - ((y0 - y1) * (v - lo)) / (hi - lo);
+
+/** 画面の y → 電圧(voltToY の逆)。 */
+export const yToVolt = (y: number, y0: number, y1: number, lo: number, hi: number): number => lo + ((y0 - y) * (hi - lo)) / (y0 - y1);

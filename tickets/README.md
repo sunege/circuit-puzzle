@@ -237,7 +237,7 @@
 | T124 | [実験室の計算の刻みと、細かい波の帯](T124-lab-timestep-envelope.md) | T123 | 完了 |
 | T125 | [実験室のグラフの表示の状態と、凡例のトグル](T125-lab-view-legend.md) | T124 | 完了 |
 | T126 | [実験室のグラフの拡大(時間・電圧)](T126-lab-zoom.md) | T125 | 完了 |
-| T127 | [実験室のグラフの水平カーソル](T127-lab-hcursors.md) | T126 | 未着手 |
+| T127 | [実験室のグラフの水平カーソル](T127-lab-hcursors.md) | T126 | 完了 |
 | T128 | [実験室の自動測定](T128-lab-auto-measure.md) | T127 | 未着手 |
 | T129 | [拡大した区間を細かく計算し直す](T129-lab-refine-window.md) | T128 | 未着手 |
 | T130 | [実験室のスペクトル(FFT)](T130-lab-spectrum.md) | T129 | 未着手 |

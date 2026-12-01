@@ -1,5 +1,5 @@
 // 実験室のグラフの表示の状態の持ち主(T125・T126)。実験室を開いている間だけ。
-import { DEFAULT_LAB_VIEW, followTime, toggleHidden } from '../labView';
+import { DEFAULT_LAB_VIEW, followTime, moveCursor, toggleHidden } from '../labView';
 import type { LabGraphView } from '../labView';
 
 export interface LabScope {
@@ -9,6 +9,8 @@ export interface LabScope {
   toggle(p: number): void;
   /** 再生の時刻 t が拡大の窓の外に出たら、窓を t へ移す(ページ送り。T126)。 */
   follow(t: number): void;
+  /** i 本目の水平カーソルを電圧 v へ(T127)。 */
+  moveCursor(i: number, v: number): void;
 }
 
 /** view が変わるたびに onChange(描き直し)を呼ぶ。durationS は観測時間(変えると画面ごと作り直すので固定)。 */
@@ -24,5 +26,6 @@ export function createLabScope(onChange: () => void, durationS: number): LabScop
     set,
     toggle: (p) => set(toggleHidden(view, p)),
     follow: (t) => set(followTime(view, t, durationS)),
+    moveCursor: (i, v) => set(moveCursor(view, i, v)),
   };
 }

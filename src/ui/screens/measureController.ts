@@ -9,6 +9,7 @@ import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
 import { renderGraph, switchMarks } from '../graph';
 import type { GraphGeometry } from '../graph';
+import { createGraphHCursor } from '../graphHCursor';
 import { renderXyGraph } from '../graphXy';
 import type { GraphZoom } from '../graphRange';
 import type { LabGraphView } from '../labView';
@@ -32,7 +33,7 @@ export const PASS_HOLD_REDUCED_MS = 600;
 export type { MeasureController, MeasureControllerOptions } from './measureTypes';
 
 /** 描き直しの判定に使う、実験室の表示の状態の文字列(T125・T126)。 */
-const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.hidden.join('')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt?.div ?? ''}` : '');
+const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.hidden.join('')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt?.div ?? ''}/${v.cursors.length}` : '');
 
 const reducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,6 +56,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let lastKey = '';
   let geometry: GraphGeometry | null = null; // 直前に描いたグラフ(実験室の「表示」が使う。T126)
   let liveSerial = 0; // 試しの線の元の評価が変わるたびに増える(描き直しの判定用)
+  const hcursor = createGraphHCursor(graphSvg, { onMove: (i, v) => opts.onMoveCursor?.(i, v) }); // 実験室の水平カーソル(T127)
   const flow = createFlowLayer(opts.boardSvg);
   const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
   let burnKey = '';
@@ -138,7 +140,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
 
   const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
     const issues = live?.issues ?? [];
-    return (geometry = (opts.xy?.get() ? renderXyGraph : renderGraph)(graphSvg, {
+    geometry = (opts.xy?.get() ? renderXyGraph : renderGraph)(graphSvg, {
       stage,
       target,
       issues,
@@ -152,7 +154,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       labView: stage.lab ? opts.labView?.() : undefined,
       onToggleProbe: stage.lab ? opts.onToggleProbe : undefined,
       legendReserve: (opts.zoomButton ?? (opts.xy?.get() ? null : opts.xy?.el))?.offsetWidth ?? 0,
-    }));
+    });
+    if (stage.lab) hcursor.show(geometry, opts.labView?.().cursors ?? []);
+    return geometry;
   };
 
   /** 測定した盤面のままなら焼けた部品に印を付け、盤が変わったら消す。 */
@@ -320,6 +324,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     boardTime: (b) => (measurement?.board === b ? (playback.view()?.t ?? stage.durationS) : 0),
     destroy: () => {
       detachScrub();
+      hcursor.hide();
       flow.destroy();
       burns.clear();
       potential.destroy();

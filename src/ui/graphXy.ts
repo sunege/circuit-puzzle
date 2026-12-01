@@ -106,5 +106,7 @@ export function renderXyGraph(svg: SVGSVGElement, input: GraphInput): GraphGeome
     xAt: () => x0,
     xy: true,
     box: { x0, x1, y0, y1 },
+    yAt: (v) => y0 - (y0 - y1) * 0.5 - v,
+    vAt: (y) => y0 - (y0 - y1) * 0.5 - y,
   };
 }

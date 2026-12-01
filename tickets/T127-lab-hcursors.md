@@ -33,3 +33,8 @@
 - ふつうの面のカーソル
 
 ## 実装メモ
+
+- `labView.ts` に `cycleCursors`・`moveCursor`・`cursorReadout`・`formatCursorVolts`・`voltToY`/`yToVolt`。`GraphGeometry` に `yAt`/`vAt`。層は `src/ui/graphHCursor.ts`、CSS は新しい `styles/labCursor.css`(graph.css が 497 行のため)。
+- 逸脱: 読みは右上でなく**左上**(時刻の札・A の取っ手と重なるため。時刻の札の下 y1+19)。ドラッグ中はグラフ全体を描き直さず、描き直しの key には本数だけ入れる。
+- 確認: プレビュー(390×844)で ±5 V+±1 V の波を A=山・B=谷にドラッグして ΔV 11.8 V、取っ手のドラッグで時刻は動かず他の所は動く、電圧の拡大でも同じ電圧の位置・範囲外は ▲▼。
+- 行数: measureController.ts 337・graph.ts 358・play.ts 366。

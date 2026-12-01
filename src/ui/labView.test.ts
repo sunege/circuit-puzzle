@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAB_VIEW, followTime, formatDiv, isHidden, panTime, TIME_DIVS, timeWindow, toggleHidden, visibleItems, VOLT_DIVS, voltRange, zoomTime, zoomVolt } from './labView';
+import { cursorReadout, cycleCursors, moveCursor, voltToY, yToVolt, DEFAULT_LAB_VIEW, followTime, formatDiv, isHidden, panTime, TIME_DIVS, timeWindow, toggleHidden, visibleItems, VOLT_DIVS, voltRange, zoomTime, zoomVolt } from './labView';
 import type { LabGraphView } from './labView';
 
 describe('toggleHidden', () => {
@@ -88,5 +88,35 @@ describe('時間・電圧の拡大(T126)', () => {
     expect(formatDiv(0.2, 'V')).toBe('0.2 V/div');
     expect(formatDiv(1, 's')).toBe('1 s/div');
     expect(formatDiv(0.05, 'V')).toBe('50 mV/div');
+  });
+});
+
+describe('水平カーソル(T127)', () => {
+  const range = { lo: -5, hi: 5 };
+  it('cycleCursors は 0 → 1 → 2 → 0', () => {
+    const one = cycleCursors(DEFAULT_LAB_VIEW, range);
+    expect(one.cursors).toEqual([2.5]);
+    const two = cycleCursors(one, range);
+    expect(two.cursors).toEqual([2.5, -2.5]);
+    expect(cycleCursors(two, range).cursors).toEqual([]);
+  });
+  it('moveCursor は i 本目だけ変える', () => {
+    const two = { ...DEFAULT_LAB_VIEW, cursors: [1, 2] };
+    expect(moveCursor(two, 1, 4).cursors).toEqual([1, 4]);
+    expect(moveCursor(two, 5, 4)).toBe(two);
+  });
+  it('cursorReadout', () => {
+    expect(cursorReadout([])).toBe('');
+    expect(cursorReadout([2.5])).toBe('A 2.50 V');
+    expect(cursorReadout([2.5, -1.2])).toBe('A 2.50 V B −1.20 V ΔV 3.70 V');
+    expect(cursorReadout([0.0005])).toBe('A 0.5 mV');
+  });
+  it('voltToY と yToVolt は互いに逆', () => {
+    for (const v of [-5, -1.2, 0, 3.3, 5]) {
+      const y = voltToY(v, 176, 22, -5, 5);
+      expect(yToVolt(y, 176, 22, -5, 5)).toBeCloseTo(v, 9);
+    }
+    expect(voltToY(-5, 176, 22, -5, 5)).toBe(176);
+    expect(voltToY(5, 176, 22, -5, 5)).toBe(22);
   });
 });

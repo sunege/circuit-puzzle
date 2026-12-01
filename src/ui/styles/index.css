@@ -6,6 +6,7 @@
 @import './layout.css';
 @import './board.css';
 @import './graph.css';
+@import './labCursor.css';
 @import './graph-status.css';
 @import './panels.css';
 @import './toolbar.css';

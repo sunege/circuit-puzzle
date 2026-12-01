@@ -184,6 +184,7 @@ export const mountPlay: MountScreen = (root, store) => {
     stage,
     labView: labScope?.get,
     onToggleProbe: labScope?.toggle,
+    onMoveCursor: labScope?.moveCursor,
     runButton,
     infoEl: errorEl,
     onHints: (hints, m, st) => (status.setHints(hints), logic?.update(m ?? null, st ?? 'none')),
