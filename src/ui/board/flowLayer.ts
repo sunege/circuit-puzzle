@@ -11,8 +11,6 @@ export interface FlowLayer {
   show(source: FlowSource): void;
   /** その時刻 t [s] の電流に、向き・速さを合わせる(T83 から `sampleIndex` のステップの値)。 */
   setTime(t: number): void;
-  /** 破線の動きを止める・動かす(一時停止の間。T83)。 */
-  freeze(on: boolean): void;
   /** 盤を描き直して層が外れていたら付け直す(流れている間だけ)。 */
   reattach(): void;
   /** 層を消して止める。 */
@@ -36,7 +34,6 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
   let source: FlowSource | null = null;
   let frame: readonly SegmentFlow[] = [];
   let iMax = 0;
-  let frozen = false;
   let speeds: number[] = []; // 区間ごとの、今の向き付きの速さ [px/s](正 = from → to)
   let offsets: number[] = [];
   let raf = 0;
@@ -87,7 +84,7 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
     raf = 0;
   };
   const run = (): void => {
-    if (raf || reduced || frozen || !layer) return;
+    if (raf || reduced || !layer) return;
     last = performance.now();
     raf = requestAnimationFrame(tick);
   };
@@ -108,7 +105,6 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
       source = next;
       frame = next.segments;
       iMax = next.iMax;
-      frozen = false;
       reduced = reducedMotion();
       const segs = next.segments;
       speeds = segs.map(() => 0);
@@ -135,11 +131,6 @@ export function createFlowLayer(svg: SVGSVGElement): FlowLayer {
       if (next === frame) return;
       frame = next;
       apply();
-    },
-    freeze(on) {
-      frozen = on;
-      if (on) halt();
-      else run();
     },
     reattach() {
       if (layer && !layer.isConnected) insert();

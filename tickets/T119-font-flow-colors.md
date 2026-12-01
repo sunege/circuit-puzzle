@@ -33,3 +33,7 @@
 - CSV の文字コード(今回は変えない)
 
 ## 実装メモ
+- `base.css` の `body` 字体を `'Segoe UI', system-ui, …` に、`button/input/select/textarea` に `font-family: inherit`。`screens.css` の monospace は `Consolas` 付き。
+- ライトの電流の印は CSS 変数 `--flow-mark`(ライト `#1c2330`・ダーク `#fff`)。`.cur-arrow` の fill・`.cur-leader` の stroke に使う。`--pot-none` のライトは `#7b8494`。
+- 一時停止の凍結を撤去: `FlowLayer.freeze` と `measureController` の 2 か所を削除。architecture.md の 8.5b・10 も書き換えた。
+- `npm run check` 通過(117 ファイル・1303 テスト)。ブラウザのプレビューは未確認(ツール未使用)。Windows の字体は実機未確認。

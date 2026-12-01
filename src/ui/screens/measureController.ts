@@ -150,14 +150,12 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     reduced: reducedMotion(),
     onTime: (view) => {
       flow.setTime(view.t);
-      flow.freeze(view.phase === 'paused');
       opts.onSwitchTime?.(view.t);
       potential.setView(view);
       opts.onPlayback?.(view);
     },
     onFirstEnd: () => onSweepDone(),
     onClose: () => {
-      flow.freeze(false);
       flow.setTime(stage.durationS);
       potential.stop();
       opts.onSwitchTime?.(stage.durationS);

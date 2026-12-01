@@ -173,7 +173,7 @@
 .data-text {
   width: 100%;
   font: inherit;
-  font-family: ui-monospace, monospace;
+  font-family: ui-monospace, Consolas, monospace;
   font-size: 12px;
   color: var(--text);
   background: var(--bg);

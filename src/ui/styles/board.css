@@ -382,14 +382,14 @@
 }
 
 .board-svg .cur-arrow {
-  fill: var(--flow);
+  fill: var(--flow-mark);
   stroke: var(--board-fill);
   stroke-width: 1;
   paint-order: stroke;
 }
 
 .board-svg .cur-leader {
-  stroke: var(--flow);
+  stroke: var(--flow-mark);
   stroke-width: 1;
   stroke-dasharray: 3 2;
 }
