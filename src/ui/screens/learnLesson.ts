@@ -1,0 +1,103 @@
+// 単元の画面: カードを 1 枚ずつ進め、最後にまとめ(T142)。
+import { getLesson, lessonNo, nextLessonId } from '../../learn/chapters';
+import { canPlay } from '../../game/progress';
+import { getStage } from '../../stages';
+import { displayNo } from '../../stages/worlds';
+import { h } from '../dom';
+import { finishLesson, gotoLearn, gotoStage, markCardDone, setLearnCard } from '../state';
+import type { AppStore } from '../state';
+import { renderCard } from './learnCards';
+import { canAdvance, counterText, progressRatio } from './learnModel';
+import { lockText } from './stageSelect';
+
+export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string): () => void {
+  const lesson = getLesson(lessonId);
+  const total = lesson.cards.length;
+  const learn = (): { card: number; done: number[] } => store.getState().learn ?? { card: 0, done: [] };
+  let earned = 0;
+
+  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '一覧へ' }, '←');
+  back.addEventListener('click', () => gotoLearn(store));
+  const counter = h('span', { class: 'learn-counter' });
+  const bar = h('div', { class: 'learn-progress-bar' });
+  const progress = h('div', { class: 'learn-progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total) }, bar);
+  const body = h('div', { class: 'learn-body' });
+  const prev = h('button', { class: 'btn learn-prev', type: 'button' }, 'もどる');
+  const next = h('button', { class: 'btn learn-next', type: 'button' }, '次へ');
+  const nav = h('div', { class: 'learn-nav' }, prev, next);
+  const screen = h(
+    'div',
+    { class: 'screen learn-screen learn-lesson-screen' },
+    h('header', { class: 'header' }, back, h('h1', { class: 'header-title' }, `${lessonNo(lesson.id)} ${lesson.title}`), counter),
+    progress,
+    body,
+    nav,
+  );
+  root.append(screen);
+
+  const paint = (): void => {
+    const { card, done } = learn();
+    const summary = card >= total;
+    counter.textContent = counterText(card, total);
+    const ratio = summary ? 1 : progressRatio(done, total);
+    bar.style.width = `${Math.round(ratio * 100)}%`;
+    progress.setAttribute('aria-valuenow', String(summary ? total : done.length));
+    prev.hidden = card === 0;
+    nav.hidden = summary;
+    next.disabled = !canAdvance(done, card);
+  };
+
+  const showSummary = (): void => {
+    const save = store.getState().save;
+    const nextId = nextLessonId(lesson.id);
+    const stageButtons = lesson.stages.map((id) => {
+      const playable = canPlay(save, id);
+      const b = h(
+        'button',
+        { class: playable ? 'btn learn-stage' : 'btn learn-stage locked', type: 'button' },
+        h('span', { class: 'learn-stage-name' }, `面 ${displayNo(id)} ${getStage(id).title}`),
+        playable ? null : h('span', { class: 'learn-stage-lock' }, `🔒 ${lockText(id)}`),
+      );
+      if (playable) b.addEventListener('click', () => gotoStage(store, id));
+      else b.disabled = true;
+      return b;
+    });
+    const toList = h('button', { class: 'btn', type: 'button' }, '一覧へ');
+    toList.addEventListener('click', () => gotoLearn(store));
+    const nextBtn = nextId ? h('button', { class: 'btn learn-next', type: 'button' }, '次の単元へ') : null;
+    nextBtn?.addEventListener('click', () => gotoLearn(store, nextId));
+    body.replaceChildren(
+      h(
+        'div',
+        { class: 'learn-card learn-summary' },
+        h('h2', { class: 'learn-summary-head' }, 'まとめ'),
+        h('ul', {}, ...lesson.summary.map((s) => h('li', {}, s))),
+        earned > 0 ? h('p', { class: 'learn-reward' }, `+${earned} コイン`) : null,
+        stageButtons.length > 0 ? h('div', { class: 'learn-stages' }, h('h3', {}, 'これで解ける'), ...stageButtons) : null,
+        h('div', { class: 'learn-summary-nav' }, nextBtn, toList),
+      ),
+    );
+  };
+
+  const show = (): void => {
+    const { card, done } = learn();
+    body.scrollTop = 0;
+    if (card >= total) {
+      showSummary();
+    } else {
+      body.replaceChildren(renderCard(lesson.cards[card], { done: done.includes(card), onDone: () => { markCardDone(store, card); paint(); } }));
+    }
+    paint();
+  };
+
+  const go = (card: number): void => {
+    if (card >= total) earned += finishLesson(store);
+    setLearnCard(store, card);
+    show();
+  };
+  prev.addEventListener('click', () => go(learn().card - 1));
+  next.addEventListener('click', () => go(learn().card + 1));
+  show();
+
+  return () => screen.remove();
+}

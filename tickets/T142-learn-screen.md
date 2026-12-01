@@ -67,3 +67,8 @@
 - 単元の途中の位置を保存すること(単元に入り直すと最初から)
 
 ## 実装メモ
+- 画面は `screens/learn.ts`(一覧)・`learnLesson.ts`(カードとまとめ)・`learnCards.ts`(`renderCard(card, {done, onDone})`)・`learnModel.ts`(純粋な小関数)に分けた。T143 は `renderCard` の `figure` と tweak、T144 は build を置き換える。
+- 単元の画面のヘッダーにコインは出さない(題と「3 / 7」のみ)。まとめに入るとき `go()` が `finishLesson` を呼び、増えた分は画面のローカル変数 `earned` に持つ(戻って再訪しても +5 は残る)。
+- カードの描き直しは store の購読ではなく `show()` を直接呼ぶ。カードの済みだけ store の `learn.done` に置く。戻ったカードは choice は正解選択済み、number は「答え: …」+説明で出す。
+- 数値カードの「答えを見る」は 1 回目の不正解から出る。`.learn-next` はまとめの「次の単元へ」にも使っているので、`.learn-nav .learn-next` で区別する。
+- `[hidden]` は `display: flex` に負けるので、`.learn-nav[hidden]` に `display: none` を足した。

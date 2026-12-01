@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import { LAB_STAGE_ID } from '../stages/lab';
-import { createAppStore, addCoins, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
+import { createAppStore, addCoins, finishLesson, gotoLearn, markCardDone, setLearnCard, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
 import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
@@ -107,5 +107,47 @@ describe('実験室(T72)', () => {
     expect(back?.restored).toBe(true);
     expect(back?.history.present.parts.some((p) => p.type === 'resistor')).toBe(true);
     expect(back?.history.present.parts.filter((p) => p.type === 'battery' || p.type === 'acSource')).toHaveLength(2);
+  });
+});
+
+describe('学ぶ(T142)', () => {
+  it('gotoLearn で screen が learn になり、lessonId が入る', () => {
+    const store = createAppStore();
+    gotoStage(store, 1);
+    gotoLearn(store, 'c1-voltage');
+    const s = store.getState();
+    expect(s.screen).toBe('learn');
+    expect(s.play).toBeNull();
+    expect(s.learn).toEqual({ lessonId: 'c1-voltage', card: 0, done: [] });
+    gotoLearn(store);
+    expect(store.getState().learn?.lessonId).toBeNull();
+  });
+
+  it('markCardDone は重ならず、setLearnCard でカードが動く', () => {
+    const store = createAppStore();
+    gotoLearn(store, 'c1-voltage');
+    markCardDone(store, 0);
+    markCardDone(store, 0);
+    markCardDone(store, 2);
+    setLearnCard(store, 1);
+    expect(store.getState().learn).toEqual({ lessonId: 'c1-voltage', card: 1, done: [0, 2] });
+  });
+
+  it('finishLesson は 1 回目 5・2 回目 0。コインと learned が増える', () => {
+    const store = createAppStore();
+    gotoLearn(store, 'c1-voltage');
+    expect(finishLesson(store)).toBe(5);
+    expect(store.getState().save.coins).toBe(createInitialSave().coins + 5);
+    expect(store.getState().save.learned).toEqual(['c1-voltage']);
+    expect(finishLesson(store)).toBe(0);
+    expect(store.getState().save.coins).toBe(createInitialSave().coins + 5);
+  });
+
+  it('gotoStageSelect で learn が null になる', () => {
+    const store = createAppStore();
+    gotoLearn(store, 'c1-voltage');
+    gotoStageSelect(store);
+    expect(store.getState().learn).toBeNull();
+    expect(store.getState().screen).toBe('stageSelect');
   });
 });

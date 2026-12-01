@@ -13,10 +13,19 @@ import { customIndexOf } from '../stages/custom';
 import { CUSTOM_PREVIEW_ID } from '../stages/customDraft';
 import { setDynamicStage } from '../stages/dynamic';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID, fitLabBoard, labInitialBoard, labStageFor, migrateLabBoard } from '../stages/lab';
+import { applyLearned } from '../learn/progress';
+import { getLesson } from '../learn/chapters';
 import { createStore } from './store';
 import type { Store } from './store';
 
-export type ScreenId = 'stageSelect' | 'play' | 'shop';
+export type ScreenId = 'stageSelect' | 'play' | 'shop' | 'learn';
+
+/** 「学ぶ」の画面の状態(T142)。lessonId が null なら一覧。card は今のカード(cards.length はまとめ)。done はこの訪問で済んだカード。 */
+export interface LearnState {
+  lessonId: string | null;
+  card: number;
+  done: number[];
+}
 
 /** プレイ中の状態。history.present は固定部品込みの盤面。 */
 export interface PlayState {
@@ -31,6 +40,8 @@ export interface PlayState {
 export interface AppState {
   screen: ScreenId;
   play: PlayState | null;
+  /** 「学ぶ」の状態(screen が 'learn' のときだけ)。 */
+  learn: LearnState | null;
   /** 進行データ。変わるたびに app.ts が保存する。 */
   save: SaveData;
   /** ショップに来る前にいた面(戻るボタンで戻る先)。一覧から来たなら null。 */
@@ -45,10 +56,34 @@ export type AppStore = Store<AppState>;
 export type MountScreen = (root: HTMLElement, store: AppStore) => () => void;
 
 export const createAppStore = (save: SaveData = createInitialSave()): AppStore =>
-  createStore<AppState>({ screen: 'stageSelect', play: null, save, shopFrom: null });
+  createStore<AppState>({ screen: 'stageSelect', play: null, learn: null, save, shopFrom: null });
 
 export function gotoStageSelect(store: AppStore): void {
-  store.setState((s) => ({ ...s, screen: 'stageSelect', play: null, shopFrom: null }));
+  store.setState((s) => ({ ...s, screen: 'stageSelect', play: null, learn: null, shopFrom: null }));
+}
+
+/** 「学ぶ」を開く。lessonId が null なら単元の一覧、あればその単元の最初のカードから(T142)。 */
+export function gotoLearn(store: AppStore, lessonId: string | null = null): void {
+  store.setState((s) => ({ ...s, screen: 'learn', play: null, shopFrom: null, learn: { lessonId, card: 0, done: [] } }));
+}
+
+export function setLearnCard(store: AppStore, card: number): void {
+  store.setState((s) => (s.learn && s.learn.card !== card ? { ...s, learn: { ...s.learn, card } } : s));
+}
+
+/** カードを「済み」にする(重ならない)。 */
+export function markCardDone(store: AppStore, card: number): void {
+  store.setState((s) => (s.learn && !s.learn.done.includes(card) ? { ...s, learn: { ...s.learn, done: [...s.learn.done, card] } } : s));
+}
+
+/** 今の単元を修了にして、増えたコインを返す(2 回目からは 0)。 */
+export function finishLesson(store: AppStore): number {
+  const id = store.getState().learn?.lessonId;
+  if (!id) return 0;
+  getLesson(id); // 未知の id は例外
+  const { save, coinsEarned } = applyLearned(store.getState().save, id);
+  if (coinsEarned > 0) updateSave(store, () => save);
+  return coinsEarned;
 }
 
 /**
@@ -95,6 +130,7 @@ export function gotoStage(store: AppStore, stageId: number): void {
     return {
       screen: 'play',
       shopFrom: null,
+      learn: null,
       save,
       play: {
         stageId,
@@ -162,7 +198,7 @@ export function setUnlockAll(store: AppStore, on: boolean): void {
 
 /** 開発用: 進行データを初期状態に戻して一覧へ。 */
 export function resetSave(store: AppStore): void {
-  store.setState(() => ({ screen: 'stageSelect', play: null, shopFrom: null, save: createInitialSave() }));
+  store.setState(() => ({ screen: 'stageSelect', play: null, learn: null, shopFrom: null, save: createInitialSave() }));
 }
 
 /** 盤面の編集を履歴に積む(1 操作 = 1 回)。同じ盤面なら何もしない。 */

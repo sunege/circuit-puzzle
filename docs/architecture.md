@@ -881,6 +881,14 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - `screens/coachController.ts`: `createCoach(opts, enabled): { update(state?) }`。`enabled` は面 1 をクリアしていないとき。バナーの `setCoach`(知らせ・盤面の案内より弱い)、`.graph-run.coach`(run のとき光る)、盤の svg 末尾の `.coach-layer`(wire のとき点線・矢印・`.coach-finger`(SMIL の `animateMotion` で 1.4 秒くり返し。reduced-motion では動かさず始点に置く)。部品を選んでいる間・配線中・測定の演出中は外す。同じ線の層は使い回す)。
 - `InteractionOptions.onRendered({ armed, wiring })`(描き終えるたびに案内を更新)、`MeasureControllerOptions.onChange()`(「出力」を押したとき)、`MeasureController.hasRun()`(この画面で一度でも出力したか。再入場すると忘れる)。
 
+### 8.15 学ぶ(T142 で実装済み)
+
+- 状態(`state.ts`): `ScreenId` に `'learn'`。`AppState.learn: LearnState | null`(`{ lessonId: string | null; card; done: number[] }`。`lessonId` が null なら一覧、`card === cards.length` ならまとめ)。`gotoLearn(store, lessonId = null)`(`play` を捨てて最初のカードから)・`setLearnCard`・`markCardDone`(重ならない)・`finishLesson(store): number`(`applyLearned` で記録して増えたコインを返す。2 回目からは 0)。`gotoStageSelect` は `learn` を null にする。
+- `app.ts`: `screenKey` は `learn:<lessonId ?? 'list'>`(カードの移動では作り直さない)、`mountFor` は `mountLearn`。
+- `screens/homeTabs.ts`: `homeTabs(store, 'puzzle' | 'learn')` → `nav.home-tabs`(高さ 44 px、押されている方に `aria-current="page"`)。面の一覧と学ぶの一覧のヘッダーの下に置く。
+- `screens/learn.ts`: `mountLearn`(一覧 `.learn-list` > `section.learn-chapter` > `button.learn-lesson`(修了で `.learned`・`.learn-check`))。`screens/learnLesson.ts`: `mountLesson`(ヘッダー・`.learn-progress`・`.learn-body`・`.learn-nav`。まとめは `.learn-summary`。「これで解ける」の面は `button.learn-stage`(解放前は `.locked` で押せない))。`screens/learnCards.ts`: `renderCard(card, { done, onDone })`(text・choice・number。tweak・build は「(このカードは準備中)」で、T143・T144 が置き換える。figure は未対応)。`screens/learnModel.ts`: 純粋な小関数(`counterText`・`progressRatio`・`canAdvance`・`answerText`・`chapterCountText`)。
+- CSS: `styles/learn.css`(`index.css` の最後)。正誤は `.right`・`.wrong`(`--ok`・`--danger`)。単元の画面は `#app` を 720 px まで、カードは 640 px まで。
+
 ## 9. 開発コマンド
 
 | コマンド | 内容 |
@@ -1098,6 +1106,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **中身は Opus が書く**: `src/learn/data/chapter1.json`(単元の文)と `src/learn/data/lesson801.json`〜`lesson809.json`(単元の面)は Opus が書いて置いた。面の想定解の合格・間違いの不合格・「動かす」の数値は、Opus が今のパイプライン(`validateStage` → `evaluateBoard`)で確かめた実測(T141 の「テスト」)。値は E24 の抵抗だけ(`allowedValues` も)。
 - **ごほうび**: 単元を初めて修了すると 5 コイン(`LESSON_REWARD`)。面の初クリアは 20。
 - **単元の面**: id 800〜899(`StageDef.lesson: true`)。手持ちを使わず(`isInventoryFree`)、記録・コインに入れず、盤面も保存しない。`allStages()` に入れない。遊ぶときは `setDynamicStage` で登録する。第 1 章は 801〜809(801 電池の直列・802 輪を閉じる・803 抵抗と電流(動かす)・804 0.9 mA・805 直列の電圧(動かす)・806 6 V の分圧・807 並列で 18 mA・808 抵抗と熱(動かす)・809 3 本の直列と断線(動かす))。
+- **T142 実装済み**(画面: 一覧・text・choice・number・まとめ。8.15)。
 - **T141 実装済み**(データと判定。純粋): `src/learn/` に型・検証・答え合わせ・「動かす」の読み値・修了の記録。`StageDef.lesson`・`SaveData.learned`。画面は T142〜。
 - **型**(`src/learn/types.ts`。T141):
 

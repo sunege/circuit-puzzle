@@ -18,6 +18,7 @@ import type { MountScreen } from '../state';
 import { symbolIcon } from '../tray';
 import { openDataSheet } from './dataSheet';
 import { customList } from './customList';
+import { homeTabs } from './homeTabs';
 import { starsView, thumbOf } from './stageCardParts';
 
 const STAR_KEYS = ['clear', 'precision', 'cost'] as const;
@@ -167,6 +168,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
     'div',
     { class: 'screen stage-select' },
     h('header', { class: 'header' }, h('h1', { class: 'header-title' }, '回路パズル'), coins.el, shop, settings),
+    homeTabs(store, 'puzzle'),
     banner,
     list,
   );

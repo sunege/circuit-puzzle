@@ -1,0 +1,128 @@
+// 「学ぶ」のカード 1 枚の描き方(T142)。text・choice・number。tweak・build は T143・T144 で置き換える。
+import { isNumberCorrect, parseNumberInput } from '../../learn/check';
+import type { LessonCard } from '../../learn/types';
+import { h } from '../dom';
+import { answerText } from './learnModel';
+
+type Card<K extends LessonCard['kind']> = Extract<LessonCard, { kind: K }>;
+
+export interface CardContext {
+  /** すでに済んでいるカードか(戻ったカードは済んだ状態で出す) */
+  done: boolean;
+  /** このカードが済んだとき */
+  onDone: () => void;
+}
+
+function text(card: Card<'text'>, ctx: CardContext): HTMLElement {
+  ctx.onDone();
+  return h('div', { class: 'learn-card' }, ...card.body.map((p) => h('p', {}, p)));
+}
+
+function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
+  const list = h('div', { class: 'learn-choices' });
+  const buttons: HTMLButtonElement[] = [];
+  const whys: HTMLElement[] = [];
+  let solved = ctx.done;
+
+  const lock = (): void => {
+    for (const b of buttons) if (!b.classList.contains('right')) b.disabled = true;
+  };
+  const pick = (i: number): void => {
+    const opt = card.options[i];
+    const ok = opt.correct === true;
+    buttons[i].classList.add(ok ? 'right' : 'wrong');
+    buttons[i].setAttribute('aria-pressed', 'true');
+    whys[i].textContent = `${ok ? '正解。' : 'ちがいます。'}${opt.why}`;
+    whys[i].className = ok ? 'learn-why right' : 'learn-why wrong';
+    if (ok) {
+      solved = true;
+      lock();
+      ctx.onDone();
+    }
+  };
+  card.options.forEach((opt, i) => {
+    const b = h('button', { class: 'learn-choice', type: 'button' }, opt.label);
+    const why = h('p', { class: 'learn-why', role: 'status' });
+    b.addEventListener('click', () => {
+      if (!solved) pick(i);
+    });
+    buttons.push(b);
+    whys.push(why);
+    list.append(h('div', { class: 'learn-choice-item' }, b, why));
+  });
+  // 戻ってきたカードは、正解を選んだ状態で出す
+  if (ctx.done) {
+    const i = card.options.findIndex((o) => o.correct === true);
+    pick(i);
+  }
+  return h('div', { class: 'learn-card' }, h('p', { class: 'learn-question' }, card.question), list);
+}
+
+function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
+  const input = h('input', { class: 'learn-input', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': '答え' });
+  const submit = h('button', { class: 'btn learn-answer', type: 'button' }, '答える');
+  const reveal = h('button', { class: 'btn learn-reveal', type: 'button' }, '答えを見る');
+  reveal.hidden = true;
+  const feedback = h('div', { class: 'learn-feedback', role: 'status' });
+  let solved = false;
+
+  const solve = (shown: boolean, ok: boolean): void => {
+    solved = true;
+    input.disabled = true;
+    submit.disabled = true;
+    reveal.hidden = true;
+    feedback.replaceChildren(
+      h('p', { class: ok ? 'learn-why right' : 'learn-why' }, shown ? answerText(card.answer, card.unit) : '正解!'),
+      h('p', { class: 'learn-explain' }, card.explain),
+    );
+    ctx.onDone();
+  };
+  const answer = (): void => {
+    if (solved) return;
+    const v = parseNumberInput(input.value);
+    if (v === null) {
+      feedback.replaceChildren(h('p', { class: 'learn-why wrong' }, '数を入れてください'));
+      return;
+    }
+    if (isNumberCorrect(card, v)) solve(false, true);
+    else {
+      feedback.replaceChildren(h('p', { class: 'learn-why wrong' }, `ちがいます。${card.hint}`));
+      reveal.hidden = false;
+    }
+  };
+  submit.addEventListener('click', answer);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) answer();
+  });
+  reveal.addEventListener('click', () => solve(true, false));
+  if (ctx.done) solve(true, false);
+
+  return h(
+    'div',
+    { class: 'learn-card' },
+    h('p', { class: 'learn-question' }, card.question),
+    h('div', { class: 'learn-answer-row' }, input, h('span', { class: 'learn-unit' }, card.unit), submit),
+    feedback,
+    reveal,
+  );
+}
+
+function pending(card: Card<'tweak'> | Card<'build'>, ctx: CardContext): HTMLElement {
+  ctx.onDone();
+  return h('div', { class: 'learn-card' }, h('p', {}, card.prompt), h('p', { class: 'learn-pending' }, '(このカードは準備中)'));
+}
+
+/** カード 1 枚の本体を作る。 */
+export function renderCard(card: LessonCard, ctx: CardContext): HTMLElement {
+  switch (card.kind) {
+    case 'text':
+      return text(card, ctx);
+    case 'choice':
+      return choice(card, ctx);
+    case 'number':
+      return number(card, ctx);
+    case 'tweak':
+    case 'build':
+      return pending(card, ctx);
+  }
+}

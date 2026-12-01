@@ -1,0 +1,352 @@
+/* 「学ぶ」: ホームの切り替えと、単元の一覧・カード(T142) */
+
+/* ---- パズル | 学ぶ ---- */
+.home-tabs {
+  display: flex;
+  flex: none;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.home-tab {
+  flex: 1;
+  height: 44px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.home-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+#app:has(> .learn-screen) {
+  max-width: 720px;
+}
+
+/* ---- 一覧 ---- */
+.learn-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.learn-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.learn-chapter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-l);
+}
+
+.learn-chapter-count {
+  font-size: var(--font-s);
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
+.learn-chapter-lead {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.learn-lesson {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.learn-no {
+  flex: none;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-s);
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 20px;
+}
+
+.learned .learn-no {
+  background: var(--ok);
+}
+
+.learn-lesson-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.learn-lesson-title {
+  font-weight: 600;
+}
+
+.learn-lesson-lead {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.learn-check {
+  flex: none;
+  font-size: var(--font-l);
+  font-weight: 700;
+  color: var(--ok);
+}
+
+/* ---- 単元の画面 ---- */
+.learn-counter {
+  flex: none;
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.learn-progress {
+  flex: none;
+  height: 4px;
+  background: var(--surface-2);
+}
+
+.learn-progress-bar {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+
+.learn-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+.learn-card {
+  max-width: 640px;
+  margin: 0 auto;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.learn-card p {
+  margin: 0 0 var(--space-3);
+}
+
+.learn-question {
+  font-weight: 600;
+}
+
+.learn-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.learn-choice {
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.learn-choice:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.learn-choice.right {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 16%, var(--surface));
+}
+
+.learn-choice.wrong {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+}
+
+.learn-why {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-m);
+  line-height: 1.6;
+}
+
+.learn-why:empty {
+  display: none;
+}
+
+.learn-why.right {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.learn-why.wrong {
+  color: var(--danger);
+}
+
+.learn-answer-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.learn-input {
+  flex: 1;
+  min-width: 0;
+  max-width: 200px;
+  height: var(--tap);
+  padding: 0 var(--space-3);
+  font-size: 16px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.learn-unit {
+  flex: none;
+}
+
+.learn-explain {
+  margin: var(--space-1) 0 0;
+  color: var(--text);
+}
+
+.learn-reveal {
+  margin-top: var(--space-2);
+}
+
+.learn-pending {
+  color: var(--text-dim);
+}
+
+.learn-nav {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.learn-nav .btn {
+  min-width: 112px;
+}
+
+.learn-nav .learn-next {
+  margin-left: auto;
+}
+
+.learn-next:not(:disabled),
+.learn-answer {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.learn-nav .btn:disabled,
+.learn-answer:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---- まとめ ---- */
+.learn-summary-head {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-l);
+}
+
+.learn-summary ul {
+  margin: 0 0 var(--space-3);
+  padding-left: 1.4em;
+}
+
+.learn-reward {
+  font-weight: 700;
+  color: var(--ok);
+}
+
+.learn-stages h3 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-m);
+}
+
+.learn-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  white-space: normal;
+}
+
+.learn-stage.locked {
+  opacity: 0.6;
+}
+
+.learn-stage-lock {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.learn-summary-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.learn-summary-nav .learn-next {
+  margin-left: 0;
+}
+
+.learn-nav[hidden],
+.learn-nav .btn[hidden] {
+  display: none;
+}
+
+.learn-choice.wrong:disabled {
+  opacity: 1;
+}

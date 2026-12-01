@@ -1,6 +1,7 @@
 import { loadSave, writeSave } from '../game/save';
 import type { KeyValueStorage } from '../game/save';
 import { watchLabShare } from './labShareLoader';
+import { mountLearn } from './screens/learn';
 import { mountPlay } from './screens/play';
 import { mountShop } from './screens/shop';
 import { mountStageSelect } from './screens/stageSelect';
@@ -10,12 +11,14 @@ import type { AppState, AppStore, MountScreen } from './state';
 /** 画面を切り替える単位。同じ画面でも面が変わったら作り直す。 */
 function screenKey(s: AppState): string {
   if (s.screen === 'play') return s.play ? `play:${s.play.stageId}` : 'stageSelect';
+  if (s.screen === 'learn') return `learn:${s.learn?.lessonId ?? 'list'}`;
   return s.screen;
 }
 
 function mountFor(s: AppState): MountScreen {
   if (s.screen === 'play' && s.play) return mountPlay;
   if (s.screen === 'shop') return mountShop;
+  if (s.screen === 'learn') return mountLearn;
   return mountStageSelect;
 }
 
