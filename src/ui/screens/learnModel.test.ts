@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allChapters } from '../../learn/chapters';
+import { heatBadge, readingLine, tweakDone } from './learnTweakModel';
 import { answerText, canAdvance, chapterCountText, counterText, progressRatio } from './learnModel';
 
 describe('learnModel', () => {
@@ -16,5 +17,18 @@ describe('learnModel', () => {
   it('答えの文と章の修了数', () => {
     expect(answerText(900, 'Ω')).toBe('答え: 900 Ω');
     expect(chapterCountText(3, allChapters()[0].lessons)).toBe('3 / 8 修了');
+  });
+});
+
+describe('learnTweakModel', () => {
+  it('2 つ試したら済み', () => {
+    expect(tweakDone(new Set([0]))).toBe(false);
+    expect(tweakDone(new Set([0, 2]))).toBe(true);
+  });
+  it('札と読み値', () => {
+    expect(heatBadge('ok')).toBeNull();
+    expect(heatBadge('hot')).toBe('熱い');
+    expect(heatBadge('burned')).toBe('焼けた');
+    expect(readingLine('電流', '9.00 mA')).toBe('電流 9.00 mA');
   });
 });

@@ -1,8 +1,10 @@
-// 「学ぶ」のカード 1 枚の描き方(T142)。text・choice・number。tweak・build は T143・T144 で置き換える。
+// 「学ぶ」のカード 1 枚の描き方(T142)。text・choice・number。build は T144 で置き換える。
 import { isNumberCorrect, parseNumberInput } from '../../learn/check';
 import type { LessonCard } from '../../learn/types';
 import { h } from '../dom';
 import { answerText } from './learnModel';
+import { figureEl } from './learnFigure';
+import { tweak } from './learnTweak';
 
 type Card<K extends LessonCard['kind']> = Extract<LessonCard, { kind: K }>;
 
@@ -15,7 +17,7 @@ export interface CardContext {
 
 function text(card: Card<'text'>, ctx: CardContext): HTMLElement {
   ctx.onDone();
-  return h('div', { class: 'learn-card' }, ...card.body.map((p) => h('p', {}, p)));
+  return h('div', { class: 'learn-card' }, figureEl(card.figure), ...card.body.map((p) => h('p', {}, p)));
 }
 
 function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
@@ -55,7 +57,7 @@ function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
     const i = card.options.findIndex((o) => o.correct === true);
     pick(i);
   }
-  return h('div', { class: 'learn-card' }, h('p', { class: 'learn-question' }, card.question), list);
+  return h('div', { class: 'learn-card' }, figureEl(card.figure), h('p', { class: 'learn-question' }, card.question), list);
 }
 
 function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
@@ -100,6 +102,7 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
   return h(
     'div',
     { class: 'learn-card' },
+    figureEl(card.figure),
     h('p', { class: 'learn-question' }, card.question),
     h('div', { class: 'learn-answer-row' }, input, h('span', { class: 'learn-unit' }, card.unit), submit),
     feedback,
@@ -107,7 +110,7 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
   );
 }
 
-function pending(card: Card<'tweak'> | Card<'build'>, ctx: CardContext): HTMLElement {
+function pending(card: Card<'build'>, ctx: CardContext): HTMLElement {
   ctx.onDone();
   return h('div', { class: 'learn-card' }, h('p', {}, card.prompt), h('p', { class: 'learn-pending' }, '(このカードは準備中)'));
 }
@@ -122,6 +125,7 @@ export function renderCard(card: LessonCard, ctx: CardContext): HTMLElement {
     case 'number':
       return number(card, ctx);
     case 'tweak':
+      return tweak(card, ctx);
     case 'build':
       return pending(card, ctx);
   }

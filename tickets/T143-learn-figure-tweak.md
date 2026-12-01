@@ -46,3 +46,7 @@
 - 「組む」カード(T144)
 
 ## 実装メモ
+- `staticBoardSvg` を `ui/staticBoard.ts` に切り出し、`createReferenceSvg` は `reference-svg` クラスを足すだけにした(見た目は同じ)。
+- 「動かす」の純粋な関数は `learnTweakModel.ts`(テストは `learnModel.test.ts` に同居)。
+- 図の熱い・焼けた印は盤に描かず、数値の箱の札だけ(札の色は `--hot`・焼けた用の茶色)。
+- 受け入れ基準はスマホ幅・PC 幅(ダーク)でプレビュー確認済み。想定解のシートは図を単体で描いて確認(実際のクリア画面までは遊んでいない)。

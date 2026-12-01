@@ -350,3 +350,97 @@
 .learn-choice.wrong:disabled {
   opacity: 1;
 }
+
+/* ---- 図と「動かす」カード(T143) ---- */
+.learn-figure {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.learn-figure .board-svg.static-board {
+  position: static;
+  display: inline-block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .learn-figure .board-svg.static-board {
+    max-height: 300px;
+  }
+}
+
+.learn-tweak-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.learn-tweak-option {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.learn-tweak-option[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.learn-readings {
+  position: relative;
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.learn-readings .learn-reading {
+  margin: 0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-readings.hot {
+  border-color: var(--hot);
+}
+
+.learn-readings.burned {
+  border-color: var(--danger);
+}
+
+.learn-heat {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+  font-weight: 700;
+  color: #1a1a1a;
+  background: var(--hot);
+  border-radius: var(--radius);
+}
+
+.learn-heat.burned {
+  color: #fff;
+  background: #6b3b2a;
+}
+
+.learn-tweak-hint {
+  color: var(--text-dim);
+}
