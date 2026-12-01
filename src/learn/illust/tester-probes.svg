@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <path d="M220 24 V58 M220 142 V176" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <rect x="208" y="58" width="24" height="84" rx="4" class="il-f-card il-s-ink" stroke-width="2"/>
+  <text x="244" y="104" font-size="13" class="il-f-dim">抵抗</text>
+  <circle cx="220" cy="40" r="5" class="il-f-ink"/>
+  <circle cx="220" cy="160" r="5" class="il-f-ink"/>
+  <rect x="18" y="56" width="104" height="96" rx="12" class="il-f-card il-s-ink" stroke-width="2"/>
+  <rect x="30" y="68" width="80" height="36" rx="4" class="il-f-soft il-s-line" stroke-width="1.5"/>
+  <text x="70" y="92" font-size="17" font-weight="700" text-anchor="middle" class="il-f-ink">3.00 V</text>
+  <text x="70" y="136" font-size="12" text-anchor="middle" class="il-f-dim">テスター</text>
+  <path d="M96 118 C 150 118, 150 40, 212 40" class="il-f-none il-s-high" stroke-width="3"/>
+  <path d="M96 130 C 150 130, 150 160, 212 160" class="il-f-none il-s-ink" stroke-width="3"/>
+  <text x="160" y="58" font-size="13" text-anchor="middle" class="il-f-high">赤</text>
+  <text x="160" y="170" font-size="13" text-anchor="middle" class="il-f-ink">黒</text>
+  <text x="160" y="194" font-size="13" text-anchor="middle" class="il-f-accent">2 点の差を測る</text>
+</svg>

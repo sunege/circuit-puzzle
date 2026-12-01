@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <path d="M30 120 H62 M128 120 H150" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <rect x="62" y="108" width="66" height="24" rx="4" class="il-f-card il-s-ink" stroke-width="2"/>
+  <path d="M76 98 q6 -10 0 -20 q-6 -10 0 -20 M95 98 q6 -10 0 -20 q-6 -10 0 -20 M114 98 q6 -10 0 -20 q-6 -10 0 -20" class="il-f-none il-s-hot" stroke-width="3" stroke-linecap="round"/>
+  <text x="95" y="160" font-size="13" text-anchor="middle" class="il-f-ink">電力 → 熱</text>
+  <path d="M172 120 H204 M270 120 H292" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <rect x="204" y="108" width="66" height="24" rx="4" class="il-f-burnt il-s-dim" stroke-width="2"/>
+  <path d="M222 100 q-8 -10 2 -18 q10 -8 0 -18 M246 100 q8 -10 -2 -18 q-10 -8 0 -18" class="il-f-none il-s-dim" stroke-width="3" stroke-linecap="round"/>
+  <text x="237" y="160" font-size="13" text-anchor="middle" class="il-f-hot">1 W をこえると焼ける</text>
+</svg>

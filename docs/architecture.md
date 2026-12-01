@@ -1145,3 +1145,58 @@ export type LessonCard =
 
 - **カードの済み方**(T142〜T144): text は出したら、choice は正解を選んだら、number は正解か「答えを見る」で、tweak は 2 つ以上の選択肢を試したら、build は単元の面に合格したら済む。済むまで「次へ」は押せない。最後のカードの次がまとめの画面で、そこで修了を記録する。単元の途中の位置は保存しない(入り直すと最初から)。
 - **数値の答え**: 相対誤差 2%(`tolerance` で変えられる)まで正解。全角の数字も読む(`parseNumberInput`)。
+
+### 第 10 回: 学ぶの図とメリハリ(フェーズ 3.17、T146〜T149)
+
+2026-12-01 のゲート 22 で、ユーザーから「文の内容と順序は良いが、図が少なく文字だけで分かりにくくつまらない。大事な所も同じ字でメリハリがない。問いにも図がほしい」。Opus の改善案(書式・図の種類を増やす・中身の書き直し・水のたとえの挿し絵)をユーザーがすべて採った。
+
+- **中身は Opus が書いた**: 書き直した第 1 章は `src/learn/data/next/chapter1.json`(T146 が `data/chapter1.json` に置き換える)。挿し絵は `src/learn/illust/*.svg`(10 枚)。回路の図の盤(`set`・`remove` のあと)は、数値を重ねるものも含めてすべて `evaluateBoard` で issues なしと確かめた。単元の面(`lesson801〜809.json`)は変えていない。
+- **すべてのカードに見出し**(`title`。24 文字まで)。`text`・`choice`・`number` には図が必ずある(カードの `figure` か、選択肢すべての `figure`)。これはデータのテストで守る。
+- **書式**: 文の中の `**語**` は強調(色付きの太字)。`body`・ブロックの `text`・`question`・`prompt`・`why`・`hint`・`explain`・`summary` で使える(`label`・`title`・`caption` では使わない)。`**` は 1 つの文字列の中で対にする。`body` には文のほかにブロック(式の箱・ポイント・注意)を置ける。
+- **図は 3 種類**: 回路の図(単元の面の盤。数値・電位の色・電流の流れ・吹き出しを重ねられる)、高さの図(電圧の階段)、挿し絵(SVG)。選択肢にも図を付けられる(A・B の回路から選ぶ)。
+- **型**(`src/learn/types.ts`。T146 で入れ替える):
+
+```ts
+/** 文 1 つ(`**語**` で強調)か、ブロック */
+export type LessonBlock =
+  | string
+  | { kind: 'formula'; text: string; caption?: string } // 式の箱(text は大きく。caption は上に小さく)
+  | { kind: 'point'; text: string }                     // ポイント
+  | { kind: 'warn'; text: string };                     // 注意
+
+/** 吹き出し。part(部品の id。部品の真ん中)・marker(印の名前)・x と y(格子の点。外した部品の場所など)のどれか 1 つ */
+export interface FigureCallout { part?: string; marker?: string; x?: number; y?: number; text: string }
+
+export interface CircuitFigure {
+  kind: 'circuit';
+  stage: number;                  // 単元の面
+  show: 'fixed' | 'reference';    // 固定部品と固定の配線だけ / 想定解
+  set?: Record<string, number>;   // 部品の id → 値(固定でない部品は面の allowedValues にある値)
+  remove?: string[];              // 外す部品の id(配線は残す)
+  readings?: true;                // 面の probes の値の札(電流計のそば「電流 9.00 mA」、印のそば「OUT 6.00 V」)
+  currents?: true;                // 配線の電流の札(遊ぶ画面の T86 と同じ矢印と値)
+  potential?: true;               // 電位の色(T85 と同じ)
+  flow?: true;                    // 電流の流れ(T66 と同じ動く破線)
+  highlight?: string[];           // 目立たせる部品の id
+  callouts?: FigureCallout[];     // 1〜3 個
+  caption?: string;               // 図の下の一文
+}
+export interface LevelsFigure {
+  kind: 'levels';
+  points: { label: string; v: number; hide?: true }[]; // 2〜5 個。左から順に段を描く。v ≥ 0 [V]。hide は値を「?」で出す
+  steps?: string[];               // 隣どうしの段の間の説明(points.length − 1 個。'' はその間に出さない)
+  caption?: string;
+}
+export interface IllustFigure { kind: 'illust'; name: string; alt: string; caption?: string } // src/learn/illust/<name>.svg
+export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure;
+
+export type LessonCard =
+  | { kind: 'text'; title: string; body: LessonBlock[]; figure?: LessonFigure }
+  | { kind: 'choice'; title: string; question: string; figure?: LessonFigure;
+      options: { label: string; correct?: true; why: string; figure?: LessonFigure }[] } // figure は全部の選択肢にあるか、どれにもないか
+  | { kind: 'number'; title: string; question: string; figure?: LessonFigure; unit: string; answer: number; tolerance?: number; hint: string; explain: string }
+  | { kind: 'tweak'; title: string; stage: number; part: string; prompt: string; options: TweakOption[] }
+  | { kind: 'build'; title: string; stage: number; prompt: string };
+```
+
+- **挿し絵の SVG**: `viewBox` の幅は 320。色は属性で書かず、クラスで塗る(ライトとダークの両方で読めるように)。塗り `il-f-ink`(文字の色)・`il-f-dim`(薄い文字)・`il-f-soft`(`--surface-2`)・`il-f-card`(`--surface`)・`il-f-water`・`il-f-flow`・`il-f-hot`(`--hot`)・`il-f-high`(`--pot-high`)・`il-f-accent`・`il-f-burnt`・`il-f-none`、線 `il-s-ink`・`il-s-dim`・`il-s-line`(`--border`)・`il-s-water`・`il-s-flow`・`il-s-hot`・`il-s-high`・`il-s-accent`。新しい変数(`base.css`): `--il-water`(ライト `#a9d4f5`・ダーク `#2c5f86`)・`--il-flow`(`#1f5fe0`・`#9cc7ff`)・`--il-burnt`(`#2a2622`・`#07080a`)。線の太さ・文字の大きさは SVG の属性(`stroke-width`・`font-size`)。文字の書体はページから引き継ぐ。`id` と `<marker>` は使わない(矢じりは多角形)。

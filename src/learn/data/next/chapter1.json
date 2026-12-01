@@ -1,0 +1,623 @@
+{
+  "id": 1,
+  "title": "電気の基本",
+  "lead": "中学 2 年の理科「電流と電圧」から。面 1〜6 と、テスターで調べる面に効きます。",
+  "worlds": [1, 6],
+  "lessons": [
+    {
+      "id": "c1-voltage",
+      "title": "電圧と GND",
+      "lead": "電池がつくる「高さの差」と、0 V の床。",
+      "cards": [
+        {
+          "kind": "text",
+          "title": "電池はポンプ",
+          "figure": { "kind": "illust", "name": "pump-height", "alt": "電池が水を高い所へ押し上げる図" },
+          "body": [
+            "電池は、電気を高い所へ押し上げる**ポンプ**のようなものです。",
+            "+ の側は、− の側より**高く**なっています。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "高さの差が電圧",
+          "figure": { "kind": "levels", "points": [{ "label": "−", "v": 0 }, { "label": "+", "v": 1.5 }], "steps": ["電池 1 個"] },
+          "body": [
+            "この高さの差を**電圧**といいます。単位は **V(ボルト)** です。",
+            { "kind": "point", "text": "1.5 V の電池なら、+ は − より 1.5 V 高い。" }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "0 V の床 = GND",
+          "figure": {
+            "kind": "circuit",
+            "stage": 801,
+            "show": "fixed",
+            "callouts": [
+              { "x": 2, "y": 12, "text": "GND = 0 V" },
+              { "marker": "OUT", "text": "ここの高さを測る" }
+            ]
+          },
+          "body": [
+            "高さをくらべるには、基準の床が要ります。このゲームでは、盤のいちばん下の横線 **GND** を **0 V の床**にします。",
+            "OUT の電圧は、GND から見た OUT の高さです。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "電池 1 個なら?",
+          "question": "1.5 V の電池の − を GND につなぎました。+ は何 V?",
+          "figure": { "kind": "levels", "points": [{ "label": "−(GND)", "v": 0 }, { "label": "+", "v": 1.5, "hide": true }], "steps": ["1.5 V の電池"] },
+          "options": [
+            { "label": "0 V", "why": "0 V なのは − の側です。+ はそこから 1.5 V 高くなります。" },
+            { "label": "1.5 V", "correct": true, "why": "GND が 0 V なので、+ は 0 + 1.5 = **1.5 V** です。" },
+            { "label": "3 V", "why": "電池 1 個で上がるのは 1.5 V だけです。" }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "重ねると積み上がる",
+          "figure": { "kind": "circuit", "stage": 801, "show": "reference", "highlight": ["p1", "p2"] },
+          "body": [
+            "電池を、上の電池の − と下の電池の + が向き合うように縦に重ねる(**直列**につなぐ)と、高さが**積み上がります**。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "2 個で何 V?",
+          "question": "1.5 V の電池を 2 個、縦に重ねました。下の電池の − は GND です。いちばん上の + は何 V?",
+          "figure": {
+            "kind": "levels",
+            "points": [{ "label": "GND", "v": 0 }, { "label": "下の +", "v": 1.5 }, { "label": "上の +", "v": 3, "hide": true }],
+            "steps": ["電池 1.5 V", "電池 1.5 V"]
+          },
+          "unit": "V",
+          "answer": 3,
+          "hint": "下の電池で 1.5 V 上がり、上の電池でさらに 1.5 V 上がります。",
+          "explain": "0 + 1.5 + 1.5 = **3 V**。重ねた電池の電圧は**足し算**になります。"
+        },
+        { "kind": "build", "title": "組んでみよう", "stage": 801, "prompt": "1.5 V の電池 2 個で、OUT に 3 V を出してみよう。" }
+      ],
+      "summary": ["**電圧**は 2 点の高さの差。単位は V。", "**GND** を 0 V の床にして、OUT の高さをはかる。", "電池を縦に重ねると、電圧は**足し算**。"],
+      "stages": [1]
+    },
+    {
+      "id": "c1-current",
+      "title": "電流",
+      "lead": "電気の流れと、流れるための「輪」。",
+      "cards": [
+        {
+          "kind": "text",
+          "title": "電気の流れ = 電流",
+          "figure": { "kind": "illust", "name": "water-loop", "alt": "ポンプと管でできた輪を水が回る図" },
+          "body": [
+            "電池の + と − を、線と部品で**ひと回り**つなぐと、電気が流れます。この流れを**電流**といいます。",
+            { "kind": "point", "text": "電流は + から出て、回路をひと回りして − に戻る。" }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "回路で見ると",
+          "figure": { "kind": "circuit", "stage": 802, "show": "reference", "flow": true, "caption": "動く点が電流の流れ" },
+          "body": [
+            "電池・抵抗・電流計が、**輪**になっています。",
+            "電流は + から出て、抵抗と電流計を通って − に戻ります。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "どちらに流れる?",
+          "question": "電流が流れるのは、A と B のどちら?",
+          "options": [
+            {
+              "label": "A",
+              "figure": { "kind": "circuit", "stage": 802, "show": "fixed", "callouts": [{ "x": 10, "y": 8, "text": "すき間" }] },
+              "why": "A は抵抗の下と電流計の間が**切れています**。輪が 1 か所でも切れていると、電流は流れません。"
+            },
+            {
+              "label": "B",
+              "correct": true,
+              "figure": { "kind": "circuit", "stage": 802, "show": "reference" },
+              "why": "B は**ひと回りつながった輪**です。電流は、輪にだけ流れます。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "単位は A と mA",
+          "figure": { "kind": "illust", "name": "unit-ma", "alt": "1 A を 1000 に分けた 1 つが 1 mA である図" },
+          "body": [
+            "電流の単位は **A(アンペア)** です。",
+            "この盤で使う電流は小さいので、**mA(ミリアンペア)** をよく使います。",
+            { "kind": "formula", "text": "1 A = 1000 mA", "caption": "m(ミリ)は 1000 分の 1" }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "A を mA に",
+          "question": "電流計が 0.009 A を示しています。何 mA?",
+          "figure": { "kind": "circuit", "stage": 802, "show": "reference", "callouts": [{ "part": "a1", "text": "0.009 A" }] },
+          "unit": "mA",
+          "answer": 9,
+          "hint": "A を mA にするには 1000 倍します。",
+          "explain": "0.009 × 1000 = **9 mA** です。"
+        },
+        {
+          "kind": "text",
+          "title": "電流計は道の途中に",
+          "figure": { "kind": "circuit", "stage": 802, "show": "reference", "highlight": ["a1"], "readings": true },
+          "body": [
+            "**電流計**は、電流を測りたい道の途中に入れます(**直列**)。",
+            "電流計の中は電気がとても通りやすいので、道をふさぎません。"
+          ]
+        },
+        { "kind": "build", "title": "組んでみよう", "stage": 802, "prompt": "線を 1 本引いて輪を閉じ、電流計に電流を流そう。" }
+      ],
+      "summary": ["電流は、ひと回りつながった**輪**にだけ流れる。", "単位は A。**1 A = 1000 mA**。", "電流計は道の**途中**に入れる。"],
+      "stages": [32]
+    },
+    {
+      "id": "c1-ohm",
+      "title": "オームの法則",
+      "lead": "電圧・抵抗・電流をつなぐ式。",
+      "cards": [
+        {
+          "kind": "text",
+          "title": "抵抗は流れにくくする",
+          "figure": { "kind": "illust", "name": "narrow-pipe", "alt": "太い管はよく流れ、細い管は流れにくい図" },
+          "body": [
+            "**抵抗**は、電流を流れにくくする部品です。管を細くするのに似ています。",
+            "単位は **Ω(オーム)** です。",
+            { "kind": "formula", "text": "1 kΩ = 1000 Ω", "caption": "k(キロ)は 1000 倍" }
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "抵抗を変えてみよう",
+          "stage": 803,
+          "part": "p1",
+          "prompt": "9 V の電池に抵抗をつないで、電流計で電流を測ります。抵抗を変えてみよう。",
+          "options": [
+            { "label": "1 kΩ", "value": 1000 },
+            { "label": "1.5 kΩ", "value": 1500 },
+            { "label": "2 kΩ", "value": 2000 },
+            { "label": "3 kΩ", "value": 3000 }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "2 倍にすると?",
+          "question": "抵抗を 2 倍にすると、電流はどうなった?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 803,
+            "show": "reference",
+            "set": { "p1": 2000 },
+            "callouts": [{ "part": "a1", "text": "? mA" }],
+            "caption": "1 kΩ のときは 9.00 mA だった"
+          },
+          "options": [
+            { "label": "2 倍", "why": "1 kΩ → 2 kΩ で、9 mA → 4.5 mA。電流は減りました。" },
+            { "label": "半分", "correct": true, "why": "1 kΩ → 2 kΩ で 9 mA → 4.5 mA、1.5 kΩ → 3 kΩ で 6 mA → 3 mA。どちらも**半分**です。" },
+            { "label": "変わらない", "why": "抵抗を変えると、電流計の数字が変わりました。" }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "オームの法則",
+          "figure": { "kind": "illust", "name": "ohm-triangle", "alt": "上に V、下に R と I を置いた三角の図" },
+          "body": [
+            "電圧・抵抗・電流には、次の関係があります(**オームの法則**)。",
+            { "kind": "formula", "text": "V = R × I", "caption": "電圧 = 抵抗 × 電流" },
+            "三角の図で、求めたいものを指で隠すと式になります。電流 = 電圧 ÷ 抵抗、抵抗 = 電圧 ÷ 電流。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "V・kΩ・mA の組",
+          "figure": { "kind": "circuit", "stage": 803, "show": "reference", "readings": true },
+          "body": [
+            "kΩ と mA を組にすると、1000 倍の桁を考えずに計算できます。",
+            { "kind": "formula", "text": "9 V ÷ 1 kΩ = 9 mA" },
+            { "kind": "point", "text": "電圧(V)÷ 抵抗(kΩ)で、電流が mA で出る。" }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "電流を求める",
+          "question": "9 V の電池に 3 kΩ の抵抗をつなぎました。電流は何 mA?",
+          "figure": { "kind": "circuit", "stage": 803, "show": "reference", "set": { "p1": 3000 }, "callouts": [{ "part": "a1", "text": "? mA" }] },
+          "unit": "mA",
+          "answer": 3,
+          "hint": "電流 = 電圧 ÷ 抵抗。kΩ で割ると mA になります。",
+          "explain": "9 V ÷ 3 kΩ = **3 mA** です。"
+        },
+        {
+          "kind": "number",
+          "title": "抵抗を求める",
+          "question": "9 V の電池で 10 mA 流したい。抵抗は何 Ω?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 803,
+            "show": "reference",
+            "remove": ["p1"],
+            "callouts": [{ "x": 10, "y": 7, "text": "? Ω" }, { "part": "a1", "text": "10 mA にしたい" }]
+          },
+          "unit": "Ω",
+          "answer": 900,
+          "hint": "抵抗 = 電圧 ÷ 電流。mA で割ると kΩ になります。",
+          "explain": "9 V ÷ 10 mA = 0.9 kΩ = **900 Ω** です。"
+        },
+        { "kind": "build", "title": "組んでみよう", "stage": 804, "prompt": "9 V の電池で、電流計に 0.9 mA を流そう。抵抗は何 kΩ?" }
+      ],
+      "summary": ["電圧 = 抵抗 × 電流(**オームの法則**)。", "抵抗が 2 倍なら、電流は**半分**。", "**V・kΩ・mA** の組で計算すると楽。"],
+      "stages": [32, 3]
+    },
+    {
+      "id": "c1-series",
+      "title": "直列つなぎ",
+      "lead": "一列につないだ抵抗と、分かれる電圧。",
+      "cards": [
+        {
+          "kind": "text",
+          "title": "一列 = 直列",
+          "figure": { "kind": "circuit", "stage": 805, "show": "reference", "flow": true, "caption": "電流の道は 1 本" },
+          "body": [
+            "抵抗を一列につなぐことを**直列**といいます。",
+            "電流の道は **1 本だけ**。だから、どの抵抗にも**同じ電流**が流れます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "直列の抵抗は足し算",
+          "figure": { "kind": "illust", "name": "series-pipe", "alt": "細い管が 2 つ続き、そのたびに高さが下がる図" },
+          "body": [
+            "細い管が 2 つ続くと、もっと流れにくくなります。直列の抵抗は、合わせると**足し算**になります。",
+            { "kind": "formula", "text": "R = R₁ + R₂", "caption": "1 kΩ と 2 kΩ なら 3 kΩ" }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "直列の電流",
+          "question": "9 V の電池に、1 kΩ と 2 kΩ を直列につなぎました。電流は何 mA?",
+          "figure": { "kind": "circuit", "stage": 805, "show": "reference", "callouts": [{ "part": "a1", "text": "? mA" }] },
+          "unit": "mA",
+          "answer": 3,
+          "hint": "まず抵抗を足して、全体の抵抗を出します。",
+          "explain": "1 + 2 = 3 kΩ。9 V ÷ 3 kΩ = **3 mA** です。"
+        },
+        {
+          "kind": "text",
+          "title": "電圧は抵抗ごとに分かれる",
+          "figure": {
+            "kind": "levels",
+            "points": [{ "label": "+", "v": 9 }, { "label": "真ん中", "v": 6 }, { "label": "GND", "v": 0 }],
+            "steps": ["1 kΩ で 3 V 下がる", "2 kΩ で 6 V 下がる"]
+          },
+          "body": [
+            "電圧は、抵抗ごとに分かれます。",
+            { "kind": "formula", "text": "抵抗の電圧 = 抵抗 × 電流" },
+            "1 kΩ には 1 × 3 = **3 V**、2 kΩ には 2 × 3 = **6 V**。足すと電池の **9 V** です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "色で見る高さ",
+          "figure": { "kind": "circuit", "stage": 805, "show": "reference", "potential": true, "readings": true, "caption": "赤いほど高く、青いほど低い" },
+          "body": [
+            "盤では、電圧の高さを**色**で見られます。赤いほど高く、青いほど低くなります。",
+            "抵抗を通ると色が変わります。そこで電圧が**下がっている**からです。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "下の抵抗を変えてみよう",
+          "stage": 805,
+          "part": "p1",
+          "prompt": "上は 1 kΩ のまま、下の抵抗を変えてみよう。電流と、真ん中の電圧はどうなる?",
+          "options": [
+            { "label": "1 kΩ", "value": 1000 },
+            { "label": "2 kΩ", "value": 2000 },
+            { "label": "3 kΩ", "value": 3000 },
+            { "label": "8.2 kΩ", "value": 8200 }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "下を大きくすると?",
+          "question": "下の抵抗を大きくすると、真ん中の電圧は?",
+          "figure": { "kind": "circuit", "stage": 805, "show": "reference", "set": { "p1": 8200 }, "callouts": [{ "marker": "OUT", "text": "真ん中は?" }] },
+          "options": [
+            { "label": "上がる", "correct": true, "why": "下の抵抗が大きいほど、電池の電圧の多くが下の抵抗にかかり、真ん中は**高く**なります。" },
+            { "label": "下がる", "why": "4.5 V → 6 V → 6.75 V と上がりました。" },
+            { "label": "変わらない", "why": "下の抵抗を変えると、真ん中の数字が変わりました。" }
+          ]
+        }
+      ],
+      "summary": ["直列では、どの抵抗にも**同じ電流**。", "直列の抵抗は**足し算**。", "電池の電圧は、抵抗の大きさに**比例**して分かれる。"],
+      "stages": [31, 2]
+    },
+    {
+      "id": "c1-divider",
+      "title": "電圧を分ける(分圧)",
+      "lead": "ほしい電圧を、抵抗 2 本で作る。",
+      "cards": [
+        {
+          "kind": "text",
+          "title": "分圧回路",
+          "figure": { "kind": "circuit", "stage": 806, "show": "reference", "potential": true, "readings": true },
+          "body": [
+            "直列の真ん中の電圧は、電池の電圧を**抵抗の比**で分けたものです。この回路を**分圧回路**といいます。",
+            { "kind": "formula", "text": "真ん中 = 電池 × 下 ÷(上 + 下)" },
+            "9 × 2 ÷(1 + 2)= **6 V**。図の OUT の値と同じです。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "同じ抵抗なら?",
+          "question": "上と下が同じ抵抗なら、真ん中は?",
+          "figure": { "kind": "circuit", "stage": 806, "show": "reference", "set": { "p1": 1000 }, "callouts": [{ "marker": "OUT", "text": "?" }] },
+          "options": [
+            { "label": "電池の半分", "correct": true, "why": "下 ÷(上 + 下)= 1 ÷ 2。9 V なら **4.5 V** です。" },
+            { "label": "電池と同じ", "why": "電池の電圧に近づくのは、下の抵抗が上よりずっと大きいときです。" },
+            { "label": "0 V", "why": "0 V に近づくのは、下の抵抗が上よりずっと小さいときです。" }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "真ん中は何 V?",
+          "question": "9 V の電池で、上 2 kΩ・下 1 kΩ。真ん中は何 V?",
+          "figure": {
+            "kind": "levels",
+            "points": [{ "label": "+", "v": 9 }, { "label": "真ん中", "v": 3, "hide": true }, { "label": "GND", "v": 0 }],
+            "steps": ["上 2 kΩ", "下 1 kΩ"]
+          },
+          "unit": "V",
+          "answer": 3,
+          "hint": "電池の電圧に、下 ÷(上 + 下)を掛けます。",
+          "explain": "9 × 1 ÷(2 + 1)= **3 V** です。"
+        },
+        {
+          "kind": "number",
+          "title": "下は何 kΩ?",
+          "question": "9 V の電池で、上が 1 kΩ。真ん中を 6 V にするには、下は何 kΩ?",
+          "figure": {
+            "kind": "levels",
+            "points": [{ "label": "+", "v": 9 }, { "label": "真ん中", "v": 6 }, { "label": "GND", "v": 0 }],
+            "steps": ["上 1 kΩ", "下 ? kΩ"]
+          },
+          "unit": "kΩ",
+          "answer": 2,
+          "hint": "下の抵抗にかかる電圧が 6 V、上にかかる電圧が 3 V です。",
+          "explain": "上に 3 V、下に 6 V。電圧は抵抗に比例するので、下は上の 2 倍の **2 kΩ** です。"
+        },
+        { "kind": "build", "title": "組んでみよう", "stage": 806, "prompt": "上の 1 kΩ はそのまま。下に抵抗を置いて、OUT を 6 V にしよう。" }
+      ],
+      "summary": ["真ん中 = 電池 × 下 ÷(上 + 下)。", "上と下が同じなら、電池の**半分**。", "上と下にかかる電圧の比は、**抵抗の比**と同じ。"],
+      "stages": [31, 2, 4]
+    },
+    {
+      "id": "c1-parallel",
+      "title": "並列つなぎ",
+      "lead": "横に並べた抵抗と、足し算になる電流。",
+      "cards": [
+        {
+          "kind": "text",
+          "title": "横に並べる = 並列",
+          "figure": { "kind": "circuit", "stage": 807, "show": "reference", "flow": true, "caption": "電流の道が 2 本に分かれる" },
+          "body": [
+            "抵抗の上どうし・下どうしをつないで横に並べることを**並列**といいます。",
+            "並列の抵抗には、どれにも**同じ電圧**がかかります。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "並列はどっち?",
+          "question": "抵抗が並列につながっているのは、A と B のどちら?",
+          "options": [
+            {
+              "label": "A",
+              "figure": { "kind": "circuit", "stage": 805, "show": "reference" },
+              "why": "A は抵抗が一列に並んだ**直列**です。電流の道は 1 本です。"
+            },
+            {
+              "label": "B",
+              "correct": true,
+              "figure": { "kind": "circuit", "stage": 807, "show": "reference" },
+              "why": "B は上どうし・下どうしがつながった**並列**です。電流の道が 2 本に分かれます。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電流は道ごとに分かれる",
+          "figure": { "kind": "illust", "name": "parallel-pipe", "alt": "管が 2 本に分かれて合流し、流れが足し算になる図" },
+          "body": [
+            "電流は道ごとに分かれて流れ、合わさると全体の電流になります。",
+            { "kind": "formula", "text": "全体 = 道 1 + 道 2" },
+            "それぞれの道の電流は、オームの法則で求められます。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "全体の電流",
+          "question": "9 V の電池に、1 kΩ を 2 本並列につなぎました。全体の電流は何 mA?",
+          "figure": { "kind": "circuit", "stage": 807, "show": "reference", "callouts": [{ "part": "a1", "text": "? mA" }] },
+          "unit": "mA",
+          "answer": 18,
+          "hint": "1 本の道に流れる電流は 9 V ÷ 1 kΩ。道は 2 本です。",
+          "explain": "1 本に 9 mA、2 本で 9 + 9 = **18 mA** です。"
+        },
+        {
+          "kind": "text",
+          "title": "札で確かめる",
+          "figure": { "kind": "circuit", "stage": 807, "show": "reference", "currents": true },
+          "body": [
+            "道ごとに **9 mA**、合わさって **18 mA**。札の矢印は電流の向きです。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "合わせた抵抗は?",
+          "question": "並列にすると、合わせた抵抗は?",
+          "figure": { "kind": "circuit", "stage": 807, "show": "reference", "readings": true, "caption": "1 本だと 9 mA、2 本の並列で 18 mA" },
+          "options": [
+            { "label": "大きくなる", "why": "電流が 9 mA から 18 mA に増えました。流れやすくなった = 抵抗は小さくなっています。" },
+            { "label": "小さくなる", "correct": true, "why": "同じ抵抗 2 本の並列は、1 本の**半分**です。1 kΩ が 2 本なら 0.5 kΩ。9 V ÷ 0.5 kΩ = 18 mA。" },
+            { "label": "変わらない", "why": "電流が 9 mA から 18 mA に増えたので、抵抗は変わっています。" }
+          ]
+        },
+        { "kind": "build", "title": "組んでみよう", "stage": 807, "prompt": "1 kΩ を 2 本使って、電流計に 18 mA を流そう。" }
+      ],
+      "summary": ["並列では、どの抵抗にも**同じ電圧**。", "全体の電流は、道ごとの電流の**足し算**。", "同じ抵抗 2 本の並列は、1 本の**半分**の抵抗。"],
+      "stages": []
+    },
+    {
+      "id": "c1-power",
+      "title": "電力と熱",
+      "lead": "電気のはたらきの大きさと、部品が焼けるわけ。",
+      "cards": [
+        {
+          "kind": "text",
+          "title": "電力",
+          "figure": { "kind": "circuit", "stage": 808, "show": "reference", "readings": true, "highlight": ["p1"] },
+          "body": [
+            "電気が 1 秒あたりにするはたらきを**電力**といいます。単位は **W(ワット)**。",
+            { "kind": "formula", "text": "P = V × I", "caption": "電力 = 電圧 × 電流" },
+            "小さいときは **mW(ミリワット)** を使います。1 W = 1000 mW。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "電力を求める",
+          "question": "抵抗に 9 V がかかり、9 mA 流れています。電力は何 mW?",
+          "figure": { "kind": "circuit", "stage": 808, "show": "reference", "readings": true, "callouts": [{ "part": "p1", "text": "? mW" }] },
+          "unit": "mW",
+          "answer": 81,
+          "hint": "V × mA で mW になります。",
+          "explain": "9 × 9 = **81 mW** です。"
+        },
+        {
+          "kind": "text",
+          "title": "電力は熱になる",
+          "figure": { "kind": "illust", "name": "heat", "alt": "抵抗から熱が出て、1 W を超えると焦げる図" },
+          "body": [
+            "抵抗は、電力を**熱**に変えます。電力が大きいほど熱くなります。",
+            { "kind": "warn", "text": "このゲームの抵抗は、**1 W** を超えると焼けてしまう。" }
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "小さい抵抗にしてみよう",
+          "stage": 808,
+          "part": "p1",
+          "prompt": "9 V の電池に、だんだん小さい抵抗をつないでみよう。",
+          "options": [
+            { "label": "1 kΩ", "value": 1000 },
+            { "label": "470 Ω", "value": 470 },
+            { "label": "220 Ω", "value": 220 },
+            { "label": "100 Ω", "value": 100 },
+            { "label": "47 Ω", "value": 47 }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "何が起きた?",
+          "question": "抵抗を小さくしていくと、何が起きた?",
+          "figure": { "kind": "circuit", "stage": 808, "show": "reference", "set": { "p1": 100 }, "readings": true, "highlight": ["p1"], "caption": "100 Ω のとき" },
+          "options": [
+            { "label": "電流が増えて、熱くなった", "correct": true, "why": "100 Ω では 9 V × 90 mA ≒ 0.81 W で熱くなり、47 Ω では約 1.7 W。**1 W を超えて焼けました**。" },
+            { "label": "電流が減って、冷たくなった", "why": "抵抗が小さいほど、電流は増えます(オームの法則)。" },
+            { "label": "何も変わらなかった", "why": "電流計の数字が、9 mA から 191 mA まで増えました。" }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "LED には抵抗を",
+          "figure": { "kind": "illust", "name": "led-limit", "alt": "電池と抵抗と LED を一列につないだ図" },
+          "body": [
+            "LED やトランジスタも、電流を流しすぎると**焼けます**。",
+            "LED に抵抗を一緒につなぐのは、**電流をちょうどよい大きさに決める**ためです(「半導体」の章で学びます)。"
+          ]
+        }
+      ],
+      "summary": ["電力 = 電圧 × 電流。単位は **W**。", "抵抗は電力を**熱**に変える。", "抵抗が小さすぎると電流が増え、部品が**焼ける**。"],
+      "stages": [21]
+    },
+    {
+      "id": "c1-tester",
+      "title": "テスターで調べる",
+      "lead": "電圧の下がり方から、回路の中を推理する。",
+      "cards": [
+        {
+          "kind": "text",
+          "title": "テスター",
+          "figure": { "kind": "illust", "name": "tester-probes", "alt": "テスターの赤と黒の棒を抵抗の両端に当てる図" },
+          "body": [
+            "盤の**テスター**は、点を 1 つ選ぶと、その点の電圧(GND からの高さ)を測ります。",
+            "2 点を選ぶと、**2 点の差**を測ります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "抵抗ごとに下がる",
+          "figure": { "kind": "circuit", "stage": 809, "show": "reference", "potential": true, "readings": true },
+          "body": [
+            "電流が流れていると、抵抗を通るたびに電圧が**下がります**。",
+            "図の OUT1 と OUT2 の高さを見てみよう。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "切れた抵抗にしてみよう",
+          "stage": 809,
+          "part": "p2",
+          "prompt": "同じ 1 kΩ を 3 本、直列につなぎました。まん中の抵抗を、切れた(断線した)ものにしてみよう。",
+          "options": [
+            { "label": "ふつう(1 kΩ)", "value": 1000 },
+            { "label": "切れている", "remove": true }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "両端の差は?",
+          "question": "ふつうのとき、まん中の抵抗の両端の電圧(OUT1 と OUT2 の差)は?",
+          "figure": { "kind": "circuit", "stage": 809, "show": "reference", "callouts": [{ "part": "p2", "text": "両端の差は?" }] },
+          "options": [
+            { "label": "3 V", "correct": true, "why": "6 − 3 = **3 V**。同じ抵抗 3 本なので、9 V が 3 V ずつに分かれます。" },
+            { "label": "6 V", "why": "6 V は OUT1 の高さです。両端の差は 6 − 3 です。" },
+            { "label": "9 V", "why": "9 V は電池の電圧の全部です。" }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "切れていると?",
+          "question": "まん中の抵抗が切れているとき、その両端の電圧は?",
+          "figure": { "kind": "circuit", "stage": 809, "show": "reference", "remove": ["p2"], "callouts": [{ "x": 10, "y": 5, "text": "切れた所の差は?" }] },
+          "options": [
+            { "label": "0 V", "why": "電流は 0 ですが、両端の高さは OUT1 が 9 V、OUT2 が 0 V でした。" },
+            { "label": "3 V", "why": "3 V ずつに分かれるのは、電流が流れているときです。" },
+            { "label": "9 V", "correct": true, "why": "電流が流れないので、上と下の抵抗では電圧が下がりません。切れた所に、電池の電圧が**全部**かかります。" }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電圧の階段で見る",
+          "figure": {
+            "kind": "levels",
+            "points": [{ "label": "+", "v": 9 }, { "label": "OUT1", "v": 9 }, { "label": "OUT2", "v": 0 }, { "label": "GND", "v": 0 }],
+            "steps": ["1 kΩ: 0 V", "切れた所: 9 V", "1 kΩ: 0 V"]
+          },
+          "body": [
+            "切れた部品の両端には**大きな電圧**がかかり、ほかの抵抗の両端は **0 V** になります。",
+            { "kind": "point", "text": "テスターで抵抗ごとに両端の差を測ると、壊れた部品が見つかる。" },
+            "「調べる」のワールドで使ってみよう。"
+          ]
+        }
+      ],
+      "summary": ["抵抗を通るたびに電圧が**下がる**。", "切れた部品の両端には、電池の電圧が**全部**かかる。", "テスターで **2 点の差**を測って、故障を探す。"],
+      "stages": [40, 41]
+    }
+  ]
+}

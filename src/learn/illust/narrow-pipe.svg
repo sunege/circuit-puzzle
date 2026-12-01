@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190">
+  <text x="160" y="24" font-size="13" text-anchor="middle" class="il-f-ink">抵抗が小さい(太い管)→ よく流れる</text>
+  <path d="M24 52 H296" class="il-f-none il-s-water" stroke-width="20"/>
+  <polygon points="82,52 64,42 64,62" class="il-f-flow"/>
+  <polygon points="170,52 152,42 152,62" class="il-f-flow"/>
+  <polygon points="258,52 240,42 240,62" class="il-f-flow"/>
+  <text x="160" y="104" font-size="13" text-anchor="middle" class="il-f-ink">抵抗が大きい(細い管)→ 流れにくい</text>
+  <path d="M24 138 H112 M208 138 H296" class="il-f-none il-s-water" stroke-width="20"/>
+  <rect x="112" y="128" width="96" height="20" class="il-f-soft il-s-line" stroke-width="1.5"/>
+  <path d="M112 138 H208" class="il-f-none il-s-water" stroke-width="6"/>
+  <polygon points="70,138 62,133 62,143" class="il-f-flow"/>
+  <polygon points="164,138 156,133 156,143" class="il-f-flow"/>
+  <polygon points="258,138 250,133 250,143" class="il-f-flow"/>
+  <text x="160" y="172" font-size="13" text-anchor="middle" class="il-f-accent">ここが抵抗</text>
+</svg>

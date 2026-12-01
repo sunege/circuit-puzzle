@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190">
+  <path d="M10 95 H80 M240 95 H310" class="il-f-none il-s-water" stroke-width="18"/>
+  <path d="M80 95 V45 H130 M190 45 H240 V95 M80 95 V145 H130 M190 145 H240 V95" class="il-f-none il-s-water" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M130 45 H190 M130 145 H190" class="il-f-none il-s-water" stroke-width="5"/>
+  <polygon points="52,95 34,85 34,105" class="il-f-flow"/>
+  <polygon points="292,95 274,85 274,105" class="il-f-flow"/>
+  <polygon points="114,45 104,39 104,51" class="il-f-flow"/>
+  <polygon points="114,145 104,139 104,151" class="il-f-flow"/>
+  <text x="160" y="30" font-size="13" text-anchor="middle" class="il-f-ink">道 1</text>
+  <text x="160" y="172" font-size="13" text-anchor="middle" class="il-f-ink">道 2</text>
+  <text x="44" y="76" font-size="13" text-anchor="middle" class="il-f-accent">全体</text>
+  <text x="276" y="76" font-size="13" text-anchor="middle" class="il-f-accent">全体</text>
+  <text x="160" y="100" font-size="14" font-weight="700" text-anchor="middle" class="il-f-accent">道 1 + 道 2</text>
+</svg>

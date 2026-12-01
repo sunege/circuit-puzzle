@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 210">
+  <line x1="8" y1="182" x2="312" y2="182" class="il-s-ink" stroke-width="2"/>
+  <text x="10" y="202" font-size="13" class="il-f-dim">GND(0 V の床)</text>
+  <rect x="18" y="138" width="86" height="44" class="il-f-soft il-s-line" stroke-width="1.5"/>
+  <rect x="19" y="152" width="84" height="29" class="il-f-water"/>
+  <rect x="200" y="96" width="104" height="86" class="il-f-soft il-s-line" stroke-width="1.5"/>
+  <rect x="204" y="44" width="96" height="52" class="il-f-soft il-s-line" stroke-width="1.5"/>
+  <rect x="205" y="58" width="94" height="37" class="il-f-water"/>
+  <path d="M104 160 H134" class="il-f-none il-s-water" stroke-width="8"/>
+  <path d="M150 143 V72 H205" class="il-f-none il-s-water" stroke-width="8"/>
+  <polygon points="150,92 143,104 157,104" class="il-f-flow"/>
+  <circle cx="150" cy="160" r="17" class="il-f-card il-s-ink" stroke-width="2"/>
+  <path d="M150 169 V151 M144 157 L150 151 L156 157" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="140" y="118" font-size="13" text-anchor="end" class="il-f-ink">ポンプ = 電池</text>
+  <path d="M104 152 H128 M174 152 H196 M174 58 H204" class="il-f-none il-s-dim" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <path d="M186 62 V148 M180 70 L186 62 L192 70 M180 140 L186 148 L192 140" class="il-f-none il-s-accent" stroke-width="2"/>
+  <text x="252" y="132" font-size="14" text-anchor="middle" class="il-f-ink">高さの差</text>
+  <text x="252" y="154" font-size="15" font-weight="700" text-anchor="middle" class="il-f-accent">= 電圧</text>
+</svg>
