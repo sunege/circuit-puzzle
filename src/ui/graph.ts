@@ -93,6 +93,8 @@ export function unitOf(stage: StageDef): Unit {
 export { bandHalfWidth, clipLabel, niceTicks } from './graphAxis';
 
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
+/** 枠の左端の x(縦軸の目盛りの数値と単位はこれより左)。試しの札をここから置く。 */
+export const PLOT_LEFT = MARGIN.left;
 
 /** 目標・許容幅・出力を重ねたグラフを svg に描く。中身は毎回作り直す。 */
 export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometry {

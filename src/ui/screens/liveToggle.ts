@@ -1,10 +1,11 @@
 import { h } from '../dom';
+import { PLOT_LEFT } from '../graph';
 
 export interface LiveToggle {
-  /** グラフ本体の左上に置くボタン。 */
+  /** グラフ本体の上の行、枠の左端に置くボタン。 */
   el: HTMLButtonElement;
-  /** 札の見た目の幅(px)。凡例の左端をずらすのに使う。 */
-  faceWidth(): number;
+  /** 凡例の左端(px)。札の右から始める。札が出ていなければ 0。 */
+  legendInset(): number;
   get(): boolean;
 }
 
@@ -24,5 +25,8 @@ export function createLiveToggle(onChange: () => void): LiveToggle {
     el.setAttribute('aria-pressed', String(liveOn));
     onChange();
   });
-  return { el, faceWidth: () => face.offsetWidth, get: () => liveOn };
+  // 縦軸の目盛りの数値・単位に重ならないよう、札の左端を枠の左端にそろえる(ボタンの左の余白 4 px を引く)
+  el.style.left = `${PLOT_LEFT - 4}px`;
+  const legendInset = (): number => (face.offsetWidth > 0 ? PLOT_LEFT + face.offsetWidth + 8 : 0);
+  return { el, legendInset, get: () => liveOn };
 }

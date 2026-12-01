@@ -89,7 +89,7 @@
   outline-offset: 1px;
 }
 
-/* ---- 試し(T67。グラフ本体の左上。判定区間の拡大と同じ見た目) ---- */
+/* ---- 試し(T67。グラフ本体の上の行、枠の左端から。left は liveToggle.ts が決める。判定区間の拡大と同じ見た目) ---- */
 .graph-live {
   position: absolute;
   top: 0;

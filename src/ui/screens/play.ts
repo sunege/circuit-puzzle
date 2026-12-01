@@ -208,7 +208,7 @@ export const mountPlay: MountScreen = (root, store) => {
     liveButton: live.el,
     mode: csv?.mode, // 実験室のグラフの種類(T98・T130)
     getLive: live.get,
-    getLiveInset: () => (live.faceWidth() > 0 ? live.faceWidth() + 10 : 0),
+    getLiveInset: live.legendInset,
     getShown: () => drawnBoard ?? presentBoard(),
     onSwitchTime: (t) => boardTime.setSwitchTime(t),
     onPlayback: (v) => (boardTime.setPlayback(v), announcePlayback(v, banner), interaction.setPlayback(v), v && v.phase !== 'first' && v.phase !== 'ended' && labScope?.follow(v.t)), // 拡大の窓のページ送り(T126)
