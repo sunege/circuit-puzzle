@@ -52,6 +52,11 @@ export interface PlaybackController {
   destroy(): void;
 }
 
+/** 時刻 t を、グラフに描いた横軸の範囲(win。なければそのまま)に収める。 */
+function clampToWindow(t: number, g: GraphGeometry): number {
+  return g.win ? Math.min(g.win.t1, Math.max(g.win.t0, t)) : t;
+}
+
 export function createPlaybackController(opts: PlaybackControllerOptions): PlaybackController {
   const d = opts.durationS;
   const lab = opts.lab === true; // ms 表記は実験室だけ(T92)
@@ -184,7 +189,8 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
       if (active && phase === 'first') endFirst();
     },
     inFirst: () => active && phase === 'first',
-    timeAtX: (x) => (geometry && !geometry.xy ? xToTime(x, geometry.xAt, d) : null),
+    // 実験室の拡大中(T126)は窓の中の時刻を選ぶ
+    timeAtX: (x) => (geometry && !geometry.xy ? clampToWindow(xToTime(x, geometry.xAt, d), geometry) : null),
     seekTo: seek,
     key(k) {
       if (!active || phase === 'first') return;

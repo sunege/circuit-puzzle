@@ -9,7 +9,8 @@ import { s } from './board/svg';
 import { formatQuantity } from './format';
 import { appendLegend, legendLine, LEGEND_Y, probeLegendItem } from './graphLegend';
 import type { LegendItem } from './graphLegend';
-import { isHidden, visibleItems } from './labView';
+import { isHidden, timeWindow as labTimeWindow, visibleItems, VOLT_GRID, voltRange } from './labView';
+import { appendGrid } from './graphGrid';
 import type { LabGraphView } from './labView';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
@@ -17,7 +18,7 @@ export { switchMarks } from './graphMarks';
 export type { SwitchMark } from './graphMarks';
 import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, labBaseRange, timeWindow } from './graphRange';
 import { envelopePoints, rangeValues, traceSeries } from './graphLab';
-import type { GraphZoom, Series } from './graphRange';
+import type { GraphZoom, Series, TimeWindow } from './graphRange';
 import { measuresOnly } from '../stages/blackBox';
 
 /** 判定区間を拡大したときの出力の点数(判定区間 0.5 s を約 1.25 ms 刻み)。 */
@@ -64,6 +65,10 @@ export interface GraphGeometry {
   xy?: boolean;
   /** 描画の枠(画面座標。y0 が下端、y1 が上端)。 */
   box: { x0: number; x1: number; y0: number; y1: number };
+  /** 横軸の範囲 [s](実験室の拡大中は窓。T126)。グラフをなぞる操作はこの中の時刻を選ぶ。 */
+  win?: TimeWindow;
+  /** 縦軸の範囲(表示の単位)。電圧の拡大を自動から始めるときに使う(T126)。 */
+  yRange?: { lo: number; hi: number };
 }
 
 /** 縦軸の単位。電流プローブ(面 3)は mA、電圧は V。 */
@@ -79,10 +84,6 @@ export function unitOf(stage: StageDef): Unit {
 export { bandHalfWidth, clipLabel, niceTicks } from './graphAxis';
 
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
-
-function fmtTick(v: number): string {
-  return String(Number(v.toPrecision(3)));
-}
 
 /** 目標・許容幅・出力を重ねたグラフを svg に描く。中身は毎回作り直す。 */
 export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometry {
@@ -110,7 +111,10 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const ripple = stage.judge.type === 'ripple' ? stage.judge : null;
   const avg = target.average;
   const judgeZoom = input.zoom === 'judge' && ripple !== null && avg !== undefined;
-  const win = timeWindow(stage, judgeZoom ? 'judge' : 'full');
+  // 実験室の時間の拡大(T126)。演出の予約(reserve)は全体のまま
+  const labZoom = stage.lab === true && view?.time != null && input.trace !== 'reserve';
+  const win = labZoom && view ? labTimeWindow(view, stage.durationS) : timeWindow(stage, judgeZoom ? 'judge' : 'full');
+  const voltDiv = stage.lab === true ? (view?.volt?.div ?? null) : null;
 
   // 目標と出力の点列(全体なら 200 点、拡大なら判定区間の中だけ)
   const targets: Series[] = target.samples.map((t) =>
@@ -141,6 +145,17 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     lo = r.lo * k;
     hi = r.hi * k;
     yTicks = niceTicks(lo, hi, JUDGE_TICKS);
+  } else if (voltDiv !== null && view) {
+    // 実験室の電圧の拡大(T126): 見えている値の中ほどのまわりに 8 目盛り。はみ出す値は端の札で示す
+    const shown = [...visibleItems(outputs, view), ...visibleItems(lives, view)].flatMap(rangeValues);
+    const r = voltRange(view, shown, { lo: 0, hi: 1 });
+    lo = r.lo * k;
+    hi = r.hi * k;
+    yTicks = Array.from({ length: VOLT_GRID + 1 }, (_, i) => lo + ((hi - lo) * i) / VOLT_GRID);
+    const ext = shown.flatMap((v) => Array.from(v)).filter(Number.isFinite);
+    const vmax = Math.max(...ext) * k;
+    const vmin = Math.min(...ext) * k;
+    clip = { over: ext.length > 0 && vmax > hi ? vmax : null, under: ext.length > 0 && vmin < lo ? vmin : null };
   } else {
     // 縦軸の範囲: 目標・帯・出力が収まり、0 を含む
     const grow = (v: number): void => {
@@ -178,7 +193,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     if (lo < 0 && clip.under === null) lo -= pad;
     yTicks = niceTicks(lo, hi, 5);
   }
-  if (yTicks.length > 1) {
+  if (yTicks.length > 1 && voltDiv === null) {
     // 目盛りの端まで軸を伸ばして、一番上・下の目盛りが枠内に収まるようにする
     hi = Math.max(hi, yTicks[yTicks.length - 1]);
     lo = Math.min(lo, yTicks[0]);
@@ -199,26 +214,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
 
   // 目盛り・格子(観測時間が 1 s 未満なら時間軸は ms。T92)
   const inMs = stage.lab === true && stage.durationS < 1;
-  const grid = s('g', { class: 'g-grid' });
-  for (const t of yTicks) {
-    const y = y0 - ((y0 - y1) * (t - lo)) / (hi - lo);
-    grid.append(
-      s('line', { class: t === 0 ? 'g-zero' : 'g-line', x1: x0, x2: x1, y1: y, y2: y }),
-      s('text', { class: 'g-tick', x: x0 - 5, y, 'text-anchor': 'end', 'dominant-baseline': 'central' }, fmtTick(t)),
-    );
-  }
-  for (const t of niceTicks(win.t0, win.t1, 5)) {
-    const x = XT(t);
-    grid.append(
-      s('line', { class: 'g-line v', x1: x, x2: x, y1, y2: y0 }),
-      s('text', { class: 'g-tick', x, y: y0 + 12, 'text-anchor': 'middle' }, fmtTick(inMs ? t * 1000 : t)),
-    );
-  }
-  grid.append(
-    s('text', { class: 'g-unit', x: x0 - 5, y: y1 - 8, 'text-anchor': 'end' }, unit.label),
-    s('text', { class: 'g-unit', x: x1, y: H - 2, 'text-anchor': 'end' }, inMs ? 'ms' : 's'),
-  );
-  svg.append(grid);
+  appendGrid(svg, { x0, x1, y0, y1, H, lo, hi, yTicks, yFixed: voltDiv !== null, win, xAt: XT, inMs, unitLabel: unit.label, timeDiv: labZoom ? (view?.time?.div ?? null) : null });
 
   // 判定しない区間(fromS より前)を薄く塗る(ripple・oscillation・fromS 付きの waveform)
   if (skipUntil !== null) {
@@ -355,5 +351,5 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     }
     return xy;
   });
-  return { n: outputs[0]?.values.length ?? N, paths, xAt: XT, box: { x0, x1, y0, y1 } };
+  return { n: outputs[0]?.values.length ?? N, paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi } };
 }

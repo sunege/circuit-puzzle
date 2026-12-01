@@ -1,6 +1,7 @@
 import type { BoardState } from '../../board/model';
 import type { Evaluation } from '../../stages/evaluate';
 import type { StageDef } from '../../stages/types';
+import type { GraphGeometry } from '../graph';
 import type { GraphZoom } from '../graphRange';
 import type { LabGraphView } from '../labView';
 import type { MeasureHints, MeasureStatus, Measurement } from '../measure';
@@ -69,6 +70,8 @@ export interface MeasureController {
   hasRun(): boolean;
   /** 最後の測定(盤面と評価。まだなら null)。 */
   last(): Measurement | null;
+  /** 直前に描いたグラフの座標(まだなら null。実験室の「表示」が使う。T126)。 */
+  geometry(): GraphGeometry | null;
   /** 最後に測定した盤面(まだなら null)。 */
   measuredBoard(): BoardState | null;
   /** 演出中か(盤の編集・元に戻すなどを止める)。 */

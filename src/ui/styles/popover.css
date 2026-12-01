@@ -264,3 +264,66 @@
   border-radius: 8px;
   cursor: pointer;
 }
+
+/* ---- 実験室のグラフの「表示」(T126) ---- */
+.screen.play {
+  position: relative;
+}
+
+.graph-view-btn {
+  flex: none;
+  padding: 0 var(--space-2);
+  font-size: 0.8rem;
+}
+
+.graph-view-btn[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+.graph-svg .g-line.div {
+  stroke-dasharray: 2 3;
+}
+
+.lab-view-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lab-view-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.lab-view-name {
+  flex: none;
+  width: 2.6em;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.lab-view-value {
+  flex: 1;
+  min-width: 5em;
+  text-align: center;
+  font-size: var(--font-s);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lab-view-step {
+  flex: none;
+  min-width: 40px;
+  padding: 0;
+}
+
+.lab-view-pan {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-left: var(--space-1);
+}
+
+.lab-view-reset {
+  align-self: flex-start;
+}

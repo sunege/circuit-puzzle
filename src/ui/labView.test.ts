@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAB_VIEW, isHidden, toggleHidden, visibleItems } from './labView';
+import { DEFAULT_LAB_VIEW, followTime, formatDiv, isHidden, panTime, TIME_DIVS, timeWindow, toggleHidden, visibleItems, VOLT_DIVS, voltRange, zoomTime, zoomVolt } from './labView';
+import type { LabGraphView } from './labView';
 
 describe('toggleHidden', () => {
   it('2 回で元に戻る', () => {
@@ -15,5 +16,77 @@ describe('toggleHidden', () => {
     const view = toggleHidden(DEFAULT_LAB_VIEW, 1);
     expect(Math.max(...visibleItems(series, view).flat())).toBe(1);
     expect(Math.max(...visibleItems(series, DEFAULT_LAB_VIEW).flat())).toBe(9);
+  });
+});
+
+describe('時間・電圧の拡大(T126)', () => {
+  const at = (center: number, div: number): LabGraphView => ({ ...DEFAULT_LAB_VIEW, time: { center, div } });
+  it('目盛りの候補は 1-2-5 の並び', () => {
+    expect(TIME_DIVS[0]).toBeCloseTo(1e-5, 12);
+    expect(TIME_DIVS[TIME_DIVS.length - 1]).toBe(5);
+    expect(TIME_DIVS.slice(0, 4)).toEqual([1e-5, 2e-5, 5e-5, 1e-4]);
+    expect(VOLT_DIVS[0]).toBe(0.001);
+    expect(VOLT_DIVS[VOLT_DIVS.length - 1]).toBe(5);
+    expect(VOLT_DIVS).toHaveLength(12);
+  });
+  it('timeWindow: center ± 5·div を 0〜観測時間に収める', () => {
+    const a = timeWindow(at(2, 1e-3), 5);
+    expect(a.t0).toBeCloseTo(1.995, 9);
+    expect(a.t1).toBeCloseTo(2.005, 9);
+    const b = timeWindow(at(0.001, 1e-3), 5);
+    expect(b.t0).toBeCloseTo(0, 9);
+    expect(b.t1).toBeCloseTo(0.01, 9);
+    const c = timeWindow(at(4.999, 1e-3), 5);
+    expect(c.t0).toBeCloseTo(4.99, 9);
+    expect(c.t1).toBeCloseTo(5, 9);
+    expect(timeWindow(DEFAULT_LAB_VIEW, 5)).toEqual({ t0: 0, t1: 5 });
+  });
+  it('zoomTime: 全体から +1 は選べる最大の div、最大から −1 は全体、最小から +1 は変わらない', () => {
+    const z = zoomTime(DEFAULT_LAB_VIEW, 1, 2, 1);
+    expect(z.time?.div).toBeCloseTo(0.1, 12);
+    expect(z.time?.center).toBeCloseTo(1, 12);
+    expect(zoomTime(z, -1, 2, 1).time).toBeNull();
+    const finer = zoomTime(z, 1, 2, 1.2);
+    expect(finer.time?.div).toBeCloseTo(0.05, 12);
+    expect(finer.time?.center).toBeCloseTo(1.2, 12);
+    const min = at(1, 1e-5);
+    expect(zoomTime(min, 1, 2, 1)).toBe(min);
+  });
+  it('panTime: 窓の幅の半分ずつずれ、端で止まる', () => {
+    const v = at(1, 0.1); // 窓 0.5〜1.5
+    const r = panTime(v, 1, 2);
+    expect(r.time?.center).toBeCloseTo(1.5, 9);
+    expect(panTime(r, 1, 2).time?.center).toBeCloseTo(1.5, 9); // 窓 1〜2 で止まる
+    const l = panTime(panTime(v, -1, 2), -1, 2);
+    expect(l.time?.center).toBeCloseTo(0.5, 9);
+    expect(panTime(DEFAULT_LAB_VIEW, 1, 2)).toBe(DEFAULT_LAB_VIEW);
+  });
+  it('followTime: 窓の外の時刻ならその時刻を中心に移す', () => {
+    const v = at(1, 0.01); // 0.95〜1.05
+    expect(followTime(v, 1.02, 5)).toBe(v);
+    expect(followTime(v, 1.06, 5).time?.center).toBeCloseTo(1.06, 9);
+    expect(followTime(v, 4.99, 5).time?.center).toBeCloseTo(4.95, 9);
+  });
+  it('zoomVolt: 自動から +1 は 範囲 / 8 以上の最小の div、最大から −1 は自動', () => {
+    const v = zoomVolt(DEFAULT_LAB_VIEW, 1, 10); // 10 / 8 = 1.25 → 2
+    expect(v.volt?.div).toBe(2);
+    expect(zoomVolt(v, 1, 10).volt?.div).toBe(1);
+    expect(zoomVolt(v, -1, 10).volt?.div).toBe(5);
+    expect(zoomVolt({ ...DEFAULT_LAB_VIEW, volt: { div: 5 } }, -1, 10).volt).toBeNull();
+    expect(zoomVolt(DEFAULT_LAB_VIEW, -1, 10)).toBe(DEFAULT_LAB_VIEW);
+    expect(zoomVolt({ ...DEFAULT_LAB_VIEW, volt: { div: 0.001 } }, 1, 10).volt?.div).toBe(0.001);
+  });
+  it('voltRange: div 0.5・値 2.3〜2.7 → 中心 2.5、0.5〜4.5', () => {
+    const r = voltRange({ ...DEFAULT_LAB_VIEW, volt: { div: 0.5 } }, [[2.3, 2.7]], { lo: -1, hi: 1 });
+    expect(r.lo).toBeCloseTo(0.5, 9);
+    expect(r.hi).toBeCloseTo(4.5, 9);
+    expect(voltRange(DEFAULT_LAB_VIEW, [[2.3, 2.7]], { lo: -1, hi: 1 })).toEqual({ lo: -1, hi: 1 });
+  });
+  it('formatDiv', () => {
+    expect(formatDiv(1e-2, 's')).toBe('10 ms/div');
+    expect(formatDiv(5e-4, 's')).toBe('500 µs/div');
+    expect(formatDiv(0.2, 'V')).toBe('0.2 V/div');
+    expect(formatDiv(1, 's')).toBe('1 s/div');
+    expect(formatDiv(0.05, 'V')).toBe('50 mV/div');
   });
 });

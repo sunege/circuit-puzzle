@@ -28,4 +28,10 @@ describe('envelope(T124)', () => {
     for (let c = 0; c < 100; c++) expect(e.min[c]).toBe(e.max[c]);
     expect(e.max[50]).toBeCloseTo(2 * (9 * 50.5) / 100, 6);
   });
+  it('窓が途中で終わるとき、最後の列に窓より後のステップを入れない(T126)', () => {
+    const times = Float64Array.from({ length: 101 }, (_, i) => i / 100);
+    const values = Float64Array.from(times, (t) => (t > 0.5 ? 100 : t));
+    const e = envelope(times, values, 0.2, 0.5, 30);
+    expect(e.max[29]).toBeCloseTo(0.5, 9);
+  });
 });

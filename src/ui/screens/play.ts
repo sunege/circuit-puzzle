@@ -31,6 +31,7 @@ import { createBoardSaver } from './boardSaver';
 import { attachHistoryButtons } from './playHistory';
 import { openLabFiles } from './labFilesSheet';
 import { createLabHeadButtons } from './labHeadButtons';
+import type { LabHeadButtons } from './labHeadButtons';
 import { openLabSettings } from './labSettingsSheet';
 import { openSourceSheet } from './sourceSheet';
 import { createGhost } from './ghostController';
@@ -84,13 +85,17 @@ export const mountPlay: MountScreen = (root, store) => {
   const graphSvg = s('svg', { class: 'graph-svg', role: 'img', 'aria-label': '目標と出力の波形' });
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
   const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '', title: `出力 (${SHORTCUTS.run})` });
-  const csv = stage.lab ? createLabHeadButtons(() => measure.last(), () => store.getState().save.lab?.currentName ?? '名前なし', (t) => banner.toast(t, 8000)) : null; // T95・T99
-  const graphHead = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), csv?.el, toggle);
+  const graphBody = h('div', { class: 'graph-body' }, graphSvg);
+  const labScope = stage.lab ? createLabScope(() => (measure.refresh(), csv?.syncView()), stage.durationS) : undefined; // 実験室のグラフの表示の状態(T125・T126)
+  const csv: LabHeadButtons | null = labScope ? createLabHeadButtons(() => measure.last(), () => store.getState().save.lab?.currentName ?? '名前なし', (t) => banner.toast(t, 8000), {
+    scope: labScope, durationS: stage.durationS, host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t),
+    graphBody, graphSvg, isXy: () => xy?.get() ?? false, playTime: () => measure.playback()?.t ?? null, geometry: () => measure.geometry(),
+  }) : null; // T95・T99・T126
+  const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), csv?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
   const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
-  const graphBody = h('div', { class: 'graph-body' }, graphSvg);
   const logic = createLogicPanel(stage); // 論理の面の真理値表(T113)
-  const graph = h('section', { class: 'graph-area' }, graphHead, statusEl, ...(logic ? [logic.el] : []), graphBody);
+  const graph: HTMLElement = h('section', { class: 'graph-area' }, graphHead, statusEl, ...(logic ? [logic.el] : []), graphBody);
   const status = createGraphStatus({ row: statusEl, overlayHost: graphBody, area: graph });
   let open = true;
   toggle.addEventListener('click', () => {
@@ -173,9 +178,8 @@ export const mountPlay: MountScreen = (root, store) => {
   const zoom = createZoomToggle(stage, () => measure.refresh()); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
   const live = createLiveToggle(() => measure.refresh()); // 試し(いまの回路の点線)のオン・オフ(T67)
-  const xy = stage.lab ? createXyToggle(() => measure.refresh()) : undefined; // 実験室の XY(T98)
+  const xy = stage.lab ? createXyToggle(() => (measure.refresh(), csv?.syncView())) : undefined; // 実験室の XY(T98)
   graphBody.append(live.el, ...(xy ? [xy.el] : []));
-  const labScope = stage.lab ? createLabScope(() => measure.refresh()) : undefined; // 実験室のグラフの表示の状態(T125)
   const measure = createMeasureController({
     stage,
     labView: labScope?.get,
@@ -195,7 +199,7 @@ export const mountPlay: MountScreen = (root, store) => {
     getLiveInset: () => (live.faceWidth() > 0 ? live.faceWidth() + 10 : 0),
     getShown: () => drawnBoard ?? presentBoard(),
     onSwitchTime: (t) => boardTime.setSwitchTime(t),
-    onPlayback: (v) => (boardTime.setPlayback(v), announcePlayback(v, banner), interaction.setPlayback(v)),
+    onPlayback: (v) => (boardTime.setPlayback(v), announcePlayback(v, banner), interaction.setPlayback(v), v && v.phase !== 'first' && v.phase !== 'ended' && labScope?.follow(v.t)), // 拡大の窓のページ送り(T126)
     corner,
     tools,
     tester: toolButtons.testerGroup,

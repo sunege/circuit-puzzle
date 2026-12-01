@@ -8,8 +8,10 @@ import { createFlowLayer } from '../board/flowLayer';
 import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
 import { renderGraph, switchMarks } from '../graph';
+import type { GraphGeometry } from '../graph';
 import { renderXyGraph } from '../graphXy';
 import type { GraphZoom } from '../graphRange';
+import type { LabGraphView } from '../labView';
 import { canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend } from '../measure';
 import type { MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
 import type { PlaybackView } from '../playback';
@@ -28,6 +30,9 @@ export const PASS_HOLD_MS = 1200;
 export const PASS_HOLD_REDUCED_MS = 600;
 
 export type { MeasureController, MeasureControllerOptions } from './measureTypes';
+
+/** 描き直しの判定に使う、実験室の表示の状態の文字列(T125・T126)。 */
+const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.hidden.join('')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt?.div ?? ''}` : '');
 
 const reducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,6 +53,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let holdTimer = 0;
   let skipping = false;
   let lastKey = '';
+  let geometry: GraphGeometry | null = null; // 直前に描いたグラフ(実験室の「表示」が使う。T126)
   let liveSerial = 0; // 試しの線の元の評価が変わるたびに増える(描き直しの判定用)
   const flow = createFlowLayer(opts.boardSvg);
   const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
@@ -130,9 +136,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       .map((m) => `${m.t}${m.label}`)
       .join(',');
 
-  const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus) => {
+  const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
     const issues = live?.issues ?? [];
-    return (opts.xy?.get() ? renderXyGraph : renderGraph)(graphSvg, {
+    return (geometry = (opts.xy?.get() ? renderXyGraph : renderGraph)(graphSvg, {
       stage,
       target,
       issues,
@@ -146,7 +152,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       labView: stage.lab ? opts.labView?.() : undefined,
       onToggleProbe: stage.lab ? opts.onToggleProbe : undefined,
       legendReserve: (opts.zoomButton ?? (opts.xy?.get() ? null : opts.xy?.el))?.offsetWidth ?? 0,
-    });
+    }));
   };
 
   /** 測定した盤面のままなら焼けた部品に印を付け、盤が変わったら消す。 */
@@ -180,7 +186,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     }
     const probeN = (measurement?.evaluation ?? live)?.probes.length ?? 0;
     if (probeN > 0) opts.xy?.setCount(probeN);
-    const key = [status, version, opts.getZoom(), opts.xy?.get() ?? false, (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, (opts.labView?.().hidden ?? []).join(''), liveShown() ? liveSerial : 0, markKey()].join(':');
+    const key = [status, version, opts.getZoom(), opts.xy?.get() ?? false, (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), liveShown() ? liveSerial : 0, markKey()].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       playback.redrawn(draw(status === 'fresh' ? 'solid' : 'ghost', status));
@@ -297,6 +303,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     skip,
     busy,
     last: () => measurement,
+    geometry: () => geometry,
     measuredBoard: () => measurement?.board ?? null,
     hasRun: () => ran,
     refresh: (ev) => refresh(ev),

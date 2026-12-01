@@ -44,7 +44,8 @@ export function envelope(times: ArrayLike<number>, values: ArrayLike<number>, t0
   let i = 0; // 次の列の最初のステップ
   for (let c = 0; c < cols; c++) {
     const a = t0 + width * c;
-    const b = c === cols - 1 ? Infinity : t0 + width * (c + 1);
+    const last = c === cols - 1; // 最後の列は t1 ちょうどのステップまで入れる(t1 より後は入れない。T126 の窓)
+    const b = last ? t1 : t0 + width * (c + 1);
     while (i < n && times[i] < a) i++;
     const centre = a + width / 2;
     const j = floorIndex(times, centre);
@@ -52,7 +53,7 @@ export function envelope(times: ArrayLike<number>, values: ArrayLike<number>, t0
     mid[c] = values[k];
     let lo = Infinity;
     let hi = -Infinity;
-    for (let m = i; m < n && times[m] < b; m++) {
+    for (let m = i; m < n && (times[m] < b || (last && times[m] <= b)); m++) {
       const v = values[m];
       if (v < lo) lo = v;
       if (v > hi) hi = v;

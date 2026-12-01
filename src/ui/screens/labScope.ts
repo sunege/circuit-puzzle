@@ -1,5 +1,5 @@
-// 実験室のグラフの表示の状態の持ち主(T125)。実験室を開いている間だけ。
-import { DEFAULT_LAB_VIEW, toggleHidden } from '../labView';
+// 実験室のグラフの表示の状態の持ち主(T125・T126)。実験室を開いている間だけ。
+import { DEFAULT_LAB_VIEW, followTime, toggleHidden } from '../labView';
 import type { LabGraphView } from '../labView';
 
 export interface LabScope {
@@ -7,14 +7,22 @@ export interface LabScope {
   set(view: LabGraphView): void;
   /** 測定点 p の表示・非表示を入れ替える。 */
   toggle(p: number): void;
+  /** 再生の時刻 t が拡大の窓の外に出たら、窓を t へ移す(ページ送り。T126)。 */
+  follow(t: number): void;
 }
 
-/** view が変わるたびに onChange(描き直し)を呼ぶ。 */
-export function createLabScope(onChange: () => void): LabScope {
+/** view が変わるたびに onChange(描き直し)を呼ぶ。durationS は観測時間(変えると画面ごと作り直すので固定)。 */
+export function createLabScope(onChange: () => void, durationS: number): LabScope {
   let view = DEFAULT_LAB_VIEW;
   const set = (v: LabGraphView): void => {
+    if (v === view) return;
     view = v;
     onChange();
   };
-  return { get: () => view, set, toggle: (p) => set(toggleHidden(view, p)) };
+  return {
+    get: () => view,
+    set,
+    toggle: (p) => set(toggleHidden(view, p)),
+    follow: (t) => set(followTime(view, t, durationS)),
+  };
 }
