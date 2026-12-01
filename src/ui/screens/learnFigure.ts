@@ -1,9 +1,18 @@
-// 単元のカードの図(T143)。回路の図は learnCircuit.ts(T147)、高さの図・挿し絵は T148。
+// 単元のカードの図(T143)。回路の図は learnCircuit.ts(T147)、高さの図は learnLevels.ts・挿し絵は learnIllust.ts(T148)。
 import type { LessonFigure } from '../../learn/types';
 import { circuitFigureEl } from '../learnCircuit';
+import { illustFigureEl } from '../learnIllust';
+import { levelsFigureEl } from '../learnLevels';
 
 /** `figure` の図(なければ null)。 */
 export function figureEl(figure: LessonFigure | undefined): HTMLElement | null {
-  if (!figure || figure.kind !== 'circuit') return null;
-  return circuitFigureEl(figure);
+  if (!figure) return null;
+  switch (figure.kind) {
+    case 'circuit':
+      return circuitFigureEl(figure);
+    case 'levels':
+      return levelsFigureEl(figure);
+    case 'illust':
+      return illustFigureEl(figure);
+  }
 }

@@ -31,6 +31,9 @@
   --pot-high: #e5322d; /* 電位の色(T85): 高い = 赤、低い = 青、不定 = 灰色 */
   --pot-low: #1f5fe0;
   --pot-none: #7b8494;
+  --il-water: #a9d4f5; /* 挿し絵(T148): 水・電流・焼けた抵抗 */
+  --il-flow: #1f5fe0;
+  --il-burnt: #2a2622;
   --flow-mark: #1c2330; /* 電流の札の矢印・引き出し線(背景の上。ダークは白) */
 
   --space-1: 4px;
@@ -75,6 +78,9 @@
     --pot-high: #ff5a52;
     --pot-low: #4a8dff;
     --pot-none: #7b8494;
+    --il-water: #2c5f86;
+    --il-flow: #9cc7ff;
+    --il-burnt: #07080a;
     --flow-mark: #ffffff;
   }
 }

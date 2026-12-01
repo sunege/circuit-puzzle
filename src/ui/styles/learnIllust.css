@@ -1,0 +1,145 @@
+/* 単元の挿し絵と高さの図(T148)。挿し絵のクラスは architecture.md 10 */
+.learn-illust-art {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.learn-illust-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.learn-illust .il-f-ink {
+  fill: var(--text);
+}
+
+.learn-illust .il-f-dim {
+  fill: var(--text-dim);
+}
+
+.learn-illust .il-f-soft {
+  fill: var(--surface-2);
+}
+
+.learn-illust .il-f-card {
+  fill: var(--surface);
+}
+
+.learn-illust .il-f-water {
+  fill: var(--il-water);
+}
+
+.learn-illust .il-f-flow {
+  fill: var(--il-flow);
+}
+
+.learn-illust .il-f-hot {
+  fill: var(--hot);
+}
+
+.learn-illust .il-f-high {
+  fill: var(--pot-high);
+}
+
+.learn-illust .il-f-accent {
+  fill: var(--accent);
+}
+
+.learn-illust .il-f-burnt {
+  fill: var(--il-burnt);
+}
+
+.learn-illust .il-f-none {
+  fill: none;
+}
+
+.learn-illust .il-s-ink {
+  stroke: var(--text);
+}
+
+.learn-illust .il-s-dim {
+  stroke: var(--text-dim);
+}
+
+.learn-illust .il-s-line {
+  stroke: var(--border);
+}
+
+.learn-illust .il-s-water {
+  stroke: var(--il-water);
+}
+
+.learn-illust .il-s-flow {
+  stroke: var(--il-flow);
+}
+
+.learn-illust .il-s-hot {
+  stroke: var(--hot);
+}
+
+.learn-illust .il-s-high {
+  stroke: var(--pot-high);
+}
+
+.learn-illust .il-s-accent {
+  stroke: var(--accent);
+}
+
+.learn-illust svg path,
+.learn-illust svg line {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 高さの図 */
+.levels-svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.levels-svg .lv-floor {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.levels-svg .lv-floor-text {
+  fill: var(--text-dim);
+}
+
+.levels-svg .lv-link {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.levels-svg .lv-tread {
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.levels-svg .lv-value {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+.levels-svg .lv-value.lv-unknown {
+  fill: var(--accent);
+}
+
+.levels-svg .lv-label {
+  fill: var(--text);
+}
+
+.levels-svg .lv-step {
+  fill: var(--text-dim);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
