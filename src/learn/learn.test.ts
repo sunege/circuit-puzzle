@@ -17,11 +17,16 @@ type NumberCard = Extract<LessonCard, { kind: 'number' }>;
 
 describe('データ', () => {
   it('章・単元・面が通る', () => {
-    expect(allChapters()).toHaveLength(1);
+    expect(allChapters()).toHaveLength(2);
     expect(allChapters()[0]?.lessons).toHaveLength(8);
-    expect(lessonStages()).toHaveLength(9);
+    expect(allChapters()[1]?.lessons.map((l) => l.id)).toEqual(['c2-time', 'c2-capacitor', 'c2-tau', 'c2-discharge']);
+    expect(lessonStages()).toHaveLength(14);
+    expect(lessonNo('c2-tau')).toBe('2-3');
+    expect(lessonsForStage(6).map((l) => l.id)).toEqual(['c2-capacitor', 'c2-tau']);
+    expect(lessonsForStage(14).map((l) => l.id)).toEqual(['c2-tau']);
     expect(lessonNo('c1-ohm')).toBe('1-3');
-    expect(nextLessonId('c1-tester')).toBeNull();
+    expect(nextLessonId('c1-tester')).toBe('c2-time');
+    expect(nextLessonId('c2-discharge')).toBeNull();
     expect(nextLessonId('c1-voltage')).toBe('c1-current');
     expect(lessonsForStage(32).map((l) => l.id)).toEqual(['c1-current', 'c1-ohm']);
     expect(chaptersForWorld(6).map((c) => c.id)).toEqual([1]);
@@ -51,6 +56,13 @@ describe('データ', () => {
     run(804, (b) => ({ ...b, parts: b.parts.map((p) => ({ ...p, value: 3000 })) }));
     run(806, (b) => ({ ...b, parts: b.parts.map((p) => ({ ...p, value: 1000 })) }));
     run(807, (b) => ({ ...b, parts: b.parts.slice(0, 1) })); // 抵抗 1 本
+    const val = (v: number) => (b: BoardState): BoardState => ({ ...b, parts: b.parts.map((p) => ({ ...p, value: v })) });
+    run(810, (b) => ({ ...b, parts: [], wires: [] }));
+    run(810, (b) => ({ ...b, parts: b.parts.map((p) => ({ ...p, timing: { start: 0, flips: [1] } })) }));
+    run(812, val(0.00001));
+    run(812, val(0.001));
+    for (const v of [1000, 10000, 47000]) run(813, val(v));
+    for (const v of [1000, 100000]) run(814, val(v));
   });
 });
 

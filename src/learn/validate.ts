@@ -7,7 +7,7 @@ import type { StageDef } from '../stages/types';
 import { illustNames } from './illust';
 import { hasPairedEmphasis } from './richText';
 import { getLessonStage, isLessonStageId } from './stages';
-import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure } from './types';
+import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, WaveFigure, WaveMark } from './types';
 
 export type Obj = Record<string, unknown>;
 
@@ -118,12 +118,8 @@ function callout(v: unknown, path: string, stage: StageDef, ids: Set<string>): F
   return out;
 }
 
-function circuit(o: Obj, path: string): CircuitFigure {
-  const stage = lessonStage(o.stage, `${path}.stage`);
-  if (o.show !== 'fixed' && o.show !== 'reference') fail(`${path}.show`, "は 'fixed' か 'reference' でなければなりません");
-  const out: CircuitFigure = { kind: 'circuit', stage: stage.id, show: o.show };
-  const parts = baseBoard(stage, o.show).parts;
-  const ids = new Set(parts.map((p) => p.id));
+/** 回路の図と波形の図に共通の remove・set */
+function editFields(o: Obj, path: string, stage: StageDef, parts: BoardState['parts'], ids: Set<string>, out: { remove?: string[]; set?: Record<string, number> }): void {
   if (o.remove !== undefined) out.remove = idList(o.remove, `${path}.remove`, ids);
   if (o.set !== undefined) {
     const set = obj(o.set, `${path}.set`);
@@ -141,6 +137,15 @@ function circuit(o: Obj, path: string): CircuitFigure {
       out.set[id] = value;
     }
   }
+}
+
+function circuit(o: Obj, path: string): CircuitFigure {
+  const stage = lessonStage(o.stage, `${path}.stage`);
+  if (o.show !== 'fixed' && o.show !== 'reference') fail(`${path}.show`, "は 'fixed' か 'reference' でなければなりません");
+  const out: CircuitFigure = { kind: 'circuit', stage: stage.id, show: o.show };
+  const parts = baseBoard(stage, o.show).parts;
+  const ids = new Set(parts.map((p) => p.id));
+  editFields(o, path, stage, parts, ids, out);
   if (o.highlight !== undefined) {
     out.highlight = idList(o.highlight, `${path}.highlight`, ids);
     for (const id of out.highlight) if (out.remove?.includes(id)) fail(`${path}.highlight`, `の ${id} は remove した部品です`);
@@ -154,6 +159,48 @@ function circuit(o: Obj, path: string): CircuitFigure {
     const t = optTrue(o[k], `${path}.${k}`);
     if (t) out[k] = t;
   }
+  return out;
+}
+
+function wave(o: Obj, path: string): WaveFigure {
+  const stage = lessonStage(o.stage, `${path}.stage`);
+  if (o.show !== 'fixed' && o.show !== 'reference') fail(`${path}.show`, "は 'fixed' か 'reference' でなければなりません");
+  const out: WaveFigure = { kind: 'wave', stage: stage.id, show: o.show };
+  const parts = baseBoard(stage, o.show).parts;
+  editFields(o, path, stage, parts, new Set(parts.map((p) => p.id)), out);
+  let chosen = stage.probes;
+  if (o.probes !== undefined) {
+    const list = arr(o.probes, `${path}.probes`);
+    if (list.length === 0) fail(`${path}.probes`, 'は 1 つ以上必要です');
+    const labels = list.map((x, i) => str(x, `${path}.probes[${i}]`));
+    chosen = labels.map((l, i) => {
+      const p = stage.probes.find((q) => q.label === l);
+      if (!p) return fail(`${path}.probes[${i}]`, `の ${l} が面 ${stage.id} の測定点にありません`);
+      return p;
+    });
+    out.probes = labels;
+  }
+  if (new Set(chosen.map((p) => p.kind)).size > 1) fail(`${path}.probes`, 'は電圧と電流を混ぜられません');
+  if (o.marks !== undefined) {
+    const list = arr(o.marks, `${path}.marks`);
+    if (list.length > 4) fail(`${path}.marks`, 'は 4 個までです');
+    out.marks = list.map((m, i) => waveMark(m, `${path}.marks[${i}]`, stage.durationS));
+  }
+  return out;
+}
+
+function waveMark(v: unknown, path: string, durationS: number): WaveMark {
+  const o = obj(v, path);
+  const text = str(o.text, `${path}.text`);
+  if ([...text].length > 16) fail(`${path}.text`, 'は 16 文字までです');
+  if (o.t === undefined && o.v === undefined) fail(path, 'は t か v の少なくとも一方が必要です');
+  const out: WaveMark = { text };
+  if (o.t !== undefined) {
+    const t = num(o.t, `${path}.t`);
+    if (t < 0 || t > durationS) fail(`${path}.t`, `は 0〜${durationS} 秒でなければなりません`);
+    out.t = t;
+  }
+  if (o.v !== undefined) out.v = num(o.v, `${path}.v`);
   return out;
 }
 
@@ -187,6 +234,9 @@ export function figure(v: unknown, path: string): LessonFigure {
     case 'circuit':
       out = circuit(o, path);
       break;
+    case 'wave':
+      out = wave(o, path);
+      break;
     case 'levels':
       out = levels(o, path);
       break;
@@ -197,7 +247,7 @@ export function figure(v: unknown, path: string): LessonFigure {
       break;
     }
     default:
-      return fail(`${path}.kind`, 'は circuit・levels・illust のどれかでなければなりません');
+      return fail(`${path}.kind`, 'は circuit・wave・levels・illust のどれかでなければなりません');
   }
   if (o.caption !== undefined) out.caption = str(o.caption, `${path}.caption`);
   return out;

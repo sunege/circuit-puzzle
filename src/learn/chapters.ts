@@ -1,17 +1,27 @@
 // 単元の読み込みと検証(T141)。
+import { timingProblem } from '../board/model';
 import { allStages } from '../stages';
 import { getLessonStage } from './stages';
 import type { ChapterDef, LessonCard, LessonDef, LessonFigure, TweakOption } from './types';
 import { arr, block, fail, figure, lessonStage, num, obj, rich, richList, str, title } from './validate';
 import type { StageDef } from '../stages/types';
 import chapter1 from './data/chapter1.json';
+import chapter2 from './data/chapter2.json';
 
 function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: string }): TweakOption {
   const o = obj(v, path);
   const label = str(o.label, `${path}.label`);
   const hasValue = o.value !== undefined;
   const hasRemove = o.remove !== undefined;
-  if (hasValue === hasRemove) fail(path, 'は value か remove のどちらか一方だけを持ちます');
+  const hasFlips = o.flips !== undefined;
+  if ([hasValue, hasRemove, hasFlips].filter(Boolean).length !== 1) fail(path, 'は value・remove・flips のどれか 1 つだけを持ちます');
+  if (hasFlips) {
+    if (part.type !== 'switch' && part.type !== 'spdt') fail(`${path}.flips`, `は スイッチか切替スイッチにだけ付けられます(${part.type})`);
+    const flips = arr(o.flips, `${path}.flips`).map((x, i) => num(x, `${path}.flips[${i}]`));
+    const problem = timingProblem({ start: 0, flips }, stage.durationS);
+    if (problem) fail(`${path}.flips`, `が不正です: ${problem}`);
+    return { label, flips };
+  }
   if (hasRemove) {
     if (o.remove !== true) fail(`${path}.remove`, 'は true でなければなりません');
     return { label, remove: true };
@@ -77,7 +87,7 @@ function card(v: unknown, path: string): LessonCard {
       if (!part) fail(`${path}.part`, `の ${partId} が面 ${stage.id} にありません`);
       const opts = arr(o.options, `${path}.options`);
       if (opts.length < 2 || opts.length > 6) fail(`${path}.options`, 'は 2〜6 個でなければなりません');
-      return {
+      const out: Extract<LessonCard, { kind: 'tweak' }> = {
         kind: 'tweak',
         title: t,
         stage: stage.id,
@@ -85,6 +95,16 @@ function card(v: unknown, path: string): LessonCard {
         prompt: rich(o.prompt, `${path}.prompt`),
         options: opts.map((x, i) => tweakOption(x, `${path}.options[${i}]`, stage, part)),
       };
+      if (o.view !== undefined) {
+        if (o.view !== 'readings' && o.view !== 'wave') fail(`${path}.view`, "は 'readings' か 'wave' でなければなりません");
+        out.view = o.view;
+      }
+      if (o.probe !== undefined) {
+        if (o.view !== 'wave') fail(`${path}.probe`, "は view が 'wave' のときだけ付けられます");
+        out.probe = str(o.probe, `${path}.probe`);
+        if (!stage.probes.some((p) => p.label === out.probe)) fail(`${path}.probe`, `の ${out.probe} が面 ${stage.id} の測定点にありません`);
+      }
+      return out;
     }
     case 'build': {
       const stage = lessonStage(o.stage, `${path}.stage`);
@@ -145,7 +165,7 @@ let cache: ChapterDef[] | null = null;
 export function allChapters(): ChapterDef[] {
   if (!cache) {
     const seen = new Set<string>();
-    cache = [parseChapter(chapter1, seen)];
+    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen)];
   }
   return cache;
 }

@@ -65,3 +65,8 @@
 - データ(`chapter2.json`・単元の面・挿し絵)を変えること。数値が合わなければ止まって報告する
 
 ## 実装メモ
+- 型・検証・`src/learn/wave.ts`(`waveFigureData`・`tweakWaveData`・`waveYRange`)を作った。数値は指定どおりすべて一致、データは変えていない。
+- `validate.ts` の回路の図の `set`・`remove` を `editFields` に切り出し、wave と共有。
+- `figureEl` の wave は `p.learn-wave-todo`(T151 が置き換え)。`view: 'wave'` の tweak は読み値のまま(T152 が置き換え)。
+- `waveYRange` は値が全部 0 のとき hi を 1 にする。`tweakWaveData` の線の `label` は選択肢の label。
+- ブラウザでの画面確認はしていない(純粋ロジックのチケット)。

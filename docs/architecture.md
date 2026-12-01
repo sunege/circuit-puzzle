@@ -1247,3 +1247,5 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
 
 - **検証**(T150。今の検証の作法どおり、理由つきの Error): wave の `stage` は単元の面、`probes` の各 label は面の測定点にある、選んだ測定点の種類(電圧・電流)がそろう(省いたときは面の全部の測定点でそろう)、`marks` は 0〜4 個で `t` と `v` の少なくとも一方、`t` は 0〜durationS、`text` は 1〜16 文字。tweak の選択肢は value・remove・flips のちょうど 1 つ、flips は部品が switch か spdt で `timingProblem({ start: 0, flips }, durationS)` が null。`view` は 'readings' か 'wave'、`probe` は `view: 'wave'` のときだけで、面の測定点にある。
 - **章の一覧**(T153): 章が増えるので、章ごとの修了数と畳み。ワールドの見出しの「学ぶ」は、章が複数あっても 1 つ。
+
+**T150 実装済み**: 型(`WaveMark`・`WaveFigure`・`TweakOption.flips`・tweak の `view`・`probe`)は `src/learn/types.ts`、検証は `validate.ts`(`wave`・`editFields`)と `chapters.ts`(`tweakOption`)。`stages.ts` に 810〜814、`allChapters()` に `chapter2.json`。`figureBoard` は `CircuitFigure | WaveFigure` を受ける。`tweakBoard` は `flips` を部品の `timing: { start: 0, flips }` にする。計算は `src/learn/wave.ts`: `WAVE_POINTS`(301)・`WaveLine`・`WaveData`・`waveFigureData(stage, fig)`・`tweakWaveData(stage, card)`(どちらもメモ化)・`waveYRange(lines, marks?)`。`figureEl` の wave はかりの表示(T151 が置き換える)。

@@ -41,13 +41,30 @@ export interface IllustFigure {
   alt: string;
   caption?: string;
 }
-export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure;
+/** 波形の図の印。t だけ: 縦の破線 / v だけ: 横の破線 / 両方: 点と軸までの破線 */
+export interface WaveMark {
+  t?: number; // 時刻 [s]。0〜durationS
+  v?: number; // 値。電圧は V、電流は A
+  text: string; // 16 文字まで
+}
+export interface WaveFigure {
+  kind: 'wave';
+  stage: number; // 単元の面
+  show: 'fixed' | 'reference';
+  set?: Record<string, number>;
+  remove?: string[];
+  probes?: string[]; // 描く測定点の label。省くと全部(電圧と電流を混ぜない)
+  marks?: WaveMark[]; // 0〜4 個
+  caption?: string;
+}
+export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure;
 
-/** value か remove のどちらか一方 */
+/** value・remove・flips のどれか 1 つ。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips }) */
 export interface TweakOption {
   label: string;
   value?: number;
   remove?: true;
+  flips?: number[];
 }
 
 export type LessonCard =
@@ -60,7 +77,7 @@ export type LessonCard =
       options: { label: string; correct?: true; why: string; figure?: LessonFigure }[]; // figure は全部の選択肢にあるか、どれにもないか
     }
   | { kind: 'number'; title: string; question: string; figure?: LessonFigure; unit: string; answer: number; tolerance?: number; hint: string; explain: string }
-  | { kind: 'tweak'; title: string; stage: number; part: string; prompt: string; options: TweakOption[] }
+  | { kind: 'tweak'; title: string; stage: number; part: string; prompt: string; options: TweakOption[]; view?: 'readings' | 'wave'; probe?: string }
   | { kind: 'build'; title: string; stage: number; prompt: string };
 
 export interface LessonDef {
