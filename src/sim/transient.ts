@@ -95,17 +95,20 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   const steps = Math.round(options.duration / dt);
   const { nodeCount, elements } = netlist;
 
-  const times = new Float64Array(steps + 1);
-  const voltages: Float64Array[] = Array.from({ length: nodeCount }, () => new Float64Array(steps + 1));
+  // 記録するのは n0 以降のステップだけ(T129。recordFromS)。計算は 0 から全ステップ
+  const n0 = options.recordFromS === undefined ? 0 : Math.min(steps + 1, Math.max(0, Math.ceil((options.recordFromS - dt / 2) / dt - 1e-9)));
+  const len = steps + 1 - n0;
+  const times = new Float64Array(len);
+  const voltages: Float64Array[] = Array.from({ length: nodeCount }, () => new Float64Array(len));
   const currents: Record<string, Float64Array> = {};
   for (const el of elements) {
     if (el.kind === 'battery' || el.kind === 'acSource' || el.kind === 'ammeter' || el.kind === 'inductor') {
-      currents[el.id] = new Float64Array(steps + 1);
+      currents[el.id] = new Float64Array(len);
     } else if (el.kind === 'resistor' || el.kind === 'capacitor' || el.kind === 'switch') {
-      currents[el.id] = new Float64Array(steps + 1); // T65: 配線ごとの電流の計算用(a → b)
+      currents[el.id] = new Float64Array(len); // T65: 配線ごとの電流の計算用(a → b)
     } else if (el.kind === 'spdt') {
-      currents[`${el.id}:a`] = new Float64Array(steps + 1); // common → a
-      currents[`${el.id}:b`] = new Float64Array(steps + 1); // common → b
+      currents[`${el.id}:a`] = new Float64Array(len); // common → a
+      currents[`${el.id}:b`] = new Float64Array(len); // common → b
     }
   }
   // コンデンサの直前の両端電圧(a − b)。n = 0 の直前は 0 V
@@ -114,7 +117,7 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   const indCurrent = new Map<string, number>();
   // 状態を持つ素子(ダイオードなど)。状態はステップ間で引き継ぐ
   const devices = new DeviceBank(elements);
-  for (const id of devices.currentIds()) currents[id] = new Float64Array(steps + 1);
+  for (const id of devices.currentIds()) currents[id] = new Float64Array(len);
   const warnings: string[] = [];
   let deviceWarned = false;
   let short: SimResult['short'] = null;
@@ -122,7 +125,8 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
 
   for (let n = 0; n <= steps; n++) {
     const t = n * dt;
-    times[n] = t;
+    const r = n - n0; // 記録の配列の添字。負(記録前)への書き込みは型付き配列では無視される
+    if (r >= 0) times[r] = t;
     let x: Float64Array = new Float64Array(0);
     devices.beginStep();
     for (let iter = 0; iter < MAX_DEVICE_ITERATIONS; iter++) {
@@ -180,36 +184,36 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
     }
     const v = (node: NodeId): number => (node === 0 ? 0 : x[node - 1]);
     for (let k = 1; k < nodeCount; k++) {
-      voltages[k][n] = x[k - 1];
+      voltages[k][r] = x[k - 1];
       if (spark === null && Math.abs(x[k - 1]) > SPARK_VOLTS) spark = { t, volts: Math.abs(x[k - 1]) };
     }
 
-    for (const [id, amps] of devices.currents(v)) currents[id][n] = amps;
+    for (const [id, amps] of devices.currents(v)) currents[id][r] = amps;
     for (const el of elements) {
       if (el.kind === 'battery' || el.kind === 'acSource') {
         const amps = (emf(el, t) - (v(el.pos) - v(el.neg))) / SOURCE_RESISTANCE;
-        currents[el.id][n] = amps;
+        currents[el.id][r] = amps;
         if (short === null && Math.abs(amps) > SHORT_AMPS) short = { t, elementId: el.id, amps: Math.abs(amps) };
       } else if (el.kind === 'ammeter') {
-        currents[el.id][n] = (v(el.a) - v(el.b)) / AMMETER_RESISTANCE;
+        currents[el.id][r] = (v(el.a) - v(el.b)) / AMMETER_RESISTANCE;
       } else if (el.kind === 'resistor') {
-        currents[el.id][n] = (v(el.a) - v(el.b)) / el.ohms;
+        currents[el.id][r] = (v(el.a) - v(el.b)) / el.ohms;
       } else if (el.kind === 'switch') {
         const ohms = switchClosed(el.events, t) ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS;
-        currents[el.id][n] = (v(el.a) - v(el.b)) / ohms;
+        currents[el.id][r] = (v(el.a) - v(el.b)) / ohms;
       } else if (el.kind === 'spdt') {
         const to = spdtTo(el.events, t);
-        currents[`${el.id}:a`][n] = (v(el.common) - v(el.a)) / (to === 'a' ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS);
-        currents[`${el.id}:b`][n] = (v(el.common) - v(el.b)) / (to === 'b' ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS);
+        currents[`${el.id}:a`][r] = (v(el.common) - v(el.a)) / (to === 'a' ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS);
+        currents[`${el.id}:b`][r] = (v(el.common) - v(el.b)) / (to === 'b' ? SWITCH_CLOSED_OHMS : SWITCH_OPEN_OHMS);
       } else if (el.kind === 'capacitor') {
         const vab = v(el.a) - v(el.b);
         // 後退オイラーと同じ式 C·(v_n − v_{n−1})/Δt(n = 0 の直前は 0 V)
-        currents[el.id][n] = (el.farads * (vab - (capVoltage.get(el.id) ?? 0))) / dt;
+        currents[el.id][r] = (el.farads * (vab - (capVoltage.get(el.id) ?? 0))) / dt;
         capVoltage.set(el.id, vab);
       } else if (el.kind === 'inductor') {
         const amps = inductorCurrent(el.henries, dt, indCurrent.get(el.id) ?? 0, v(el.a) - v(el.b));
         indCurrent.set(el.id, amps);
-        currents[el.id][n] = amps;
+        currents[el.id][r] = amps;
       }
     }
   }

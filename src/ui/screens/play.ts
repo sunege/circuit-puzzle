@@ -31,6 +31,8 @@ import { createBoardSaver } from './boardSaver';
 import { attachHistoryButtons } from './playHistory';
 import { openLabFiles } from './labFilesSheet';
 import { createLabHeadButtons } from './labHeadButtons';
+import { createLabRefine } from './labRefine';
+import { DEFAULT_LAB_VIEW } from '../labView';
 import type { LabHeadButtons } from './labHeadButtons';
 import { openLabSettings } from './labSettingsSheet';
 import { openSourceSheet } from './sourceSheet';
@@ -87,9 +89,16 @@ export const mountPlay: MountScreen = (root, store) => {
   const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '', title: `出力 (${SHORTCUTS.run})` });
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
   const labScope = stage.lab ? createLabScope(() => (measure.refresh(), csv?.syncView()), stage.durationS) : undefined; // 実験室のグラフの表示の状態(T125・T126)
+  const labRefine = stage.lab
+    ? createLabRefine({
+        stage, getMeasurement: () => measure.last(), getPresent: () => presentBoard(), getView: labScope?.get ?? (() => DEFAULT_LAB_VIEW),
+        plotWidth: () => { const b = measure.geometry()?.box; return b ? b.x1 - b.x0 : 0; }, isXy: () => xy?.get() ?? false,
+        onChange: () => (measure.refresh(), csv?.syncView()),
+      })
+    : undefined; // 拡大した区間の細かい計算(T129)
   const csv: LabHeadButtons | null = labScope ? createLabHeadButtons(() => measure.last(), () => store.getState().save.lab?.currentName ?? '名前なし', (t) => banner.toast(t, 8000), {
     scope: labScope, durationS: stage.durationS, host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t),
-    graphBody, graphSvg, isXy: () => xy?.get() ?? false, playTime: () => measure.playback()?.t ?? null, geometry: () => measure.geometry(),
+    graphBody, graphSvg, isXy: () => xy?.get() ?? false, playTime: () => measure.playback()?.t ?? null, geometry: () => measure.geometry(), refine: labRefine,
   }) : null; // T95・T99・T126
   const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), csv?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
@@ -183,6 +192,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const measure = createMeasureController({
     stage,
     labView: labScope?.get,
+    labRefine,
     onToggleProbe: labScope?.toggle,
     onMoveCursor: labScope?.moveCursor,
     runButton,

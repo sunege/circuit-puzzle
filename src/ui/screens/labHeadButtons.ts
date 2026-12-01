@@ -42,7 +42,7 @@ export function createLabHeadButtons(
   syncCursor(false); // xy はこの時点ではまだ作られていない
   return {
     el: h('span', { class: 'graph-lab-buttons' }, view.el, measureBtn.el, cursorBtn, sound.el, csv.el),
-    sync: () => (csv.sync(), sound.sync(), measureBtn.sync()),
+    sync: () => (csv.sync(), sound.sync(), measureBtn.sync(), view.sync()),
     syncView: () => (view.sync(), syncCursor(), measureBtn.sync()),
     destroy: () => (sound.stop(), view.destroy(), measureBtn.destroy()),
   };

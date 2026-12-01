@@ -4,6 +4,7 @@ import type { StageDef } from '../../stages/types';
 import type { GraphGeometry } from '../graph';
 import type { GraphZoom } from '../graphRange';
 import type { LabGraphView } from '../labView';
+import type { LabRefine } from './labRefine';
 import type { MeasureHints, MeasureStatus, Measurement } from '../measure';
 import type { PlaybackView } from '../playback';
 import type { PlaybackKey } from '../playbackKeys';
@@ -59,6 +60,8 @@ export interface MeasureControllerOptions {
   /** 実験室のグラフの表示の状態(T125)と、凡例を押したとき(測定点 p の表示・非表示を切り替える)。 */
   labView?: () => LabGraphView;
   onToggleProbe?(p: number): void;
+  /** 拡大した区間を細かく計算し直した結果(T129)。 */
+  labRefine?: LabRefine;
   /** 水平カーソルをドラッグ・キーで動かした(i 本目を電圧 v へ。T127)。 */
   onMoveCursor?(i: number, v: number): void;
 }

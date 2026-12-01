@@ -18,6 +18,7 @@ export { switchMarks } from './graphMarks';
 export type { SwitchMark } from './graphMarks';
 import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, labBaseRange, timeWindow } from './graphRange';
 import { envelopePoints, rangeValues, traceSeries } from './graphLab';
+import type { RefinedTrace } from './graphLab';
 import type { GraphZoom, Series, TimeWindow } from './graphRange';
 import { measuresOnly } from '../stages/blackBox';
 
@@ -51,6 +52,8 @@ export interface GraphInput {
   labView?: LabGraphView;
   /** 実験室の凡例を押したとき(測定点 p の表示・非表示)。あれば凡例の項目がボタンになる。 */
   onToggleProbe?: (p: number) => void;
+  /** 実験室の細かく計算し直した窓(T129)。出力の線だけをこれで描く。 */
+  refined?: RefinedTrace | null;
 }
 
 /** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
@@ -124,7 +127,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     judgeZoom ? clipSeries(t, stage.durationS, win.t0) : { t0: 0, t1: stage.durationS, values: t },
   );
   const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - MARGIN.right)) : null };
-  const outputs: Series[] = measured?.sim ? traceSeries(measured.sim, measured.probes, trace) : [];
+  const outputs: Series[] = measured?.sim ? traceSeries(measured.sim, measured.probes, { ...trace, refined: input.refined }) : [];
   // 試しの線(T67)。出力と同じ取り方
   const lv = input.live;
   const lives: Series[] = lv?.sim && issues.length === 0 && lv.judge?.short !== true ? traceSeries(lv.sim, lv.probes, trace) : [];

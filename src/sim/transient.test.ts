@@ -201,3 +201,32 @@ describe('simulate(過渡)', () => {
     expect(elapsed).toBeLessThan(200);
   });
 });
+
+describe('simulate の recordFromS(T129)', () => {
+  const net: Netlist = {
+    nodeCount: 3,
+    elements: [
+      { kind: 'acSource', id: 'AC', pos: 1, neg: 0, amplitude: 1, hz: 159 },
+      { kind: 'resistor', id: 'R', a: 1, b: 2, ohms: 1000 },
+      { kind: 'capacitor', id: 'C', a: 2, b: 0, farads: 1e-6 },
+    ],
+  };
+  it('記録は t ≥ recordFromS − dt/2 のステップだけで、値は全部記録したときの後半と一致する', () => {
+    const full = simulate(net, { duration: 0.1, dt: 1e-5 });
+    const part = simulate(net, { duration: 0.1, dt: 1e-5, recordFromS: 0.05 });
+    expect(part.times[0]).toBeCloseTo(0.05, 12);
+    expect(part.times.length).toBe(5001);
+    const off = full.times.length - part.times.length;
+    for (let i = 0; i < part.times.length; i += 97) {
+      expect(part.times[i]).toBeCloseTo(full.times[off + i], 12);
+      expect(part.voltages[2][i]).toBeCloseTo(full.voltages[2][off + i], 12);
+      expect(part.currents.C[i]).toBeCloseTo(full.currents.C[off + i], 12);
+      expect(part.currents.AC[i]).toBeCloseTo(full.currents.AC[off + i], 12);
+    }
+    expect(part.voltages[2].length).toBe(5001);
+    expect(part.short).toEqual(full.short);
+  });
+  it('省略したときは全部', () => {
+    expect(simulate(net, { duration: 0.01, dt: 1e-4 }).times.length).toBe(101);
+  });
+});

@@ -178,6 +178,7 @@ export interface Netlist {
 export interface SimOptions {
   duration: number; // 秒
   dt?: number;      // 既定 1e-3
+  recordFromS?: number; // T129: t ≥ recordFromS − dt/2 のステップだけを times・voltages・currents に入れる(計算は 0 から全ステップ。short・spark・warnings は同じ)。省略は全部
 }
 
 export interface SimResult {
@@ -1037,6 +1038,6 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **細かい波の帯**(T124。実装済み): 実験室のグラフは、横 1 px ごとの列にその範囲のステップの最小と最大を取り、縦の線でつないで描く(デジタルオシロスコープのピーク検出と同じ)。1 秒の幅で 500 Hz を見ると、うなりではなく振幅の帯に見える。
 - **グラフの表示の状態**(T125 実装済み: hidden・凡例。T126 実装済み(time・volt)。T127 実装済み)(T125〜T127): `LabGraphView { hidden; time; volt; cursors }`(実験室を開いている間だけ覚える。セーブしない)。凡例を押すとそのチャンネルを隠す。時間は 10 目盛り × `s/div`(1-2-5 の並び)を中心の時刻のまわりに、電圧は 8 目盛り × `V/div` を見えているデータの中ほどに。水平カーソルは 0〜2 本(電圧で持つ)。
 - **自動測定**(T128。実装済み): 純粋な `ui/autoMeasure.ts` の `measureWave(times, values, t0, t1): WaveStats | null`(区間のステップが 2 未満なら null。`WaveStats { max; min; pp; mean; rms; hz }`。mean・rms は台形の平均で rms は 0 V 基準。hz は平均を p-p の 10% のヒステリシスで上向きに横切る時刻(線形補間)が 3 回以上のとき `(回数 − 1) / 最初から最後の時間`、p-p < 1 mV なら null)・`formatStats(stats, 'V' | 'A'): { label; value }[]`(6 行。周波数は「—」「50.0 Hz」「1.20 kHz」)。見出し行の「測定」(`button.graph-measure-btn[data-action=lab-measure]`、`aria-expanded`。`screens/labMeasureButton.ts` の `createLabMeasureButton(getMeasurement, viewOptions)`: `{ el, sync, destroy }`)で「自動測定(見えている区間)」のポップアップ(`.lab-measure-pop`)に、`hidden` でない測定点ごとの列の表 `.lab-measure-table`(区間は `timeWindow(view, durationS)`。測定がなければ「出力を押すと測ります」)。`labHeadButtons.ts` の `sync`・`syncView` で表を作り直す。XY・スペクトルの間も波形の見えている区間で計算する。
-- **細かく計算し直す**(T129。拡大した区間だけを細かい刻みで計算する。`SimOptions.recordFromS`)。
+- **細かく計算し直す**(T129。実装済み): 純粋な `stages/labRefine.ts` の `refineLabWindow(stage, board, t0, t1): RefinedWindow | { error }`(`RefinedWindow { times; series(probes の並び); dt }`)・`labRefineDt(t0, t1) = max(t1 / LAB_REFINE_MAX_STEPS, (t1 − t0) / 4000)`・`LAB_REFINE_MAX_STEPS` = 400000(0 から t1 まで `simulate(…, { recordFromS: t0 })`)。UI は `screens/labRefine.ts` の `createLabRefine(opts): LabRefine { current, canRefine, running, run, key, note }`(play.ts が実験室だけ作り、`MeasureControllerOptions.labRefine` と `LabViewControlsOptions.refine` に渡す。結果は盤面(測定した盤面と今の盤が同じ)・窓・観測時間が合うときだけ有効で、変わると描かれない)。拡大中で、窓の中の元のステップ数が描画枠の幅の半分より少ないとき、「表示」ポップアップに `button.lab-view-refine[data-action=lab-refine]`「この区間を細かく計算」(押すと「計算中…」、次のフレームで同期計算)。有効な結果は `GraphInput.refined`(`graphLab.ts` の `RefinedTrace`)→ `traceSeries` が出力の線だけをこれの `envelope` で描き、左下に「細かく計算した区間(刻み 5 µs)」。粗い計算の注意には「表示 → この区間を細かく計算」を添える。再生の時刻の線・電位の色・テスター・CSV・音は元の結果のまま。
 - **スペクトル**(T130): 見えている区間を 8192 点に線形補間で取り直し、平均を引き、ハン窓、`amp[k] = 2|X_k| / Σw`。df = 1 / 区間の長さなので、1 秒の区間なら 1 Hz ごとの成分がぴったり出る(試作: 正弦 5 V 50 Hz → 5.000 V、方形波 5 V 10 Hz → 10 Hz 6.366・30 Hz 2.122・50 Hz 1.273 V、三角波 3 V 100 Hz → 2.432・0.270 V)。
 - **周波数特性**(T131): 信号源 1 つを正弦波にして周波数を変えながら計算し、各周波数で 15 周期待ってから 5 周期を 1 周期 200 点で取り、その周波数の成分(1 本だけの DFT)の大きさと位相を求める。利得 dB = 20·log10(出力の振幅 / 信号源の振幅)。1 デケードに 10 点。試作: RC 低域(1 kΩ・1 µF)159 Hz で −3.07 dB・−44.5°、1590 Hz で −20.05 dB・−83.4°。

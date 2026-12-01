@@ -6,6 +6,7 @@ import type { LabGraphView } from '../labView';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
 import { xToTime } from '../playback';
+import type { LabRefine } from './labRefine';
 import type { LabScope } from './labScope';
 
 export interface LabViewControlsOptions {
@@ -25,6 +26,8 @@ export interface LabViewControlsOptions {
   playTime(): number | null;
   /** 直前に描いたグラフ(まだなら null)。 */
   geometry(): GraphGeometry | null;
+  /** 拡大した区間を細かく計算し直す(T129)。 */
+  refine?: LabRefine;
 }
 
 export interface LabViewControls {
@@ -66,6 +69,9 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   const vText = h('span', { class: 'lab-view-value', 'aria-live': 'polite' });
   const reset = h('button', { class: 'btn lab-view-reset', type: 'button' }, '全体に戻す');
   reset.addEventListener('click', () => set({ ...view(), time: null, volt: null }));
+  const refineBtn = h('button', { class: 'btn lab-view-refine', type: 'button', 'data-action': 'lab-refine' }, 'この区間を細かく計算');
+  refineBtn.hidden = true;
+  refineBtn.addEventListener('click', () => o.refine?.run());
   const row = (name: string, ...children: HTMLElement[]): HTMLElement =>
     h('div', { class: 'lab-view-row' }, h('span', { class: 'lab-view-name' }, name), ...children);
   const body = h(
@@ -74,6 +80,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight)),
     row('電圧', vMinus, vText, vPlus),
     reset,
+    refineBtn,
   );
 
   let pop: Popover | null = null;
@@ -92,6 +99,14 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     vMinus.disabled = v.volt === null;
     vPlus.disabled = v.volt !== null && v.volt.div <= VOLT_DIVS[0] * (1 + 1e-9);
     reset.disabled = v.time === null && v.volt === null;
+    const running = o.refine?.running() ?? false;
+    const showRefine = running || (o.refine?.canRefine() ?? false);
+    if (refineBtn.hidden === showRefine) {
+      refineBtn.hidden = !showRefine;
+      pop.reposition();
+    }
+    refineBtn.disabled = running;
+    refineBtn.textContent = running ? '計算中…' : 'この区間を細かく計算';
   };
   const close = (): void => pop?.close();
   el.addEventListener('click', () => {

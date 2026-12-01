@@ -33,3 +33,8 @@
 - 細かい結果を CSV・音に使う
 
 ## 実装メモ
+- `simulate` は記録の添字 `r = n − n0` で書く(負の添字への書き込みは型付き配列で無視される)。`labRefine.ts`(stages)・`screens/labRefine.ts`(UI の持ち主。`formatStep`)・`GraphInput.refined`。
+- 窓の最小は 10 µs/div(`TIME_DIVS`)なので、プレビューは 20 s・5 kHz を 2 s で 10 µs/div(窓 100 µs)まで拡大して確認(刻み 5 µs、正弦が描けた。0.1 ms/div でも同じ手順)。
+- 細かい結果は盤面(測定した盤と今の盤の同一性)・窓が変わると使われない(捨てずに保持するが `current()` が null。上書きされる)。「盤を編集して消える」はプレビューでは窓の移動だけ確認、盤の編集はステータス 'stale' の既存の仕組みに乗せた(未確認)。
+- 行数: play.ts 376・measureController.ts 349・graph.ts 361。
+

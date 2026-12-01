@@ -327,3 +327,11 @@
 .lab-view-reset {
   align-self: flex-start;
 }
+
+.lab-view-refine {
+  margin-top: 8px;
+  width: 100%;
+}
+.lab-view-refine[hidden] {
+  display: none;
+}

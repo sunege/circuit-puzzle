@@ -13,6 +13,7 @@ import { createGraphHCursor } from '../graphHCursor';
 import { renderXyGraph } from '../graphXy';
 import type { GraphZoom } from '../graphRange';
 import type { LabGraphView } from '../labView';
+import type { LabRefine } from './labRefine';
 import { canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend } from '../measure';
 import type { MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
 import type { PlaybackView } from '../playback';
@@ -138,6 +139,16 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       .map((m) => `${m.t}${m.label}`)
       .join(',');
 
+  const refine = (): LabRefine | undefined => opts.labRefine;
+  /** 実験室のグラフの左下の注意(細かく計算した区間 > 粗い計算の注意。T124・T129)。 */
+  const labNote = (status: MeasureStatus): string | undefined => {
+    const fine = status === 'fresh' ? refine()?.note() : null;
+    if (fine) return fine;
+    const coarse = labCoarseNote(stage.durationS, opts.getShown?.() ?? opts.getPresent());
+    if (!coarse) return undefined;
+    return refine()?.canRefine() ? `${coarse}。拡大中は 表示 → この区間を細かく計算` : coarse;
+  };
+
   const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
     const issues = live?.issues ?? [];
     geometry = (opts.xy?.get() ? renderXyGraph : renderGraph)(graphSvg, {
@@ -150,7 +161,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       legendLeft: opts.getLiveInset?.() ?? 0,
       board: opts.getShown?.() ?? opts.getPresent(),
       zoom: opts.getZoom(),
-      note: stage.lab ? (labCoarseNote(stage.durationS, opts.getShown?.() ?? opts.getPresent()) ?? undefined) : undefined,
+      note: stage.lab ? labNote(status) : undefined,
+      refined: stage.lab && status === 'fresh' ? refine()?.current() : undefined,
       labView: stage.lab ? opts.labView?.() : undefined,
       onToggleProbe: stage.lab ? opts.onToggleProbe : undefined,
       legendReserve: (opts.zoomButton ?? (opts.xy?.get() ? null : opts.xy?.el))?.offsetWidth ?? 0,
@@ -190,7 +202,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     }
     const probeN = (measurement?.evaluation ?? live)?.probes.length ?? 0;
     if (probeN > 0) opts.xy?.setCount(probeN);
-    const key = [status, version, opts.getZoom(), opts.xy?.get() ?? false, (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), liveShown() ? liveSerial : 0, markKey()].join(':');
+    const key = [status, version, opts.getZoom(), opts.xy?.get() ?? false, (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), liveShown() ? liveSerial : 0, markKey(), status === 'fresh' ? (refine()?.key() ?? '') : ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       playback.redrawn(draw(status === 'fresh' ? 'solid' : 'ghost', status));

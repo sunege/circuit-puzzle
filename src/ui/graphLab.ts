@@ -83,16 +83,26 @@ export interface TraceOptions {
   judgePoints: number;
   /** 実験室: 描画の枠の幅(px)。あれば列ごとの最小・最大で取る(judgeZoom でないとき) */
   envCols: number | null;
+  /** 細かく計算し直した結果(T129)。あれば envCols の線は sim の代わりにこれで取る。 */
+  refined?: RefinedTrace | null;
+}
+
+/** 細かく計算し直した窓の時刻と、測定点ごとの値(T129)。 */
+export interface RefinedTrace {
+  times: Float64Array;
+  series: Float64Array[];
 }
 
 /** 測定点ごとの描く点列。実験室は EnvSeries(min・max 付き)、それ以外は 200 点などの等間隔の点列。 */
 export function traceSeries(sim: SimResult, probes: Probe[], o: TraceOptions): Series[] {
-  return probes.map((p): Series => {
-    const v = readProbe(sim, p);
+  return probes.map((p, i): Series => {
+    const rt = o.refined && !o.judgeZoom && o.envCols !== null ? o.refined : null;
+    const fine = rt?.series[i];
+    const v = fine ?? readProbe(sim, p);
     if (o.judgeZoom) return { t0: o.win.t0, t1: o.win.t1, values: sampleWindow(sim.times, v, o.win.t0, o.win.t1, o.judgePoints) };
     if (o.envCols === null) return { t0: 0, t1: o.durationS, values: sampleUniform(sim.times, v, o.points) };
     const cols = o.envCols;
-    const e = envelope(sim.times, v, o.win.t0, o.win.t1, cols);
+    const e = envelope(rt && fine ? rt.times : sim.times, v, o.win.t0, o.win.t1, cols);
     const half = (o.win.t1 - o.win.t0) / cols / 2; // 点は列の中央に置く
     return { t0: o.win.t0 + half, t1: o.win.t1 - half, values: e.mid, min: e.min, max: e.max } as EnvSeries;
   });
