@@ -51,6 +51,7 @@ import { createClearHandler } from './playPass';
 import { createAnswerFlow } from './answerSheet';
 import { createPlayHeader } from './playHeader';
 import { createLabScope } from './labScope';
+import { createLabSweep } from './labSweep';
 import { createZoomToggle } from './zoomToggle';
 
 const TOAST_MS = 3000;
@@ -95,9 +96,10 @@ export const mountPlay: MountScreen = (root, store) => {
         onChange: () => (measure.refresh(), csv?.syncView()),
       })
     : undefined; // 拡大した区間の細かい計算(T129)
+  const labSweep = stage.lab && labScope ? createLabSweep({ stage, getPresent: () => presentBoard(), getView: labScope.get, onChange: () => (measure.refresh(), csv?.syncView()) }) : undefined; // 周波数特性(T131)
   const csv: LabHeadButtons | null = labScope ? createLabHeadButtons(() => measure.last(), () => store.getState().save.lab?.currentName ?? '名前なし', (t) => banner.toast(t, 8000), {
     scope: labScope, durationS: stage.durationS, host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t),
-    graphBody, graphSvg, mode: () => csv?.mode.get() ?? 'wave', playTime: () => measure.playback()?.t ?? null, geometry: () => measure.geometry(), refine: labRefine,
+    graphBody, graphSvg, mode: () => csv?.mode.get() ?? 'wave', playTime: () => measure.playback()?.t ?? null, geometry: () => measure.geometry(), refine: labRefine, sweep: labSweep,
   }) : null; // T95・T99・T126
   const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), csv?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
@@ -191,6 +193,7 @@ export const mountPlay: MountScreen = (root, store) => {
     stage,
     labView: labScope?.get,
     labRefine,
+    labSweep,
     onToggleProbe: labScope?.toggle,
     onMoveCursor: labScope?.moveCursor,
     runButton,
@@ -357,7 +360,7 @@ export const mountPlay: MountScreen = (root, store) => {
     stopMaker?.();
     detachKeys();
     stopWide();
-    banner.destroy(), csv?.destroy(), answer?.destroy();
+    banner.destroy(), csv?.destroy(), labSweep?.destroy(), answer?.destroy();
     status.destroy();
     unsubscribe();
     saver.destroy();

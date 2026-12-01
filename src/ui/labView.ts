@@ -9,23 +9,32 @@ export interface LabGraphView {
   volt: { div: number } | null;
   /** T127。0〜2 本 [V] */
   cursors: readonly number[];
-  /** T130。グラフの種類(T131 で 'bode' を足す) */
+  /** T130。グラフの種類 */
   mode: GraphMode;
   /** T130。スペクトルの周波数の軸 */
   freqAxis: 'lin' | 'log';
   /** T130。スペクトルの縦軸(V か dBV) */
   vAxis: 'v' | 'db';
+  /** T131。周波数特性の入力(信号源の並びの何番目か)・範囲(SWEEP_RANGES の番号)・周波数の軸・位相を出すか */
+  sweepInput: number;
+  sweepRange: number;
+  bodeAxis: 'lin' | 'log';
+  bodePhase: boolean;
 }
 
-/** グラフの種類。波形・XY(測定点が 2 つ以上)・スペクトル。 */
-export type GraphMode = 'wave' | 'xy' | 'spectrum';
+/** グラフの種類。波形・XY(測定点が 2 つ以上)・スペクトル・周波数特性(信号源が 1 つ以上)。 */
+export type GraphMode = 'wave' | 'xy' | 'spectrum' | 'bode';
 
-export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', spectrum: 'スペクトル' };
+export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', spectrum: 'スペクトル', bode: '周波数特性' };
 
-export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db' };
+/** 見出し行のボタンの短い表記(スマホの幅で 2 段目へ回りきらないように。T131)。 */
+export const GRAPH_MODE_SHORT: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', spectrum: 'FFT', bode: 'Bode' };
 
-/** 測定点が 2 つ未満なら XY は選べないので波形に戻す。 */
-export const effectiveMode = (view: LabGraphView, probeCount: number): GraphMode => (view.mode === 'xy' && probeCount < 2 ? 'wave' : view.mode);
+export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true };
+
+/** 測定点が 2 つ未満なら XY、信号源がなければ周波数特性は選べないので波形に戻す。 */
+export const effectiveMode = (view: LabGraphView, probeCount: number, sourceCount = 1): GraphMode =>
+  (view.mode === 'xy' && probeCount < 2) || (view.mode === 'bode' && sourceCount < 1) ? 'wave' : view.mode;
 
 /** 測定点 p を隠していれば true。 */
 export const isHidden = (view: LabGraphView | undefined, p: number): boolean => view?.hidden[p] === true;

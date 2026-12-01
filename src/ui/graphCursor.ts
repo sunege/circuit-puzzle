@@ -46,8 +46,8 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
       const x = geometry.xAt(t);
       if (!layer.isConnected) svg.append(layer);
       // XY 表示(T98): 時刻の線と札は出さず、点の列の上の丸だけ
-      for (const el of [line, labelBg, label]) el.style.display = geometry.kind === 'xy' || geometry.kind === 'spectrum' ? 'none' : '';
-      if (geometry.kind === 'spectrum') {
+      for (const el of [line, labelBg, label]) el.style.display = geometry.kind === 'xy' || geometry.kind === 'spectrum' || geometry.kind === 'bode' ? 'none' : '';
+      if (geometry.kind === 'spectrum' || geometry.kind === 'bode') {
         layer.style.display = 'none';
         return;
       }

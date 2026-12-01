@@ -12,6 +12,7 @@ import type { LegendItem } from './graphLegend';
 import { isHidden, timeWindow as labTimeWindow, visibleItems, VOLT_GRID, voltRange, voltToY, yToVolt } from './labView';
 import { appendGrid } from './graphGrid';
 import type { LabGraphView } from './labView';
+import type { BodeInput } from './graphBode';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
@@ -54,6 +55,8 @@ export interface GraphInput {
   onToggleProbe?: (p: number) => void;
   /** 実験室の細かく計算し直した窓(T129)。出力の線だけをこれで描く。 */
   refined?: RefinedTrace | null;
+  /** 実験室の周波数特性(T131)。renderBodeGraph が使う。 */
+  bode?: BodeInput;
 }
 
 /** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
@@ -64,8 +67,8 @@ export interface GraphGeometry {
   paths: Float64Array[];
   /** 時刻 [s] → 画面の x(T83。時刻の線を重ねるのに使う)。 */
   xAt(t: number): number;
-  /** グラフの種類(T130。省略は 'wave')。'xy' のとき paths[0] は時刻順の点の列(時刻の線は出さず、丸だけ)。'spectrum' は時刻の線・水平カーソルなし(paths は空)。 */
-  kind?: 'wave' | 'xy' | 'spectrum';
+  /** グラフの種類(T130。省略は 'wave')。'xy' のとき paths[0] は時刻順の点の列(時刻の線は出さず、丸だけ)。'spectrum'・'bode' は時刻の線・水平カーソルなし(paths は空)。 */
+  kind?: 'wave' | 'xy' | 'spectrum' | 'bode';
   /** 描画の枠(画面座標。y0 が下端、y1 が上端)。 */
   box: { x0: number; x1: number; y0: number; y1: number };
   /** 横軸の範囲 [s](実験室の拡大中は窓。T126)。グラフをなぞる操作はこの中の時刻を選ぶ。 */

@@ -135,7 +135,7 @@
 /* ---- グラフの種類(T130) ---- */
 .graph-mode-btn {
   flex: none;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   font-size: 0.8rem;
 }
 
@@ -145,9 +145,72 @@
 
 .lab-mode-body {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .lab-mode-opt.on {
   border-color: var(--accent);
+}
+
+/* ---- 実験室の周波数特性(T131) ---- */
+.graph-svg .g-bode-dot {
+  stroke: none;
+  fill: var(--out);
+}
+
+.graph-svg .g-bode-dot.probe-1 {
+  fill: var(--out-2);
+}
+
+.graph-svg .g-bode-dot.probe-2 {
+  fill: var(--out-3);
+}
+
+.graph-svg .g-out.g-bode-phase {
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+
+.graph-svg .g-bode-run {
+  cursor: pointer;
+}
+
+.graph-svg .g-bode-run rect {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.graph-svg .g-bode-run text {
+  fill: var(--accent-text, #fff);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.graph-svg .g-bode-run.off {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.graph-svg .g-bode-run:focus-visible rect {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.graph-svg .g-bode-progress {
+  fill: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-bode-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lab-bode-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-dim);
 }

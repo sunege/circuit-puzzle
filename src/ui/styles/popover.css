@@ -296,6 +296,15 @@
   gap: var(--space-1);
 }
 
+.lab-view-row[hidden],
+.lab-bode-body[hidden] {
+  display: none;
+}
+
+.lab-bode-body .lab-view-row {
+  flex-wrap: wrap;
+}
+
 .lab-view-name {
   flex: none;
   width: 3.6em;
@@ -334,4 +343,14 @@
 }
 .lab-view-refine[hidden] {
   display: none;
+}
+
+.lab-view-choice {
+  padding: 0 var(--space-2);
+}
+
+.lab-view-choice[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 700;
 }

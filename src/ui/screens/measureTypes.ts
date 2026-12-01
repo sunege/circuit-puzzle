@@ -9,6 +9,7 @@ import type { MeasureHints, MeasureStatus, Measurement } from '../measure';
 import type { PlaybackView } from '../playback';
 import type { PlaybackKey } from '../playbackKeys';
 import type { GraphModeButton } from './graphModeButton';
+import type { LabSweep } from './labSweep';
 
 export interface MeasureControllerOptions {
   stage: StageDef;
@@ -62,6 +63,8 @@ export interface MeasureControllerOptions {
   onToggleProbe?(p: number): void;
   /** 拡大した区間を細かく計算し直した結果(T129)。 */
   labRefine?: LabRefine;
+  /** 周波数特性(T131)。 */
+  labSweep?: LabSweep;
   /** 水平カーソルをドラッグ・キーで動かした(i 本目を電圧 v へ。T127)。 */
   onMoveCursor?(i: number, v: number): void;
 }

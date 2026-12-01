@@ -8,6 +8,8 @@ import type { Popover } from '../popover';
 import { xToTime } from '../playback';
 import type { LabRefine } from './labRefine';
 import type { LabScope } from './labScope';
+import { createBodeControls } from './labBodeControls';
+import type { LabSweep } from './labSweep';
 
 export interface LabViewControlsOptions {
   scope: LabScope;
@@ -29,6 +31,8 @@ export interface LabViewControlsOptions {
   geometry(): GraphGeometry | null;
   /** 拡大した区間を細かく計算し直す(T129)。 */
   refine?: LabRefine;
+  /** 周波数特性(T131)。 */
+  sweep?: LabSweep;
 }
 
 export interface LabViewControls {
@@ -88,9 +92,11 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   };
   const [freqRow, fAxisBtns] = choice('周波数', [['lin', '線形'], ['log', '対数']] as const, (k) => set({ ...view(), freqAxis: k }));
   const [vAxisRow, vAxisBtns] = choice('縦軸', [['v', 'V'], ['db', 'dB']] as const, (k) => set({ ...view(), vAxis: k }));
+  const bodeRows = o.sweep ? createBodeControls(o.scope, o.sweep) : null;
   const body = h(
     'div',
     { class: 'lab-view-body' },
+    ...(bodeRows ? [bodeRows.el] : []),
     row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight)),
     row('電圧', vMinus, vText, vPlus),
     freqRow,
@@ -107,13 +113,20 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     const mode = o.mode();
     const xy = mode !== 'wave'; // 時間の拡大・電圧はスペクトルでは波形の区間・使わない
     const spec = mode === 'spectrum';
+    const bode = mode === 'bode';
+    if (bodeRows) {
+      const wasHidden = bodeRows.el.hidden;
+      bodeRows.el.hidden = !bode;
+      if (bode) bodeRows.sync();
+      if (wasHidden !== !bode || bode) pop.reposition();
+    }
     freqRow.hidden = !spec;
     vAxisRow.hidden = !spec;
     fAxisBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(v.freqAxis === k)));
     vAxisBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(v.vAxis === k)));
     const divs = selectableTimeDivs(d);
     tText.textContent = v.time ? formatDiv(v.time.div, 's') : '全体';
-    const noTime = mode === 'xy';
+    const noTime = mode === 'xy' || bode;
     tMinus.disabled = noTime || v.time === null;
     tPlus.disabled = noTime || divs.length === 0 || (v.time !== null && v.time.div <= divs[0] * (1 + 1e-9));
     tLeft.disabled = noTime || v.time === null;
@@ -155,7 +168,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   let acc = 0;
   const onWheel = (e: WheelEvent): void => {
     const geom = o.geometry();
-    if (!geom || (geom.kind ?? 'wave') === 'xy' || o.mode() === 'xy' || e.ctrlKey) return;
+    if (!geom || (geom.kind ?? 'wave') === 'xy' || geom.kind === 'bode' || o.mode() === 'xy' || o.mode() === 'bode' || e.ctrlKey) return;
     e.preventDefault();
     acc += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1);
     if (Math.abs(acc) < WHEEL_STEP) return;
