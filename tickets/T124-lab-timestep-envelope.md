@@ -45,3 +45,6 @@
 - ふつうの面の刻み
 
 ## 実装メモ
+- `labDtFor`・`labCoarseNote`・`labSourceHzMax` は lab.ts、`envelope`・`traceSeries` は新ファイル `ui/graphLab.ts`、`niceTicks` 等は `ui/graphAxis.ts` に移した(graph.ts は 347 行)。テストは `labDt.test.ts`・`graphLab.test.ts`(既存テストの修正は不要だった)。
+- 注意の文の時間は `formatTime` ではなく `formatDuration`(「20 s」。formatTime だと「20.00 s」)。lab.ts が `ui/format` を import する。注意は幅に入らないので「。」で 2 行に分けて出す(9px)。
+- measureController.ts は 398 行(注意を渡す 1 行を追加)。プレビューで 1 s・500 Hz の帯、0.01 s の正弦、20 s・1 kHz の注意を確認。

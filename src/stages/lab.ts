@@ -3,6 +3,7 @@ import { LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { bodyPositions, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, PlacedPart } from '../board/model';
 import type { SourceParams } from '../sim/types';
+import { formatDuration, formatHertz } from '../ui/format';
 import type { StageDef } from './types';
 import { validateStage } from './validate';
 
@@ -36,6 +37,35 @@ export const DEFAULT_LAB_SETTINGS: LabSettings = { durationS: 2, cols: 15, rows:
 /** 観測時間に対する時間刻み(1 万ステップ)。 */
 export function labDtOf(durationS: number): number {
   return durationS / 10000;
+}
+
+/** 実験室の計算のステップ数の上限(T124)。 */
+export const LAB_MAX_STEPS = 100000;
+
+/** 盤の信号源(acSource)の周波数の最大 [Hz](extra.hz も含む)。信号源がなければ 0。 */
+export function labSourceHzMax(board: BoardState): number {
+  let max = 0;
+  for (const p of board.parts) {
+    if (p.type !== 'acSource') continue;
+    const params = p.params ?? LAB_DEFAULT_SOURCE;
+    max = Math.max(max, params.hz, params.extra?.hz ?? 0);
+  }
+  return max;
+}
+
+/** 実験室の計算の刻み [s](T124)。信号源の 1 周期を 40 点で取る。上限 LAB_MAX_STEPS ステップ、細かくても durationS / 10000 まで。 */
+export function labDtFor(durationS: number, board: BoardState): number {
+  const hz = labSourceHzMax(board);
+  return Math.max(durationS / LAB_MAX_STEPS, Math.min(durationS / 10000, hz > 0 ? 1 / (40 * hz) : Infinity));
+}
+
+/** 1 周期の点が 10 未満で、細かく計算しきれないときの注意。それ以外は null。 */
+export function labCoarseNote(durationS: number, board: BoardState): string | null {
+  const hz = labSourceHzMax(board);
+  if (hz <= 0) return null;
+  const points = 1 / (hz * labDtFor(durationS, board));
+  if (points >= 10 - 1e-9) return null;
+  return `観測時間 ${formatDuration(durationS)} では ${formatHertz(hz)} の波を細かく計算しきれません(1 周期 ${points.toFixed(1)} 点)。観測時間を短くしてください`;
 }
 
 /** 保存や入力から設定を読む。候補にない値・形が違うものは undefined。 */

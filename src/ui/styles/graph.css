@@ -393,6 +393,11 @@
   font-weight: 600;
 }
 
+.graph-svg .g-note {
+  fill: var(--text-dim);
+  font-size: 9px;
+}
+
 .short-warning {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius);

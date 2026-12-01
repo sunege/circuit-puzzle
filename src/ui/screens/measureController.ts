@@ -2,6 +2,7 @@ import type { BoardState } from '../../board/model';
 import type { Evaluation } from '../../stages/evaluate';
 import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
+import { labCoarseNote } from '../../stages/lab';
 import { createBurnMarks } from '../board/burnMarks';
 import { createFlowLayer } from '../board/flowLayer';
 import { flowSource } from '../board/flowModel';
@@ -216,6 +217,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       legendLeft: opts.getLiveInset?.() ?? 0,
       board: opts.getShown?.() ?? opts.getPresent(),
       zoom: opts.getZoom(),
+      note: stage.lab ? (labCoarseNote(stage.durationS, opts.getShown?.() ?? opts.getPresent()) ?? undefined) : undefined,
       legendReserve: (opts.zoomButton ?? (opts.xy?.get() ? null : opts.xy?.el))?.offsetWidth ?? 0,
     });
   };

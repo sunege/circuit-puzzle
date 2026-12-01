@@ -1,9 +1,9 @@
 import type { Evaluation } from '../stages/evaluate';
 import { errorDenominator, windowStartIndex } from '../judge/judge';
 import type { Target } from '../judge/judge';
-import { readProbe, sampleUniform } from '../sim/probe';
 import type { BoardState } from '../board/model';
 import { switchMarks } from './graphMarks';
+import { bandHalfWidth, clipLabel, niceTicks } from './graphAxis';
 import type { StageDef } from '../stages/types';
 import { s } from './board/svg';
 import { formatQuantity } from './format';
@@ -13,7 +13,8 @@ export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary'
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
 export type { SwitchMark } from './graphMarks';
-import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, labBaseRange, sampleWindow, timeWindow } from './graphRange';
+import { clipSeries, fitOutputRange, JUDGE_TICKS, judgeYRange, labBaseRange, timeWindow } from './graphRange';
+import { envelopePoints, rangeValues, traceSeries } from './graphLab';
 import type { GraphZoom, Series } from './graphRange';
 import { measuresOnly } from '../stages/blackBox';
 
@@ -41,6 +42,8 @@ export interface GraphInput {
   legendLeft?: number;
   /** 時刻を決められる面(T70)で、縦の点線の元になる盤面(timing を持つスイッチ類)。省くと点線は出ない。 */
   board?: BoardState;
+  /** 枠の左下に小さく出す注意(T124。実験室の「細かく計算しきれません」)。 */
+  note?: string;
 }
 
 /** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
@@ -67,32 +70,7 @@ export function unitOf(stage: StageDef): Unit {
   return stage.probes[0]?.kind === 'current' ? { scale: 1000, label: 'mA' } : { scale: 1, label: 'V' };
 }
 
-/** lo〜hi を 1・2・5 刻みの「きりのよい」目盛りで覆う。 */
-export function niceTicks(lo: number, hi: number, maxCount = 5): number[] {
-  const span = hi - lo;
-  if (!(span > 0) || !Number.isFinite(span)) return [lo];
-  const rough = span / Math.max(1, maxCount - 1);
-  const pow = Math.pow(10, Math.floor(Math.log10(rough)));
-  const f = rough / pow;
-  const step = (f <= 1.5 ? 1 : f <= 3 ? 2 : f <= 7 ? 5 : 10) * pow;
-  const ticks: number[] = [];
-  const first = Math.ceil(lo / step - 1e-9) * step;
-  for (let v = first; v <= hi + step * 1e-9; v += step) ticks.push(Number(v.toPrecision(10)));
-  return ticks;
-}
-
-/** 許容幅の帯の半分の幅(目標の単位)。judge の誤差の分母と同じ決め方: 振り幅、なければ |平均|。 */
-export function bandHalfWidth(target: ArrayLike<number>, tolerance: number): number {
-  if (target.length === 0) return 0;
-  return tolerance * errorDenominator(target).denom;
-}
-
-/** 縦軸を切ったときの札の値(1000 V 以上は kV、1000 mA 以上は A)。v は内部値(V か A)。 */
-export function clipLabel(v: number, unit: 'V' | 'mA'): string {
-  const shown = unit === 'mA' ? v * 1000 : v;
-  if (Math.abs(shown) >= 1000) return `${Number((shown / 1000).toPrecision(2))} ${unit === 'mA' ? 'A' : 'kV'}`;
-  return formatQuantity(v, unit);
-}
+export { bandHalfWidth, clipLabel, niceTicks } from './graphAxis';
 
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
 
@@ -130,33 +108,11 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const targets: Series[] = target.samples.map((t) =>
     judgeZoom ? clipSeries(t, stage.durationS, win.t0) : { t0: 0, t1: stage.durationS, values: t },
   );
-  const outputs: Series[] = [];
-  if (measured?.sim) {
-    const sim = measured.sim;
-    measured.probes.forEach((p) => {
-      const v = readProbe(sim, p);
-      outputs.push(
-        judgeZoom
-          ? { t0: win.t0, t1: win.t1, values: sampleWindow(sim.times, v, win.t0, win.t1, JUDGE_POINTS) }
-          : { t0: 0, t1: stage.durationS, values: sampleUniform(sim.times, v, N) },
-      );
-    });
-  }
-
+  const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - MARGIN.right)) : null };
+  const outputs: Series[] = measured?.sim ? traceSeries(measured.sim, measured.probes, trace) : [];
   // 試しの線(T67)。出力と同じ取り方
-  const lives: Series[] = [];
   const lv = input.live;
-  if (lv?.sim && issues.length === 0 && lv.judge?.short !== true) {
-    const sim = lv.sim;
-    lv.probes.forEach((p) => {
-      const v = readProbe(sim, p);
-      lives.push(
-        judgeZoom
-          ? { t0: win.t0, t1: win.t1, values: sampleWindow(sim.times, v, win.t0, win.t1, JUDGE_POINTS) }
-          : { t0: 0, t1: stage.durationS, values: sampleUniform(sim.times, v, N) },
-      );
-    });
-  }
+  const lives: Series[] = lv?.sim && issues.length === 0 && lv.judge?.short !== true ? traceSeries(lv.sim, lv.probes, trace) : [];
   const halves = target.samples.map((t) => (tolerance === null ? 0 : bandHalfWidth(t.subarray(bandFrom), tolerance)));
   const rippleHalf = ripple ? ripple.rippleMaxV / 2 : 0;
   const rippleBand = ripple && avg !== undefined ? ripple.tolerance * Math.abs(avg) : 0;
@@ -172,7 +128,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       rippleMaxV: ripple.rippleMaxV,
       tolerance: ripple.tolerance,
       ripple: measured?.judge?.ripple ?? null,
-      values: [...targets, ...outputs, ...lives].map((x) => x.values),
+      values: [...targets, ...outputs, ...lives].flatMap(rangeValues),
     });
     lo = r.lo * k;
     hi = r.hi * k;
@@ -204,7 +160,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     // 出力が大きく外れるときは軸を切り、はみ出しを端の札で示す(T49)
     const fit = fitOutputRange(
       { lo, hi },
-      [...outputs, ...lives].map((o) => Float64Array.from(o.values, (v) => v * k)),
+      [...outputs, ...lives].flatMap(rangeValues).map((v) => Float64Array.from(v, (x) => x * k)),
     );
     ({ lo, hi } = fit);
     clip = { over: fit.overMax, under: fit.underMin };
@@ -287,6 +243,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
 
   // 許容幅の帯 → 目標(破線) → 出力(実線)
   const pts = (series: Series, offset: number, y: (v: number) => number = Y): string[] =>
+    envelopePoints(series, (i) => XS(series, i), y) ??
     Array.from({ length: series.values.length }, (_, i) => `${XS(series, i).toFixed(1)},${y(series.values[i] + offset).toFixed(1)}`);
   targets.forEach((t, p) => {
     if (tolerance !== null) {
@@ -352,6 +309,9 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
 
   // 枠
   svg.append(s('rect', { class: 'g-frame', x: x0, y: y1, width: x1 - x0, height: y0 - y1 }));
+
+  // 注意は「。」で区切って下から積む(幅に入らないため)
+  (input.note?.split(/(?<=。)/) ?? []).reverse().forEach((line, i) => svg.append(s('text', { class: 'g-note', x: x0 + 4, y: y0 - 4 - i * 12 }, line)));
 
   // 検証エラーの文
   if (issues.length > 0) {
