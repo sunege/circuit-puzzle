@@ -9,7 +9,7 @@ import { nextStageId, orderIndex, stageOrder, WORLDS, worldOf } from '../stages/
 import type { WorldDef } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
 import type { LabSettings } from '../stages/lab';
-import { INITIAL_INVENTORY, PART_DEBUT_STAGE, PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR, SELL_RATE } from './economy';
+import { INITIAL_INVENTORY, PART_DEBUT_STAGE, PART_UNLOCK_STAGE, PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR, SELL_RATE } from './economy';
 
 export interface StageStars {
   clear: boolean;
@@ -75,8 +75,9 @@ export function priceOf(type: PartType): number | undefined {
   return (PRICES as Partial<Record<PartType, number>>)[type];
 }
 
-function debutStageOf(type: PartType): number | undefined {
-  return (PART_DEBUT_STAGE as Partial<Record<PartType, number>>)[type];
+/** 買えるようになる面(初登場の面。なければ `PART_UNLOCK_STAGE`)。 */
+export function debutStageOf(type: PartType): number | undefined {
+  return (PART_DEBUT_STAGE as Partial<Record<PartType, number>>)[type] ?? (PART_UNLOCK_STAGE as Partial<Record<PartType, number>>)[type];
 }
 
 export function createInitialSave(): SaveData {

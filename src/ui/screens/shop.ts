@@ -2,9 +2,8 @@ import { CATALOG } from '../../board/catalog';
 import { hasItemValue, itemKey, parseItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
 import type { PartType } from '../../board/model';
-import { PART_DEBUT_STAGE } from '../../game/economy';
 import type { SaveData } from '../../game/progress';
-import { buy, isCleared, isPurchasable, ownedCount, priceOf, sell } from '../../game/progress';
+import { buy, debutStageOf, isCleared, isPurchasable, ownedCount, priceOf, sell } from '../../game/progress';
 import { getStage } from '../../stages';
 import { displayNo } from '../../stages/worlds';
 import { isInventoryFree } from '../../stages/types';
@@ -27,7 +26,7 @@ import type { StepperView } from './shopStepper';
 const UNUSABLE = 'この面では使えません';
 
 function debutOf(type: PartType): number {
-  return (PART_DEBUT_STAGE as Record<string, number>)[type] ?? 0;
+  return debutStageOf(type) ?? 0;
 }
 
 const typeOpen = (save: SaveData, t: PartType): boolean => save.debugUnlockAll === true || isCleared(save, debutOf(t));

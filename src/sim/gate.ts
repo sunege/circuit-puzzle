@@ -8,8 +8,16 @@ export type GateState = 'low' | 'high';
 /** 入力のビット(1 = 高い)から出力のビットを決める。 */
 export function gateLogic(op: GateOp, bits: readonly boolean[]): boolean {
   switch (op) {
+    case 'and':
+      return bits.every((b) => b);
+    case 'or':
+      return bits.some((b) => b);
+    case 'not':
+      return !bits[0];
     case 'nand':
       return !bits.every((b) => b);
+    case 'nor':
+      return !bits.some((b) => b);
     case 'xor':
       return bits.filter((b) => b).length % 2 === 1;
   }

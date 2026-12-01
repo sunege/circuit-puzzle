@@ -42,7 +42,7 @@ function gateDemo(op: GateOp, caption: string): DemoSpec {
   return {
     netlist: {
       nodeCount: 4,
-      elements: [square('A', 1, 0.5), square('B', 2, 1), { kind: 'gate', id: 'G', op, inputs: [1, 2], out: 3 }],
+      elements: [square('A', 1, 0.5), square('B', 2, 1), { kind: 'gate', id: 'G', op, inputs: op === 'not' ? [1] : [1, 2], out: 3 }],
     },
     durationS: 2,
     probe: { kind: 'voltage', node: 3 },
@@ -230,6 +230,26 @@ export const PART_CARDS: Record<PartType, PartCard> = {
   opamp: {
     lead: '+ と − の電圧の差を、とても大きくして出す部品(オペアンプ)。',
     points: ['出力は ±9 V まで。', '出力を抵抗で − に戻すと、+ と − が等しくなるように出力が動く(倍率を決められる)。'],
+  },
+  gateAnd: {
+    lead: 'A と B が両方 1(高い電圧)のときだけ 5 V、それ以外は 0 V を出す部品(AND)。',
+    points: ['両方 1 のときだけ 1。', '入力は 2.5 V より高いと 1。入力に電流は流れない。'],
+    demo: gateDemo('and', 'A・B が両方 5 V の間だけ、出力が 5 V'),
+  },
+  gateOr: {
+    lead: 'A と B のどちらかが 1(高い電圧)なら 5 V、両方 0 なら 0 V を出す部品(OR)。',
+    points: ['どちらかが 1 なら 1。', '入力は 2.5 V より高いと 1。入力に電流は流れない。'],
+    demo: gateDemo('or', 'A・B の少なくとも一方が 5 V の間、出力が 5 V'),
+  },
+  gateNot: {
+    lead: '入力が 0 なら 5 V、1(高い電圧)なら 0 V を出す部品(NOT)。入力は 1 本。',
+    points: ['入力と逆の値を出す。', '入力は 2.5 V より高いと 1。入力に電流は流れない。'],
+    demo: gateDemo('not', 'A が 0 V の間だけ、出力が 5 V'),
+  },
+  gateNor: {
+    lead: 'A と B が両方 0 のときだけ 5 V、どちらかが 1 なら 0 V を出す部品(NOR)。',
+    points: ['両方 0 のときだけ 1。', '入力は 2.5 V より高いと 1。入力に電流は流れない。'],
+    demo: gateDemo('nor', 'A・B が両方 0 V の間だけ、出力が 5 V'),
   },
   gateNand: {
     lead: 'A と B が両方 1(高い電圧)のときだけ 0 V、それ以外は 5 V を出す部品(NAND)。',

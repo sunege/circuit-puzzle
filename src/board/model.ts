@@ -27,7 +27,11 @@ export type PartType =
   | 'nmos'
   | 'pmos'
   | 'opamp'
+  | 'gateAnd'
+  | 'gateOr'
+  | 'gateNot'
   | 'gateNand'
+  | 'gateNor'
   | 'gateXor'
   | 'acSource'
   | 'ammeter';

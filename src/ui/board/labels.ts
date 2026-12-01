@@ -121,7 +121,7 @@ function obstaclesOf(board: BoardState, markers: Marker[], withBoxes = false): O
     for (const q of t) out.push({ owner: p.id, kind: 'point', x: px(q.x), y: px(q.y) });
     if (isTriangleShaped(p.type)) {
       // オペアンプは 3 端子を結ぶ三角形の範囲に記号がある
-      for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) {
+      for (const [i, j] of [[0, 1], [0, 2], [1, 2]].filter(([, j]) => t[j])) {
         out.push({ owner: p.id, kind: 'seg', x0: px(t[i].x), y0: px(t[i].y), x1: px(t[j].x), y1: px(t[j].y) });
       }
     } else if (isForkShaped(p.type)) {

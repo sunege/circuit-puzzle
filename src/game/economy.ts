@@ -19,7 +19,11 @@ export const PRICES = {
   nmos: 50,
   pmos: 50,
   opamp: 60,
+  gateAnd: 30, // T121
+  gateOr: 30,
+  gateNot: 20,
   gateNand: 30, // T116
+  gateNor: 30,
   gateXor: 40,
 } as const;
 export const REWARD_FIRST_CLEAR = 20;
@@ -56,3 +60,6 @@ export const PART_DEBUT_STAGE = {
   gateNand: 68, // 面 68(ゲートを組み合わせる。T117)
   gateXor: 70,
 } as const;
+
+/** 初登場ではないが、この面をクリアするとショップで買え、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
+export const PART_UNLOCK_STAGE = { gateAnd: 68, gateOr: 68, gateNot: 68, gateNor: 68 } as const;

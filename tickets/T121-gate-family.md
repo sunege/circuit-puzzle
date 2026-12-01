@@ -43,3 +43,8 @@
 - 新しいゲートを使う面
 
 ## 実装メモ
+- `PartFamily` に 'gate'、`GateOp`・`gateLogic`・`GATE_OPS`・`netlist.ts`・`wireFlow.ts`・symbols・partCards・`PRICES`・`PART_UNLOCK_STAGE`(`debutStageOf` を export、shop の `debutOf` が使う)を足した。ゲートの種類のチップ・交換のポップアップは変更なしで動いた。
+- 端子 2 つの三角形(NOT)で `labels.ts` の `obstaclesOf` が t[2] を読んで落ちたので、辺の組を `t[j]` がある分に絞った(labels.ts は 399 行)。
+- catalog.test.ts の「同じ形」は、ゲートでは本体だけ比べる。新しいテストは `src/board/gateFamily.test.ts`。
+- プレビューで実験室の NAND → NOT の交換と、トレイの「論理ゲート」1 つを確認(方形波 2 本の AND の波形はシミュレータのテストで確認)。
+

@@ -153,7 +153,12 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
       return [{ kind: part.type, id, gate: node('gate'), drain: node('drain'), source: node('source') }];
     case 'opamp':
       return [{ kind: 'opamp', id, plus: node('plus'), minus: node('minus'), out: node('out') }];
+    case 'gateNot':
+      return [{ kind: 'gate', id, op: 'not', inputs: [node('a')], out: node('y') }];
+    case 'gateAnd':
+    case 'gateOr':
     case 'gateNand':
+    case 'gateNor':
     case 'gateXor':
       return [{ kind: 'gate', id, op: GATE_OPS[part.type], inputs: [node('a'), node('b')], out: node('y') }];
     case 'ammeter':

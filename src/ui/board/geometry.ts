@@ -113,7 +113,7 @@ export function isForkShaped(type: PlacedPart['type']): boolean {
 
 /** オペアンプと同じ形(入力 2 つが左の上下、出力が右の (3,0))の部品(オペアンプ・論理ゲート。T116)。 */
 export function isTriangleShaped(type: PlacedPart['type']): boolean {
-  return type === 'opamp' || type === 'gateNand' || type === 'gateXor';
+  return type === 'opamp' || type.startsWith('gate');
 }
 
 /**

@@ -15,7 +15,7 @@ export interface SourceParams {
 }
 
 /** 論理ゲートの種類(T116。足すときは src/sim/gate.ts の gateLogic にも足す) */
-export type GateOp = 'nand' | 'xor';
+export type GateOp = 'and' | 'or' | 'not' | 'nand' | 'nor' | 'xor';
 
 export type ElementSpec =
   | { kind: 'resistor'; id: string; a: NodeId; b: NodeId; ohms: number }

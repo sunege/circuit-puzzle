@@ -95,7 +95,7 @@ src/
 | `pnp` | base, collector, emitter | NPN の電圧・電流の向きを全部逆にしたもの(T100。`src/sim/pnp.ts`)。能動: E–B は 0.7 V + 10 Ω、E → C に β·(v_EB − 0.7)/10。飽和: E–B は同じ、E–C は 0.2 V + 1 Ω。記録は NPN と同じくコレクタ・ベースへ**流れ込む**電流 `<id>:c`・`<id>:b`(導通中は負) |
 | `nmos` / `pmos` | gate, drain, source | FET(T101。`src/sim/mos.ts`)。区分線形の 3 状態 off・sat・lin(V_th = 2 V、gm = 1 S)。ゲートに電流は流れない。s = N +1・P −1、v_GS = s·(v_G − v_S)、v_DS = s·(v_D − v_S)、v_ov = v_GS − 2。off: 何も書かない。sat: N はドレイン → ソースに gm·v_ov(P はソース → ドレイン)。lin: ドレイン–ソースに 1/gm = 1 Ω。ドレインへ**流れ込む**電流(off 0、sat s·gm·v_ov、lin s·gm·v_DS。P の導通中は負)を `<id>:d` に記録 |
 | `opamp` | plus, minus, out | 区分線形の 3 状態(T48)。電源は内蔵とみなし、出力は GND に対して出す。入力に電流は流れない。線形: out–GND に 1 Ω と、GND → out に A·(v₊ − v₋)/1 Ω の電圧制御電流源(A = 1e5)。上: out–GND に 1 Ω と +9 V/1 Ω の電流源。下: −9 V。オペアンプから out へ流れ出る電流 (目標 − v_out)/1 Ω(目標は線形 A·(v₊ − v₋)・上 +9・下 −9)を `<id>:out` に記録(T65) |
-| `gate` | inputs[], out | 論理ゲート(T116。`src/sim/gate.ts`)。`op` は `'nand' \| 'xor'`(`GateOp`)。電源は内蔵 5 V とみなし、出力は GND に対して出す。入力に電流は流れない(つないでいない入力は gmin で 0 V = 0)。状態 low・high: out–GND に 1/10 Ω と、high なら GND → out に 5/10 A の電流源。ゲートから out へ流れ出る電流 (目標 5 V か 0 V − v_out)/10 Ω を `<id>:out` に記録 |
+| `gate` | inputs[], out | 論理ゲート(T116。`src/sim/gate.ts`)。`op` は `'and' \| 'or' \| 'not' \| 'nand' \| 'nor' \| 'xor'`(`GateOp`。`not` は入力 1 本で、入力が 0 なら 1)。電源は内蔵 5 V とみなし、出力は GND に対して出す。入力に電流は流れない(つないでいない入力は gmin で 0 V = 0)。状態 low・high: out–GND に 1/10 Ω と、high なら GND → out に 5/10 A の電流源。ゲートから out へ流れ出る電流 (目標 5 V か 0 V − v_out)/10 Ω を `<id>:out` に記録 |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
 状態を持つ素子の反復(T42。`src/sim/devices.ts`): ダイオードなど「状態ごとに線形な素子」は `StatefulModel` で表し、`DeviceBank` が 1 ステップの中で「今の状態でスタンプ → 解く → `next` で矛盾を調べて切り替える」を収束するまで繰り返す。前ステップの状態から始める。上限は `MAX_DEVICE_ITERATIONS` = 40 回。収束しなければ最後に解いた状態のまま進め、`warnings` に 1 件(`devices did not converge at t=…`)記録する。
@@ -167,7 +167,7 @@ export type ElementSpec =
   | { kind: 'nmos'; id: string; gate: NodeId; drain: NodeId; source: NodeId } // T101
   | { kind: 'pmos'; id: string; gate: NodeId; drain: NodeId; source: NodeId } // T101
   | { kind: 'opamp'; id: string; plus: NodeId; minus: NodeId; out: NodeId } // T48。出力は GND に対して出す
-  | { kind: 'gate'; id: string; op: GateOp; inputs: NodeId[]; out: NodeId } // T116。GateOp = 'nand' | 'xor'
+  | { kind: 'gate'; id: string; op: GateOp; inputs: NodeId[]; out: NodeId } // T116。GateOp = 'and' | 'or' | 'not' | 'nand' | 'nor' | 'xor'
   | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
 
 export interface Netlist {
@@ -333,7 +333,8 @@ export function judge(input: JudgeInput): JudgeResult;
 | `nmos` | gate (0,0)、drain (2,−1)、source (2,1) | なし(T101) |
 | `pmos` | gate (0,0)、source (2,−1)、drain (2,1)(ソースが上) | なし(T101) |
 | `opamp` | minus (0,−1)、plus (0,1)、out (3,0) | なし(T48。基準点は端子でない。回転の中心は他と同じ (1,0)) |
-| `gateNand` / `gateXor` | a (0,−1)、b (0,1)、y (3,0) | なし(T116。オペアンプと同じ形。ネットリストは kind `gate`、op は種類から `GATE_OPS`) |
+| `gateAnd` / `gateOr` / `gateNand` / `gateNor` / `gateXor` | a (0,−1)、b (0,1)、y (3,0) | なし(T116。オペアンプと同じ形。ネットリストは kind `gate`、op は種類から `GATE_OPS`) |
+| `gateNot` | a (0,0)、y (3,0)(本体は他のゲートと同じ 4 点) | なし(T121。入力 1 本。ネットリストの inputs は [a]) |
 | `acSource` | pos (0,0)、neg (2,0) | なし(params に `SourceParams`) |
 | `ammeter` | a (0,0)、b (2,0) | なし |
 
@@ -342,7 +343,7 @@ export function judge(input: JudgeInput): JudgeResult;
 ### 5.2 型
 
 ```ts
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateNand' | 'gateXor' | 'acSource' | 'ammeter';
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor' | 'acSource' | 'ammeter';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint { x: number; y: number }
 
@@ -384,7 +385,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ。T22)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは、時刻が決まっている面は `stage.switchEvents` から、決められる面は部品の `timing` から付ける(5.4)。戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。`pointNodes`(T25)はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上のすべての格子点のうち、回路(端子かマーカーのある成分)につながる点だけが入る。端子もマーカーもない孤立した配線の点は入らず(節点も増やさない)、2 本の配線が途中で交わるだけの点も入らない。
 - トランジスタの見た目(T47): 丸の中にベースの縦線、コレクタ・エミッタへの斜線、エミッタに外向きの矢印。切替スイッチと同じ形なので、トレイの縦長のアイコン・選択の枠(`selectionFrame`)・文字の障害物(基準点から残りの 2 端子への線)・鍵の位置は切替スイッチと同じ扱い。PNP(T100)は同じ形で、エミッタ(上)の矢印がベースへ向く(内向き)。FET(T101)も同じ形の枠で、丸の中に離れたゲートの線と 3 つに切れたチャネルの線、ドレイン・ソースへの折れ線、ソースにつながる真ん中の線に矢印(N は内向き・P は外向き)。この 5 種類は `ui/board/geometry.ts` の `isForkShaped(type)` でまとめて判定する(トレイのアイコン・`selectionFrame`・labels.ts の障害物と鍵)。
 - オペアンプの見た目(T48): 右向きの三角形(局所 (20,±56)・(106,0))に、− (0,−40)・+ (0,40)・out (120,0) への線。− と + の印は部品を回しても横向きに見えるよう -rot だけ回し戻す(`symbolShapes` の rot。ドラッグ中の影も rot を渡す)。選択の枠は `{ x: -12, y: -52, w: 144, h: 104 }`、トレイのアイコンの viewBox は `-8 -60 136 120`、文字の障害物は 3 端子を結ぶ三角形の 3 辺、鍵は局所 (84, ±28)。空の盤(13×13・GND レールあり)では、置けるどの位置・向きからでも回せる(`placement.test.ts`)。
-- **論理ゲートの部品(T116。`board/gates.ts`、純粋)**: `GatePartType = 'gateNand' | 'gateXor'`、`GATE_OPS`(種類 → `GateOp`)、`isGateType(type)`、`GATE_RING_WARNING`「ゲートが輪になって決まりません(反転が奇数個の輪は揺れ続けます)」、`gateRingWarning(board, sim)`(sim の warnings に `devices did not converge` があり、盤にゲートがあれば `GATE_RING_WARNING`、それ以外は null。play が評価のたびに `.board-banner` の `setAlert` へ渡す)。見た目(`ui/board/symbols.ts`): NAND は D 字形と出力の丸、XOR は後ろがへこんだ盾形と後ろの弧。電源の線は描かない。選択の枠・トレイのアイコン・文字の障害物・鍵の位置はオペアンプと同じ扱いで、`ui/board/geometry.ts` の `isTriangleShaped(type)`(opamp・gateNand・gateXor)で判定する。
+- **論理ゲートの部品(T116。`board/gates.ts`、純粋)**: `GatePartType`(`gateAnd`・`gateOr`・`gateNot`・`gateNand`・`gateNor`・`gateXor`)、`GATE_OPS`(種類 → `GateOp`)、`isGateType(type)`、`GATE_RING_WARNING`「ゲートが輪になって決まりません(反転が奇数個の輪は揺れ続けます)」、`gateRingWarning(board, sim)`(sim の warnings に `devices did not converge` があり、盤にゲートがあれば `GATE_RING_WARNING`、それ以外は null。play が評価のたびに `.board-banner` の `setAlert` へ渡す)。見た目(`ui/board/symbols.ts`): AND は D 字形、OR は盾形、NOT は三角と出力の丸(入力の線は (0,0) から)、NOR は OR + 出力の丸、NAND は D 字形と出力の丸、XOR は後ろがへこんだ盾形と後ろの弧(T121)。電源の線は描かない。選択の枠・トレイのアイコン・文字の障害物・鍵の位置はオペアンプと同じ扱いで、`ui/board/geometry.ts` の `isTriangleShaped(type)`(opamp と全ゲート)で判定する。
 - ElementSpec の id は PlacedPart の id をそのまま使う。ただし可変抵抗は抵抗 2 本 `<id>:aw`(a–w)・`<id>:wb`(w–b)になる(T45)。可変コンデンサは今の容量(`varcapFarads`)のコンデンサ。
 
 ### 5.4 公開関数(T06 で実装済み)
@@ -432,7 +433,7 @@ export function opampGroundReturns(board, markers, sim, n): { x: number; y: numb
 - PNP(T100): 値なし(品物のキーは `pnp`、表示名「トランジスタ(PNP)」)。
 - FET(T101): 値なし(品物のキーは `nmos`・`pmos`、表示名「FET(N)」「FET(P)」)。
 - オペアンプ(T48): 値なし(品物のキーは `opamp`、表示名「オペアンプ」)。
-- 論理ゲート(T116): 値なし(品物のキーは `gateNand`・`gateXor`、表示名「NAND」「XOR」)。
+- 論理ゲート(T116・T121): 値なし(品物のキーは `gateAnd`・`gateOr`・`gateNot`・`gateNand`・`gateNor`・`gateXor`、表示名は「AND」「OR」「NOT」「NAND」「NOR」「XOR」。トレイは `PART_FAMILIES.gate` の 1 つのボタン「論理ゲート」)。
 - 電池: 1.5 / 3 / 5 / 9 V。
 - ステージの `allowedValues` があれば、その値だけに絞る。
 - 浮動小数の誤差を避けるため、値は候補リストの要素そのもの(同じ number)を使う。
@@ -536,7 +537,7 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
 
 ```ts
 // economy.ts(初期案。プレイテストで調整)
-export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40, led: 15, zener: 40, npn: 50, pnp: 50, nmos: 50, pmos: 50, opamp: 60, gateNand: 30, gateXor: 40 } as const; // 種類ごと(値によらない。setting も関係しない)
+export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40, led: 15, zener: 40, npn: 50, pnp: 50, nmos: 50, pmos: 50, opamp: 60, gateAnd: 30, gateOr: 30, gateNot: 20, gateNand: 30, gateNor: 30, gateXor: 40 } as const; // 種類ごと(値によらない。setting も関係しない)
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5;          // 新しく取った星 1 つごと(クリアの星も含む)
 export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {   // T31: 品物ごと
@@ -544,6 +545,8 @@ export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {   // T31: 
 };
 export const SELL_RATE = 1.0;              // 買値と同額で売り戻せる
 export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14, led: 21, zener: 22, npn: 23, pnp: 55, opamp: 26, nmos: 65, pmos: 66, gateNand: 68, gateXor: 70 } as const; // この面をクリアするとショップで買える
+/** 初登場ではないが、この面(id 68)のクリアで買え、実験室に出る(T121。「新しい部品」には出さない)。`progress.ts` の `debutStageOf(type)`(export)は `PART_DEBUT_STAGE[t] ?? PART_UNLOCK_STAGE[t]` */
+export const PART_UNLOCK_STAGE = { gateAnd: 68, gateOr: 68, gateNot: 68, gateNor: 68 } as const;
 ```
 
 - 交流電源は MVP では売らない(自由制作は対象外)。切替スイッチ(spdt)の価格は設計書にないため、スイッチと同じ 20 とする。
@@ -1019,7 +1022,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 - **文字と色**(T119・実装済み): Windows の Yu Gothic UI は Ω(U+03A9)を「и」のような形で描く。本文の字体の先頭に `'Segoe UI'` を置き(Windows だけにある。欧文とギリシャ文字は Segoe UI、日本語は次の字体に落ちる)、ボタン・入力欄にも字体を継がせる。ライトの配色で電流の札の矢印と引き出し線が白く背景に溶けるので、背景の上に描く印は `--flow-mark`(ライト 濃い色・ダーク 白)に分ける。
 - **一時停止中の電流の流れ**(T119・実装済み): `paused` の間も破線を、その時刻の電流の向きと速さで動かし続ける(T83 の「止めると流れも止める」をやめる)。`prefers-reduced-motion` では今までどおり動かさない。
 - **部品のまとまり**(T120・T121。T120 実装済み(トランジスタ)): トレイの 1 つのボタンにまとめる種類の組 `PART_FAMILIES`。`transistor` = NPN・PNP・FET(N)・FET(P)、`gate` = AND・OR・NOT・NAND・NOR・XOR。4 つのトランジスタは同じ形(端子の位置が同じ)、6 つのゲートは本体が同じ形なので、置いたあとに種類だけ替えても位置・向き・配線は変わらない。置いた直後と「⇄ 交換」で、その面で使える仲間の種類をチップで選ぶ(手持ち・買う・使えないの見せ方は値の交換と同じ `SwapChoice`)。仲間が 1 種類しか使えない面では今までと同じ。セーブ・回路ファイル・共有の URL の部品の種類はそのまま(UI だけまとめる)。
-- **AND・OR・NOT・NOR**(T121): ゲートの op を足す。NOT は入力 1 本(端子 a が (0,0))。値段 AND 30・OR 30・NOT 20・NOR 30。初登場の面は持たず(`PART_DEBUT_STAGE` に入れない)、面 id 68 のクリアで NAND と同時に買える・実験室に出る(`PART_UNLOCK_STAGE`)。面 68〜71 の `limits` には入っていないので、「NAND で作る」面は易しくならない。
+- **AND・OR・NOT・NOR**(T121。実装済み。`PartFamily` に `'gate'`、表の本体は同じで NOT だけ端子 2 つ。カード `partCards.ts`): ゲートの op を足す。NOT は入力 1 本(端子 a が (0,0))。値段 AND 30・OR 30・NOT 20・NOR 30。初登場の面は持たず(`PART_DEBUT_STAGE` に入れない)、面 id 68 のクリアで NAND と同時に買える・実験室に出る(`PART_UNLOCK_STAGE`)。面 68〜71 の `limits` には入っていないので、「NAND で作る」面は易しくならない。
 - **簡易データシート**(T122): 部品の説明カードに「データ」の表(定格・特性値。値は `src/sim/stamps.ts` と `src/stages/burn.ts` の定数から作る)と、半導体・オペアンプ・ゲートには特性のグラフ、「実物では」の 1 行を足す。
 - **刺したままのテスター**(T123): ピンを立てる状態(テスターのオン)を抜けても、ピンと吹き出しは盤に残り、部品の交換や配線の変更のたびに読みが変わる。外すのは「ピンを外す」ボタンか、ピンを立てる状態で同じ点を押す。
 

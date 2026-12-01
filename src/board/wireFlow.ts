@@ -84,7 +84,11 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
     }
     case 'opamp':
       return into({ minus: 0, plus: 0, out: -at(`${id}:out`) });
+    case 'gateAnd':
+    case 'gateOr':
+    case 'gateNot':
     case 'gateNand':
+    case 'gateNor':
     case 'gateXor':
       return into({ a: 0, b: 0, y: -at(`${id}:out`) }); // T116。入力には流れない
   }

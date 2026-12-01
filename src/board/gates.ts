@@ -1,11 +1,18 @@
 import type { GateOp, SimResult } from '../sim/types';
 import type { BoardState, PartType } from './model';
 
-/** 論理ゲートの部品(T116)。形はオペアンプと同じ: 入力 a (0,−1)・b (0,1)、出力 y (3,0)。 */
-export type GatePartType = 'gateNand' | 'gateXor';
+/** 論理ゲートの部品(T116・T121)。形はオペアンプと同じ: 入力 a (0,−1)・b (0,1)、出力 y (3,0)。NOT だけ入力 a (0,0) の 1 本。 */
+export type GatePartType = 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor';
 
 /** 部品の種類 → シミュレータのゲートの op */
-export const GATE_OPS: Readonly<Record<GatePartType, GateOp>> = { gateNand: 'nand', gateXor: 'xor' };
+export const GATE_OPS: Readonly<Record<GatePartType, GateOp>> = {
+  gateAnd: 'and',
+  gateOr: 'or',
+  gateNot: 'not',
+  gateNand: 'nand',
+  gateNor: 'nor',
+  gateXor: 'xor',
+};
 
 export function isGateType(type: PartType): type is GatePartType {
   return Object.hasOwn(GATE_OPS, type);
