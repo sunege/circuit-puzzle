@@ -315,7 +315,7 @@ export function judge(input: JudgeInput): JudgeResult;
 - logic(T113): 各行・各測定点で、`nearestStepIndex(times, atS)` のステップの電圧を `logicBit` で 1(3.5 V 以上)/ 0(1.5 V 以下)/ null(決まらない)にし、`out` と同じなら `ok`。passed = すべて ok(かつショートでない)、error = 合わないマス ÷ (行 × 測定点)、perProbe = 測定点ごとの合わない割合、`JudgeResult.logic`。星: clear = passed、precision = passed かつ全マスで |電圧 − `Target.logicLevels`| ≤ 0.5 V、cost は今まで。`logicVoltages(times, series, rows)` が目標(`getTarget`)とプレイヤーで共通。`validateStage` は rows 1 個以上・`in` が inputs と・`out` が probes と同じ長さ・atS が 0〜durationS を確かめる。**想定解の出力が out と合うこと**は面のテストで確かめる(`logicBit` を `getTarget(stage).logicLevels` に当てる。`src/judge/logicJudge.test.ts` が例)。手がかりは `diagnoseLogic`(合わない最初の行の「A=1, B=0 のとき OUT が 0.70 V(1 のはず。3.5 V 以上で 1)」、決まらないは「1.5〜3.5 V の間で 0 か 1 か決まりません」)。`closeness` は合えば 0、合わなければ 1 + error。
 - answer(T106): `judge()` は `{ passed: false, error: 0, perProbe: [], short, stars: すべて false }` を返す(測定では合否を出さない。合否は UI の「答える」)。`diagnose` は手がかりを出さず、`closeness` は 0。
 - stars.clear = passed。stars.precision = passed かつ 誤差 ≤ 0.01。stars.cost = passed かつ playerCost ≤ referenceCost。
-- 部品が焼ける(T102。`src/stages/burn.ts`、純粋): `burnedParts(netlist, sim, dt, partOf): Burn[]`(`Burn = { partId; kind: 'resistor' | 'led' | 'transistor' | 'fet'; value; limit; what }`)。窓 = min(0.1 s, 観測時間)の移動平均(`maxMovingAverage`)の最大が `BURN_LIMITS`(抵抗の電力 > 1 W、LED の電流の絶対値 > 50 mA、トランジスタのベース > 50 mA・コレクタ > 500 mA、FET のドレイン > 1 A)を超えた部品。可変抵抗の `:aw`・`:wb` は `partIdOf` で部品 1 つにまとめる。`judge.passed` は変えず、`evaluateBoard` が `Evaluation.burned` に入れる(issues があれば空)。`burnText(b)` が手がかりの文。
+- 部品が焼ける(T102。`src/stages/burn.ts`、純粋): `burnedParts(netlist, sim, dt, partOf): Burn[]`(`Burn = { partId; kind: 'resistor' | 'led' | 'transistor' | 'fet'; value; limit; what }`)。窓 = min(0.1 s, 観測時間)の移動平均(`maxMovingAverage`)の最大が `BURN_LIMITS`(抵抗の電力 > 1 W、LED の電流の絶対値 > 50 mA、トランジスタのベース > 50 mA・コレクタ > 500 mA、FET のドレイン > 1 A)を超えた部品。可変抵抗の `:aw`・`:wb` は `partIdOf` で部品 1 つにまとめる。`judge.passed` は変えず、`evaluateBoard` が `Evaluation.burned` に入れる(issues があれば空)。`burnText(b)` が手がかりの文。(T134 で)`Burn` に `atS`(窓の移動平均が限度を初めて超えた時刻。`firstOver(values, n, threshold)` の添字の `sim.times`)を足した。`partHeat(netlist, sim, dt, partOf): { burned; hot }` が本体で、部品ごとに割合が最大の量を代表にする。`hot`(`Hot = Burn`)は割合が `BURN_HOT_RATIO`(0.7)以上・1 以下の部品で、`atS` は限度 × 0.7 を初めて超えた時刻。`burnedParts` は `partHeat(...).burned` を返す。`Evaluation.hot` に入る(issues があれば空)。
 
 ## 5. 盤面モデル(src/board)
 
@@ -1060,7 +1060,7 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
 
 2026-12-01 に、ユーザーの要望(3 項目)と Opus の意見を受けて決めた。ユーザーは Opus の「おすすめの範囲」を採った。「学ぶ」タブは次回以降。数値は Opus の試作の実測(`src/sim` の写しに雑音を足した小さなスクリプト)。各チケットで実装したら、上の各節も書き換え、ここに「実装済み」と書く。
 
-- **焼けた時刻と熱い部品**(T134。未着手): `Burn.atS` は、窓の移動平均が限度を初めて超えた時刻。始まる前は 0 とみなすので、抵抗なしの LED は 0.007 秒で焼ける。`Hot` は限度の 70%(`BURN_HOT_RATIO`)以上・100% 以下の部品。`partHeat` が `{ burned; hot }` を返し、`Evaluation.hot` に入る。合否と、焼けたかどうかの判定は変えない。焼けたあとの計算も、焼けていない扱いのまま。
+- **焼けた時刻と熱い部品**(T134。実装済み): `Burn.atS` は、窓の移動平均が限度を初めて超えた時刻。始まる前は 0 とみなすので、抵抗なしの LED は 0.007 秒で焼ける。`Hot` は限度の 70%(`BURN_HOT_RATIO`)以上・100% 以下の部品。`partHeat` が `{ burned; hot }` を返し、`Evaluation.hot` に入る。合否と、焼けたかどうかの判定は変えない。焼けたあとの計算も、焼けていない扱いのまま。
 - **焼ける見せ方を再生の時刻に合わせる**(T135。未着手): 次の 3 つを、盤の時刻(再生中は `view.t`、ほかは観測時間の終わり)が `atS` に届いたときに付ける。
   - 部品の `.burned`(電位の層の `.pot-body` にも)
   - 煙

@@ -7,8 +7,8 @@ import type { Probe } from '../sim/probe';
 import { simulate } from '../sim/transient';
 import type { NodeId, SimResult } from '../sim/types';
 import { labDtFor } from './lab';
-import { burnedParts, partIdOf } from './burn';
-import type { Burn } from './burn';
+import { partHeat, partIdOf } from './burn';
+import type { Burn, Hot } from './burn';
 import { boardCost } from './cost';
 import { getTarget } from './target';
 import { activeProbes, constraintsOf, netlistContextOf, withStageFixtures } from './types';
@@ -25,6 +25,8 @@ export interface Evaluation {
   playerCost: number;
   /** 焼けた部品(T102。issues があれば空)。見せるだけで、シミュレーションと judge は変えない */
   burned: Burn[];
+  /** 熱くなった部品(T134。限度の BURN_HOT_RATIO 以上・焼けていない。issues があれば空) */
+  hot: Hot[];
 }
 
 /** 盤面(固定部品込み)を検証 → ネットリスト → シミュレーション → 判定する。UI もテストもこれを使う。 */
@@ -32,11 +34,12 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   const full = withStageFixtures(stage, board); // 固定部品が欠けていても評価できるようにする
   const playerCost = boardCost(full);
   const issues = validateBoard(full, constraintsOf(stage));
-  if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost, burned: [] };
+  if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost, burned: [], hot: [] };
 
   const { netlist, probes, pointNodes } = boardToNetlist(full, netlistContextOf(stage, full));
   const dt = stage.lab ? labDtFor(stage.durationS, full) : stage.dtS; // 実験室は信号源の周波数に合わせる(T124)
   const sim = simulate(netlist, { duration: stage.durationS, dt });
   const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes, playerCost });
-  return { issues, sim, judge: result, probes, probeLabels: activeProbes(stage, full).map((p) => p.label), pointNodes, playerCost, burned: burnedParts(netlist, sim, dt ?? 1e-3, partIdOf) };
+  const heat = partHeat(netlist, sim, dt ?? 1e-3, partIdOf);
+  return { issues, sim, judge: result, probes, probeLabels: activeProbes(stage, full).map((p) => p.label), pointNodes, playerCost, burned: heat.burned, hot: heat.hot };
 }
