@@ -155,6 +155,10 @@ const PIN_SHIFTS: readonly [number, number][] = [
   [2, 0],
   [-3, 0],
   [3, 0],
+  // 配線や部品が混んだ図(マルチバイブレータなど)の逃げ場: 近い順に、さらに遠くまで(T164)
+  ...Array.from({ length: 13 * 9 }, (_, k): [number, number] => [(k % 13) - 6, Math.floor(k / 13) - 4])
+    .filter(([dx, dy]) => Math.abs(dx) > 3 || Math.abs(dy) > 2 || (dx !== 0 && dy !== 0))
+    .sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1])),
 ];
 
 type Pt = { x: number; y: number };

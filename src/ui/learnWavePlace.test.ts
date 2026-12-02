@@ -28,6 +28,16 @@ describe('placeMarkTexts', () => {
     expect(t!.box.y1 <= hi!.box.y0 || hi!.box.y1 <= t!.box.y0).toBe(true);
     expect(hi!.box.y1 <= lo!.box.y0 || lo!.box.y1 <= hi!.box.y0).toBe(true);
   });
+  it('値の印が波の線に重なるなら、線に触れない高さへずらす(T164)', () => {
+    const m = map(0.5, 0, 2);
+    const wave = Array.from({ length: 301 }, (_, k) => ({ x: m.px((k / 300) * 0.5), y: m.py(1.55 + 0.2 * Math.sin((k / 300) * 0.5 * 2 * Math.PI * 10)) }));
+    const [plain] = placeMarkTexts([{ v: 1.55, text: '真ん中 1.55 V' }], m);
+    const [p] = placeMarkTexts([{ v: 1.55, text: '真ん中 1.55 V' }], m, WAVE_PLOT, WAVE_W, 13, [wave]);
+    const touches = (b: { x0: number; y0: number; x1: number; y1: number }): boolean => wave.some((q) => q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1);
+    expect(touches(plain!.box)).toBe(true);
+    expect(touches(p!.box)).toBe(false);
+    expect(inside(p!.box)).toBe(true);
+  });
   it('点の印は、線に触れる右上を避けて右下へ置く', () => {
     const m = map(3, 0, 5);
     const line = Array.from({ length: 301 }, (_, k) => ({ x: m.px(k / 100), y: m.py(5 * (1 - Math.exp(-k / 100))) }));

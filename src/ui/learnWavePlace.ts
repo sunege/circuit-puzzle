@@ -47,6 +47,20 @@ function boxOf(x: number, y: number, anchor: PlacedMarkText['anchor'], w: number
   return { x0, y0: y - font * 0.9, x1: x0 + w, y1: y + font * 0.15 }; // 字の高さ(全角でも上 0.88・下 0.12 ほど)
 }
 
+/** 折れ線(点の列)が箱に触れるか。点どうしの間(急に立ち上がる縁など)も 2 px ごとに調べる。 */
+function segmentsHit(pts: ReadonlyArray<{ x: number; y: number }>, b: Box): boolean {
+  const inBox = (x: number, y: number): boolean => x >= b.x0 - 1 && x <= b.x1 + 1 && y >= b.y0 - 1 && y <= b.y1 + 1;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]!;
+    if (inBox(p.x, p.y)) return true;
+    const q = pts[i + 1];
+    if (!q) break;
+    const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 2);
+    for (let k = 1; k < n; k++) if (inBox(p.x + ((q.x - p.x) * k) / n, p.y + ((q.y - p.y) * k) / n)) return true;
+  }
+  return false;
+}
+
 const overlaps = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /**
@@ -78,6 +92,25 @@ export function placeMarkTexts(
       anchor = 'end';
       x = plot.x1 - 3;
       y = m.py(mk.v) - 5;
+      // 線(avoid)に重なるなら、上・下へ 6 px ずつ離して、図に収まり線に触れない最初の高さを探す(T164)
+      const hits = (yy: number): boolean => {
+        const b = boxOf(x, yy, anchor, w, font);
+        return avoid.some((pts) => segmentsHit(pts, b));
+      };
+      if (hits(y)) {
+        const base = y;
+        let found = false;
+        for (let k = 1; k <= 8 && !found; k++) {
+          for (const yy of [base - 6 * k, base + font + 5 + 6 * (k - 1)]) {
+            const b = boxOf(x, yy, anchor, w, font);
+            if (b.y0 >= plot.y0 - 12 && b.y1 <= plot.y1 && !hits(yy)) {
+              y = yy;
+              found = true;
+              break;
+            }
+          }
+        }
+      }
     } else {
       const px = m.px(mk.t ?? 0);
       const py = m.py(mk.v ?? 0);

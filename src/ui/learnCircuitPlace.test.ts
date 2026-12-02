@@ -44,6 +44,14 @@ describe('placeNotes', () => {
     expect(placed[1].leader).not.toBeNull();
   });
 
+  it('混んだ図(6-5 マルチバイブレータ)でも、「右のベースへ」は rest に落ちず図の中に置く(T164)', () => {
+    const { stage, board, markers, content } = setup('c6-astable', '2 個で互いに');
+    const font = figureFont(content);
+    const notes: FigureNote[] = [{ kind: 'callout', text: '右のベースへ', pin: anchorPin(board, markers, { part: 'p7' })! }];
+    const { placed, rest } = placeNotes(board, markers, notes, grow(toEdges(content), 150, 16), boardRect(stage.board.cols, stage.board.rows), font);
+    expect(rest).toEqual([]);
+    expect(placed).toHaveLength(1);
+  });
   it('置けないものは rest に残す', () => {
     const { stage, board, markers, content } = setup('c1-ohm', '抵抗を求める');
     const tiny = { x0: content.x, y0: content.y, x1: content.x + 1, y1: content.y + 1 };
