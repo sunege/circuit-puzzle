@@ -377,9 +377,24 @@
           "question": "この回路で、倍率を 1 倍(入力と同じ)にするには?",
           "figure": {
             "kind": "circuit",
-            "stage": 861,
+            "stage": 862,
             "show": "reference",
-            "caption": "出力を − にそのまま戻すと"
+            "highlight": [
+              "p1",
+              "r1"
+            ],
+            "callouts": [
+              {
+                "part": "p1",
+                "text": "Rf(出力側)"
+              },
+              {
+                "x": 4,
+                "y": 7,
+                "text": "Rg(GND 側)"
+              }
+            ],
+            "caption": "倍率 = 1 + Rf ÷ Rg"
           },
           "options": [
             {
