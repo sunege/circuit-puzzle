@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="12" y="20" font-size="13" font-weight="700" class="il-f-accent">並べる</text>
+  <path d="M60 52 H110 M110 32 V72 M110 32 H160 M190 32 H250 M250 32 V72 M250 52 H306" class="il-f-none il-s-water" stroke-width="8"/>
+  <path d="M110 72 H160" class="il-f-none il-s-water" stroke-width="8"/>
+  <path d="M190 72 H250" class="il-f-none il-s-line" stroke-width="8"/>
+  <rect x="160" y="20" width="30" height="24" class="il-f-soft il-s-ink" stroke-width="2"/>
+  <rect x="161" y="28" width="28" height="8" class="il-f-water"/>
+  <rect x="160" y="60" width="30" height="24" class="il-f-soft il-s-ink" stroke-width="2"/>
+  <path d="M175 62 V82" class="il-f-none il-s-hot" stroke-width="3"/>
+  <text x="175" y="15" font-size="11" text-anchor="middle" class="il-f-ink">A 開</text>
+  <text x="175" y="97" font-size="11" text-anchor="middle" class="il-f-ink">B 閉</text>
+  <polygon points="294,52 282,45 282,59" class="il-f-flow"/>
+  <polygon points="232,32 220,25 220,39" class="il-f-flow"/>
+  <text x="14" y="78" font-size="11" class="il-f-dim">どちらか</text>
+  <text x="14" y="92" font-size="11" class="il-f-dim">開けば流れる</text>
+  <path d="M8 110 H312" class="il-f-none il-s-dim" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="12" y="132" font-size="13" font-weight="700" class="il-f-accent">重ねる</text>
+  <path d="M60 156 H130 M160 156 H200" class="il-f-none il-s-water" stroke-width="8"/>
+  <path d="M230 156 H306" class="il-f-none il-s-line" stroke-width="8"/>
+  <rect x="130" y="144" width="30" height="24" class="il-f-soft il-s-ink" stroke-width="2"/>
+  <rect x="131" y="152" width="28" height="8" class="il-f-water"/>
+  <rect x="200" y="144" width="30" height="24" class="il-f-soft il-s-ink" stroke-width="2"/>
+  <path d="M215 146 V166" class="il-f-none il-s-hot" stroke-width="3"/>
+  <text x="145" y="139" font-size="11" text-anchor="middle" class="il-f-ink">A 開</text>
+  <text x="215" y="139" font-size="11" text-anchor="middle" class="il-f-ink">B 閉</text>
+  <path d="M262 149 L276 163 M276 149 L262 163" class="il-f-none il-s-hot" stroke-width="3"/>
+  <text x="14" y="184" font-size="11" class="il-f-dim">両方開かないと</text>
+  <text x="14" y="198" font-size="11" class="il-f-dim">流れない</text>
+</svg>

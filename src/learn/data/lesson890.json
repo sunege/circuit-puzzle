@@ -1,0 +1,186 @@
+{
+  "id": 890,
+  "title": "1 を届ける",
+  "goal": "点線に抵抗を置いて、A の 1(5 V)と 0(0 V)を OUT へ届ける。OUT の 100 kΩ は次の回路の入口のかわり",
+  "durationS": 2,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "logic",
+    "inputs": [
+      "A"
+    ],
+    "rows": [
+      {
+        "atS": 0.25,
+        "in": [
+          1
+        ],
+        "out": [
+          1
+        ]
+      },
+      {
+        "atS": 0.75,
+        "in": [
+          1
+        ],
+        "out": [
+          1
+        ]
+      },
+      {
+        "atS": 1.25,
+        "in": [
+          0
+        ],
+        "out": [
+          0
+        ]
+      },
+      {
+        "atS": 1.75,
+        "in": [
+          0
+        ],
+        "out": [
+          0
+        ]
+      }
+    ]
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 6
+    },
+    {
+      "label": "A",
+      "x": 3,
+      "y": 10
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "a1",
+      "type": "acSource",
+      "x": 3,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 2.5,
+        "hz": 0.5,
+        "wave": "square",
+        "offset": 2.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "r9",
+      "type": "resistor",
+      "x": 11,
+      "y": 8,
+      "rot": 90,
+      "value": 100000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 3,
+        "y": 10
+      },
+      "to": {
+        "x": 3,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 5,
+        "y": 6
+      },
+      "to": {
+        "x": 11,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 11,
+        "y": 6
+      },
+      "to": {
+        "x": 11,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 11,
+        "y": 10
+      },
+      "to": {
+        "x": 11,
+        "y": 12
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "resistor",
+      "x": 3,
+      "y": 6,
+      "rot": 0
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "resistor": 1
+  },
+  "allowedValues": {
+    "resistor": [
+      1000,
+      10000,
+      100000,
+      1000000
+    ]
+  },
+  "hints": [
+    "点線に抵抗を 1 本置きます。",
+    "OUT の 100 kΩ と分圧になります。点線の抵抗が大きいと、OUT が 3.5 V に届きません。",
+    "10 kΩ(1 kΩ でもよい)。"
+  ],
+  "circuitName": "信号を渡す線",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 3,
+        "y": 6,
+        "rot": 0,
+        "value": 10000
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}
