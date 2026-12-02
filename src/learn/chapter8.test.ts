@@ -46,7 +46,7 @@ describe('第 8 章のデータ', () => {
   it('単元とカードの数', () => {
     const c8 = allChapters()[7]!;
     expect(c8.lessons.map((l) => l.id)).toEqual(['c8-ohm', 'c8-cap', 'c8-diode', 'c8-trace', 'c8-two']);
-    expect(c8.lessons.map((l) => l.cards.length)).toEqual([8, 8, 8, 8, 8]);
+    expect(c8.lessons.map((l) => l.cards.length)).toEqual([8, 9, 8, 8, 8]);
     expect(lessonNo('c8-diode')).toBe('8-3');
     expect(nextLessonId('c8-two')).toBeNull();
   });
@@ -135,8 +135,8 @@ describe('waveFigureData(第 8 章)', () => {
     expect(at(d, 1, 0.4)).toBeCloseTo(2.5, 2);
     expect(at(d, 1, 0.6)).toBeCloseTo(0, 2);
   });
-  it('8-2 値違いの故障', () => {
-    const d = dataOf(waveCard('c8-cap', '値違いの故障'));
+  it('8-2 速すぎる', () => {
+    const d = dataOf(waveCard('c8-cap', '速すぎる'));
     expect(d.durationS).toBe(3);
     expect(at(d, 0, 0.6)).toBeCloseTo(5.71, 2);
     expect(at(d, 0, 1.5)).toBeCloseTo(9.0, 2);
