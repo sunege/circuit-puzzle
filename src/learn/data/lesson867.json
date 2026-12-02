@@ -1,0 +1,226 @@
+{
+  "id": 867,
+  "title": "幅をつけて切り替える",
+  "goal": "出力と + の間に抵抗を置いて、細かく揺れる波から ±9 V のきれいな方形波を出す",
+  "durationS": 1,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "入力",
+      "x": 3,
+      "y": 8
+    },
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 5
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 3,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 3,
+        "hz": 2,
+        "extra": {
+          "amplitude": 0.5,
+          "hz": 60
+        }
+      },
+      "fixed": true
+    },
+    {
+      "id": "f1",
+      "type": "opamp",
+      "x": 7,
+      "y": 5,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 4,
+      "y": 6,
+      "rot": 0,
+      "value": 10000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 3,
+        "y": 10
+      },
+      "to": {
+        "x": 3,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 3,
+        "y": 8
+      },
+      "to": {
+        "x": 3,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 3,
+        "y": 6
+      },
+      "to": {
+        "x": 4,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 6,
+        "y": 6
+      },
+      "to": {
+        "x": 7,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 7,
+        "y": 6
+      },
+      "to": {
+        "x": 7,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 9,
+        "y": 8
+      },
+      "to": {
+        "x": 10,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 10,
+        "y": 8
+      },
+      "to": {
+        "x": 10,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 10,
+        "y": 5
+      },
+      "to": {
+        "x": 11,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 7,
+        "y": 4
+      },
+      "to": {
+        "x": 1,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 1,
+        "y": 4
+      },
+      "to": {
+        "x": 1,
+        "y": 12
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "resistor",
+      "x": 7,
+      "y": 8,
+      "rot": 0
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    }
+  ],
+  "limits": {
+    "resistor": 1
+  },
+  "allowedValues": {
+    "resistor": [
+      22000,
+      47000,
+      100000
+    ]
+  },
+  "hints": [
+    "点線の場所(出力と + の間)に抵抗を置きます。",
+    "切り替わる高さは 9 V × 入力側の抵抗 ÷ 戻す側の抵抗。",
+    "47 kΩ なら約 ±1.9 V。0.5 V の揺れでは切り替わりません。"
+  ],
+  "circuitName": "シュミットトリガ",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 7,
+        "y": 8,
+        "rot": 0,
+        "value": 47000
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

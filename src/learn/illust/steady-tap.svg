@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="14" y="22" font-size="13" font-weight="700" class="il-f-accent">蛇口の水がいつも同じ</text>
+  <path d="M14 46 H92 V66" class="il-f-none il-s-water" stroke-width="10"/>
+  <rect x="36" y="36" width="18" height="20" rx="3" class="il-f-soft il-s-ink" stroke-width="1.5"/>
+  <polygon points="92,78 85,66 99,66" class="il-f-flow"/>
+  <path d="M92 80 V146" class="il-f-none il-s-water" stroke-width="4"/>
+  <text x="14" y="74" font-size="12" class="il-f-ink">= 一定の電流</text>
+  <rect x="52" y="146" width="80" height="32" class="il-f-water"/>
+  <path d="M50 96 V180 H134 V96" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="92" y="196" font-size="12" text-anchor="middle" class="il-f-ink">水位 = OUT</text>
+  <path d="M180 56 V172 H306" class="il-f-none il-s-ink" stroke-width="1.5"/>
+  <path d="M180 172 C200 112 240 92 300 88" class="il-f-none il-s-dim" stroke-width="2.5" stroke-dasharray="5 4"/>
+  <path d="M180 172 L292 64" class="il-f-none il-s-accent" stroke-width="3"/>
+  <text x="306" y="52" font-size="12" font-weight="700" text-anchor="end" class="il-f-accent">まっすぐ上がる</text>
+  <text x="243" y="192" font-size="11" text-anchor="middle" class="il-f-dim">点線 = 第 2 章のタンク</text>
+</svg>

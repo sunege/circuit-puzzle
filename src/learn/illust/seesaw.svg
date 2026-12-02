@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="14" y="22" font-size="13" font-weight="700" class="il-f-accent">支点 = −(いつも 0 V)</text>
+  <text x="306" y="22" font-size="12" text-anchor="end" class="il-f-dim">腕の長さ = 抵抗</text>
+  <path d="M40 110 H296" class="il-f-none il-s-line" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="300" y="106" font-size="11" text-anchor="end" class="il-f-dim">0 V</text>
+  <path d="M70 90 L250 150" class="il-f-none il-s-ink" stroke-width="6"/>
+  <polygon points="130,110 116,136 144,136" class="il-f-accent"/>
+  <path d="M108 137 H152" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <circle cx="70" cy="90" r="7" class="il-f-high"/>
+  <circle cx="250" cy="150" r="7" class="il-f-flow"/>
+  <path d="M70 80 V66" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="70,56 63,68 77,68" class="il-f-accent"/>
+  <text x="70" y="48" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">入力 +1 V</text>
+  <path d="M250 160 V172" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="250,182 243,170 257,170" class="il-f-accent"/>
+  <text x="250" y="198" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">OUT −2 V</text>
+  <text x="84" y="126" font-size="12" text-anchor="middle" class="il-f-ink">Rin 10 kΩ</text>
+  <text x="200" y="100" font-size="12" text-anchor="middle" class="il-f-ink">Rf 20 kΩ</text>
+  <text x="14" y="190" font-size="12" class="il-f-dim">腕が 2 倍 → 2 倍動く</text>
+</svg>

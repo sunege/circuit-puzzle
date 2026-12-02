@@ -1,0 +1,140 @@
+{
+  "id": 861,
+  "title": "ついていく",
+  "goal": "出力を − に戻すと、OUT が入力と同じになるのを見る",
+  "durationS": 1,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "入力",
+      "x": 6,
+      "y": 9
+    },
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 6,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 2,
+        "hz": 2
+      },
+      "fixed": true
+    },
+    {
+      "id": "f1",
+      "type": "opamp",
+      "x": 6,
+      "y": 6,
+      "rot": 0,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 6,
+        "y": 10
+      },
+      "to": {
+        "x": 6,
+        "y": 9
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 6,
+        "y": 9
+      },
+      "to": {
+        "x": 6,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 6,
+        "y": 5
+      },
+      "to": {
+        "x": 6,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 6,
+        "y": 3
+      },
+      "to": {
+        "x": 9,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 9,
+        "y": 3
+      },
+      "to": {
+        "x": 9,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 9,
+        "y": 6
+      },
+      "to": {
+        "x": 11,
+        "y": 6
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    }
+  ],
+  "hints": [
+    "出力を − に戻すと、+ と − が等しくなるように出力が動きます。"
+  ],
+  "circuitName": "ボルテージフォロワ",
+  "reference": {
+    "parts": [],
+    "wires": []
+  },
+  "lesson": true
+}

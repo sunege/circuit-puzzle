@@ -1,0 +1,212 @@
+{
+  "id": 865,
+  "title": "まっすぐ上げ下げ",
+  "goal": "出力と − の間にコンデンサを置いて、±1 V の方形波から振れ幅 2.5 V の三角波を作る",
+  "durationS": 2,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "入力",
+      "x": 2,
+      "y": 7
+    },
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 1,
+        "hz": 2,
+        "wave": "square"
+      },
+      "fixed": true
+    },
+    {
+      "id": "f1",
+      "type": "opamp",
+      "x": 6,
+      "y": 6,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 3,
+      "y": 5,
+      "rot": 0,
+      "value": 10000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 2,
+        "y": 7
+      },
+      "to": {
+        "x": 2,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 2,
+        "y": 5
+      },
+      "to": {
+        "x": 3,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 5,
+        "y": 5
+      },
+      "to": {
+        "x": 6,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 6,
+        "y": 7
+      },
+      "to": {
+        "x": 6,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 6,
+        "y": 5
+      },
+      "to": {
+        "x": 6,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 8,
+        "y": 3
+      },
+      "to": {
+        "x": 9,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 9,
+        "y": 3
+      },
+      "to": {
+        "x": 9,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 9,
+        "y": 6
+      },
+      "to": {
+        "x": 11,
+        "y": 6
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "capacitor",
+      "x": 6,
+      "y": 3,
+      "rot": 0
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    }
+  ],
+  "limits": {
+    "capacitor": 1
+  },
+  "allowedValues": {
+    "capacitor": [
+      4.7e-06,
+      1e-05,
+      2.2e-05
+    ]
+  },
+  "hints": [
+    "点線の場所(出力と − の間)にコンデンサを置きます。",
+    "傾きは 入力 ÷ (抵抗 × 容量)。",
+    "10 kΩ と 10 µF なら 1 秒に 10 V。半周期の 0.25 秒で 2.5 V。"
+  ],
+  "circuitName": "積分回路",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "capacitor",
+        "x": 6,
+        "y": 3,
+        "rot": 0,
+        "value": 1e-05
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

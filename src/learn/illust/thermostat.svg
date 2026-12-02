@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="14" y="22" font-size="13" font-weight="700" class="il-f-accent">18 °C で入れ、22 °C で切る</text>
+  <path d="M40 60 H306" class="il-f-none il-s-accent" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <path d="M40 110 H306" class="il-f-none il-s-accent" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="36" y="64" font-size="12" text-anchor="end" class="il-f-ink">22 °C</text>
+  <text x="36" y="114" font-size="12" text-anchor="end" class="il-f-ink">18 °C</text>
+  <text x="306" y="52" font-size="12" text-anchor="end" class="il-f-dim">ここで切る</text>
+  <text x="306" y="126" font-size="12" text-anchor="end" class="il-f-dim">ここで入れる</text>
+  <path d="M40 107.0 L44 109.5 L48 101.2 L52 101.0 L56 97.1 L60 91.7 L64 92.6 L68 83.7 L72 86.1 L76 78.0 L80 77.4 L84 73.9 L88 68.2 L92 69.4 L96 60.3 L100 62.7 L104 61.4 L108 65.8 L112 70.5 L116 69.0 L121 77.7 L125 75.4 L129 81.5 L133 84.3 L137 84.3 L141 92.4 L145 89.6 L149 97.0 L154 98.1 L158 99.7 L162 106.8 L166 104.1 L170 112.4 L174 106.0 L178 103.5 L182 103.2 L186 95.3 L191 98.1 L195 90.4 L199 89.8 L203 87.7 L207 81.0 L211 83.6 L215 75.1 L219 76.0 L224 72.1 L228 66.9 L232 68.7 L236 60.0 L240 62.1 L244 61.9 L248 63.9 L252 69.9 L256 67.0 L261 75.1 L265 73.6 L269 77.2 L273 81.8 L277 79.7 L281 87.9 L285 85.4 L290 90.6 L294 93.6 L298 92.6 L302 100.5 L306 100" class="il-f-none il-s-hot" stroke-width="2.5"/>
+  <rect x="40" y="144" width="60" height="22" class="il-f-hot"/>
+  <rect x="100" y="144" width="70" height="22" class="il-f-soft il-s-line" stroke-width="1"/>
+  <rect x="170" y="144" width="70" height="22" class="il-f-hot"/>
+  <rect x="240" y="144" width="66" height="22" class="il-f-soft il-s-line" stroke-width="1"/>
+  <text x="70" y="160" font-size="12" font-weight="700" text-anchor="middle" class="il-f-card">入</text>
+  <text x="135" y="160" font-size="12" text-anchor="middle" class="il-f-dim">切</text>
+  <text x="205" y="160" font-size="12" font-weight="700" text-anchor="middle" class="il-f-card">入</text>
+  <text x="273" y="160" font-size="12" text-anchor="middle" class="il-f-dim">切</text>
+  <text x="36" y="160" font-size="12" text-anchor="end" class="il-f-ink">暖房</text>
+  <text x="173" y="192" font-size="12" text-anchor="middle" class="il-f-dim">少し揺れても、入ったり切れたりしない</text>
+</svg>

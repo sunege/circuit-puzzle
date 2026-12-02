@@ -1,0 +1,168 @@
+{
+  "id": 860,
+  "title": "比べて振り切る",
+  "goal": "点線の場所にオペアンプを置いて、入力が 1.5 V より高いときだけ OUT を +9 V、ほかは −9 V にする",
+  "durationS": 2,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "入力",
+      "x": 6,
+      "y": 9
+    },
+    {
+      "label": "基準",
+      "x": 4,
+      "y": 5
+    },
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 6,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 4,
+        "hz": 1
+      },
+      "fixed": true
+    },
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 4,
+      "y": 5,
+      "rot": 90,
+      "value": 1.5,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 6,
+        "y": 10
+      },
+      "to": {
+        "x": 6,
+        "y": 9
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 6,
+        "y": 9
+      },
+      "to": {
+        "x": 6,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 6,
+        "y": 5
+      },
+      "to": {
+        "x": 4,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 4,
+        "y": 7
+      },
+      "to": {
+        "x": 4,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 9,
+        "y": 6
+      },
+      "to": {
+        "x": 11,
+        "y": 6
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "opamp",
+      "x": 6,
+      "y": 6,
+      "rot": 0
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    },
+    {
+      "kind": "voltage",
+      "marker": "基準",
+      "label": "基準"
+    }
+  ],
+  "limits": {
+    "opamp": 1
+  },
+  "allowedValues": {
+    "battery": [
+      1.5,
+      3,
+      5
+    ]
+  },
+  "hints": [
+    "点線の場所にオペアンプを置きます。",
+    "回さずに置くと、− が上(基準の電池)・+ が下(入力)・出力が右です。",
+    "+ が − より高ければ +9 V、低ければ −9 V に振り切ります。"
+  ],
+  "circuitName": "コンパレータ(比べる回路)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "opamp",
+        "x": 6,
+        "y": 6,
+        "rot": 0
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}
