@@ -17,17 +17,17 @@ type NumberCard = Extract<LessonCard, { kind: 'number' }>;
 
 describe('データ', () => {
   it('章・単元・面が通る', () => {
-    expect(allChapters()).toHaveLength(4);
+    expect(allChapters()).toHaveLength(5);
     expect(allChapters()[0]?.lessons).toHaveLength(8);
     expect(allChapters()[1]?.lessons.map((l) => l.id)).toEqual(['c2-time', 'c2-capacitor', 'c2-tau', 'c2-discharge']);
-    expect(lessonStages()).toHaveLength(32);
+    expect(lessonStages()).toHaveLength(40);
     expect(lessonNo('c2-tau')).toBe('2-3');
     expect(lessonsForStage(6).map((l) => l.id)).toEqual(['c2-capacitor', 'c2-tau']);
     expect(lessonNo('c1-ohm')).toBe('1-3');
     expect(nextLessonId('c1-tester')).toBe('c2-time');
     expect(nextLessonId('c2-discharge')).toBe('c3-ac');
     expect(nextLessonId('c3-bridge')).toBe('c4-pot');
-    expect(nextLessonId('c4-divlow')).toBeNull();
+    expect(nextLessonId('c4-divlow')).toBe('c5-coil');
     expect(lessonNo('c3-smooth')).toBe('3-4');
     const c3 = allChapters()[2]!;
     expect(c3.lessons.map((l) => l.id)).toEqual(['c3-ac', 'c3-diode', 'c3-halfwave', 'c3-smooth', 'c3-bridge']);

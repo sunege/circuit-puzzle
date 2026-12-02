@@ -10,6 +10,7 @@ import chapter1 from './data/chapter1.json';
 import chapter2 from './data/chapter2.json';
 import chapter3 from './data/chapter3.json';
 import chapter4 from './data/chapter4.json';
+import chapter5 from './data/chapter5.json';
 
 function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: string }): TweakOption {
   const o = obj(v, path);
@@ -183,7 +184,7 @@ let cache: ChapterDef[] | null = null;
 export function allChapters(): ChapterDef[] {
   if (!cache) {
     const seen = new Set<string>();
-    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen)];
+    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen)];
   }
   return cache;
 }

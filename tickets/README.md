@@ -328,7 +328,7 @@
 
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
-| T161 | [第 5 章の取り込み(データと純粋な計算)](T161-learn-chapter5-data.md) | T160 | 未着手 |
+| T161 | [第 5 章の取り込み(データと純粋な計算)](T161-learn-chapter5-data.md) | T160 | 完了 |
 | T162 | [第 5 章の通しと仕上げ](T162-learn-chapter5-finish.md) | T161 | 未着手 |
 
 モデルの目安(管理者が決める。止まったら上のモデルでやり直す): T161 は Haiku でもよい(登録と数値のテストだけ。止まったら Sonnet)。T162 は Sonnet。T162 で π 型の図の文字(`learnCircuit.ts`・`learnLabelFit.ts`)の直しが図の仕組みの中核に及ぶなら Opus。

@@ -492,6 +492,7 @@
           "kind": "choice",
           "title": "速く揺らすには?",
           "question": "10 H のコイルのまま、5 Hz より**速く**揺らしたい。どうする?",
+          "figure": { "kind": "circuit", "stage": 842, "show": "reference", "highlight": ["l1", "p1"], "caption": "いまは 10 H と 100 µF で約 5 Hz" },
           "options": [
             {
               "label": "コンデンサを大きくする",
@@ -907,6 +908,7 @@
           "kind": "choice",
           "title": "100 µF では?",
           "question": "100 µF では、なしより揺れが**大きく**なった。なぜ?",
+          "figure": { "kind": "wave", "stage": 846, "show": "reference", "set": { "p1": 0.0001 }, "caption": "2 個目が 100 µF のとき" },
           "options": [
             {
               "label": "コンデンサが小さすぎて壊れたから",
