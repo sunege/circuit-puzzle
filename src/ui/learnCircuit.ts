@@ -128,7 +128,7 @@ function notesOf(stage: StageDef, fig: CircuitFigure, board: BoardState, markers
     notes.push({ kind: 'callout', text: c.text, pin });
   }
   if (fig.readings && ev) {
-    for (const r of figureReadings(stage, board, ev)) {
+    for (const r of figureReadings(stage, board, ev, fig.atS)) {
       const pin = anchorPin(board, markers, r.anchor);
       if (!pin) throw new Error(`面 ${stage.id} の図の札「${r.label}」の付け先がありません`);
       notes.push({ kind: 'reading', text: `${r.label} ${r.text}`, pin });
@@ -214,19 +214,20 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   }
   const sim = ev?.sim ?? null;
   const tEnd = sim ? (sim.times[sim.times.length - 1] ?? 0) : 0;
+  const t = fig.atS ?? tEnd;
 
   if (fig.potential && ev && sim) {
     const { netlist } = boardToNetlist(board, netlistContextOf(stage, board));
     const layer = createPotentialLayer(svg);
     layer.show(withoutBlackBox(board), ev, netlist, potentialRange(sim));
-    layer.setTime(tEnd);
+    layer.setTime(t);
   }
   const source = ev && (fig.flow || fig.currents) ? flowSource(stage, board, ev) : null;
-  if (fig.flow && source) runFlow(svg, source, tEnd);
+  if (fig.flow && source) runFlow(svg, source, t);
   highlight(svg, fig.highlight ?? []);
 
   // 札・吹き出しで表示の範囲が広がって図が縮むなら、文字を大きくして置き直す(1 回だけ)
-  const notes = [...notesOf(stage, fig, board, markers, ev), ...(fig.currents && source ? currentNotes(source, board, markers, tEnd) : [])];
+  const notes = [...notesOf(stage, fig, board, markers, ev), ...(fig.currents && source ? currentNotes(source, board, markers, t) : [])];
   const layout = (font: number): { placed: PlacedNote[]; rest: FigureNote[]; view: BoxRect } => {
     const r = placeNotes(board, markers, notes, visible, boardRect(cols, rows), font);
     return { ...r, view: figureViewBox(content, [...r.placed.map((n) => n.rect), ...markRects(markers, font), ...labelRects(svg, font)]) };

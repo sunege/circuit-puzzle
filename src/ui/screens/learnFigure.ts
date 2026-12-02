@@ -4,6 +4,7 @@ import { circuitFigureEl } from '../learnCircuit';
 import { illustFigureEl } from '../learnIllust';
 import { waveFigureEl } from '../learnWave';
 import { levelsFigureEl } from '../learnLevels';
+import { tableFigureEl } from '../learnTable';
 
 /** `figure` の図(なければ null)。 */
 export function figureEl(figure: LessonFigure | undefined): HTMLElement | null {
@@ -17,5 +18,7 @@ export function figureEl(figure: LessonFigure | undefined): HTMLElement | null {
       return levelsFigureEl(figure);
     case 'illust':
       return illustFigureEl(figure);
+    case 'table':
+      return tableFigureEl(figure);
   }
 }

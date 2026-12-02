@@ -1,10 +1,21 @@
 // 「学ぶ」の型(T141)。中身は src/learn/data/chapter1.json。
+/** 小さな表(真理値表など)。inputs は左から何列が入力か(区切りの線)、hl は目立たせる行(0 から) */
+export interface TableData {
+  head: string[]; // 1〜6 個
+  rows: string[][]; // 1〜8 行
+  inputs?: number;
+  hl?: number[];
+  caption?: string;
+}
+export type TableFigure = { kind: 'table' } & TableData;
+
 /** 文 1 つ(`**語**` で強調)か、ブロック */
 export type LessonBlock =
   | string
   | { kind: 'formula'; text: string; caption?: string } // 式の箱(text は大きく。caption は上に小さく)
   | { kind: 'point'; text: string } // ポイント
-  | { kind: 'warn'; text: string }; // 注意
+  | { kind: 'warn'; text: string } // 注意
+  | ({ kind: 'table' } & TableData); // 表
 
 /** 吹き出し。part(部品の id)・marker(印の名前)・x と y(格子の点)のどれか 1 つ */
 export interface FigureCallout {
@@ -25,6 +36,7 @@ export interface CircuitFigure {
   currents?: true; // 配線の電流の札
   potential?: true; // 電位の色
   flow?: true; // 電流の流れ
+  atS?: number; // 札・電流・電位の色・流れを見せる時刻(0〜durationS。省くと最後の時刻)
   highlight?: string[]; // 目立たせる部品の id
   callouts?: FigureCallout[]; // 1〜3 個
   caption?: string;
@@ -53,12 +65,12 @@ export interface WaveFigure {
   show: 'fixed' | 'reference';
   set?: Record<string, number>;
   remove?: string[];
-  probes?: string[]; // 描く測定点の label。省くと全部(電圧と電流を混ぜない)
+  probes?: string[]; // 描く測定点か印(markers)の label。省くと測定点の全部(電圧と電流を混ぜない)
   marks?: WaveMark[]; // 0〜4 個
   fromS?: number; // この時刻から描く(0 より大きく durationS より小さい。省くと 0 から)
   caption?: string;
 }
-export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure;
+export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure;
 
 /** value・remove・flips・hz・setting のどれか 1 つ。setting は可変抵抗・可変コンデンサのつまみ 0〜1。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })。hz は交流電源の周波数 */
 export interface TweakOption {

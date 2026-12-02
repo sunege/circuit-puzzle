@@ -6,6 +6,7 @@ import { evaluateBoard } from '../stages/evaluate';
 import type { Evaluation } from '../stages/evaluate';
 import { activeProbes, withStageFixtures } from '../stages/types';
 import type { StageDef } from '../stages/types';
+import { nearestStepIndex } from '../judge/judge';
 import { readProbe } from '../sim/probe';
 import type { CircuitFigure, WaveFigure } from './types';
 
@@ -67,14 +68,14 @@ export interface FigureReading {
   anchor: ReadingAnchor;
 }
 
-/** 面の probes の、最後の時刻の値。電流は `fixedPartId` の部品、電圧は `marker` の印に付ける。sim がなければ空。 */
-export function figureReadings(stage: StageDef, board: BoardState, evaluation: Evaluation): FigureReading[] {
+/** 面の probes の、`atS` に最も近いステップ(なければ最後)の値。電流は `fixedPartId` の部品、電圧は `marker` の印に付ける。sim がなければ空。 */
+export function figureReadings(stage: StageDef, board: BoardState, evaluation: Evaluation, atS?: number): FigureReading[] {
   const sim = evaluation.sim;
   if (!sim) return [];
   const defs = activeProbes(stage, withStageFixtures(stage, board));
   return evaluation.probes.map((p, i) => {
     const series = readProbe(sim, p);
-    const last = series[series.length - 1] ?? 0;
+    const last = (atS === undefined ? series[series.length - 1] : series[nearestStepIndex(sim.times, atS)]) ?? 0;
     const def = defs[i];
     const anchor: ReadingAnchor = def?.kind === 'current' ? { part: def.fixedPartId } : { marker: def?.kind === 'voltage' ? def.marker : '' };
     return { label: evaluation.probeLabels[i] ?? def?.label ?? '', text: p.kind === 'current' ? currentText(last) : voltageText(last), anchor };

@@ -2,6 +2,7 @@
 import { parseInline } from '../../learn/richText';
 import type { LessonBlock } from '../../learn/types';
 import { h } from '../dom';
+import { tableBlockEl } from '../learnTable';
 
 /** 強調(`**語**`)は strong.learn-em、ほかはテキスト。 */
 export function inline(text: string): Node[] {
@@ -25,5 +26,7 @@ export function blockEl(block: LessonBlock): HTMLElement {
       return tagged('learn-point', 'ポイント', block.text);
     case 'warn':
       return tagged('learn-warn', '注意', block.text);
+    case 'table':
+      return tableBlockEl(block);
   }
 }

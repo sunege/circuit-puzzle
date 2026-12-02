@@ -7,6 +7,7 @@ import type { StageDef } from '../stages/types';
 import { illustNames } from './illust';
 import { hasPairedEmphasis } from './richText';
 import { getLessonStage, isLessonStageId } from './stages';
+import { tableOf } from './validateTable';
 import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, WaveFigure, WaveMark } from './types';
 
 export type Obj = Record<string, unknown>;
@@ -77,8 +78,10 @@ export function block(v: unknown, path: string): LessonBlock {
       return { kind: 'point', text: rich(o.text, `${path}.text`) };
     case 'warn':
       return { kind: 'warn', text: rich(o.text, `${path}.text`) };
+    case 'table':
+      return tableOf(o, path);
     default:
-      return fail(`${path}.kind`, 'は formula・point・warn のどれかでなければなりません');
+      return fail(`${path}.kind`, 'は formula・point・warn・table のどれかでなければなりません');
   }
 }
 
@@ -159,6 +162,12 @@ function circuit(o: Obj, path: string): CircuitFigure {
     const t = optTrue(o[k], `${path}.${k}`);
     if (t) out[k] = t;
   }
+  if (o.atS !== undefined) {
+    const a = num(o.atS, `${path}.atS`);
+    if (!(a >= 0 && a <= stage.durationS)) fail(`${path}.atS`, `は 0 以上 ${stage.durationS} 以下でなければなりません(${a})`);
+    if (!(out.readings || out.currents || out.potential || out.flow)) fail(`${path}.atS`, 'は readings・currents・potential・flow と一緒に使います');
+    out.atS = a;
+  }
   return out;
 }
 
@@ -173,10 +182,11 @@ function wave(o: Obj, path: string): WaveFigure {
     const list = arr(o.probes, `${path}.probes`);
     if (list.length === 0) fail(`${path}.probes`, 'は 1 つ以上必要です');
     const labels = list.map((x, i) => str(x, `${path}.probes[${i}]`));
-    chosen = labels.map((l, i) => {
+    chosen = labels.flatMap((l, i) => {
       const p = stage.probes.find((q) => q.label === l);
-      if (!p) return fail(`${path}.probes[${i}]`, `の ${l} が面 ${stage.id} の測定点にありません`);
-      return p;
+      if (p) return [p];
+      if (!stageMarkers(stage).some((m) => m.label === l)) return fail(`${path}.probes[${i}]`, `の ${l} が面 ${stage.id} の測定点にも印にもありません`);
+      return []; // 印は電圧
     });
     out.probes = labels;
   }
@@ -248,6 +258,9 @@ export function figure(v: unknown, path: string): LessonFigure {
     case 'levels':
       out = levels(o, path);
       break;
+    case 'table':
+      out = tableOf(o, path);
+      break;
     case 'illust': {
       const name = str(o.name, `${path}.name`);
       if (!illustNames().includes(name)) fail(`${path}.name`, `の挿し絵 ${name} がありません`);
@@ -255,7 +268,7 @@ export function figure(v: unknown, path: string): LessonFigure {
       break;
     }
     default:
-      return fail(`${path}.kind`, 'は circuit・wave・levels・illust のどれかでなければなりません');
+      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table のどれかでなければなりません');
   }
   if (o.caption !== undefined) out.caption = str(o.caption, `${path}.caption`);
   return out;

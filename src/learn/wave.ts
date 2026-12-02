@@ -1,6 +1,7 @@
 // 波形の図と「動かす」の波形の計算(T150。純粋)。描くのは T151・T152。fromS(T170)は startS から描く。
 import { evaluateBoard } from '../stages/evaluate';
 import type { Evaluation } from '../stages/evaluate';
+import { stageMarkers } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { readProbe, sampleUniform } from '../sim/probe';
 import { figureBoard } from './figure';
@@ -35,10 +36,18 @@ function evaluated(stage: StageDef, ev: Evaluation, what: string): NonNullable<E
   return ev.sim;
 }
 
-function lineOf(ev: Evaluation, sim: NonNullable<Evaluation['sim']>, label: string, startS: number, outLabel = label): WaveLine {
+/** 面の印(markers)の電圧の線(測定点にない名前) */
+function markerLine(stage: StageDef, ev: Evaluation, sim: NonNullable<Evaluation['sim']>, label: string, startS: number, outLabel: string): WaveLine {
+  const m = stageMarkers(stage).find((q) => q.label === label);
+  const node = m ? ev.pointNodes?.[`${m.x},${m.y}`] : undefined;
+  if (node === undefined) throw new Error(`測定点・印 ${label} がありません(または回路につながっていません)`);
+  return { label: outLabel, kind: 'voltage', values: sampleUniform(sim.times, readProbe(sim, { kind: 'voltage', node }), WAVE_POINTS, startS) };
+}
+
+function lineOf(stage: StageDef, ev: Evaluation, sim: NonNullable<Evaluation['sim']>, label: string, startS: number, outLabel = label): WaveLine {
   const i = ev.probeLabels.indexOf(label);
   const probe = ev.probes[i];
-  if (i < 0 || !probe) throw new Error(`測定点 ${label} がありません`);
+  if (i < 0 || !probe) return markerLine(stage, ev, sim, label, startS, outLabel);
   return { label: outLabel, kind: probe.kind, values: sampleUniform(sim.times, readProbe(sim, probe), WAVE_POINTS, startS) };
 }
 
@@ -52,7 +61,7 @@ export function waveFigureData(stage: StageDef, fig: WaveFigure): WaveData {
     const sim = evaluated(stage, ev, `単元の面 ${stage.id} の図`);
     const labels = fig.probes ?? ev.probeLabels;
     const startS = fig.fromS ?? 0;
-    data = { durationS: stage.durationS, startS, times: timesOf(stage.durationS, startS), lines: labels.map((l) => lineOf(ev, sim, l, startS)) };
+    data = { durationS: stage.durationS, startS, times: timesOf(stage.durationS, startS), lines: labels.map((l) => lineOf(stage, ev, sim, l, startS)) };
     figCache.set(fig, data);
   }
   return data;
@@ -69,7 +78,7 @@ export function tweakWaveData(stage: StageDef, card: TweakCard): WaveData {
     const startS = card.fromS ?? 0;
     const lines = card.options.map((opt, i) => {
       const ev = evaluateBoard(stage, tweakBoard(stage, card, i));
-      return lineOf(ev, evaluated(stage, ev, `単元の面 ${stage.id} の選択肢 ${opt.label}`), probe, startS, opt.label);
+      return lineOf(stage, ev, evaluated(stage, ev, `単元の面 ${stage.id} の選択肢 ${opt.label}`), probe, startS, opt.label);
     });
     data = { durationS: stage.durationS, startS, times: timesOf(stage.durationS, startS), lines };
     tweakCache.set(card, data);

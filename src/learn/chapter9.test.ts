@@ -56,7 +56,7 @@ describe('第 9 章のデータ', () => {
     expect(c9.lessons.map((l) => l.id)).toEqual(['c9-bias', 'c9-follower', 'c9-couple', 'c9-bypass', 'c9-twostage', 'c9-pushpull', 'c9-diff', 'c9-power']);
     expect(c9.lessons.map((l) => l.cards.length)).toEqual([11, 9, 9, 10, 8, 13, 9, 8]);
     expect(lessonNo('c9-pushpull')).toBe('9-6');
-    expect(nextLessonId('c9-power')).toBeNull();
+    expect(nextLessonId('c9-power')).toBe('c10-bits');
   });
   it('面との対応', () => {
     expect(ids(50)).toEqual(['c9-bias']);
