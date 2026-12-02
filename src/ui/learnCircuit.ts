@@ -168,6 +168,13 @@ function applyFont(svg: SVGSVGElement, font: number, board: BoardState): void {
   dodgeWires(svg, font, obs);
   separateLabels(svg, font, obs);
   dropCoveredLocks(svg, font);
+  // 箱の端子の番号は図では小さすぎるので、端子の点を中心に印と同じ倍率で拡大する(遊ぶ盤は変えない)
+  for (const g of Array.from(svg.querySelectorAll('g.blackbox-term'))) {
+    const c = g.querySelector('circle');
+    const x = Number(c?.getAttribute('cx'));
+    const y = Number(c?.getAttribute('cy'));
+    g.setAttribute('transform', `translate(${x} ${y}) scale(${Math.max(1, k * 0.8).toFixed(3)}) translate(${-x} ${-y})`);
+  }
   for (const g of Array.from(svg.querySelectorAll('g.marker.out'))) {
     const ring = g.querySelector('.marker-ring');
     const x = Number(ring?.getAttribute('cx'));
