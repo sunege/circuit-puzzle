@@ -1,0 +1,193 @@
+{
+  "id": 815,
+  "title": "AND のゲート",
+  "goal": "AND:両方 1 のときだけ 1",
+  "durationS": 2,
+  "board": {
+    "cols": 15,
+    "rows": 9
+  },
+  "judge": {
+    "type": "logic",
+    "inputs": [
+      "A",
+      "B"
+    ],
+    "rows": [
+      {
+        "atS": 0.25,
+        "in": [
+          1,
+          1
+        ],
+        "out": [
+          1
+        ]
+      },
+      {
+        "atS": 0.75,
+        "in": [
+          1,
+          0
+        ],
+        "out": [
+          0
+        ]
+      },
+      {
+        "atS": 1.25,
+        "in": [
+          0,
+          1
+        ],
+        "out": [
+          0
+        ]
+      },
+      {
+        "atS": 1.75,
+        "in": [
+          0,
+          0
+        ],
+        "out": [
+          0
+        ]
+      }
+    ]
+  },
+  "ground": {
+    "y": 8
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 13,
+      "y": 4
+    },
+    {
+      "label": "A",
+      "x": 3,
+      "y": 6
+    },
+    {
+      "label": "B",
+      "x": 7,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "a1",
+      "type": "acSource",
+      "x": 3,
+      "y": 6,
+      "rot": 90,
+      "params": {
+        "amplitude": 2.5,
+        "hz": 0.5,
+        "wave": "square",
+        "offset": 2.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "b2",
+      "type": "acSource",
+      "x": 7,
+      "y": 6,
+      "rot": 90,
+      "params": {
+        "amplitude": 2.5,
+        "hz": 1,
+        "wave": "square",
+        "offset": 2.5
+      },
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 3,
+        "y": 6
+      },
+      "to": {
+        "x": 3,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 3,
+        "y": 3
+      },
+      "to": {
+        "x": 9,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 7,
+        "y": 6
+      },
+      "to": {
+        "x": 7,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 7,
+        "y": 5
+      },
+      "to": {
+        "x": 9,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 12,
+        "y": 4
+      },
+      "to": {
+        "x": 13,
+        "y": 4
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "gateAnd": 1
+  },
+  "hints": [
+    "AND のゲートを置いて、入力を A・B、出力を OUT につなぎます。"
+  ],
+  "circuitName": "AND のゲート",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "gateAnd",
+        "x": 9,
+        "y": 4,
+        "rot": 0
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

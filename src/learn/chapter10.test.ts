@@ -56,9 +56,10 @@ const ids = (n: number) => lessonsForStage(n).map((l) => l.id);
 describe('第 10 章のデータ', () => {
   it('単元とカードの数', () => {
     const c10 = allChapters()[9]!;
-    expect(c10.lessons.map((l) => l.id)).toEqual(['c10-bits', 'c10-diode', 'c10-transistor', 'c10-cmos', 'c10-nand', 'c10-latch', 'c10-adder']);
-    expect(c10.lessons.map((l) => l.cards.length)).toEqual([10, 10, 10, 10, 7, 8, 10]);
-    expect(lessonNo('c10-latch')).toBe('10-6');
+    expect(c10.lessons.map((l) => l.id)).toEqual(['c10-bits', 'c10-diode', 'c10-transistor', 'c10-cmos', 'c10-gates', 'c10-nand', 'c10-latch', 'c10-adder']);
+    expect(c10.lessons.map((l) => l.cards.length)).toEqual([10, 10, 10, 10, 10, 7, 8, 10]);
+    expect(lessonNo('c10-gates')).toBe('10-5');
+    expect(lessonNo('c10-latch')).toBe('10-7');
     expect(nextLessonId('c10-adder')).toBeNull();
   });
   it('面との対応', () => {
@@ -66,10 +67,10 @@ describe('第 10 章のデータ', () => {
     expect(ids(61)).toEqual(['c10-diode']);
     for (const n of [62, 63, 64]) expect(ids(n)).toEqual(['c10-transistor']);
     for (const n of [65, 66, 67]) expect(ids(n)).toEqual(['c10-cmos']);
-    expect(ids(68)).toEqual(['c10-nand']);
+    expect(ids(68)).toEqual(['c10-gates', 'c10-nand']);
     expect(ids(69)).toEqual(['c10-latch']);
-    expect(ids(70)).toEqual(['c10-adder']);
-    expect(ids(71)).toEqual(['c10-adder']);
+    expect(ids(70)).toEqual(['c10-gates', 'c10-adder']);
+    expect(ids(71)).toEqual(['c10-gates', 'c10-adder']);
     expect(getLesson('c10-bits').stages).toEqual([]);
     expect(chaptersForWorld(8).map((c) => c.id)).toEqual([10]);
     expect(worldLearnTarget(chaptersForWorld(8), createInitialSave()).id).toBe(10);
@@ -185,25 +186,25 @@ describe('waveFigureData(第 10 章)', () => {
   it('10-4 N だけでは', () => {
     expect(maxOf(lineOf(dataOf(waveCard('c10-cmos', 'N だけでは')), 'OUT'))).toBeLessThan(0.01);
   });
-  it('10-5 入力をまとめると NOT', () => {
+  it('10-6 入力をまとめると NOT', () => {
     const d = dataOf(waveCard('c10-nand', '入力をまとめると NOT'));
     expect(at(d, 'Ā', 0.25)).toBeCloseTo(0, 2);
     expect(at(d, 'Ā', 1.25)).toBeCloseTo(5, 2);
   });
-  it('10-6 R を押すと?', () => {
+  it('10-7 R を押すと?', () => {
     const fs = figsOf('c10-latch', 'R を押すと?');
     const d = dataOf(fs[fs.length - 1] as WaveFigure);
     expect([0.1, 0.45, 1.25, 1.45].map((t) => at(d, 'Q', t))).toEqual([0, 5, 5, 0].map((v) => expect.closeTo(v, 2)));
     expect(at(d, 'Q̄', 0.1)).toBeCloseTo(5, 2);
     expect(at(d, 'Q̄', 1.45)).toBeCloseTo(5, 2);
   });
-  it('10-6 波形で見る', () => {
+  it('10-7 波形で見る', () => {
     const d = dataOf(waveCard('c10-latch', '波形で見る'));
     expect(at(d, 'S', 0.45)).toBeCloseTo(5, 2);
     expect(at(d, 'S', 0.75)).toBeCloseTo(0, 2);
     expect(at(d, 'R', 1.45)).toBeCloseTo(5, 2);
   });
-  it('10-7 グラフで見る', () => {
+  it('10-8 グラフで見る', () => {
     const d = dataOf(waveCard('c10-adder', 'グラフで見る'));
     expect(at(d, 'C', 0.25)).toBeCloseTo(5, 2);
     expect(at(d, 'C', 0.75)).toBeCloseTo(0, 2);
@@ -246,7 +247,7 @@ describe('atS の図(第 10 章)', () => {
   it('10-4 CMOS の NOR', () => {
     expect(volt(circuitCard('c10-cmos', 'CMOS の NOR'), 'OUT')).toBeCloseTo(5, 2);
   });
-  it('10-6 はなしても Q は 1', () => {
+  it('10-7 はなしても Q は 1', () => {
     const f = circuitCard('c10-latch', 'はなしても Q は 1');
     expect(volt(f, 'Q')).toBeCloseTo(5, 2);
     expect(volt(f, 'Q̄')).toBeCloseTo(0, 2);
@@ -320,5 +321,41 @@ describe('表・atS・印の線の検証(T172)', () => {
     const fig = (probes: string[]) => ({ kind: 'wave', stage: 890, show: 'reference', probes });
     expect(() => parseChapter(asFigure(fig(['A', 'OUT'])))).not.toThrow();
     expect(() => parseChapter(asFigure(fig(['Z'])))).toThrow('単元の定義が不正です');
+  });
+});
+
+describe('10-5 論理ゲートの記号', () => {
+  const GATES: [number, string][] = [[815, 'gateAnd'], [816, 'gateOr'], [817, 'gateNot'], [818, 'gateNand'], [819, 'gateNor'], [838, 'gateXor']];
+  const run = (id: number, type?: string) => {
+    const stage = getLessonStage(id);
+    const full = withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
+    const parts = type ? full.parts.map((p) => (p.id === 'p1' ? { ...p, type: type as typeof p.type } : p)) : full.parts;
+    return evaluateBoard(stage, { ...full, parts });
+  };
+  it('想定解が合格する', () => {
+    for (const [id, type] of GATES) {
+      const ev = run(id);
+      expect(getLessonStage(id).reference.parts[0]!.type, `${id}`).toBe(type);
+      expect(ev.issues, `${id}`).toEqual([]);
+      expect(ev.judge?.passed, `${id}`).toBe(true);
+    }
+  });
+  it('838 は OR・NOR・何も置かないと不合格', () => {
+    for (const t of ['gateOr', 'gateNor']) expect(run(838, t).judge?.passed, t).toBe(false);
+    const stage = getLessonStage(838);
+    const empty = withFixedParts(stage.fixedParts, { parts: [], wires: [] }, stage.fixedWires);
+    expect(evaluateBoard(stage, empty).judge?.passed).toBe(false);
+  });
+  it('atS の図の OUT', () => {
+    const volt = (title: string): number => {
+      const fig = circuitCard('c10-gates', title);
+      const stage = getLessonStage(fig.stage);
+      const ev = figureEvaluation(stage, fig);
+      const m = stageMarkers(stage).find((q) => q.label === 'OUT')!;
+      const sim = ev.sim!;
+      return readProbe(sim, { kind: 'voltage', node: ev.pointNodes![`${m.x},${m.y}`]! })[nearestStepIndex(sim.times, fig.atS!)] ?? 0;
+    };
+    const got = ['AND(両方 1 で 1)', 'OR(どちらかで 1)', 'NOT(逆にする)', 'NAND(AND の逆)', 'NOR(OR の逆)', 'XOR(ちがうときに 1)'].map(volt);
+    [5, 5, 5, 0, 5, 5].forEach((v, i) => expect(got[i], `${i}`).toBeCloseTo(v, 2));
   });
 });

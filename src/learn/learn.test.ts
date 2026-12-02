@@ -20,7 +20,7 @@ describe('データ', () => {
     expect(allChapters()).toHaveLength(10);
     expect(allChapters()[0]?.lessons).toHaveLength(8);
     expect(allChapters()[1]?.lessons.map((l) => l.id)).toEqual(['c2-time', 'c2-capacitor', 'c2-tau', 'c2-discharge']);
-    expect(lessonStages()).toHaveLength(88);
+    expect(lessonStages()).toHaveLength(94);
     expect(lessonNo('c2-tau')).toBe('2-3');
     expect(lessonsForStage(6).map((l) => l.id)).toEqual(['c2-capacitor', 'c2-tau']);
     expect(lessonNo('c1-ohm')).toBe('1-3');
@@ -179,11 +179,11 @@ describe('parseChapter の拒否', () => {
     const withAns = (a: unknown) => ({ ...choice([o(true), o(false)]), answerFigure: a });
     const c = parseChapter(withCards([withAns(fig)])) as { lessons: { cards: { answerFigure?: unknown }[] }[] };
     expect(c.lessons[0]!.cards[0]!.answerFigure).toMatchObject({ kind: 'circuit', stage: 803 });
-    expect(() => parseChapter(withCards([withAns({ kind: 'circuit', stage: 815, show: 'reference' })]))).toThrow('単元の定義が不正です');
+    expect(() => parseChapter(withCards([withAns({ kind: 'circuit', stage: 849, show: 'reference' })]))).toThrow('単元の定義が不正です');
     expect(() => parseChapter(withCards([withAns({ kind: 'nope' })]))).toThrow('単元の定義が不正です');
   });
   it('面・部品・値', () => {
-    expect(() => parseChapter(withCards([{ kind: 'build', title: 't', stage: 815, prompt: 'p' }]))).toThrow();
+    expect(() => parseChapter(withCards([{ kind: 'build', title: 't', stage: 849, prompt: 'p' }]))).toThrow();
     const tw = (over: Record<string, unknown>, opts: unknown[] = [{ label: 'a', value: 1000 }, { label: 'b', value: 2000 }]) => ({ kind: 'tweak', title: 't', stage: 803, part: 'p1', prompt: 'p', options: opts, ...over });
     expect(() => parseChapter(withCards([tw({})]))).not.toThrow();
     expect(() => parseChapter(withCards([tw({}, [{ label: 'a', value: 1000 }, { label: 'b', value: 1234 }])]))).toThrow();
