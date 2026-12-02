@@ -17,6 +17,7 @@ export interface WaveSvgLine {
   color?: number;
 }
 export interface WaveSvgInput {
+  startS?: number; // 横軸の左端(省くと 0)
   durationS: number;
   times: ArrayLike<number>;
   lines: WaveSvgLine[];
@@ -31,7 +32,8 @@ const num = (x: number): string => String(Math.round(x * 10) / 10);
 export function waveSvg(input: WaveSvgInput): SVGSVGElement {
   const { x0, y0, x1, y1 } = WAVE_PLOT;
   const { lo, hi } = input.range;
-  const px = (t: number): number => x0 + (t / input.durationS) * (x1 - x0);
+  const startS = input.startS ?? 0;
+  const px = (t: number): number => x0 + ((t - startS) / (input.durationS - startS)) * (x1 - x0);
   const py = (v: number): number => y1 - ((v - lo) / (hi - lo)) * (y1 - y0);
   const kind = input.lines[0]?.kind ?? 'voltage';
   const svg = s('svg', { class: 'wave-svg', viewBox: `0 0 ${WAVE_W} ${WAVE_H}`, role: 'img', 'aria-label': input.label ?? '時間のグラフ' });
@@ -39,7 +41,7 @@ export function waveSvg(input: WaveSvgInput): SVGSVGElement {
     s('text', { class: cls, x, y, 'font-size': WAVE_FONT, 'text-anchor': anchor }, content);
 
   // 目盛りと格子
-  for (const t of timeTicks(input.durationS)) {
+  for (const t of timeTicks(startS, input.durationS)) {
     const x = px(t.value);
     svg.append(s('line', { class: 'wv-grid', x1: x, x2: x, y1: y0, y2: y1 }));
     svg.append(text('wv-tick', x, y1 + 15, x < x0 + 6 ? 'start' : x > x1 - 6 ? 'end' : 'middle', t.label));
@@ -98,8 +100,8 @@ export function waveFigureEl(fig: WaveFigure): HTMLElement {
   const data = waveFigureData(getLessonStage(fig.stage), fig);
   const lines = figureLines(data.lines);
   const range = waveYRange(data.lines, fig.marks);
-  const label = `時間のグラフ(0〜${data.durationS} 秒)${fig.marks?.map((m) => `、${m.text}`).join('') ?? ''}`;
-  const svg = waveSvg({ durationS: data.durationS, times: data.times, lines, range, marks: fig.marks, label });
+  const label = `時間のグラフ(${data.startS}〜${data.durationS} 秒)${fig.marks?.map((m) => `、${m.text}`).join('') ?? ''}`;
+  const svg = waveSvg({ startS: data.startS, durationS: data.durationS, times: data.times, lines, range, marks: fig.marks, label });
   return h(
     'figure',
     { class: 'learn-figure learn-wave' },

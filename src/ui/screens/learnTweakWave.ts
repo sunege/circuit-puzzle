@@ -23,7 +23,7 @@ export function tweakWaveCard(stage: StageDef, card: Extract<LessonCard, { kind:
     });
     const now = roles.findIndex((r) => r === 'main');
     const label = `時間のグラフ。いま選んでいるのは ${data.lines[now]?.label ?? ''}`;
-    el.replaceChildren(waveSvg({ durationS: data.durationS, times: data.times, lines, range, label }), legend);
+    el.replaceChildren(waveSvg({ startS: data.startS, durationS: data.durationS, times: data.times, lines, range, label }), legend);
   };
   return { el, show };
 }

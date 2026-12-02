@@ -4,7 +4,7 @@ import { roundSetting, timingProblem } from '../board/model';
 import { allStages } from '../stages';
 import { getLessonStage } from './stages';
 import type { ChapterDef, LessonCard, LessonDef, LessonFigure, TweakOption } from './types';
-import { arr, block, fail, figure, lessonStage, num, obj, rich, richList, str, title } from './validate';
+import { arr, block, fail, figure, lessonStage, num, obj, rich, richList, str, title, waveFromS } from './validate';
 import type { StageDef } from '../stages/types';
 import chapter1 from './data/chapter1.json';
 import chapter2 from './data/chapter2.json';
@@ -14,6 +14,7 @@ import chapter5 from './data/chapter5.json';
 import chapter6 from './data/chapter6.json';
 import chapter7 from './data/chapter7.json';
 import chapter8 from './data/chapter8.json';
+import chapter9 from './data/chapter9.json';
 
 function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: string }): TweakOption {
   const o = obj(v, path);
@@ -127,6 +128,10 @@ function card(v: unknown, path: string): LessonCard {
         out.probe = str(o.probe, `${path}.probe`);
         if (!stage.probes.some((p) => p.label === out.probe)) fail(`${path}.probe`, `の ${out.probe} が面 ${stage.id} の測定点にありません`);
       }
+      if (o.fromS !== undefined) {
+        if (o.view !== 'wave') fail(`${path}.fromS`, "は view が 'wave' のときだけ付けられます");
+        out.fromS = waveFromS(o.fromS, `${path}.fromS`, stage.durationS);
+      }
       return out;
     }
     case 'build': {
@@ -188,7 +193,7 @@ let cache: ChapterDef[] | null = null;
 export function allChapters(): ChapterDef[] {
   if (!cache) {
     const seen = new Set<string>();
-    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen), parseChapter(chapter6, seen), parseChapter(chapter7, seen), parseChapter(chapter8, seen)];
+    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen), parseChapter(chapter6, seen), parseChapter(chapter7, seen), parseChapter(chapter8, seen), parseChapter(chapter9, seen)];
   }
   return cache;
 }

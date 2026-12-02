@@ -84,10 +84,16 @@ describe('placeMarkTexts', () => {
 
 describe('目盛り', () => {
   it('3 秒は 0.5 秒刻みで 1.5 秒が読める', () => {
-    const t = timeTicks(3);
+    const t = timeTicks(0, 3);
     expect(t.length).toBeGreaterThanOrEqual(4);
     expect(t.length).toBeLessThanOrEqual(7);
     expect(t.some((x) => x.value === 1.5)).toBe(true);
+  });
+  it('2〜3 秒は両端を含み、0 始まりは今までと同じ', () => {
+    const t = timeTicks(2, 3).map((x) => x.value);
+    expect(t.length).toBeGreaterThanOrEqual(4);
+    expect(t[0]).toBeCloseTo(2);
+    expect(t.at(-1)).toBeCloseTo(3);
   });
   it('電流は mA の文字、値は A のまま', () => {
     const t = valueTicks(0, 0.001, 'current');

@@ -150,9 +150,9 @@ export interface Tick {
   label: string;
 }
 
-/** 横軸の目盛り(秒)。4〜6 本。 */
-export function timeTicks(durationS: number): Tick[] {
-  return niceTicks(0, durationS, 6).map((value) => ({ value, label: fmtTick(value) }));
+/** 横軸の目盛り(秒)。4〜6 本。startS〜durationS(端を含む)。 */
+export function timeTicks(startS: number, durationS: number): Tick[] {
+  return niceTicks(startS, durationS, 6).map((value) => ({ value, label: fmtTick(value) }));
 }
 
 /** 縦軸の目盛り。lo・hi は内部の値(V か A)。電流は mA で出す。value は内部の値。 */

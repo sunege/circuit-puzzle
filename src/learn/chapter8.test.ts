@@ -48,7 +48,7 @@ describe('第 8 章のデータ', () => {
     expect(c8.lessons.map((l) => l.id)).toEqual(['c8-ohm', 'c8-cap', 'c8-diode', 'c8-trace', 'c8-two']);
     expect(c8.lessons.map((l) => l.cards.length)).toEqual([8, 9, 8, 9, 8]);
     expect(lessonNo('c8-diode')).toBe('8-3');
-    expect(nextLessonId('c8-two')).toBeNull();
+    expect(nextLessonId('c8-two')).toBe('c9-bias');
   });
   it('面との対応', () => {
     expect(ids(44)).toEqual(['c8-ohm']);

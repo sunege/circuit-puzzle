@@ -220,4 +220,41 @@ describe('wave・flips の検証の拒否', () => {
     expect(() => parseChapter(tw({ probe: 'OUT' }))).toThrow('view');
     expect(() => parseChapter(tw({ view: 'graph' }))).toThrow();
   });
+  it('fromS(T170)', () => {
+    expect(() => parseChapter(wave({ fromS: 1, marks: [{ t: 1.5, text: 'x' }] }))).not.toThrow();
+    expect(() => parseChapter(tw({ view: 'wave', fromS: 1 }))).not.toThrow();
+    expect(() => parseChapter(wave({ fromS: 0 }))).toThrow('より大きく');
+    expect(() => parseChapter(wave({ fromS: -1 }))).toThrow('より大きく');
+    expect(() => parseChapter(wave({ fromS: 3 }))).toThrow('より小さく');
+    expect(() => parseChapter(wave({ fromS: 1, marks: [{ t: 0.5, text: 'x' }] }))).toThrow('1〜3 秒');
+    expect(() => parseChapter(tw({ fromS: 1 }))).toThrow('view');
+    expect(() => parseChapter(tw({ view: 'wave', fromS: 3 }))).toThrow('より小さく');
+  });
+});
+
+describe('fromS の計算(T170)', () => {
+  const base = { kind: 'wave', stage: 810, show: 'reference' } as const;
+  it('図: startS から durationS まで WAVE_POINTS 点、同じ時刻の値は fromS なしとほぼ同じ', () => {
+    const stage = getLessonStage(810);
+    const a = waveFigureData(stage, { ...base });
+    const b = waveFigureData(stage, { ...base, fromS: 1 });
+    expect(a.startS).toBe(0);
+    expect(b.startS).toBe(1);
+    expect(b.times).toHaveLength(WAVE_POINTS);
+    expect(b.times[0]).toBeCloseTo(1);
+    expect(b.times[WAVE_POINTS - 1]).toBeCloseTo(stage.durationS);
+    const at2 = (d: WaveData, t: number) => d.lines[0]!.values[Math.round(((t - d.startS) / (d.durationS - d.startS)) * (WAVE_POINTS - 1))]!;
+    expect(at2(b, 2)).toBeCloseTo(at2(a, 2), 2);
+    expect(at2(b, 1)).toBeCloseTo(at2(a, 1), 2);
+  });
+  it('「動かす」も同じ', () => {
+    const stage = getLessonStage(810);
+    const card = { ...tweakCard('c2-time', 810) };
+    const a = tweakWaveData(stage, { ...card });
+    const b = tweakWaveData(stage, { ...card, fromS: 1 });
+    expect(b.startS).toBe(1);
+    expect(b.times[0]).toBeCloseTo(1);
+    expect(b.times[WAVE_POINTS - 1]).toBeCloseTo(stage.durationS);
+    expect(b.lines[0]!.values[WAVE_POINTS - 1]).toBeCloseTo(a.lines[0]!.values[WAVE_POINTS - 1]!, 2);
+  });
 });

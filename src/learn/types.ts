@@ -55,6 +55,7 @@ export interface WaveFigure {
   remove?: string[];
   probes?: string[]; // 描く測定点の label。省くと全部(電圧と電流を混ぜない)
   marks?: WaveMark[]; // 0〜4 個
+  fromS?: number; // この時刻から描く(0 より大きく durationS より小さい。省くと 0 から)
   caption?: string;
 }
 export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure;
@@ -80,7 +81,7 @@ export type LessonCard =
       options: { label: string; correct?: true; why: string; figure?: LessonFigure }[]; // figure は全部の選択肢にあるか、どれにもないか
     }
   | { kind: 'number'; title: string; question: string; figure?: LessonFigure; unit: string; answer: number; tolerance?: number; hint: string; explain: string }
-  | { kind: 'tweak'; title: string; stage: number; part: string; prompt: string; options: TweakOption[]; view?: 'readings' | 'wave'; probe?: string }
+  | { kind: 'tweak'; title: string; stage: number; part: string; prompt: string; options: TweakOption[]; view?: 'readings' | 'wave'; probe?: string; fromS?: number }
   | { kind: 'build'; title: string; stage: number; prompt: string };
 
 export interface LessonDef {

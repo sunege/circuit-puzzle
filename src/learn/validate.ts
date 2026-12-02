@@ -181,15 +181,23 @@ function wave(o: Obj, path: string): WaveFigure {
     out.probes = labels;
   }
   if (new Set(chosen.map((p) => p.kind)).size > 1) fail(`${path}.probes`, 'は電圧と電流を混ぜられません');
+  if (o.fromS !== undefined) out.fromS = waveFromS(o.fromS, `${path}.fromS`, stage.durationS);
   if (o.marks !== undefined) {
     const list = arr(o.marks, `${path}.marks`);
     if (list.length > 4) fail(`${path}.marks`, 'は 4 個までです');
-    out.marks = list.map((m, i) => waveMark(m, `${path}.marks[${i}]`, stage.durationS));
+    out.marks = list.map((m, i) => waveMark(m, `${path}.marks[${i}]`, stage.durationS, out.fromS ?? 0));
   }
   return out;
 }
 
-function waveMark(v: unknown, path: string, durationS: number): WaveMark {
+/** 波形の図・「動かす」の fromS(0 より大きく durationS より小さい) */
+export function waveFromS(v: unknown, path: string, durationS: number): number {
+  const f = num(v, path);
+  if (!(f > 0 && f < durationS)) fail(path, `は 0 より大きく ${durationS} 秒より小さくなければなりません`);
+  return f;
+}
+
+function waveMark(v: unknown, path: string, durationS: number, fromS: number): WaveMark {
   const o = obj(v, path);
   const text = str(o.text, `${path}.text`);
   if ([...text].length > 16) fail(`${path}.text`, 'は 16 文字までです');
@@ -197,7 +205,7 @@ function waveMark(v: unknown, path: string, durationS: number): WaveMark {
   const out: WaveMark = { text };
   if (o.t !== undefined) {
     const t = num(o.t, `${path}.t`);
-    if (t < 0 || t > durationS) fail(`${path}.t`, `は 0〜${durationS} 秒でなければなりません`);
+    if (t < fromS || t > durationS) fail(`${path}.t`, `は ${fromS}〜${durationS} 秒でなければなりません`);
     out.t = t;
   }
   if (o.v !== undefined) out.v = num(o.v, `${path}.v`);
