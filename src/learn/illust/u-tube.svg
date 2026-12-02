@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="160" y="16" font-size="13" text-anchor="middle" class="il-f-ink">U の字の管で、水が行ったり来たり</text>
+  <path d="M60 50 V100 A45 45 0 0 0 150 100 V90" class="il-f-none il-s-water" stroke-width="26"/>
+  <path d="M46 30 V100 A59 59 0 0 0 164 100 V30" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M74 30 V100 A31 31 0 0 0 136 100 V30" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="60,84 52,70 68,70" class="il-f-flow"/>
+  <polygon points="113,145 99,137 99,153" class="il-f-flow"/>
+  <polygon points="150,108 142,122 158,122" class="il-f-flow"/>
+  <text x="40" y="54" font-size="13" font-weight="700" text-anchor="end" class="il-f-accent">高い</text>
+  <text x="170" y="94" font-size="13" class="il-f-dim">低い</text>
+  <text x="200" y="52" font-size="13" font-weight="700" class="il-f-accent">水の高さ</text>
+  <text x="200" y="70" font-size="12" class="il-f-ink">= コンデンサの電圧</text>
+  <text x="200" y="120" font-size="13" font-weight="700" class="il-f-accent">水の勢い</text>
+  <text x="200" y="138" font-size="12" class="il-f-ink">= コイルの電流</text>
+  <text x="160" y="190" font-size="12" text-anchor="middle" class="il-f-dim">高い → 流れ出す → 勢いで反対が高く → 戻る</text>
+</svg>
