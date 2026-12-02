@@ -65,3 +65,6 @@
 - データ(`chapter6.json`・単元の面・挿し絵)を変えること。数値が合わなければ止まって報告する
 
 ## 実装メモ
+- 第 6 章を `allChapters()`、面 850〜857 を `stages.ts` の `RAW` に登録。`tweak.ts` の `tweakReadings` の `heat` を盤全体の `ev.burned` / `ev.hot` で決める(第 1〜5 章の札は変わらない)。
+- テストは `src/learn/chapter6.test.ts`。仕様の数値はすべて一致した(逸脱なし)。`learn.test.ts`・`progress.test.ts`・`stageSelect.test.ts`・`chapter5.test.ts`(`nextLessonId('c5-pi')` が `'c6-led'`)の期待を更新。
+- スマホ幅で 6-1〜6-5 の全カードを「組んでみよう」まで進められ、6-1 の 100 Ω で「焼けた」、6-5 で 2 つ試して線が重なり「次へ」が押せるのを確認。「組む」の実操作と PC 幅・ダークは T164 で見る。

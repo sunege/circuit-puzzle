@@ -50,7 +50,7 @@ describe('第 5 章のデータ', () => {
     expect(c5.lessons.map((l) => l.id)).toEqual(['c5-coil', 'c5-spark', 'c5-lc', 'c5-damp', 'c5-lcfilter', 'c5-pi']);
     expect(c5.lessons.map((l) => l.cards.length)).toEqual([8, 7, 8, 7, 7, 6]);
     expect(lessonNo('c5-damp')).toBe('5-4');
-    expect(nextLessonId('c5-pi')).toBeNull();
+    expect(nextLessonId('c5-pi')).toBe('c6-led');
   });
   it('面との対応', () => {
     const ids = (n: number) => lessonsForStage(n).map((l) => l.id);

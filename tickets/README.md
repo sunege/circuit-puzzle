@@ -339,7 +339,7 @@
 
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
-| T163 | [第 6 章の取り込み(データと純粋な計算)](T163-learn-chapter6-data.md) | T162 | 未着手 |
+| T163 | [第 6 章の取り込み(データと純粋な計算)](T163-learn-chapter6-data.md) | T162 | 完了 |
 | T164 | [第 6 章の通しと仕上げ](T164-learn-chapter6-finish.md) | T163 | 未着手 |
 
 モデルの目安(管理者が決める。止まったら上のモデルでやり直す): T163・T164 とも Sonnet。T164 でマルチバイブレータの図の文字・吹き出し(`learnCircuit.ts`・`learnCircuitPlace.ts`・`learnLabelFit.ts`)の直しが図の仕組みの中核に及ぶなら Opus。

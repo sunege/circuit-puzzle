@@ -34,6 +34,6 @@ export function tweakReadings(stage: StageDef, card: TweakCard, board: BoardStat
   const ev = evaluateBoard(stage, board);
   if (ev.issues.length > 0 || !ev.sim) throw new Error(`単元の面 ${stage.id} の盤が不正です: ${ev.issues.join(' / ')}`);
   const readings = figureReadings(stage, board, ev).map(({ label, text }) => ({ label, text }));
-  const heat = ev.burned.some((b) => b.partId === card.part) ? 'burned' : ev.hot.some((h) => h.partId === card.part) ? 'hot' : 'ok';
+  const heat = ev.burned.length > 0 ? 'burned' : ev.hot.length > 0 ? 'hot' : 'ok';
   return { readings, heat };
 }
