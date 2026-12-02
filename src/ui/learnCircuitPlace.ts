@@ -174,9 +174,26 @@ function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
 
 const insideRect = (r: Rect, p: Pt): boolean => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1;
 
-/** 引き出し線(ピン → 札の縁)が、配線か部品の記号を横切るか(ピンが乗っている配線・部品は除く)。横切ると配線と見まちがえる。 */
-export function leaderCrosses(board: BoardState, pin: Pt, rect: Rect): boolean {
-  const end = { x: Math.min(Math.max(pin.x, rect.x0), rect.x1), y: Math.min(Math.max(pin.y, rect.y0), rect.y1) };
+/** 線分 pin–end が長方形 r にかかるか(内側に入る・辺を横切る)。 */
+function segmentHitsRect(r: Rect, pin: Pt, end: Pt): boolean {
+  const corners = [
+    { x: r.x0, y: r.y0 },
+    { x: r.x1, y: r.y0 },
+    { x: r.x1, y: r.y1 },
+    { x: r.x0, y: r.y1 },
+  ];
+  return insideRect(r, end) || corners.some((c, i) => segmentsCross(c, corners[(i + 1) % 4]!, pin, end));
+}
+
+/** 引き出し線の、ピンから札の縁までの終点。 */
+const leaderEnd = (pin: Pt, rect: Rect): Pt => ({ x: Math.min(Math.max(pin.x, rect.x0), rect.x1), y: Math.min(Math.max(pin.y, rect.y0), rect.y1) });
+
+/**
+ * 引き出し線(ピン → 札の縁)が、配線か部品の記号を横切るか(ピンが乗っている配線・部品は除く)。横切ると配線と見まちがえる。
+ * texts を渡すと、値の文字(大きくしたもの)にかかる場合も横切るとみなす(T160)。
+ */
+export function leaderCrosses(board: BoardState, pin: Pt, rect: Rect, texts: readonly Rect[] = []): boolean {
+  const end = leaderEnd(pin, rect);
   if (Math.hypot(end.x - pin.x, end.y - pin.y) < 1) return false;
   for (const w of board.wires) {
     const a = { x: w.from.x * CELL, y: w.from.y * CELL };
@@ -187,15 +204,9 @@ export function leaderCrosses(board: BoardState, pin: Pt, rect: Rect): boolean {
   for (const part of board.parts) {
     const r = bodyRect(part);
     if (insideRect(r, pin)) continue;
-    const corners = [
-      { x: r.x0, y: r.y0 },
-      { x: r.x1, y: r.y0 },
-      { x: r.x1, y: r.y1 },
-      { x: r.x0, y: r.y1 },
-    ];
-    if (insideRect(r, end) || corners.some((c, i) => segmentsCross(c, corners[(i + 1) % 4], pin, end))) return true;
+    if (segmentHitsRect(r, pin, end)) return true;
   }
-  return false;
+  return texts.some((r) => segmentHitsRect(r, pin, end));
 }
 
 function placeOne(
@@ -206,6 +217,7 @@ function placeOne(
   visible: Rect,
   bounds: Rect,
   font: number,
+  texts: readonly Rect[],
 ): { rect: Rect; spot: NoteSpot } | null {
   const h = noteHeight(font);
   const w = noteWidth(note.text, font, note.kind);
@@ -229,7 +241,7 @@ function placeOne(
     for (const { spot, dx, dy } of tries) {
       const { rect, free } = placeCalloutScored(board, markers, { x: spot.pin.x + dx, y: spot.pin.y + dy }, w, used, vis, h, bounds);
       if (!free) continue;
-      if (!leaderCrosses(board, spot.pin, rect)) return { rect, spot };
+      if (!leaderCrosses(board, spot.pin, rect, texts)) return { rect, spot };
       if (wide === 0) fallback ??= { rect, spot }; // 引き出し線が横切るものは、ほかになければ使う
     }
   }
@@ -252,16 +264,17 @@ export function placeNotes(
 ): { placed: PlacedNote[]; rest: FigureNote[] } {
   const ordered = (['callout', 'reading', 'current'] as const).flatMap((k) => notes.filter((n) => n.kind === k));
   // 部品の記号(電流計の丸など)と、大きくした値の文字・印のタグも避ける(placeCalloutScored は部品を端子どうしの線、文字と印を元の大きさで見る)
+  const texts = scaledLabelRects(board, markers, bounds, font);
   const used = [
     ...taken,
     ...board.parts.map(bodyRect),
-    ...scaledLabelRects(board, markers, bounds, font),
+    ...texts,
     ...markers.filter((m) => !m.rail).map((m) => scaledMarkerRect(m, markers, font)),
   ];
   const placed: PlacedNote[] = [];
   const rest: FigureNote[] = [];
   for (const note of ordered) {
-    const found = placeOne(board, markers, note, used, visible, bounds, font);
+    const found = placeOne(board, markers, note, used, visible, bounds, font, texts);
     if (!found) {
       rest.push(note);
       continue;

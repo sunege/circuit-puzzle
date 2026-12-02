@@ -23,7 +23,7 @@ import { h } from './dom';
 import { formatCurrent } from './format';
 import { NOTE_MARGIN_X, NOTE_MARGIN_Y, anchorPin, arrowWidth, figureFont, markerScale, figureViewBox, grow, placeNotes, toEdges } from './learnCircuitPlace';
 import type { FigureNote, PlacedNote } from './learnCircuitPlace';
-import { dropCoveredLocks, spreadLabelLines } from './learnLabelFit';
+import { dropCoveredLocks, labelRects, spreadLabelLines } from './learnLabelFit';
 import { staticBoardSvg } from './staticBoard';
 
 const reducedMotion = (): boolean =>
@@ -169,7 +169,7 @@ export function lessonBoardSvg(stage: StageDef, board: BoardState, label = '回�
   const content = contentBounds(board, stageMarkers(stage, board), stage.board.cols, stage.board.rows, FIG_PAD_CELLS, FIG_MIN_CELLS);
   const font = figureFont(content);
   applyFont(svg, font);
-  fitView(svg, content);
+  fitView(svg, figureViewBox(content, labelRects(svg, font), 2));
   return { svg, content, font };
 }
 
@@ -208,7 +208,7 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
     // 接地記号の上の「GND」は図では大きく描くので、左右にはみ出して切れないように範囲へ入れる
     const sym = railSymbolAt(markers.filter((m) => m.rail));
     const gnd = sym && sym.x + 12 > content.x ? [{ x0: sym.x - font * 1.3, y0: sym.y - 8 - font, x1: sym.x + font * 1.3, y1: sym.y }] : [];
-    return { ...r, view: figureViewBox(content, [...r.placed.map((n) => n.rect), ...gnd]) };
+    return { ...r, view: figureViewBox(content, [...r.placed.map((n) => n.rect), ...gnd, ...labelRects(svg, font)]) };
   };
   let font = base.font;
   let out = layout(font);

@@ -48,3 +48,8 @@ export function spreadLabelLines(svg: SVGSVGElement, font: number): void {
     group.forEach((t, i) => t.setAttribute('y', String(mid + (i - (group.length - 1) / 2) * gap)));
   }
 }
+
+/** 値の文字(`text.label`)が font の大きさで描かれたときの箱の一覧。図の表示の範囲を、文字がはみ出さないよう広げるのに使う(T160)。 */
+export function labelRects(svg: SVGSVGElement, font: number): { x0: number; y0: number; x1: number; y1: number }[] {
+  return Array.from(svg.querySelectorAll<SVGTextElement>('text.label')).map((t) => labelBox(t, font));
+}

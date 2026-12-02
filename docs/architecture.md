@@ -1294,3 +1294,5 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
 ```
 
 - **検証**(T159。今の作法どおり、理由つきの Error): 選択肢は value・remove・flips・hz・setting のちょうど 1 つ。setting は部品が `CATALOG[type].adjustable` で、0 以上 1 以下、`roundSetting(setting) === setting`。
+
+- **T160 実装済み**(第 4 章の通しと仕上げ): `learnLabelFit.ts` の `labelRects(svg, font)` で、図の表示の範囲(`lessonBoardSvg`・`circuitFigureEl`)を大きくした値の文字まで広げる(部品の札の右端切れを直した)。`learnCircuitPlace.ts` の `leaderCrosses(board, pin, rect, texts?)` は値の文字(`scaledLabelRects`)にかかる引き出し線も横切るとみなす。

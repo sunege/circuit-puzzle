@@ -69,5 +69,7 @@ describe('図の小道具', () => {
     // 電池の左の配線(x = 6)をまたいで左へ
     expect(leaderCrosses(board, { x: 400, y: 200 }, { x0: 100, y0: 190, x1: 200, y1: 210 })).toBe(true);
     expect(leaderCrosses(board, { x: 400, y: 200 }, { x0: 300, y0: 190, x1: 380, y1: 210 })).toBe(false);
+    // 値の文字(texts)にかかる引き出し線も横切るとみなす
+    expect(leaderCrosses(board, { x: 400, y: 200 }, { x0: 300, y0: 190, x1: 380, y1: 210 }, [{ x0: 385, y0: 195, x1: 395, y1: 205 }])).toBe(true);
   });
 });
