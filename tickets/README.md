@@ -374,7 +374,7 @@
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
 | T170 | [第 9 章の取り込みと波形の図の `fromS`](T170-learn-chapter9-data.md) | T169 | 完了 |
-| T171 | [第 9 章の通しと仕上げ](T171-learn-chapter9-finish.md) | T170 | 未着手 |
+| T171 | [第 9 章の通しと仕上げ](T171-learn-chapter9-finish.md) | T170 | 完了 |
 
 モデルの目安(管理者が決める。止まったら上のモデルでやり直す): T170 は Sonnet(登録と数値のテストに加えて、`fromS` の型・検証・`wave.ts`・`waveSvg` の横軸)。T171 は Sonnet。T171 で `fromS` の目盛りや印の置き場所(`learnWavePlace.ts`)の直しが図の仕組みの中核に及ぶなら Opus。
 

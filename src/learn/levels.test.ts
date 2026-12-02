@@ -19,6 +19,13 @@ describe('levelsLayout', () => {
     expect(c!.y).toBeCloseTo(l.floorY);
     expect(l.floorY).toBeCloseTo(184);
   });
+  it('床に近い段の名前は床の線の下へ(0.45 V は 5 V の 9% の高さ)', () => {
+    const l = levelsLayout({ kind: 'levels', points: [{ label: '入力', v: 5 }, { label: 'OUT', v: 0.45 }, { label: 'GND', v: 0 }] });
+    const [a, b, c] = l.steps;
+    expect(a!.labelY).toBeCloseTo(a!.y + 17); // 高い段は今までどおり段の下
+    expect(b!.labelY).toBeGreaterThan(l.floorY + 10); // 床の線にかからない
+    expect(c!.labelY).toBeCloseTo(l.floorY + 17);
+  });
   it('hide の値は「?」で、他は「9 V」', () => {
     const l = levelsLayout(three);
     expect(l.steps[1]!.value).toBe('?');

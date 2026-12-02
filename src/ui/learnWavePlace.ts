@@ -23,6 +23,13 @@ export function textWidth(text: string, font = WAVE_FONT): number {
   return w;
 }
 
+/** 縦軸の目盛りの文字(「-0.005 V」など)が左に収まるよう、描く枠の左端を右へ寄せる(足りるときは WAVE_PLOT のまま)。 */
+export function plotFor(valueLabels: readonly string[], font = WAVE_FONT): Box {
+  const widest = Math.max(0, ...valueLabels.map((l) => textWidth(l, font)));
+  const x0 = Math.max(WAVE_PLOT.x0, Math.ceil(widest) + 5 + 4); // 目盛りの文字と枠の間 5、図の左端との余白 4
+  return { ...WAVE_PLOT, x0 };
+}
+
 export interface PlacedMarkText {
   x: number;
   y: number; // ベースライン

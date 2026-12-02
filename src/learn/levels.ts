@@ -13,12 +13,14 @@ const STEP_FONT = 12;
 const GAP = 6; // 点線と文字の間
 export const LINE_H = 14;
 const VALUE_CLEAR = 28; // 段の線から、値の文字の上端までの高さ
+const LABEL_DROP = 17; // 段の線から、名前の文字の基準線までの距離
 
 export interface LevelStep {
   x0: number; // 踏み面の左右
   x1: number;
   cx: number; // 列の真ん中
   y: number;
+  labelY: number; // 名前の文字の基準線(床に近い段は、床の線にかからないよう床の下へ)
   label: string;
   value: string; // 「9 V」「?」
   hidden: boolean;
@@ -80,11 +82,14 @@ export function levelsLayout(fig: LevelsFigure): LevelsLayout {
   const steps: LevelStep[] = fig.points.map((p, i) => {
     const fraction = max > 0 ? Math.min(1, Math.max(0, p.v / max)) : 0;
     const cx = MARGIN_X + colW * (i + 0.5);
+    const y = floorY - fraction * span;
     return {
       x0: cx - (colW * TREAD_RATIO) / 2,
       x1: cx + (colW * TREAD_RATIO) / 2,
       cx,
-      y: floorY - fraction * span,
+      y,
+      // 名前の文字(段の下 7〜20 px)が床の線をまたぐほど床に近い段は、床の下へ(GND の段と同じ)
+      labelY: floorY - y <= LABEL_DROP + 5 ? floorY + LABEL_DROP : y + LABEL_DROP,
       label: p.label,
       value: p.hide ? '?' : formatLevel(p.v),
       hidden: p.hide === true,

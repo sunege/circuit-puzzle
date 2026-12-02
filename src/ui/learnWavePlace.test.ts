@@ -3,7 +3,7 @@ import { allChapters } from '../learn/chapters';
 import { getLessonStage } from '../learn/stages';
 import type { LessonFigure, WaveFigure } from '../learn/types';
 import { waveFigureData, waveYRange } from '../learn/wave';
-import { WAVE_H, WAVE_PLOT, WAVE_W, inside, placeMarkTexts, timeTicks, valueTicks } from './learnWavePlace';
+import { WAVE_H, WAVE_PLOT, WAVE_W, inside, placeMarkTexts, plotFor, timeTicks, valueTicks } from './learnWavePlace';
 
 const map = (dur: number, lo: number, hi: number) => ({
   px: (t: number) => WAVE_PLOT.x0 + (t / dur) * (WAVE_PLOT.x1 - WAVE_PLOT.x0),
@@ -99,6 +99,12 @@ describe('目盛り', () => {
     const t = valueTicks(0, 0.001, 'current');
     expect(t.at(-1)?.label).toMatch(/mA$/);
     expect(t.at(-1)?.value).toBeCloseTo(0.001);
+  });
+  it('長い目盛りの文字(0.005 V)は枠を右へ寄せ、短いときは今までどおり', () => {
+    const small = plotFor(valueTicks(-0.012, 0.012, 'voltage').map((v) => v.label));
+    expect(small.x0).toBeGreaterThan(WAVE_PLOT.x0);
+    expect(small.x0).toBeLessThan(WAVE_PLOT.x1 - 150);
+    expect(plotFor(valueTicks(0, 9, 'voltage').map((v) => v.label)).x0).toBe(WAVE_PLOT.x0);
   });
   it('寸法は定数どおり', () => {
     expect(WAVE_W / WAVE_H).toBeGreaterThan(1.5);

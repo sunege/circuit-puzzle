@@ -5,7 +5,7 @@ import { waveFigureData, waveYRange } from '../learn/wave';
 import type { WaveLine } from '../learn/wave';
 import { s } from './board/svg';
 import { h } from './dom';
-import { WAVE_FONT, WAVE_H, WAVE_PLOT, WAVE_W, placeMarkTexts, timeTicks, valueTicks } from './learnWavePlace';
+import { WAVE_FONT, WAVE_H, WAVE_W, placeMarkTexts, plotFor, timeTicks, valueTicks } from './learnWavePlace';
 
 export interface WaveSvgLine {
   values: ArrayLike<number>;
@@ -30,12 +30,14 @@ const num = (x: number): string => String(Math.round(x * 10) / 10);
 
 /** 線を何本でも描ける波形の svg。 */
 export function waveSvg(input: WaveSvgInput): SVGSVGElement {
-  const { x0, y0, x1, y1 } = WAVE_PLOT;
   const { lo, hi } = input.range;
+  const kind = input.lines[0]?.kind ?? 'voltage';
+  const vTicks = valueTicks(lo, hi, kind);
+  const plot = plotFor(vTicks.map((v) => v.label)); // 0.005 V のように長い目盛りは枠を右へ寄せる
+  const { x0, y0, x1, y1 } = plot;
   const startS = input.startS ?? 0;
   const px = (t: number): number => x0 + ((t - startS) / (input.durationS - startS)) * (x1 - x0);
   const py = (v: number): number => y1 - ((v - lo) / (hi - lo)) * (y1 - y0);
-  const kind = input.lines[0]?.kind ?? 'voltage';
   const svg = s('svg', { class: 'wave-svg', viewBox: `0 0 ${WAVE_W} ${WAVE_H}`, role: 'img', 'aria-label': input.label ?? '時間のグラフ' });
   const text = (cls: string, x: number, y: number, anchor: string, content: string): SVGTextElement =>
     s('text', { class: cls, x, y, 'font-size': WAVE_FONT, 'text-anchor': anchor }, content);
@@ -46,7 +48,7 @@ export function waveSvg(input: WaveSvgInput): SVGSVGElement {
     svg.append(s('line', { class: 'wv-grid', x1: x, x2: x, y1: y0, y2: y1 }));
     svg.append(text('wv-tick', x, y1 + 15, x < x0 + 6 ? 'start' : x > x1 - 6 ? 'end' : 'middle', t.label));
   }
-  for (const v of valueTicks(lo, hi, kind)) {
+  for (const v of vTicks) {
     const y = py(v.value);
     svg.append(s('line', { class: v.value === 0 ? 'wv-zero' : 'wv-grid', x1: x0, x2: x1, y1: y, y2: y }));
     svg.append(s('text', { class: 'wv-tick', x: x0 - 5, y, 'font-size': WAVE_FONT, 'text-anchor': 'end', 'dominant-baseline': 'central' }, v.label));
@@ -74,7 +76,7 @@ export function waveSvg(input: WaveSvgInput): SVGSVGElement {
 
   // 印の点と文字
   const avoid = input.lines.map((l) => Array.from(l.values, (v, k) => ({ x: px(input.times[k] ?? 0), y: py(v) })));
-  const placed = placeMarkTexts(marks, { px, py }, WAVE_PLOT, WAVE_W, WAVE_FONT, avoid);
+  const placed = placeMarkTexts(marks, { px, py }, plot, WAVE_W, WAVE_FONT, avoid);
   marks.forEach((m, i) => {
     if (m.t !== undefined && m.v !== undefined) svg.append(s('circle', { class: 'wv-dot', cx: px(m.t), cy: py(m.v), r: 4 }));
     const p = placed[i];

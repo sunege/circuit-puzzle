@@ -30,7 +30,7 @@ export function levelsFigureEl(fig: LevelsFigure): HTMLElement {
     const color = potentialColor(st.fraction);
     svg.append(s('line', { class: 'lv-tread', x1: st.x0, y1: st.y, x2: st.x1, y2: st.y, stroke: color }));
     svg.append(text(st.hidden ? 'lv-value lv-unknown' : 'lv-value', st.cx, st.y - 9, 15, st.value));
-    svg.append(text('lv-label', st.cx, st.y + 17, 13, st.label));
+    svg.append(text('lv-label', st.cx, st.labelY, 13, st.label));
   }
   for (const k of l.links) {
     if (k.lines.length === 0) continue;
