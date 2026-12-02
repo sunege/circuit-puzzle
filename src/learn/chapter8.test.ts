@@ -46,7 +46,7 @@ describe('第 8 章のデータ', () => {
   it('単元とカードの数', () => {
     const c8 = allChapters()[7]!;
     expect(c8.lessons.map((l) => l.id)).toEqual(['c8-ohm', 'c8-cap', 'c8-diode', 'c8-trace', 'c8-two']);
-    expect(c8.lessons.map((l) => l.cards.length)).toEqual([8, 9, 8, 8, 8]);
+    expect(c8.lessons.map((l) => l.cards.length)).toEqual([8, 9, 8, 9, 8]);
     expect(lessonNo('c8-diode')).toBe('8-3');
     expect(nextLessonId('c8-two')).toBeNull();
   });
