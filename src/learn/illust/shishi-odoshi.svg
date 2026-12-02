@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="160" y="18" font-size="13" text-anchor="middle" class="il-f-ink">水を注ぐだけで、くり返す</text>
+  <path d="M8 166 H312" class="il-f-none il-s-line" stroke-width="2"/>
+  <path d="M7 36 H27" class="il-f-none il-s-water" stroke-width="6"/>
+  <path d="M27 40 V76" class="il-f-none il-s-water" stroke-width="2" stroke-dasharray="3 3"/>
+  <path d="M55 104 V166" class="il-f-none il-s-ink" stroke-width="3"/>
+  <ellipse cx="89" cy="160" rx="13" ry="6" class="il-f-soft il-s-ink" stroke-width="1.5"/>
+  <polygon points="8,93 82,122 87,109 13,80" class="il-f-card il-s-ink" stroke-width="2"/>
+  <path d="M48 101 L80 114" class="il-f-none il-s-water" stroke-width="9"/>
+  <circle cx="55" cy="104" r="3.5" class="il-f-ink"/>
+  <text x="55" y="188" font-size="14" font-weight="700" text-anchor="middle" class="il-f-accent">たまる</text>
+  <path d="M112 36 H132" class="il-f-none il-s-water" stroke-width="6"/>
+  <path d="M132 40 V118" class="il-f-none il-s-water" stroke-width="2" stroke-dasharray="3 3"/>
+  <path d="M160 104 V166" class="il-f-none il-s-ink" stroke-width="3"/>
+  <ellipse cx="194" cy="160" rx="13" ry="6" class="il-f-soft il-s-ink" stroke-width="1.5"/>
+  <polygon points="122,134 191,94 184,82 115,122" class="il-f-card il-s-ink" stroke-width="2"/>
+  <path d="M118 128 Q108 148 110 160" class="il-f-none il-s-water" stroke-width="5"/>
+  <circle cx="160" cy="104" r="3.5" class="il-f-ink"/>
+  <text x="160" y="188" font-size="14" font-weight="700" text-anchor="middle" class="il-f-accent">傾く</text>
+  <path d="M217 36 H237" class="il-f-none il-s-water" stroke-width="6"/>
+  <path d="M237 40 V76" class="il-f-none il-s-water" stroke-width="2" stroke-dasharray="3 3"/>
+  <path d="M265 104 V166" class="il-f-none il-s-ink" stroke-width="3"/>
+  <ellipse cx="299" cy="160" rx="13" ry="6" class="il-f-soft il-s-ink" stroke-width="1.5"/>
+  <polygon points="218,93 292,122 297,109 223,80" class="il-f-card il-s-ink" stroke-width="2"/>
+  <text x="299" y="140" font-size="13" font-weight="700" text-anchor="middle" class="il-f-accent">コン!</text>
+  <circle cx="265" cy="104" r="3.5" class="il-f-ink"/>
+  <text x="265" y="188" font-size="14" font-weight="700" text-anchor="middle" class="il-f-accent">戻る</text>
+  <text x="107" y="188" font-size="14" text-anchor="middle" class="il-f-dim">→</text>
+  <text x="212" y="188" font-size="14" text-anchor="middle" class="il-f-dim">→</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="14" y="22" font-size="13" font-weight="700" class="il-f-accent">細い管が止まると</text>
+  <text x="306" y="22" font-size="12" text-anchor="end" class="il-f-dim">太い管 = コレクタ→エミッタ</text>
+  <path d="M60 50 H190" class="il-f-none il-s-water" stroke-width="20"/>
+  <path d="M190 50 H306" class="il-f-none il-s-line" stroke-width="20"/>
+  <polygon points="110,50 98,43 98,57" class="il-f-flow"/>
+  <path d="M60 86 H176 V62" class="il-f-none il-s-line" stroke-width="6"/>
+  <path d="M190 39 V61" class="il-f-none il-s-ink" stroke-width="4"/>
+  <circle cx="190" cy="39" r="3" class="il-f-ink"/>
+  <text x="306" y="86" font-size="12" text-anchor="end" class="il-f-dim">弁は閉じたまま</text>
+  <text x="14" y="118" font-size="13" font-weight="700" class="il-f-accent">細い管に少し流れると</text>
+  <text x="306" y="128" font-size="12" text-anchor="end" class="il-f-dim">弁が開いて、どっと流れる</text>
+  <path d="M60 150 H306" class="il-f-none il-s-water" stroke-width="20"/>
+  <path d="M60 184 H176 V160" class="il-f-none il-s-water" stroke-width="6"/>
+  <path d="M190 139 L210 152" class="il-f-none il-s-ink" stroke-width="4"/>
+  <circle cx="190" cy="139" r="3" class="il-f-ink"/>
+  <polygon points="110,150 96,142 96,158" class="il-f-flow"/>
+  <polygon points="262,150 248,142 248,158" class="il-f-flow"/>
+  <polygon points="126,184 117,179 117,189" class="il-f-flow"/>
+  <text x="190" y="189" font-size="12" class="il-f-ink">← 細い管 = ベース</text>
+</svg>

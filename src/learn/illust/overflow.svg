@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="14" y="22" font-size="13" class="il-f-ink">入れる水 = 揺れる電源</text>
+  <path d="M14 40 H110 V70" class="il-f-none il-s-water" stroke-width="10"/>
+  <polygon points="60,40 48,33 48,47" class="il-f-flow"/>
+  <polygon points="110,66 103,54 117,54" class="il-f-flow"/>
+  <rect x="82" y="104" width="96" height="74" class="il-f-water"/>
+  <path d="M180 104 H212 V176" class="il-f-none il-s-water" stroke-width="8"/>
+  <polygon points="212,160 205,148 219,148" class="il-f-flow"/>
+  <path d="M80 64 V180 H180 V64" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M60 104 H176" class="il-f-none il-s-accent" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="56" y="109" font-size="14" font-weight="700" text-anchor="end" class="il-f-accent">5.1 V</text>
+  <text x="224" y="98" font-size="13" font-weight="700" class="il-f-accent">あふれ口</text>
+  <text x="224" y="115" font-size="12" class="il-f-ink">= ツェナー</text>
+  <text x="224" y="146" font-size="12" class="il-f-ink">水面</text>
+  <text x="224" y="162" font-size="12" class="il-f-ink">= OUT の電圧</text>
+  <text x="224" y="178" font-size="12" class="il-f-dim">GND へ</text>
+  <text x="160" y="196" font-size="13" text-anchor="middle" class="il-f-dim">よけいな水は、あふれ口から逃げる</text>
+</svg>

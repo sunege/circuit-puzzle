@@ -1,0 +1,339 @@
+{
+  "id": 856,
+  "title": "ひとりでに揺れる",
+  "goal": "点線の 2 か所に、コレクタから相手のベースへ向かうコンデンサを置いて、電池だけから OUT に 0〜9 V の方形波(約 1.5 Hz)を出す",
+  "durationS": 3,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "oscillation",
+    "fromS": 1,
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 7
+    },
+    {
+      "label": "ベース",
+      "x": 8,
+      "y": 8
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 0,
+      "y": 8,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "f1",
+      "type": "npn",
+      "x": 2,
+      "y": 8,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "f2",
+      "type": "npn",
+      "x": 8,
+      "y": 8,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "f3",
+      "type": "resistor",
+      "x": 4,
+      "y": 3,
+      "rot": 90,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "f4",
+      "type": "resistor",
+      "x": 10,
+      "y": 3,
+      "rot": 90,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "f5",
+      "type": "resistor",
+      "x": 2,
+      "y": 3,
+      "rot": 90,
+      "value": 47000,
+      "fixed": true
+    },
+    {
+      "id": "f6",
+      "type": "resistor",
+      "x": 8,
+      "y": 3,
+      "rot": 90,
+      "value": 47000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 0,
+        "y": 10
+      },
+      "to": {
+        "x": 0,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 0,
+        "y": 8
+      },
+      "to": {
+        "x": 0,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 0,
+        "y": 3
+      },
+      "to": {
+        "x": 10,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 4,
+        "y": 5
+      },
+      "to": {
+        "x": 4,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 10,
+        "y": 5
+      },
+      "to": {
+        "x": 10,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 2,
+        "y": 5
+      },
+      "to": {
+        "x": 2,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 8,
+        "y": 5
+      },
+      "to": {
+        "x": 8,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 4,
+        "y": 9
+      },
+      "to": {
+        "x": 4,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 10,
+        "y": 9
+      },
+      "to": {
+        "x": 10,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 6,
+        "y": 8
+      },
+      "to": {
+        "x": 8,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw11",
+      "from": {
+        "x": 10,
+        "y": 7
+      },
+      "to": {
+        "x": 11,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw12",
+      "from": {
+        "x": 11,
+        "y": 7
+      },
+      "to": {
+        "x": 11,
+        "y": 10
+      }
+    },
+    {
+      "id": "fw13",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw14",
+      "from": {
+        "x": 6,
+        "y": 6
+      },
+      "to": {
+        "x": 6,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw15",
+      "from": {
+        "x": 11,
+        "y": 10
+      },
+      "to": {
+        "x": 8,
+        "y": 10
+      }
+    },
+    {
+      "id": "fw16",
+      "from": {
+        "x": 6,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 10
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "capacitor",
+      "x": 4,
+      "y": 6,
+      "rot": 0
+    },
+    {
+      "type": "capacitor",
+      "x": 8,
+      "y": 10,
+      "rot": 180
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "voltage",
+      "marker": "ベース",
+      "label": "ベース"
+    }
+  ],
+  "limits": {
+    "capacitor": 2
+  },
+  "allowedValues": {
+    "capacitor": [
+      4.7e-06,
+      1e-05,
+      2.2e-05
+    ],
+    "resistor": [
+      22000,
+      47000
+    ]
+  },
+  "hints": [
+    "点線の 2 か所にコンデンサを置きます。",
+    "左のコレクタから右のベースへ、右のコレクタ(OUT)から左のベースへ。",
+    "速さは ベースの抵抗 × コンデンサ。47 kΩ と 10 µF で約 1.5 Hz。"
+  ],
+  "circuitName": "非安定マルチバイブレータ",
+  "reference": {
+    "parts": [
+      {
+        "id": "p7",
+        "type": "capacitor",
+        "x": 4,
+        "y": 6,
+        "rot": 0,
+        "value": 1e-05
+      },
+      {
+        "id": "p8",
+        "type": "capacitor",
+        "x": 8,
+        "y": 10,
+        "rot": 180,
+        "value": 1e-05
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}
