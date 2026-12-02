@@ -53,7 +53,7 @@ describe('第 6 章のデータ', () => {
     expect(c6.lessons.map((l) => l.id)).toEqual(['c6-led', 'c6-zener', 'c6-switch', 'c6-amp', 'c6-astable']);
     expect(c6.lessons.map((l) => l.cards.length)).toEqual([8, 8, 8, 8, 8]);
     expect(lessonNo('c6-amp')).toBe('6-4');
-    expect(nextLessonId('c6-astable')).toBeNull();
+    expect(nextLessonId('c6-astable')).toBe('c7-rule');
   });
   it('面との対応', () => {
     expect(ids(21)).toEqual(['c1-power', 'c6-led']);

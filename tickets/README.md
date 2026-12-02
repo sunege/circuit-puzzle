@@ -350,7 +350,7 @@
 
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
-| T165 | [第 7 章の取り込み(データと純粋な計算)](T165-learn-chapter7-data.md) | T164 | 未着手 |
+| T165 | [第 7 章の取り込み(データと純粋な計算)](T165-learn-chapter7-data.md) | T164 | 完了 |
 | T166 | [第 7 章の通しと仕上げ](T166-learn-chapter7-finish.md) | T165 | 未着手 |
 
 モデルの目安(管理者が決める。止まったら上のモデルでやり直す): T165 は Haiku でもよい(登録と数値のテストだけ。止まったら Sonnet)。T166 は Sonnet。T166 で印の文字・吹き出し(`learnWavePlace.ts`・`learnCircuitPlace.ts`・`learnLabelFit.ts`)の直しが図の仕組みの中核に及ぶなら Opus。

@@ -17,10 +17,10 @@ type NumberCard = Extract<LessonCard, { kind: 'number' }>;
 
 describe('データ', () => {
   it('章・単元・面が通る', () => {
-    expect(allChapters()).toHaveLength(6);
+    expect(allChapters()).toHaveLength(7);
     expect(allChapters()[0]?.lessons).toHaveLength(8);
     expect(allChapters()[1]?.lessons.map((l) => l.id)).toEqual(['c2-time', 'c2-capacitor', 'c2-tau', 'c2-discharge']);
-    expect(lessonStages()).toHaveLength(48);
+    expect(lessonStages()).toHaveLength(58);
     expect(lessonNo('c2-tau')).toBe('2-3');
     expect(lessonsForStage(6).map((l) => l.id)).toEqual(['c2-capacitor', 'c2-tau']);
     expect(lessonNo('c1-ohm')).toBe('1-3');

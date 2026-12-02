@@ -27,8 +27,8 @@ describe('ワールドの星(T55)', () => {
 });
 
 describe('ワールドの「学ぶ」(T145)', () => {
-  it('見出しに「学ぶ」が出るのはワールド 1・2・3・4・6 だけ', () => {
+  it('見出しに「学ぶ」が出るのはワールド 1・2・3・4・5・6 だけ', () => {
     const ids = groupByWorld(allStages()).filter((g) => chaptersForWorld(g.world.id).length > 0).map((g) => g.world.id);
-    expect(ids).toEqual([1, 2, 3, 4, 6]);
+    expect(ids).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });

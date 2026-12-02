@@ -49,6 +49,16 @@ import lesson854 from './data/lesson854.json';
 import lesson855 from './data/lesson855.json';
 import lesson856 from './data/lesson856.json';
 import lesson857 from './data/lesson857.json';
+import lesson860 from './data/lesson860.json';
+import lesson861 from './data/lesson861.json';
+import lesson862 from './data/lesson862.json';
+import lesson863 from './data/lesson863.json';
+import lesson864 from './data/lesson864.json';
+import lesson865 from './data/lesson865.json';
+import lesson866 from './data/lesson866.json';
+import lesson867 from './data/lesson867.json';
+import lesson868 from './data/lesson868.json';
+import lesson869 from './data/lesson869.json';
 
 export const LESSON_STAGE_ID_MIN = 800;
 export const LESSON_STAGE_ID_MAX = 899;
@@ -57,7 +67,7 @@ export function isLessonStageId(id: number): boolean {
   return Number.isInteger(id) && id >= LESSON_STAGE_ID_MIN && id <= LESSON_STAGE_ID_MAX;
 }
 
-const RAW: unknown[] = [lesson801, lesson802, lesson803, lesson804, lesson805, lesson806, lesson807, lesson808, lesson809, lesson810, lesson811, lesson812, lesson813, lesson814, lesson820, lesson821, lesson822, lesson823, lesson824, lesson825, lesson826, lesson827, lesson828, lesson829, lesson830, lesson831, lesson832, lesson833, lesson834, lesson835, lesson836, lesson837, lesson840, lesson841, lesson842, lesson843, lesson844, lesson845, lesson846, lesson847, lesson850, lesson851, lesson852, lesson853, lesson854, lesson855, lesson856, lesson857];
+const RAW: unknown[] = [lesson801, lesson802, lesson803, lesson804, lesson805, lesson806, lesson807, lesson808, lesson809, lesson810, lesson811, lesson812, lesson813, lesson814, lesson820, lesson821, lesson822, lesson823, lesson824, lesson825, lesson826, lesson827, lesson828, lesson829, lesson830, lesson831, lesson832, lesson833, lesson834, lesson835, lesson836, lesson837, lesson840, lesson841, lesson842, lesson843, lesson844, lesson845, lesson846, lesson847, lesson850, lesson851, lesson852, lesson853, lesson854, lesson855, lesson856, lesson857, lesson860, lesson861, lesson862, lesson863, lesson864, lesson865, lesson866, lesson867, lesson868, lesson869];
 
 let cache: StageDef[] | null = null;
 
