@@ -57,7 +57,7 @@ describe('第 10 章のデータ', () => {
   it('単元とカードの数', () => {
     const c10 = allChapters()[9]!;
     expect(c10.lessons.map((l) => l.id)).toEqual(['c10-bits', 'c10-diode', 'c10-transistor', 'c10-cmos', 'c10-nand', 'c10-latch', 'c10-adder']);
-    expect(c10.lessons.map((l) => l.cards.length)).toEqual([10, 10, 10, 8, 7, 8, 10]);
+    expect(c10.lessons.map((l) => l.cards.length)).toEqual([10, 10, 10, 10, 7, 8, 10]);
     expect(lessonNo('c10-latch')).toBe('10-6');
     expect(nextLessonId('c10-adder')).toBeNull();
   });
