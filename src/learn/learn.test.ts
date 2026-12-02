@@ -171,6 +171,14 @@ describe('parseChapter の拒否', () => {
     expect(() => parseChapter(withCards([choice([o(false), o(false)])]))).toThrow('単元の定義が不正です');
     expect(() => parseChapter(withCards([choice([o(true), o(false)])]))).not.toThrow();
   });
+  it('answerFigure', () => {
+    const fig = { kind: 'circuit', stage: 803, show: 'reference' };
+    const withAns = (a: unknown) => ({ ...choice([o(true), o(false)]), answerFigure: a });
+    const c = parseChapter(withCards([withAns(fig)])) as { lessons: { cards: { answerFigure?: unknown }[] }[] };
+    expect(c.lessons[0]!.cards[0]!.answerFigure).toMatchObject({ kind: 'circuit', stage: 803 });
+    expect(() => parseChapter(withCards([withAns({ kind: 'circuit', stage: 899, show: 'reference' })]))).toThrow('単元の定義が不正です');
+    expect(() => parseChapter(withCards([withAns({ kind: 'nope' })]))).toThrow('単元の定義が不正です');
+  });
   it('面・部品・値', () => {
     expect(() => parseChapter(withCards([{ kind: 'build', title: 't', stage: 899, prompt: 'p' }]))).toThrow();
     const tw = (over: Record<string, unknown>, opts: unknown[] = [{ label: 'a', value: 1000 }, { label: 'b', value: 2000 }]) => ({ kind: 'tweak', title: 't', stage: 803, part: 'p1', prompt: 'p', options: opts, ...over });

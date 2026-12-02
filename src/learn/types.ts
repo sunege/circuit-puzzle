@@ -76,6 +76,7 @@ export type LessonCard =
       title: string;
       question: string;
       figure?: LessonFigure;
+      answerFigure?: LessonFigure; // 正解を選んだあとに出す図(T167)
       options: { label: string; correct?: true; why: string; figure?: LessonFigure }[]; // figure は全部の選択肢にあるか、どれにもないか
     }
   | { kind: 'number'; title: string; question: string; figure?: LessonFigure; unit: string; answer: number; tolerance?: number; hint: string; explain: string }

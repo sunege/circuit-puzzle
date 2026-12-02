@@ -675,3 +675,12 @@
     width: min(100%, calc(200px * var(--fig-ratio, 1)));
   }
 }
+
+.learn-answer-figure {
+  margin-top: 12px;
+}
+.learn-answer-label {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  color: var(--muted, inherit);
+}

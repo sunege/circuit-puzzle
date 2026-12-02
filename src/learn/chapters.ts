@@ -81,7 +81,8 @@ function card(v: unknown, path: string): LessonCard {
       });
       if (correct !== 1) fail(`${path}.options`, `の correct: true はちょうど 1 つ必要です(${correct} 個)`);
       if (options.some((x) => x.figure) && !options.every((x) => x.figure)) fail(`${path}.options`, 'の figure は全部の選択肢にあるか、どれにもないかです');
-      return { kind: 'choice', title: t, question, options, ...fig };
+      const ans = o.answerFigure !== undefined ? { answerFigure: figure(o.answerFigure, `${path}.answerFigure`) } : {};
+      return { kind: 'choice', title: t, question, options, ...fig, ...ans };
     }
     case 'number': {
       const out: Extract<LessonCard, { kind: 'number' }> = {

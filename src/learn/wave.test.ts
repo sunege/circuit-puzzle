@@ -12,7 +12,7 @@ function waveCard(lessonId: string, title: string, index = 0): WaveFigure {
   const l = allChapters().flatMap((c) => c.lessons).find((x) => x.id === lessonId)!;
   const figs = l.cards
     .filter((c) => c.title === title)
-    .flatMap((c) => (c.kind === 'text' || c.kind === 'choice' || c.kind === 'number' ? [c.figure] : []))
+    .flatMap((c) => (c.kind === 'text' || c.kind === 'choice' || c.kind === 'number' ? [c.figure, ...(c.kind === 'choice' ? [c.answerFigure] : [])] : []))
     .filter((f): f is WaveFigure => f?.kind === 'wave');
   const f = figs[index];
   if (!f) throw new Error(`no wave ${title}`);

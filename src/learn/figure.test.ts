@@ -54,6 +54,7 @@ describe('figureReadings', () => {
 function figuresOf(card: LessonCard): LessonFigure[] {
   const out: LessonFigure[] = [];
   if ('figure' in card && card.figure) out.push(card.figure);
+  if (card.kind === 'choice' && card.answerFigure) out.push(card.answerFigure);
   if (card.kind === 'choice') for (const o of card.options) if (o.figure) out.push(o.figure);
   return out;
 }

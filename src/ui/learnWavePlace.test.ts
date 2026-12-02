@@ -62,6 +62,7 @@ describe('placeMarkTexts', () => {
       for (const l of ch.lessons)
         for (const c of l.cards) {
           if ('figure' in c) visit(c.figure);
+          if (c.kind === 'choice') visit(c.answerFigure);
           if (c.kind === 'choice') c.options.forEach((o) => visit(o.figure));
         }
     expect(figs.length).toBeGreaterThan(0);

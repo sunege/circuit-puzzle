@@ -46,3 +46,6 @@
 - 他の章のカードを `answerFigure` に移すこと
 
 ## 実装メモ
+- `answerFigure` を choice に足した(型・`chapters.ts` の検証・`learnCards.ts` の `choice`)。正解で `div.learn-answer-figure`(「答えの図」の小見出し付き)が出る。CSS は `learn.css` の末尾。
+- chapter7.json は 7-4・7-6 だけチケットどおりに書き換えた。テスト(figure・wave・learnWavePlace・chapter7)は answerFigure も集める。`learn.test.ts` に検証テストを追加。UI の単体テストは作っていない。
+- 画面確認: 7-4・7-6 のカードをページで直接描画し(スマホ幅、ライト・ダーク)、先頭は回路で波形なし、まちがいで出ず、正解で出る、`done: true` で最初から出るのを確認。実際の単元の流れ(次へ・戻る)と 7-2 のタイルは未確認(answerFigure がなければ何も足さない実装)。

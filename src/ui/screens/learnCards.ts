@@ -40,6 +40,8 @@ function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
   const buttons: HTMLButtonElement[] = [];
   const whys: HTMLElement[] = [];
   let solved = ctx.done;
+  const answerBox = h('div', { class: 'learn-answer-figure' });
+  answerBox.hidden = true;
 
   const lock = (): void => {
     for (const b of buttons) if (!b.classList.contains('right')) b.disabled = true;
@@ -55,6 +57,10 @@ function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
     if (ok) {
       solved = true;
       lock();
+      if (card.answerFigure) {
+        answerBox.replaceChildren(h('p', { class: 'learn-answer-label' }, '答えの図'), figureEl(card.answerFigure) ?? '');
+        answerBox.hidden = false;
+      }
       ctx.onDone();
     }
   };
@@ -77,7 +83,7 @@ function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
     const i = card.options.findIndex((o) => o.correct === true);
     pick(i);
   }
-  return h('div', { class: 'learn-card' }, titleEl(card.title), figureEl(card.figure), h('p', { class: 'learn-question' }, ...inline(card.question)), list, tiled ? tileWhy : null);
+  return h('div', { class: 'learn-card' }, titleEl(card.title), figureEl(card.figure), h('p', { class: 'learn-question' }, ...inline(card.question)), list, tiled ? tileWhy : null, card.answerFigure ? answerBox : null);
 }
 
 function number(card: Card<'number'>, ctx: CardContext): HTMLElement {

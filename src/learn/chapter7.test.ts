@@ -19,6 +19,7 @@ function waveCard(lessonId: string, title: string): WaveFigure {
   for (const c of l.cards) {
     if (c.title !== title) continue;
     if ((c.kind === 'text' || c.kind === 'choice' || c.kind === 'number') && c.figure?.kind === 'wave') return c.figure;
+    if (c.kind === 'choice' && c.answerFigure?.kind === 'wave') return c.answerFigure;
   }
   throw new Error(`no wave ${title}`);
 }

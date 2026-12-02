@@ -756,6 +756,12 @@
           "title": "オペアンプなしだと?",
           "question": "同じ抵抗とコンデンサだけで(オペアンプなし)、同じ方形波を入れると、OUT は?",
           "figure": {
+            "kind": "circuit",
+            "stage": 866,
+            "show": "reference",
+            "caption": "抵抗とコンデンサだけ(オペアンプなし)"
+          },
+          "answerFigure": {
             "kind": "wave",
             "stage": 866,
             "show": "reference",
@@ -1160,6 +1166,15 @@
           "title": "輪を切ると?",
           "question": "積分の入力の抵抗を外して、輪を切ると?",
           "figure": {
+            "kind": "circuit",
+            "stage": 868,
+            "show": "reference",
+            "remove": [
+              "p1"
+            ],
+            "caption": "積分の入力の抵抗を外して、輪を切る"
+          },
+          "answerFigure": {
             "kind": "wave",
             "stage": 868,
             "show": "reference",
