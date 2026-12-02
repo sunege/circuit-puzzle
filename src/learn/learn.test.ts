@@ -17,10 +17,10 @@ type NumberCard = Extract<LessonCard, { kind: 'number' }>;
 
 describe('データ', () => {
   it('章・単元・面が通る', () => {
-    expect(allChapters()).toHaveLength(7);
+    expect(allChapters()).toHaveLength(8);
     expect(allChapters()[0]?.lessons).toHaveLength(8);
     expect(allChapters()[1]?.lessons.map((l) => l.id)).toEqual(['c2-time', 'c2-capacitor', 'c2-tau', 'c2-discharge']);
-    expect(lessonStages()).toHaveLength(58);
+    expect(lessonStages()).toHaveLength(68);
     expect(lessonNo('c2-tau')).toBe('2-3');
     expect(lessonsForStage(6).map((l) => l.id)).toEqual(['c2-capacitor', 'c2-tau']);
     expect(lessonNo('c1-ohm')).toBe('1-3');
@@ -49,7 +49,7 @@ describe('データ', () => {
     expect(nextLessonId('c1-voltage')).toBe('c1-current');
     expect(lessonsForStage(32).map((l) => l.id)).toEqual(['c1-current', 'c1-ohm']);
     expect(chaptersForWorld(2).map((c) => c.id)).toEqual([4]);
-    expect(chaptersForWorld(6).map((c) => c.id)).toEqual([1]);
+    expect(chaptersForWorld(6).map((c) => c.id)).toEqual([1, 8]);
     expect(chapterOf('c1-ohm').id).toBe(1);
   });
 
@@ -59,7 +59,10 @@ describe('データ', () => {
         if (c.kind !== 'build') continue;
         const stage = getLessonStage(c.stage);
         const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires));
-        expect(ev.judge?.passed, `${l.id} ${c.stage}`).toBe(true);
+        if (stage.blackBox) {
+          expect(ev.issues, `${l.id} ${c.stage}`).toEqual([]);
+          expect(stage.blackBox.choices.filter((x) => x.correct).length, `${l.id} ${c.stage}`).toBe(1);
+        } else expect(ev.judge?.passed, `${l.id} ${c.stage}`).toBe(true);
       }
     }
   });

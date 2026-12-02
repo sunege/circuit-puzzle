@@ -61,7 +61,7 @@ describe('第 7 章のデータ', () => {
     expect(c7.lessons.map((l) => l.id)).toEqual(['c7-rule', 'c7-noninv', 'c7-inv', 'c7-integ', 'c7-schmitt', 'c7-osc']);
     expect(c7.lessons.map((l) => l.cards.length)).toEqual([8, 8, 8, 8, 8, 8]);
     expect(lessonNo('c7-integ')).toBe('7-4');
-    expect(nextLessonId('c7-osc')).toBeNull();
+    expect(nextLessonId('c7-osc')).toBe('c8-ohm');
   });
   it('面との対応', () => {
     expect(ids(26)).toEqual(['c7-noninv']);
