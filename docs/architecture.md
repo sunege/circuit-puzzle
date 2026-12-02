@@ -1362,19 +1362,20 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
 - **T171 実装済み**: 通しで見つけて直した 2 点。`levels.ts` の `LevelStep.labelY`(床に近い段の名前は床の線の下へ。9-2「じかにつなぐと?」の OUT)、`learnWavePlace.ts` の `plotFor(valueLabels)`(縦軸の目盛りが長いとき枠の左端 x0 を右へ寄せる。`waveSvg` は枠をこれで決める。9-5「上下は?」の 0.005 V)。9-6 の「組む」2 枚は仕組みのまま動いた。
 - **気づいたこと**: 固定部品は図・tweak の `remove` で外せない(`evaluateBoard` が `withStageFixtures` で足し戻す。第 7 章の記録と同じ)ので、外す部品(870 の上の抵抗 `p1`、876 の `q1`・`q2`、873 のバイパス `p1`)は想定解の部品にした。結合コンデンサのある回路は、コンデンサが空の状態から始まるので、873・874・879 はバイパスの 1000 µF が落ち着くまで観測 3 秒・判定 2 秒からにした。
 
-### 第 19 回: 学ぶの第 10 章「論理」(フェーズ 3.26、T172〜T173)
+### 第 19 回: 学ぶの第 10 章「論理」(フェーズ 3.26、T172〜T174)
 
 2026-12-02 にユーザーがゲート 31 を確かめた。そのあと Opus が `docs/learn-roadmap.md` の第 10 章を書いた。「学ぶ」の最後の章。各チケットで実装したら、上の各節も書き換え、ここに「実装済み」と書く。
 
 - **中身は Opus が書いた**:
-  - `src/learn/data/chapter10.json`(`worlds: [8]`)。7 単元:
+  - `src/learn/data/chapter10.json`(`worlds: [8]`)。8 単元:
     - 10-1 0 と 1 `c10-bits`(10 枚。`stages` は空)
     - 10-2 ダイオードで OR と AND `c10-diode`(10)
     - 10-3 トランジスタで NOT・NOR・NAND `c10-transistor`(10)
     - 10-4 FET と CMOS `c10-cmos`(8)
-    - 10-5 NAND で何でも作る `c10-nand`(7)
-    - 10-6 覚える回路 `c10-latch`(8)
-    - 10-7 足し算 `c10-adder`(10)
+    - 10-5 論理ゲートの記号 `c10-gates`(10。stages は [68, 70, 71]。ゲート 32 の確認で足した。単元の面は 815〜819・838 で、800〜899 が埋まっていたため章の id の範囲の外)
+    - 10-6 NAND で何でも作る `c10-nand`(7)
+    - 10-7 覚える回路 `c10-latch`(8)
+    - 10-8 足し算 `c10-adder`(10)
   - 単元の面 `lesson890.json`〜`lesson899.json`
   - 挿し絵 `src/learn/illust/`:
     - `logic-levels.svg`(水面の帯 = 1・決まらない・0)
