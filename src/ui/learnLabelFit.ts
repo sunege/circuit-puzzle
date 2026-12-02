@@ -53,3 +53,158 @@ export function spreadLabelLines(svg: SVGSVGElement, font: number): void {
 export function labelRects(svg: SVGSVGElement, font: number): { x0: number; y0: number; x1: number; y1: number }[] {
   return Array.from(svg.querySelectorAll<SVGTextElement>('text.label')).map((t) => labelBox(t, font));
 }
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/** 拡大した印(`g.marker.out`。点を中心に k 倍)の箱。 */
+function scaledMarkerBoxes(svg: SVGSVGElement, k: number): Box[] {
+  const boxes: Box[] = [];
+  for (const g of Array.from(svg.querySelectorAll('g.marker.out'))) {
+    const ring = g.querySelector('.marker-ring');
+    const tag = g.querySelector('.marker-tag');
+    const cx = Number(ring?.getAttribute('cx'));
+    const cy = Number(ring?.getAttribute('cy'));
+    const tx = Number(tag?.getAttribute('x'));
+    const ty = Number(tag?.getAttribute('y'));
+    const tw = Number(tag?.getAttribute('width'));
+    const th = Number(tag?.getAttribute('height'));
+    if (![cx, cy, tx, ty, tw, th].every(Number.isFinite)) continue;
+    const r = { x0: Math.min(cx - 7, tx), y0: Math.min(cy - 7, ty), x1: Math.max(cx + 7, tx + tw), y1: Math.max(cy + 7, ty + th) };
+    boxes.push({ x0: cx + (r.x0 - cx) * k, y0: cy + (r.y0 - cy) * k, x1: cx + (r.x1 - cx) * k, y1: cy + (r.y1 - cy) * k });
+  }
+  return boxes;
+}
+
+/**
+ * 拡大した印(OUT・コイルなどのタグ)にかかった値の文字を、上か下に(少ない方へ)ずらして避ける(T162)。
+ * 文字の置き場所は遊ぶ画面の大きさで決まっているので、図で印を拡大すると重なることがある。
+ */
+export function dodgeMarkers(svg: SVGSVGElement, font: number, k: number): void {
+  const marks = scaledMarkerBoxes(svg, k);
+  if (marks.length === 0) return;
+  for (const t of Array.from(svg.querySelectorAll<SVGTextElement>('text.label'))) {
+    const b = labelBox(t, font);
+    const hit = marks.find((m) => b.x0 < m.x1 && m.x0 < b.x1 && b.y0 < m.y1 && m.y0 < b.y1);
+    if (!hit) continue;
+    const up = b.y1 - hit.y0 + 2;
+    const down = hit.y1 - b.y0 + 2;
+    t.setAttribute('y', String(Number(t.getAttribute('y')) + (up <= down ? -up : down)));
+  }
+}
+
+/** 線分(ワールド座標)。部品の記号の長方形も、同じ形(x0..x1・y0..y1)で表す。 */
+export type Seg = { x0: number; y0: number; x1: number; y1: number };
+
+/** 値の文字が避けるもの: 配線と、部品の記号の長方形(中心つき)。 */
+export interface Obstacles {
+  wires: readonly Seg[];
+  bodies: readonly { rect: Seg; x: number; y: number }[];
+}
+
+/** 文字の位置 (x, y) にいちばん近い中心の部品(=その文字の持ち主)を除いた、避けるものの一覧。 */
+function obstaclesFor(o: Obstacles, x: number, y: number): Seg[] {
+  const own = [...o.bodies].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
+  return [...o.wires, ...o.bodies.filter((b) => b !== own).map((b) => b.rect)];
+}
+
+const hitsSeg = (b: Box, s: Seg): boolean => Math.max(s.x0, s.x1) > b.x0 && Math.min(s.x0, s.x1) < b.x1 && Math.max(s.y0, s.y1) > b.y0 && Math.min(s.y0, s.y1) < b.y1;
+
+/**
+ * 値の文字が配線にかかるとき、部品の反対側(部品の中心について左右反転した位置)へ移す(T162)。
+ * 同じ x・向きの複数行は、まとめて移す。反転しても配線にかかるなら動かさない。
+ * 文字から最も近い部品を、その文字の持ち主とみなす(持ち主の記号の長方形は避けなくてよい)。
+ */
+export function dodgeWires(svg: SVGSVGElement, font: number, obs: Obstacles): void {
+  const texts = Array.from(svg.querySelectorAll<SVGTextElement>('text.label'));
+  const done = new Set<SVGTextElement>();
+  for (const a of texts) {
+    if (done.has(a)) continue;
+    const anchor = a.getAttribute('text-anchor') ?? 'start';
+    if (anchor === 'middle') continue;
+    const x = a.getAttribute('x');
+    const group = texts.filter((b) => b.getAttribute('x') === x && (b.getAttribute('text-anchor') ?? 'start') === anchor && Math.abs(Number(b.getAttribute('y')) - Number(a.getAttribute('y'))) < font * 3);
+    group.forEach((g) => done.add(g));
+    const boxes = group.map((g) => labelBox(g, font));
+    const mid = { x: Number(x), y: Number(a.getAttribute('y')) };
+    const wires = obstaclesFor(obs, mid.x, mid.y);
+    if (!boxes.some((b) => wires.some((w) => hitsSeg(b, w)))) continue;
+    const c = [...obs.bodies].sort((p, q) => Math.hypot(p.x - mid.x, p.y - mid.y) - Math.hypot(q.x - mid.x, q.y - mid.y))[0];
+    if (!c) continue;
+    const nx = 2 * c.x - Number(x);
+    const flipped = boxes.map((b) => (anchor === 'start' ? { ...b, x0: nx - (b.x1 - b.x0), x1: nx } : { ...b, x0: nx, x1: nx + (b.x1 - b.x0) }));
+    if (flipped.some((b) => wires.some((w) => hitsSeg(b, w)))) {
+      shrinkToFit(group, boxes, wires, anchor, font);
+      continue;
+    }
+    group.forEach((g) => {
+      g.setAttribute('x', String(nx));
+      g.setAttribute('text-anchor', anchor === 'start' ? 'end' : 'start');
+    });
+  }
+}
+
+const overlaps = (a: Box, b: Box): boolean => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1;
+const union = (bs: readonly Box[]): Box => ({
+  x0: Math.min(...bs.map((b) => b.x0)),
+  y0: Math.min(...bs.map((b) => b.y0)),
+  x1: Math.max(...bs.map((b) => b.x1)),
+  y1: Math.max(...bs.map((b) => b.y1)),
+});
+
+/**
+ * 値の文字どうしが重なったとき、片方(同じ x の複数行はひとまとまり)を上か下にずらして離す(T162)。
+ * ずらした先が別の文字や配線にかかるなら動かさない。
+ */
+export function separateLabels(svg: SVGSVGElement, font: number, obs: Obstacles): void {
+  const texts = Array.from(svg.querySelectorAll<SVGTextElement>('text.label'));
+  const units: SVGTextElement[][] = [];
+  for (const a of texts) {
+    const u = units.find((g) => g[0]!.getAttribute('x') === a.getAttribute('x') && g[0]!.getAttribute('text-anchor') === a.getAttribute('text-anchor') && Math.abs(Number(g[g.length - 1]!.getAttribute('y')) - Number(a.getAttribute('y'))) < font * 1.6);
+    if (u) u.push(a);
+    else units.push([a]);
+  }
+  const boxOf = (u: readonly SVGTextElement[], dy = 0): Box => {
+    const b = union(u.map((t) => labelBox(t, font)));
+    return { ...b, y0: b.y0 + dy, y1: b.y1 + dy };
+  };
+  const free = (i: number, dy: number): boolean => {
+    const b = boxOf(units[i]!, dy);
+    const wires = obstaclesFor(obs, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
+    return !wires.some((w) => hitsSeg(b, w)) && units.every((u, k) => k === i || !overlaps(b, boxOf(u)));
+  };
+  const move = (i: number, dy: number): void => units[i]!.forEach((t) => t.setAttribute('y', String(Number(t.getAttribute('y')) + dy)));
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (let i = 0; i < units.length; i++) {
+      for (let j = i + 1; j < units.length; j++) {
+        const a = boxOf(units[i]!);
+        const b = boxOf(units[j]!);
+        if (!overlaps(a, b)) continue;
+        const down = a.y1 - b.y0 + 2; // j を下へ
+        const up = -(b.y1 - a.y0 + 2); // j を上へ
+        const tries: [number, number][] = [[j, down], [j, up], [i, -down], [i, -up]];
+        const pick = tries.sort((p, q) => Math.abs(p[1]) - Math.abs(q[1])).find(([k, dy]) => free(k, dy));
+        if (pick) {
+          move(pick[0], pick[1]);
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+}
+
+/** 反転できないとき: 文字の向かう先の障害物の手前までに収まるよう、文字を少し(0.8 倍まで)小さくする。 */
+function shrinkToFit(group: readonly SVGTextElement[], boxes: readonly Box[], obs: readonly Seg[], anchor: string, font: number): void {
+  let scale = 1;
+  for (const b of boxes) {
+    const w = b.x1 - b.x0;
+    for (const o of obs) {
+      if (!hitsSeg(b, o)) continue;
+      const gap = anchor === 'start' ? Math.min(o.x0, o.x1) - b.x0 - 1 : b.x1 - Math.max(o.x0, o.x1) - 1;
+      scale = Math.min(scale, gap / w);
+    }
+  }
+  if (scale < 0.8 || scale >= 1) return;
+  group.forEach((g) => g.style.setProperty('font-size', `${(font * scale).toFixed(1)}px`));
+}

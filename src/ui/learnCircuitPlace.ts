@@ -4,7 +4,7 @@ import type { BoardState, Marker, PlacedPart } from '../board/model';
 import { isForkShaped, isTriangleShaped, partBox } from './board/geometry';
 import type { Rect as BoxRect } from './board/geometry';
 import { CELL } from './board/geometry';
-import { labelSize, layoutAnnotations, markerTagRect, placeCalloutScored } from './board/labels';
+import { labelSize, layoutAnnotations, markerTagRect, placeCalloutScored, railSymbolAt } from './board/labels';
 import type { Rect } from './board/labels';
 
 /** スマホ幅(375 px)での図の箱の大きさの目安(CSS px。カードと図の枠の内側。高さは learn.css の上限)。 */
@@ -303,4 +303,15 @@ export function figureViewBox(content: BoxRect, rects: readonly Rect[], pad = 6)
     y1 = Math.max(y1, r.y1 + pad);
   }
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/**
+ * 図の表示の範囲に入れる印の長方形: 拡大した OUT などの印(点とタグ)と、レールの左の「GND」の文字と接地記号。
+ * 図では印の文字を拡大するので、これを範囲に入れないと図の端で切れる(T162)。
+ */
+export function markRects(markers: readonly Marker[], font: number): Rect[] {
+  const rects = markers.filter((m) => !m.rail && m.label !== 'GND').map((m) => scaledMarkerRect(m, markers, font));
+  const sym = railSymbolAt(markers.filter((m) => m.rail));
+  if (sym) rects.push({ x0: sym.x - font * 1.3, y0: sym.y - 8 - font, x1: sym.x + font * 1.3, y1: sym.y + 18 });
+  return rects;
 }

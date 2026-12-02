@@ -7,7 +7,7 @@ import { stageMarkers, withStageFixtures } from '../stages/types';
 import { contentBounds } from './board/geometry';
 import { boardRect } from './board/labels';
 import type { Rect } from './board/labels';
-import { anchorPin, bodyRect, figureFont, figureViewBox, grow, leaderCrosses, placeNotes, toEdges } from './learnCircuitPlace';
+import { anchorPin, bodyRect, figureFont, figureViewBox, grow, leaderCrosses, markRects, placeNotes, toEdges } from './learnCircuitPlace';
 import type { FigureNote } from './learnCircuitPlace';
 
 const overlap = (a: Rect, b: Rect): boolean => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -63,6 +63,16 @@ describe('図の小道具', () => {
     expect(figureFont({ w: 300, h: 300 })).toBe(16);
     expect(figureFont({ w: 300, h: 450 })).toBe(19);
     expect(figureFont({ w: 2000, h: 2000 })).toBe(22);
+  });
+  it('markRects は GND の記号と OUT の印(拡大したもの)を含み、図の範囲に入れると端で切れない', () => {
+    const { markers, content } = setup('c5-pi', 'π 型');
+    const rects = markRects(markers, 20);
+    const view = figureViewBox(content, rects, 0);
+    for (const r of rects) {
+      expect(r.x0).toBeGreaterThanOrEqual(view.x - 1e-6);
+      expect(r.x1).toBeLessThanOrEqual(view.x + view.w + 1e-6);
+    }
+    expect(rects.length).toBe(markers.filter((m) => !m.rail && m.label !== 'GND').length + 1);
   });
   it('leaderCrosses', () => {
     const { board } = setup('c1-tester', '切れていると?');
