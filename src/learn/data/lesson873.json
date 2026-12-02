@@ -1,0 +1,396 @@
+{
+  "id": 873,
+  "title": "揺れにだけ近道",
+  "goal": "点線にコンデンサを置いて、下の 820 Ω を揺れにだけ近道させ、0.05 V の揺れを上下が逆の約 0.7 V の揺れにする(2 秒から判定)",
+  "durationS": 3,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05,
+    "fromS": 2
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "入力",
+      "x": 2,
+      "y": 8
+    },
+    {
+      "label": "エミッタ",
+      "x": 8,
+      "y": 7
+    },
+    {
+      "label": "コレクタ",
+      "x": 8,
+      "y": 5
+    },
+    {
+      "label": "OUT",
+      "x": 10,
+      "y": 8
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 1,
+      "y": 3,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 0.05,
+        "hz": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "x": 2,
+      "y": 6,
+      "rot": 0,
+      "value": 0.00001,
+      "fixed": true
+    },
+    {
+      "id": "c2",
+      "type": "capacitor",
+      "x": 8,
+      "y": 5,
+      "rot": 0,
+      "value": 0.00001,
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 4,
+      "y": 2,
+      "rot": 90,
+      "value": 22000,
+      "fixed": true
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "x": 4,
+      "y": 7,
+      "rot": 90,
+      "value": 4700,
+      "fixed": true
+    },
+    {
+      "id": "q1",
+      "type": "npn",
+      "x": 6,
+      "y": 6,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "r3",
+      "type": "resistor",
+      "x": 8,
+      "y": 2,
+      "rot": 90,
+      "value": 4700,
+      "fixed": true
+    },
+    {
+      "id": "r4",
+      "type": "resistor",
+      "x": 8,
+      "y": 8,
+      "rot": 90,
+      "value": 220,
+      "fixed": true
+    },
+    {
+      "id": "r6",
+      "type": "resistor",
+      "x": 8,
+      "y": 10,
+      "rot": 90,
+      "value": 820,
+      "fixed": true
+    },
+    {
+      "id": "r5",
+      "type": "resistor",
+      "x": 10,
+      "y": 8,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 1,
+        "y": 5
+      },
+      "to": {
+        "x": 1,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 1,
+        "y": 3
+      },
+      "to": {
+        "x": 1,
+        "y": 1
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 1,
+        "y": 1
+      },
+      "to": {
+        "x": 4,
+        "y": 1
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 4,
+        "y": 1
+      },
+      "to": {
+        "x": 8,
+        "y": 1
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 4,
+        "y": 1
+      },
+      "to": {
+        "x": 4,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 8,
+        "y": 1
+      },
+      "to": {
+        "x": 8,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 2,
+        "y": 8
+      },
+      "to": {
+        "x": 2,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 4,
+        "y": 4
+      },
+      "to": {
+        "x": 4,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 4,
+        "y": 6
+      },
+      "to": {
+        "x": 4,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw11",
+      "from": {
+        "x": 4,
+        "y": 9
+      },
+      "to": {
+        "x": 4,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw12",
+      "from": {
+        "x": 4,
+        "y": 6
+      },
+      "to": {
+        "x": 6,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw13",
+      "from": {
+        "x": 8,
+        "y": 4
+      },
+      "to": {
+        "x": 8,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw14",
+      "from": {
+        "x": 8,
+        "y": 7
+      },
+      "to": {
+        "x": 8,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw15",
+      "from": {
+        "x": 10,
+        "y": 5
+      },
+      "to": {
+        "x": 10,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw16",
+      "from": {
+        "x": 10,
+        "y": 10
+      },
+      "to": {
+        "x": 10,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw17",
+      "from": {
+        "x": 8,
+        "y": 10
+      },
+      "to": {
+        "x": 9,
+        "y": 10
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "capacitor",
+      "x": 9,
+      "y": 10,
+      "rot": 90
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    },
+    {
+      "kind": "voltage",
+      "marker": "エミッタ",
+      "label": "エミッタ"
+    },
+    {
+      "kind": "voltage",
+      "marker": "コレクタ",
+      "label": "コレクタ"
+    }
+  ],
+  "limits": {
+    "capacitor": 1
+  },
+  "allowedValues": {
+    "capacitor": [
+      0.00001,
+      0.0001,
+      0.001
+    ],
+    "resistor": [
+      220,
+      1000
+    ]
+  },
+  "hints": [
+    "点線にコンデンサを置きます。下の 820 Ω と並べて、GND へ。",
+    "コンデンサは揺れだけを通すので、揺れにとっては 820 Ω がないのと同じになります。",
+    "1000 µF。"
+  ],
+  "circuitName": "エミッタ接地増幅回路(バイパスコンデンサ)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "capacitor",
+        "x": 9,
+        "y": 10,
+        "rot": 90,
+        "value": 0.001
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <rect x="60" y="8" width="80" height="26" rx="3" class="il-f-water"/>
+  <text x="100" y="26" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">+9 V</text>
+  <rect x="60" y="166" width="80" height="26" rx="3" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="100" y="184" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">−9 V</text>
+  <path d="M100 34 V100" class="il-f-none il-s-water" stroke-width="10"/>
+  <path d="M100 100 V166" class="il-f-none il-s-water" stroke-width="10"/>
+  <path d="M100 100 H250" class="il-f-none il-s-water" stroke-width="10"/>
+  <rect x="88" y="54" width="24" height="16" rx="3" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <rect x="88" y="130" width="24" height="16" rx="3" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <polygon points="100,86 93,76 107,76" class="il-f-flow"/>
+  <polygon points="100,124 93,114 107,114" class="il-f-flow"/>
+  <rect x="250" y="84" width="40" height="32" rx="4" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="270" y="105" font-size="11" font-weight="700" text-anchor="middle" class="il-f-ink">OUT</text>
+  <text x="120" y="60" font-size="12" font-weight="700" class="il-f-accent">NPN = 押す役</text>
+  <text x="120" y="75" font-size="11" class="il-f-dim">上から入れて OUT を上げる</text>
+  <text x="120" y="136" font-size="12" font-weight="700" class="il-f-accent">PNP = 引く役</text>
+  <text x="120" y="151" font-size="11" class="il-f-dim">下へ抜いて OUT を下げる</text>
+  <text x="14" y="104" font-size="11" class="il-f-dim">真ん中</text>
+</svg>

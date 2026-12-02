@@ -1,0 +1,284 @@
+{
+  "id": 876,
+  "title": "押す役と引く役",
+  "goal": "NPN と PNP のベースを入力にじかにつなぐと、0 V 付近で OUT が平らになるのを見る",
+  "durationS": 1,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "入力",
+      "x": 4,
+      "y": 5
+    },
+    {
+      "label": "OUT",
+      "x": 11,
+      "y": 5
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 1,
+      "y": 3,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "b2",
+      "type": "battery",
+      "x": 10,
+      "y": 12,
+      "rot": 270,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 3,
+        "hz": 2
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 11,
+      "y": 6,
+      "rot": 90,
+      "value": 100,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 1,
+        "y": 5
+      },
+      "to": {
+        "x": 1,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 1,
+        "y": 3
+      },
+      "to": {
+        "x": 1,
+        "y": 1
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 1,
+        "y": 1
+      },
+      "to": {
+        "x": 8,
+        "y": 1
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 8,
+        "y": 2
+      },
+      "to": {
+        "x": 8,
+        "y": 1
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 10,
+        "y": 10
+      },
+      "to": {
+        "x": 10,
+        "y": 9
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 10,
+        "y": 9
+      },
+      "to": {
+        "x": 6,
+        "y": 9
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 8,
+        "y": 8
+      },
+      "to": {
+        "x": 8,
+        "y": 9
+      }
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 8,
+        "y": 4
+      },
+      "to": {
+        "x": 8,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 8,
+        "y": 5
+      },
+      "to": {
+        "x": 11,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 11,
+        "y": 5
+      },
+      "to": {
+        "x": 11,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw11",
+      "from": {
+        "x": 11,
+        "y": 8
+      },
+      "to": {
+        "x": 11,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw12",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw13",
+      "from": {
+        "x": 2,
+        "y": 5
+      },
+      "to": {
+        "x": 4,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw14",
+      "from": {
+        "x": 4,
+        "y": 5
+      },
+      "to": {
+        "x": 6,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw15",
+      "from": {
+        "x": 6,
+        "y": 3
+      },
+      "to": {
+        "x": 6,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw16",
+      "from": {
+        "x": 6,
+        "y": 5
+      },
+      "to": {
+        "x": 6,
+        "y": 7
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    }
+  ],
+  "hints": [
+    "NPN は入力が +0.7 V より上、PNP は −0.7 V より下で働きます。"
+  ],
+  "circuitName": "プッシュプル(バイアスなし)",
+  "reference": {
+    "parts": [
+      {
+        "id": "q1",
+        "type": "npn",
+        "x": 6,
+        "y": 3,
+        "rot": 0
+      },
+      {
+        "id": "q2",
+        "type": "pnp",
+        "x": 6,
+        "y": 7,
+        "rot": 0
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

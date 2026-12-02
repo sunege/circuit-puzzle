@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="80" y="22" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">同じだけのせる</text>
+  <polygon points="80,74 70,150 90,150" class="il-f-soft il-s-line" stroke-width="2"/>
+  <path d="M24 74 H136" class="il-f-none il-s-ink" stroke-width="4"/>
+  <circle cx="80" cy="74" r="4" class="il-f-ink"/>
+  <path d="M30 74 V92 M130 74 V92" class="il-f-none il-s-dim" stroke-width="1.5"/>
+  <path d="M14 92 H46 M114 92 H146" class="il-f-none il-s-ink" stroke-width="3"/>
+  <rect x="20" y="74" width="20" height="16" rx="2" class="il-f-water"/>
+  <rect x="120" y="74" width="20" height="16" rx="2" class="il-f-water"/>
+  <text x="30" y="110" font-size="10" text-anchor="middle" class="il-f-dim">雑音</text>
+  <text x="130" y="110" font-size="10" text-anchor="middle" class="il-f-dim">雑音</text>
+  <text x="80" y="170" font-size="12" text-anchor="middle" class="il-f-dim">→ 傾かない</text>
+  <text x="240" y="22" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">片方に信号も</text>
+  <polygon points="240,74 230,150 250,150" class="il-f-soft il-s-line" stroke-width="2"/>
+  <path d="M186 90 L294 58" class="il-f-none il-s-ink" stroke-width="4"/>
+  <circle cx="240" cy="74" r="4" class="il-f-ink"/>
+  <path d="M192 88 V106 M288 60 V78" class="il-f-none il-s-dim" stroke-width="1.5"/>
+  <path d="M176 106 H208 M272 78 H304" class="il-f-none il-s-ink" stroke-width="3"/>
+  <rect x="182" y="90" width="20" height="16" rx="2" class="il-f-water"/>
+  <rect x="182" y="76" width="20" height="13" rx="2" class="il-f-hot"/>
+  <rect x="278" y="62" width="20" height="16" rx="2" class="il-f-water"/>
+  <text x="176" y="87" font-size="10" text-anchor="end" class="il-f-hot">信号</text>
+  <text x="240" y="170" font-size="12" text-anchor="middle" class="il-f-accent">→ 違う分だけ傾く</text>
+  <text x="160" y="194" font-size="12" text-anchor="middle" class="il-f-ink">入力 1 と 入力 2 の差だけが動かす</text>
+</svg>
