@@ -38,6 +38,14 @@ describe('placeMarkTexts', () => {
     expect(touches(p!.box)).toBe(false);
     expect(inside(p!.box)).toBe(true);
   });
+  it('下の端に近い値の印は、線の上が塞がっていても遠くへ逃げず、すぐ下に置く(T166)', () => {
+    const m = map(1, -5, 10);
+    // 右の端の近くで、線の上の高さを通る波
+    const wave = Array.from({ length: 101 }, (_, k) => ({ x: m.px(k / 100), y: m.py(3.5 * Math.sin((k / 100) * Math.PI * 4)) }));
+    const [p] = placeMarkTexts([{ v: -4.1, text: '−4.1 V' }], m, WAVE_PLOT, WAVE_W, 13, [wave]);
+    expect(Math.abs(p!.y - m.py(-4.1))).toBeLessThanOrEqual(20);
+    expect(p!.y).toBeGreaterThan(m.py(-4.1));
+  });
   it('点の印は、線に触れる右上を避けて右下へ置く', () => {
     const m = map(3, 0, 5);
     const line = Array.from({ length: 301 }, (_, k) => ({ x: m.px(k / 100), y: m.py(5 * (1 - Math.exp(-k / 100))) }));

@@ -92,7 +92,7 @@ export function placeMarkTexts(
       anchor = 'end';
       x = plot.x1 - 3;
       y = m.py(mk.v) - 5;
-      // 線(avoid)に重なるなら、上・下へ 6 px ずつ離して、図に収まり線に触れない最初の高さを探す(T164)
+      // 線(avoid)に重なるなら、上・下へ 6 px ずつ(最大 18 px。遠くへ逃げると別の線の札に見える)離して、図に収まり線に触れない最初の高さを探す(T164)
       const hits = (yy: number): boolean => {
         const b = boxOf(x, yy, anchor, w, font);
         return avoid.some((pts) => segmentsHit(pts, b));
@@ -100,10 +100,11 @@ export function placeMarkTexts(
       if (hits(y)) {
         const base = y;
         let found = false;
-        for (let k = 1; k <= 8 && !found; k++) {
+        for (let k = 1; k <= 3 && !found; k++) {
+          // 下は軸の際(横軸の線の少し下)まで許す。下の端の近くの線の札が、遠い上へ逃げて別の線の札に見えないように(T166)
           for (const yy of [base - 6 * k, base + font + 5 + 6 * (k - 1)]) {
             const b = boxOf(x, yy, anchor, w, font);
-            if (b.y0 >= plot.y0 - 12 && b.y1 <= plot.y1 && !hits(yy)) {
+            if (b.y0 >= plot.y0 - 12 && b.y1 <= plot.y1 + 8 && !hits(yy)) {
               y = yy;
               found = true;
               break;

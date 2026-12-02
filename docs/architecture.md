@@ -1330,4 +1330,5 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
 - **新しい仕組みはない**: 図は今の 4 種類、「動かす」は value だけ(固定部品の電池・抵抗・コンデンサの値も、面の `allowedValues` にあれば替えられる)。T165 は登録とテストだけ。
 - **気づいたこと**: 固定部品は図の `remove` で外せないので、「輪を切る」図(7-6)は置く部品(積分の入力の抵抗 `p1`)を外して作った。印のタグは部品の端子の点に置くと三角の中の + − を隠すので、入力の印は 1 マス離した。
 - **T165 実装済み**(登録とテスト): 第 7 章を `allChapters()` と `RAW`(860〜869)に登録。テストは `src/learn/chapter7.test.ts`。`learn.test.ts`・`chapter6.test.ts`・`stageSelect.test.ts` の数の期待を書き換えた(章 7、58 面、ワールド 5 に「学ぶ」)。新しい関数・型はない。
+- **T166 実装済み**(通しと仕上げ): 6 単元を通して確かめた。`learnWavePlace.ts` の `placeMarkTexts` の値だけの印の逃げ場を最大 18 px(3 段)にし、下は軸の少し下(`plot.y1 + 8`)まで許す(7-5「22 kΩ では?」の「−4.1 V」が遠い上へ逃げず、線のすぐ下に出る)。
 
