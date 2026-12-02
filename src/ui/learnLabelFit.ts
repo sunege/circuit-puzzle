@@ -4,7 +4,10 @@
 import { LINE_H, LOCK_H, LOCK_W, labelSize } from './board/labels';
 
 /** 値の文字(`text.label`)が font の大きさで描かれたときの箱。 */
-function labelBox(t: SVGTextElement, font: number): { x0: number; y0: number; x1: number; y1: number } {
+function labelBox(t: SVGTextElement, fontBase: number): { x0: number; y0: number; x1: number; y1: number } {
+  // shrinkToFit で小さくした文字は、その大きさで測る
+  const shrunk = /^([\d.]+)px$/.exec(t.style.fontSize);
+  const font = shrunk ? Number(shrunk[1]) : fontBase;
   const x = Number(t.getAttribute('x'));
   const y = Number(t.getAttribute('y'));
   const w = (labelSize(t.textContent ?? '').w * font) / 13;
@@ -133,6 +136,9 @@ export function dodgeWires(svg: SVGSVGElement, font: number, obs: Obstacles): vo
     const nx = 2 * c.x - Number(x);
     const flipped = boxes.map((b) => (anchor === 'start' ? { ...b, x0: nx - (b.x1 - b.x0), x1: nx } : { ...b, x0: nx, x1: nx + (b.x1 - b.x0) }));
     if (flipped.some((b) => wires.some((w) => hitsSeg(b, w)))) {
+      const scale = fitScale(boxes, wires, anchor);
+      // 大きく縮めないと収まらないなら、文字を縮めずに「方形波 / 0〜5 V・1 Hz」を「0〜5 V / 1 Hz」の 2 行にして細くする
+      if (scale < SHRINK_OK && compactLabel(group)) continue;
       shrinkToFit(group, boxes, wires, anchor, font);
       continue;
     }
@@ -194,8 +200,11 @@ export function separateLabels(svg: SVGSVGElement, font: number, obs: Obstacles)
   }
 }
 
+/** 文字を小さくしてよい下限(font に対する倍率)。 */
+const MIN_SHRINK = 0.8;
+
 /** 反転できないとき: 文字の向かう先の障害物の手前までに収まるよう、文字を少し(0.8 倍まで)小さくする。 */
-function shrinkToFit(group: readonly SVGTextElement[], boxes: readonly Box[], obs: readonly Seg[], anchor: string, font: number): void {
+function fitScale(boxes: readonly Box[], obs: readonly Seg[], anchor: string): number {
   let scale = 1;
   for (const b of boxes) {
     const w = b.x1 - b.x0;
@@ -205,6 +214,54 @@ function shrinkToFit(group: readonly SVGTextElement[], boxes: readonly Box[], ob
       scale = Math.min(scale, gap / w);
     }
   }
-  if (scale < 0.8 || scale >= 1) return;
+  return scale;
+}
+
+/** この倍率以上の縮めかたで収まるなら、縮めるだけにする。 */
+const SHRINK_OK = MIN_SHRINK;
+
+/**
+ * 「名前 / 値・値」の 2 行の文字(「方形波 / 0〜5 V・1 Hz」)を、名前をやめて「値 / 値」の 2 行にして細くする(T173)。
+ * 2 行目に「・」がない文字は変えない(変えたら true)。
+ */
+function compactLabel(group: readonly SVGTextElement[]): boolean {
+  if (group.length !== 2) return false;
+  const parts = (group[1]!.textContent ?? '').split('・');
+  if (parts.length < 2) return false;
+  group[0]!.textContent = parts[0]!;
+  group[1]!.textContent = parts.slice(1).join('・');
+  return true;
+}
+
+function shrinkToFit(group: readonly SVGTextElement[], boxes: readonly Box[], obs: readonly Seg[], anchor: string, font: number): void {
+  const scale = fitScale(boxes, obs, anchor);
+  if (scale < MIN_SHRINK || scale >= 1) return;
   group.forEach((g) => g.style.setProperty('font-size', `${(font * scale).toFixed(1)}px`));
+}
+
+/** 接地記号の「GND」の文字(`text.gnd-rail-text`。font の大きさの太字、x が中心・y が基線)の箱。 */
+export function railTextBox(x: number, y: number, font: number): Box {
+  return { x0: x - font * 1.0, y0: y - font * 0.85, x1: x + font * 1.0, y1: y + font * 0.2 };
+}
+
+/**
+ * 値の文字が「GND」の文字にかかるとき、上へずらして離す(T173)。
+ * レールの左端の近くにある電源の値の文字は、図で大きくなると左へ伸びて GND の文字にかかる。
+ * 同じ x・向きの複数行はひとまとまり。ずらす向きは上だけ(下はレールの記号)。
+ */
+export function dodgeRailText(svg: SVGSVGElement, font: number): void {
+  const rails = Array.from(svg.querySelectorAll<SVGTextElement>('text.gnd-rail-text')).map((t) => railTextBox(Number(t.getAttribute('x')), Number(t.getAttribute('y')), font));
+  if (rails.length === 0) return;
+  const texts = Array.from(svg.querySelectorAll<SVGTextElement>('text.label'));
+  const done = new Set<SVGTextElement>();
+  for (const a of texts) {
+    if (done.has(a)) continue;
+    const group = texts.filter((b) => b.getAttribute('x') === a.getAttribute('x') && b.getAttribute('text-anchor') === a.getAttribute('text-anchor') && Math.abs(Number(b.getAttribute('y')) - Number(a.getAttribute('y'))) < font * 3);
+    group.forEach((g) => done.add(g));
+    const b = union(group.map((g) => labelBox(g, font)));
+    const hit = rails.find((r) => overlaps(b, r));
+    if (!hit) continue;
+    const dy = b.y1 - hit.y0 + 2;
+    group.forEach((g) => g.setAttribute('y', String(Number(g.getAttribute('y')) - dy)));
+  }
 }

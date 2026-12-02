@@ -1418,6 +1418,7 @@ export interface TweakOption { label: string; value?: number; remove?: true; fli
   - 札・電位の色・流れ・電流の札を、最後の時刻でなく `atS` に最も近いステップで見せる。
   - 論理の面は最後の時刻がいつも「全部 1」の行なので、見せたい行の時刻を指定する。
   - `readings`・`currents`・`potential`・`flow` と一緒にだけ使える。
+- **T173 実装済み**: 第 10 章の通し。表の本文の caption の大きさ(`learnTable.css`)、図の中の値の文字の重なり(`learnLabelFit.ts` の `dodgeRailText`: 値の文字が「GND」の文字にかかったら上へ・`compactLabel`: 縮めても配線や部品にかかる「名前 / 値・値」の 2 行を「値 / 値」にして細く)。
 - **T172 実装済み**: 表(`TableData`・`tableEl`・`validateTable.ts`・`learnTable.css`)・`CircuitFigure.atS`・波形の図の印の線。詳しくは 8.15 の T172。第 10 章は `allChapters()`、面 890〜899 は `RAW` に入り済み。テストは `src/learn/chapter10.test.ts`。
 - **新しい仕組み 3: 波形の図の印の線**(T172):
   - 論理の判定は面の測定点を全部出力として読むので、入力を測定点にできない。

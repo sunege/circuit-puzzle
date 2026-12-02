@@ -25,7 +25,7 @@ import { formatCurrent } from './format';
 import { NOTE_MARGIN_X, NOTE_MARGIN_Y, anchorPin, arrowWidth, bodyRect, figureFont, markerScale, figureViewBox, grow, markRects, placeNotes, toEdges } from './learnCircuitPlace';
 import type { FigureNote, PlacedNote } from './learnCircuitPlace';
 import type { Obstacles } from './learnLabelFit';
-import { dodgeMarkers, dodgeWires, separateLabels, dropCoveredLocks, labelRects, spreadLabelLines } from './learnLabelFit';
+import { dodgeMarkers, dodgeRailText, dodgeWires, separateLabels, dropCoveredLocks, labelRects, spreadLabelLines } from './learnLabelFit';
 import { staticBoardSvg } from './staticBoard';
 
 const reducedMotion = (): boolean =>
@@ -167,6 +167,7 @@ function applyFont(svg: SVGSVGElement, font: number, board: BoardState): void {
   const obs = obstaclesOf(board);
   dodgeWires(svg, font, obs);
   separateLabels(svg, font, obs);
+  dodgeRailText(svg, font);
   dropCoveredLocks(svg, font);
   // 箱の端子の番号は図では小さすぎるので、端子の点を中心に印と同じ倍率で拡大する(遊ぶ盤は変えない)
   for (const g of Array.from(svg.querySelectorAll('g.blackbox-term'))) {

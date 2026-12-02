@@ -39,9 +39,10 @@
   font-weight: 700;
   box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent);
 }
-.learn-table-caption {
+.learn-card p.learn-table-caption {
   margin: var(--space-2) 0 0;
   font-size: 13px;
+  line-height: 1.4;
   color: var(--text-dim);
   text-align: center;
 }
