@@ -103,7 +103,9 @@ export const mountPlay: MountScreen = (root, store) => {
     scope: labScope, durationS: stage.durationS, host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t),
     graphBody, graphSvg, mode: () => csv?.mode.get() ?? 'wave', playTime: () => measure.playback()?.t ?? null, geometry: () => measure.geometry(), refine: labRefine, sweep: labSweep,
   }) : null; // T95・T99・T126
-  const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, h('div', { class: 'graph-info' }, errorEl), csv?.el, toggle);
+  // 実験室は見出し行に測定の結果を出さない(値はカーソルやテスターで読む。結果の文字でボタンの段がずれないように)
+  const graphInfo = stage.lab ? null : h('div', { class: 'graph-info' }, errorEl);
+  const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, graphInfo, csv?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
   const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
   const logic = createLogicPanel(stage); // 論理の面の真理値表(T113)

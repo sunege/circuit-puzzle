@@ -57,6 +57,17 @@
     max-width: 1440px;
   }
 
+  /* 値の格子の桁のタブは横にスクロールさせず、値のチップと同じ列で折り返してすべて見せる */
+  .vg-decades {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    overflow-x: visible;
+  }
+
+  .vg-decade {
+    padding: 0 var(--space-1);
+  }
+
   .wide-only {
     display: inline-block;
   }
