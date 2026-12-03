@@ -5,7 +5,7 @@ import { WORLDS, displayNo, groupByWorld, nextStageId, orderIndex, stageOrder, w
 import type { WorldDef } from './worlds';
 
 describe('ワールドと面の並び(T55、T73)', () => {
-  it('8 つのワールドが面 1〜39・40〜47・50〜58・60〜71 を今の並びで持つ', () => {
+  it('9 つのワールドが面 1〜39・40〜47・50〜58・60〜74 を今の並びで持つ', () => {
     expect(WORLDS.map((w) => [w.stages[0], w.stages[w.stages.length - 1], w.stages.length])).toEqual([
       [1, 10, 15],
       [11, 15, 5],
@@ -15,18 +15,21 @@ describe('ワールドと面の並び(T55、T73)', () => {
       [40, 47, 8],
       [50, 58, 9],
       [60, 71, 12],
+      [72, 74, 3],
     ]);
     expect(WORLDS[0].stages).toEqual([1, 31, 2, 32, 3, 4, 5, 38, 6, 7, 39, 8, 9, 33, 10]);
     expect(WORLDS[2].stages).toEqual([16, 17, 34, 18, 19, 20]);
     expect(WORLDS[3].stages).toEqual([21, 22, 23, 35, 24, 36, 25]);
     expect(WORLDS[4].stages).toEqual([26, 27, 28, 29, 37, 30]);
-    expect(WORLDS.map((w) => w.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(WORLDS.map((w) => w.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(WORLDS[5].stages).toEqual([40, 44, 41, 45, 42, 46, 43, 47]);
     expect(WORLDS[5].opensAfter).toBe(10);
     expect(WORLDS[6].stages).toEqual([50, 51, 52, 53, 54, 55, 56, 57, 58]);
     expect(WORLDS[6].opensAfter).toBe(25);
     expect(WORLDS[7].stages).toEqual([60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71]);
     expect(WORLDS[7].opensAfter).toBe(23);
+    expect(WORLDS[8].stages).toEqual([72, 73, 74]);
+    expect(WORLDS[8].opensAfter).toBe(25);
   });
 
   it('allStages() のすべての id が stageOrder() にちょうど 1 回、逆に stageOrder() にない id がない', () => {
@@ -53,7 +56,7 @@ describe('ワールドと面の並び(T55、T73)', () => {
   });
 
   it('ワールド 2 以降は表示の番号は並びの位置(練習の面が差し込まれる)、最後は null', () => {
-    expect(stageOrder().map((id) => displayNo(id))).toEqual(Array.from({ length: 68 }, (_, i) => i + 1));
+    expect(stageOrder().map((id) => displayNo(id))).toEqual(Array.from({ length: 71 }, (_, i) => i + 1));
     expect(displayNo(50)).toBe(48);
     expect(displayNo(54)).toBe(52);
     expect(displayNo(55)).toBe(53);
@@ -80,7 +83,8 @@ describe('ワールドと面の並び(T55、T73)', () => {
     expect(nextStageId(58)).toBe(60);
     expect(nextStageId(64)).toBe(65);
     expect(nextStageId(67)).toBe(68);
-    expect(nextStageId(71)).toBeNull();
+    expect(nextStageId(71)).toBe(72);
+    expect(nextStageId(74)).toBeNull();
     expect(displayNo(71)).toBe(68);
     expect(displayNo(60)).toBe(57);
     expect(displayNo(64)).toBe(61);
@@ -89,9 +93,9 @@ describe('ワールドと面の並び(T55、T73)', () => {
     expect(displayNo(999)).toBe(0);
   });
 
-  it('groupByWorld は全 68 面を 15・5・6・7・6・8・9・12 に分ける', () => {
+  it('groupByWorld は全 71 面を 15・5・6・7・6・8・9・12・3 に分ける', () => {
     const groups = groupByWorld(allStages());
-    expect(groups.map((g) => g.stages.length)).toEqual([15, 5, 6, 7, 6, 8, 9, 12]);
+    expect(groups.map((g) => g.stages.length)).toEqual([15, 5, 6, 7, 6, 8, 9, 12, 3]);
     expect(groups.flatMap((g) => g.stages.map((s) => s.id))).toEqual(stageOrder());
   });
 

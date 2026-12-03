@@ -1,12 +1,12 @@
-// 全 68 面の想定解(T118): 合格し(箱の面は実験が動き)、焼けず、ショートせず、警告がない。
+// 全 71 面の想定解(T118): 合格し(箱の面は実験が動き)、焼けず、ショートせず、警告がない。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { allStages } from './index';
 
 describe('全面の想定解', () => {
-  it('68 面ある', () => {
-    expect(allStages()).toHaveLength(68);
+  it('71 面ある', () => {
+    expect(allStages()).toHaveLength(71);
   });
 
   for (const stage of allStages()) {

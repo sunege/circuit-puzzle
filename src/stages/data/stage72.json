@@ -1,0 +1,181 @@
+{
+  "id": 72,
+  "title": "電圧を下げる",
+  "goal": "コンセントの AC 100 V(実効値。山の高さは約 141 V)を、トランスで 1/10 にして OUT に出す。(ゲームの中だけの電源です。実物のコンセントには、さわらない・つながない)",
+  "durationS": 0.05,
+  "dtS": 0.0001,
+  "board": {
+    "cols": 15,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 6
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 141.4,
+        "hz": 60,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 12,
+      "y": 8,
+      "rot": 90,
+      "value": 1000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 7
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 12,
+        "y": 6
+      },
+      "to": {
+        "x": 12,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 12,
+        "y": 10
+      },
+      "to": {
+        "x": 12,
+        "y": 12
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "transformer": 1
+  },
+  "allowedValues": {
+    "transformer": [
+      10
+    ]
+  },
+  "debut": {
+    "transformer:10": 1
+  },
+  "hints": [
+    "左の一次を電源へ、右の二次を OUT と GND へつなぎます。トランスの点(巻き始め)のある側どうしをそろえると、同じ向きの波になります。",
+    "コンセントの 100 V は実効値で、山の高さは約 141 V。トランスは巻数比の分だけ電圧を割ります。",
+    "141 V を約 14 V にするには、巻数比 10:1(一次が 10、二次が 1)。二次の点の側(上)が OUT、もう一方が GND です。"
+  ],
+  "circuitName": "降圧トランス",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "transformer",
+        "x": 5,
+        "y": 8,
+        "rot": 0,
+        "value": 10
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 2,
+          "y": 7
+        },
+        "to": {
+          "x": 5,
+          "y": 7
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 5,
+          "y": 9
+        },
+        "to": {
+          "x": 5,
+          "y": 12
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 8,
+          "y": 7
+        },
+        "to": {
+          "x": 8,
+          "y": 6
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 8,
+          "y": 6
+        },
+        "to": {
+          "x": 12,
+          "y": 6
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 8,
+          "y": 9
+        },
+        "to": {
+          "x": 8,
+          "y": 12
+        }
+      }
+    ]
+  }
+}

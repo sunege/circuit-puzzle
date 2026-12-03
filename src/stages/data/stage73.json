@@ -1,0 +1,181 @@
+{
+  "id": 73,
+  "title": "変わる時だけ伝わる",
+  "goal": "方形波をトランスに通して、電圧が変わる時だけ出る OUT の波を作る",
+  "durationS": 1,
+  "dtS": 0.001,
+  "board": {
+    "cols": 15,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 6
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 4.5,
+        "hz": 2,
+        "wave": "square",
+        "offset": 4.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 12,
+      "y": 8,
+      "rot": 90,
+      "value": 1000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 7
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 12,
+        "y": 6
+      },
+      "to": {
+        "x": 12,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 12,
+        "y": 10
+      },
+      "to": {
+        "x": 12,
+        "y": 12
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "transformer": 1
+  },
+  "allowedValues": {
+    "transformer": [
+      1
+    ]
+  },
+  "debut": {
+    "transformer:1": 1
+  },
+  "hints": [
+    "平らな所(直流)はトランスを通りません。上がる瞬間・下がる瞬間だけが二次に伝わります。",
+    "巻数比 1:1 のトランスで、一次に方形波を、二次を OUT と GND につなぎます。",
+    "上がる時に + のとげが出るよう、点(巻き始め)のある側どうしをそろえます(『電圧を下げる』と同じ向き)。"
+  ],
+  "circuitName": "パルストランス(変化を伝えるトランス)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "transformer",
+        "x": 5,
+        "y": 8,
+        "rot": 0,
+        "value": 1
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 2,
+          "y": 7
+        },
+        "to": {
+          "x": 5,
+          "y": 7
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 5,
+          "y": 9
+        },
+        "to": {
+          "x": 5,
+          "y": 12
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 8,
+          "y": 7
+        },
+        "to": {
+          "x": 8,
+          "y": 6
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 8,
+          "y": 6
+        },
+        "to": {
+          "x": 12,
+          "y": 6
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 8,
+          "y": 9
+        },
+        "to": {
+          "x": 8,
+          "y": 12
+        }
+      }
+    ]
+  }
+}

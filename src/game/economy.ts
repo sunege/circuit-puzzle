@@ -60,7 +60,7 @@ export const PART_DEBUT_STAGE = {
   pmos: 66,
   gateNand: 68, // 面 68(ゲートを組み合わせる。T117)
   gateXor: 70,
-  transformer: 72, // 面 72(T190 で作る。T189)
+  transformer: 72, // 面 72(電圧を下げる。T190)
 } as const;
 
 /** 初登場ではないが、この面をクリアするとショップで買え、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
