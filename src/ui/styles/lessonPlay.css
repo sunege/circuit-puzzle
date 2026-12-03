@@ -41,8 +41,26 @@
     overflow: visible;
   }
 
-  /* グラフを低くして盤に高さを回す */
+  /* グラフが学びの中心: 凡例が 2 行でも、枠の中が 110 px 以上になる高さ */
   .screen.lesson .graph-body {
-    height: clamp(90px, 15dvh, 130px);
+    height: clamp(170px, 22dvh, 190px);
+  }
+
+  /* トレイのボタンと「? 説明」は横 1 行(ボタン 1 つ分の高さ) */
+  .screen.lesson .tray-types {
+    grid-template-rows: var(--tap);
+  }
+
+  .screen.lesson .tray > .tray-body {
+    min-height: var(--tap);
+  }
+
+  /* 合格の帯: 「✓ できた! これは『…』です」を続けて書き(長ければ折り返す)、ボタンの行で 2 行 */
+  .lesson-pass-text {
+    display: block;
+  }
+
+  .lesson-pass-text strong {
+    margin-right: var(--space-2);
   }
 }
