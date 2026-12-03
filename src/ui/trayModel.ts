@@ -66,13 +66,13 @@ export interface TrayGroup {
   members: PartType[];
 }
 
-/** トレイに出る種類を、まとまりの仲間は 1 つのボタンにまとめる(並びは最初に出てくる仲間の位置)。 */
-export function trayGroups(types: readonly PartType[]): TrayGroup[] {
+/** トレイに出る種類を、まとまりの仲間は 1 つのボタンにまとめる(並びは最初に出てくる仲間の位置)。separate なら種類ごと。 */
+export function trayGroups(types: readonly PartType[], separate = false): TrayGroup[] {
   const groups: TrayGroup[] = [];
   const seen = new Set<PartFamily>();
   for (const type of types) {
     const family = familyOf(type);
-    if (family === null) groups.push({ id: type, family: null, members: [type] });
+    if (family === null || separate) groups.push({ id: type, family: null, members: [type] });
     else if (!seen.has(family)) {
       seen.add(family);
       groups.push({ id: family, family, members: PART_FAMILIES[family].filter((t) => types.includes(t)) });

@@ -153,3 +153,18 @@ describe('部品のまとまり(T120)', () => {
     expect(groupReason(withInventory({ npn: 1 }), both, board, members)).toBe('stageLimit');
   });
 });
+
+describe('trayGroups の単元の面(T176)', () => {
+  it('単元の面 899 は XOR と AND が別のボタン、separate なしは 1 つにまとめる', async () => {
+    const { getLessonStage } = await import('../learn/stages');
+    const { trayTypes } = await import('./placement');
+    const { createInitialSave } = await import('../game/progress');
+    const stage = getLessonStage(899);
+    const types = trayTypes(stage, createInitialSave());
+    const sep = trayGroups(types, true);
+    expect(sep.map((g) => g.members.length)).toEqual(types.map(() => 1));
+    expect(sep.some((g) => g.members[0] === 'gateXor')).toBe(true);
+    expect(sep.some((g) => g.members[0] === 'gateAnd')).toBe(true);
+    expect(trayGroups(types).length).toBeLessThan(sep.length);
+  });
+});

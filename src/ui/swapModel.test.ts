@@ -101,3 +101,16 @@ describe('まとまりの種類の交換(T120)', () => {
     expect(familySwapTypes(unlocked, stage, r)).toEqual([]);
   });
 });
+
+describe('lessonSwapKeys(T176)', () => {
+  it('単元の面 806 の抵抗は allowedValues の値だけ(小さい順)', async () => {
+    const { getLessonStage } = await import('../learn/stages');
+    const { lessonSwapKeys } = await import('./swapModel');
+    const stage = getLessonStage(806);
+    const allowed = stage.allowedValues?.resistor ?? [];
+    expect(allowed.length).toBeGreaterThan(0);
+    const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: allowed[0] });
+    const keys = lessonSwapKeys(createInitialSave(), stage, board.parts[0]);
+    expect(keys).toEqual([...allowed].sort((a, b) => a - b).map((v) => `resistor:${v}`));
+  });
+});

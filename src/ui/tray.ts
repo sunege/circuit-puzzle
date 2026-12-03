@@ -176,7 +176,7 @@ export function mountTray(
     // 手持ちが変わって種類が増減したら、ボタンを作り直す
     const nextTypes = stage.fault ? [] : trayTypes(stage, save);
     const sig = (gs: TrayGroup[]): string => gs.map((g) => `${g.id}:${g.members.join('+')}`).join();
-    const nextGroups = trayGroups(nextTypes);
+    const nextGroups = trayGroups(nextTypes, stage.lesson === true);
     if (buttons.length === 0 || sig(nextGroups) !== sig(groups)) {
       groups = nextGroups;
       const old = new Map(buttons.map((b) => [`${b.group.id}:${b.group.members.join('+')}`, b]));

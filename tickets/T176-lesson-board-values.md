@@ -42,3 +42,7 @@
 - グラフ(T177)・合格のあと(T178)・盤の配置(T179)。
 
 ## 実装メモ
+- 単元の面の値のポップアップは `swapModel.ts` の `lessonSwapKeys`(`trayItems` + 今の値)を `createSwapOwned`(`onShop` は省略可に)で 1 段に並べる。`openSwapPopover` の `stage.lesson` 分岐。
+- トレイは `trayGroups(types, separate)` の第 2 引数で種類ごとに分ける(`tray.ts` が `stage.lesson` を渡す)。右肩は `groupCountText` が 1 種類なので「盤上/上限」。
+- 画面確認は 1-5 の「組む」(スマホ幅)の値ポップアップのみ(1・2・3・9.1 kΩ のチップ 1 段、タブ・ショップなし)。880・899・パズルの面・実験室の画面は未確認(899 のトレイ分割と 806 の値はテスト)。
+

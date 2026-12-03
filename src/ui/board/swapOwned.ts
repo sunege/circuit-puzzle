@@ -12,7 +12,8 @@ export interface SwapOwnedOptions {
   keys: readonly ItemKey[];
   chipInfo(key: ItemKey): ValueGridChipInfo;
   onPick(key: ItemKey): void;
-  onShop(): void;
+  /** なければ「ショップ(ほかの値)」のボタンを出さない(単元の面。T176)。 */
+  onShop?(): void;
 }
 
 function swapChip(key: ItemKey, label: string, info: ValueGridChipInfo, onPick: (key: ItemKey) => void): HTMLButtonElement {
@@ -36,13 +37,17 @@ export function createSwapOwned(o: SwapOwnedOptions): HTMLElement {
     const label = item?.value === undefined ? CATALOG[o.type].label : formatValue(o.type, item.value);
     return swapChip(key, label, o.chipInfo(key), o.onPick);
   });
-  const shop = h('button', { class: 'swap-to-shop', type: 'button' }, '🛒 ショップ(ほかの値)');
-  shop.addEventListener('click', o.onShop);
+  const onShop = o.onShop;
+  let shop: HTMLButtonElement | null = null;
+  if (onShop) {
+    shop = h('button', { class: 'swap-to-shop', type: 'button' }, '🛒 ショップ(ほかの値)');
+    shop.addEventListener('click', onShop);
+  }
   return h(
     'div',
     { class: 'swap-owned' },
     h('div', { class: 'vg-chips swap-owned-chips' }, ...chips),
-    o.keys.length <= 1 && o.keys[0] !== undefined && o.chipInfo(o.keys[0]).current ? h('p', { class: 'swap-owned-none' }, 'ほかの値は持っていません') : null,
+    onShop && o.keys.length <= 1 && o.keys[0] !== undefined && o.chipInfo(o.keys[0]).current ? h('p', { class: 'swap-owned-none' }, 'ほかの値は持っていません') : null,
     shop,
   );
 }

@@ -7,7 +7,7 @@ import { isPurchasable, ownedCount, priceOf } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
-import { placedCount, placedItemCount, trayTypeShown } from './placement';
+import { placedCount, placedItemCount, trayItems, trayTypeShown } from './placement';
 import { usableInStage } from './shopModel';
 import type { ValueGridChipInfo } from './valueGrid';
 
@@ -104,4 +104,15 @@ export function familySwapTypes(save: SaveData, stage: StageLike, part: PlacedPa
 /** 種類を選べる(使える仲間が 2 種類以上の)まとまりの部品か。置いた直後の選択と「⇄ 交換」に使う。 */
 export function canSwapFamily(save: SaveData, stage: StageLike, part: PlacedPart): boolean {
   return familySwapTypes(save, stage, part).length >= 2;
+}
+
+/**
+ * 単元の面(T176)の値のポップアップに並べる品物: その面で使える値(`trayItems`。値の小さい順)。今の値はいつも含む。
+ * 値のない種類は今の 1 つだけ。
+ */
+export function lessonSwapKeys(save: SaveData, stage: Parameters<typeof trayItems>[1], part: PlacedPart): ItemKey[] {
+  const current = partItemKey(part);
+  if (!hasItemValue(part.type) || part.value === undefined) return [current];
+  const keys = trayItems(save, stage, part.type);
+  return keys.includes(current) ? keys : [...keys, current].sort((a, b) => (parseItemKey(a)?.value ?? 0) - (parseItemKey(b)?.value ?? 0));
 }

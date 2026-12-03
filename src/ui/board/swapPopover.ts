@@ -10,7 +10,7 @@ import type { StageDef } from '../../stages/types';
 import { openPopover } from '../popover';
 import type { AnchorRect, Popover, PopoverOptions } from '../popover';
 import { h } from '../dom';
-import { familySwapTypes, ownedSwapKeys, swapChipInfo, swapChoice } from '../swapModel';
+import { familySwapTypes, lessonSwapKeys, ownedSwapKeys, swapChipInfo, swapChoice } from '../swapModel';
 import { createSwapFamily, createSwapOwned } from './swapOwned';
 import { createValueGrid } from '../valueGrid';
 
@@ -67,6 +67,17 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
     if (!isInventoryFree(o.stage)) popover.el.querySelector('.popover-head')?.prepend(back);
     popover.reposition();
   };
+  const showLesson = (): void => {
+    body.replaceChildren(
+      createSwapOwned({
+        type: o.part.type,
+        keys: lessonSwapKeys(o.save(), o.stage, o.part),
+        chipInfo: (key) => swapChipInfo(choice(key)),
+        onPick: pick,
+      }),
+    );
+    popover.reposition();
+  };
   back.addEventListener('click', showOwned);
   const label = CATALOG[o.part.type].label;
   const title = o.title ?? (o.part.value === undefined ? `${label}を交換` : `${label} ${formatValue(o.part.type, o.part.value)} を交換`);
@@ -85,7 +96,8 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
   if (family.length > 0) {
     body.replaceChildren(createSwapFamily({ types: family, chipInfo: (key) => swapChipInfo(choice(key)), onPick: pick }));
     popover.reposition();
-  } else if (isInventoryFree(o.stage)) showShop(); // 実験室・自作の問題は手持ちの段を出さず、最初からすべての値の格子(T89・T108)
+  } else if (o.stage.lesson === true) showLesson(); // 単元の面は使える値のチップだけの 1 段(T176)
+  else if (isInventoryFree(o.stage)) showShop(); // 実験室・自作の問題は手持ちの段を出さず、最初からすべての値の格子(T89・T108)
   else showOwned();
   return popover;
 }
