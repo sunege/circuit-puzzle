@@ -631,3 +631,16 @@
   fill-opacity: 0.25;
   stroke: none;
 }
+
+/* 音の面の「🔊 目標」「🔊 出力」(T196)。スマホ幅でも見出し行に収める */
+.graph-amp-sounds {
+  display: inline-flex;
+  flex: 0 1 auto;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.graph-amp-sound {
+  white-space: nowrap;
+  padding: 0 var(--space-2);
+}

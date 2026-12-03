@@ -31,6 +31,7 @@ import { createBoardSaver } from './boardSaver';
 import { hintLessons } from './hintLessons';
 import { attachHistoryButtons } from './playHistory';
 import { openLabFiles } from './labFilesSheet';
+import { createAmpSoundButtons, showsAmpSound } from './ampSoundButtons';
 import { createLabHeadButtons } from './labHeadButtons';
 import { createLabRefine } from './labRefine';
 import { DEFAULT_LAB_VIEW } from '../labView';
@@ -106,7 +107,8 @@ export const mountPlay: MountScreen = (root, store) => {
   }) : null; // T95・T99・T126
   // 実験室は見出し行に測定の結果を出さない(値はカーソルやテスターで読む。結果の文字でボタンの段がずれないように)
   const graphInfo = stage.lab ? null : h('div', { class: 'graph-info' }, errorEl);
-  const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, graphInfo, csv?.el, toggle);
+  const ampSound = showsAmpSound(stage) ? createAmpSoundButtons(stage, () => measure.last(), (t) => banner.toast(t, 8000)) : null; // 音の面の「🔊 目標」「🔊 出力」(T196)
+  const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, graphInfo, csv?.el, ampSound?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
   const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
   const logic = createLogicPanel(stage); // 論理の面の真理値表(T113)
@@ -226,7 +228,7 @@ export const mountPlay: MountScreen = (root, store) => {
     tools,
     tester: toolButtons.testerGroup,
     getPresent: presentBoard,
-    onChange: () => (coach.update(), csv?.sync(), answer?.measured()),
+    onChange: () => (coach.update(), csv?.sync(), ampSound?.sync(), answer?.measured()),
     evaluate: (b) => evals.peek(b),
     ensureGraphOpen: () => {
       if (!open) toggle.click();
@@ -370,7 +372,7 @@ export const mountPlay: MountScreen = (root, store) => {
     stopMaker?.();
     detachKeys();
     stopWide();
-    banner.destroy(), csv?.destroy(), labSweep?.destroy(), answer?.destroy();
+    banner.destroy(), csv?.destroy(), ampSound?.stop(), labSweep?.destroy(), answer?.destroy();
     status.destroy();
     unsubscribe();
     saver.destroy();
