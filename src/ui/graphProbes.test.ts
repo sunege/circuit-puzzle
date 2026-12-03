@@ -4,7 +4,7 @@ import { evaluateBoard } from '../stages/evaluate';
 import { LAB_STAGE } from '../stages/lab';
 import { getLessonStage } from '../learn/stages';
 import { getStage } from '../stages';
-import { axisUnit, isMixedUnits, kindsOf, probeAxes } from './graphAxes';
+import { alignZeroAxes, axisUnit, isMixedUnits, kindsOf, probeAxes } from './graphAxes';
 import { graphProbes } from './graphProbes';
 import { DEFAULT_LAB_VIEW, isProbeHidden, toggleCurrent, toggleHidden } from './labView';
 
@@ -67,5 +67,36 @@ describe('実験室の電流の出し隠し(T184)', () => {
     const shown = toggleCurrent(v, '電流1');
     expect(isProbeHidden(shown, 1, '電流1')).toBe(false);
     expect(toggleCurrent(shown, '電流1').shownCurrents).toEqual([]);
+  });
+});
+
+describe('左右の軸の 0 をそろえる', () => {
+  const r = (lo: number, hi: number) => ({ lo, hi, ticks: [], clip: { over: null, under: null } });
+  const z = (a: { lo: number; hi: number }) => -a.lo / (a.hi - a.lo);
+  it('左 0〜10 V・右 −2〜2 mA は 0 の高さがそろい、どちらも元の範囲を含む', () => {
+    const { left, right } = alignZeroAxes(r(0, 10), r(-2, 2), false);
+    expect(z(left)).toBeCloseTo(z(right), 9);
+    expect(left.lo).toBeLessThanOrEqual(0);
+    expect(left.hi).toBeGreaterThanOrEqual(10);
+    expect(right.lo).toBeLessThanOrEqual(-2);
+    expect(right.hi).toBeGreaterThanOrEqual(2);
+    expect(left.ticks).toContain(0);
+  });
+  it('左を固定(電圧の拡大)していれば左は変えず、右を左の 0 に合わせる。左の 0 が枠の外なら合わせない', () => {
+    const fixed = r(-4, 4);
+    const a = alignZeroAxes(fixed, r(0, 9), true);
+    expect(a.left).toBe(fixed);
+    expect(z(a.right)).toBeCloseTo(0.5, 9);
+    expect(a.right.hi).toBeGreaterThanOrEqual(9);
+    const out = r(2, 6);
+    const right = r(0, 9);
+    expect(alignZeroAxes(out, right, true).right).toBe(right);
+  });
+  it('左右とも 0 が下端なら変えない', () => {
+    const left = r(0, 5);
+    const right = r(0, 0.5);
+    const a = alignZeroAxes(left, right, false);
+    expect(a.left).toBe(left);
+    expect(a.right).toBe(right);
   });
 });

@@ -11,7 +11,7 @@ import { appendLegend, placeLegend, standardLegendItems } from './graphLegend';
 import { appendLessonLegend, legendTop, lessonLegendLayout, styleSamples, TOP_BASE } from './graphLessonLegend';
 import { timeWindow as labTimeWindow, VOLT_GRID, voltRange, voltToY, yToVolt } from './labView';
 import { appendGrid, appendRightAxis } from './graphGrid';
-import { autoRange } from './graphAxes';
+import { alignZeroAxes, autoRange } from './graphAxes';
 import { graphProbes } from './graphProbes';
 import type { ProbeSet } from './graphProbes';
 import type { AutoRange, AxisSide } from './graphAxes';
@@ -135,10 +135,11 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const targets: Series[] = target.samples.map((t) =>
     judgeZoom ? clipSeries(t, stage.durationS, win.t0) : { t0: 0, t1: stage.durationS, values: t },
   );
-  // 右の mA の軸: 右の測定点を 1 つでも出していれば出す。単元の面は混ぜた面なら余白はいつも取る(T155)
+  // 右の mA の軸: 右の測定点を 1 つでも出していれば出す(T155・T184)
   const anyRight = (ps: ProbeSet): boolean => ps.desc.some((_, p) => ps.side(p) === 'right' && !ps.hidden(p));
   const rightShown = anyRight(pr.out) || anyRight(pr.live);
-  const marginRight = (stage.lab === true ? rightShown : mixed) ? MARGIN_RIGHT_MIXED : MARGIN.right;
+  // 右の余白は、実験室はいつも(電流を出し隠ししても電流計を足しても枠の幅を変えない)、ほかの面は混ぜた面だけ
+  const marginRight = stage.lab === true || mixed ? MARGIN_RIGHT_MIXED : MARGIN.right;
   const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - marginRight)) : null };
   const outputs: Series[] = measured?.sim ? traceSeries(measured.sim, measured.probes, { ...trace, refined: input.refined }) : [];
   // 試しの線(T67)。出力と同じ取り方
@@ -194,12 +195,14 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   }
   // 右の mA の軸(混ぜた面だけ)。範囲と目盛りは電流の値だけから(0 を含む)
   // 右の軸のプローブを全部隠したら、右の軸は出さない
-  const right = rightShown ? rangeOf('right', rightUnit.scale) : null;
+  let right = rightShown ? rangeOf('right', rightUnit.scale) : null;
   if (yTicks.length > 1 && voltDiv === null) {
     // 目盛りの端まで軸を伸ばして、一番上・下の目盛りが枠内に収まるようにする
     hi = Math.max(hi, yTicks[yTicks.length - 1]);
     lo = Math.min(lo, yTicks[0]);
   }
+  // 右の軸の 0 mA を左の 0 V の高さにそろえる
+  if (right) ({ left: { lo, hi, ticks: yTicks, clip }, right } = alignZeroAxes({ lo, hi, ticks: yTicks, clip }, right, voltDiv !== null || judgeZoom));
 
   const x0 = MARGIN.left;
   const x1 = W - marginRight;
@@ -212,7 +215,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
   const items = lessonLayout ? [] : standardLegendItems({ lab, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: measured !== null, live: lives.length > 0, probeLabels: outputs.map((_, p) => labelOf(p)) });
-  const legendRight = right ? x1 : W;
+  const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true);
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
   const span = Math.max(1e-12, win.t1 - win.t0);

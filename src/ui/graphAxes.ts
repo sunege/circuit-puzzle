@@ -118,3 +118,45 @@ export function extendToTicks(lo: number, hi: number, ticks: readonly number[]):
   if (ticks.length <= 1) return { lo, hi };
   return { lo: Math.min(lo, ticks[0]), hi: Math.max(hi, ticks[ticks.length - 1]) };
 }
+
+/** 0 の高さ(下端 0・上端 1)。 */
+const zeroFrac = (r: { lo: number; hi: number }): number => (r.hi > r.lo ? -r.lo / (r.hi - r.lo) : 0);
+
+/** 0 を高さ z に置いて r の範囲(0 を含む)が入る、いちばん狭い範囲。入らなければ null。 */
+function fitAt(r: { lo: number; hi: number }, z: number): { lo: number; hi: number } | null {
+  const pos = Math.max(0, r.hi);
+  const neg = Math.max(0, -r.lo);
+  if ((pos > 0 && z >= 1) || (neg > 0 && z <= 0)) return null;
+  const s = Math.max(z < 1 ? pos / (1 - z) : 0, z > 0 ? neg / z : 0);
+  return s > 0 ? { lo: -z * s, hi: (1 - z) * s } : null;
+}
+
+/** 範囲を変えたら目盛りを付け直し、範囲に入った値の「切った」札を外す。 */
+function refit(r: AutoRange, to: { lo: number; hi: number }): AutoRange {
+  if (to.lo === r.lo && to.hi === r.hi) return r;
+  const over = r.clip.over !== null && r.clip.over > to.hi ? r.clip.over : null;
+  const under = r.clip.under !== null && r.clip.under < to.lo ? r.clip.under : null;
+  return { lo: to.lo, hi: to.hi, ticks: niceTicks(to.lo, to.hi, 5), clip: { over, under } };
+}
+
+/**
+ * 右の軸の 0(mA)を左の軸の 0(V)と同じ高さにそろえる(T184 の後)。どちらも範囲を広げるだけで縮めない。
+ * 左を固定しているとき(電圧の拡大・判定区間の拡大)は右だけを合わせ、左の 0 が枠の外なら合わせない。
+ * 自動のときは、0 の高さの候補(左の 0・右の 0・真ん中)のうち、広げる割合の合計がいちばん小さいものにする。
+ */
+export function alignZeroAxes(left: AutoRange, right: AutoRange, leftFixed: boolean): { left: AutoRange; right: AutoRange } {
+  if (leftFixed) {
+    const z = zeroFrac(left);
+    const r = z > 0 && z < 1 ? fitAt(right, z) : null;
+    return { left, right: r ? refit(right, r) : right };
+  }
+  let best: { cost: number; l: { lo: number; hi: number }; r: { lo: number; hi: number } } | null = null;
+  for (const z of [zeroFrac(left), zeroFrac(right), 0.5]) {
+    const l = fitAt(left, z);
+    const r = fitAt(right, z);
+    if (!l || !r) continue;
+    const cost = (l.hi - l.lo) / (left.hi - left.lo) + (r.hi - r.lo) / (right.hi - right.lo);
+    if (!best || cost < best.cost - 1e-12) best = { cost, l, r };
+  }
+  return best ? { left: refit(left, best.l), right: refit(right, best.r) } : { left, right };
+}
