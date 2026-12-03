@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getStage } from '../stages';
 import { ampSoundShown, ampSoundSamples, showsAmpSound } from './screens/ampSoundButtons';
+import { getReferenceWave } from '../stages/target';
 import { toSoundSamples } from './soundBuffer';
 
 function sine(amp: number, n = 2001): { t: Float64Array; v: Float64Array } {
@@ -43,5 +44,22 @@ describe('音の面のボタン', () => {
     expect(s).not.toBeNull();
     expect(peak(s as Float32Array)).toBeGreaterThan(0.3);
     expect(peak(s as Float32Array)).toBeLessThan(0.4);
+  });
+  it('目標の音は階段になっていない(想定解の生の波形となめらかに補間したものと同じ)', () => {
+    for (const id of [80, 81, 82, 83, 84]) {
+      const stage = getStage(id);
+      const wave = getReferenceWave(stage);
+      expect(wave).not.toBeNull();
+      const w = wave as NonNullable<typeof wave>;
+      const rate = 48000;
+      const s = ampSoundSamples(stage, 'target', null, rate) as Float32Array;
+      const ref = toSoundSamples(w.times, w.values, rate, 1, 2.5);
+      expect(s.length).toBe(ref.length);
+      let diff = 0;
+      for (let i = 0; i < s.length; i++) {
+        diff = Math.max(diff, Math.abs((s[i] as number) - (ref[i] as number)));
+      }
+      expect(diff).toBe(0);
+    }
   });
 });

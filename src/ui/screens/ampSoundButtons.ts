@@ -1,7 +1,7 @@
 // 音の面(sound: true)のグラフの見出し行の「🔊 目標」「🔊 出力」(T196)。目標の波と OUT の波を、音量をそろえずに聞きくらべる。
 import { readProbe } from '../../sim/probe';
 import type { StageDef } from '../../stages/types';
-import { getTarget } from '../../stages/target';
+import { getReferenceWave } from '../../stages/target';
 import { h } from '../dom';
 import type { Measurement } from '../measure';
 import { toSoundSamples } from '../soundBuffer';
@@ -32,11 +32,9 @@ export interface AmpSoundButtons {
 /** 鳴らす値の並び(console で振れ幅を確かめるためにも使う)。 */
 export function ampSoundSamples(stage: StageDef, kind: AmpSoundKind, measurement: Measurement | null, sampleRate: number): Float32Array | null {
   if (kind === 'target') {
-    const values = getTarget(stage).samples[0];
-    if (!values) return null;
-    const times = new Float64Array(values.length);
-    for (let i = 0; i < values.length; i++) times[i] = (i / (values.length - 1)) * stage.durationS;
-    return toSoundSamples(times, Float64Array.from(values), sampleRate, 1, AMP_FULL_SCALE_V);
+    const wave = getReferenceWave(stage); // 200 点に間引いた目標は階段になって割れるので、生の波形で鳴らす
+    if (!wave) return null;
+    return toSoundSamples(wave.times, wave.values, sampleRate, 1, AMP_FULL_SCALE_V);
   }
   const ev = measurement?.evaluation;
   const probe = ev?.probes.find((p) => p.kind === 'voltage');

@@ -8,6 +8,19 @@ import { netlistContextOf, withStageFixtures } from './types';
 import type { StageDef } from './types';
 
 const cache = new WeakMap<StageDef, Target>();
+const waveCache = new WeakMap<StageDef, ReferenceWave>();
+
+/** 想定解のシミュレーションの生の時刻と値(間引かない。音を鳴らすときになめらかに補間するため)。 */
+export interface ReferenceWave {
+  times: Float64Array;
+  values: Float64Array;
+}
+
+/** 想定解のプローブ 0 の生の波形。プローブがなければ null。getTarget を呼ぶと一緒に入る。 */
+export function getReferenceWave(stage: StageDef): ReferenceWave | null {
+  getTarget(stage);
+  return waveCache.get(stage) ?? null;
+}
 
 /** 想定解(+ 固定部品)をシミュレートして目標波形を作る。ステージごとにメモ化する。 */
 export function getTarget(stage: StageDef): Target {
@@ -19,6 +32,7 @@ export function getTarget(stage: StageDef): Target {
   const result = simulate(netlist, { duration: stage.durationS, dt: stage.dtS });
   const series = probes.map((p) => readProbe(result, p));
 
+  if (series[0]) waveCache.set(stage, { times: result.times, values: series[0] });
   const target: Target = {
     samples: series.map((s) => sampleUniform(result.times, s, 200)),
     referenceCost: boardCost(board), // 固定部品は数えない(交換した固定部品だけ数える。T104)
