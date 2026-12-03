@@ -43,30 +43,30 @@ describe('軸を測定点の種類から決める(T184)', () => {
 });
 
 describe('実験室の電流の出し隠し(T184)', () => {
-  it('最初は電流を隠し、電圧は出す。電流は右の軸', () => {
+  it('最初から電流も電圧も出す。電流は右の軸', () => {
     const ev = evaluateBoard(LAB_STAGE, series());
     const pr = graphProbes({ stage: LAB_STAGE, measured: ev, live: ev, view: DEFAULT_LAB_VIEW, toggles: true });
     expect(pr.out.desc.map((d) => d.label)).toEqual(['OUT1', '電流1']);
     expect(pr.mixed).toBe(true);
-    expect([pr.out.hidden(0), pr.out.hidden(1)]).toEqual([false, true]);
+    expect([pr.out.hidden(0), pr.out.hidden(1)]).toEqual([false, false]);
     expect([pr.out.side(0), pr.out.side(1)]).toEqual(['left', 'right']);
     expect(pr.out.current(0)).toBeUndefined();
     expect(pr.out.current(1)).toBe('電流1');
   });
-  it('電流1 を出してから電流2 を足しても、電流1 は出たまま、電流2 は隠れている', () => {
+  it('電流1 を隠してから電流2 を足しても、電流1 は隠れたまま、電流2 は出ている', () => {
     const view = toggleCurrent(DEFAULT_LAB_VIEW, '電流1');
     const ev = evaluateBoard(LAB_STAGE, series(true));
     const pr = graphProbes({ stage: LAB_STAGE, measured: ev, live: ev, view, toggles: true });
     expect(pr.out.desc.map((d) => d.label)).toEqual(['OUT1', '電流1', '電流2']);
-    expect([0, 1, 2].map((p) => pr.out.hidden(p))).toEqual([false, false, true]);
+    expect([0, 1, 2].map((p) => pr.out.hidden(p))).toEqual([false, true, false]);
   });
   it('電圧の測定点の出し隠しは今までどおり番号ごと。電流の出し隠しは 2 回で元に戻る', () => {
     const v = toggleHidden(DEFAULT_LAB_VIEW, 0);
     expect(isProbeHidden(v, 0)).toBe(true);
-    expect(isProbeHidden(v, 1, '電流1')).toBe(true);
-    const shown = toggleCurrent(v, '電流1');
-    expect(isProbeHidden(shown, 1, '電流1')).toBe(false);
-    expect(toggleCurrent(shown, '電流1').shownCurrents).toEqual([]);
+    expect(isProbeHidden(v, 1, '電流1')).toBe(false);
+    const hidden = toggleCurrent(v, '電流1');
+    expect(isProbeHidden(hidden, 1, '電流1')).toBe(true);
+    expect(toggleCurrent(hidden, '電流1').hiddenCurrents).toEqual([]);
   });
 });
 

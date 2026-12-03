@@ -40,7 +40,7 @@ export type { MeasureController, MeasureControllerOptions } from './measureTypes
 /** 描き直しの判定に使う、実験室の表示の状態の文字列(T125・T126)。 */
 const RENDERERS = { wave: renderGraph, xy: renderXyGraph, spectrum: renderSpectrumGraph, bode: renderBodeGraph } as const;
 
-const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.mode}${v.freqAxis}${v.vAxis}${v.sweepInput}${v.sweepRange}${v.bodeAxis}${v.bodePhase}/${v.hidden.join('')}/${v.shownCurrents.join(',')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt?.div ?? ''}/${v.cursors.length}` : '');
+const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.mode}${v.freqAxis}${v.vAxis}${v.sweepInput}${v.sweepRange}${v.bodeAxis}${v.bodePhase}/${v.hidden.join('')}/${v.hiddenCurrents.join(',')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt?.div ?? ''}/${v.cursors.length}` : '');
 
 const reducedMotion = (): boolean =>
   typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

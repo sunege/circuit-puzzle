@@ -3,8 +3,8 @@
 export interface LabGraphView {
   /** 測定点の並び(probeLabels)ごと。足りなければ false とみなす。T125。電流計の電流には使わない */
   hidden: readonly boolean[];
-  /** T184。出している電流計の名前(「電流1」など)。入っていない電流は隠す(最初は全部隠す) */
-  shownCurrents: readonly string[];
+  /** T184。隠している電流計の名前(「電流1」など)。入っていない電流は出す(置いたら最初から出す) */
+  hiddenCurrents: readonly string[];
   /** T126。null = 全体 */
   time: { center: number; div: number } | null;
   /** T126。null = 自動 */
@@ -32,7 +32,7 @@ export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '�
 /** 見出し行のボタンの短い表記(スマホの幅で 2 段目へ回りきらないように。T131)。 */
 export const GRAPH_MODE_SHORT: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', spectrum: 'FFT', bode: 'Bode' };
 
-export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], shownCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true };
+export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true };
 
 /** 測定点が 2 つ未満なら XY、信号源がなければ周波数特性は選べないので波形に戻す。 */
 export const effectiveMode = (view: LabGraphView, probeCount: number, sourceCount = 1): GraphMode =>
@@ -50,15 +50,15 @@ export function toggleHidden(view: LabGraphView, p: number): LabGraphView {
 
 /**
  * 測定点 p を隠していれば true(T184)。current は実験室の電流計の名前で、あれば名前で見る
- * (shownCurrents に入っていなければ隠す)。電圧と単元の面の電流は番号ごとの hidden。
+ * (hiddenCurrents に入っていれば隠す)。電圧と単元の面の電流は番号ごとの hidden。
  */
 export const isProbeHidden = (view: LabGraphView | undefined, p: number, current?: string): boolean =>
-  current !== undefined ? !(view?.shownCurrents ?? []).includes(current) : isHidden(view, p);
+  current !== undefined ? (view?.hiddenCurrents ?? []).includes(current) : isHidden(view, p);
 
 /** 電流計 name の出し隠しを入れ替えた新しい状態。 */
 export function toggleCurrent(view: LabGraphView, name: string): LabGraphView {
-  const shown = view.shownCurrents.includes(name);
-  return { ...view, shownCurrents: shown ? view.shownCurrents.filter((n) => n !== name) : [...view.shownCurrents, name] };
+  const hidden = view.hiddenCurrents.includes(name);
+  return { ...view, hiddenCurrents: hidden ? view.hiddenCurrents.filter((n) => n !== name) : [...view.hiddenCurrents, name] };
 }
 
 /** 隠した測定点の項目を除く(縦軸の範囲に入れないため)。 */
