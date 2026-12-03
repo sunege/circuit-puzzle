@@ -1,0 +1,165 @@
+/* ---- ホームの作業机と飾りの絵(T186) ---- */
+.screen.stage-select {
+  position: relative; /* 飾りの一言のポップオーバーを置く箱 */
+}
+
+.desk {
+  --desk-top: #d2a774;
+  --desk-top-2: #b98a57;
+  --desk-edge: #8f6438;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 60px;
+  padding: 0 var(--space-2);
+  background: linear-gradient(to bottom, var(--desk-top), var(--desk-top-2));
+  border-bottom: 4px solid var(--desk-edge);
+}
+
+.desk-items {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* 収まらないときは帯の中だけ横に流す(画面は流さない) */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.desk-item {
+  flex: 0 1 44px;
+  min-width: 32px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.desk-item:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.desk-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.desk-item .desk-icon {
+  width: 100%;
+  max-width: 40px;
+  height: 40px;
+  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.25));
+}
+
+.desk-empty {
+  font: inherit;
+  font-size: var(--font-s);
+  color: #3b2a18;
+  text-align: left;
+  background: rgb(255 255 255 / 0.35);
+  border: 1px dashed rgb(59 42 24 / 0.5);
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 2px var(--space-2);
+  cursor: pointer;
+}
+
+.desk-count {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3b2a18;
+  white-space: nowrap;
+}
+
+.desk-fact {
+  margin: 0;
+  padding: var(--space-3);
+  font-size: var(--font-s);
+  line-height: 1.6;
+}
+
+/* ショップのカードの見本 */
+.good-desk-icon {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 64px;
+}
+
+.good-desk-icon .desk-icon {
+  width: 40px;
+  height: 40px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .desk {
+    --desk-top: #5c4330;
+    --desk-top-2: #4a3525;
+    --desk-edge: #2e2117;
+  }
+
+  .desk-empty,
+  .desk-count {
+    color: #f1e3d0;
+  }
+
+  .desk-empty {
+    background: rgb(0 0 0 / 0.2);
+    border-color: rgb(241 227 208 / 0.4);
+  }
+}
+
+/* ---- 飾りの絵の色(deskIcons.ts)。基本 → 修飾の順 ---- */
+.desk-icon .di-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.desk-icon .di-edge {
+  stroke: var(--text);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.desk-icon .di-none { fill: none; }
+.desk-icon .di-body { fill: var(--surface-2); }
+.desk-icon .di-accent { fill: var(--accent); }
+.desk-icon .di-green { fill: #3fa34d; }
+.desk-icon .di-pot { fill: #c0623a; }
+.desk-icon .di-yellow { fill: #f2c230; }
+.desk-icon .di-lcd { fill: #b9d9a8; }
+.desk-icon .di-hole { fill: #3a3a3a; }
+.desk-icon .di-red { fill: #d63a2f; }
+.desk-icon .di-metal { fill: #9aa3ae; }
+.desk-icon .di-board { fill: #f4f1e8; }
+.desk-icon .di-glass { fill: var(--surface-2); fill-opacity: 0.65; }
+.desk-icon .di-crt { fill: #0f2418; }
+.desk-icon .di-gold { fill: #d4a72c; }
+.desk-icon .di-wood { fill: #7a5534; }
+.desk-icon .di-hot-glow { fill: #ff8a00; opacity: 0.45; }
+
+.desk-icon .di-thick { stroke-width: 2.6; }
+.desk-icon .di-dim { stroke: var(--text-dim); }
+.desk-icon .di-light { stroke: rgb(255 255 255 / 0.6); stroke-width: 1.2; }
+.desk-icon .di-stem { stroke: #2f7d3a; stroke-width: 2; }
+.desk-icon .di-lcd-digit { stroke: #1c2a1c; stroke-width: 1.2; }
+.desk-icon .di-plate { stroke: var(--text-dim); stroke-width: 1.4; }
+.desk-icon .di-heater { stroke: #ff8a00; stroke-width: 1.6; }
+.desk-icon .di-crt-grid { stroke: #2c5a3c; stroke-width: 0.6; }
+.desk-icon .di-crt-wave { stroke: #4be37a; stroke-width: 1.8; }
+.desk-icon .di-wire-red { stroke: #d63a2f; stroke-width: 1.6; }
+.desk-icon .di-wire-blue { stroke: #1f6feb; stroke-width: 1.6; }
+.desk-icon .di-gold-line { stroke: #d4a72c; stroke-width: 2.6; }
+.desk-icon .di-shine { stroke: rgb(255 255 255 / 0.7); stroke-width: 1.4; }

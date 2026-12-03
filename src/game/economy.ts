@@ -72,6 +72,8 @@ export interface GoodDef {
   name: string;
   price: number;
   note: string;
+  /** 飾りの一言(電子工作の豆知識。T186。ホームの作業机で押すと出す)。 */
+  fact?: string;
 }
 /** 部品のほかの品物(T185)。1 つずつ買え、買った値段で売り戻せる。授業モードでは全部持っている扱い。 */
 export const GOODS: readonly GoodDef[] = [
@@ -82,4 +84,13 @@ export const GOODS: readonly GoodDef[] = [
   { id: 'wire-orange', kind: 'wire', name: 'だいだいの配線', price: 60, note: '配線をだいだい色にする' },
   { id: 'wire-green', kind: 'wire', name: '緑の配線', price: 60, note: '配線を緑にする' },
   { id: 'calc', kind: 'tool', name: '回路の電卓', price: 200, note: '分圧・合成抵抗・時定数・LC の周期・LED の抵抗を計算する' },
+  // 作業机の飾り(T186)。値段の順(机に並ぶ順もこれ)
+  { id: 'desk-mug', kind: 'desk', name: 'マグカップ', price: 30, note: '机に置くマグカップ', fact: 'コーヒーは机の奥へ。こぼすと回路がショートします。' },
+  { id: 'desk-plant', kind: 'desk', name: '観葉植物', price: 60, note: '机に置く小さな鉢', fact: '緑を見ると目が休まります。水やりは盤から離れた所で。' },
+  { id: 'desk-tester', kind: 'desk', name: 'テスター', price: 80, note: '電圧・電流・抵抗を測る道具', fact: '電流を測るときは、回路の途中に入れて(直列に)つなぎます。' },
+  { id: 'desk-iron', kind: 'desk', name: 'はんだごて', price: 100, note: '部品をつなぐ道具', fact: '先は 300 ℃ 以上。はんだを溶かして、部品と導線をつなぎます。' },
+  { id: 'desk-breadboard', kind: 'desk', name: 'ブレッドボード', price: 120, note: '差すだけで回路を組める板', fact: '縦に並んだ 5 つの穴は、中でつながっています。' },
+  { id: 'desk-tube', kind: 'desk', name: '真空管', price: 150, note: 'ガラスの中の増幅の部品', fact: 'トランジスタより前の時代に、音や信号を大きくしていた部品です。' },
+  { id: 'desk-scope', kind: 'desk', name: 'オシロスコープ', price: 250, note: '波形を見る計測器', fact: '電圧の変わり方を波形で見る計測器。このゲームのグラフもその仲間です。' },
+  { id: 'desk-trophy', kind: 'desk', name: '金のトロフィー', price: 500, note: '机の主役', fact: '腕のいい回路の作り手のしるし。' },
 ];

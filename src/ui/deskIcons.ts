@@ -1,0 +1,131 @@
+// 作業机の飾りの小さな絵(T186)。viewBox 40×40 の線と面の絵。色は styles/desk.css の .di-* が CSS の変数と飾りの色で当てる。
+import { s } from './board/svg';
+
+type Shape = SVGElement;
+
+const line = (d: string, cls = 'di-line'): Shape => s('path', { class: cls, d });
+const rect = (x: number, y: number, w: number, hh: number, cls: string, rx = 0): Shape =>
+  s('rect', { class: cls, x, y, width: w, height: hh, rx });
+const circle = (cx: number, cy: number, r: number, cls: string): Shape => s('circle', { class: cls, cx, cy, r });
+
+function mug(): Shape[] {
+  return [
+    line('M27 16 h3 a5 5 0 0 1 0 10 h-3', 'di-line di-thick'),
+    rect(9, 13, 18, 21, 'di-accent di-edge', 3),
+    line('M11 17 H25', 'di-line di-light'),
+    line('M14 10 q-2 -3 0 -6', 'di-line di-dim'),
+    line('M21 10 q-2 -3 0 -6', 'di-line di-dim'),
+  ];
+}
+
+function plant(): Shape[] {
+  return [
+    line('M20 27 V12', 'di-line di-stem'),
+    s('path', { class: 'di-green di-edge', d: 'M20 22 C12 22 8 15 8 12 C15 12 20 16 20 22 Z' }),
+    s('path', { class: 'di-green di-edge', d: 'M20 18 C28 18 32 10 32 7 C25 7 20 12 20 18 Z' }),
+    s('path', { class: 'di-green di-edge', d: 'M20 14 C16 10 18 4 20 3 C22 4 24 10 20 14 Z' }),
+    s('path', { class: 'di-pot di-edge', d: 'M11 26 H29 L27 37 H13 Z' }),
+    rect(10, 25, 20, 4, 'di-pot di-edge', 1),
+  ];
+}
+
+function tester(): Shape[] {
+  return [
+    rect(9, 3, 22, 34, 'di-yellow di-edge', 4),
+    rect(12, 7, 16, 9, 'di-lcd di-edge', 1.5),
+    line('M15 13 v-3 h3 v3 h-3 M21 10 v3 M24 10 h2 v3 h-2', 'di-line di-lcd-digit'),
+    circle(20, 24, 5, 'di-body di-edge'),
+    line('M20 24 L23 20.5', 'di-line di-thick'),
+    circle(15, 33, 1.6, 'di-hole'),
+    circle(25, 33, 1.6, 'di-red'),
+  ];
+}
+
+function iron(): Shape[] {
+  return [
+    // 先は左下、持ち手は右上(-40° 回す)。コードは持ち手の端から
+    line('M33 9 C38 5 39 15 35 18 S30 24 34 28', 'di-line di-dim'),
+    circle(6, 32, 3.5, 'di-hot-glow'),
+    s(
+      'g',
+      { transform: 'rotate(-40 20 20)' },
+      s('path', { class: 'di-metal di-edge', d: 'M1 20 L8 18.5 V21.5 Z' }),
+      rect(8, 18.5, 10, 3, 'di-metal di-edge'),
+      rect(18, 14.5, 18, 11, 'di-accent di-edge', 4),
+      line('M22.5 17.5 V22.5 M26 17.5 V22.5 M29.5 17.5 V22.5', 'di-line di-light'),
+    ),
+  ];
+}
+
+function breadboard(): Shape[] {
+  const holes: Shape[] = [];
+  for (let i = 0; i < 7; i++) {
+    const x = 7.5 + i * 4;
+    for (const y of [10, 13.5, 17, 23, 26.5, 30]) holes.push(rect(x, y, 1.8, 1.8, 'di-hole'));
+  }
+  return [
+    rect(4, 6, 32, 28, 'di-board di-edge', 2),
+    line('M5 21 H35', 'di-line di-dim'),
+    ...holes,
+    line('M12.4 14.4 C12.4 2 20.4 2 20.4 14.4', 'di-line di-wire-red'),
+    line('M24.4 27.4 C24.4 38 32.4 38 32.4 24', 'di-line di-wire-blue'),
+  ];
+}
+
+function tube(): Shape[] {
+  return [
+    circle(20, 25, 7, 'di-hot-glow'),
+    s('path', { class: 'di-glass di-edge', d: 'M12 32 V13 a8 8 0 0 1 16 0 V32 Z' }),
+    rect(15.5, 12, 9, 8, 'di-none di-plate'),
+    line('M16 28 l1.3 -4 l1.3 4 l1.4 -4 l1.4 4 l1.3 -4 l1.3 4', 'di-line di-heater'),
+    rect(10, 32, 20, 4, 'di-metal di-edge', 1),
+    line('M15 36 V39 M20 36 V39 M25 36 V39', 'di-line di-dim'),
+  ];
+}
+
+function scope(): Shape[] {
+  return [
+    rect(3, 7, 34, 27, 'di-body di-edge', 3),
+    rect(6, 10, 21, 18, 'di-crt', 1.5),
+    line('M8 14 H25 M8 19 H25 M8 24 H25 M11 12 V26 M16.5 12 V26 M22 12 V26', 'di-line di-crt-grid'),
+    line('M7 19 C10 11 13 11 16.5 19 S23 27 26 19', 'di-line di-crt-wave'),
+    circle(32, 14, 2.6, 'di-metal di-edge'),
+    circle(32, 22, 2.6, 'di-metal di-edge'),
+    rect(29.5, 27, 5, 2.5, 'di-accent', 0.8),
+    rect(6, 34, 5, 2.5, 'di-metal'),
+    rect(29, 34, 5, 2.5, 'di-metal'),
+  ];
+}
+
+function trophy(): Shape[] {
+  return [
+    line('M12 9 H7 a5 5 0 0 0 6 8', 'di-line di-gold-line'),
+    line('M28 9 H33 a5 5 0 0 1 -6 8', 'di-line di-gold-line'),
+    s('path', { class: 'di-gold di-edge', d: 'M11 5 H29 V13 a9 9 0 0 1 -18 0 Z' }),
+    rect(18, 21, 4, 7, 'di-gold di-edge'),
+    rect(13, 27, 14, 4, 'di-gold di-edge', 1),
+    rect(10, 31, 20, 6, 'di-wood di-edge', 1.5),
+    line('M15 9 C15 13 16 16 18 18', 'di-line di-shine'),
+  ];
+}
+
+const ICONS: Record<string, () => Shape[]> = {
+  'desk-mug': mug,
+  'desk-plant': plant,
+  'desk-tester': tester,
+  'desk-iron': iron,
+  'desk-breadboard': breadboard,
+  'desk-tube': tube,
+  'desk-scope': scope,
+  'desk-trophy': trophy,
+};
+
+/** 飾りの id の絵。知らない id は例外。 */
+export function deskIcon(id: string): SVGSVGElement {
+  const draw = ICONS[id];
+  if (!draw) throw new Error(`${id} の絵はありません`);
+  return s('svg', { class: 'desk-icon', 'data-desk': id, viewBox: '0 0 40 40', 'aria-hidden': 'true' }, ...draw());
+}
+
+/** 絵のある飾りの id(テスト用)。 */
+export const DESK_ICON_IDS: readonly string[] = Object.keys(ICONS);

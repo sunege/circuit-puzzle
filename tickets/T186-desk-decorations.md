@@ -68,3 +68,7 @@
 - 回路の電卓(T187)。
 
 ## 実装メモ
+- 机に並べる品物は `ui/deskModel.ts` の `deskItems(save)`(純粋)、帯は `screens/desk.ts`、絵は `deskIcons.ts`、CSS は `styles/desk.css`(index.css の最後)。
+- スマホ幅 375 では飾りのボタンが 35 px に縮んで 8 つと「飾り 8 / 8」が 1 行に収まる(帯の中の横スクロールは保険)。
+- 案内の文を押すとショップは最初の種類のタブで開く(「道具・飾り」のタブを直接開く道は作っていない。要るなら `gotoShop` に開くタブを足す)。
+- 絵のテストは node 環境なので、`createElementNS` だけの偽の document を `vi.stubGlobal` で入れて確かめた。

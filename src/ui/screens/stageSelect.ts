@@ -21,6 +21,7 @@ import { symbolIcon } from '../tray';
 import { openDataSheet } from './dataSheet';
 import { openChapter } from './learn';
 import { customList } from './customList';
+import { createDesk } from './desk';
 import { homeTabs } from './homeTabs';
 import { starsView, thumbOf } from './stageCardParts';
 
@@ -186,11 +187,13 @@ export const mountStageSelect: MountScreen = (root, store) => {
     sheet = openDataSheet(screen, store);
   });
 
+  const desk = createDesk(store, () => screen);
   const screen = h(
     'div',
     { class: 'screen stage-select' },
     h('header', { class: 'header' }, h('h1', { class: 'header-title' }, '回路パズル'), coins.el, shop, settings),
     homeTabs(store, 'puzzle'),
+    desk.el,
     banner,
     list,
   );
@@ -200,11 +203,13 @@ export const mountStageSelect: MountScreen = (root, store) => {
     if (state.notice !== prev.notice) paintNotice();
     if (state.save === prev.save) return;
     coins.set(state.save.coins);
+    desk.render(state.save);
     renderList();
   });
   return () => {
     unsubscribe();
     sheet?.close();
+    desk.close();
     screen.remove();
   };
 };

@@ -3,6 +3,7 @@ import { GOODS } from '../../game/economy';
 import type { GoodDef, GoodKind } from '../../game/economy';
 import { activeLook, buyGood, resetLook, sellGood, setLook } from '../../game/goods';
 import type { LookKind } from '../../game/goods';
+import { deskIcon } from '../deskIcons';
 import { h } from '../dom';
 import { goodCardState } from '../shopGoodsModel';
 import { updateSave } from '../state';
@@ -51,7 +52,7 @@ export function createGoodsShelf(store: AppStore): GoodsShelf {
     const el = h(
       'article',
       { class: 'good-card', 'data-good': good.id },
-      lookKind ? swatch(good) : null,
+      lookKind ? swatch(good) : good.kind === 'desk' ? h('span', { class: 'good-desk-icon' }, deskIcon(good.id)) : null,
       h(
         'div',
         { class: 'good-text' },
