@@ -43,3 +43,6 @@
 - 鉄心の飽和・センタータップ・信号用のトランス(L・R の違う種類。後のフェーズ)
 
 ## 実装メモ
+- 仕様どおり実装し、テスト 1〜9 の数値は変更なしで通った(`src/sim/transformer.ts`: `transformerModel`・`transformerCurrents`・`stampTransformer`)。
+- `board/potential.ts` の `edgesOf` に `transformer`(p1–p2・s1–s2 の 2 辺。一次と二次は結ばない)を足した(型の網羅のため)。T189 で盤側の扱いと合わせて見直すこと。
+- 状態(直前の電流)は `transient.ts` の `xfCurrent` が持つ。`DeviceBank` には入れていない。

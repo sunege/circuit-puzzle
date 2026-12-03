@@ -106,6 +106,7 @@ src/
 | `nmos` / `pmos` | gate, drain, source | FET(T101。`src/sim/mos.ts`)。区分線形の 3 状態 off・sat・lin(V_th = 2 V、gm = 1 S)。ゲートに電流は流れない。s = N +1・P −1、v_GS = s·(v_G − v_S)、v_DS = s·(v_D − v_S)、v_ov = v_GS − 2。off: 何も書かない。sat: N はドレイン → ソースに gm·v_ov(P はソース → ドレイン)。lin: ドレイン–ソースに 1/gm = 1 Ω。ドレインへ**流れ込む**電流(off 0、sat s·gm·v_ov、lin s·gm·v_DS。P の導通中は負)を `<id>:d` に記録 |
 | `opamp` | plus, minus, out | 区分線形の 3 状態(T48)。電源は内蔵とみなし、出力は GND に対して出す。入力に電流は流れない。線形: out–GND に 1 Ω と、GND → out に A·(v₊ − v₋)/1 Ω の電圧制御電流源(A = 1e5)。上: out–GND に 1 Ω と +9 V/1 Ω の電流源。下: −9 V。オペアンプから out へ流れ出る電流 (目標 − v_out)/1 Ω(目標は線形 A·(v₊ − v₋)・上 +9・下 −9)を `<id>:out` に記録(T65) |
 | `gate` | inputs[], out | 論理ゲート(T116。`src/sim/gate.ts`)。`op` は `'and' \| 'or' \| 'not' \| 'nand' \| 'nor' \| 'xor'`(`GateOp`。`not` は入力 1 本で、入力が 0 なら 1)。電源は内蔵 5 V とみなし、出力は GND に対して出す。入力に電流は流れない(つないでいない入力は gmin で 0 V = 0)。状態 low・high: out–GND に 1/10 Ω と、high なら GND → out に 5/10 A の電流源。ゲートから out へ流れ出る電流 (目標 5 V か 0 V − v_out)/10 Ω を `<id>:out` に記録 |
+| `transformer` | p1, p2, s1, s2, ratio | 結合コイル(T188。`src/sim/transformer.ts`)。p1–p2 が一次・s1–s2 が二次、**p1 と s1 が巻き始め(点)**。`ratio` = 巻数比 n(一次 : 二次 = n : 1)。L1 = `XF_PRIMARY_H` = 10 H、L2 = L1/n²、M = k·√(L1·L2)(k = `XF_COUPLING` = 0.999)、R1 = `XF_PRIMARY_OHMS` = 100 Ω、R2 = R1/n²(巻線抵抗は式に含め、内部節点は作らない)。後退オイラー: A = L/Δt + diag(R1, R2)、Γ = A⁻¹、H = Γ·L/Δt、i_n = H·i_prev + Γ·v_n(i1 は p1 → p2、i2 は s1 → s2)。Γ・H は `simulate` の始めに素子ごと 1 回(`transformerModel`)。スタンプは行 p1・p2 に ±(Γ11·v1 + Γ12·v2)、行 s1・s2 に ±(Γ12·v1 + Γ22·v2)(`stampTransformer`)と電流源 H·i_prev。状態は `transient.ts` が持つ(`DeviceBank` には入れない)。p1 へ流れ込む電流を `<id>:p`、s1 へ流れ込む電流を `<id>:s`(負荷へ出しているときは負)に記録。直流は通らず、一次と二次は電気的につながらない(gmin で解ける) |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
 状態を持つ素子の反復(T42。`src/sim/devices.ts`): ダイオードなど「状態ごとに線形な素子」は `StatefulModel` で表し、`DeviceBank` が 1 ステップの中で「今の状態でスタンプ → 解く → `next` で矛盾を調べて切り替える」を収束するまで繰り返す。前ステップの状態から始める。上限は `MAX_DEVICE_ITERATIONS` = 40 回。収束しなければ最後に解いた状態のまま進め、`warnings` に 1 件(`devices did not converge at t=…`)記録する。
@@ -169,6 +170,7 @@ export type ElementSpec =
   | { kind: 'inductor'; id: string; a: NodeId; b: NodeId; henries: number } // T44
   | { kind: 'switch'; id: string; a: NodeId; b: NodeId; events: SwitchEvent[] }
   | { kind: 'spdt'; id: string; common: NodeId; a: NodeId; b: NodeId; events: SpdtEvent[] }
+  | { kind: 'transformer'; id: string; p1: NodeId; p2: NodeId; s1: NodeId; s2: NodeId; ratio: number } // T188。p1・s1 が巻き始め(点)。ratio = 巻数比 n(一次 : 二次 = n : 1)
   | { kind: 'diode'; id: string; anode: NodeId; cathode: NodeId }
   | { kind: 'led'; id: string; anode: NodeId; cathode: NodeId }             // T46
   | { kind: 'zener'; id: string; anode: NodeId; cathode: NodeId; vz: number } // T46。vz = 降伏電圧
@@ -194,7 +196,7 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array;               // 長さ S+1
   voltages: Float64Array[];          // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタは `<id>:c`・`<id>:b`(T47。コレクタ・ベースへ流れ込む向き。T100 の PNP も同じキー・同じ向きで、導通中は負)。FET(T101)は `<id>:d`(ドレインへ流れ込む向き。P の導通中は負)。T65 で抵抗・コンデンサ・スイッチ(a→b。可変抵抗は `<id>:aw`・`<id>:wb`)、切替スイッチの `<id>:a`・`<id>:b`(common → a・b)、オペアンプの `<id>:out`(out へ流れ出る向き)を足した。論理ゲート(T116)も `<id>:out`(ゲートから out へ流れ出る向き)
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタは `<id>:c`・`<id>:b`(T47。コレクタ・ベースへ流れ込む向き。T100 の PNP も同じキー・同じ向きで、導通中は負)。FET(T101)は `<id>:d`(ドレインへ流れ込む向き。P の導通中は負)。トランス(T188)は `<id>:p`(p1 へ流れ込む)・`<id>:s`(s1 へ流れ込む。負荷へ出しているときは負)。T65 で抵抗・コンデンサ・スイッチ(a→b。可変抵抗は `<id>:aw`・`<id>:wb`)、切替スイッチの `<id>:a`・`<id>:b`(common → a・b)、オペアンプの `<id>:out`(out へ流れ出る向き)を足した。論理ゲート(T116)も `<id>:out`(ゲートから out へ流れ出る向き)
   short: { t: number; elementId: string; amps: number } | null;
   spark: { t: number; volts: number } | null; // T44。どこかの節点が初めて |v| > 1000 V になった時刻
   warnings: string[];

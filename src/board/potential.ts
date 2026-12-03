@@ -27,6 +27,11 @@ function edgesOf(el: ElementSpec, t: number): [number, number][] {
     case 'inductor':
     case 'ammeter':
       return [[el.a, el.b]];
+    case 'transformer':
+      return [
+        [el.p1, el.p2],
+        [el.s1, el.s2],
+      ]; // 一次と二次は電気的につながらない(T188)
     case 'diode':
     case 'led':
     case 'zener':

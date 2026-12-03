@@ -29,6 +29,7 @@ export type ElementSpec =
   | { kind: 'inductor'; id: string; a: NodeId; b: NodeId; henries: number }
   | { kind: 'switch'; id: string; a: NodeId; b: NodeId; events: SwitchEvent[] }
   | { kind: 'spdt'; id: string; common: NodeId; a: NodeId; b: NodeId; events: SpdtEvent[] }
+  | { kind: 'transformer'; id: string; p1: NodeId; p2: NodeId; s1: NodeId; s2: NodeId; ratio: number } // T188。p1・s1 が巻き始め(点)。ratio = 巻数比 n(一次 : 二次 = n : 1)
   | { kind: 'diode'; id: string; anode: NodeId; cathode: NodeId }
   | { kind: 'led'; id: string; anode: NodeId; cathode: NodeId } // T46
   | { kind: 'zener'; id: string; anode: NodeId; cathode: NodeId; vz: number } // T46。vz = 降伏電圧 [V]
@@ -57,7 +58,7 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array; // 長さ S+1
   voltages: Float64Array[]; // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタ(NPN・PNP)は `<id>:c`(コレクタへ流れ込む)・`<id>:b`(ベースへ流れ込む。PNP では負)。FET(T101)は `<id>:d`(ドレインへ流れ込む。P では導通中は負)。論理ゲート(T116)は `<id>:out`(ゲートから out へ流れ出る)
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタ(NPN・PNP)は `<id>:c`(コレクタへ流れ込む)・`<id>:b`(ベースへ流れ込む。PNP では負)。FET(T101)は `<id>:d`(ドレインへ流れ込む。P では導通中は負)。論理ゲート(T116)は `<id>:out`(ゲートから out へ流れ出る)。トランス(T188)は `<id>:p`(一次: p1 へ流れ込む)・`<id>:s`(二次: s1 へ流れ込む。負荷へ電流を出しているときは負)
   short: { t: number; elementId: string; amps: number } | null;
   /** どこかの節点の電圧の絶対値が 1000 V を超えた最初の時刻(T44。計算は止めない) */
   spark: { t: number; volts: number } | null;

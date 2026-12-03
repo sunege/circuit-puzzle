@@ -2,6 +2,8 @@ import { DeviceBank, MAX_DEVICE_ITERATIONS } from './devices';
 import { solveLinear } from './linalg';
 import { noiseGauss, thermalSources } from './noise';
 import { sourceEmf } from './source';
+import { stampTransformer, transformerCurrents, transformerModel } from './transformer';
+import type { TransformerModel } from './transformer';
 import {
   AMMETER_RESISTANCE,
   SOURCE_RESISTANCE,
@@ -42,6 +44,8 @@ function terminals(el: ElementSpec): NodeId[] {
       return [el.pos, el.neg];
     case 'spdt':
       return [el.common, el.a, el.b];
+    case 'transformer':
+      return [el.p1, el.p2, el.s1, el.s2];
     case 'diode':
     case 'led':
     case 'zener':
@@ -111,6 +115,9 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
     } else if (el.kind === 'spdt') {
       currents[`${el.id}:a`] = new Float64Array(len); // common → a
       currents[`${el.id}:b`] = new Float64Array(len); // common → b
+    } else if (el.kind === 'transformer') {
+      currents[`${el.id}:p`] = new Float64Array(len);
+      currents[`${el.id}:s`] = new Float64Array(len);
     }
   }
   // 熱雑音(T139): 抵抗ごとの列と強さ。添字は elements の並び
@@ -120,6 +127,10 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   const capVoltage = new Map<string, number>();
   // インダクタの直前の電流(a → b)。n = 0 の直前は 0 A
   const indCurrent = new Map<string, number>();
+  // トランス(T188): Γ・H は素子ごとに 1 回だけ計算。直前の電流 (i1, i2) は n = 0 の直前が 0 A
+  const xfModel = new Map<string, TransformerModel>();
+  const xfCurrent = new Map<string, [number, number]>();
+  for (const el of elements) if (el.kind === 'transformer') xfModel.set(el.id, transformerModel(el.ratio, dt));
   // 状態を持つ素子(ダイオードなど)。状態はステップ間で引き継ぐ
   const devices = new DeviceBank(elements);
   for (const id of devices.currentIds()) currents[id] = new Float64Array(len);
@@ -154,6 +165,9 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
             break;
           case 'inductor':
             stampInductor(sys, el.a, el.b, el.henries, dt, indCurrent.get(el.id) ?? 0);
+            break;
+          case 'transformer':
+            stampTransformer(sys, el.p1, el.p2, el.s1, el.s2, xfModel.get(el.id) as TransformerModel, xfCurrent.get(el.id) ?? [0, 0]);
             break;
           case 'switch':
             stampSwitch(sys, el.a, el.b, switchClosed(el.events, t));
@@ -219,6 +233,11 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
         // 後退オイラーと同じ式 C·(v_n − v_{n−1})/Δt(n = 0 の直前は 0 V)
         currents[el.id][r] = (el.farads * (vab - (capVoltage.get(el.id) ?? 0))) / dt;
         capVoltage.set(el.id, vab);
+      } else if (el.kind === 'transformer') {
+        const i = transformerCurrents(xfModel.get(el.id) as TransformerModel, xfCurrent.get(el.id) ?? [0, 0], v(el.p1) - v(el.p2), v(el.s1) - v(el.s2));
+        xfCurrent.set(el.id, i);
+        currents[`${el.id}:p`][r] = i[0];
+        currents[`${el.id}:s`][r] = i[1];
       } else if (el.kind === 'inductor') {
         const amps = inductorCurrent(el.henries, dt, indCurrent.get(el.id) ?? 0, v(el.a) - v(el.b));
         indCurrent.set(el.id, amps);
