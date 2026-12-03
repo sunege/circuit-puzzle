@@ -72,6 +72,8 @@ import stage74 from './data/stage74.json';
 import stage75 from './data/stage75.json';
 import stage76 from './data/stage76.json';
 import stage77 from './data/stage77.json';
+import stage78 from './data/stage78.json';
+import stage79 from './data/stage79.json';
 import { getDynamicStage } from './dynamic';
 import { LAB_STAGE, LAB_STAGE_ID } from './lab';
 import type { StageDef } from './types';
@@ -88,7 +90,7 @@ const RAW: unknown[] = [
   stage60, stage61, stage62, stage63, stage64,
   stage65, stage66, stage67,
   stage68, stage69, stage70, stage71,
-  stage72, stage73, stage74, stage75, stage76, stage77,
+  stage72, stage73, stage74, stage75, stage76, stage77, stage78, stage79,
 ];
 
 let cache: StageDef[] | null = null;
