@@ -59,7 +59,7 @@ describe('第 7 章のデータ', () => {
   it('単元とカードの数', () => {
     const c7 = allChapters()[6]!;
     expect(c7.lessons.map((l) => l.id)).toEqual(['c7-rule', 'c7-noninv', 'c7-inv', 'c7-integ', 'c7-schmitt', 'c7-osc']);
-    expect(c7.lessons.map((l) => l.cards.length)).toEqual([8, 8, 8, 8, 8, 8]);
+    expect(c7.lessons.map((l) => l.cards.length)).toEqual([9, 8, 8, 8, 8, 8]);
     expect(lessonNo('c7-integ')).toBe('7-4');
     expect(nextLessonId('c7-osc')).toBe('c8-ohm');
   });

@@ -32,14 +32,14 @@ describe('データ', () => {
     expect(lessonNo('c3-smooth')).toBe('3-4');
     const c3 = allChapters()[2]!;
     expect(c3.lessons.map((l) => l.id)).toEqual(['c3-ac', 'c3-diode', 'c3-halfwave', 'c3-smooth', 'c3-bridge']);
-    expect(c3.lessons.map((l) => l.cards.length)).toEqual([8, 7, 7, 8, 8]);
+    expect(c3.lessons.map((l) => l.cards.length)).toEqual([9, 8, 7, 8, 8]);
     expect(lessonsForStage(8).map((l) => l.id)).toEqual(['c3-diode', 'c3-halfwave']);
     expect(lessonsForStage(9).map((l) => l.id)).toEqual(['c3-smooth']);
     expect(lessonsForStage(33).map((l) => l.id)).toEqual(['c3-bridge']);
     expect(lessonsForStage(10).map((l) => l.id)).toEqual(['c3-bridge']);
     expect(lessonNo('c4-lowpass')).toBe('4-3');
     expect(allChapters()[3]!.lessons.map((l) => l.id)).toEqual(['c4-pot', 'c4-square', 'c4-lowpass', 'c4-highpass', 'c4-divlow']);
-    expect(allChapters()[3]!.lessons.map((l) => l.cards.length)).toEqual([8, 7, 7, 8, 8]);
+    expect(allChapters()[3]!.lessons.map((l) => l.cards.length)).toEqual([10, 8, 7, 8, 8]);
     expect(lessonsForStage(11).map((l) => l.id)).toEqual(['c4-pot']);
     expect(lessonsForStage(12).map((l) => l.id)).toEqual(['c4-square', 'c4-lowpass']);
     expect(lessonsForStage(13).map((l) => l.id)).toEqual(['c4-highpass']);

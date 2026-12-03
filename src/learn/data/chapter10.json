@@ -1116,6 +1116,29 @@
         },
         {
           "kind": "text",
+          "title": "FET の記号",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "part": "nmos",
+                "label": "N チャネル",
+                "pins": true
+              },
+              {
+                "part": "pmos",
+                "label": "P チャネル",
+                "pins": true
+              }
+            ]
+          },
+          "body": [
+            "FET の記号は、**ゲートの線がほかと離れています**。このすき間が、ゲートを仕切る薄い膜(電流が流れない)を表します。",
+            "真ん中の矢印は、**N が内向き・P が外向き**。矢印の向きで N と P を見分けます。"
+          ]
+        },
+        {
+          "kind": "text",
           "title": "N と P のちがい",
           "figure": {
             "kind": "table",
@@ -1722,6 +1745,35 @@
                 0
               ]
             }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "四角のゲートの記号",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "alt": "gate-and-box",
+                "label": "AND"
+              },
+              {
+                "alt": "gate-or-box",
+                "label": "OR"
+              },
+              {
+                "alt": "gate-not-box",
+                "label": "NOT"
+              },
+              {
+                "alt": "gate-xor-box",
+                "label": "XOR"
+              }
+            ]
+          },
+          "body": [
+            "このゲームのゲートの形(D 字・盾形・三角)は、アメリカの規格(**MIL 記号**)の書き方で、教科書や資料でもよく使います。",
+            "日本の規格(JIS)や国際規格(IEC)には、**四角の中に印**を書く記号もあります。AND は **&**、OR は **≥1**、NOT は **1** と出力の丸、XOR は **=1**。"
           ]
         },
         {

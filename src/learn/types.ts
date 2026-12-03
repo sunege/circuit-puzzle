@@ -1,4 +1,5 @@
 // 「学ぶ」の型(T141)。中身は src/learn/data/chapter1.json。
+import type { PartType } from '../board/model';
 /** 小さな表(真理値表など)。inputs は左から何列が入力か(区切りの線)、hl は目立たせる行(0 から) */
 export interface TableData {
   head: string[]; // 1〜6 個
@@ -70,7 +71,23 @@ export interface WaveFigure {
   fromS?: number; // この時刻から描く(0 より大きく durationS より小さい。省くと 0 から)
   caption?: string;
 }
-export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure;
+/** 回路記号の図の 1 つ(T181)。part・ground・alt はちょうど 1 つ */
+export type SymbolAlt = 'resistor-box' | 'gate-and-box' | 'gate-or-box' | 'gate-not-box' | 'gate-xor-box';
+export interface SymbolItem {
+  part?: PartType; // 盤と同じ記号
+  ground?: true; // 接地記号(GND)
+  alt?: SymbolAlt; // このゲームでは使わない書き方
+  label: string; // 記号の下の名前(12 文字くらいまで)
+  wave?: 'sine' | 'square'; // part が acSource のときの丸の中の波
+  closed?: true; // part が switch のとき、閉じた形
+  pins?: true; // 端子の名前を出す
+}
+export interface SymbolFigure {
+  kind: 'symbol';
+  items: SymbolItem[]; // 1〜4 個
+  caption?: string;
+}
+export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure;
 
 /** value・remove・flips・hz・setting のどれか 1 つ。setting は可変抵抗・可変コンデンサのつまみ 0〜1。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })。hz は交流電源の周波数 */
 export interface TweakOption {

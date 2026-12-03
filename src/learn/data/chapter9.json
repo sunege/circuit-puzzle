@@ -1376,6 +1376,29 @@
         },
         {
           "kind": "text",
+          "title": "NPN と PNP の記号",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "part": "npn",
+                "label": "NPN",
+                "pins": true
+              },
+              {
+                "part": "pnp",
+                "label": "PNP",
+                "pins": true
+              }
+            ]
+          },
+          "body": [
+            "2 つの記号のちがいは、**エミッタの矢印の向き**だけ。NPN は**外向き**、PNP は**内向き**(ベースへ向く)。",
+            "矢印は、エミッタを電流が流れる向きです。NPN はエミッタから出ていき、PNP はエミッタから入ります。"
+          ]
+        },
+        {
+          "kind": "text",
           "title": "入力が 0 V で光る",
           "figure": {
             "kind": "wave",

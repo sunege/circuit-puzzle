@@ -51,7 +51,7 @@ describe('第 6 章のデータ', () => {
   it('単元とカードの数', () => {
     const c6 = allChapters()[5]!;
     expect(c6.lessons.map((l) => l.id)).toEqual(['c6-led', 'c6-zener', 'c6-switch', 'c6-amp', 'c6-astable']);
-    expect(c6.lessons.map((l) => l.cards.length)).toEqual([8, 8, 8, 8, 8]);
+    expect(c6.lessons.map((l) => l.cards.length)).toEqual([9, 9, 9, 8, 8]);
     expect(lessonNo('c6-amp')).toBe('6-4');
     expect(nextLessonId('c6-astable')).toBe('c7-rule');
   });

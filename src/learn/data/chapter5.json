@@ -33,6 +33,22 @@
         },
         {
           "kind": "text",
+          "title": "コイルの記号",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "part": "inductor",
+                "label": "コイル"
+              }
+            ]
+          },
+          "body": [
+            "コイルの記号は、**山が続いた形**。ぐるぐる巻いた線を横から見た形です。"
+          ]
+        },
+        {
+          "kind": "text",
           "title": "電流はゆっくり",
           "figure": {
             "kind": "wave",
