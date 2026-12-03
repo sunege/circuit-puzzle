@@ -9,6 +9,9 @@ export function costText(cost: number, reference: number): { text: string; ok: b
   return { text: `いまのコスト ${cost} / 想定解 ${reference} コイン`, ok: cost <= reference };
 }
 
+/** コストの目安・所持コインを出す面か。実験室・ブラックボックス(T72・T106)・単元の面(T179。コインを使わない)は出さない。 */
+export const showsCost = (stage: StageDef): boolean => !stage.lab && !stage.blackBox && stage.lesson !== true;
+
 export interface CostLine {
   el: HTMLElement;
   update(board: BoardState): void;

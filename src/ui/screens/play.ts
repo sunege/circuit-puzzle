@@ -15,7 +15,7 @@ import { createViewport } from '../board/viewport';
 import { grantedMessage } from '../granted';
 import { debutCardType } from '../partCards';
 import { onWideChange } from '../layout';
-import { createCostLine } from '../costLine';
+import { createCostLine, showsCost } from '../costLine';
 import { boardWarningText } from '../measure';
 import { setMeasureHook } from '../devHooks';
 import { openSheet } from '../sheet';
@@ -121,14 +121,14 @@ export const mountPlay: MountScreen = (root, store) => {
   // トレイの場所: 上の端にコストの目安。その下に部品トレイ(部品を選んでいる間も出したまま。操作は盤の上のツールバー)
   const trayEl = h('footer', { class: 'tray' });
   const trayBody = h('div', { class: 'tray-body' });
-  const cost = stage.lab || stage.blackBox ? null : createCostLine(stage); // 実験室・ブラックボックスにコストの目安はない(T72・T106)
+  const cost = showsCost(stage) ? createCostLine(stage) : null; // 実験室・ブラックボックス・単元の面にコストの目安はない(T72・T106・T179)
   cost?.update(play.history.present);
   trayEl.append(...(cost ? [cost.el] : []), trayBody);
 
   // 狭い画面では main・side は display: contents で 1 列に並ぶ。広い画面では左に盤、右の列にグラフとトレイ(T34)
   const main = h('div', { class: 'play-main' }, goal, board);
   const side = h('div', { class: 'play-side sheet-dock' }, graph, trayEl);
-  const screen = h('div', { class: 'screen play' }, header, main, side);
+  const screen = h('div', { class: stage.lesson ? 'screen play lesson' : 'screen play' }, header, main, side);
   root.append(screen);
 
   // 初登場の素子をもらったときの知らせ(3 秒で消える)
@@ -347,7 +347,7 @@ export const mountPlay: MountScreen = (root, store) => {
 
   const unsubscribe = store.subscribe((state, prev) => {
     if (state.save !== prev.save) {
-      coins.set(state.save.coins);
+      coins?.set(state.save.coins);
       tray?.update();
     }
     if (state.play?.history === prev.play?.history) return;

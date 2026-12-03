@@ -1,0 +1,48 @@
+/* 単元の面(stage.lesson)のスマホ幅の配置(T179): 回路が見える高さを残す。広い画面は今のまま */
+@media not all and (min-width: 900px) and (min-height: 560px) {
+  /* ヘッダーは 1 行。題は 1 行で … に切る(ボタンを 2 段目に回さない) */
+  .screen.lesson > .header {
+    flex-wrap: nowrap;
+  }
+
+  .screen.lesson > .header .header-title {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .screen.lesson > .header {
+    gap: 2px;
+  }
+
+  .screen.lesson > .header .btn {
+    flex: none;
+    padding: 0 6px;
+  }
+
+  .screen.lesson > .header .btn-icon {
+    min-width: 30px;
+  }
+
+  /* 目標の文は単元で唯一の指示なので、全文を折り返して出す */
+  .screen.lesson .goal {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+    overflow: visible;
+  }
+
+  /* 真理値表は行の数だけ高さを取り、中でスクロールさせない(入力 3 つで 8 行) */
+  .screen.lesson .logic-body {
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* グラフを低くして盤に高さを回す */
+  .screen.lesson .graph-body {
+    height: clamp(90px, 15dvh, 130px);
+  }
+}

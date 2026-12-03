@@ -17,6 +17,9 @@ export const MAX_SCALE = 3;
 
 export const clampScale = (s: number): number => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 
+/** 回路に合わせる(fitView)だけが下回れる倍率。広い回路をスマホの幅に収めるため(T179)。 */
+export const FIT_MIN_SCALE = 0.3;
+
 /** 表示領域の端から使わない幅(画面 px)。右下のボタン群の帯などを避けるのに使う。 */
 export interface FitInsets {
   top?: number;
@@ -37,7 +40,7 @@ export function fitView(bounds: Rect, size: Size, insets: FitInsets = {}): ViewS
   };
   const ux = usable(size.w, insets.left, insets.right);
   const uy = usable(size.h, insets.top, insets.bottom);
-  const scale = clampScale(Math.min(ux.len / bounds.w, uy.len / bounds.h));
+  const scale = Math.min(MAX_SCALE, Math.max(FIT_MIN_SCALE, Math.min(ux.len / bounds.w, uy.len / bounds.h)));
   return {
     scale,
     x: bounds.x + bounds.w / 2 - (ux.from + ux.len / 2) / scale,
@@ -47,7 +50,7 @@ export function fitView(bounds: Rect, size: Size, insets: FitInsets = {}): ViewS
 
 /** anchor(画面 px)の下のワールド座標を動かさずに、factor 倍に拡大縮小する。 */
 export function zoomAt(view: ViewState, factor: number, anchor: { x: number; y: number }): ViewState {
-  const scale = clampScale(view.scale * factor);
+  const scale = Math.min(MAX_SCALE, Math.max(Math.min(MIN_SCALE, view.scale), view.scale * factor)); // 回路に合わせて 0.5 未満のときは、それより小さくはしない
   const wx = view.x + anchor.x / view.scale;
   const wy = view.y + anchor.y / view.scale;
   return { scale, x: wx - anchor.x / scale, y: wy - anchor.y / scale };

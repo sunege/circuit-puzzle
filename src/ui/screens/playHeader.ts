@@ -22,12 +22,13 @@ export interface PlayHeader {
   /** ブラックボックスの面だけ(T106): 「答える」と「測った回数 N / M」。 */
   answerButton: HTMLButtonElement | null;
   measureCount: HTMLElement | null;
-  coins: ReturnType<typeof createCoinChip>;
+  /** 単元の面などコインを出さない面は null(T179)。 */
+  coins: ReturnType<typeof createCoinChip> | null;
 }
 
 /** ヘッダーの題。単元の面は「練習: 〜」(T144)、実験室・自作は題だけ、ほかは面の番号つき。 */
 function headerTitle(stage: StageDef): string {
-  if (stage.lesson) return `練習: ${stage.title}`;
+  if (stage.lesson) return stage.blackBox ? stage.title : `練習: ${stage.title}`; // 箱の面はボタンが多く、題に幅を残すため「練習: 」を付けない(T179)
   return stage.lab || stage.custom ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`;
 }
 
@@ -48,13 +49,13 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
   const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files' }, '📁 回路') : null;
   const answerButton = stage.blackBox ? h('button', { class: 'btn btn-primary answer-button', type: 'button', 'data-action': 'answer' }, '答える') : null;
   const measureCount = stage.blackBox ? h('span', { class: 'measure-count', 'aria-live': 'polite' }) : null;
-  const coins = createCoinChip(store.getState().save.coins, lesson ? undefined : () => gotoShop(store, stage.id));
+  const coins = lesson ? null : createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
   const header = h(
     'header',
     { class: 'header' },
     back,
     h('h1', { class: 'header-title' }, headerTitle(stage), stage.practice ? practiceTag() : null),
-    coins.el,
+    coins?.el,
     measureCount,
     undo,
     redo,

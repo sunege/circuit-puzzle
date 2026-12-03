@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardBounds } from './geometry';
-import { AUTO_PAN_EDGE_PX, AUTO_PAN_STEP_PX, MAX_SCALE, MIN_SCALE, autoPanDelta, clampScale, clampView, fitView, panBy, zoomAt } from './viewState';
+import { AUTO_PAN_EDGE_PX, AUTO_PAN_STEP_PX, FIT_MIN_SCALE, MAX_SCALE, MIN_SCALE, autoPanDelta, clampScale, clampView, fitView, panBy, zoomAt } from './viewState';
 
 const bounds = boardBounds(7, 9);
 
@@ -35,12 +35,28 @@ describe('fitView', () => {
     expect(v.scale).toBeCloseTo(clampScale(Math.min(375 / boardBounds(3, 3).w, 170 / boardBounds(3, 3).h)));
   });
 
-  it('縮小の下限を超えない', () => {
-    expect(fitView(bounds, { w: 10, h: 10 }).scale).toBe(MIN_SCALE);
+  it('回路に合わせる縮小の下限を超えない', () => {
+    expect(fitView(bounds, { w: 10, h: 10 }).scale).toBe(FIT_MIN_SCALE);
+  });
+
+  it('広い回路は 0.5 未満まで縮めて、ツールバーの高さを空けた範囲に外枠が収まる(T179)', () => {
+    const wide = { x: -29, y: 28, w: 850, h: 520 };
+    const size = { w: 375, h: 300 };
+    const v = fitView(wide, size, { bottom: 44 });
+    expect(v.scale).toBeLessThan(MIN_SCALE);
+    expect(v.x).toBeLessThanOrEqual(wide.x + 1e-9);
+    expect(v.x + size.w / v.scale).toBeGreaterThanOrEqual(wide.x + wide.w - 1e-9);
+    expect(v.y).toBeLessThanOrEqual(wide.y + 1e-9);
+    expect((wide.y + wide.h - v.y) * v.scale).toBeLessThanOrEqual(size.h - 44 + 1e-6);
   });
 });
 
 describe('zoomAt', () => {
+  it('回路に合わせて 0.5 未満のとき、縮小してもそれより小さくなるだけで、拡大に戻らない(T179)', () => {
+    expect(zoomAt({ scale: 0.4, x: 0, y: 0 }, 0.8, { x: 0, y: 0 }).scale).toBeCloseTo(0.4);
+    expect(zoomAt({ scale: 0.4, x: 0, y: 0 }, 1.25, { x: 0, y: 0 }).scale).toBeCloseTo(0.5);
+  });
+
   it('アンカーの下のワールド座標が動かない', () => {
     const v = { scale: 1.2, x: -20, y: 10 };
     const anchor = { x: 150, y: 90 };
