@@ -125,6 +125,7 @@
               "w–b 60%",
               "a–w 40%"
             ],
+            "parts": ["resistor", "resistor"],
             "caption": "9 V を 60% と 40% に分ける"
           },
           "unit": "V",
@@ -816,6 +817,7 @@
               "上 10 kΩ",
               "下 ? kΩ"
             ],
+            "parts": ["resistor", "resistor"],
             "caption": "6 V を 4 V と 2 V に分ける"
           },
           "unit": "kΩ",

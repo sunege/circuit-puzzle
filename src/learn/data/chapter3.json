@@ -265,6 +265,7 @@
               { "label": "GND", "v": 0 }
             ],
             "steps": ["ダイオードで 0.7 V", "抵抗で 4.3 V"],
+            "parts": ["diode", "resistor"],
             "caption": "通しているとき"
           },
           "body": [
@@ -366,7 +367,8 @@
               { "label": "入力の山", "v": 5 },
               { "label": "OUT の山", "v": 4.3, "hide": true }
             ],
-            "steps": ["ダイオードで 0.7 V"]
+            "steps": ["ダイオードで 0.7 V"],
+            "parts": ["diode"]
           },
           "unit": "V",
           "answer": 4.3,

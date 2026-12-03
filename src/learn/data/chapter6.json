@@ -110,7 +110,8 @@
             "steps": [
               "抵抗に 6.9 V",
               "LED に 2.1 V"
-            ]
+            ],
+            "parts": ["resistor", "led"]
           },
           "body": [
             "LED は、光るために**約 2 V** を使います。電池を大きくしても、LED にかかるのは 2 V くらいのまま。",
@@ -169,6 +170,7 @@
               "抵抗に ? V",
               "LED に 2 V"
             ],
+            "parts": ["resistor", "led"],
             "caption": "5 V の電池のとき"
           },
           "unit": "Ω",
@@ -356,6 +358,7 @@
               "抵抗に 3.9 V",
               "ツェナーに 5.1 V"
             ],
+            "parts": ["resistor", "zener"],
             "caption": "電源が 9 V のとき"
           },
           "body": [

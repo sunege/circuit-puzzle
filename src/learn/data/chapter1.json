@@ -21,7 +21,7 @@
         {
           "kind": "text",
           "title": "高さの差が電圧",
-          "figure": { "kind": "levels", "points": [{ "label": "−", "v": 0 }, { "label": "+", "v": 1.5 }], "steps": ["電池 1 個"] },
+          "figure": { "kind": "levels", "points": [{ "label": "−", "v": 0 }, { "label": "+", "v": 1.5 }], "steps": ["電池 1 個"], "parts": ["battery"] },
           "body": [
             "この高さの差を**電圧**といいます。単位は **V(ボルト)** です。",
             { "kind": "point", "text": "1.5 V の電池なら、+ は − より 1.5 V 高い。" }
@@ -74,7 +74,7 @@
           "kind": "choice",
           "title": "電池 1 個なら?",
           "question": "1.5 V の電池の − を GND につなぎました。+ は何 V?",
-          "figure": { "kind": "levels", "points": [{ "label": "−(GND)", "v": 0 }, { "label": "+", "v": 1.5, "hide": true }], "steps": ["1.5 V の電池"] },
+          "figure": { "kind": "levels", "points": [{ "label": "−(GND)", "v": 0 }, { "label": "+", "v": 1.5, "hide": true }], "steps": ["1.5 V の電池"], "parts": ["battery"] },
           "options": [
             { "label": "0 V", "why": "0 V なのは − の側です。+ はそこから 1.5 V 高くなります。" },
             { "label": "1.5 V", "correct": true, "why": "GND が 0 V なので、+ は 0 + 1.5 = **1.5 V** です。" },
@@ -96,7 +96,8 @@
           "figure": {
             "kind": "levels",
             "points": [{ "label": "GND", "v": 0 }, { "label": "下の +", "v": 1.5 }, { "label": "上の +", "v": 3, "hide": true }],
-            "steps": ["電池 1.5 V", "電池 1.5 V"]
+            "steps": ["電池 1.5 V", "電池 1.5 V"],
+            "parts": ["battery", "battery"]
           },
           "unit": "V",
           "answer": 3,
@@ -345,7 +346,8 @@
           "figure": {
             "kind": "levels",
             "points": [{ "label": "+", "v": 9 }, { "label": "真ん中", "v": 6 }, { "label": "GND", "v": 0 }],
-            "steps": ["1 kΩ で 3 V 下がる", "2 kΩ で 6 V 下がる"]
+            "steps": ["1 kΩ で 3 V 下がる", "2 kΩ で 6 V 下がる"],
+            "parts": ["resistor", "resistor"]
           },
           "body": [
             "電圧は、抵抗ごとに分かれます。",
@@ -423,7 +425,8 @@
           "figure": {
             "kind": "levels",
             "points": [{ "label": "+", "v": 9 }, { "label": "真ん中", "v": 3, "hide": true }, { "label": "GND", "v": 0 }],
-            "steps": ["上 2 kΩ", "下 1 kΩ"]
+            "steps": ["上 2 kΩ", "下 1 kΩ"],
+            "parts": ["resistor", "resistor"]
           },
           "unit": "V",
           "answer": 3,
@@ -437,7 +440,8 @@
           "figure": {
             "kind": "levels",
             "points": [{ "label": "+", "v": 9 }, { "label": "真ん中", "v": 6 }, { "label": "GND", "v": 0 }],
-            "steps": ["上 1 kΩ", "下 ? kΩ"]
+            "steps": ["上 1 kΩ", "下 ? kΩ"],
+            "parts": ["resistor", "resistor"]
           },
           "unit": "kΩ",
           "answer": 2,

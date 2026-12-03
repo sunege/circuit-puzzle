@@ -47,6 +47,7 @@
             "steps": [
               "箱: ?"
             ],
+            "parts": ["box"],
             "caption": "箱を電池にじかにつなぐ"
           },
           "options": [
@@ -150,6 +151,7 @@
               "10 kΩ: 3 V",
               "箱: 6 V"
             ],
+            "parts": ["resistor", "box"],
             "caption": "OUT が 6 V のとき"
           },
           "body": [
@@ -186,6 +188,7 @@
               "10 kΩ: ?",
               "箱: 3 V"
             ],
+            "parts": ["resistor", "box"],
             "caption": "OUT が 3 V のとき"
           },
           "unit": "kΩ",
@@ -575,6 +578,7 @@
               "1 kΩ: 4.5 V",
               "箱: 4.5 V"
             ],
+            "parts": ["resistor", "box"],
             "caption": "どちら向きでも"
           },
           "options": [
@@ -1002,6 +1006,7 @@
               "1 kΩ: 1 V",
               "箱: 4 V"
             ],
+            "parts": ["resistor", "box"],
             "caption": "始まりの瞬間"
           },
           "unit": "kΩ",

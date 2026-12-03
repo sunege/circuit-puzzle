@@ -278,6 +278,7 @@
               "Rf に 2 V",
               "Rg に 1 V"
             ],
+            "parts": ["resistor", "resistor"],
             "caption": "入力が 1 V のとき"
           },
           "body": [

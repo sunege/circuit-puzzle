@@ -137,7 +137,8 @@
             "steps": [
               "22 kΩ",
               "4.7 kΩ"
-            ]
+            ],
+            "parts": ["resistor", "resistor"]
           },
           "unit": "V",
           "answer": 1.58,
@@ -368,7 +369,8 @@
             "steps": [
               "10 kΩ",
               "1 kΩ"
-            ]
+            ],
+            "parts": ["resistor", "resistor"]
           },
           "unit": "V",
           "answer": 0.45,

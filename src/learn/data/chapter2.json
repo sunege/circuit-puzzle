@@ -222,6 +222,7 @@
               { "label": "OUT", "v": 0 }
             ],
             "steps": ["10 kΩ に 5 V"],
+            "parts": ["resistor"],
             "caption": "閉じた直後"
           },
           "unit": "mA",
