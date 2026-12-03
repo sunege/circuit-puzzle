@@ -5,7 +5,8 @@
 ## 文書
 
 - `docs/spec.md` — 設計書(何を作るか)
-- `docs/architecture.md` — 型・ディレクトリ・規約(どう作るか)
+- `docs/architecture.md` — 型・ディレクトリ・規約(どう作るか)。10 節が「いま守る決まり」
+- `docs/decisions-log.md` — 決定の経緯と古い実装メモ。普段は読まず、architecture.md に見当たらない段落・関数名を grep で引く
 - `tickets/README.md` — チケットの一覧と状態
 - `tickets/Txx-*.md` — 1 チケット = 1 セッションの作業
 
