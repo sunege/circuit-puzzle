@@ -123,13 +123,23 @@ export function isTriangleShaped(type: PlacedPart['type']): boolean {
   return type === 'opamp' || type.startsWith('gate');
 }
 
+/** トランス(T189)。4 端子 (0,±1)・(3,±1) で、オペアンプと同じ大きさの枠・アイコン。 */
+export function isTransformer(type: PlacedPart['type']): boolean {
+  return type === 'transformer';
+}
+
+/** オペアンプと同じ大きさの枠(幅 3 マス・高さ 2 マス)の部品(オペアンプ・論理ゲート・トランス)。 */
+export function isWideShaped(type: PlacedPart['type']): boolean {
+  return isTriangleShaped(type) || isTransformer(type);
+}
+
 /**
  * 部品の選択の枠(回す前の、部品の原点からのワールド座標)。本体と端子を囲む。
  * overlay の選択の枠と、ツールバーの位置決め(toolbarPlace)で使う。
  */
 export function selectionFrame(type: PlacedPart['type']): Rect {
   if (isForkShaped(type)) return { x: -12, y: -52, w: 104, h: 104 };
-  if (isTriangleShaped(type)) return { x: -12, y: -52, w: 144, h: 104 }; // − (0,-40)・+ (0,40)・out (120,0)
+  if (isWideShaped(type)) return { x: -12, y: -52, w: 144, h: 104 }; // − (0,-40)・+ (0,40)・out (120,0)。トランスは (0,±40)・(120,±40)
   if (type === 'pot') return { x: -12, y: -52, w: 104, h: 78 }; // 中点 w (40, -40) まで
   return { x: -12, y: -26, w: 104, h: 52 };
 }

@@ -38,3 +38,6 @@ export const POT_VALUES: readonly number[] = [1000, 10000, 100000];
 
 /** 可変コンデンサの最大の容量: 1・10・100・1000 µF。単位 F(T45)。 */
 export const VARCAP_VALUES: readonly number[] = [1e-6, 1e-5, 1e-4, 1e-3];
+
+/** トランスの巻数比 n(一次 : 二次 = n : 1。T189)。既定 10。 */
+export const TRANSFORMER_RATIOS: readonly number[] = [1, 2, 5, 10, 20];

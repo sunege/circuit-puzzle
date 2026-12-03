@@ -15,6 +15,8 @@ export interface DemoSpec {
   durationS: number;
   dt?: number;
   probe: Probe;
+  /** 比べるための 2 本目(薄い線。T189 のトランスの一次)。同じ目盛りで描く */
+  ref?: Probe;
   caption: string;
 }
 
@@ -273,12 +275,36 @@ export const PART_CARDS: Record<PartType, PartCard> = {
     lead: '通る電流を測る部品(電流計)。',
     points: ['測りたい道に一列に入れる。'],
   },
+  transformer: {
+    lead: '2 つのコイルを鉄心で結んだもの(トランス)。巻き数の比で交流の電圧を変える。',
+    points: [
+      '巻数比 10:1 なら、二次(右)の電圧は一次(左)のおよそ 1/10。',
+      '直流は通らない(一次に電池をつなぐと、二次はすぐ 0 V になる)。',
+      '一次と二次は電気的につながっていない。点(●)のある端どうしが同じ向きに動く。',
+    ],
+    demo: {
+      // 一次 = ±10 V・50 Hz、10:1 の二次に 1 kΩ
+      netlist: {
+        nodeCount: 3,
+        elements: [
+          { kind: 'acSource', id: 'S', pos: 1, neg: 0, amplitude: 10, hz: 50 },
+          { kind: 'transformer', id: 'T', p1: 1, p2: 0, s1: 2, s2: 0, ratio: 10 },
+          { kind: 'resistor', id: 'R', a: 2, b: 0, ohms: 1000 },
+        ],
+      },
+      durationS: 0.1,
+      dt: 1e-4,
+      probe: { kind: 'voltage', node: 2 },
+      ref: { kind: 'voltage', node: 1 },
+      caption: '一次の ±10 V(薄い線)が、10:1 の二次では約 ±1 V',
+    },
+  },
 };
 
 /** デモの波形(等間隔 n 点)。数値は手で書かず、その場で解く。 */
-export function demoSeries(demo: DemoSpec, n = 120): Float64Array {
+export function demoSeries(demo: DemoSpec, n = 120, probe: Probe = demo.probe): Float64Array {
   const result = simulate(demo.netlist, { duration: demo.durationS, dt: demo.dt });
-  return sampleUniform(result.times, readProbe(result, demo.probe), n);
+  return sampleUniform(result.times, readProbe(result, probe), n);
 }
 
 /**

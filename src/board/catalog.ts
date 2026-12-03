@@ -4,12 +4,13 @@ import {
   INDUCTOR_VALUES,
   POT_VALUES,
   RESISTOR_VALUES,
+  TRANSFORMER_RATIOS,
   VARCAP_VALUES,
   ZENER_VALUES,
 } from './eseries';
 import type { PartType } from './model';
 
-export type ValueKind = 'volts' | 'ohms' | 'farads' | 'henries';
+export type ValueKind = 'volts' | 'ohms' | 'farads' | 'henries' | 'ratio';
 
 export interface TerminalDef {
   name: string;
@@ -86,6 +87,7 @@ export const PART_TYPES: readonly PartType[] = [
   'gateNand',
   'gateNor',
   'gateXor',
+  'transformer',
   'acSource',
   'ammeter',
 ];
@@ -315,6 +317,23 @@ export const CATALOG: Record<PartType, PartDef> = {
   gateNand: gate('gateNand', 'NAND'),
   gateNor: gate('gateNor', 'NOR'),
   gateXor: gate('gateXor', 'XOR'),
+  transformer: {
+    // トランス(T189): 左が一次 p1(上)・p2(下)、右が二次 s1(上)・s2(下)。p1・s1 が巻き始め。値は巻数比 n(n : 1)
+    type: 'transformer',
+    label: 'トランス',
+    terminals: [
+      { name: 'p1', dx: 0, dy: -1 },
+      { name: 'p2', dx: 0, dy: 1 },
+      { name: 's1', dx: 3, dy: -1 },
+      { name: 's2', dx: 3, dy: 1 },
+    ],
+    body: [-1, 0, 1].flatMap((dy) => [{ dx: 1, dy }, { dx: 2, dy }]),
+    valueKind: 'ratio',
+    placeable: true,
+    adjustable: false,
+    defaultValue: 10,
+    candidates: TRANSFORMER_RATIOS,
+  },
   acSource: {
     type: 'acSource',
     label: '交流電源',

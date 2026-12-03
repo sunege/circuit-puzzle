@@ -36,6 +36,13 @@
   border-radius: calc(var(--radius) - 4px);
 }
 
+/* 比べる 2 本目(トランスの一次。T189)は薄い線 */
+.card-demo-svg .card-demo-ref {
+  stroke: var(--text-dim);
+  stroke-opacity: 0.5;
+  stroke-width: 1.6;
+}
+
 .card-demo-caption {
   margin-top: var(--space-1);
   font-size: var(--font-s);

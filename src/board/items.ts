@@ -11,7 +11,7 @@ export interface ParsedItem {
   value?: number;
 }
 
-/** 値を持つ種類か(battery / resistor / capacitor / inductor / pot / varcap / zener)。 */
+/** 値を持つ種類か(battery / resistor / capacitor / inductor / pot / varcap / zener / transformer)。 */
 export function hasItemValue(type: PartType): boolean {
   return CATALOG[type].valueKind !== null;
 }
@@ -80,6 +80,8 @@ export function formatValue(type: PartType, value: number | undefined): string {
     case 'inductor':
       if (value >= 1) return `${num(value)} H`;
       return `${num(value * 1e3)} mH`;
+    case 'transformer':
+      return `${num(value)}:1`; // 巻数比(一次 : 二次。T189)
     default:
       return '';
   }

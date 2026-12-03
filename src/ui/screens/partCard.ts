@@ -17,12 +17,14 @@ const DEMO_H = 90;
 /** デモの小さな波形(0 V の線つき)。 */
 function demoView(demo: DemoSpec): HTMLElement {
   const series = demoSeries(demo);
-  const range = thumbRange([series]);
+  const ref = demo.ref ? demoSeries(demo, undefined, demo.ref) : null; // 比べる 2 本目(T189)
+  const range = thumbRange(ref ? [series, ref] : [series]);
   const zero = thumbY(0, range, DEMO_H);
   const svg = s(
     'svg',
     { class: 'card-demo-svg', viewBox: `0 0 ${DEMO_W} ${DEMO_H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': demo.caption },
     s('line', { class: 'thumb-zero', x1: 0, x2: DEMO_W, y1: zero, y2: zero }),
+    ...(ref ? [s('path', { class: 'thumb-line card-demo-ref', d: thumbPath(ref, range, DEMO_W, DEMO_H) })] : []),
     s('path', { class: 'thumb-line probe-0', d: thumbPath(series, range, DEMO_W, DEMO_H) }),
   );
   return h('figure', { class: 'card-demo' }, svg, h('figcaption', { class: 'card-demo-caption' }, demo.caption));

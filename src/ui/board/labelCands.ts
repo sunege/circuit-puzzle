@@ -51,7 +51,8 @@ export interface LabelCand {
 /** 部品の局所座標の中央 mid・原点 (ox, oy)・丸い記号か(round)から、文字 text の置き場所の候補(優先順)を作る。 */
 export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy: number; mid: { x: number; y: number }; round: boolean }): LabelCand[] {
   const { ox, oy, mid, round } = at;
-  const gap = round ? 24 : 20;
+  const xf = part.type === 'transformer'; // トランス(T189)は高さ 2 マスの記号の上下(縦向きなら左右)に置く
+  const gap = xf ? 48 : round ? 24 : 20;
   const texts = [text];
   const split = splitText(part, text);
   if (split) texts.push(split);
@@ -59,7 +60,7 @@ export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy:
   // 1・2. 記号の両側(1 行の版、続いて分けた版)
   for (const t of texts) {
     const size = labelSize(t);
-    const dist = (round ? 28 : part.type === 'varcap' ? 27 : 22) + (size.h - LABEL_H) / 2; // 可変コンデンサは斜めの矢印を避ける
+    const dist = (xf ? 54 : round ? 28 : part.type === 'varcap' ? 27 : 22) + (size.h - LABEL_H) / 2; // 可変コンデンサは斜めの矢印を避ける
     // 可変抵抗は中点 w(局所 y = −40)の側に文字を置かない
     const sides = part.type === 'pot' ? [dist] : [-dist, dist];
     for (const ly of sides) {
@@ -76,7 +77,7 @@ export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy:
   // 3. 軸の向きの外側(端子の先)。いちばん小さくなる版の文字を使う
   const last = texts[texts.length - 1];
   const size = labelSize(last);
-  for (const lx of [0, 80]) {
+  for (const lx of [0, xf ? 120 : 80]) {
     const [ex, ey] = rotatePx(lx, 0, part.rot);
     const [ax, ay] = rotatePx(lx === 0 ? -1 : 1, 0, part.rot);
     const e = { x: ox + ex, y: oy + ey };
@@ -94,7 +95,7 @@ export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy:
   const far = labelSize(texts[texts.length - 1]);
   for (let k = 1; k <= 6; k++) {
     for (const sg of part.type === 'pot' ? [1] : [-1, 1]) {
-      const ly = sg * ((round ? 28 : 22) + (far.h - LABEL_H) / 2 + k * 20);
+      const ly = sg * ((xf ? 54 : round ? 28 : 22) + (far.h - LABEL_H) / 2 + k * 20);
       const off = rotatePx(0, ly, part.rot);
       const rect = labelRect(mid, off, far, gap);
       const [dx, dy] = off;

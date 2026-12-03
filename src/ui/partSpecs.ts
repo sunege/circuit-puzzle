@@ -23,6 +23,8 @@ import {
   SWITCH_OPEN_OHMS,
   ZENER_BREAKDOWN_OHMS,
 } from '../sim/stamps';
+import { XF_COUPLING, XF_PRIMARY_H, XF_PRIMARY_OHMS } from '../sim/transformer';
+import { TRANSFORMER_RATIOS } from '../board/eseries';
 
 export interface SpecRow {
   label: string;
@@ -314,4 +316,14 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
   gateNand: gateSpec,
   gateNor: gateSpec,
   gateXor: gateSpec,
+  transformer: {
+    rows: [
+      { label: '巻数比', value: 'n : 1', note: `一次 : 二次。n は ${TRANSFORMER_RATIOS.join('・')}` },
+      { label: '一次のインダクタンス', value: `${XF_PRIMARY_H} H`, note: `二次は ${XF_PRIMARY_H} H / n²` },
+      { label: '結合係数', value: `${XF_COUPLING}` },
+      { label: '巻線抵抗', value: `一次 ${ohmsText(XF_PRIMARY_OHMS)}`, note: `二次は ${ohmsText(XF_PRIMARY_OHMS)} / n²` },
+      { label: '直流', value: '通らない', note: `直流をつなぐと ${XF_PRIMARY_H / XF_PRIMARY_OHMS} 秒ほどで二次は 0 V になる` },
+    ],
+    real: '実物は扱える電力(VA)が決まっていて、周波数が低すぎると鉄心が飽和して電流が急に増えます。',
+  },
 };

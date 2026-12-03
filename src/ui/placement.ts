@@ -303,13 +303,14 @@ export function hitPart(board: BoardState, wx: number, wy: number, scale: number
   let best: { id: string; d: number } | null = null;
   for (const part of board.parts) {
     if (part.fixed && (withFixed === false || (withFixed !== true && !withFixed.has(part.id)))) continue;
-    const [cx, cy] = rotatePx(CELL, 0, part.rot);
+    const xf = part.type === 'transformer'; // トランス(T189)は 2 つのコイルと鉄心(局所 x 30〜90)で当たる
+    const [cx, cy] = rotatePx(xf ? CELL * 1.5 : CELL, 0, part.rot);
     const dx = wx - (part.x * CELL + cx);
     const dy = wy - (part.y * CELL + cy);
     const [ux, uy] = rotatePx(1, 0, part.rot);
     const along = dx * ux + dy * uy;
     const across = -dx * uy + dy * ux;
-    if (Math.abs(along) > BODY_HALF_LENGTH || Math.abs(across) > halfWidth) continue;
+    if (Math.abs(along) > (xf ? BODY_HALF_LENGTH * 1.25 : BODY_HALF_LENGTH) || Math.abs(across) > (xf ? Math.max(halfWidth, CELL * 0.9) : halfWidth)) continue;
     const d = Math.hypot(dx, dy);
     if (!best || d <= best.d) best = { id: part.id, d };
   }

@@ -13,7 +13,7 @@
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
 | T188 | [トランス(シミュレータ)](T188-transformer-sim.md) | — | 完了 |
-| T189 | [トランスの部品(盤・記号・ショップ)](T189-transformer-part.md) | T188 | 未着手 |
+| T189 | [トランスの部品(盤・記号・ショップ)](T189-transformer-part.md) | T188 | 完了 |
 | T190 | [面 72〜74 とワールド 9 の入口](T190-transformer-stages.md) | T189 | 未着手 |
 
 表の順に 1 枚ずつ進める(T189 は T188 の `transformer` を、T190 は T189 の部品を使う。`docs/architecture.md` の 3.3・5 を順に書き換える)。

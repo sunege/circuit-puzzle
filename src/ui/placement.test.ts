@@ -357,16 +357,16 @@ describe('GND レール', () => {
   });
 });
 
-describe('オペアンプの回転(T48)', () => {
-  it('空の盤で、置けるどの位置・向きからでも回せる(端や GND レールのそばでも)', () => {
+describe('オペアンプ(T48)・トランス(T189)の回転', () => {
+  it.each(['opamp', 'transformer'] as const)('%s: 空の盤で、置けるどの位置・向きからでも回せる(端や GND レールのそばでも)', (type) => {
     const rots = [0, 90, 180, 270] as const;
     const { cols, rows } = stage8.board;
     let tried = 0;
     for (const rot of rots) {
       for (let x = -3; x < cols + 3; x++) {
         for (let y = -3; y < rows + 3; y++) {
-          if (!insideBoard({ type: 'opamp', x, y, rot }, cols, rows)) continue;
-          const b = addPart(EMPTY_BOARD, { type: 'opamp', x, y, rot });
+          if (!insideBoard({ type, x, y, rot }, cols, rows)) continue;
+          const b = addPart(EMPTY_BOARD, { type, x, y, rot });
           if (placementConflict(b, b.parts[0], b.parts[0].id, stage8.ground.y)) continue;
           tried++;
           expect(rotateCheck(b, stage8, 'p1').ok, `${rot}° (${x}, ${y})`).toBe(true);

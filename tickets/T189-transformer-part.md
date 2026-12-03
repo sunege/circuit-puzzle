@@ -43,3 +43,8 @@ T188 のトランスを、盤に置ける 4 端子の部品にする。巻数比
 - 信号用のトランス・センタータップ
 
 ## 実装メモ
+- 仕様の数値はそのまま通った(盤から 10:1 で OUT 最大 13.828 V、実験室 9 V・50 Hz・2:1・1 kΩ で 1 秒以降 ±4.273 V、二次の配線を入れ替えると反転)。テストは `src/board/transformerPart.test.ts` と `placement.test.ts` の回転(opamp と it.each)。
+- 形の判定は `ui/board/geometry.ts` の `isTransformer`・`isWideShaped`(枠・トレイのアイコン)。文字は中央 (60,0) の上下 54 px、障害物は 4 端子の長方形、鍵は (104,0)・(16,0)。`labelCands.ts` にトランスの分岐。
+- 仕様外で足したもの: `hitPart` のトランスの当たりを局所 (60,0) 中心に広げた(既定の (40,0) ±24 では二次側を押しても選べなかった)。部品カードの `DemoSpec.ref`(一次を薄い線で重ねる)。
+- `potential.ts` の `edgesOf` は T188 のまま(p1–p2・s1–s2)で仕様どおり。`burn.ts` は触っていない。学ぶは `symbolBox` だけ足した(PIN_SPECS なし)。
+- `ValuedType` に transformer を足したので、T190 の面は `allowedValues.transformer` で巻数比を絞れる。

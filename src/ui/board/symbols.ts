@@ -41,7 +41,7 @@ function signGlyph(d: string, cx: number, cy: number, rot: Rot): SVGElement {
  * 回路図記号。端子 a(基準点)を原点、端子 b を (80, 0) とした rot 0 の局所座標で描く
  * (spdt だけ common が原点、a が (80, -40)、b が (80, 40)。npn はベースが原点、コレクタが (80, -40)、
  * エミッタが (80, 40)。pnp は npn の上下が逆でエミッタが (80, -40)、コレクタが (80, 40)。nmos はゲートが原点、ドレインが (80, -40)、ソースが (80, 40)、pmos はソースとドレインが逆。pot は中点 w が (40, -40)。opamp は基準点が端子でなく、− が (0, -40)、+ が (0, 40)、
- * out が (120, 0)。論理ゲートも同じ位置で a・b・y。NOT だけ a が (0, 0))。1 マス = 40 px。
+ * out が (120, 0)。論理ゲートも同じ位置で a・b・y。NOT だけ a が (0, 0)。transformer は基準点が端子でなく、p1 (0, -40)・p2 (0, 40)・s1 (120, -40)・s2 (120, 40))。1 マス = 40 px。
  * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
  * params と rot は acSource の波の印に使う(params 省略は正弦波。rot は印を回し戻す角度)。
  * rot はオペアンプの − と + の印を回し戻すのにも使う。
@@ -231,6 +231,23 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
       ];
     case 'ammeter':
       return [line(0, 0, 22, 0), s('circle', { cx: 40, cy: 0, r: 18 }), line(58, 0, 80, 0)];
+    case 'transformer': {
+      // トランス(T189): 左に一次のコイル(山は右向き)、右に二次のコイル(山は左向き。向かい合う)、間に鉄心の縦線 2 本。
+      // 端子は p1 (0,-40)・p2 (0,40)・s1 (120,-40)・s2 (120,40)。巻き始めの点は p1・s1 の側(上)のコイルの端の外側
+      const coil = (x: number, sweep: 0 | 1): string => `M${x} -40` + ` a10 10 0 0 ${sweep} 0 20`.repeat(4);
+      return [
+        line(0, -40, 40, -40),
+        line(0, 40, 40, 40),
+        s('path', { d: coil(40, 1) }),
+        line(56, -40, 56, 40),
+        line(64, -40, 64, 40),
+        s('path', { d: coil(80, 0) }),
+        line(80, -40, 120, -40),
+        line(80, 40, 120, 40),
+        dot(31, -27),
+        dot(89, -27),
+      ];
+    }
   }
 }
 

@@ -91,6 +91,12 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
     case 'gateNor':
     case 'gateXor':
       return into({ a: 0, b: 0, y: -at(`${id}:out`) }); // T116。入力には流れない
+    case 'transformer': {
+      // 記録は p1・s1 へ流れ込む向き(T188)。p2・s2 からは同じ量が出る
+      const ip = at(`${id}:p`);
+      const is = at(`${id}:s`);
+      return into({ p1: ip, p2: -ip, s1: is, s2: -is });
+    }
   }
 }
 

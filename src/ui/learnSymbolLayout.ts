@@ -79,6 +79,8 @@ export function symbolBox(item: SymbolItem): Box {
   switch (item.part) {
     case 'opamp':
       return { x0: 0, y0: -58, x1: 120, y1: 58 };
+    case 'transformer':
+      return { x0: 0, y0: -42, x1: 120, y1: 42 }; // T189。端子は (0,±40)・(120,±40)
     case 'npn':
     case 'pnp':
     case 'nmos':
