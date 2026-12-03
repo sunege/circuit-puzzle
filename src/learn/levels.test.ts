@@ -58,6 +58,10 @@ describe('levelsLayout', () => {
   it('長い文字は全角 8 文字で折る', () => {
     expect(wrapEm('あいうえおかきくけこ')).toEqual(['あいうえおかきく', 'けこ']);
     expect(wrapEm('短い')).toEqual(['短い']);
+    // 数と単位・英字の語の途中では折らない
+    expect(wrapEm('ツェナーに 5.1 V', 6)).toEqual(['ツェナーに', '5.1 V']);
+    expect(wrapEm('LED に 2.1 V', 6)).toEqual(['LED に', '2.1 V']);
+    expect(wrapEm('上 10 kΩ', 3)).toEqual(['上', '10 kΩ']);
   });
 });
 

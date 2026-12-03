@@ -57,20 +57,24 @@ function emWidth(ch: string): number {
   return /[ -~]/.test(ch) ? 0.55 : 1;
 }
 
-/** 全角 8 文字ぶんを超えたら折る。 */
+/** 折らないかたまり: 数と単位(「2.1 V」「10 kΩ」「60%」)、英字の語(「LED」「OUT」)、空白、ほかは 1 文字ずつ。 */
+const WRAP_TOKEN = /\d[\d.]*(?: ?(?:[kMmµ]?[ΩVAF]|%|Hz|s)(?![A-Za-z]))?|[A-Za-z]+| |./gsu;
+
+/** 全角 8 文字ぶんを超えたら折る。数と単位・英字の語の途中では折らない。 */
 export function wrapEm(text: string, cap = WRAP_EM): string[] {
   const lines: string[] = [];
   let cur = '';
   let w = 0;
-  for (const ch of text) {
-    const cw = emWidth(ch);
-    if (w + cw > cap && cur !== '') {
+  for (const tok of text.match(WRAP_TOKEN) ?? []) {
+    const tw = [...tok].reduce((a, ch) => a + emWidth(ch), 0);
+    if (w + tw > cap && cur.trim() !== '') {
       lines.push(cur.trimEnd());
       cur = '';
       w = 0;
+      if (tok === ' ') continue;
     }
-    cur += ch;
-    w += cw;
+    cur += tok;
+    w += tw;
   }
   if (cur.trim() !== '') lines.push(cur.trimEnd());
   return lines;
