@@ -1,0 +1,392 @@
+{
+  "id": 77,
+  "title": "5 V にそろえる",
+  "goal": "約 11 V の直流から、OUT に揺れない 5.1 V を出す(リップル 0.05 V 以内)。(ゲームの中だけの電源です。実物のコンセントには、さわらない・つながない)",
+  "durationS": 0.3,
+  "dtS": 0.0001,
+  "board": {
+    "cols": 17,
+    "rows": 15
+  },
+  "judge": {
+    "type": "ripple",
+    "fromS": 0.1,
+    "tolerance": 0.05,
+    "rippleMaxV": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 15,
+      "y": 3
+    }
+  ],
+  "ground": {
+    "y": 14
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 1,
+      "y": 12,
+      "rot": 90,
+      "params": {
+        "amplitude": 141.4,
+        "hz": 60,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 15,
+      "y": 5,
+      "rot": 90,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "xf1",
+      "type": "transformer",
+      "x": 4,
+      "y": 4,
+      "rot": 0,
+      "value": 10,
+      "fixed": true
+    },
+    {
+      "id": "d1",
+      "type": "diode",
+      "x": 11,
+      "y": 1,
+      "rot": 90,
+      "fixed": true
+    },
+    {
+      "id": "d2",
+      "type": "diode",
+      "x": 8,
+      "y": 5,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "d3",
+      "type": "diode",
+      "x": 16,
+      "y": 12,
+      "rot": 270,
+      "fixed": true
+    },
+    {
+      "id": "d4",
+      "type": "diode",
+      "x": 7,
+      "y": 12,
+      "rot": 270,
+      "fixed": true
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "x": 12,
+      "y": 3,
+      "rot": 90,
+      "value": 0.001,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 1,
+        "y": 12
+      },
+      "to": {
+        "x": 1,
+        "y": 3
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 15,
+        "y": 3
+      },
+      "to": {
+        "x": 15,
+        "y": 5
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 15,
+        "y": 7
+      },
+      "to": {
+        "x": 15,
+        "y": 14
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 1,
+        "y": 3
+      },
+      "to": {
+        "x": 4,
+        "y": 3
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 4,
+        "y": 5
+      },
+      "to": {
+        "x": 4,
+        "y": 14
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 7,
+        "y": 3
+      },
+      "to": {
+        "x": 7,
+        "y": 1
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 7,
+        "y": 1
+      },
+      "to": {
+        "x": 11,
+        "y": 1
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 11,
+        "y": 1
+      },
+      "to": {
+        "x": 16,
+        "y": 1
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 16,
+        "y": 1
+      },
+      "to": {
+        "x": 16,
+        "y": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 16,
+        "y": 12
+      },
+      "to": {
+        "x": 16,
+        "y": 14
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw11",
+      "from": {
+        "x": 7,
+        "y": 5
+      },
+      "to": {
+        "x": 8,
+        "y": 5
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw12",
+      "from": {
+        "x": 7,
+        "y": 5
+      },
+      "to": {
+        "x": 7,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw13",
+      "from": {
+        "x": 7,
+        "y": 10
+      },
+      "to": {
+        "x": 7,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw14",
+      "from": {
+        "x": 7,
+        "y": 12
+      },
+      "to": {
+        "x": 7,
+        "y": 14
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw15",
+      "from": {
+        "x": 10,
+        "y": 5
+      },
+      "to": {
+        "x": 10,
+        "y": 3
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw16",
+      "from": {
+        "x": 10,
+        "y": 3
+      },
+      "to": {
+        "x": 11,
+        "y": 3
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw17",
+      "from": {
+        "x": 11,
+        "y": 3
+      },
+      "to": {
+        "x": 12,
+        "y": 3
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw18",
+      "from": {
+        "x": 12,
+        "y": 5
+      },
+      "to": {
+        "x": 12,
+        "y": 14
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "resistor": 1,
+    "zener": 1
+  },
+  "hints": [
+    "コンデンサの + 側(約 11 V)と OUT の間は切れています。ツェナーダイオードで 5.1 V にそろえます。",
+    "コンデンサの + から抵抗を通して OUT へ。OUT と GND の間に、逆向き(カソードが OUT 側)のツェナーをつなぎます。",
+    "抵抗は 470 Ω くらい。余った電圧は抵抗が受け持ち、ツェナーが OUT を 5.1 V に保ちます。"
+  ],
+  "circuitName": "ツェナーダイオードの定電圧回路",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 12,
+        "y": 3,
+        "rot": 0,
+        "value": 470
+      },
+      {
+        "id": "p2",
+        "type": "zener",
+        "x": 14,
+        "y": 7,
+        "rot": 270,
+        "value": 5.1
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 14,
+          "y": 3
+        },
+        "to": {
+          "x": 15,
+          "y": 3
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 14,
+          "y": 5
+        },
+        "to": {
+          "x": 14,
+          "y": 3
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 14,
+          "y": 7
+        },
+        "to": {
+          "x": 14,
+          "y": 14
+        }
+      }
+    ]
+  }
+}

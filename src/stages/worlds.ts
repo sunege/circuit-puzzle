@@ -22,7 +22,7 @@ export const WORLDS: readonly WorldDef[] = [
   { id: 6, title: '調べる', stages: [40, 44, 41, 45, 42, 46, 43, 47], opensAfter: 10 },
   { id: 7, title: '増幅', stages: [50, 51, 52, 53, 54, 55, 56, 57, 58], opensAfter: 25 },
   { id: 8, title: '論理', stages: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71], opensAfter: 23 },
-  { id: 9, title: '電源アダプタ', stages: [72, 73, 74], opensAfter: 25 },
+  { id: 9, title: '電源アダプタ', stages: [72, 73, 74, 75, 76, 77], opensAfter: 25 },
 ];
 
 // 以下の関数は、ワールドの一覧を省くと WORLDS を使う(テストで並びを入れ替えて確かめられるように引数で受ける)。
