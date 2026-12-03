@@ -116,8 +116,8 @@
         },
         {
           "kind": "choice",
-          "title": "3 V にするには?",
-          "question": "9 V から OUT に **3 V** を作るには、つまみを何 % にする?",
+          "title": "6 V にするには?",
+          "question": "9 V から OUT に **6 V** を作るには、つまみを何 % にする?",
           "figure": {
             "kind": "circuit",
             "stage": 830,
@@ -125,23 +125,23 @@
             "callouts": [
               {
                 "marker": "OUT",
-                "text": "3 V にしたい"
+                "text": "6 V にしたい"
               }
             ]
           },
           "options": [
             {
-              "label": "33%",
-              "correct": true,
-              "why": "3 ÷ 9 = 3 分の 1 ≈ **33%**。"
-            },
-            {
-              "label": "30%",
-              "why": "9 V × 0.3 = 2.7 V。少し低い。"
-            },
-            {
               "label": "67%",
-              "why": "67% は w–b の側の割合。OUT は **a–w**(GND の側)の割合で決まります。"
+              "correct": true,
+              "why": "6 ÷ 9 = 3 分の 2 ≈ **67%**。"
+            },
+            {
+              "label": "60%",
+              "why": "9 V × 0.6 = 5.4 V。少し低い。"
+            },
+            {
+              "label": "33%",
+              "why": "33% は 3 V。OUT は **a–w**(GND の側)の割合で決まるので、6 V なら a–w を 3 分の 2 にします。"
             }
           ]
         },

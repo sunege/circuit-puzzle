@@ -294,18 +294,19 @@
         {
           "kind": "number",
           "title": "τ は何秒?",
-          "question": "4.7 kΩ と 100 µF の時定数は何秒?",
+          "question": "10 kΩ と 100 µF の時定数は何秒?",
           "figure": {
             "kind": "circuit",
             "stage": 813,
             "show": "reference",
+            "set": { "p1": 10000 },
             "highlight": ["p1", "c1"],
             "callouts": [{ "part": "c1", "text": "τ = ? 秒" }]
           },
           "unit": "秒",
-          "answer": 0.47,
-          "hint": "4.7 × 100 = 470 ms。1000 ms = 1 秒。",
-          "explain": "4.7 kΩ × 100 µF = 470 ms = **0.47 秒**。"
+          "answer": 1,
+          "hint": "10 × 100 = 1000 ms。1000 ms = 1 秒。",
+          "explain": "10 kΩ × 100 µF = 1000 ms = **1 秒**。"
         },
         {
           "kind": "tweak",
@@ -401,7 +402,7 @@
             "show": "reference",
             "highlight": ["s1"],
             "callouts": [
-              { "x": 9, "y": 3, "text": "電池の側" },
+              { "x": 7, "y": 3, "text": "電池の側" },
               { "x": 11, "y": 3, "text": "GND の側" }
             ]
           },
