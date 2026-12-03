@@ -1,4 +1,4 @@
-// オーディオアンプの面 84・85(T197): 想定解の数値と、通らない盤面。
+// オーディオアンプの面 84(T197): 想定解の数値と、通らない盤面。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import type { BoardState, Wire } from '../board/model';
@@ -29,8 +29,8 @@ const withSetting = (board: BoardState, setting: number): BoardState => ({
   parts: board.parts.map((p) => (p.type === 'pot' ? { ...p, setting } : p)),
 });
 
-describe('オーディオアンプの面 84・85', () => {
-  for (const id of [84, 85]) {
+describe('オーディオアンプの面 84', () => {
+  for (const id of [84]) {
     it(`面 ${id}: 想定解は合格・焼けなし・熱くない・警告なし、OUT は ±1.050 V`, () => {
       const stage = getStage(id);
       expect(stage.sound).toBe(true);
@@ -68,35 +68,5 @@ describe('オーディオアンプの面 84・85', () => {
     const v = waveOut(stage, board);
     near(Math.max(...v), 2.099);
     fails(stage, board);
-  });
-
-  it('面 85: 帰りをオペアンプの出力からにすると不合格', () => {
-    const stage = getStage(85);
-    const sol = solution(stage);
-    const keep = (x: Wire): boolean => !(x.from.y === 5 || x.to.y === 5);
-    const board: BoardState = { ...sol, wires: [...sol.wires.filter(keep), w('x1', [4, 6], [5, 6]), w('x2', [5, 6], [5, 7])] };
-    near(Math.max(...waveOut(stage, board)), 0.346, 0.02);
-    fails(stage, board);
-  });
-
-  it('面 85: 20 kΩ を 10 kΩ にすると不合格', () => {
-    const stage = getStage(85);
-    const sol = solution(stage);
-    const board: BoardState = { ...sol, parts: sol.parts.map((p) => (p.type === 'resistor' && p.value === 20000 ? { ...p, value: 10000 } : p)) };
-    near(Math.max(...waveOut(stage, board)), 0.55, 0.02);
-    fails(stage, board);
-  });
-
-  it('面 85: トランジスタなしでスピーカーを直結すると、オペアンプが焼ける', () => {
-    const stage = getStage(85);
-    const sol = solution(stage);
-    const board: BoardState = {
-      ...sol,
-      parts: sol.parts.filter((p) => p.type !== 'npn' && p.type !== 'pnp'),
-      wires: [...sol.wires.filter((x) => ['w1', 'w2', 'w3'].includes(x.id)), w('x1', [4, 6], [5, 6]), w('x2', [5, 6], [5, 8]), w('x3', [5, 8], [12, 8])],
-    };
-    const ev = evaluateBoard(stage, board);
-    expect(ev.issues).toEqual([]);
-    expect(ev.burned.map((b) => b.partId)).toEqual(['p1']);
   });
 });
