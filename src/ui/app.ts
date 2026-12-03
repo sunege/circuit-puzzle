@@ -1,6 +1,7 @@
 import { loadSave, writeSave } from '../game/save';
 import type { KeyValueStorage } from '../game/save';
 import { watchLabShare } from './labShareLoader';
+import { applyLooks } from './looks';
 import { mountLearn } from './screens/learn';
 import { mountPlay } from './screens/play';
 import { mountShop } from './screens/shop';
@@ -45,6 +46,11 @@ export function startApp(root: HTMLElement, storage: KeyValueStorage | null = nu
       }
     });
   }
+  // 見た目の品物(T185): 起動時と、save が変わったときに <html> へ当てる
+  applyLooks(document.documentElement, store.getState().save);
+  store.subscribe((state, prev) => {
+    if (state.save !== prev.save) applyLooks(document.documentElement, state.save);
+  });
   let key = '';
   let unmount: (() => void) | null = null;
 

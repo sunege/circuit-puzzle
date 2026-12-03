@@ -63,3 +63,23 @@ export const PART_DEBUT_STAGE = {
 
 /** 初登場ではないが、この面をクリアするとショップで買え、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
 export const PART_UNLOCK_STAGE = { gateAnd: 68, gateOr: 68, gateNot: 68, gateNor: 68 } as const;
+
+/** ショップの品物の種類(T185): 盤の色・配線の色・道具・作業机の飾り(T186)。 */
+export type GoodKind = 'board' | 'wire' | 'tool' | 'desk';
+export interface GoodDef {
+  id: string;
+  kind: GoodKind;
+  name: string;
+  price: number;
+  note: string;
+}
+/** 部品のほかの品物(T185)。1 つずつ買え、買った値段で売り戻せる。授業モードでは全部持っている扱い。 */
+export const GOODS: readonly GoodDef[] = [
+  { id: 'board-green', kind: 'board', name: '基板の緑', price: 120, note: '盤を緑の基板の色にする' },
+  { id: 'board-paper', kind: 'board', name: '方眼紙', price: 120, note: '盤を方眼紙の色にする' },
+  { id: 'board-navy', kind: 'board', name: '夜の紺', price: 120, note: '盤を紺色にする' },
+  { id: 'wire-red', kind: 'wire', name: '赤い配線', price: 60, note: '配線を赤にする' },
+  { id: 'wire-orange', kind: 'wire', name: 'だいだいの配線', price: 60, note: '配線をだいだい色にする' },
+  { id: 'wire-green', kind: 'wire', name: '緑の配線', price: 60, note: '配線を緑にする' },
+  { id: 'calc', kind: 'tool', name: '回路の電卓', price: 200, note: '分圧・合成抵抗・時定数・LC の周期・LED の抵抗を計算する' },
+];

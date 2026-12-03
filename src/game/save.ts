@@ -9,6 +9,7 @@ import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY } from './economy';
 import { parseLabSettings } from '../stages/lab';
 import { parseCustomEntries } from './customStages';
+import { parseGoods, parseLook } from './goods';
 import { createInitialSave, priceOf, type LabSave, type LabSlot, type SaveData, type StageProgress } from './progress';
 
 export const SAVE_KEY = 'circuit-puzzle:save:v1';
@@ -242,6 +243,10 @@ export function parseSave(raw: unknown): SaveData | null {
     const learned = [...new Set(raw.learned as string[])];
     if (learned.length > 0) save.learned = learned;
   }
+  const goods = parseGoods(raw.goods); // ショップの品物(T185)
+  if (goods.length > 0) save.goods = goods;
+  const look = parseLook(raw.look, save); // goods・classroom の後に読む
+  if (look) save.look = look;
   return save;
 }
 

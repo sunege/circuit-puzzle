@@ -96,3 +96,8 @@ export const GOODS: readonly GoodDef[] = [
 - 部品の値段・報酬の変更。
 
 ## 実装メモ
+- 品物の純粋ロジックは `src/game/goods.ts`、カードの状態は `src/ui/shopGoodsModel.ts` の `goodCardState`。棚は `src/ui/screens/shopGoods.ts`、CSS は `shopGoods.css` と `looks.css`。
+- 当てる見た目は `activeLook(save)`(持っていない品物を外す)。授業モードで使った見た目は、授業モードを外すと元に戻る(save.look は次の読み込みで捨てる)。
+- 全開放(`debugUnlockAll`)で買っていない品物の札は「全開放」と出す。カードの並びはパネルの幅で 300 px ごとに折り返す(PC 版はパネルが狭いので 1 列)。
+- T186 は `GOODS` に `kind: 'desk'` を足せば「飾り」の見出しに並ぶ(「準備中」は品物があれば消える)。T187 は `ownsGood(save, 'calc')` で開けるかを決める。
+

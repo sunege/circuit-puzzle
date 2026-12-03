@@ -17,6 +17,7 @@ import type { MountScreen } from '../state';
 import { symbolIcon } from '../tray';
 import { createValueGrid } from '../valueGrid';
 import type { ValueGrid } from '../valueGrid';
+import { createGoodsShelf } from './shopGoods';
 import { createShopStepper } from './shopStepper';
 import type { StepperView } from './shopStepper';
 
@@ -48,6 +49,7 @@ export const mountShop: MountScreen = (root, store) => {
 
   // 画面の状態: 開いている種類、種類ごとの選んだ品物(桁のタブは値の格子が持つ)。値のない種類は最初から選んでおく。
   let type: PartType = initialShopType(store.getState().save, stage);
+  let goodsOpen = false; // 「道具・飾り」のタブ(T185)
   const selected = new Map<PartType, ItemKey>();
   for (const t of SHOP_TYPES) if (!hasItemValue(t)) selected.set(t, t);
   // 面から来たときは、最初の種類でその面で使える最初の値を選んでおく。
@@ -77,11 +79,23 @@ export const mountShop: MountScreen = (root, store) => {
     );
     btn.addEventListener('click', () => {
       type = t;
+      goodsOpen = false;
       render();
     });
     return { t, btn, lock };
   });
-  const typeNav = h('nav', { class: 'shop-types', role: 'tablist', 'aria-label': '素子の種類' }, ...typeTabs.map((x) => x.btn));
+  const goodsTab = h(
+    'button',
+    { class: 'shop-type shop-type-goods', type: 'button', role: 'tab' },
+    h('span', { class: 'shop-goods-icon', 'aria-hidden': 'true' }, '🎨'),
+    h('span', { class: 'shop-type-name' }, '道具・飾り'),
+  );
+  goodsTab.addEventListener('click', () => {
+    goodsOpen = true;
+    render();
+  });
+  const shelf = createGoodsShelf(store);
+  const typeNav = h('nav', { class: 'shop-types', role: 'tablist', 'aria-label': '素子の種類' }, ...typeTabs.map((x) => x.btn), goodsTab);
 
   // ---- 値のパネル(値の格子。種類か解放の状態が変わったときだけ作り直す) ----
   const panel = h('section', { class: 'shop-panel' });
@@ -110,6 +124,16 @@ export const mountShop: MountScreen = (root, store) => {
 
   function renderPanel(): void {
     const save = store.getState().save;
+    if (goodsOpen) {
+      if (panelOf !== 'goods') {
+        panelOf = 'goods';
+        grid?.destroy();
+        grid = null;
+        panel.replaceChildren(shelf.el);
+      }
+      shelf.render();
+      return;
+    }
     const open = typeOpen(save, type);
     const id = `${type}:${String(open)}`;
     if (id === panelOf && grid) {
@@ -171,6 +195,7 @@ export const mountShop: MountScreen = (root, store) => {
         b.classList.toggle('unusable', !usable(g.type, it.value));
         b.addEventListener('click', () => {
           select(it.key);
+          goodsOpen = false;
           render();
           stepper.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         });
@@ -186,11 +211,12 @@ export const mountShop: MountScreen = (root, store) => {
     const save = store.getState().save;
     for (const x of typeTabs) {
       const open = typeOpen(save, x.t);
-      x.btn.setAttribute('aria-selected', String(x.t === type));
+      x.btn.setAttribute('aria-selected', String(!goodsOpen && x.t === type));
       x.btn.classList.toggle('locked', !open);
       x.lock.hidden = open;
       x.btn.title = open ? '' : `面 ${displayNo(debutOf(x.t))} をクリアすると解放`;
     }
+    goodsTab.setAttribute('aria-selected', String(goodsOpen));
   }
 
   function render(): void {
@@ -207,7 +233,7 @@ export const mountShop: MountScreen = (root, store) => {
     h(
       'div',
       { class: 'shop-body' },
-      h('p', { class: 'shop-intro' }, '買った素子はすべての面で使えます。練習の面では、置ける数に上限があります。'),
+      h('p', { class: 'shop-intro' }, '買った素子はすべての面で使えます。練習の面では、置ける数に上限があります。道具・飾りも買った値段で売り戻せます。'),
       typeNav,
       panel,
       h('section', { class: 'shop-owned' }, h('h2', { class: 'shop-owned-head' }, '手持ち'), owned),

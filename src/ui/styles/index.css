@@ -16,6 +16,7 @@
 @import './valueGrid.css';
 @import './popover.css';
 @import './shop.css';
+@import './shopGoods.css';
 @import './clear.css';
 @import './wide.css';
 @import './burn.css';
@@ -30,3 +31,4 @@
 @import './learnTable.css';
 @import './learnSymbol.css';
 @import './lessonPlay.css';
+@import './looks.css';

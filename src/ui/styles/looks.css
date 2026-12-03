@@ -1,0 +1,79 @@
+/*
+ * 見た目の品物(T185): <html> の data-board-look・data-wire-look で、盤の SVG の中だけの変数を上書きする。
+ * グラフ・パネルの --wire は変えない。電位の色・電流・選んだ部品の色は、style 属性や別の変数で後から効く。
+ * ショップの見本 .good-swatch[data-look] にも同じ値を当てる。
+ */
+
+:root[data-board-look='board-green'] .board-svg,
+.good-swatch[data-look='board-green'] {
+  --board-fill: #e3f1e6;
+  --board-edge: #8fbf9a;
+  --grid-dot: #9cc2a4;
+}
+
+:root[data-board-look='board-paper'] .board-svg,
+.good-swatch[data-look='board-paper'] {
+  --board-fill: #fffdf6;
+  --board-edge: #d8cfb8;
+  --grid-dot: #c9bfa6;
+}
+
+:root[data-board-look='board-navy'] .board-svg,
+.good-swatch[data-look='board-navy'] {
+  --board-fill: #e8edf8;
+  --board-edge: #9aa8c8;
+  --grid-dot: #a7b3cf;
+}
+
+:root[data-wire-look='wire-red'] .board-svg,
+.good-swatch[data-look='wire-red'] {
+  --wire: #d1242f;
+}
+
+:root[data-wire-look='wire-orange'] .board-svg,
+.good-swatch[data-look='wire-orange'] {
+  --wire: #d4730b;
+}
+
+:root[data-wire-look='wire-green'] .board-svg,
+.good-swatch[data-look='wire-green'] {
+  --wire: #1a7f37;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-board-look='board-green'] .board-svg,
+  .good-swatch[data-look='board-green'] {
+    --board-fill: #0f2417;
+    --board-edge: #2e5a3b;
+    --grid-dot: #3d6b4a;
+  }
+
+  :root[data-board-look='board-paper'] .board-svg,
+  .good-swatch[data-look='board-paper'] {
+    --board-fill: #1d1b16;
+    --board-edge: #4a4538;
+    --grid-dot: #5a5444;
+  }
+
+  :root[data-board-look='board-navy'] .board-svg,
+  .good-swatch[data-look='board-navy'] {
+    --board-fill: #0e1630;
+    --board-edge: #2c3a66;
+    --grid-dot: #3b4a7a;
+  }
+
+  :root[data-wire-look='wire-red'] .board-svg,
+  .good-swatch[data-look='wire-red'] {
+    --wire: #ff6b6b;
+  }
+
+  :root[data-wire-look='wire-orange'] .board-svg,
+  .good-swatch[data-look='wire-orange'] {
+    --wire: #ffa94d;
+  }
+
+  :root[data-wire-look='wire-green'] .board-svg,
+  .good-swatch[data-look='wire-green'] {
+    --wire: #4cc76a;
+  }
+}
