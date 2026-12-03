@@ -167,6 +167,10 @@
   fill: var(--out-3);
 }
 
+.graph-svg .g-bode-dot.probe-3 {
+  fill: var(--out-4);
+}
+
 .graph-svg .g-out.g-bode-phase {
   stroke-width: 1.5;
   opacity: 0.8;

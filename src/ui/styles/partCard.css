@@ -188,6 +188,14 @@
   stroke: var(--out-3);
 }
 
+.card-curve-svg .curve-line.probe-3 {
+  stroke: var(--out-4);
+}
+
+.card-curve-svg .curve-name.probe-3 {
+  fill: var(--out-4);
+}
+
 .card-curve-svg .curve-name {
   stroke: none;
   fill: var(--out);

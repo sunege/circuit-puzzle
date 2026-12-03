@@ -69,7 +69,7 @@ export function waveSvg(input: WaveSvgInput): SVGSVGElement {
     .map((l, i) => ({ l, i }))
     .sort((a, b) => order[a.l.style] - order[b.l.style])
     .forEach(({ l, i }) => {
-      const c = Math.min(l.color ?? i, 2);
+      const c = Math.min(l.color ?? i, 3);
       const d = Array.from(l.values, (v, k) => `${k === 0 ? 'M' : 'L'}${num(px(input.times[k] ?? 0))} ${num(py(v))}`).join('');
       svg.append(s('path', { class: `wv-line c${c} ${l.style}`, d }));
     });
@@ -90,7 +90,7 @@ export function waveLegendEl(lines: readonly Pick<WaveSvgLine, 'label' | 'color'
   return h(
     'ul',
     { class: 'wave-legend' },
-    ...lines.map((l, i) => h('li', {}, h('span', { class: `wave-sample c${Math.min(l.color ?? i, 2)}`, 'aria-hidden': 'true' }), l.label)),
+    ...lines.map((l, i) => h('li', {}, h('span', { class: `wave-sample c${Math.min(l.color ?? i, 3)}`, 'aria-hidden': 'true' }), l.label)),
   );
 }
 

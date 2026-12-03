@@ -38,6 +38,12 @@
   stroke-dasharray: 9 3 2 3;
 }
 
+.wave-svg .wv-line.c3 {
+  stroke: var(--out-4);
+  stroke-dasharray: 1 3;
+  stroke-linecap: round;
+}
+
 .wave-svg .wv-line.sub {
   stroke-width: 1.8;
 }
@@ -91,6 +97,10 @@
 
 .wave-sample.c1 {
   border-top-color: var(--out-2);
+}
+
+.wave-sample.c3 {
+  border-top: 2.5px dotted var(--out-4);
 }
 
 .wave-sample.c2 {

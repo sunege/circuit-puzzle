@@ -384,6 +384,36 @@
   stroke: var(--out-3);
 }
 
+/* 4 本目のプローブ(単元の面 854・870・878)は青の点線(T177) */
+.graph-svg .g-out.probe-3 {
+  stroke: var(--out-4);
+  stroke-width: 1.8;
+  stroke-dasharray: 1 3;
+  stroke-linecap: round;
+}
+
+.graph-svg .g-out-hot.probe-3,
+.graph-svg .g-spot.probe-3,
+.graph-svg .g-live.probe-3 {
+  stroke: var(--out-4);
+}
+
+.graph-svg .g-spot-halo.probe-3,
+.graph-svg .g-cursor-dot.probe-3,
+.graph-svg .g-label.probe-3 {
+  fill: var(--out-4);
+}
+
+.graph-svg .g-band.probe-2 {
+  fill: var(--out-3);
+  fill-opacity: 0.14;
+}
+
+.graph-svg .g-band.probe-3 {
+  fill: var(--out-4);
+  fill-opacity: 0.14;
+}
+
 /* 2 本目のプローブは色と太さを変えて区別する */
 .graph-svg .g-out.probe-1 {
   stroke: var(--out-2);
@@ -526,6 +556,14 @@
 
 .graph-svg .g-axis-r.probe-2 {
   fill: var(--out-3);
+}
+
+.graph-svg .g-axis-r.probe-3 {
+  fill: var(--out-4);
+}
+
+.graph-svg .g-axis-r-tick.probe-3 {
+  stroke: var(--out-4);
 }
 
 .graph-svg .g-axis-r-tick {
