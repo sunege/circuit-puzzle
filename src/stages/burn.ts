@@ -1,7 +1,7 @@
 // 部品が焼けたかの判定(T102。純粋)。見せるだけで、シミュレーションは変えない。
 import type { Netlist, SimResult } from '../sim/types';
 
-export type BurnKind = 'resistor' | 'led' | 'transistor' | 'fet';
+export type BurnKind = 'resistor' | 'speaker' | 'led' | 'transistor' | 'fet' | 'opamp';
 
 export interface Burn {
   partId: string;
@@ -11,7 +11,7 @@ export interface Burn {
   /** 超えた限度(同じ単位) */
   limit: number;
   /** どの量が超えたか(トランジスタのベース・コレクタの区別。表示用) */
-  what: 'power' | 'current' | 'base' | 'collector';
+  what: 'power' | 'current' | 'base' | 'collector' | 'output';
   /** 窓の移動平均が限度を初めて超えた時刻(s)。焼けた時刻(T134) */
   atS: number;
 }
@@ -28,6 +28,8 @@ export const BURN_LIMITS = {
   baseA: 0.05,
   collectorA: 0.5,
   fetA: 1,
+  /** オペアンプの出力電流(T194)。スピーカーを直接つなぐと超える */
+  opampOutA: 0.05,
   /** 移動平均の窓(秒)。観測時間が短ければ全体 */
   windowS: 0.1,
 } as const;
@@ -75,7 +77,13 @@ interface Quantity {
  * 部品の焼けと熱さ(T102・T134)。部品ごとに、割合が最大の量を代表にする。
  * burned: 代表の割合が 1 を超えた部品。hot: 割合が BURN_HOT_RATIO 以上 1 以下の部品(焼けた部品は入れない)。
  */
-export function partHeat(netlist: Netlist, sim: SimResult, dt: number, partOf: (elementId: string) => string): { burned: Burn[]; hot: Hot[] } {
+export function partHeat(
+  netlist: Netlist,
+  sim: SimResult,
+  dt: number,
+  partOf: (elementId: string) => string,
+  speakerIds: ReadonlySet<string> = new Set(),
+): { burned: Burn[]; hot: Hot[] } {
   const n = Math.max(1, Math.round(BURN_LIMITS.windowS / dt));
   const quantities: Quantity[] = [];
   const add = (partId: string, kind: BurnKind, what: Burn['what'], values: ArrayLike<number> | null, limit: number): void => {
@@ -88,12 +96,14 @@ export function partHeat(netlist: Netlist, sim: SimResult, dt: number, partOf: (
       const vb = sim.voltages[el.b];
       if (!va || !vb || el.ohms <= 0) continue;
       const p = Array.from(va, (v, i) => ((v - (vb[i] as number)) ** 2) / el.ohms);
-      add(part, 'resistor', 'power', p, BURN_LIMITS.resistorW);
+      add(part, speakerIds.has(part) ? 'speaker' : 'resistor', 'power', p, BURN_LIMITS.resistorW);
     } else if (el.kind === 'led') {
       add(part, 'led', 'current', abs(sim.currents[el.id]), BURN_LIMITS.ledA);
     } else if (el.kind === 'npn' || el.kind === 'pnp') {
       add(part, 'transistor', 'base', abs(sim.currents[`${el.id}:b`]), BURN_LIMITS.baseA);
       add(part, 'transistor', 'collector', abs(sim.currents[`${el.id}:c`]), BURN_LIMITS.collectorA);
+    } else if (el.kind === 'opamp') {
+      add(part, 'opamp', 'output', abs(sim.currents[`${el.id}:out`]), BURN_LIMITS.opampOutA);
     } else if (el.kind === 'nmos' || el.kind === 'pmos') {
       add(part, 'fet', 'current', abs(sim.currents[`${el.id}:d`]), BURN_LIMITS.fetA);
     }
@@ -128,11 +138,12 @@ export function burnedParts(netlist: Netlist, sim: SimResult, dt: number, partOf
 export const partIdOf = (elementId: string): string => elementId.split(':')[0] as string;
 
 const fmtA = (a: number): string => (a >= 1 ? `約 ${a.toFixed(1)} A` : `約 ${Math.round(a * 1000)} mA`);
-export const KIND_NAME: Record<BurnKind, string> = { resistor: '抵抗', led: 'LED', transistor: 'トランジスタ', fet: 'FET' };
+export const KIND_NAME: Record<BurnKind, string> = { resistor: '抵抗', speaker: 'スピーカー', opamp: 'オペアンプ', led: 'LED', transistor: 'トランジスタ', fet: 'FET' };
 
 /** 手がかりの文(例: 「LED が焼けました(約 700 mA 流れています。50 mA までにしてください)」)。 */
 export function burnText(b: Burn): string {
   const name = KIND_NAME[b.kind] + (b.kind === 'led' || b.kind === 'fet' ? ' ' : ''); // 英字のあとは空ける
+  if (b.what === 'output') return `${name}の出力に ${fmtA(b.value).replace('約 ', '')} 流れて焼けました(限度 ${fmtA(b.limit).replace('約 ', '')})`;
   if (b.what === 'power') return `${name}が焼けました(約 ${b.value.toFixed(1)} W の熱が出ています。${b.limit} W までにしてください)`;
   const where = b.what === 'base' ? 'ベースに' : b.what === 'collector' ? 'コレクタに' : '';
   return `${name}が焼けました(${where}${fmtA(b.value)} 流れています。${fmtA(b.limit).replace('約 ', '')} までにしてください)`;

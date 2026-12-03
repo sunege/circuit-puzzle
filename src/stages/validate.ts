@@ -50,6 +50,10 @@ export function validateStage(raw: unknown): StageDef {
     if (!stage.lab) fail('thermalNoise', 'は実験室の面にだけ付けられます');
     stage.thermalNoise = true;
   }
+  if (o.sound !== undefined) {
+    if (o.sound !== true) fail('sound', 'は省略か true でなければなりません');
+    stage.sound = true;
+  }
   if (o.custom !== undefined) {
     if (o.custom !== true) fail('custom', 'は省略か true でなければなりません');
     if (stage.lab) fail('custom', 'は実験室の面には付けられません');

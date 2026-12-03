@@ -35,7 +35,8 @@ export type PartType =
   | 'gateXor'
   | 'transformer'
   | 'acSource'
-  | 'ammeter';
+  | 'ammeter'
+  | 'speaker';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint {
   x: number;

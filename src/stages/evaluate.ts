@@ -41,6 +41,6 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   const sim = simulate(netlist, { duration: stage.durationS, dt, ...(stage.thermalNoise ? { thermalNoise: { seed: 1 } } : {}) });
   // 判定には電圧の測定点だけ(実験室の電流計は後ろに足してある。T183)
   const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes: probes.slice(0, activeProbes(stage, full).length), playerCost });
-  const heat = partHeat(netlist, sim, dt ?? 1e-3, partIdOf);
+  const heat = partHeat(netlist, sim, dt ?? 1e-3, partIdOf, new Set(full.parts.filter((p) => p.type === 'speaker').map((p) => p.id)));
   return { issues, sim, judge: result, probes, probeLabels: measuredProbes(stage, full).map((p) => p.label), pointNodes, playerCost, burned: heat.burned, hot: heat.hot };
 }

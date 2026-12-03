@@ -40,7 +40,7 @@ describe('PART_SPECS', () => {
 
   it('置ける種類と信号源・電流計のすべてにある', () => {
     for (const t of PART_TYPES) {
-      if (CATALOG[t].placeable || t === 'acSource' || t === 'ammeter') expect(PART_SPECS[t], t).toBeDefined();
+      if (CATALOG[t].placeable || t === 'acSource' || t === 'ammeter' || t === 'speaker') expect(PART_SPECS[t], t).toBeDefined();
     }
   });
 });

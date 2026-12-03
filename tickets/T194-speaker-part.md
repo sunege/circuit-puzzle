@@ -42,3 +42,7 @@
 - スピーカーの周波数特性・音圧(中身はただの 8 Ω)
 
 ## 実装メモ
+- `src/board/speaker.ts` に `SPEAKER_OHMS`。ネットリストは抵抗。焼けの `Burn.kind` に `'speaker'`・`'opamp'`(`what: 'output'`)を足し、`partHeat` の第 5 引数 `speakerIds` でスピーカーを見分ける(`evaluateBoard` が渡す)。
+- 盤の文字は `partLabelText` が「8 Ω」、`labelCands` が広いとき「スピーカー 8 Ω」を先に試す。`StageDef.sound?: true`(`validateStage` が検証、まだ読まない)。
+- 実験室のトレイにはスピーカーが最初から出る(電流計と同じ LAB_ONLY_TYPES)ので、`labFree.test.ts`・`labShare.test.ts` の期待を直した。新テストは `speakerPart.test.ts`・`speakerBurn.test.ts`。
+- 試作どおり: スピーカー直結で 82 mA(78〜86 mA で確認)、振れ幅 0.988 V、全面・単元の想定解でオペアンプは焼けも熱くもならない。プレビューで実験室に置き、回転を確認(音・授業モードの測定は未確認)。

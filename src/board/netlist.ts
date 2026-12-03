@@ -2,6 +2,7 @@ import type { ElementSpec, Netlist, NodeId, SpdtEvent, SwitchEvent } from '../si
 import type { Probe } from '../sim/probe';
 import { potResistances, varcapFarads } from './adjustable';
 import { GATE_OPS } from './gates';
+import { SPEAKER_OHMS } from './speaker';
 import { wireGridPoints } from './layout';
 import { terminalPositions } from './model';
 import type { BoardState, Marker, PlacedPart, StageProbe } from './model';
@@ -165,6 +166,8 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
       return [
         { kind: 'transformer', id, p1: node('p1'), p2: node('p2'), s1: node('s1'), s2: node('s2'), ratio: need(part.value, 'value') },
       ];
+    case 'speaker':
+      return [{ kind: 'resistor', id, a: node('a'), b: node('b'), ohms: SPEAKER_OHMS }];
     case 'ammeter':
       return [{ kind: 'ammeter', id, a: node('a'), b: node('b') }];
   }

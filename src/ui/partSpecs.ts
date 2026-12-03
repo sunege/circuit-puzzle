@@ -1,5 +1,6 @@
 // 部品の簡易データシート(T122。純粋)。数値の文字はモデルの定数から作る。
 import type { PartType } from '../board/model';
+import { SPEAKER_OHMS } from '../board/speaker';
 import { BURN_LIMITS } from '../stages/burn';
 import {
   AMMETER_RESISTANCE,
@@ -171,6 +172,12 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
       { label: '開いたとき', value: ohmsText(SWITCH_OPEN_OHMS) },
     ],
   },
+  speaker: {
+    rows: [
+      { label: '抵抗', value: ohmsText(SPEAKER_OHMS) },
+      { label: '許される電力', value: `${BURN_LIMITS.resistorW} W`, note: `超えると焼ける(${BURN_LIMITS.windowS} 秒の平均)` },
+    ],
+  },
   ammeter: { rows: [{ label: '内部抵抗', value: ohmsText(AMMETER_RESISTANCE) }] },
   diode: {
     rows: [
@@ -289,6 +296,7 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
       { label: '出力', value: `−${OPAMP_VSAT}〜+${OPAMP_VSAT} V`, note: '電源は中に入っているとみなす' },
       { label: '入力電流', value: '0' },
       { label: '出力抵抗', value: ohmsText(OPAMP_OUT_OHMS) },
+      { label: '出力の電流', value: `${BURN_LIMITS.opampOutA * 1e3} mA まで`, note: '超えると焼ける' },
       { label: '周波数による低下', value: 'なし' },
     ],
     curve: {

@@ -2,6 +2,7 @@ import type { PartType } from '../board/model';
 import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { PART_DEBUT_STAGE } from '../game/economy';
+import { SPEAKER_OHMS } from '../board/speaker';
 import { readProbe, sampleUniform } from '../sim/probe';
 import type { Probe } from '../sim/probe';
 import { simulate } from '../sim/transient';
@@ -274,6 +275,27 @@ export const PART_CARDS: Record<PartType, PartCard> = {
   ammeter: {
     lead: '通る電流を測る部品(電流計)。',
     points: ['測りたい道に一列に入れる。'],
+  },
+  speaker: {
+    lead: '電流で振動板(コーン)を動かして音を出す部品(スピーカー)。',
+    points: [
+      '中身は 8 Ω の抵抗。電流の向きが変わるたびにコーン(振動板)が前後に動いて音を出す。',
+      '1 秒に揺れる回数(Hz)が多いほど高い音。',
+      '大きな電流が要る。オペアンプの出力に直接つなぐと、オペアンプが焼ける。',
+    ],
+    demo: {
+      // 1 V・2 Hz の正弦波をつないだときの電流
+      netlist: {
+        nodeCount: 2,
+        elements: [
+          { kind: 'acSource', id: 'S', pos: 1, neg: 0, amplitude: 1, hz: 2 },
+          { kind: 'resistor', id: 'R', a: 1, b: 0, ohms: SPEAKER_OHMS },
+        ],
+      },
+      durationS: 1,
+      probe: { kind: 'current', elementId: 'R' },
+      caption: '1 V・2 Hz の信号をつないだときの電流(向きが変わるたびにコーンが動く)',
+    },
   },
   transformer: {
     lead: '2 つのコイルを鉄心で結んだもの(トランス)。巻き数の比で交流の電圧を変える。',

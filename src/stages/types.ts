@@ -46,6 +46,8 @@ export interface StageDef {
   lab?: true;
   /** 実験室の「熱雑音」(T139)。すべての抵抗に熱雑音の電流源を並べて計算する。lab が必要 */
   thermalNoise?: true;
+  /** 音の面(T194)。遊ぶ画面で目標と出力を音で聞きくらべる(T196 が読む) */
+  sound?: true;
   /** 自作の問題(T108)。実験室の盤面から作る。手持ちを使わず(`isInventoryFree`)、上限は `limits` のとおり、値は実験室の候補。id は読み込んだ順に 1000 から */
   custom?: true;
   /** 単元の中の面(T141)。id は 800〜899。手持ちを使わず(`isInventoryFree`)、allStages() には入らない */
@@ -85,9 +87,9 @@ const FREE_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
   PART_TYPES.map((t) => [t, t !== 'battery' && CATALOG[t].placeable ? Infinity : 0]),
 ) as Record<PartType, number>;
 
-/** 実験室(T89)の上限: 電池・信号源・置ける種類は無制限、電流計は 2 個(T183)、ほかの置けない種類は 0。 */
+/** 実験室(T89)の上限: 電池・信号源・置ける種類は無制限、電流計・スピーカーは 2 個(T183・T194)、ほかの置けない種類は 0。 */
 const LAB_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
-  PART_TYPES.map((t) => [t, t === 'ammeter' ? 2 : LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable ? Infinity : 0]),
+  PART_TYPES.map((t) => [t, t === 'ammeter' || t === 'speaker' ? 2 : LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable ? Infinity : 0]),
 ) as Record<PartType, number>;
 
 /** 手持ちを使わない面か(実験室と自作の問題。T108)。置ける数は面の上限だけで決まり、値は候補のすべてから選べる。 */

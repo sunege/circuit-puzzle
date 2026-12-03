@@ -53,7 +53,7 @@ export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy:
   const { ox, oy, mid, round } = at;
   const xf = part.type === 'transformer'; // トランス(T189)は高さ 2 マスの記号の上下(縦向きなら左右)に置く
   const gap = xf ? 48 : round ? 24 : 20;
-  const texts = [text];
+  const texts = part.type === 'speaker' ? [`スピーカー ${text}`, text] : [text]; // スピーカーは広ければ名前つき、狭ければ「8 Ω」だけ(T194)
   const split = splitText(part, text);
   if (split) texts.push(split);
   const cands: LabelCand[] = [];

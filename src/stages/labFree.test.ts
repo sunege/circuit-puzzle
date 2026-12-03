@@ -15,10 +15,10 @@ const clear = (save: ReturnType<typeof createInitialSave>, id: number) =>
 
 describe('labUnlockedTypes(T89)', () => {
   it('初期セーブは電池・信号源と、持っている抵抗', () => {
-    expect(labUnlockedTypes(createInitialSave())).toEqual(['battery', 'resistor', 'acSource', 'ammeter']);
+    expect(labUnlockedTypes(createInitialSave())).toEqual(['battery', 'resistor', 'acSource', 'ammeter', 'speaker']);
   });
   it('初登場の面をクリアすると増える(CATALOG の順)', () => {
-    expect(labUnlockedTypes(clear(createInitialSave(), 6))).toEqual(['battery', 'resistor', 'capacitor', 'acSource', 'ammeter']);
+    expect(labUnlockedTypes(clear(createInitialSave(), 6))).toEqual(['battery', 'resistor', 'capacitor', 'acSource', 'ammeter', 'speaker']);
   });
   it('持っている種類は増える。全開放では置ける種類すべて', () => {
     const owned = { ...createInitialSave(), inventory: { 'inductor:0.1': 1 } };
@@ -45,7 +45,7 @@ describe('実験室は数と値の制限なし(T89)', () => {
     expect(placeableItemCount(save, LAB_STAGE, EMPTY_BOARD, 'acSource')).toBe(Infinity);
   });
   it('トレイは開放済みの種類だけ。値は候補のすべて', () => {
-    expect(trayTypes(LAB_STAGE, save)).toEqual(['battery', 'resistor', 'capacitor', 'acSource', 'ammeter']);
+    expect(trayTypes(LAB_STAGE, save)).toEqual(['battery', 'resistor', 'capacitor', 'acSource', 'ammeter', 'speaker']);
     const caps = trayItems(save, LAB_STAGE, 'capacitor');
     expect(caps).toHaveLength(LAB_CAPACITOR_VALUES.length);
     expect([caps[0], caps[caps.length - 1]]).toEqual(['capacitor:1e-9', 'capacitor:0.001']);

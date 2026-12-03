@@ -90,10 +90,11 @@ export const PART_TYPES: readonly PartType[] = [
   'transformer',
   'acSource',
   'ammeter',
+  'speaker',
 ];
 
-/** 実験室のトレイだけに出る種類(T89 信号源・T183 電流計)。`placeable` は false のまま。 */
-export const LAB_ONLY_TYPES: readonly PartType[] = ['acSource', 'ammeter'];
+/** 実験室のトレイだけに出る種類(T89 信号源・T183 電流計・T194 スピーカー)。`placeable` は false のまま。 */
+export const LAB_ONLY_TYPES: readonly PartType[] = ['acSource', 'ammeter', 'speaker'];
 
 export const CATALOG: Record<PartType, PartDef> = {
   battery: {
@@ -352,6 +353,7 @@ export const CATALOG: Record<PartType, PartDef> = {
     placeable: false,
     adjustable: false,
   },
+  speaker: { type: 'speaker', label: 'スピーカー', terminals: two('a', 'b'), body: TWO_BODY, valueKind: null, placeable: false, adjustable: false },
 };
 
 /**

@@ -45,6 +45,7 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
       return into({ pos: -i, neg: i });
     }
     case 'resistor':
+    case 'speaker':
     case 'capacitor':
     case 'varcap':
     case 'inductor':

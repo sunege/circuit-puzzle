@@ -231,6 +231,9 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
       ];
     case 'ammeter':
       return [line(0, 0, 22, 0), s('circle', { cx: 40, cy: 0, r: 18 }), line(58, 0, 80, 0)];
+    case 'speaker':
+      // スピーカー(T194): 左の小さな四角(磁石)と、右へ開く台形(コーン)。端子の線は横
+      return [line(0, 0, 22, 0), s('rect', { x: 22, y: -8, width: 12, height: 16 }), poly('34,-8 58,-20 58,20 34,8'), line(58, 0, 80, 0)];
     case 'transformer': {
       // トランス(T189): 左に一次のコイル(山は右向き)、右に二次のコイル(山は左向き。向かい合う)、間に鉄心の縦線 2 本。
       // 端子は p1 (0,-40)・p2 (0,40)・s1 (120,-40)・s2 (120,40)。巻き始めの点は p1・s1 の側(上)のコイルの端の外側

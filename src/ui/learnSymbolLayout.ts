@@ -99,6 +99,7 @@ export function symbolBox(item: SymbolItem): Box {
       return { x0: 0, y0: -18, x1: 80, y1: 18 };
     case 'acSource':
     case 'ammeter':
+    case 'speaker':
       return { x0: 0, y0: -20, x1: 80, y1: 20 };
     default:
       return { x0: 0, y0: -16, x1: 80, y1: 16 };
