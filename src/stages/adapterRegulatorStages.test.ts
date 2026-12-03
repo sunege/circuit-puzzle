@@ -46,17 +46,17 @@ const withBaseR = (b: BoardState, id: string, ohms: number): BoardState => mapPa
 const zenerOnly = (stage: StageDef, ohms: number): BoardState => {
   const sol = solution(stage);
   const front = stage.id === 79 ? ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'] : [];
-  const frontWires = stage.id === 79 ? Array.from({ length: 15 }, (_, i) => `w${i + 1}`) : [];
+  const frontWires = stage.id === 79 ? Array.from({ length: 13 }, (_, i) => `w${i + 1}`) : [];
   return {
     ...sol,
     parts: [
       ...sol.parts.filter((p) => p.fixed || front.includes(p.id)),
-      { id: 'q1', type: 'resistor', x: 12, y: 3, rot: 0, value: ohms },
-      { id: 'q2', type: 'zener', x: 14, y: 7, rot: 270, value: 5.1 },
+      { id: 'q1', type: 'resistor', x: 10, y: 3, rot: 0, value: ohms },
+      { id: 'q2', type: 'zener', x: 12, y: 7, rot: 270, value: 5.1 },
     ],
     wires: [
       ...sol.wires.filter((x) => x.fixed || frontWires.includes(x.id)),
-      w('x1', [14, 3], [15, 3]), w('x2', [14, 5], [14, 3]), w('x3', [14, 7], [14, 14]),
+      w('x1', [12, 3], [16, 3]), w('x2', [12, 5], [12, 3]), w('x3', [12, 7], [12, 14]),
     ],
   };
 };
@@ -176,7 +176,7 @@ describe('通ってはいけない盤面(面 78・79)', () => {
   it('面 79: ダイオードなし(面 78 と同じ)は平均 4.405 V で不合格', () => {
     const stage = getStage(79);
     const sol = solution(stage);
-    const b: BoardState = { ...dropParts(sol, ['p8']), wires: [...sol.wires, w('x1', [14, 5], [14, 7])] };
+    const b: BoardState = { ...dropParts(sol, ['p8']), wires: [...sol.wires, w('x1', [15, 7], [15, 9])] };
     near(stats(waveOut(stage, b)).mean, 4.405);
     fails(stage, b);
   });
@@ -184,7 +184,7 @@ describe('通ってはいけない盤面(面 78・79)', () => {
   it('面 79: ツェナー 6.2 V でダイオードなしは平均 5.502 V で不合格', () => {
     const stage = getStage(79);
     const sol = solution(stage);
-    const noDiode: BoardState = { ...dropParts(sol, ['p8']), wires: [...sol.wires, w('x1', [14, 5], [14, 7])] };
+    const noDiode: BoardState = { ...dropParts(sol, ['p8']), wires: [...sol.wires, w('x1', [15, 7], [15, 9])] };
     const b = mapParts(noDiode, 'p9', (p) => ({ ...p, value: 6.2 }));
     near(stats(waveOut(stage, b)).mean, 5.502);
     fails(stage, b);

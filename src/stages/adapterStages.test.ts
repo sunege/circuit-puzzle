@@ -96,8 +96,8 @@ describe('通ってはいけない盤面(面 75〜77)', () => {
       ...sol,
       parts: sol.parts.filter((p) => p.id === 'p1' || p.id === 'p2'),
       wires: [
-        ...sol.wires.filter((x) => ['w1', 'w2'].includes(x.id) || x.id.startsWith('fw')),
-        w('x1', [7, 3], [8, 3]), w('x2', [10, 3], [15, 3]), w('x3', [7, 5], [7, 14]),
+        ...sol.wires.filter((x) => ['w1', 'w2', 'w3'].includes(x.id) || x.id.startsWith('fw')),
+        w('x1', [7, 3], [8, 3]), w('x2', [10, 3], [16, 3]), w('x3', [7, 5], [7, 12]), w('x4', [7, 12], [7, 14]),
       ],
     };
     const half: BoardState = { ...b, parts: b.parts.map((p) => (p.id === 'p2' ? { ...p, x: 8, y: 3, rot: 0 as const } : p)) };
