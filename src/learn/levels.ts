@@ -1,4 +1,6 @@
 // 高さの図の配置(T148、純粋)。電圧を「床(GND)からの高さ」の階段で見せる。
+import { PART_NAME, placePart } from './levelsParts';
+import type { PlacedPart } from './levelsParts';
 import type { LevelsFigure } from './types';
 
 export const LEVELS_W = 320;
@@ -37,6 +39,7 @@ export interface LevelLink {
   textX: number; // 文字の置き場所(下がる = 線の右、上がる = 線の左、同じ高さ = 段の下の真ん中)
   textY: number; // 文字ブロックの真ん中の y
   anchor: 'start' | 'middle' | 'end';
+  part?: PlacedPart; // 縦の線の真ん中の素子(あるとき、つなぐ線は導線の実線)
 }
 export interface LevelsLayout {
   width: number;
@@ -104,15 +107,19 @@ export function levelsLayout(fig: LevelsFigure): LevelsLayout {
     const text = fig.steps?.[i] ?? '';
     const x = MARGIN_X + colW * (i + 1);
     const arrow = b.y > a.y + 0.5 ? 'down' : b.y < a.y - 0.5 ? 'up' : 'flat';
+    // 素子の記号があれば、文字はその幅のぶん外へずらす
+    const kind = fig.parts?.[i] ?? '';
+    const part = kind !== '' && arrow !== 'flat' ? placePart(kind, x, a.y, b.y) : null;
+    const shift = part ? (arrow === 'down' ? part.right : part.left) : 0;
     // 置き場所の空きに合わせて折る(全角 3 文字以上)。空きに収まるうちは折らない
-    const room = arrow === 'up' ? x - GAP - 4 : arrow === 'flat' ? 2 * Math.min(x - 4, LEVELS_W - 4 - x) : LEVELS_W - 4 - x - GAP;
+    const room = arrow === 'up' ? x - GAP - 4 - shift : arrow === 'flat' ? 2 * Math.min(x - 4, LEVELS_W - 4 - x) : LEVELS_W - 4 - x - GAP - shift;
     const lines = text === '' ? [] : wrapEm(text, Math.max(3, Math.floor(room / STEP_FONT)));
     const h = lines.length * LINE_H;
     // 下がる・上がるは、低い方の段の値の文字(段の上 28 px まで)にぶつからない高さへ。同じ高さのときは段の値の上
     const textY = arrow === 'flat' ? a.y - VALUE_CLEAR - h / 2 : Math.min((a.y + b.y) / 2, Math.max(a.y, b.y) - VALUE_CLEAR - h / 2);
     links.push({
       x,
-      textX: arrow === 'down' ? x + GAP : arrow === 'up' ? x - GAP : x,
+      textX: arrow === 'down' ? x + GAP + shift : arrow === 'up' ? x - GAP - shift : x,
       textY,
       anchor: arrow === 'down' ? 'start' : arrow === 'up' ? 'end' : 'middle',
       fromX: a.x1,
@@ -121,12 +128,19 @@ export function levelsLayout(fig: LevelsFigure): LevelsLayout {
       y2: b.y,
       arrow,
       lines,
+      ...(part ? { part } : {}),
     });
   }
   return { width: LEVELS_W, height: LEVELS_H, floorY, steps, links };
 }
 
-/** 読み上げ用の文。「高さの図: + 9 V、真ん中 6 V、GND 0 V」 */
+/** 読み上げ用の文。「高さの図: + 9 V、抵抗、真ん中 6 V、GND 0 V」(素子は段の間) */
 export function levelsLabel(fig: LevelsFigure): string {
-  return `高さの図: ${fig.points.map((p) => `${p.label} ${p.hide ? '?' : formatLevel(p.v)}`).join('、')}`;
+  const items: string[] = [];
+  fig.points.forEach((p, i) => {
+    items.push(`${p.label} ${p.hide ? '?' : formatLevel(p.v)}`);
+    const part = fig.parts?.[i];
+    if (part) items.push(PART_NAME[part]);
+  });
+  return `高さの図: ${items.join('、')}`;
 }

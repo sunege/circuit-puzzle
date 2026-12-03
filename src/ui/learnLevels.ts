@@ -4,6 +4,7 @@ import type { LevelsFigure } from '../learn/types';
 import { potentialColor } from './board/potentialLayer';
 import { s } from './board/svg';
 import { h } from './dom';
+import { linkEls } from './learnLevelsParts';
 
 const ARROW = { down: '↓', up: '↑', flat: '' } as const;
 
@@ -24,7 +25,7 @@ export function levelsFigureEl(fig: LevelsFigure): HTMLElement {
 
   // 隣の段の間(段より先に描き、文字は最後に重ねる)
   for (const k of l.links) {
-    svg.append(s('path', { class: 'lv-link', d: `M${k.fromX} ${k.y1} H${k.x} V${k.y2} H${k.toX}` }));
+    svg.append(...linkEls(k));
   }
   for (const st of l.steps) {
     const color = potentialColor(st.fraction);

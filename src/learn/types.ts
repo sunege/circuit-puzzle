@@ -42,10 +42,14 @@ export interface CircuitFigure {
   callouts?: FigureCallout[]; // 1〜3 個
   caption?: string;
 }
+/** 高さの図の、段と段の間の素子(T182) */
+export type LevelPart = 'battery' | 'resistor' | 'diode' | 'led' | 'zener' | 'box';
+export const LEVEL_PARTS: readonly LevelPart[] = ['battery', 'resistor', 'diode', 'led', 'zener', 'box'];
 export interface LevelsFigure {
   kind: 'levels';
   points: { label: string; v: number; hide?: true }[]; // 2〜5 個。hide は値を「?」で出す
   steps?: string[]; // points.length − 1 個('' はその間に出さない)
+  parts?: (LevelPart | '')[]; // points.length − 1 個。'' はその間に記号を出さない
   caption?: string;
 }
 export interface IllustFigure {

@@ -118,6 +118,43 @@
   stroke-dasharray: 4 4;
 }
 
+.levels-svg .lv-wire {
+  fill: none;
+  stroke: var(--part);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 段の間の素子の記号(盤と同じ線の色。太さは --lvw で倍率の分を戻す) */
+.levels-svg .lv-part {
+  fill: none;
+  stroke: var(--part);
+  stroke-width: var(--lvw);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.levels-svg .lv-part .fill {
+  fill: var(--part);
+}
+
+.levels-svg .lv-part .thin {
+  stroke-width: calc(var(--lvw) * 0.72);
+}
+
+.levels-svg .lv-box-body {
+  fill: color-mix(in srgb, var(--part-fixed) 55%, var(--board-fill));
+  stroke: var(--part-fixed);
+  stroke-width: 1.5;
+}
+
+.levels-svg .lv-box-q {
+  fill: var(--surface);
+  stroke: none;
+  font-weight: 800;
+}
+
 .levels-svg .lv-tread {
   stroke-width: 6;
   stroke-linecap: round;

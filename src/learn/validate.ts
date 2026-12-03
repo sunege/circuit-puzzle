@@ -9,7 +9,8 @@ import { hasPairedEmphasis } from './richText';
 import { getLessonStage, isLessonStageId } from './stages';
 import { symbolFigure } from './validateSymbol';
 import { tableOf } from './validateTable';
-import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, WaveFigure, WaveMark } from './types';
+import { LEVEL_PARTS } from './types';
+import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, LevelPart, WaveFigure, WaveMark } from './types';
 
 export type Obj = Record<string, unknown>;
 
@@ -241,6 +242,14 @@ function levels(o: Obj, path: string): LessonFigure {
     out.steps = steps.map((s, i) => {
       if (typeof s !== 'string') fail(`${path}.steps[${i}]`, 'は文字列でなければなりません');
       return s as string;
+    });
+  }
+  if (o.parts !== undefined) {
+    const parts = arr(o.parts, `${path}.parts`);
+    if (parts.length !== points.length - 1) fail(`${path}.parts`, `は ${points.length - 1} 個でなければなりません`);
+    out.parts = parts.map((x, i) => {
+      if (x !== '' && !LEVEL_PARTS.includes(x as LevelPart)) fail(`${path}.parts[${i}]`, `は ${LEVEL_PARTS.join('・')} か空の文字列でなければなりません`);
+      return x as LevelPart | '';
     });
   }
   return out;
