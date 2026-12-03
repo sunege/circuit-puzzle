@@ -9,7 +9,7 @@ import { getLessonStage } from '../learn/stages';
 import type { StageDef } from '../stages/types';
 
 /** renderGraph と同じ取り方で、目標と許容の帯からその軸の範囲を決める(出力なし)。 */
-function rangeOn(stage: StageDef, side: AxisSide) {
+function rangeOn(stage: StageDef, side: AxisSide, hidden: readonly number[] = []) {
   const target = getTarget(stage);
   const axes = probeAxes(stage);
   const N = target.samples[0].length;
@@ -18,8 +18,8 @@ function rangeOn(stage: StageDef, side: AxisSide) {
   const halves = target.samples.map((t) => (tol === null ? 0 : bandHalfWidth(t.subarray(bandFrom), tol)));
   return autoRange({
     k: axisUnit(stage, side).scale,
-    targets: target.samples.filter((_, p) => axes[p] === side),
-    halves: halves.filter((_, p) => axes[p] === side),
+    targets: target.samples.filter((_, p) => axes[p] === side && !hidden.includes(p)),
+    halves: halves.filter((_, p) => axes[p] === side && !hidden.includes(p)),
     bandFrom,
     base: null,
     ripple: null,
@@ -85,5 +85,28 @@ describe('autoRange', () => {
   it('extendToTicks は目盛りの端まで伸ばす', () => {
     expect(extendToTicks(0.1, 4.7, [0, 2, 4, 6])).toEqual({ lo: 0, hi: 6 });
     expect(extendToTicks(1, 2, [1])).toEqual({ lo: 1, hi: 2 });
+  });
+});
+
+describe('単元の面の凡例で測定点を隠したときの範囲(T177)', () => {
+  it('879 で 1 段目を隠すと、縦軸は OUT と入力だけから決まり、狭くなる', () => {
+    const st = getLessonStage(879);
+    const labels = st.probes.map((p) => p.label);
+    const idx = labels.findIndex((l) => l.includes('1 段目'));
+    expect(idx).toBeGreaterThanOrEqual(0);
+    const all = rangeOn(st, 'left');
+    const without = rangeOn(st, 'left', [idx]);
+    expect(without.hi - without.lo).toBeLessThan(all.hi - all.lo);
+  });
+
+  it('812 で片方の軸の測定点を全部隠しても、範囲は有限で lo < hi', () => {
+    const st = getLessonStage(812);
+    const axes = probeAxes(st);
+    const rightIdx = axes.flatMap((a, p) => (a === 'right' ? [p] : []));
+    const r = rangeOn(st, 'right', rightIdx);
+    expect(Number.isFinite(r.lo) && Number.isFinite(r.hi)).toBe(true);
+    expect(r.hi).toBeGreaterThan(r.lo);
+    const left = rangeOn(st, 'left', rightIdx);
+    expect(left.hi).toBeGreaterThan(left.lo);
   });
 });

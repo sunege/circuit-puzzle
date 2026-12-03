@@ -52,3 +52,6 @@
 - グラフの種類(スペクトル・XY)。単元の面では使わない。
 
 ## 実装メモ
+- 凡例は新しい `graphLessonLegend.ts`(並べ方は純粋な `layoutLegend`。テストあり)。標準の凡例の組み立ては `graphLegend.ts` の `standardLegendItems` へ切り出し。状態は play.ts の `viewScope`(単元の面は `createLabScope` を流用)。
+- 凡例の全部の行の左端を「試し」トグルの右にそろえた(トグルの押せる範囲が 2 行目にかかるため)。右の軸の測定点を全部隠すと右の軸も消す。
+- 縦軸の範囲のテストは renderGraph が DOM を要るため、`graphAxes.test.ts` に同じ取り方の `rangeOn` で 879・812 を足した。画面で 870・879・812・806・PC 幅を確認。

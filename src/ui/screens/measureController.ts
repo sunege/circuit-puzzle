@@ -189,8 +189,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       note: stage.lab ? labNote(status) : undefined,
       refined: stage.lab && status === 'fresh' ? refine()?.current() : undefined,
       bode: stage.lab ? opts.labSweep?.input() : undefined,
-      labView: stage.lab ? opts.labView?.() : undefined,
-      onToggleProbe: stage.lab ? opts.onToggleProbe : undefined,
+      labView: opts.labView?.(), // 実験室と、単元の面の凡例の出し隠し(T177)
+      onToggleProbe: opts.onToggleProbe,
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,
     });
     showBurnMarksAt(graphSvg, burnT);

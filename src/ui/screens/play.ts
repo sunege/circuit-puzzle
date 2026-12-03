@@ -90,6 +90,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '', title: `出力 (${SHORTCUTS.run})` });
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
   const labScope = stage.lab ? createLabScope(() => (measure.refresh(), csv?.syncView()), stage.durationS) : undefined; // 実験室のグラフの表示の状態(T125・T126)
+  const viewScope = labScope ?? (stage.lesson ? createLabScope(() => measure.refresh(), stage.durationS) : undefined); // 単元の面の凡例の出し隠し。盤を開いている間だけ(T177)
   const labRefine = stage.lab
     ? createLabRefine({
         stage, getMeasurement: () => measure.last(), getPresent: () => presentBoard(), getView: labScope?.get ?? (() => DEFAULT_LAB_VIEW),
@@ -195,10 +196,10 @@ export const mountPlay: MountScreen = (root, store) => {
   graphBody.append(live.el);
   const measure = createMeasureController({
     stage,
-    labView: labScope?.get,
+    labView: viewScope?.get,
     labRefine,
     labSweep,
-    onToggleProbe: labScope?.toggle,
+    onToggleProbe: viewScope?.toggle,
     onMoveCursor: labScope?.moveCursor,
     runButton,
     infoEl: errorEl,

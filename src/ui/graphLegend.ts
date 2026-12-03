@@ -48,10 +48,10 @@ export interface LegendToggle {
   toggle?: (p: number) => void;
 }
 
-/** 押せる範囲(幅 w × 高さ 24)の透明な rect を敷いた、凡例の 1 項目のボタン。 */
-function toggleItem(p: number, label: string, x: number, w: number, parts: SVGElement[], hidden: boolean, toggle: (p: number) => void): SVGElement {
+/** 押せる範囲(幅 w × 高さ height。既定 24)の透明な rect を敷いた、凡例の 1 項目のボタン。 */
+export function toggleItem(p: number, label: string, x: number, w: number, parts: SVGElement[], hidden: boolean, toggle: (p: number) => void, y = LEGEND_Y, height = 24): SVGElement {
   const g = s('g', { class: `g-legend-item${hidden ? ' off' : ''}`, 'data-probe': String(p), role: 'button', tabindex: '0', 'aria-pressed': String(!hidden), 'aria-label': `${label} を${hidden ? '出す' : '隠す'}` });
-  g.append(s('rect', { class: 'g-legend-hit', x: x - 2, y: LEGEND_Y - 12, width: w + 2, height: 24 }), ...parts);
+  g.append(s('rect', { class: 'g-legend-hit', x: x - 2, y: y - height / 2, width: w + 2, height }), ...parts);
   g.addEventListener('pointerdown', (e) => e.stopPropagation()); // グラフをなぞる操作(graphScrub)を始めない
   g.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -64,4 +64,17 @@ function toggleItem(p: number, label: string, x: number, w: number, parts: SVGEl
     toggle(p);
   });
   return g;
+}
+
+/** 標準の凡例の項目(目標・許容幅・リップル上限・出力・試し。実験室は測定点ごと)。 */
+export function standardLegendItems(o: { lab: boolean; band: boolean; ripple: boolean; measured: boolean; live: boolean; probeLabels: readonly string[] }): LegendItem[] {
+  const items: LegendItem[] = o.lab ? [] : [{ sample: legendLine('g-target'), text: '目標', width: 34, short: '目標', shortWidth: 30 }];
+  if (o.band) {
+    items.push({ sample: (x) => s('rect', { class: 'g-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }), text: '許容幅', width: 46, short: '許容幅', shortWidth: 40 });
+  }
+  if (o.ripple) items.push({ sample: legendLine('g-ripple-limit'), text: 'リップル上限', width: 66, short: '上限', shortWidth: 30 });
+  if (o.measured && o.lab) o.probeLabels.forEach((label, p) => items.push(probeLegendItem(p, label)));
+  else if (o.measured) items.push({ sample: legendLine('g-out'), text: 'あなたの出力', width: 80, short: '出力', shortWidth: 30 });
+  if (o.live) items.push({ sample: legendLine('g-live'), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26 });
+  return items;
 }
