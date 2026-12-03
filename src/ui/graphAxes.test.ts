@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoRange, axisUnit, extendToTicks, isMixedUnits, probeAxes, unitOf } from './graphAxes';
+import { autoRange, axisUnit, extendToTicks, isMixedUnits, kindsOf, probeAxes, unitOf } from './graphAxes';
 import type { AxisSide } from './graphAxes';
 import { bandHalfWidth } from './graphAxis';
 import { windowStartIndex } from '../judge/judge';
@@ -11,13 +11,13 @@ import type { StageDef } from '../stages/types';
 /** renderGraph と同じ取り方で、目標と許容の帯からその軸の範囲を決める(出力なし)。 */
 function rangeOn(stage: StageDef, side: AxisSide, hidden: readonly number[] = []) {
   const target = getTarget(stage);
-  const axes = probeAxes(stage);
+  const axes = probeAxes(kindsOf(stage));
   const N = target.samples[0].length;
   const tol = stage.judge.type === 'waveform' ? stage.judge.tolerance : null;
   const bandFrom = stage.judge.type === 'waveform' ? windowStartIndex(N, stage.durationS, stage.judge.fromS) : 0;
   const halves = target.samples.map((t) => (tol === null ? 0 : bandHalfWidth(t.subarray(bandFrom), tol)));
   return autoRange({
-    k: axisUnit(stage, side).scale,
+    k: axisUnit(kindsOf(stage), side).scale,
     targets: target.samples.filter((_, p) => axes[p] === side && !hidden.includes(p)),
     halves: halves.filter((_, p) => axes[p] === side && !hidden.includes(p)),
     bandFrom,
@@ -30,26 +30,26 @@ function rangeOn(stage: StageDef, side: AxisSide, hidden: readonly number[] = []
 describe('probeAxes・axisUnit', () => {
   it('812: 電圧 OUT は左(V)、電流は右(mA)', () => {
     const st = getLessonStage(812);
-    expect(isMixedUnits(st)).toBe(true);
-    expect(probeAxes(st)).toEqual(['left', 'right']);
-    expect(axisUnit(st, 'left').label).toBe('V');
-    expect(axisUnit(st, 'right')).toEqual({ scale: 1000, label: 'mA' });
+    expect(isMixedUnits(kindsOf(st))).toBe(true);
+    expect(probeAxes(kindsOf(st))).toEqual(['left', 'right']);
+    expect(axisUnit(kindsOf(st), 'left').label).toBe('V');
+    expect(axisUnit(kindsOf(st), 'right')).toEqual({ scale: 1000, label: 'mA' });
   });
   it('805・809: 最初が電流でも、電流は右・電圧は左', () => {
-    expect(probeAxes(getLessonStage(805))).toEqual(['right', 'left']);
-    expect(probeAxes(getLessonStage(809))).toEqual(['right', 'left', 'left']);
-    expect(axisUnit(getLessonStage(805), 'left')).toEqual({ scale: 1, label: 'V' });
-    expect(axisUnit(getLessonStage(809), 'left')).toEqual({ scale: 1, label: 'V' });
+    expect(probeAxes(kindsOf(getLessonStage(805)))).toEqual(['right', 'left']);
+    expect(probeAxes(kindsOf(getLessonStage(809)))).toEqual(['right', 'left', 'left']);
+    expect(axisUnit(kindsOf(getLessonStage(805)), 'left')).toEqual({ scale: 1, label: 'V' });
+    expect(axisUnit(kindsOf(getLessonStage(809)), 'left')).toEqual({ scale: 1, label: 'V' });
   });
   it('種類が 1 つの面は軸 1 つで、単位は今までどおり', () => {
     for (const id of [1, 3]) {
       const st = getStage(id);
-      expect(isMixedUnits(st)).toBe(false);
-      expect(probeAxes(st).every((a) => a === 'left')).toBe(true);
-      expect(axisUnit(st, 'left')).toEqual(unitOf(st));
+      expect(isMixedUnits(kindsOf(st))).toBe(false);
+      expect(probeAxes(kindsOf(st)).every((a) => a === 'left')).toBe(true);
+      expect(axisUnit(kindsOf(st), 'left')).toEqual(unitOf(st));
     }
-    expect(axisUnit(getStage(3), 'left').label).toBe('mA');
-    expect(axisUnit(getStage(1), 'left').label).toBe('V');
+    expect(axisUnit(kindsOf(getStage(3)), 'left').label).toBe('mA');
+    expect(axisUnit(kindsOf(getStage(1)), 'left').label).toBe('V');
   });
 });
 
@@ -71,7 +71,7 @@ describe('autoRange', () => {
     expect(l.hi).toBeGreaterThanOrEqual(4.5);
     expect(l.hi).toBeLessThanOrEqual(7);
     const target = getTarget(st);
-    const maxA = Math.max(...probeAxes(st).flatMap((a, p) => (a === 'right' ? Array.from(target.samples[p]) : [])));
+    const maxA = Math.max(...probeAxes(kindsOf(st)).flatMap((a, p) => (a === 'right' ? Array.from(target.samples[p]) : [])));
     const r = rangeOn(st, 'right');
     expect(r.hi).toBeGreaterThanOrEqual(maxA * 1000);
     expect(r.hi).toBeLessThanOrEqual(maxA * 1000 * 2);
@@ -101,7 +101,7 @@ describe('単元の面の凡例で測定点を隠したときの範囲(T177)', (
 
   it('812 で片方の軸の測定点を全部隠しても、範囲は有限で lo < hi', () => {
     const st = getLessonStage(812);
-    const axes = probeAxes(st);
+    const axes = probeAxes(kindsOf(st));
     const rightIdx = axes.flatMap((a, p) => (a === 'right' ? [p] : []));
     const r = rangeOn(st, 'right', rightIdx);
     expect(Number.isFinite(r.lo) && Number.isFinite(r.hi)).toBe(true);

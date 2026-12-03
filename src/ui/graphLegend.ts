@@ -16,31 +16,75 @@ export const LEGEND_Y = 8;
 /** 凡例の見本の線(クラスは g-out・g-live など。実験室は測定点ごとに `probe-N` も付ける)。 */
 export const legendLine = (cls: string) => (x: number): SVGElement => s('line', { class: cls, x1: x, x2: x + 18, y1: LEGEND_Y, y2: LEGEND_Y });
 
-/** 実験室の凡例の、測定点 1 つぶんの項目(線の色と線種は p 本目のもの。T90)。 */
+/** 凡例の文字の幅の目安(全角は 10 px、半角は 6 px)。 */
+export const textWidth = (text: string): number => Array.from(text).reduce((w, c) => w + (c.charCodeAt(0) < 0x100 ? 6 : 10), 0);
+
+/** 実験室の凡例の、測定点 1 つぶんの項目(線の色と線種は p 本目のもの。T90)。幅は 1 字 8 px か日本語の字の幅の大きい方(T184)。 */
 export function probeLegendItem(p: number, label: string): LegendItem {
-  const width = 8 * label.length + 4;
+  const width = Math.max(8 * label.length, textWidth(label)) + 4;
   return { sample: legendLine(`g-out probe-${p}`), text: label, width, short: label, shortWidth: width, probe: p };
 }
 
+/** 折り返したときの行の間隔(単元の面の凡例と同じ。T177)。 */
+const ROW = 16;
+
+/** 凡例の並べ方。cells は項目ごとの行(0 始まり)と左端の x。 */
+export interface StandardLegendLayout {
+  cells: { row: number; x: number }[];
+  rows: number;
+  compact: boolean;
+}
+
 /**
- * 凡例を svg の左上に足す。右端の予約(拡大のトグル)に届くなら短い表記にする。
- * toggle があれば、probe を持つ項目は押して隠す・出すボタンになる(T125)。
- * left は凡例の左端(画面の x。軸の左端より左にはならない)。
+ * 凡例の並べ方。右端の予約(拡大のトグル)に届くなら短い表記にする。
+ * wrap(実験室。T184)のときは、短い表記でも 1 行に入らなければ折り返す(2 行目からは右端まで使う)。
+ * left は凡例の左端(画面の x。軸の左端より左にはならない。全部の行でそろえる)。
  */
-export function appendLegend(svg: SVGSVGElement, items: readonly LegendItem[], x0: number, width: number, left: number, reserve: number, toggle?: LegendToggle): void {
+export function placeLegend(items: readonly LegendItem[], x0: number, width: number, left: number, reserve: number, wrap = false): StandardLegendLayout {
   const legendX = Math.max(x0, left);
   const fullEnd = items.reduce((x, it) => x + 22 + it.width, legendX);
   const compact = fullEnd > width - reserve;
-  const legend = s('g', { class: 'g-legend' });
+  let row = 0;
   let lx = legendX;
-  for (const it of items) {
+  const cells = items.map((it) => {
     const w = 22 + (compact ? it.shortWidth : it.width);
-    const parts = [it.sample(lx), s('text', { x: lx + 22, y: LEGEND_Y, 'dominant-baseline': 'central' }, compact ? it.short : it.text)];
-    if (toggle?.toggle && it.probe !== undefined) legend.append(toggleItem(it.probe, it.text, lx, w, parts, toggle.hidden(it.probe), toggle.toggle));
-    else legend.append(...parts);
+    if (wrap && lx > legendX && lx + w > (row === 0 ? width - reserve : width)) {
+      row++;
+      lx = legendX;
+    }
+    const cell = { row, x: lx };
     lx += w;
-  }
+    return cell;
+  });
+  return { cells, rows: row + 1, compact };
+}
+
+/**
+ * 凡例を svg の左上に足す(並べ方は placeLegend。layout を省くと折り返さない)。
+ * toggle があれば、probe を持つ項目は押して隠す・出すボタンになる(T125)。
+ */
+export function appendLegend(svg: SVGSVGElement, items: readonly LegendItem[], x0: number, width: number, left: number, reserve: number, toggle?: LegendToggle, layout = placeLegend(items, x0, width, left, reserve)): void {
+  const legend = s('g', { class: 'g-legend' });
+  const { compact } = layout;
+  items.forEach((it, i) => {
+    const { row, x: lx } = layout.cells[i];
+    const y = LEGEND_Y + row * ROW;
+    const w = 22 + (compact ? it.shortWidth : it.width);
+    const sample = it.sample(lx);
+    if (row > 0) shiftY(sample, row * ROW);
+    const parts = [sample, s('text', { x: lx + 22, y, 'dominant-baseline': 'central' }, compact ? it.short : it.text)];
+    if (toggle?.toggle && it.probe !== undefined) legend.append(toggleItem(it.probe, it.text, lx, w, parts, toggle.hidden(it.probe), toggle.toggle, y, layout.rows > 1 ? ROW : 24));
+    else legend.append(...parts);
+  });
   svg.append(legend);
+}
+
+/** 見本(線か帯)を下の行へずらす。 */
+function shiftY(el: SVGElement, dy: number): void {
+  for (const a of ['y', 'y1', 'y2']) {
+    const v = el.getAttribute(a);
+    if (v !== null) el.setAttribute(a, String(Number(v) + dy));
+  }
 }
 
 export interface LegendToggle {

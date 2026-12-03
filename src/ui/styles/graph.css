@@ -404,6 +404,30 @@
   fill: var(--out-4);
 }
 
+/* 5 本目(実験室の OUT1〜3 と電流計 2 つ。T184)は赤紫の破線 */
+.graph-svg .g-out.probe-4 {
+  stroke: var(--out-5);
+  stroke-width: 1.8;
+  stroke-dasharray: 6 2;
+}
+
+.graph-svg .g-out-hot.probe-4,
+.graph-svg .g-spot.probe-4,
+.graph-svg .g-live.probe-4 {
+  stroke: var(--out-5);
+}
+
+.graph-svg .g-spot-halo.probe-4,
+.graph-svg .g-cursor-dot.probe-4,
+.graph-svg .g-label.probe-4 {
+  fill: var(--out-5);
+}
+
+.graph-svg .g-band.probe-4 {
+  fill: var(--out-5);
+  fill-opacity: 0.14;
+}
+
 .graph-svg .g-band.probe-2 {
   fill: var(--out-3);
   fill-opacity: 0.14;
@@ -564,6 +588,14 @@
 
 .graph-svg .g-axis-r-tick.probe-3 {
   stroke: var(--out-4);
+}
+
+.graph-svg .g-axis-r.probe-4 {
+  fill: var(--out-5);
+}
+
+.graph-svg .g-axis-r-tick.probe-4 {
+  stroke: var(--out-5);
 }
 
 .graph-svg .g-axis-r-tick {

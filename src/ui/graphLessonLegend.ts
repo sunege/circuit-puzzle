@@ -1,7 +1,8 @@
 // 単元の面(測定点が 2 つ以上)の凡例(T177)。線種の見本の行と、測定点ごとの出し隠しの項目の行。
 // 並べ方(layoutLegend)は DOM に触れない純粋な関数。
 import { s } from './board/svg';
-import { LEGEND_Y, toggleItem } from './graphLegend';
+import { LEGEND_Y, textWidth, toggleItem } from './graphLegend';
+export { textWidth } from './graphLegend';
 
 /** 凡例の 1 行の高さ。 */
 export const LEGEND_ROW = 16;
@@ -11,8 +12,6 @@ export const TOP_BASE = 22;
 const SAMPLE = 22;
 const GAP = 8;
 
-/** 凡例の文字の幅の目安(全角は 10 px、半角は 6 px)。 */
-export const textWidth = (text: string): number => Array.from(text).reduce((w, c) => w + (c.charCodeAt(0) < 0x100 ? 6 : 10), 0);
 /** 項目 1 つの占める幅(見本 + 文字 + 右の間)。 */
 export const cellWidth = (text: string): number => SAMPLE + textWidth(text) + GAP;
 

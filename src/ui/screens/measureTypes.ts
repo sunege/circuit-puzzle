@@ -60,7 +60,7 @@ export interface MeasureControllerOptions {
   onChange?(): void;
   /** 実験室のグラフの表示の状態(T125)と、凡例を押したとき(測定点 p の表示・非表示を切り替える)。 */
   labView?: () => LabGraphView;
-  onToggleProbe?(p: number): void;
+  onToggleProbe?(p: number, current?: string): void;
   /** 拡大した区間を細かく計算し直した結果(T129)。 */
   labRefine?: LabRefine;
   /** 周波数特性(T131)。 */

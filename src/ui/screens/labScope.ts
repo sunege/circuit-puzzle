@@ -1,12 +1,12 @@
 // 実験室のグラフの表示の状態の持ち主(T125・T126)。実験室を開いている間だけ。
-import { DEFAULT_LAB_VIEW, followTime, moveCursor, toggleHidden } from '../labView';
+import { DEFAULT_LAB_VIEW, followTime, moveCursor, toggleCurrent, toggleHidden } from '../labView';
 import type { LabGraphView } from '../labView';
 
 export interface LabScope {
   get(): LabGraphView;
   set(view: LabGraphView): void;
-  /** 測定点 p の表示・非表示を入れ替える。 */
-  toggle(p: number): void;
+  /** 測定点 p の表示・非表示を入れ替える。current(実験室の電流計の名前)があれば名前で覚える(T184)。 */
+  toggle(p: number, current?: string): void;
   /** 再生の時刻 t が拡大の窓の外に出たら、窓を t へ移す(ページ送り。T126)。 */
   follow(t: number): void;
   /** i 本目の水平カーソルを電圧 v へ(T127)。 */
@@ -24,7 +24,7 @@ export function createLabScope(onChange: () => void, durationS: number): LabScop
   return {
     get: () => view,
     set,
-    toggle: (p) => set(toggleHidden(view, p)),
+    toggle: (p, current) => set(current !== undefined ? toggleCurrent(view, current) : toggleHidden(view, p)),
     follow: (t) => set(followTime(view, t, durationS)),
     moveCursor: (i, v) => set(moveCursor(view, i, v)),
   };

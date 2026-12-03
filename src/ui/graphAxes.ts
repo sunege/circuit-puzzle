@@ -13,29 +13,40 @@ export interface Unit {
 const VOLT: Unit = { scale: 1, label: 'V' };
 const MILLIAMP: Unit = { scale: 1000, label: 'mA' };
 
+/** 測定点の種類。 */
+export type ProbeKind = 'voltage' | 'current';
+
+/** 面の測定点の種類の並び(パズルの面・単元の面)。 */
+export const kindsOf = (stage: StageDef): ProbeKind[] => stage.probes.map((p) => p.kind);
+
 /** 種類が 1 つの面の縦軸の単位(最初のプローブの種類で決める)。 */
 export function unitOf(stage: StageDef): Unit {
-  return stage.probes[0]?.kind === 'current' ? MILLIAMP : VOLT;
+  return unitOfKinds(kindsOf(stage));
 }
+
+const unitOfKinds = (kinds: readonly ProbeKind[]): Unit => (kinds[0] === 'current' ? MILLIAMP : VOLT);
 
 /** 縦軸の左右。 */
 export type AxisSide = 'left' | 'right';
 
-/** 電圧と電流のプローブを両方持つ面か(右の mA の軸を出す)。 */
-export function isMixedUnits(stage: StageDef): boolean {
-  return stage.probes.some((p) => p.kind === 'current') && stage.probes.some((p) => p.kind !== 'current');
+/**
+ * 電圧と電流の測定点を両方持つか(右の mA の軸を出す)。
+ * 種類は面の stage.probes(kindsOf)か、実験室なら測った評価の並び(T184)から渡す。
+ */
+export function isMixedUnits(kinds: readonly ProbeKind[]): boolean {
+  return kinds.includes('current') && kinds.includes('voltage');
 }
 
-/** プローブごとの軸。混ぜた面は電流が右、それ以外はすべて左。 */
-export function probeAxes(stage: StageDef): AxisSide[] {
-  const mixed = isMixedUnits(stage);
-  return stage.probes.map((p) => (mixed && p.kind === 'current' ? 'right' : 'left'));
+/** 測定点ごとの軸。混ぜたときは電流が右、それ以外はすべて左。 */
+export function probeAxes(kinds: readonly ProbeKind[]): AxisSide[] {
+  const mixed = isMixedUnits(kinds);
+  return kinds.map((k) => (mixed && k === 'current' ? 'right' : 'left'));
 }
 
-/** 軸の単位。混ぜた面は左が V・右が mA、それ以外の左は unitOf のまま。 */
-export function axisUnit(stage: StageDef, side: AxisSide): Unit {
+/** 軸の単位。混ぜたときは左が V・右が mA、それ以外の左は最初の測定点の種類で決める。 */
+export function axisUnit(kinds: readonly ProbeKind[], side: AxisSide): Unit {
   if (side === 'right') return MILLIAMP;
-  return isMixedUnits(stage) ? VOLT : unitOf(stage);
+  return isMixedUnits(kinds) ? VOLT : unitOfKinds(kinds);
 }
 
 export interface AutoRangeInput {
