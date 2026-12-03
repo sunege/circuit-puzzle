@@ -46,3 +46,7 @@
 - グラフの凡例(T177)・盤の配置(T179)。
 
 ## 実装メモ
+- 帯は `screens/lessonPassBanner.ts`。`playPass.ts` の `lesson` 分岐から呼び、`.goal` の直後に差し込むので `play.ts` は無変更(382 行のまま)。
+- 合格した時点で `markCardDone`(「←」でも済み)。結果シートの単元用の分岐(「単元にもどる」ラベル・onShop 省略)は不要になり削除。
+- `showReference` に `backLabel`(単元の盤は「盤にもどる」)を足した。帯の CSS は `layout.css` 末尾。
+- 6-1(850)・8-1(880)をスマホ幅・PC 幅 1100 で確認。合格しないで「←」の分岐は既存の `returnToLesson(store,false)` のまま(画面では未確認)。

@@ -33,6 +33,8 @@ export interface ReferenceOptions {
   board: BoardState;
   /** 「結果にもどる」。 */
   onBack(): void;
+  /** 戻るボタンの文言(省略は「結果にもどる」。単元の盤は「盤にもどる」)。 */
+  backLabel?: string;
 }
 
 /** 想定解の回路図と、コインの比較を出すシート。クリア済みの面の結果から開く。 */
@@ -49,6 +51,6 @@ export function showReference(host: HTMLElement, opts: ReferenceOptions): Sheet 
       h('p', { class: 'reference-verdict' }, costVerdict(refCost, myCost)),
       h('p', { class: 'reference-name' }, '『', h('strong', {}, stage.circuitName), '』'),
     ],
-    actions: [{ label: '結果にもどる', primary: true, onClick: opts.onBack }],
+    actions: [{ label: opts.backLabel ?? '結果にもどる', primary: true, onClick: opts.onBack }],
   });
 }

@@ -9,11 +9,12 @@ import { nextStageId } from '../../stages/worlds';
 import type { Measurement } from '../measure';
 import { nextPreview } from '../partCards';
 import type { Sheet } from '../sheet';
-import { gotoShop, gotoStage, gotoStageSelect, returnToLesson, updateSave } from '../state';
+import { gotoShop, gotoStage, gotoStageSelect, updateSave } from '../state';
 import type { AppStore } from '../state';
 import { CUSTOM_PREVIEW_ID } from '../../stages/customDraft';
 import { reenterLab } from './customMaker';
 import { recordClear } from './playPassModel';
+import { completeLessonPass, leaveLessonPass, showLessonPassBanner } from './lessonPassBanner';
 import { showReference } from './reference';
 import { finaleText, showResult } from './result';
 import type { AnswerStats } from './result';
@@ -45,6 +46,18 @@ export function createClearHandler({ store, stage, screen, openOverlay }: PassDe
   const preview = stage.id === CUSTOM_PREVIEW_ID; // 問題を作る途中の試し: 記録せず、問題を作る画面へ戻る(T109)
   const lesson = stage.lesson === true; // 単元の面: 記録せず、単元のカードへ戻る(T144)
   const clear = (measured: BoardState, result: JudgeResult, answer?: AnswerStats): void => {
+    if (lesson) {
+      // 単元の面: 結果シートは出さず「できた!」の帯にする。そのまま盤を触れる(T178)
+      completeLessonPass(store, () =>
+        showLessonPassBanner({
+          stage,
+          screen,
+          onReference: () => openOverlay(() => showReference(screen, { stage, board: measured, onBack: () => {}, backLabel: '盤にもどる' })),
+          onReturn: () => leaveLessonPass(store),
+        }),
+      );
+      return;
+    }
     let coinsEarned = 0;
     const countCleared = (): number => allStages().filter((x) => isCleared(store.getState().save, x.id)).length;
     const clearedBefore = countCleared();
@@ -57,7 +70,6 @@ export function createClearHandler({ store, stage, screen, openOverlay }: PassDe
     const finale = preview || stage.custom || lesson ? null : finaleText(isLast, clearedBefore, countCleared(), allStages().length);
     const onNext = (): void => {
       if (preview) reenterLab(store);
-      else if (lesson) returnToLesson(store, true);
       else if (goNext === null) gotoStageSelect(store);
       else gotoStage(store, goNext);
     };
@@ -71,9 +83,9 @@ export function createClearHandler({ store, stage, screen, openOverlay }: PassDe
           finale,
           next: goNext === null ? null : nextPreview(stage.id),
           coinsEarned,
-          nextLabel: preview ? '問題を作る画面へ' : lesson ? '単元にもどる' : undefined,
+          nextLabel: preview ? '問題を作る画面へ' : undefined,
           onNext,
-          onShop: lesson ? undefined : () => gotoShop(store, stage.id),
+          onShop: () => gotoShop(store, stage.id),
           onReference: () => openOverlay(() => showReference(screen, { stage, board: measured, onBack: openResult })),
         }),
       );
