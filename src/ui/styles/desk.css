@@ -4,17 +4,17 @@
 }
 
 .desk {
-  --desk-top: #d2a774;
-  --desk-top-2: #b98a57;
-  --desk-edge: #8f6438;
+  /* 背景と同じ色にして、机だけ浮かないようにする(線だけで区切る) */
+  --desk-bg: var(--bg);
+  --desk-edge: var(--border);
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   height: 60px;
   padding: 0 var(--space-2);
-  background: linear-gradient(to bottom, var(--desk-top), var(--desk-top-2));
-  border-bottom: 4px solid var(--desk-edge);
+  background: var(--desk-bg);
+  border-bottom: 1px solid var(--desk-edge);
 }
 
 .desk-items {
@@ -48,7 +48,7 @@
 }
 
 .desk-item:hover {
-  background: rgb(255 255 255 / 0.18);
+  background: var(--surface-2);
 }
 
 .desk-item:focus-visible {
@@ -66,10 +66,10 @@
 .desk-empty {
   font: inherit;
   font-size: var(--font-s);
-  color: #3b2a18;
+  color: var(--text-dim);
   text-align: left;
-  background: rgb(255 255 255 / 0.35);
-  border: 1px dashed rgb(59 42 24 / 0.5);
+  background: var(--surface);
+  border: 1px dashed var(--border);
   border-radius: 8px;
   min-height: 40px;
   padding: 2px var(--space-2);
@@ -80,7 +80,7 @@
   flex: none;
   font-size: 12px;
   font-weight: 700;
-  color: #3b2a18;
+  color: var(--text-dim);
   white-space: nowrap;
 }
 
@@ -102,24 +102,6 @@
 .good-desk-icon .desk-icon {
   width: 40px;
   height: 40px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .desk {
-    --desk-top: #5c4330;
-    --desk-top-2: #4a3525;
-    --desk-edge: #2e2117;
-  }
-
-  .desk-empty,
-  .desk-count {
-    color: #f1e3d0;
-  }
-
-  .desk-empty {
-    background: rgb(0 0 0 / 0.2);
-    border-color: rgb(241 227 208 / 0.4);
-  }
 }
 
 /* ---- PC 幅: 一覧(最大 1100 px)の両脇に、左右の縦の棚として置く ----
@@ -154,10 +136,9 @@
     align-items: stretch;
     width: 96px;
     padding: var(--space-2) var(--space-2) 0;
-    background: linear-gradient(to right, var(--desk-top-2), var(--desk-top) 30%, var(--desk-top-2));
-    border: 4px solid var(--desk-edge);
-    border-radius: 6px;
-    box-shadow: 0 6px 16px rgb(0 0 0 / 0.25);
+    background: var(--desk-bg);
+    border: 1px solid var(--desk-edge);
+    border-radius: var(--radius);
     pointer-events: auto;
   }
 
@@ -178,7 +159,7 @@
     flex: none;
     width: auto;
     height: 72px;
-    border-bottom: 5px solid var(--desk-edge);
+    border-bottom: 1px solid var(--desk-edge);
     border-radius: 8px 8px 0 0;
   }
 
@@ -196,7 +177,6 @@
     grid-column: 1;
     justify-self: center;
     margin-bottom: var(--space-1);
-    color: var(--text-dim);
     pointer-events: auto;
   }
 
