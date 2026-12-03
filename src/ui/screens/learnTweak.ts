@@ -6,6 +6,7 @@ import type { LessonCard } from '../../learn/types';
 import { withStageFixtures } from '../../stages/types';
 import { h } from '../dom';
 import { lessonBoardSvg } from '../learnCircuit';
+import { PHONE_BOX, PHONE_TWEAK_WAVE_BOX } from '../learnFigFont';
 import type { CardContext } from './learnCards';
 import { inline } from './learnText';
 import { heatBadge, readingLine, tweakDone, waveRoles } from './learnTweakModel';
@@ -15,11 +16,13 @@ export function tweak(card: Extract<LessonCard, { kind: 'tweak' }>, ctx: CardCon
   const stage = getLessonStage(card.stage);
   const memo = new Map<number, { svg: SVGSVGElement; result: TweakResult }>();
   const tried = new Set<number>(ctx.done ? card.options.map((_, i) => i) : []);
+  // 波形つきは図の高さの上限が低い(learnWave.css)ので、その箱で文字の大きさを決める
+  const box = card.view === 'wave' ? PHONE_TWEAK_WAVE_BOX : PHONE_BOX;
   const compute = (i: number): { svg: SVGSVGElement; result: TweakResult } => {
     let m = memo.get(i);
     if (!m) {
       const board = tweakBoard(stage, card, i);
-      m = { svg: lessonBoardSvg(stage, withStageFixtures(stage, board)).svg, result: tweakReadings(stage, card, board) };
+      m = { svg: lessonBoardSvg(stage, withStageFixtures(stage, board), undefined, box).svg, result: tweakReadings(stage, card, board) };
       memo.set(i, m);
     }
     return m;

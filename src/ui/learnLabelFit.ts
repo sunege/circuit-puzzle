@@ -13,8 +13,14 @@ function labelBox(t: SVGTextElement, fontBase: number): { x0: number; y0: number
   const w = (labelSize(t.textContent ?? '').w * font) / 13;
   const a = t.getAttribute('text-anchor');
   const x0 = a === 'end' ? x - w : a === 'middle' ? x - w / 2 : x;
-  return { x0, y0: y - font / 2, x1: x0 + w, y1: y + font / 2 };
+  // 縦は字の外接の高さ(画面で 1.2 font ほど)。font / 2 だと、隣の文字と接して見える所を重なりとみなせない(T180)
+  return { x0, y0: y - font * LABEL_HALF_H, x1: x0 + w, y1: y + font * LABEL_HALF_H };
 }
+
+/** 値の文字の箱の高さの半分(font に対する倍率)。 */
+const LABEL_HALF_H = 0.6;
+/** 複数行の値の文字の行の間(font に対する倍率)。字の外接の高さより少し広く。 */
+const LINE_GAP = 1.25;
 
 /** 値の文字にかかる鍵の印を取り除く(部品が固定なことは、図の文章と「固定」の見た目では変わらない)。 */
 export function dropCoveredLocks(svg: SVGSVGElement, font: number): void {
@@ -26,6 +32,29 @@ export function dropCoveredLocks(svg: SVGSVGElement, font: number): void {
     const y = Number(m[2]);
     const hit = boxes.some((b) => x - LOCK_W / 2 < b.x1 && b.x0 < x + LOCK_W / 2 && y - LOCK_H / 2 < b.y1 && b.y0 < y + LOCK_H / 2);
     if (hit) lock.remove();
+  }
+}
+
+/**
+ * 値の文字(`text.label`)を、図で動かす前の置き場所・向き・文字・大きさに戻す(最初に呼んだときに覚える)。
+ * 文字の大きさを変えて図を直し直すときに使う(T180)。
+ */
+export function resetLabels(svg: SVGSVGElement): void {
+  for (const t of Array.from(svg.querySelectorAll<SVGTextElement>('text.label'))) {
+    const d = t.dataset;
+    if (d.x0 === undefined) {
+      d.x0 = t.getAttribute('x') ?? '0';
+      d.y0 = t.getAttribute('y') ?? '0';
+      d.anchor0 = t.getAttribute('text-anchor') ?? '';
+      d.text0 = t.textContent ?? '';
+      continue;
+    }
+    t.setAttribute('x', d.x0);
+    t.setAttribute('y', d.y0 ?? '0');
+    if (d.anchor0) t.setAttribute('text-anchor', d.anchor0);
+    else t.removeAttribute('text-anchor');
+    t.textContent = d.text0 ?? '';
+    t.style.removeProperty('font-size');
   }
 }
 
@@ -46,7 +75,7 @@ export function spreadLabelLines(svg: SVGSVGElement, font: number): void {
     }
     group.forEach((t) => used.add(t));
     if (group.length < 2) continue;
-    const gap = Math.max(LINE_H, (LINE_H * font) / 13);
+    const gap = Math.max(LINE_H, font * LINE_GAP);
     const mid = (y0(group[0]!) + y0(group[group.length - 1]!)) / 2;
     group.forEach((t, i) => t.setAttribute('y', String(mid + (i - (group.length - 1) / 2) * gap)));
   }
@@ -85,14 +114,31 @@ function scaledMarkerBoxes(svg: SVGSVGElement, k: number): Box[] {
 export function dodgeMarkers(svg: SVGSVGElement, font: number, k: number): void {
   const marks = scaledMarkerBoxes(svg, k);
   if (marks.length === 0) return;
-  for (const t of Array.from(svg.querySelectorAll<SVGTextElement>('text.label'))) {
-    const b = labelBox(t, font);
-    const hit = marks.find((m) => b.x0 < m.x1 && m.x0 < b.x1 && b.y0 < m.y1 && m.y0 < b.y1);
-    if (!hit) continue;
-    const up = b.y1 - hit.y0 + 2;
-    const down = hit.y1 - b.y0 + 2;
-    t.setAttribute('y', String(Number(t.getAttribute('y')) + (up <= down ? -up : down)));
+  // 複数行の文字はまとめて動かす(1 行だけ動かすと、隣の行に重なる)
+  for (const u of labelUnits(Array.from(svg.querySelectorAll<SVGTextElement>('text.label')), font)) {
+    const dy = markerDodgeY(union(u.map((t) => labelBox(t, font))), marks);
+    if (dy !== 0) u.forEach((t) => t.setAttribute('y', String(Number(t.getAttribute('y')) + dy)));
   }
+}
+
+/** 値の文字を、同じ x・向きで行が続くもの(複数行の文字)ごとにまとめる。 */
+function labelUnits(texts: readonly SVGTextElement[], font: number): SVGTextElement[][] {
+  const units: SVGTextElement[][] = [];
+  for (const a of texts) {
+    const u = units.find((g) => g[0]!.getAttribute('x') === a.getAttribute('x') && g[0]!.getAttribute('text-anchor') === a.getAttribute('text-anchor') && Math.abs(Number(g[g.length - 1]!.getAttribute('y')) - Number(a.getAttribute('y'))) < font * 1.6);
+    if (u) u.push(a);
+    else units.push([a]);
+  }
+  return units;
+}
+
+/** 文字の箱 b が拡大した印の箱にかかるとき、上か下(少ない方)へずらす量(かからなければ 0)。純粋(置き場所の計算でも使う)。 */
+export function markerDodgeY(b: Box, marks: readonly Box[]): number {
+  const hit = marks.find((m) => b.x0 < m.x1 && m.x0 < b.x1 && b.y0 < m.y1 && m.y0 < b.y1);
+  if (!hit) return 0;
+  const up = b.y1 - hit.y0 + 2;
+  const down = hit.y1 - b.y0 + 2;
+  return up <= down ? -up : down;
 }
 
 /** 線分(ワールド座標)。部品の記号の長方形も、同じ形(x0..x1・y0..y1)で表す。 */
@@ -117,7 +163,8 @@ const hitsSeg = (b: Box, s: Seg): boolean => Math.max(s.x0, s.x1) > b.x0 && Math
  * 同じ x・向きの複数行は、まとめて移す。反転しても配線にかかるなら動かさない。
  * 文字から最も近い部品を、その文字の持ち主とみなす(持ち主の記号の長方形は避けなくてよい)。
  */
-export function dodgeWires(svg: SVGSVGElement, font: number, obs: Obstacles): void {
+export function dodgeWires(svg: SVGSVGElement, font: number, obs: Obstacles, minFont = 0): void {
+  const lo = Math.max(MIN_SHRINK, minFont / font); // 縮めてよい下限(倍率)
   const texts = Array.from(svg.querySelectorAll<SVGTextElement>('text.label'));
   const done = new Set<SVGTextElement>();
   for (const a of texts) {
@@ -138,8 +185,8 @@ export function dodgeWires(svg: SVGSVGElement, font: number, obs: Obstacles): vo
     if (flipped.some((b) => wires.some((w) => hitsSeg(b, w)))) {
       const scale = fitScale(boxes, wires, anchor);
       // 大きく縮めないと収まらないなら、文字を縮めずに「方形波 / 0〜5 V・1 Hz」を「0〜5 V / 1 Hz」の 2 行にして細くする
-      if (scale < SHRINK_OK && compactLabel(group)) continue;
-      shrinkToFit(group, boxes, wires, anchor, font);
+      if (scale < lo && compactLabel(group)) continue;
+      shrinkToFit(group, boxes, wires, anchor, font, lo);
       continue;
     }
     group.forEach((g) => {
@@ -149,7 +196,7 @@ export function dodgeWires(svg: SVGSVGElement, font: number, obs: Obstacles): vo
   }
 }
 
-const overlaps = (a: Box, b: Box): boolean => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1;
+const overlaps = (a: Box, b: Box): boolean => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0;
 const union = (bs: readonly Box[]): Box => ({
   x0: Math.min(...bs.map((b) => b.x0)),
   y0: Math.min(...bs.map((b) => b.y0)),
@@ -162,13 +209,7 @@ const union = (bs: readonly Box[]): Box => ({
  * ずらした先が別の文字や配線にかかるなら動かさない。
  */
 export function separateLabels(svg: SVGSVGElement, font: number, obs: Obstacles): void {
-  const texts = Array.from(svg.querySelectorAll<SVGTextElement>('text.label'));
-  const units: SVGTextElement[][] = [];
-  for (const a of texts) {
-    const u = units.find((g) => g[0]!.getAttribute('x') === a.getAttribute('x') && g[0]!.getAttribute('text-anchor') === a.getAttribute('text-anchor') && Math.abs(Number(g[g.length - 1]!.getAttribute('y')) - Number(a.getAttribute('y'))) < font * 1.6);
-    if (u) u.push(a);
-    else units.push([a]);
-  }
+  const units = labelUnits(Array.from(svg.querySelectorAll<SVGTextElement>('text.label')), font);
   const boxOf = (u: readonly SVGTextElement[], dy = 0): Box => {
     const b = union(u.map((t) => labelBox(t, font)));
     return { ...b, y0: b.y0 + dy, y1: b.y1 + dy };
@@ -217,8 +258,6 @@ function fitScale(boxes: readonly Box[], obs: readonly Seg[], anchor: string): n
   return scale;
 }
 
-/** この倍率以上の縮めかたで収まるなら、縮めるだけにする。 */
-const SHRINK_OK = MIN_SHRINK;
 
 /**
  * 「名前 / 値・値」の 2 行の文字(「方形波 / 0〜5 V・1 Hz」)を、名前をやめて「値 / 値」の 2 行にして細くする(T173)。
@@ -233,15 +272,16 @@ function compactLabel(group: readonly SVGTextElement[]): boolean {
   return true;
 }
 
-function shrinkToFit(group: readonly SVGTextElement[], boxes: readonly Box[], obs: readonly Seg[], anchor: string, font: number): void {
+/** 縮めてよい下限 lo(倍率。MIN_SHRINK 以上)までで収まるなら縮める。 */
+function shrinkToFit(group: readonly SVGTextElement[], boxes: readonly Box[], obs: readonly Seg[], anchor: string, font: number, lo: number): void {
   const scale = fitScale(boxes, obs, anchor);
-  if (scale < MIN_SHRINK || scale >= 1) return;
+  if (scale < lo || scale >= 1) return;
   group.forEach((g) => g.style.setProperty('font-size', `${(font * scale).toFixed(1)}px`));
 }
 
 /** 接地記号の「GND」の文字(`text.gnd-rail-text`。font の大きさの太字、x が中心・y が基線)の箱。 */
 export function railTextBox(x: number, y: number, font: number): Box {
-  return { x0: x - font * 1.0, y0: y - font * 0.85, x1: x + font * 1.0, y1: y + font * 0.2 };
+  return { x0: x - font * 1.0, y0: y - font * 0.95, x1: x + font * 1.0, y1: y + font * 0.25 };
 }
 
 /**
@@ -250,7 +290,12 @@ export function railTextBox(x: number, y: number, font: number): Box {
  * 同じ x・向きの複数行はひとまとまり。ずらす向きは上だけ(下はレールの記号)。
  */
 export function dodgeRailText(svg: SVGSVGElement, font: number): void {
-  const rails = Array.from(svg.querySelectorAll<SVGTextElement>('text.gnd-rail-text')).map((t) => railTextBox(Number(t.getAttribute('x')), Number(t.getAttribute('y')), font));
+  // 接して見えないよう、GND の文字の箱を少し広げて避ける
+  const pad = font * 0.15;
+  const rails = Array.from(svg.querySelectorAll<SVGTextElement>('text.gnd-rail-text')).map((t) => {
+    const r = railTextBox(Number(t.getAttribute('x')), Number(t.getAttribute('y')), font);
+    return { x0: r.x0 - pad, y0: r.y0 - pad, x1: r.x1 + pad, y1: r.y1 + pad };
+  });
   if (rails.length === 0) return;
   const texts = Array.from(svg.querySelectorAll<SVGTextElement>('text.label'));
   const done = new Set<SVGTextElement>();

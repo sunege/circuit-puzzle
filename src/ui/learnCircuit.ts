@@ -22,10 +22,13 @@ import { createPotentialLayer } from './board/potentialLayer';
 import { s } from './board/svg';
 import { h } from './dom';
 import { formatCurrent } from './format';
-import { NOTE_MARGIN_X, NOTE_MARGIN_Y, anchorPin, arrowWidth, bodyRect, figureFont, markerScale, figureViewBox, grow, markRects, placeNotes, toEdges } from './learnCircuitPlace';
+import { NOTE_MARGIN_X, NOTE_MARGIN_Y, anchorPin, arrowWidth, bodyRect, compactVisible, markerScale, figureViewBox, grow, markRects, placeNotes, preferLayout, toEdges } from './learnCircuitPlace';
 import type { FigureNote, PlacedNote } from './learnCircuitPlace';
+import { FONT_MAX, PHONE_BOX, figureFont, minShrinkFont, settleFont } from './learnFigFont';
+import type { FigBox } from './learnFigFont';
+import type { Rect } from './board/labels';
 import type { Obstacles } from './learnLabelFit';
-import { dodgeMarkers, dodgeRailText, dodgeWires, separateLabels, dropCoveredLocks, labelRects, spreadLabelLines } from './learnLabelFit';
+import { dodgeMarkers, dodgeRailText, dodgeWires, separateLabels, dropCoveredLocks, labelRects, resetLabels, spreadLabelLines } from './learnLabelFit';
 import { staticBoardSvg } from './staticBoard';
 
 const reducedMotion = (): boolean =>
@@ -147,6 +150,11 @@ function fitView(svg: SVGSVGElement, view: BoxRect): void {
   svg.style.setProperty('--fig-ratio', (view.w / view.h).toFixed(4)); // 高さの上限から幅を決める(learn.css)
 }
 
+/** PC 幅で横長の図が広がって文字が大きくなりすぎないよう、文字が MAX_SHOWN_PX を超える幅にはしない。 */
+function capWidth(svg: SVGSVGElement, view: BoxRect, font: number): void {
+  svg.style.maxWidth = `${Math.round((view.w * MAX_SHOWN_PX) / font)}px`;
+}
+
 /** 値の文字が避ける配線と部品の記号(ワールド座標)。 */
 function obstaclesOf(board: BoardState): Obstacles {
   const bodies = board.parts.map((p) => {
@@ -158,14 +166,30 @@ function obstaclesOf(board: BoardState): Obstacles {
   return { wires: board.wires.map((w) => ({ x0: w.from.x * CELL, y0: w.from.y * CELL, x1: w.to.x * CELL, y1: w.to.y * CELL })), bodies };
 }
 
-/** 図の中の文字の大きさ: 値の文字は CSS の --fig-font、印(OUT など)はタグごと拡大する。 */
-function applyFont(svg: SVGSVGElement, font: number, board: BoardState): void {
+/** 「新」の印(新品に交換した部品。render.ts)の文字の大きさ。図では印の点を中心に、文字が font の大きさになるよう拡大する。 */
+const BADGE_TEXT_PX = 10;
+
+/** 拡大した「新」の印の長方形(札・吹き出しが避ける)。 */
+function badgeRects(svg: SVGSVGElement, font: number): Rect[] {
+  const r = (8 * font) / BADGE_TEXT_PX + 2;
+  return Array.from(svg.querySelectorAll<SVGGElement>('g.repaired-badge')).flatMap((g) => {
+    const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)/.exec(g.dataset.at ?? '');
+    return m ? [{ x0: Number(m[1]) - r, y0: Number(m[2]) - r, x1: Number(m[1]) + r, y1: Number(m[2]) + r }] : [];
+  });
+}
+
+/**
+ * 図の中の文字の大きさ: 値の文字は CSS の --fig-font、印(OUT など)はタグごと拡大する。
+ * 値の文字は最初の置き場所に戻してから直すので、大きさを変えて何度呼んでもよい。minFont は値の文字を縮めてよい下限。
+ */
+function applyFont(svg: SVGSVGElement, font: number, board: BoardState, minFont = 0): void {
   svg.style.setProperty('--fig-font', `${font}px`);
+  resetLabels(svg);
   spreadLabelLines(svg, font);
   const k = markerScale(font);
   dodgeMarkers(svg, font, k);
   const obs = obstaclesOf(board);
-  dodgeWires(svg, font, obs);
+  dodgeWires(svg, font, obs, minFont);
   separateLabels(svg, font, obs);
   dodgeRailText(svg, font);
   dropCoveredLocks(svg, font);
@@ -182,19 +206,32 @@ function applyFont(svg: SVGSVGElement, font: number, board: BoardState): void {
     const y = Number(ring?.getAttribute('cy'));
     g.setAttribute('transform', `translate(${x} ${y}) scale(${k.toFixed(3)}) translate(${-x} ${-y})`);
   }
+  for (const g of Array.from(svg.querySelectorAll<SVGGElement>('g.repaired-badge'))) {
+    if (!g.dataset.at) g.dataset.at = g.getAttribute('transform') ?? '';
+    g.setAttribute('transform', `${g.dataset.at} scale(${(font / BADGE_TEXT_PX).toFixed(3)})`);
+  }
 }
 
 /**
  * 単元の図の盤の SVG(`staticBoardSvg` を、小さめの余白の回路の範囲に合わせ、文字を大きくしたもの)。
  * `content` は回路の範囲、`font` は図の中の文字の大きさ。「動かす」カードも使う。
  */
-export function lessonBoardSvg(stage: StageDef, board: BoardState, label = '回路の図'): { svg: SVGSVGElement; content: BoxRect; font: number } {
+export function lessonBoardSvg(stage: StageDef, board: BoardState, label = '回路の図', box: FigBox = PHONE_BOX): { svg: SVGSVGElement; content: BoxRect; font: number } {
   const svg = staticBoardSvg(stage, board, label);
   svg.classList.add('fig-svg');
-  const content = contentBounds(board, stageMarkers(stage, board), stage.board.cols, stage.board.rows, FIG_PAD_CELLS, FIG_MIN_CELLS);
-  const font = figureFont(content);
-  applyFont(svg, font, board);
-  fitView(svg, figureViewBox(content, [...labelRects(svg, font), ...markRects(stageMarkers(stage, board), font)], 2));
+  const markers = stageMarkers(stage, board);
+  const content = contentBounds(board, markers, stage.board.cols, stage.board.rows, FIG_PAD_CELLS, FIG_MIN_CELLS);
+  // 文字を大きくすると範囲が広がるので、広がった範囲でも足りる大きさまで大きくし直す(T180)
+  let view: BoxRect = content;
+  const viewOf = (font: number): BoxRect => {
+    applyFont(svg, font, board, minShrinkFont(view, box));
+    view = figureViewBox(content, [...labelRects(svg, font), ...markRects(markers, font)], 2);
+    return view;
+  };
+  const font = settleFont(viewOf, figureFont(content, box), box);
+  const shown = viewOf(font);
+  fitView(svg, shown);
+  capWidth(svg, shown, font);
   return { svg, content, font };
 }
 
@@ -227,27 +264,38 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   if (fig.flow && source) runFlow(svg, source, t);
   highlight(svg, fig.highlight ?? []);
 
-  // 札・吹き出しで表示の範囲が広がって図が縮むなら、文字を大きくして置き直す(1 回だけ)
+  // 札・吹き出しで表示の範囲が広がって図が縮むなら、文字を大きくして置き直す(settleFont)
   const notes = [...notesOf(stage, fig, board, markers, ev), ...(fig.currents && source ? currentNotes(source, board, markers, t) : [])];
-  const layout = (font: number): { placed: PlacedNote[]; rest: FigureNote[]; view: BoxRect } => {
-    const r = placeNotes(board, markers, notes, visible, boardRect(cols, rows), font);
-    return { ...r, view: figureViewBox(content, [...r.placed.map((n) => n.rect), ...markRects(markers, font), ...labelRects(svg, font)]) };
+  // 値の文字は図で動かす(applyFont)ので、動かしたあとの箱(labelRects)も避ける
+  let applied = base.font;
+  let last: BoxRect = content;
+  const layout = (font: number, vis: Rect, wideX?: number): { placed: PlacedNote[]; rest: FigureNote[]; view: BoxRect } => {
+    if (font !== applied) {
+      applyFont(svg, font, board, minShrinkFont(last));
+      applied = font;
+    }
+    const r = placeNotes(board, markers, notes, vis, boardRect(cols, rows), font, [...labelRects(svg, font), ...badgeRects(svg, font)], wideX);
+    last = figureViewBox(content, [...r.placed.map((n) => n.rect), ...markRects(markers, font), ...labelRects(svg, font)]);
+    return { ...r, view: last };
   };
-  let font = base.font;
-  let out = layout(font);
-  const need = figureFont(out.view);
-  if (need > font) {
-    font = need;
-    applyFont(svg, font, board);
-    out = layout(font);
+  const settle = (vis: Rect, wideX?: number): { font: number; rest: FigureNote[] } => {
+    const font = settleFont((f) => layout(f, vis, wideX).view, base.font);
+    return { font, rest: layout(font, vis, wideX).rest };
+  };
+  let pick = { ...settle(visible), vis: visible, wideX: undefined as number | undefined };
+  // 札を横に置いたせいで図が縮み、文字を FONT_MAX より大きくしないと読めない(か、置けない札がある)なら、縦に空いた所へ詰めて置き直す(T180)
+  if (notes.length > 0 && (pick.font > FONT_MAX || pick.rest.length > 0)) {
+    const vis = compactVisible(content);
+    const alt = { ...settle(vis, 0), vis, wideX: 0 };
+    if (preferLayout(pick, alt)) pick = alt;
   }
-  const { placed, rest, view } = out;
+  const font = pick.font;
+  const { placed, rest, view } = layout(font, pick.vis, pick.wideX);
   if (placed.length > 0) svg.append(s('g', { class: 'fig-notes', 'aria-hidden': 'true' }, ...placed.map((n) => noteEl(n, font))));
   const texts = [...placed, ...rest].map((n) => (n.kind === 'current' ? `電流 ${n.text}` : n.text));
   if (texts.length > 0) svg.setAttribute('aria-label', `回路の図。${texts.join('、')}`);
   fitView(svg, view);
-  // PC 幅で横長の図が広がって文字が大きくなりすぎないよう、文字が MAX_SHOWN_PX を超える幅にはしない
-  svg.style.maxWidth = `${Math.round((view.w * MAX_SHOWN_PX) / font)}px`;
+  capWidth(svg, view, font);
 
   return h(
     'figure',

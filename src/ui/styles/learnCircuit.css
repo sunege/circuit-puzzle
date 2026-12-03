@@ -114,7 +114,7 @@
   color: var(--text-dim);
 }
 
-/* 図の中だけ文字を大きくする(スマホ幅で 12 px 以上に見えるように。--fig-font は learnCircuit.ts の figureFont) */
+/* 図の中だけ文字を大きくする(スマホ幅で 12 px 以上に見えるように。--fig-font は learnFigFont.ts の figureFont) */
 .learn-figure .board-svg .label {
   font-size: var(--fig-font, 16px);
 }

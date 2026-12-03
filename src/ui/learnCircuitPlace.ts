@@ -6,14 +6,10 @@ import type { Rect as BoxRect } from './board/geometry';
 import { CELL } from './board/geometry';
 import { labelSize, layoutAnnotations, markerTagRect, placeCalloutScored, railSymbolAt } from './board/labels';
 import type { Rect } from './board/labels';
+import { PHONE_BOX } from './learnFigFont';
+import type { FigBox } from './learnFigFont';
+import { markerDodgeY } from './learnLabelFit';
 
-/** スマホ幅(375 px)での図の箱の大きさの目安(CSS px。カードと図の枠の内側。高さは learn.css の上限)。 */
-export const PHONE_FIG_W = 325;
-export const PHONE_FIG_H = 300;
-/** スマホ幅で文字をこの大きさ(CSS px)以上に見せる。 */
-const MIN_SHOWN_PX = 12.5;
-const FONT_MIN = 16;
-const FONT_MAX = 22;
 const NOTE_PAD_X = 8;
 /** 置き場所を探す範囲を、回路の範囲からどれだけ広げるか(px。横は広め: 図はたいてい高さで縮むので、横は空いている)。 */
 export const NOTE_MARGIN_X = 150;
@@ -49,14 +45,6 @@ export interface PlacedNote extends FigureNote {
   angle: number;
 }
 
-/**
- * 図の中の文字(値の文字・札・吹き出し)の大きさ(ワールド座標の px)。スマホ幅でこの表示範囲を描いたときに
- * MIN_SHOWN_PX 以上に見える大きさ(FONT_MIN〜FONT_MAX)。
- */
-export function figureFont(view: { w: number; h: number }): number {
-  const scale = Math.min(PHONE_FIG_W / view.w, PHONE_FIG_H / view.h);
-  return Math.min(FONT_MAX, Math.max(FONT_MIN, Math.ceil(MIN_SHOWN_PX / scale)));
-}
 
 /** 札・吹き出しの高さ(ワールド座標の px)。 */
 export const noteHeight = (font: number): number => font + 12;
@@ -72,8 +60,12 @@ export function noteWidth(text: string, font: number, kind: NoteKind = 'callout'
   return kind === 'current' ? arrowWidth(font) + textWidth(text, font) + 4 : textWidth(text, font) + NOTE_PAD_X * 2;
 }
 
-/** 値の文字(大きくした font の大きさ)の長方形。図の中では文字を大きくするので、置き場所の計算(13 px)とは別に避ける。 */
+/**
+ * 値の文字(大きくした font の大きさ)の長方形。図の中では文字を大きくするので、置き場所の計算(13 px)とは別に避ける。
+ * 拡大した印にかかる文字は、図と同じく(`dodgeMarkers`)上か下へずらした所(T180)。
+ */
 export function scaledLabelRects(board: BoardState, markers: Marker[], bounds: Rect, font: number): Rect[] {
+  const marks = markers.filter((m) => !m.rail).map((m) => scaledMarkerRect(m, markers, font));
   const out: Rect[] = [];
   for (const ann of layoutAnnotations(board, markers, bounds).values()) {
     const l = ann.label;
@@ -82,7 +74,9 @@ export function scaledLabelRects(board: BoardState, markers: Marker[], bounds: R
     const w = (base.w * font) / 13;
     const h = (base.h * font) / 13;
     const x0 = l.anchor === 'start' ? l.x : l.anchor === 'end' ? l.x - w : l.x - w / 2;
-    out.push({ x0, y0: l.y - h / 2, x1: x0 + w, y1: l.y + h / 2 });
+    const r = { x0, y0: l.y - h / 2, x1: x0 + w, y1: l.y + h / 2 };
+    const dy = markerDodgeY(r, marks);
+    out.push({ ...r, y0: r.y0 + dy, y1: r.y1 + dy });
   }
   return out;
 }
@@ -222,6 +216,7 @@ function placeOne(
   bounds: Rect,
   font: number,
   texts: readonly Rect[],
+  wideX: number,
 ): { rect: Rect; spot: NoteSpot } | null {
   const h = noteHeight(font);
   const w = noteWidth(note.text, font, note.kind);
@@ -240,7 +235,7 @@ function placeOne(
   // 範囲の中で引き出し線が何も横切らない場所がなければ、横に広げた範囲(図は縦で縮むことが多く、横は空いている)で探し直す。
   // それでもなければ、横切る場所を使う。
   let fallback: { rect: Rect; spot: NoteSpot } | null = null;
-  for (const wide of [0, WIDE_EXTRA_X]) {
+  for (const wide of wideX > 0 ? [0, wideX] : [0]) {
     const vis = wide === 0 ? visible : { ...visible, x0: visible.x0 - wide, x1: visible.x1 + wide };
     for (const { spot, dx, dy } of tries) {
       const { rect, free } = placeCalloutScored(board, markers, { x: spot.pin.x + dx, y: spot.pin.y + dy }, w, used, vis, h, bounds);
@@ -265,6 +260,7 @@ export function placeNotes(
   bounds: Rect,
   font: number,
   taken: readonly Rect[] = [],
+  wideX = WIDE_EXTRA_X,
 ): { placed: PlacedNote[]; rest: FigureNote[] } {
   const ordered = (['callout', 'reading', 'current'] as const).flatMap((k) => notes.filter((n) => n.kind === k));
   // 部品の記号(電流計の丸など)と、大きくした値の文字・印のタグも避ける(placeCalloutScored は部品を端子どうしの線、文字と印を元の大きさで見る)
@@ -278,7 +274,7 @@ export function placeNotes(
   const placed: PlacedNote[] = [];
   const rest: FigureNote[] = [];
   for (const note of ordered) {
-    const found = placeOne(board, markers, note, used, visible, bounds, font, texts);
+    const found = placeOne(board, markers, note, used, visible, bounds, font, texts, wideX);
     if (!found) {
       rest.push(note);
       continue;
@@ -293,6 +289,22 @@ export function placeNotes(
   }
   return { placed, rest };
 }
+
+/** 詰めた置き場所で、回路の範囲から横に広げてよい幅(px)。 */
+const COMPACT_MARGIN_X = 20;
+
+/**
+ * 詰めた置き場所の範囲(T180): 横は回路の範囲からほとんど広げず、縦は図の箱の縦横比になるまで広げる。
+ * 横長の図は幅で縮むので、札を横に置くとさらに縮んで文字が小さくなる。縦に空いた所へ置けば縮まない。
+ */
+export function compactVisible(content: BoxRect, box: FigBox = PHONE_BOX): Rect {
+  const room = Math.max(NOTE_MARGIN_Y, ((content.w * box.h) / box.w - content.h) / 2);
+  return { x0: content.x - COMPACT_MARGIN_X, y0: content.y - room, x1: content.x + content.w + COMPACT_MARGIN_X, y1: content.y + content.h + room };
+}
+
+/** 2 つの置き方のうち、よい方が b なら true: 図の外に出した札が少ない方、同じなら文字が小さくて済む(図が広がらない)方。 */
+export const preferLayout = (a: { rest: readonly unknown[]; font: number }, b: { rest: readonly unknown[]; font: number }): boolean =>
+  b.rest.length < a.rest.length || (b.rest.length === a.rest.length && b.font < a.font);
 
 /** 図の表示の範囲: 回路の範囲(content)に、置いた札などの長方形が入るように広げたもの(pad はその外側の余白)。 */
 export function figureViewBox(content: BoxRect, rects: readonly Rect[], pad = 6): BoxRect {

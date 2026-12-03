@@ -7,7 +7,8 @@ import { stageMarkers, withStageFixtures } from '../stages/types';
 import { contentBounds } from './board/geometry';
 import { boardRect } from './board/labels';
 import type { Rect } from './board/labels';
-import { anchorPin, bodyRect, figureFont, figureViewBox, grow, leaderCrosses, markRects, placeNotes, toEdges } from './learnCircuitPlace';
+import { anchorPin, bodyRect, compactVisible, figureViewBox, grow, leaderCrosses, markRects, placeNotes, preferLayout, scaledLabelRects, toEdges } from './learnCircuitPlace';
+import { figureFont } from './learnFigFont';
 import type { FigureNote } from './learnCircuitPlace';
 
 const overlap = (a: Rect, b: Rect): boolean => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -52,6 +53,22 @@ describe('placeNotes', () => {
     expect(rest).toEqual([]);
     expect(placed).toHaveLength(1);
   });
+  it('2-4 切替スイッチ: 吹き出し「電池の側」が、OUT の印をよけて動いた「10 kΩ」の文字に重ならない(T180)', () => {
+    const { stage, board, markers, content, fig } = setup('c2-discharge', '切替スイッチ');
+    expect(fig.stage).toBe(814);
+    expect(fig.set).toBeUndefined();
+    const bounds = boardRect(stage.board.cols, stage.board.rows);
+    const font = figureFont(content);
+    const notes: FigureNote[] = (fig.callouts ?? []).map((c) => ({ kind: 'callout', text: c.text, pin: anchorPin(board, markers, c)! }));
+    const { placed, rest } = placeNotes(board, markers, notes, grow(toEdges(content), 150, 16), bounds, font);
+    expect(rest).toEqual([]);
+    const battery = placed.find((n) => n.text === '電池の側')!;
+    const texts = scaledLabelRects(board, markers, bounds, font);
+    expect(texts.length).toBeGreaterThan(0);
+    for (const r of texts) expect(overlap(battery.rect, r)).toBe(false);
+    // 値の文字の長方形は、拡大した OUT の印をよけた所(図の dodgeMarkers と同じ)
+    for (const r of texts) for (const m of markRects(markers, font)) expect(overlap(r, m)).toBe(false);
+  });
   it('置けないものは rest に残す', () => {
     const { stage, board, markers, content } = setup('c1-ohm', '抵抗を求める');
     const tiny = { x0: content.x, y0: content.y, x1: content.x + 1, y1: content.y + 1 };
@@ -67,10 +84,25 @@ describe('図の小道具', () => {
     const v = figureViewBox({ x: 0, y: 0, w: 100, h: 100 }, [{ x0: 90, y0: -20, x1: 150, y1: 10 }], 5);
     expect(v).toEqual({ x: 0, y: -25, w: 155, h: 125 });
   });
-  it('figureFont は表示範囲が大きいほど大きい(16〜22)', () => {
+  it('figureFont はふつうの大きさの図では表示範囲が大きいほど大きい(16〜22)', () => {
     expect(figureFont({ w: 300, h: 300 })).toBe(16);
     expect(figureFont({ w: 300, h: 450 })).toBe(19);
-    expect(figureFont({ w: 2000, h: 2000 })).toBe(22);
+    expect(figureFont({ w: 600, h: 600 })).toBe(22);
+  });
+  it('compactVisible は横をほとんど広げず、縦は箱の縦横比まで広げる(T180)', () => {
+    const v = compactVisible({ x: 0, y: 0, w: 650, h: 300 }, { w: 325, h: 300 });
+    expect(v.x0).toBeGreaterThan(-30);
+    expect(v.x1).toBeLessThan(680);
+    expect(v.y1 - v.y0).toBeCloseTo(600);
+    // 縦長の図でも、縦は NOTE_MARGIN_Y だけは広げる
+    const tall = compactVisible({ x: 0, y: 0, w: 200, h: 400 }, { w: 325, h: 300 });
+    expect(tall.y0).toBeLessThan(0);
+  });
+  it('preferLayout は図の外の札が少ない方、同じなら文字が小さくて済む方を選ぶ', () => {
+    expect(preferLayout({ rest: [1], font: 22 }, { rest: [], font: 30 })).toBe(true);
+    expect(preferLayout({ rest: [], font: 30 }, { rest: [], font: 22 })).toBe(true);
+    expect(preferLayout({ rest: [], font: 22 }, { rest: [1], font: 16 })).toBe(false);
+    expect(preferLayout({ rest: [], font: 22 }, { rest: [], font: 22 })).toBe(false);
   });
   it('markRects は GND の記号と OUT の印(拡大したもの)を含み、図の範囲に入れると端で切れない', () => {
     const { markers, content } = setup('c5-pi', 'π 型');
