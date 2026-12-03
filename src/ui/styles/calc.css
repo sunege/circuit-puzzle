@@ -1,0 +1,153 @@
+/* ---- 道具「回路の電卓」(T187) ---- */
+
+/* ヘッダーのボタン: 狭い画面ではアイコンだけ */
+.header .calc-button {
+  flex: none;
+  font-size: var(--font-m);
+}
+
+.header .calc-button .calc-button-label {
+  display: none;
+  font-size: var(--font-s);
+}
+
+.screen.play .header .calc-button {
+  min-width: 34px;
+  padding: 0;
+}
+
+@media (min-width: 900px) and (min-height: 560px) {
+  .header .calc-button .calc-button-label {
+    display: inline;
+  }
+
+  .screen.play .header .calc-button {
+    padding: 0 6px;
+  }
+}
+
+/* シート: 収まらなければ中をスクロール */
+.sheet.calc {
+  max-height: 85dvh;
+  overflow-y: auto;
+}
+
+.calc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.calc-tab {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: var(--font-s);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.calc-tab.active {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.calc-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.calc-field {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) 4.5em;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.calc-label {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.calc-num,
+select.calc-unit {
+  min-width: 0;
+  height: 40px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+span.calc-unit {
+  padding: 0 var(--space-2);
+}
+
+.calc-result {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.calc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 2px 0;
+}
+
+.calc-row-label {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.calc-row-value {
+  font-size: var(--font-l);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-error {
+  margin: 0;
+  font-size: var(--font-s);
+  color: var(--danger);
+}
+
+.calc-formula {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+/* 電卓のボタンが増えた実験室の狭いヘッダーは、回路・設定もアイコンだけにする(あふれ対策) */
+.header:has(.calc-button) .header-label {
+  display: none;
+}
+
+.screen.play .header:has(.calc-button) [data-action^='lab-'] {
+  min-width: 30px;
+  padding: 0;
+  font-size: var(--font-m);
+}
+
+@media (min-width: 900px) and (min-height: 560px) {
+  .header:has(.calc-button) .header-label {
+    display: inline;
+  }
+
+  .screen.play .header:has(.calc-button) [data-action^='lab-'] {
+    padding: 0 6px;
+    font-size: var(--font-s);
+  }
+}

@@ -51,6 +51,7 @@ import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { createClearHandler } from './playPass';
 import { createAnswerFlow } from './answerSheet';
 import { createPlayHeader } from './playHeader';
+import { createCalcMemory, openCalc } from './calcSheet';
 import { createLabScope } from './labScope';
 import { createLabSweep } from './labSweep';
 import { createZoomToggle } from './zoomToggle';
@@ -63,7 +64,7 @@ export const mountPlay: MountScreen = (root, store) => {
   if (!play) return () => {};
   const stage = getStage(play.stageId);
 
-  const { header, undo, redo, clear, hintButton, settingsButton, filesButton, answerButton, measureCount, coins } = createPlayHeader(stage, store);
+  const { header, undo, redo, clear, hintButton, settingsButton, filesButton, answerButton, measureCount, calcButton, coins } = createPlayHeader(stage, store);
 
   // 目標文は常に出す(2 行まで。タップで全文をシートに)
   const goal = h('p', { class: 'goal', role: 'button', tabindex: '0', 'aria-label': `目標: ${stage.goal}(タップで全文)` }, stage.goal);
@@ -163,6 +164,8 @@ export const mountPlay: MountScreen = (root, store) => {
   hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
   settingsButton?.addEventListener('click', () => openOverlay(() => openLabSettings(screen, store))); // T92
   filesButton?.addEventListener('click', () => openOverlay(() => openLabFiles(screen, store))); // T94
+  const calcMemory = createCalcMemory(); // 電卓のタブと入力は画面を離れるまで覚える(T187)
+  calcButton?.addEventListener('click', () => openOverlay(() => openCalc(screen, calcMemory)));
   const clears = createClearHandler({ store, stage, screen, openOverlay });
   const answer = stage.blackBox && answerButton && measureCount
     ? createAnswerFlow({ box: stage.blackBox, screen, answerButton, countEl: measureCount, openOverlay, onCorrect: (a) => clears.answered(presentBoard(), a) })

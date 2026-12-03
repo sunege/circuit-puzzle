@@ -1,4 +1,4 @@
-// play のヘッダー(戻る・題名・コイン・元に戻す・やり直す・全消去・ヒント・実験室の回路と設定)。play.ts が 400 行を超えないように分けた(T104)。
+// play のヘッダー(戻る・題名・コイン・元に戻す・やり直す・全消去・ヒント・電卓・実験室の回路と設定)。play.ts が 400 行を超えないように分けた(T104)。
 import type { StageDef } from '../../stages/types';
 import { displayNo } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
@@ -9,6 +9,7 @@ import { gotoShop, gotoStageSelect, returnToLesson } from '../state';
 import { reenterLab } from './customMaker';
 import type { AppStore } from '../state';
 import { SHORTCUTS } from './playKeys';
+import { ownsGood } from '../../game/goods';
 
 export interface PlayHeader {
   header: HTMLElement;
@@ -22,6 +23,8 @@ export interface PlayHeader {
   /** ブラックボックスの面だけ(T106): 「答える」と「測った回数 N / M」。 */
   answerButton: HTMLButtonElement | null;
   measureCount: HTMLElement | null;
+  /** 回路の電卓を持っているときだけ(T187)。 */
+  calcButton: HTMLButtonElement | null;
   /** 単元の面などコインを出さない面は null(T179)。 */
   coins: ReturnType<typeof createCoinChip> | null;
 }
@@ -45,10 +48,13 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
   const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
-  const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings' }, '⚙ 設定') : null;
-  const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files' }, '📁 回路') : null;
+  const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings', 'aria-label': '設定' }, '⚙', h('span', { class: 'header-label' }, ' 設定')) : null;
+  const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files', 'aria-label': '回路' }, '📁', h('span', { class: 'header-label' }, ' 回路')) : null;
   const answerButton = stage.blackBox ? h('button', { class: 'btn btn-primary answer-button', type: 'button', 'data-action': 'answer' }, '答える') : null;
   const measureCount = stage.blackBox ? h('span', { class: 'measure-count', 'aria-live': 'polite' }) : null;
+  const calcButton = ownsGood(store.getState().save, 'calc')
+    ? h('button', { class: 'btn calc-button', type: 'button', 'aria-label': '回路の電卓', title: '回路の電卓' }, '🧮', h('span', { class: 'calc-button-label' }, ' 電卓'))
+    : null; // 道具「回路の電卓」(T187)。狭い画面ではアイコンだけ
   const coins = lesson ? null : createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
   const header = h(
     'header',
@@ -61,9 +67,10 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     redo,
     clear,
     hintButton,
+    calcButton,
     answerButton,
     filesButton,
     settingsButton,
   );
-  return { header, undo, redo, clear, hintButton, settingsButton, filesButton, answerButton, measureCount, coins };
+  return { header, undo, redo, clear, hintButton, settingsButton, filesButton, answerButton, measureCount, calcButton, coins };
 }
