@@ -46,7 +46,7 @@ describe('音の面のボタン', () => {
     expect(peak(s as Float32Array)).toBeLessThan(0.4);
   });
   it('目標の音は階段になっていない(想定解の生の波形となめらかに補間したものと同じ)', () => {
-    for (const id of [80, 81, 82, 83, 84]) {
+    for (const id of [80, 81, 82, 83, 84, 85]) {
       const stage = getStage(id);
       const wave = getReferenceWave(stage);
       expect(wave).not.toBeNull();

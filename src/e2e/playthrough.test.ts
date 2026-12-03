@@ -1,4 +1,4 @@
-// ゲート 3・7: 初期データから、報酬だけで 81 面を想定解でクリアできる(DOM なし)。
+// ゲート 3・7: 初期データから、報酬だけで 82 面を想定解でクリアできる(DOM なし)。
 // 「先に遊べる解放」で 1 面飛ばしたとき(T55)と、練習の面をすべて飛ばしたとき(T78)も詰まらないことを確かめる。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
@@ -94,7 +94,7 @@ function playStage(start: SaveData, stage: StageDef, policy: StarPolicy): StageR
   return { save: cleared.save, bought, earned: cleared.coinsEarned, spent };
 }
 
-/** 面 1〜47・50〜58・60〜84 を並びどおりに、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
+/** 面 1〜47・50〜58・60〜85 を並びどおりに、想定解でクリアしていく。足りない品物はその場でショップで買う。 */
 function playAll(policy: StarPolicy, skip: ReadonlySet<number> = new Set()): Playthrough {
   let save = createInitialSave();
   const bought: Record<ItemKey, number> = {};
@@ -146,6 +146,7 @@ const EXPECTED_PURCHASES = {
   58: { 'resistor:10000': 1, 'resistor:220': 1, 'resistor:820': 1 },
   67: { nmos: 1, pmos: 1 },
   71: { gateXor: 1 },
+  82: { 'resistor:2200': 2 },
 };
 
 /** 練習の面を飛ばすと、面 10 のダイオードは 3 個(面 8 の 1 個 + 2 個買う → 面 33 の支給がない分 +1)、面 25 の 10 µF も買う。 */
@@ -155,10 +156,10 @@ const EXPECTED_PURCHASES_NO_PRACTICE = {
   25: { npn: 1, 'resistor:47000': 2, 'capacitor:0.00001': 1 },
 };
 
-describe('ゲート 3: 報酬だけで面 1〜47・50〜58・60〜84 を通しでクリアする', () => {
-  it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19〜22・24・25・30・50・53・57・58・67・71 だけ', () => {
+describe('ゲート 3: 報酬だけで面 1〜47・50〜58・60〜85 を通しでクリアする', () => {
+  it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19〜22・24・25・30・50・53・57・58・67・71・82 だけ', () => {
     const { save, boughtAt } = playAll(ALL_STARS);
-    expect(allStages()).toHaveLength(81);
+    expect(allStages()).toHaveLength(82);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
@@ -190,11 +191,12 @@ describe('ゲート 3: 報酬だけで面 1〜47・50〜58・60〜84 を通し�
       nmos: 1,
       pmos: 1,
       gateXor: 1,
+      'resistor:2200': 2,
     });
   });
 });
 
-describe('ゲート 7: 81 面の経済(T55、T77)', () => {
+describe('ゲート 7: 82 面の経済(T55、T77)', () => {
   it('報酬の合計 − 買った金額 = 最後のコイン(初期 0)', () => {
     for (const policy of [ALL_STARS, CLEAR_ONLY]) {
       const { save, earned, spent } = playAll(policy);
@@ -202,11 +204,11 @@ describe('ゲート 7: 81 面の経済(T55、T77)', () => {
     }
   });
 
-  it('星を全部取る進行は 報酬 2835・買い物 535・残り 2300、クリアの星だけは 報酬 2025・買い物 535・残り 1490', () => {
+  it('星を全部取る進行は 報酬 2870・買い物 545・残り 2325、クリアの星だけは 報酬 2050・買い物 545・残り 1505', () => {
     const all = playAll(ALL_STARS);
-    expect([all.earned, all.spent, all.save.coins]).toEqual([2835, 535, 2300]);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([2870, 545, 2325]);
     const clearOnly = playAll(CLEAR_ONLY);
-    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([2025, 535, 1490]);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([2050, 545, 1505]);
   });
 });
 
@@ -249,11 +251,11 @@ describe('ゲート 7: 練習の面をすべて飛ばしても詰まない(T78)'
     expect(boughtAt).toEqual(EXPECTED_PURCHASES_NO_PRACTICE);
   });
 
-  it('練習なしは 星全部 報酬 2590・買い物 605・残り 1985、クリアの星だけ 報酬 1850・買い物 605・残り 1245', () => {
+  it('練習なしは 星全部 報酬 2625・買い物 615・残り 2010、クリアの星だけ 報酬 1875・買い物 615・残り 1260', () => {
     const all = playAll(ALL_STARS, PRACTICE_IDS);
-    expect([all.earned, all.spent, all.save.coins]).toEqual([2590, 605, 1985]);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([2625, 615, 2010]);
     const clearOnly = playAll(CLEAR_ONLY, PRACTICE_IDS);
-    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([1850, 605, 1245]);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([1875, 615, 1260]);
     expect(clearOnly.save.coins).toBe(clearOnly.earned - clearOnly.spent);
   });
 });

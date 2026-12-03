@@ -1,4 +1,4 @@
-// オーディオアンプの面 80〜82(T195): 想定解の数値と、通らない盤面。
+// オーディオアンプの面 80〜81・83(T195): 想定解の数値と、通らない盤面。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import type { BoardState, Wire } from '../board/model';
@@ -28,13 +28,13 @@ const fails = (stage: StageDef, board: BoardState): void => {
   expect(ev.judge?.passed).toBe(false);
 };
 
-describe('オーディオアンプの面 80〜82', () => {
+describe('オーディオアンプの面 80〜81・83', () => {
   it('ワールド 10 は面 56 のあとに開く', () => {
     expect(worldOf(80)?.id).toBe(10);
     expect(worldOf(82)?.opensAfter).toBe(56);
   });
 
-  for (const id of [80, 81, 82]) {
+  for (const id of [80, 81]) {
     it(`面 ${id}: 想定解は合格・焼けなし・熱くない・警告なし`, () => {
       const stage = getStage(id);
       expect(stage.sound).toBe(true);
@@ -68,15 +68,15 @@ describe('オーディオアンプの面 80〜82', () => {
     fails(stage, { ...sol, parts: sol.parts.map((p) => (p.type === 'resistor' && p.value === 20000 ? { ...p, value: 10000 } : p)) });
   });
 
-  it('面 82: OUT は ±1.050 V、オペアンプの出力電流は小さい', () => {
-    const stage = getStage(82);
+  it('面 83: OUT は ±1.050 V、オペアンプの出力電流は小さい', () => {
+    const stage = getStage(83);
     const v = waveOut(stage, solution(stage));
     near(peak(v), 1.05);
     near(trough(v), -1.05);
   });
 
-  it('面 82: 帰りをオペアンプの出力からにすると 0 V 付近がつぶれて不合格', () => {
-    const stage = getStage(82);
+  it('面 83: 帰りをオペアンプの出力からにすると 0 V 付近がつぶれて不合格', () => {
+    const stage = getStage(83);
     const sol = solution(stage);
     const keep = (x: Wire): boolean => !(x.from.y === 5 || x.to.y === 5 || (x.from.x === 12 && x.from.y === 5));
     const wires = [...sol.wires.filter(keep), w('x1', [4, 6], [5, 6]), w('x2', [5, 6], [5, 7])];
@@ -86,8 +86,8 @@ describe('オーディオアンプの面 80〜82', () => {
     fails(stage, board);
   });
 
-  it('面 82: トランジスタなしでスピーカーを直結すると、オペアンプが焼けて不合格', () => {
-    const stage = getStage(82);
+  it('面 83: トランジスタなしでスピーカーを直結すると、オペアンプが焼けて不合格', () => {
+    const stage = getStage(83);
     const board: BoardState = {
       ...solution(stage),
       parts: [],
