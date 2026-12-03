@@ -19,7 +19,10 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 describe('想定解のつながり(T69)', () => {
   it('全面の想定解(固定部品込み)に、つながっていない端子がない', () => {
     for (const stage of allStages()) {
-      expect(openTerminals(solution(stage), stageMarkers(stage)), `面 ${stage.id}`).toEqual([]);
+      const open = openTerminals(solution(stage), stageMarkers(stage));
+      // 面 80 は、使わない信号源 v1 の + をわざとどこにもつながない(スピーカーの面 T195)
+      const rest = stage.id === 80 ? open.filter((o) => o.partId !== 'v1') : open;
+      expect(rest, `面 ${stage.id}`).toEqual([]);
     }
   });
 });
@@ -36,8 +39,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('76 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜79 を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79]);
+  it('79 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜82 を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82]);
   });
 
   it('coach は面 1 だけ。省略か true だけ受け付ける', () => {

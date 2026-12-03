@@ -1,0 +1,118 @@
+{
+  "id": 80,
+  "title": "高い音を鳴らす",
+  "goal": "2 つの音のうち、高い音(1000 Hz)をスピーカーで鳴らす",
+  "durationS": 0.01,
+  "dtS": 0.0001,
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "hints": [
+    "スピーカーは、電流の向きが変わるたびにコーンが前後に動いて音を出します。1 秒間の揺れの回数(Hz)が多いほど、高い音になります。",
+    "グラフの目標の波は、山が 10 個あります(0.01 秒に 10 周期 = 1000 Hz)。2 つの信号源のうち、どちらが高い音かを考えましょう。",
+    "1000 Hz の信号源の + 側を、スピーカーの OUT につなぎます。"
+  ],
+  "circuitName": "スピーカー",
+  "sound": true,
+  "board": {
+    "cols": 15,
+    "rows": 11
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 6
+    }
+  ],
+  "ground": {
+    "y": 10
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 1,
+        "hz": 500,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "v2",
+      "type": "acSource",
+      "x": 5,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 1,
+        "hz": 1000,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "sp1",
+      "type": "speaker",
+      "x": 12,
+      "y": 6,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 12,
+        "y": 8
+      },
+      "to": {
+        "x": 12,
+        "y": 10
+      },
+      "fixed": true
+    }
+  ],
+  "reference": {
+    "parts": [],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 5,
+          "y": 8
+        },
+        "to": {
+          "x": 5,
+          "y": 6
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 5,
+          "y": 6
+        },
+        "to": {
+          "x": 12,
+          "y": 6
+        }
+      }
+    ]
+  }
+}
