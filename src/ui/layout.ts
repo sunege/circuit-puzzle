@@ -24,6 +24,31 @@ export function onWideChange(listener: (wide: boolean) => void): () => void {
 }
 
 /**
+ * ホームの一覧(最大 1100 px)の両脇に作業机の棚を置ける広さの条件。
+ * CSS 側は styles/desk.css の @media と同じ文字列にそろえる。
+ */
+export const DESK_SIDE_QUERY = '(min-width: 1320px) and (min-height: 560px)';
+
+function deskSideQuery(): MediaQueryList | null {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
+  return window.matchMedia(DESK_SIDE_QUERY);
+}
+
+/** 今、作業机を一覧の両脇に置く広さなら true。 */
+export function isDeskSide(): boolean {
+  return deskSideQuery()?.matches ?? false;
+}
+
+/** 作業机を両脇に置くかどうかが変わったときに呼ぶ。戻り値で購読をやめる。 */
+export function onDeskSideChange(listener: (side: boolean) => void): () => void {
+  const mq = deskSideQuery();
+  if (!mq) return () => {};
+  const handler = (e: MediaQueryListEvent): void => listener(e.matches);
+  mq.addEventListener('change', handler);
+  return () => mq.removeEventListener('change', handler);
+}
+
+/**
  * 広い画面でシート・確認ダイアログを寄せる場所(play 画面の右の列)。
  * host の中に `.sheet-dock` があればそれ。狭い画面やドックのない画面では null。
  */

@@ -209,7 +209,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
   return () => {
     unsubscribe();
     sheet?.close();
-    desk.close();
+    desk.destroy();
     screen.remove();
   };
 };

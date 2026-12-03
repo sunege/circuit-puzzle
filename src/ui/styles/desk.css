@@ -29,6 +29,10 @@
   scrollbar-width: none;
 }
 
+.desk-shelf {
+  display: contents; /* 帯では左右の棚を分けず 1 列に並べる */
+}
+
 .desk-item {
   flex: 0 1 44px;
   min-width: 32px;
@@ -115,6 +119,98 @@
   .desk-empty {
     background: rgb(0 0 0 / 0.2);
     border-color: rgb(241 227 208 / 0.4);
+  }
+}
+
+/* ---- PC 幅: 一覧(最大 1100 px)の両脇に、左右の縦の棚として置く ----
+   条件は src/ui/layout.ts の DESK_SIDE_QUERY と同じ文字列にそろえる */
+@media (min-width: 1320px) and (min-height: 560px) {
+  .desk {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    /* 真ん中の列は #app(1100 px + 左右の枠線) */
+    grid-template-columns: minmax(0, 1fr) 1102px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    gap: 0;
+    height: auto;
+    padding: 0;
+    background: none;
+    border: none;
+    pointer-events: none; /* 棚の外は一覧の操作を邪魔しない */
+  }
+
+  .desk-items {
+    display: contents;
+  }
+
+  .desk-shelf {
+    grid-row: 3;
+    justify-self: center;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 96px;
+    padding: var(--space-2) var(--space-2) 0;
+    background: linear-gradient(to right, var(--desk-top-2), var(--desk-top) 30%, var(--desk-top-2));
+    border: 4px solid var(--desk-edge);
+    border-radius: 6px;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.25);
+    pointer-events: auto;
+  }
+
+  .desk-shelf.left {
+    grid-column: 1;
+  }
+
+  .desk-shelf.right {
+    grid-column: 3;
+  }
+
+  .desk-shelf:empty {
+    display: none;
+  }
+
+  /* 1 段に 1 つ。下の線が棚板 */
+  .desk-item {
+    flex: none;
+    width: auto;
+    height: 72px;
+    border-bottom: 5px solid var(--desk-edge);
+    border-radius: 8px 8px 0 0;
+  }
+
+  .desk-item:last-child {
+    border-bottom: none;
+  }
+
+  .desk-item .desk-icon {
+    max-width: 52px;
+    height: 52px;
+  }
+
+  .desk-count {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: center;
+    margin-bottom: var(--space-1);
+    color: var(--text-dim);
+    pointer-events: auto;
+  }
+
+  .desk.empty .desk-shelf.left {
+    width: 160px;
+    padding-bottom: var(--space-2);
+  }
+
+  .desk-empty {
+    width: 100%;
+  }
+
+  .desk-popover {
+    pointer-events: auto;
   }
 }
 

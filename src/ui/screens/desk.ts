@@ -1,9 +1,11 @@
 // ホームの作業机(T186)。買った飾りを GOODS の順に並べ、押すと名前と一言をポップオーバーで出す。
+// 狭い画面ではタブの下の横長の帯。一覧の両脇が空く PC 幅(DESK_SIDE_QUERY)では、左右の縦の棚に分けて置く。
 import type { GoodDef } from '../../game/economy';
 import type { SaveData } from '../../game/progress';
 import { deskIcon } from '../deskIcons';
 import { deskItems } from '../deskModel';
 import { h } from '../dom';
+import { isDeskSide, onDeskSideChange } from '../layout';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
 import { gotoShop } from '../state';
@@ -12,13 +14,18 @@ import type { AppStore } from '../state';
 export interface Desk {
   el: HTMLElement;
   render(save: SaveData): void;
-  /** 開いている一言を閉じる(画面を離れるとき)。 */
+  /** 開いている一言を閉じる。 */
   close(): void;
+  /** 画面を離れるとき: 一言を閉じ、幅の条件の購読をやめる。 */
+  destroy(): void;
 }
 
 /** host はポップオーバーを置く箱(position: relative の画面)。 */
 export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
-  const items = h('div', { class: 'desk-items' });
+  // 帯では 2 つの棚は display: contents で 1 列に並び、両脇では左右の棚になる
+  const left = h('div', { class: 'desk-shelf left' });
+  const right = h('div', { class: 'desk-shelf right' });
+  const items = h('div', { class: 'desk-items' }, left, right);
   const count = h('span', { class: 'desk-count' });
   const el = h('section', { class: 'desk', 'aria-label': '作業机' }, items, count);
 
@@ -36,7 +43,9 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     close();
     if (same) return; // もう一度押すと閉じる
     popId = good.id;
-    pop = openPopover(host(), () => btn.getBoundingClientRect(), h('p', { class: 'desk-fact' }, good.fact ?? good.note), {
+    // 両脇の棚は一覧の外にあるので、画面全体に広がる机そのものに置く
+    const box = isDeskSide() ? el : host();
+    pop = openPopover(box, () => btn.getBoundingClientRect(), h('p', { class: 'desk-fact' }, good.fact ?? good.note), {
       title: good.name,
       className: 'desk-popover',
       width: 280,
@@ -62,12 +71,26 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     shown = key;
     // 開いている一言は、描き直したボタンの位置に置き直せないので閉じる
     close();
-    if (view.items.length === 0) items.replaceChildren(empty);
-    else items.replaceChildren(...view.items.map(itemButton));
+    const buttons = view.items.map(itemButton);
+    const half = Math.ceil(buttons.length / 2); // 前半を左の棚、後半を右の棚
+    if (buttons.length === 0) left.replaceChildren(empty);
+    else left.replaceChildren(...buttons.slice(0, half));
+    right.replaceChildren(...buttons.slice(half));
     count.textContent = view.countText;
     el.classList.toggle('empty', view.items.length === 0);
   };
   render(store.getState().save);
 
-  return { el, render, close };
+  // 帯と棚が入れ替わると一言の置き場所が変わるので閉じる
+  const stopSide = onDeskSideChange(close);
+
+  return {
+    el,
+    render,
+    close,
+    destroy: () => {
+      close();
+      stopSide();
+    },
+  };
 }
