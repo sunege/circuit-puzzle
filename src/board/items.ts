@@ -1,5 +1,5 @@
 // 手持ちの「品物」のキー。値を持つ種類は値ごとに別の品物として数える(T31)。純粋。
-import { CATALOG, PART_TYPES } from './catalog';
+import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from './catalog';
 import { LAB_CAPACITOR_VALUES } from './eseries';
 import type { PartType, PlacedPart } from './model';
 
@@ -43,7 +43,7 @@ export function parseItemKey(key: ItemKey): ParsedItem | null {
   const typeText = i < 0 ? key : key.slice(0, i);
   if (!PART_TYPES.includes(typeText as PartType)) return null;
   const type = typeText as PartType;
-  if (!CATALOG[type].placeable && type !== 'acSource') return null; // 信号源は実験室のトレイだけに出る(T89)
+  if (!CATALOG[type].placeable && !LAB_ONLY_TYPES.includes(type)) return null; // 信号源・電流計は実験室のトレイだけに出る(T89・T183)
   if (!hasItemValue(type)) return i < 0 ? { type } : null;
   if (i < 0) return null;
   const text = key.slice(i + 1);

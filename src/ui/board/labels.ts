@@ -2,7 +2,10 @@ import { terminalPositions } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { adjustedText } from '../../board/adjustable';
 import { formatSource, formatValue } from '../format';
+import { labelCands, labelSize, LINE_H } from './labelCands';
 import { CELL, boardBounds, isForkShaped, isTriangleShaped, partBox, rotatePx } from './geometry';
+
+export { labelSize, LINE_H };
 
 export interface LabelPlacement {
   x: number;
@@ -34,11 +37,6 @@ const OUT_OF_BOUNDS = 100;
 /** ほかの部品の記号(partBox)に重なる減点。配線(10)より重い */
 const PART_BOX_WEIGHT = 30;
 
-const CHAR_W = 7.6; // 13px の太字 1 文字ぶんの目安(半角)
-const WIDE_CHAR_W = 13; // 全角(かな・漢字・全角記号)
-const LABEL_H = 16;
-/** 複数行の文字の行の間隔(px) */
-export const LINE_H = 15;
 export const LOCK_W = 12;
 export const LOCK_H = 15;
 const PAD = 3;
@@ -73,14 +71,6 @@ function hits(r: Rect, o: Obstacle): boolean {
 export function partLabelText(part: PlacedPart): string {
   if (part.type === 'acSource' && part.params) return formatSource(part.params);
   return adjustedText(part) ?? formatValue(part.type, part.value);
-}
-
-/** 文字の大きさの目安(複数行は \n で区切る)。 */
-export function labelSize(text: string): { w: number; h: number } {
-  const lines = text.split('\n');
-  const width = (line: string): number =>
-    [...line].reduce((sum, ch) => sum + ((ch.codePointAt(0) ?? 0) >= 0x2e80 ? WIDE_CHAR_W : CHAR_W), 0);
-  return { w: Math.max(...lines.map(width)), h: LABEL_H + (lines.length - 1) * LINE_H };
 }
 
 /** GND レールの左端の外側に描く接地記号の位置(ワールド座標。記号の縦線の x とレールの y)。 */
@@ -172,36 +162,6 @@ function pick<T>(cands: T[], rectOf: (c: T) => Rect, obstacles: Obstacle[], owne
   return best;
 }
 
-/** 文字の長方形。off は記号の中央からのずらし(横にずらすときは x の向きだけ使い、記号から gap 離す)。 */
-function labelRect(mid: { x: number; y: number }, off: [number, number], size: { w: number; h: number }, gap: number): Rect {
-  const [dx, dy] = off;
-  const { w, h } = size;
-  if (Math.abs(dx) > Math.abs(dy)) {
-    const x0 = dx > 0 ? mid.x + gap : mid.x - gap - w;
-    return { x0, y0: mid.y - h / 2, x1: x0 + w, y1: mid.y + h / 2 };
-  }
-  return { x0: mid.x - w / 2, y0: mid.y + dy - h / 2, x1: mid.x + w / 2, y1: mid.y + dy + h / 2 };
-}
-
-/** 文字の長方形から置き場所(anchor つき)を作る。(x, y) は全行の縦の中央。 */
-function placementOf(rect: Rect, anchor: LabelPlacement['anchor'], text: string): LabelPlacement {
-  const x = anchor === 'start' ? rect.x0 : anchor === 'end' ? rect.x1 : (rect.x0 + rect.x1) / 2;
-  return { x, y: (rect.y0 + rect.y1) / 2, anchor, text };
-}
-
-/** 信号源の文字は、種類と大きさの間(1 行目の最初の空白)で改行した 2 行(3 行)版を作る。分けられなければ null。 */
-function splitText(part: PlacedPart, text: string): string | null {
-  if (part.type !== 'acSource') return null;
-  const i = text.indexOf(' ');
-  return i < 0 ? null : `${text.slice(0, i)}\n${text.slice(i + 1)}`;
-}
-
-interface LabelCand {
-  rect: Rect;
-  placement: LabelPlacement;
-  sign: number; // 鍵の印の側を決めるための符号(局所 y。-1 が「上」)
-}
-
 /**
  * 値の文字と固定部品の鍵の印を置く位置を決める。候補は順に
  * 1. 記号の両側(上と下、縦向きなら右と左)
@@ -210,14 +170,14 @@ interface LabelCand {
  * 4. 記号の両側を少しずつ遠ざけた位置(ほかが全部ふさがっているときの逃げ場)
  * で、ほかの配線・端子・部品の記号・マーカー・先に置いた文字と重ならず、盤の枠(bounds)の内側に
  * 入るものを選ぶ(同点なら前の候補)。部品の記号との重なりは配線との重なりより重く数える。
- * 部品 id → 位置。値も鍵もない部品は含まない。
+ * 部品 id → 位置。値も鍵もない部品は含まない。names があれば、その部品の文字は値の代わりに names の文字にする。
  */
-export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?: Rect): Map<string, Annotation> {
+export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?: Rect, names?: ReadonlyMap<string, string>): Map<string, Annotation> {
   const obstacles = obstaclesOf(board, markers, true);
   const result = new Map<string, Annotation>();
 
   for (const part of board.parts) {
-    const text = partLabelText(part);
+    const text = names?.get(part.id) ?? partLabelText(part); // names: 実験室の電流計の「電流1」など(T183)
     if (!text && !part.fixed) continue;
     const round = part.type === 'acSource' || part.type === 'ammeter'; // 丸い記号(半径 18)は文字を少し離す
     const ann: Annotation = {};
@@ -228,60 +188,7 @@ export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?:
     let labelSign = -1; // 局所 y の符号。-1 が「上」
 
     if (text) {
-      const gap = round ? 24 : 20;
-      const texts = [text];
-      const split = splitText(part, text);
-      if (split) texts.push(split);
-      const cands: LabelCand[] = [];
-      // 1・2. 記号の両側(1 行の版、続いて分けた版)
-      for (const t of texts) {
-        const size = labelSize(t);
-        const dist = (round ? 28 : part.type === 'varcap' ? 27 : 22) + (size.h - LABEL_H) / 2; // 可変コンデンサは斜めの矢印を避ける
-        // 可変抵抗は中点 w(局所 y = −40)の側に文字を置かない
-        const sides = part.type === 'pot' ? [dist] : [-dist, dist];
-        for (const ly of sides) {
-          const off = rotatePx(0, ly, part.rot);
-          const rect = labelRect(mid, off, size, gap);
-          const [dx, dy] = off;
-          const side = Math.abs(dx) > Math.abs(dy);
-          const placement: LabelPlacement = side
-            ? { x: mid.x + Math.sign(dx) * gap, y: mid.y, anchor: dx > 0 ? 'start' : 'end', text: t }
-            : { x: mid.x, y: mid.y + dy, anchor: 'middle', text: t };
-          cands.push({ rect, placement, sign: Math.sign(ly) });
-        }
-      }
-      // 3. 軸の向きの外側(端子の先)。いちばん小さくなる版の文字を使う
-      const last = texts[texts.length - 1];
-      const size = labelSize(last);
-      for (const lx of [0, 80]) {
-        const [ex, ey] = rotatePx(lx, 0, part.rot);
-        const [ax, ay] = rotatePx(lx === 0 ? -1 : 1, 0, part.rot);
-        const e = { x: ox + ex, y: oy + ey };
-        if (Math.abs(ax) > Math.abs(ay)) {
-          const x0 = ax > 0 ? e.x + 14 : e.x - 14 - size.w;
-          const rect = { x0, y0: e.y - size.h / 2, x1: x0 + size.w, y1: e.y + size.h / 2 };
-          cands.push({ rect, placement: placementOf(rect, ax > 0 ? 'start' : 'end', last), sign: -1 });
-        } else {
-          const y0 = ay > 0 ? e.y + 14 : e.y - 14 - size.h;
-          const rect = { x0: e.x - size.w / 2, y0, x1: e.x + size.w / 2, y1: y0 + size.h };
-          cands.push({ rect, placement: placementOf(rect, 'middle', last), sign: -1 });
-        }
-      }
-      // 4. どこもふさがっているときの逃げ場: 記号の両側を少しずつ遠ざけた位置(部品や配線の列を越える)
-      const far = labelSize(texts[texts.length - 1]);
-      for (let k = 1; k <= 6; k++) {
-        for (const sg of part.type === 'pot' ? [1] : [-1, 1]) {
-          const ly = sg * ((round ? 28 : 22) + (far.h - LABEL_H) / 2 + k * 20);
-          const off = rotatePx(0, ly, part.rot);
-          const rect = labelRect(mid, off, far, gap);
-          const [dx, dy] = off;
-          const placement: LabelPlacement =
-            Math.abs(dx) > Math.abs(dy)
-              ? { x: mid.x + Math.sign(dx) * gap, y: mid.y, anchor: dx > 0 ? 'start' : 'end', text: texts[texts.length - 1] }
-              : { x: mid.x, y: mid.y + dy, anchor: 'middle', text: texts[texts.length - 1] };
-          cands.push({ rect, placement, sign: sg });
-        }
-      }
+      const cands = labelCands(part, text, { ox, oy, mid, round });
       const { cand, rect } = pick(cands, (c) => c.rect, obstacles, part.id, bounds);
       ann.label = cand.placement;
       labelSign = cand.sign;

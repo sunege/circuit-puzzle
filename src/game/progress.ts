@@ -1,7 +1,7 @@
 // 進行と経済の純粋ロジック。SaveData を受け取り、新しい SaveData を返す。
 import { parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
-import { CATALOG, PART_TYPES } from '../board/catalog';
+import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
 import type { BoardState, PartType, ValuedType } from '../board/model';
 import type { SourceParams } from '../sim/types';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
@@ -106,7 +106,7 @@ export function saveLabBoard(save: SaveData, board: BoardState): SaveData {
  */
 export function labUnlockedTypes(save: SaveData): PartType[] {
   return PART_TYPES.filter((t) => {
-    if (t === 'battery' || t === 'acSource') return true;
+    if (t === 'battery' || LAB_ONLY_TYPES.includes(t)) return true;
     if (!CATALOG[t].placeable) return false;
     const debut = debutStageOf(t);
     return save.debugUnlockAll === true || save.classroom === true || ownedTypeCount(save, t) > 0 || (debut !== undefined && isCleared(save, debut));
@@ -275,7 +275,11 @@ function valueAllowed(stage: StageLimits, type: PartType, value: number | undefi
 export function placeableItemCount(save: SaveData, stage: StageLimits, board: BoardState, key: ItemKey): number {
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
-  if (stage.lab) return labUnlockedTypes(save).includes(item.type) ? Infinity : 0;
+  if (stage.lab) {
+    if (!labUnlockedTypes(save).includes(item.type)) return 0;
+    const placed = board.parts.filter((p) => !p.fixed && p.type === item.type).length;
+    return Math.max(0, typeLimitOf(stage, item.type) - placed); // 電流計は 2 個まで(T183)
+  }
   const free = isInventoryFree(stage); // 自作の問題(T108)
   let sameType = 0;
   let sameItem = 0;

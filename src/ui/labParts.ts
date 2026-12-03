@@ -9,7 +9,8 @@ export function labHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
   const sim = m.evaluation.sim;
   if (!sim) return [];
   if (m.evaluation.judge?.short) return [{ text: 'ショート', ok: false }];
-  return m.evaluation.probes.map((p, k) => {
+  return m.evaluation.probes.flatMap((p, k): HeadPart[] => {
+    if (p.kind !== 'voltage') return []; // 電流は見出し行に出さない(T183)
     const series = readProbe(sim, p);
     let lo = Infinity;
     let hi = -Infinity;
@@ -19,6 +20,6 @@ export function labHeadParts(stage: StageDef, m: Measurement): HeadPart[] {
     }
     const label = m.evaluation.probeLabels[k] ?? stage.probes[k]?.label ?? `OUT${k + 1}`;
     const range = Number.isFinite(lo) ? `${num(lo)}〜${num(hi)}` : '—';
-    return { text: `${label} ${range} V`, short: `${label} ${range}`, ok: null };
+    return [{ text: `${label} ${range} V`, short: `${label} ${range}`, ok: null }];
   });
 }

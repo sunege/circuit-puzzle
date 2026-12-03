@@ -225,7 +225,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
         flow.reattach();
       } else stopFlow();
     }
-    const probeN = (measurement?.evaluation ?? live)?.probes.length ?? 0;
+    const probeN = (measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'voltage').length ?? 0; // XY は電圧の測定点だけ(T183)
     if (probeN > 0) opts.mode?.setCount(probeN);
     if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
     // スペクトル・周波数特性は試しの線を描かないので「試し」の札を隠す(T133)

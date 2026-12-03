@@ -29,7 +29,7 @@ export function createSoundButton(getMeasurement: () => Measurement | null, toas
   el.addEventListener('click', () => {
     if (source) return stop();
     const ev = getMeasurement()?.evaluation;
-    const probe = ev?.probes[0];
+    const probe = ev?.probes.find((p) => p.kind === 'voltage'); // 電圧の測定点だけ(T183)
     if (!ev?.sim || !probe) return;
     if (!told) {
       told = true;

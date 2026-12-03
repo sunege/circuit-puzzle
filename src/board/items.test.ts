@@ -60,7 +60,7 @@ describe('品物のキー', () => {
       'switch:1', // 値の要らない種類に値
       'diode:0',
       'acSource:5', // 値の要らない種類に値
-      'ammeter',
+      'ammeter:5', // 値の要らない種類に値(電流計そのものは実験室の品物。T183)
     ]) {
       expect(parseItemKey(bad), bad).toBeNull();
     }

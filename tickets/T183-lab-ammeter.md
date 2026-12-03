@@ -73,3 +73,8 @@
 - 共有の URL・保存の形式の変更(電流計は今の部品の形で入るはず。入らなければ実装メモに書いて止める)。
 
 ## 実装メモ
+- `LAB_ONLY_TYPES` を `board/catalog.ts` に置き、items・placement・LAB_LIMITS・labUnlockedTypes で使った。`placeableItemCount` は実験室でも種類の上限を見るように直した(電流計 2 個まで)。
+- 測定点は `types.ts` の `measuredProbes`(電圧 → 電流計)。`activeProbes` は電圧だけのまま。`judge` と `sweepNetlist` には電圧だけを渡す(`slice`)。XY の有無(`setCount`)・見出し行・スペクトル・音は `kind === 'voltage'` で絞った。
+- 札は `layoutAnnotations` の第 4 引数 `names`。`labels.ts`(399 行)の候補の作り方を `labelCands.ts` に切り出した(labels.ts は 307 行)。
+- 既存テストの書き換え: `items.test.ts`(`ammeter` は不正キーでなくなった)・`labFree.test.ts`・`labShare.test.ts`。新しいテストは `labCurrent.test.ts`。
+- プレビュー(PC 1100・スマホ 375)で確かめた。グラフの電流の線は左の V の軸に出ている(T184 で直す)。

@@ -15,10 +15,10 @@ const clear = (save: ReturnType<typeof createInitialSave>, id: number) =>
 
 describe('labUnlockedTypes(T89)', () => {
   it('初期セーブは電池・信号源と、持っている抵抗', () => {
-    expect(labUnlockedTypes(createInitialSave())).toEqual(['battery', 'resistor', 'acSource']);
+    expect(labUnlockedTypes(createInitialSave())).toEqual(['battery', 'resistor', 'acSource', 'ammeter']);
   });
   it('初登場の面をクリアすると増える(CATALOG の順)', () => {
-    expect(labUnlockedTypes(clear(createInitialSave(), 6))).toEqual(['battery', 'resistor', 'capacitor', 'acSource']);
+    expect(labUnlockedTypes(clear(createInitialSave(), 6))).toEqual(['battery', 'resistor', 'capacitor', 'acSource', 'ammeter']);
   });
   it('持っている種類は増える。全開放では置ける種類すべて', () => {
     const owned = { ...createInitialSave(), inventory: { 'inductor:0.1': 1 } };
@@ -26,15 +26,16 @@ describe('labUnlockedTypes(T89)', () => {
     const all = labUnlockedTypes({ ...createInitialSave(), debugUnlockAll: true });
     expect(all).toContain('opamp');
     expect(all).toContain('acSource');
-    expect(all).not.toContain('ammeter');
+    expect(all).toContain('ammeter');
   });
 });
 
 describe('実験室は数と値の制限なし(T89)', () => {
   const save = clear(createInitialSave(), 6); // コンデンサの初登場の面。コンデンサは持っていない
-  it('typeLimitOf・constraintsOf: 置ける種類は無制限、電流計は 0', () => {
+  it('typeLimitOf・constraintsOf: 置ける種類は無制限、電流計は 2(T183)', () => {
     for (const t of ['battery', 'acSource', 'resistor', 'capacitor'] as const) expect(typeLimitOf(LAB_STAGE, t)).toBe(Infinity);
-    expect(typeLimitOf(LAB_STAGE, 'ammeter')).toBe(0);
+    expect(typeLimitOf(LAB_STAGE, 'ammeter')).toBe(2);
+    expect(typeLimitOf(getStage(8), 'ammeter')).toBe(0);
     expect(constraintsOf(LAB_STAGE).limits.battery).toBe(Infinity);
   });
   it('手持ち 0 でも開放済みの種類は ok、未開放は置けない', () => {
@@ -44,7 +45,7 @@ describe('実験室は数と値の制限なし(T89)', () => {
     expect(placeableItemCount(save, LAB_STAGE, EMPTY_BOARD, 'acSource')).toBe(Infinity);
   });
   it('トレイは開放済みの種類だけ。値は候補のすべて', () => {
-    expect(trayTypes(LAB_STAGE, save)).toEqual(['battery', 'resistor', 'capacitor', 'acSource']);
+    expect(trayTypes(LAB_STAGE, save)).toEqual(['battery', 'resistor', 'capacitor', 'acSource', 'ammeter']);
     const caps = trayItems(save, LAB_STAGE, 'capacitor');
     expect(caps).toHaveLength(LAB_CAPACITOR_VALUES.length);
     expect([caps[0], caps[caps.length - 1]]).toEqual(['capacitor:1e-9', 'capacitor:0.001']);

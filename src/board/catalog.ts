@@ -90,6 +90,9 @@ export const PART_TYPES: readonly PartType[] = [
   'ammeter',
 ];
 
+/** 実験室のトレイだけに出る種類(T89 信号源・T183 電流計)。`placeable` は false のまま。 */
+export const LAB_ONLY_TYPES: readonly PartType[] = ['acSource', 'ammeter'];
+
 export const CATALOG: Record<PartType, PartDef> = {
   battery: {
     type: 'battery',

@@ -54,7 +54,7 @@ describe('授業モード(T96)', () => {
     expect(labUnlockedTypes(on)).toContain('opamp');
     const { classroom: _c, ...off } = on;
     expect(canPlayLab(off)).toBe(false);
-    expect(labUnlockedTypes(off)).toEqual(['battery', 'resistor', 'acSource']);
+    expect(labUnlockedTypes(off)).toEqual(['battery', 'resistor', 'acSource', 'ammeter']);
   });
   it('進行・コインは変えず、保存して読める', () => {
     expect(on.coins).toBe(0);

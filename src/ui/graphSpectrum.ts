@@ -69,7 +69,7 @@ export function renderSpectrumGraph(svg: SVGSVGElement, input: GraphInput): Grap
   const labelOf = (p: number): string => labels[p] ?? `OUT${p + 1}`;
 
   // 測定点ごとのスペクトル(隠したものは null)
-  const sps: (Spectrum | null)[] = measured && sim ? measured.probes.map((pr, p) => (isHidden(view, p) ? null : spectrum(sim.times, readProbe(sim, pr), win.t0, win.t1, N))) : [];
+  const sps: (Spectrum | null)[] = measured && sim ? measured.probes.map((pr, p) => (isHidden(view, p) || pr.kind !== 'voltage' ? null : spectrum(sim.times, readProbe(sim, pr), win.t0, win.t1, N))) : [];
   const df = sps.find((x) => x !== null)?.df ?? (win.t1 > win.t0 ? 1 / (win.t1 - win.t0) : 1);
   const dtSim = sim && sim.times.length > 1 ? sim.times[1] - sim.times[0] : 0;
   const ny = dtSim > 0 ? nyquist(dtSim, df, N) : (N / 2) * df;
@@ -187,7 +187,7 @@ export function renderSpectrumGraph(svg: SVGSVGElement, input: GraphInput): Grap
 
   // 凡例(波形と同じ。押すと隠す)
   const items: LegendItem[] = [];
-  if (measured) measured.probes.forEach((_, p) => items.push(probeLegendItem(p, labelOf(p))));
+  if (measured) measured.probes.forEach((pr, p) => pr.kind === 'voltage' && items.push(probeLegendItem(p, labelOf(p)))); // 電流は出さない(T183)
   appendLegend(svg, items, x0, W, input.legendLeft ?? 0, input.legendReserve ?? 0, { hidden: (p) => isHidden(view, p), toggle: input.onToggleProbe });
 
   return {

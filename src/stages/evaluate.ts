@@ -11,7 +11,7 @@ import { partHeat, partIdOf } from './burn';
 import type { Burn, Hot } from './burn';
 import { boardCost } from './cost';
 import { getTarget } from './target';
-import { activeProbes, constraintsOf, netlistContextOf, withStageFixtures } from './types';
+import { activeProbes, constraintsOf, measuredProbes, netlistContextOf, withStageFixtures } from './types';
 import type { StageDef } from './types';
 
 export interface Evaluation {
@@ -39,7 +39,8 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   const { netlist, probes, pointNodes } = boardToNetlist(full, netlistContextOf(stage, full));
   const dt = stage.lab ? labDtFor(stage.durationS, full) : stage.dtS; // 実験室は信号源の周波数に合わせる(T124)
   const sim = simulate(netlist, { duration: stage.durationS, dt, ...(stage.thermalNoise ? { thermalNoise: { seed: 1 } } : {}) });
-  const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes, playerCost });
+  // 判定には電圧の測定点だけ(実験室の電流計は後ろに足してある。T183)
+  const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes: probes.slice(0, activeProbes(stage, full).length), playerCost });
   const heat = partHeat(netlist, sim, dt ?? 1e-3, partIdOf);
-  return { issues, sim, judge: result, probes, probeLabels: activeProbes(stage, full).map((p) => p.label), pointNodes, playerCost, burned: heat.burned, hot: heat.hot };
+  return { issues, sim, judge: result, probes, probeLabels: measuredProbes(stage, full).map((p) => p.label), pointNodes, playerCost, burned: heat.burned, hot: heat.hot };
 }

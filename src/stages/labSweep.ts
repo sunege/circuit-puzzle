@@ -32,7 +32,7 @@ export function sweepNetlist(stage: StageDef, board: BoardState, sourceId: strin
   };
   const full = withStageFixtures(stage, swept);
   const { netlist, probes } = boardToNetlist(full, netlistContextOf(stage, full));
-  return { netlist, probes };
+  return { netlist, probes: probes.slice(0, activeProbes(stage, full).length) }; // 電圧の測定点だけ(T183)
 }
 
 /** 測れない理由(盤面の検証エラー・信号源なし・測定点なし)。測れるなら null。 */

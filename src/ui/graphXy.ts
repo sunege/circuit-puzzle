@@ -14,9 +14,10 @@ const fmtTick = (v: number): string => String(Number(v.toPrecision(3)));
 
 /** 評価の 1 つ目と 2 つ目の測定点を時間で等間隔にとった点の列(測定点が 2 つ未満・シミュレーションなしなら null)。 */
 function pathOf(ev: Evaluation | null | undefined, k: number) {
-  if (!ev?.sim || ev.probes.length < 2) return null;
+  const volts = ev?.probes.filter((p) => p.kind === 'voltage') ?? []; // 電流は使わない(T183)
+  if (!ev?.sim || volts.length < 2) return null;
   const sim = ev.sim;
-  const take = (p: number): Float64Array => Float64Array.from(sampleUniform(sim.times, readProbe(sim, ev.probes[p]), XY_POINTS), (v) => v * k);
+  const take = (p: number): Float64Array => Float64Array.from(sampleUniform(sim.times, readProbe(sim, volts[p]), XY_POINTS), (v) => v * k);
   return xyPath(take(0), take(1), XY_POINTS);
 }
 

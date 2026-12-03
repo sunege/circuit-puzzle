@@ -1,4 +1,4 @@
-import { CATALOG, PART_TYPES } from '../board/catalog';
+import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
 import type { ItemKey } from '../board/items';
 import { withFixedParts } from '../board/fixed';
 import { applyMarkerMoves, withoutMarkerOff } from '../board/markers';
@@ -6,6 +6,7 @@ import type { BoardConstraints, BoardState, GridPoint, Marker, PartType, PlacedP
 import type { FaultDef, NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
+import { labCurrentProbes } from './labCurrent';
 import { markerRulesOf } from './fixtures';
 import { blackBoxParts, blackBoxWires } from './blackBox';
 import type { BlackBoxDef } from './blackBox';
@@ -84,9 +85,9 @@ const FREE_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
   PART_TYPES.map((t) => [t, t !== 'battery' && CATALOG[t].placeable ? Infinity : 0]),
 ) as Record<PartType, number>;
 
-/** 実験室(T89)の上限: 電池・信号源・置ける種類は無制限、電流計など置けない種類は 0。 */
+/** 実験室(T89)の上限: 電池・信号源・置ける種類は無制限、電流計は 2 個(T183)、ほかの置けない種類は 0。 */
 const LAB_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
-  PART_TYPES.map((t) => [t, t === 'acSource' || CATALOG[t].placeable ? Infinity : 0]),
+  PART_TYPES.map((t) => [t, t === 'ammeter' ? 2 : LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable ? Infinity : 0]),
 ) as Record<PartType, number>;
 
 /** 手持ちを使わない面か(実験室と自作の問題。T108)。置ける数は面の上限だけで決まり、値は候補のすべてから選べる。 */
@@ -115,7 +116,7 @@ const NO_MOVES = {};
 const NO_OFF: string[] = [];
 const derivedCache = new WeakMap<StageDef, WeakMap<object, WeakMap<object, Marker[]>>>();
 
-type MarkerBoard = Pick<BoardState, 'markerMoves' | 'markerOff' | 'repaired'>;
+type MarkerBoard = Pick<BoardState, 'markerMoves' | 'markerOff' | 'repaired'> & Partial<Pick<BoardState, 'parts'>>;
 
 /**
  * 盤面の関数に渡すマーカーの一覧。`stage.markers` に、GND レールの各格子点の
@@ -152,9 +153,15 @@ export function activeProbes(stage: StageDef, board?: Pick<BoardState, 'markerOf
   return stage.probes.filter((p) => p.kind !== 'voltage' || !off.includes(p.marker));
 }
 
+/** 計算・グラフに出す測定点: 出している電圧の測定点 → 実験室は盤の電流計(T183)。判定には `activeProbes` だけを渡す。 */
+export function measuredProbes(stage: StageDef, board?: Pick<BoardState, 'markerOff'> & Partial<Pick<BoardState, 'parts'>>): StageProbe[] {
+  const volts = activeProbes(stage, board);
+  return stage.lab && board?.parts ? [...volts, ...labCurrentProbes({ parts: board.parts })] : volts;
+}
+
 /** `boardToNetlist` に渡す文脈(レールを展開したマーカー込み)。board を渡すと動かした OUT の位置で(T87)・消した測定点を除いて(T90)・故障の部品を交換したかを見て(T104)。 */
 export function netlistContextOf(stage: StageDef, board?: MarkerBoard): NetlistContext {
-  const ctx: NetlistContext = { markers: stageMarkers(stage, board), probes: activeProbes(stage, board) };
+  const ctx: NetlistContext = { markers: stageMarkers(stage, board), probes: measuredProbes(stage, board) };
   if (stage.switchEvents) ctx.switchEvents = stage.switchEvents;
   // 故障の部品は、交換していなければ壊れた形で作る(T104)
   if (stage.fault && !board?.repaired?.includes(stage.fault.partId)) ctx.fault = stage.fault;

@@ -1,4 +1,4 @@
-import { CATALOG, PART_TYPES } from '../board/catalog';
+import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
 import { placementConflict } from '../board/layout';
 import { BOX_INSIDE, boxBlocks, partBoxProblem } from '../board/blackBox';
 import { defaultItemKey, hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
@@ -81,7 +81,7 @@ export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
 
 /** その種類がトレイに出るか(`trayTypes` の 1 種類分。まとまりの仲間を絞るのにも使う。T120)。 */
 export function trayTypeShown(stage: Pick<StageDef, 'limits' | 'lab'>, t: PartType, save?: SaveData): boolean {
-  if ((!CATALOG[t].placeable && t !== 'acSource') || typeLimitOf(stage, t) <= 0) return false;
+  if ((!CATALOG[t].placeable && !LAB_ONLY_TYPES.includes(t)) || typeLimitOf(stage, t) <= 0) return false;
   if (stage.lab && save) return labUnlockedTypes(save).includes(t);
   if (!isFreeStage(stage) || !save) return true;
   return ownedTypeCount(save, t) > 0 || isPurchasable(save, defaultItemKey(t));
@@ -157,7 +157,7 @@ export function placeCheck(
   save?: SaveData,
 ): EditResult {
   const item = parseItemKey(key);
-  if (!item || (!CATALOG[item.type].placeable && item.type !== 'acSource')) return fail('この部品は置けません');
+  if (!item || (!CATALOG[item.type].placeable && !LAB_ONLY_TYPES.includes(item.type))) return fail('この部品は置けません');
   const { type, value } = item;
   if (availableCount(stage, board, key, save) <= 0) return fail(REASON_LIMIT);
   if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);

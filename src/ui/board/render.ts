@@ -10,6 +10,7 @@ import type { StageDef } from '../../stages/types';
 import { CELL, rotatePx } from './geometry';
 import { junctionDot } from './junction';
 import { renderSlots } from './slotMarks';
+import { labAmmeterNames } from '../../stages/labCurrent';
 import { LINE_H, MARKER_ICON_W, boardRect, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
 import type { Annotation } from './labels';
 import { SYMBOL_LETTER, lockShape, symbolShapes } from './symbols';
@@ -207,7 +208,8 @@ export function renderBoard(
     );
   }
 
-  const notes = layoutAnnotations(shown, markers, boardRect(view.cols, view.rows));
+  const names = stage?.lab ? new Map(labAmmeterNames(shown).map((n) => [n.id, n.label])) : undefined; // 実験室の電流計の名前(T183)
+  const notes = layoutAnnotations(shown, markers, boardRect(view.cols, view.rows), names);
   const parts = shown.parts.flatMap((p) => renderPart(p, notes.get(p.id), p.fixed === true && !movableParts?.has(p.id), switchAt, board.repaired?.includes(p.id)));
   const dots = junctionPoints(solved, markers).filter((p) => outsideBox(box, p)).map(junctionDot);
   // つながっていない端子の印(動かしている部品のぶんは出さない)
