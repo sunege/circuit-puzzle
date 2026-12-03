@@ -90,7 +90,6 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
   const input = h('input', { class: 'learn-input', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': '答え' });
   const submit = h('button', { class: 'btn learn-answer', type: 'button' }, '答える');
   const reveal = h('button', { class: 'btn learn-reveal', type: 'button' }, '答えを見る');
-  reveal.hidden = true;
   const feedback = h('div', { class: 'learn-feedback', role: 'status' });
   let solved = false;
 
@@ -115,7 +114,6 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
     if (isNumberCorrect(card, v)) solve(false, true);
     else {
       feedback.replaceChildren(h('p', { class: 'learn-why wrong' }, 'ちがいます。', ...inline(card.hint)));
-      reveal.hidden = false;
     }
   };
   submit.addEventListener('click', answer);
@@ -132,8 +130,8 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
     figureEl(card.figure),
     h('p', { class: 'learn-question' }, ...inline(card.question)),
     h('div', { class: 'learn-answer-row' }, input, h('span', { class: 'learn-unit' }, card.unit), submit),
-    feedback,
     reveal,
+    feedback,
   );
 }
 
