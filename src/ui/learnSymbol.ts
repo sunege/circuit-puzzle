@@ -35,6 +35,8 @@ function itemShapes(item: SymbolItem): Shapes {
   const type = item.part!;
   const params = type === 'acSource' ? { amplitude: 1, hz: 1, wave: item.wave ?? 'sine' } : undefined;
   const shapes = symbolShapes(type, params, 0, item.closed ? { closed: true } : undefined);
+  // 電池の端子の名前は、盤の + と同じ大きさの − を短い線の上に足す(+ は symbolShapes にある)
+  if (type === 'battery' && item.pins) shapes.push(s('path', { d: 'M54 -12 h8', class: 'thin' }));
   const letter = SYMBOL_LETTER[type];
   if (letter) shapes.push(s('text', { x: 40, y: 7, class: 'sym-letter', 'text-anchor': 'middle' }, letter));
   return shapes;

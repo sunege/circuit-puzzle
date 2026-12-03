@@ -22,7 +22,6 @@ type PinSpec = [string, string, Side];
 
 /** 記号の端子の名前の出し方(部品の記号の局所座標。回転なし) */
 export const PIN_SPECS: Partial<Record<PartType, PinSpec[]>> = {
-  battery: [['−', 'neg', 'right']],
   diode: [['アノード', 'anode', 'left'], ['カソード', 'cathode', 'right']],
   led: [['アノード', 'anode', 'left'], ['カソード', 'cathode', 'right']],
   zener: [['アノード', 'anode', 'left'], ['カソード', 'cathode', 'right']],
