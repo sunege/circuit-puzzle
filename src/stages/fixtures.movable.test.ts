@@ -59,22 +59,21 @@ describe('固定部品を動かす・回す(model.ts・placement.ts)', () => {
     expect(rotatePart(board, 'b1')).toBe(board);
   });
 
-  it('固定の電池を動かすと、端子に付いた配線が付いてくる', () => {
-    const next = movePart(solved2(), 'b1', 5, 8, { allowFixed: true });
+  it('固定の電池を動かしても、端子に付いていた配線は元の場所に残る(T203)', () => {
+    const before = solved2();
+    const next = movePart(before, 'b1', 5, 8, { allowFixed: true });
     const b1 = next.parts.find((q) => q.id === 'b1');
     expect(b1).toMatchObject({ x: 5, y: 8, rot: 90, fixed: true });
-    expect(next.wires.find((w) => w.id === 'w1')?.from).toEqual(p(5, 8));
-    expect(next.wires.find((w) => w.id === 'w3')?.from).toEqual(p(5, 10));
+    expect(next.wires).toEqual(before.wires);
   });
 
-  it('固定の電池を回すと、端子に付いた配線が付いてくる', () => {
-    const next = rotatePart(solved2(), 'b1', undefined, { allowFixed: true });
+  it('固定の電池を回しても、配線は元の場所に残る(T203)', () => {
+    const before = solved2();
+    const next = rotatePart(before, 'b1', undefined, { allowFixed: true });
     const b1 = next.parts.find((q) => q.id === 'b1');
     if (!b1) throw new Error('b1 がない');
     expect(b1.rot).toBe(180);
-    const [pos, neg] = terminalPositions(b1);
-    expect(next.wires.find((w) => w.id === 'w1')?.from).toEqual(p(pos.x, pos.y));
-    expect(next.wires.find((w) => w.id === 'w3')?.from).toEqual(p(neg.x, neg.y));
+    expect(next.wires).toEqual(before.wires);
   });
 
   it('moveCheck / rotateCheck: movable に入った固定部品だけ動かせる', () => {

@@ -64,14 +64,14 @@ describe('固定の配線(T74)', () => {
     expect(normalizeWires(dup)).toBe(dup);
   });
 
-  it('部品を動かす・回すとき、固定の配線の端点は動かない(部品だけが離れる)', () => {
+  it('部品を動かす・回すとき、配線は動かない(部品だけが離れる)', () => {
     let board: BoardState = { parts: [], wires: [] };
     board = addPart(board, { type: 'resistor', x: 2, y: 2 });
     const [t0] = terminalPositions(board.parts[0]);
     board = { ...board, wires: [{ id: 'fw1', from: t0, to: p(t0.x, t0.y - 1), fixed: true }, { id: 'w1', from: t0, to: p(t0.x, t0.y + 1) }] };
     const moved = movePart(board, board.parts[0].id, 5, 5);
     expect(moved.wires[0]).toEqual(board.wires[0]);
-    expect(moved.wires[1].from).not.toEqual(t0);
+    expect(moved.wires[1]).toEqual(board.wires[1]); // 通常の配線もついてこない(T203)
     const rotated = rotatePart(board, board.parts[0].id);
     expect(rotated.wires[0]).toEqual(board.wires[0]);
   });

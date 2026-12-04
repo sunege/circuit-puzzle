@@ -1,6 +1,6 @@
 import type { SourceParams } from '../sim/types';
 import { CATALOG, familyOf } from './catalog';
-import { followTerminals, normalizeWires } from './fixed';
+import { normalizeWires } from './fixed';
 import { boxAreaIssues } from './blackBox';
 import type { BoxArea } from './blackBox';
 import { markerMovesIssues, markerOffIssues } from './markers';
@@ -187,23 +187,19 @@ export interface MoveOptions {
   allowFixed?: boolean;
 }
 
-/** 基準点を (x, y) へ動かす。端子についていた配線の端点も一緒に動く。 */
+/** 基準点を (x, y) へ動かす。配線は動かさない(T203。元の場所に残る)。 */
 export function movePart(board: BoardState, id: string, x: number, y: number, opts: MoveOptions = {}): BoardState {
   const part = findPart(board, id);
   if (!part || (part.fixed && !opts.allowFixed)) return board;
   if (part.x === x && part.y === y) return board;
   const moved = { ...part, x, y };
-  return normalizeWires({
-    ...board,
-    parts: board.parts.map((p) => (p.id === id ? moved : p)),
-    wires: followTerminals(board.wires, terminalPositions(part), terminalPositions(moved)),
-  });
+  return normalizeWires({ ...board, parts: board.parts.map((p) => (p.id === id ? moved : p)) });
 }
 
 /**
  * 部品の中心(rot 0 のオフセット (1,0) の点)を動かさずに、時計回りへ 90° 回す。
  * shift を渡すと、回したあとの基準点をさらにその分だけずらす(盤の端や重なりを避けるとき)。
- * 端子についていた配線の端点も一緒に動く。opts は movePart と同じ。
+ * 配線は動かさない(T203)。opts は movePart と同じ。
  */
 export function rotatePart(
   board: BoardState,
@@ -217,11 +213,7 @@ export function rotatePart(
   const rot = ((part.rot + 90) % 360) as Rot;
   const [nx, ny] = rotateOffset(1, 0, rot);
   const rotated: PlacedPart = { ...part, rot, x: part.x + cx - nx + shift.dx, y: part.y + cy - ny + shift.dy };
-  return normalizeWires({
-    ...board,
-    parts: board.parts.map((p) => (p.id === id ? rotated : p)),
-    wires: followTerminals(board.wires, terminalPositions(part), terminalPositions(rotated)),
-  });
+  return normalizeWires({ ...board, parts: board.parts.map((p) => (p.id === id ? rotated : p)) });
 }
 
 /** 部品を消す。端子だけにつながっていた配線は残す。 */

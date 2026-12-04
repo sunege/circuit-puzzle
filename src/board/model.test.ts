@@ -74,30 +74,28 @@ describe('編集操作', () => {
     expect(b2.wires.map((w) => w.id)).toEqual(['w1', 'w2']);
     expect(removeWire(b2, 'w1').wires.map((w) => w.id)).toEqual(['w2']);
   });
-  it('部品を動かすと端子の配線の端点が動き、他の配線は動かない', () => {
+  it('部品を動かしても配線は元の場所に残る(T203)', () => {
     let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 }); // a(2,2) b(4,2)
     b = addWire(b, { x: 0, y: 2 }, { x: 2, y: 2 }); // w1: a についている
     b = addWire(b, { x: 4, y: 2 }, { x: 4, y: 5 }); // w2: b についている
-    b = addWire(b, { x: 6, y: 0 }, { x: 6, y: 3 }); // w3: 無関係
     const moved = movePart(b, 'p1', 3, 4);
     expect(moved.parts[0]).toMatchObject({ x: 3, y: 4 });
-    expect(moved.wires[0]).toMatchObject({ from: { x: 0, y: 2 }, to: { x: 3, y: 4 } });
-    expect(moved.wires[1]).toMatchObject({ from: { x: 5, y: 4 }, to: { x: 4, y: 5 } });
-    expect(moved.wires[2]).toEqual(b.wires[2]);
+    expect(moved.wires).toEqual(b.wires);
+    const ends = terminalPositions(moved.parts[0]);
+    for (const w of moved.wires) for (const e of [w.from, w.to]) for (const t of ends) expect(e).not.toEqual({ x: t.x, y: t.y });
     expect(b.parts[0]).toMatchObject({ x: 2, y: 2 }); // 元は変わらない
   });
-  it('回すと部品の中心を軸に回り、端子の配線の端点も動く', () => {
+  it('回すと部品の中心を軸に回り、配線は元の場所に残る(T203)', () => {
     let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 }); // a(2,2) b(4,2)、中心 (3,2)
     b = addWire(b, { x: 4, y: 2 }, { x: 4, y: 0 }); // b 端子から
     const r = rotatePart(b, 'p1');
     expect(r.parts[0]).toMatchObject({ rot: 90, x: 3, y: 1 }); // a(3,1) b(3,3)
     expect(terminalPositions(r.parts[0])).toEqual([{ name: 'a', x: 3, y: 1 }, { name: 'b', x: 3, y: 3 }]);
-    expect(r.wires[0].from).toEqual({ x: 3, y: 3 });
-    expect(r.wires[0].to).toEqual({ x: 4, y: 0 });
+    expect(r.wires).toEqual(b.wires);
     let again = r;
     for (let i = 0; i < 3; i++) again = rotatePart(again, 'p1');
     expect(again.parts[0]).toMatchObject({ rot: 0, x: 2, y: 2 }); // 4 回で元に戻る
-    expect(again.wires[0].from).toEqual({ x: 4, y: 2 });
+    expect(again.wires).toEqual(b.wires);
   });
   it('回しても中心(本体の点)は動かない。切替スイッチも同じ', () => {
     for (const type of ['resistor', 'spdt'] as const) {
@@ -110,12 +108,12 @@ describe('編集操作', () => {
       expect(b.parts[0]).toMatchObject({ x: 5, y: 6, rot: 0 });
     }
   });
-  it('rotatePart に shift を渡すと、回した後の基準点がずれ、配線もついてくる', () => {
+  it('rotatePart に shift を渡すと、回した後の基準点がずれる。配線は残る', () => {
     let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 });
     b = addWire(b, { x: 4, y: 2 }, { x: 4, y: 0 });
     const r = rotatePart(b, 'p1', { dx: -1, dy: 0 });
     expect(r.parts[0]).toMatchObject({ rot: 90, x: 2, y: 1 });
-    expect(r.wires[0].from).toEqual({ x: 2, y: 3 });
+    expect(r.wires).toEqual(b.wires);
   });
   it('removePart は配線を残す', () => {
     let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 });
@@ -133,20 +131,20 @@ describe('編集操作', () => {
 });
 
 describe('normalizeWires(T56)', () => {
-  it('動かして長さ 0 になった配線は消える', () => {
-    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 }); // a(2,2) b(4,2)
-    b = addWire(b, { x: 2, y: 2 }, { x: 4, y: 3 }); // w1
-    b = addWire(b, { x: 2, y: 2 }, { x: 4, y: 0 }); // w2
-    const moved = movePart(b, 'p1', 4, 3); // a が (4,3) へ → w1 は長さ 0
-    expect(moved.wires.map((w) => w.id)).toEqual(['w2']);
-    expect(b.wires).toHaveLength(2);
+  it('長さ 0 の配線は消える。動かす・回すでは配線が変わらないので消えない(T203)', () => {
+    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 });
+    b = addWire(b, { x: 2, y: 2 }, { x: 4, y: 3 });
+    b = addWire(b, { x: 2, y: 2 }, { x: 4, y: 0 });
+    expect(movePart(b, 'p1', 4, 3).wires.map((w) => w.id)).toEqual(['w1', 'w2']);
+    const zero = { ...b, wires: [{ id: 'z', from: { x: 1, y: 1 }, to: { x: 1, y: 1 } }, ...b.wires] };
+    expect(normalizeWires(zero).wires.map((w) => w.id)).toEqual(['w1', 'w2']);
   });
-  it('回して同じ 2 点を結ぶ配線が 2 本になると 1 本(最初)だけ残る', () => {
-    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 }); // a(2,2) b(4,2)
-    b = addWire(b, { x: 4, y: 2 }, { x: 3, y: 1 }); // w1: b から
-    b = addWire(b, { x: 3, y: 1 }, { x: 3, y: 3 }); // w2: 回した後の同じ 2 点(逆向き)
-    const r = rotatePart(b, 'p1'); // a(3,1) b(3,3)
-    expect(r.wires.map((w) => w.id)).toEqual(['w1']);
+  it('同じ 2 点(逆向きも)を結ぶ配線は 1 本(最初)だけ残る', () => {
+    let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 });
+    b = addWire(b, { x: 4, y: 2 }, { x: 3, y: 1 });
+    b = addWire(b, { x: 3, y: 1 }, { x: 4, y: 2 });
+    expect(b.wires).toHaveLength(2);
+    expect(normalizeWires(b).wires.map((w) => w.id)).toEqual(['w1']);
   });
   it('何も消さなければ同じ参照', () => {
     let b = addPart(EMPTY, { type: 'resistor', x: 2, y: 2 });

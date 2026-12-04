@@ -24,3 +24,7 @@
 - 印(電源・OUT・測定点)の移動。範囲で選んだものの移動(T211)
 
 ## 実装メモ
+- `movePart`・`rotatePart` から `followTerminals` を外した(`normalizeWires` は通す。`followTerminals` は markers.ts だけが使う)。
+- 書き換えたテスト: model.test.ts(動かす・回す・shift・normalizeWires。長さ 0・重複は `normalizeWires` を直接呼ぶ形に)、fixtures.movable.test.ts、fixtures.test.ts。placement・wiring・面のテストは変更不要だった。
+- 文書: board.md・ui-board.md(8.3)・architecture.md 10 節を更新。
+- プレビューでの目視は未実施(管理者が確かめる)。
