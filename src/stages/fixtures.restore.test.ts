@@ -9,9 +9,9 @@ import { withStageFixtures } from './types';
 
 // 面の作り直しのあと、古い保存の盤から固定部品が残らないこと(T201)
 
-/** 旧 id 83「音量つまみ」の盤(固定の q1・q2、マイク 0.1 V)に、プレイヤーの可変抵抗を足したもの。 */
+/** 旧 id 83「音量つまみ」の盤(固定の q1・q2、マイクの値が違う)に、プレイヤーの可変抵抗を足したもの。今の id 83 は「ダイオードなしでひずみを取る」(q1・q2 は固定にない)。 */
 function oldBoard(): BoardState {
-  const stage = getStage(84);
+  const stage = getStage(83);
   const v1 = stage.fixedParts.find((f) => f.id === 'v1');
   if (!v1) throw new Error('v1 がない');
   if (!v1.params) throw new Error('v1 に params がない');
@@ -34,7 +34,7 @@ function oldBossBoard(): BoardState {
 
 describe('restoreFixtures の古い盤の掃除', () => {
   it('面にない固定部品を消し、固定部品の中身を面の定義に戻す', () => {
-    const stage = getStage(84);
+    const stage = getStage(83);
     const fixed = restoreFixtures(stage, oldBoard());
     expect(fixed.parts.some((p) => p.id === 'q1' || p.id === 'q2')).toBe(false);
     expect(fixed.parts.some((p) => p.id === 'pot1')).toBe(true);
@@ -44,7 +44,7 @@ describe('restoreFixtures の古い盤の掃除', () => {
   });
 
   it('isStaleBoard: 古い盤は true、想定解の盤・空の盤は false', () => {
-    const stage = getStage(84);
+    const stage = getStage(83);
     expect(isStaleBoard(stage, oldBoard())).toBe(true);
     expect(isStaleBoard(stage, withStageFixtures(stage, stage.reference))).toBe(false);
     expect(isStaleBoard(stage, EMPTY_BOARD)).toBe(true); // 固定部品が欠けている
@@ -53,15 +53,15 @@ describe('restoreFixtures の古い盤の掃除', () => {
   });
 
   it('面の定義どおりの盤は同じ参照', () => {
-    const stage = getStage(84);
+    const stage = getStage(83);
     const board = withStageFixtures(stage, EMPTY_BOARD);
     expect(restoreFixtures(stage, board)).toBe(board);
   });
 
   it('gotoStage は古い保存の盤を使わず初めの盤から始める', () => {
     const store = createAppStore();
-    store.setState((s) => ({ ...s, save: saveStageBoard(createInitialSave(), 84, oldBoard()) }));
-    gotoStage(store, 84);
+    store.setState((s) => ({ ...s, save: saveStageBoard(createInitialSave(), 83, oldBoard()) }));
+    gotoStage(store, 83);
     const play = store.getState().play;
     expect(play?.restored).toBe(false);
     const parts = play?.history.present.parts ?? [];
