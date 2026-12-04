@@ -89,6 +89,13 @@
   stroke-linecap: round;
 }
 
+.board-svg .wire-gap {
+  /* つながっていない十字の、縦の線の切れ目(T209)。盤の背景の色で覆う */
+  stroke: var(--board-fill);
+  stroke-width: 9;
+  pointer-events: none;
+}
+
 .board-svg .wire.fixed {
   stroke: var(--part-fixed);
 }

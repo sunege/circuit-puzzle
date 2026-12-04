@@ -8,6 +8,7 @@ import type { BlackBoxDef } from '../../stages/blackBox';
 import { outsideBox, renderBlackBox, renderBoxTerminals, withBoxContents } from './blackBoxMark';
 import type { StageDef } from '../../stages/types';
 import { CELL, rotatePx } from './geometry';
+import { renderCrossings } from './crossings';
 import { junctionDot } from './junction';
 import { renderSlots } from './slotMarks';
 import { labAmmeterNames } from '../../stages/labCurrent';
@@ -218,7 +219,7 @@ export function renderBoard(
     .map((o) => s('circle', { cx: px(o.point.x), cy: px(o.point.y), r: 7, class: 'terminal-open' }));
   const marks = markers.flatMap((m) => renderMarker(m, markers, movableMarkers ? (movableMarkers.has(m.label) ? 'grip' : 'lock') : null));
   // レールは配線・部品より下に描く(端子や配線の端点がレールの上に見えるように)
-  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...renderSlots(stage?.slots, board), ...(box ? renderBlackBox(box) : []), ...wires, ...parts, ...(box ? renderBoxTerminals(box) : []), ...open, ...dots, ...marks);
+  svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...renderSlots(stage?.slots, board), ...(box ? renderBlackBox(box) : []), ...wires, ...parts, ...renderCrossings(shown, markers), ...(box ? renderBoxTerminals(box) : []), ...open, ...dots, ...marks);
 }
 
 /** スイッチ・切替スイッチの記号だけを描き直す(演出中、状態が変わったものだけ。T71)。 */

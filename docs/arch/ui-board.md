@@ -79,6 +79,7 @@
 - `hit.ts` の `pickTarget` は、配線に当たったとき `{kind: 'wire', id, branch}` を返す(`branch` は押した位置の近くの、その配線の途中の格子点または null)。接続点・`branch` からのドラッグで配線が始まり、何もない格子点からのドラッグはパンのまま。
 - `interaction.ts`: 配線中は `Gesture.axis`(最初に 0.5 マス動いた向き。それまでは横が先として描く)で L 字のプレビューを描く。置けない(部品の本体を通る・終わる、盤の外)ときはプレビューと終点を赤(`.wire-preview.invalid` `.conn-target.invalid`)にして、離しても作らない。
 - `render.ts`: `junctionPoints` の点に●、`floatingEnds` の端点は白抜きの小さな円(`.wire-end.floating`)。 T69: `openTerminals` の点に黄色の輪(`.terminal-open`、r = 7、色 `--warn`、`pointer-events: none`。部品の上・●の下)。`renderBoard` の第 5 引数 `movingIds` の部品(動かしている・調整中で仮の盤面と違う部品)の端子には描かない(`interaction.ts` が仮の盤面と確定した盤面の部品の参照の違いで求め、`opts.draw(shown, moved)` で渡す)。
+- **十字の切れ目(T209)**: `ui/board/crossings.ts` の `wireCrossings(board, markers): { point; under }[]`(横の配線の途中と縦の配線の途中が交わる点。交点に端点・端子・印があれば含めない。`under` は縦の配線の id。固定の配線も含む)と `renderCrossings(board, markers)`(縦の線の交点の上下 6 px を盤の背景色 `.wire-gap`(stroke `--board-fill`、幅 9、`pointer-events: none`)で覆う。横の線の帯 ±2 px は覆わない)。`renderBoard` が部品の後(電位の層・電流の層より上)に `.wire-gaps` として入れる。当たり判定・選択の見た目は変えない。学ぶの図・サムネイルは対象外。
 - `state.ts`: `undoBoard(store)` / `redoBoard(store)` / `clearAll(store)`(固定部品以外と配線を消して履歴に 1 件積む。消すものがなければ何もしない)。
 - `dialog.ts`: `confirmDialog(host, message, okLabel): Promise<boolean>`。全消去の確認に使う(`confirm()` は使わない)。
 - `board/interaction.ts`: 接続点から 6 px 以上ドラッグすると配線(`Gesture.kind = 'wire'`)。プレビュー線・全接続点の印(`.conn-point`)・吸着先(`.conn-target`)を重ね描きする。タップの優先順位は 接続点 > 部品の本体 > 配線。配線をタップで選択(`.wire.selected`)、操作バーに「配線 / 削除」(回転は出ない)。Delete / Backspace でも削除。
