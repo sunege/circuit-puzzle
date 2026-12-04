@@ -31,7 +31,7 @@ const withSetting = (board: BoardState, setting: number): BoardState => ({
 
 describe('オーディオアンプの面 84', () => {
   for (const id of [84]) {
-    it(`面 ${id}: 想定解は合格・焼けなし・熱くない・警告なし、OUT は ±1.050 V`, () => {
+    it(`面 ${id}: 想定解は合格・焼けなし・熱くない・警告なし、OUT は ±0.630 V`, () => {
       const stage = getStage(id);
       expect(stage.sound).toBe(true);
       const ev = evaluateBoard(stage, solution(stage));
@@ -40,8 +40,8 @@ describe('オーディオアンプの面 84', () => {
       expect(ev.burned).toEqual([]);
       expect(ev.judge?.passed).toBe(true);
       const v = waveOut(stage, solution(stage));
-      near(Math.max(...v), 1.05);
-      near(Math.min(...v), -1.05);
+      near(Math.max(...v), 0.63);
+      near(Math.min(...v), -0.63);
     });
   }
 
@@ -55,11 +55,11 @@ describe('オーディオアンプの面 84', () => {
     expect((s83.fixedWires ?? []).some((x) => x.from.x === 2 && x.from.y === 9 && x.to.y === 10)).toBe(false);
   });
 
-  it('面 84: つまみ 0.45〜0.55 で合格、0.4・0.6 は不合格', () => {
+  it('面 84: つまみ 0.27〜0.33 で合格、0.25・0.35 と 0.5(置いたまま)は不合格', () => {
     const stage = getStage(84);
     const sol = solution(stage);
-    for (const s of [0.45, 0.475, 0.525, 0.55]) expect(evaluateBoard(stage, withSetting(sol, s)).judge?.passed, `つまみ ${s}`).toBe(true);
-    for (const s of [0.4, 0.6]) fails(stage, withSetting(sol, s));
+    for (const s of [0.27, 0.3, 0.33]) expect(evaluateBoard(stage, withSetting(sol, s)).judge?.passed, `つまみ ${s}`).toBe(true);
+    for (const s of [0.25, 0.35, 0.5]) fails(stage, withSetting(sol, s));
   });
 
   it('面 84: つまみなしでマイクを + 入力へ直結すると ±2.1 V で不合格', () => {

@@ -16,7 +16,7 @@
 | T199 | [面 85「ボス: 雑音の乗ったマイク」](T199-amp-boss-balanced.md) | T198 | 完了 |
 | T200 | [面 84「音量つまみ」のトランジスタを固定から外す](T200-amp-volume-unfix.md) | T199 | 取り下げ |
 | T201 | [保存した盤に古い固定部品が残るのを直す](T201-stale-saved-board.md) | T200 | 完了 |
-| T202 | [面 84「音量つまみ」の目標を ±0.63 V に](T202-amp-volume-target.md) | T201 | 未着手 |
+| T202 | [面 84「音量つまみ」の目標を ±0.63 V に](T202-amp-volume-target.md) | T201 | 完了 |
 
 表の順に 1 枚ずつ進める(T199 は T198 が移した stage85.json を作り直す。どちらも ampStages のテストと worlds を触る)。
 
