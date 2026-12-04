@@ -28,3 +28,6 @@
 - 判定の方式(移動平均してから比べる等)の変更
 
 ## 実装メモ
+- 面 88〜91 の `tolerance` を 0.25 に。ticket の誤差はすべて実測と一致し、合否だけが変わった(想定外なし)。
+- 星の文言: `result.ts` に `clearStarLabel(tolerance)`・`judgeTolerance(judge)` を足し、`starItems` の 4 つ目の引数で許容幅を渡す(省略は 5%)。面 87 は「誤差 8% 以内」になる。
+- テストは radioStages・radioStages2・radioBoss と result.test.ts を更新。docs/spec.md の表と docs/arch/ui-graph.md も直した。

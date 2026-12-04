@@ -75,7 +75,21 @@ export interface StarItem {
 }
 
 /** 星 3 つ(誤差・精度・コスト)の表示用の並び。answer があればブラックボックスの意味(正解・1 回目で正解・測った回数。T106)。 */
-export function starItems(stars: JudgeResult['stars'], answer?: Pick<AnswerStats, 'budget'>, logic = false): StarItem[] {
+export function clearStarLabel(tolerance = 0.05): string {
+  return `誤差 ${Number((tolerance * 100).toFixed(1))}% 以内`;
+}
+
+/** 面の判定から合格の許容幅を取り出す(tolerance のない判定は null)。 */
+export function judgeTolerance(judge: StageDef['judge']): number | undefined {
+  return 'tolerance' in judge ? judge.tolerance : undefined;
+}
+
+export function starItems(
+  stars: JudgeResult['stars'],
+  answer?: Pick<AnswerStats, 'budget'>,
+  logic = false,
+  tolerance?: number,
+): StarItem[] {
   if (answer) {
     return [
       { key: 'clear', label: '正解', earned: stars.clear },
@@ -92,7 +106,7 @@ export function starItems(stars: JudgeResult['stars'], answer?: Pick<AnswerStats
     ];
   }
   return [
-    { key: 'clear', label: '誤差 5% 以内', earned: stars.clear },
+    { key: 'clear', label: clearStarLabel(tolerance), earned: stars.clear },
     { key: 'precision', label: '精度 1% 以内', earned: stars.precision },
     { key: 'cost', label: 'コスト 想定解以下', earned: stars.cost },
   ];
@@ -145,7 +159,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   const stars = h(
     'ul',
     { class: 'stars' },
-    ...starItems(result.stars, opts.answer, stage.judge.type === 'logic').map((item, i) =>
+    ...starItems(result.stars, opts.answer, stage.judge.type === 'logic', judgeTolerance(stage.judge)).map((item, i) =>
       h(
         'li',
         // 星は 0.25 秒間隔で 1 つずつ点く(--i は CSS の遅れの倍率。reduced-motion では一度に)

@@ -35,8 +35,8 @@ const germanium = (setting: number): BoardState => ({
 });
 
 describe('面 91 ボス: 遠くの局', () => {
-  it('定義: waveform・0.05・fromS 0.002、部品の数の制限なし、固定はアンテナ(C 局と B 局 200 Ω)とコイル 88 µH、盤 20×13', () => {
-    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.05, fromS: 0.002 });
+  it('定義: waveform・0.25・fromS 0.002、部品の数の制限なし、固定はアンテナ(C 局と B 局 200 Ω)とコイル 88 µH、盤 20×13', () => {
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, fromS: 0.002 });
     expect([st.dtS, st.durationS]).toEqual([2e-7, 0.006]);
     expect(st.sound).toBe(true);
     expect(st.limits).toBeUndefined();
@@ -56,13 +56,13 @@ describe('面 91 ボス: 遠くの局', () => {
     expect(ev.judge?.error).toBe(0);
     expect(ev.judge?.passed).toBe(true);
   });
-  it('つまみ: 0.848(0.045)・0.863(0.031)は合格、0.845(0.075)・0.866(0.060)は不合格', () => {
-    expect(errorOf(tuned(0.848))).toBeCloseTo(0.045, 2);
-    expect(errorOf(tuned(0.863))).toBeCloseTo(0.031, 2);
-    expect(errorOf(tuned(0.845))).toBeCloseTo(0.075, 2);
-    expect(errorOf(tuned(0.866))).toBeCloseTo(0.06, 2);
-    for (const s of [0.848, 0.863]) expect(run(tuned(s)).judge?.passed).toBe(true);
-    for (const s of [0.845, 0.866]) expect(run(tuned(s)).judge?.passed).toBe(false);
+  it('許容幅 25%: つまみ 0.838(0.167)・0.874(0.171)は合格、0.826(0.343)・0.882(0.301)は不合格', () => {
+    expect(errorOf(tuned(0.838))).toBeCloseTo(0.167, 2);
+    expect(errorOf(tuned(0.874))).toBeCloseTo(0.171, 2);
+    expect(errorOf(tuned(0.826))).toBeCloseTo(0.343, 2);
+    expect(errorOf(tuned(0.882))).toBeCloseTo(0.301, 2);
+    for (const s of [0.838, 0.874]) expect(run(tuned(s)).judge?.passed).toBe(true);
+    for (const s of [0.826, 0.882]) expect(run(tuned(s)).judge?.passed).toBe(false);
   });
   it('通らないもの: 面 89 の想定解の丸写し(0.663 で 1.093・OUT 0 V)、増幅なし(同調を合わせても 0 V)', () => {
     expect(errorOf(germanium(0.663))).toBeCloseTo(1.093, 2);

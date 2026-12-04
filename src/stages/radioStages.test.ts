@@ -87,8 +87,8 @@ describe('面 88 声を取り出す', () => {
     wires.push(diode ? w('c', [10, 8], [12, 8]) : w('c', [8, 8], [12, 8]));
     return board(88, parts, wires);
   };
-  it('定義: waveform・0.05・fromS 0.002・sound、ダイオード・コンデンサ・抵抗が 1 つずつ', () => {
-    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.05, fromS: 0.002 });
+  it('定義: waveform・0.25・fromS 0.002・sound、ダイオード・コンデンサ・抵抗が 1 つずつ', () => {
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, fromS: 0.002 });
     expect(st.sound).toBe(true);
     expect(st.limits).toEqual({ diode: 1, capacitor: 1, resistor: 1 });
   });
@@ -99,13 +99,18 @@ describe('面 88 声を取り出す', () => {
     expect(ev.judge?.passed).toBe(true);
     expect(errorOf(88, detector(1e-7, 2000))).toBe(0);
   });
-  it('通らないもの: 1 kΩ 0.148・10 kΩ 0.293・20 kΩ 0.473・1 µF 0.264・10 µF 0.421・ダイオードなし 0.736', () => {
+  it('許容幅 25%: 1 kΩ 0.148 は合格、10 kΩ 0.293・20 kΩ 0.473・1 µF 0.264・10 µF 0.421・ダイオードなし 0.736 は不合格', () => {
     expect(errorOf(88, detector(1e-7, 1000))).toBeCloseTo(0.148, 2);
     expect(errorOf(88, detector(1e-7, 10000))).toBeCloseTo(0.293, 2);
     expect(errorOf(88, detector(1e-7, 20000))).toBeCloseTo(0.473, 2);
     expect(errorOf(88, detector(1e-6, 2000))).toBeCloseTo(0.264, 2);
     expect(errorOf(88, detector(1e-5, 2000))).toBeCloseTo(0.421, 2);
     expect(errorOf(88, detector(1e-7, 2000, false))).toBeCloseTo(0.736, 2);
-    expect(evaluateBoard(st, detector(1e-7, 1000)).judge?.passed).toBe(false);
+    expect(errorOf(88, detector(4.7e-7, 2000))).toBeCloseTo(0.163, 2);
+    expect(evaluateBoard(st, detector(1e-7, 1000)).judge?.passed).toBe(true);
+    expect(evaluateBoard(st, detector(4.7e-7, 2000)).judge?.passed).toBe(true);
+    for (const b of [detector(1e-7, 10000), detector(1e-7, 20000), detector(1e-6, 2000), detector(1e-5, 2000), detector(1e-7, 2000, false)]) {
+      expect(evaluateBoard(st, b).judge?.passed).toBe(false);
+    }
   });
 });
