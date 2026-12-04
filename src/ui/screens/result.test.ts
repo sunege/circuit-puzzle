@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getStage } from '../../stages';
 import { evaluateBoard } from '../../stages/evaluate';
 import { withFixedParts } from '../../board/model';
-import { clearStarLabel, finaleText, judgeTolerance, remainingStarsText, starItems, resultBarText, resultMetrics } from './result';
+import { clearStarLabel, finaleText, judgePrecision, precisionStarLabel, judgeTolerance, remainingStarsText, starItems, resultBarText, resultMetrics } from './result';
 
 describe('resultMetrics(T59)', () => {
   const lines = (id: number): string[] => {
@@ -77,5 +77,15 @@ describe('clearStarLabel(T224)', () => {
     expect(judgeTolerance(getStage(91).judge)).toBe(0.25);
     expect(judgeTolerance(getStage(87).judge)).toBe(0.08);
     expect(starItems({ clear: true, precision: false, cost: false }, undefined, false, 0.25)[0].label).toBe('誤差 25% 以内');
+  });
+});
+
+describe('precisionStarLabel(T225)', () => {
+  it('精度の上限から星の文言を作る', () => {
+    expect(precisionStarLabel()).toBe('精度 1% 以内');
+    expect(precisionStarLabel(0.08)).toBe('精度 8% 以内');
+    expect(judgePrecision(getStage(89).judge)).toBe(0.08);
+    expect(judgePrecision(getStage(87).judge)).toBeUndefined();
+    expect(starItems({ clear: true, precision: true, cost: false }, undefined, false, 0.25, 0.08)[1].label).toBe('精度 8% 以内');
   });
 });

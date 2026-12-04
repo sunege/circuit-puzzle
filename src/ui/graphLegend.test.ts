@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeLegend, probeLegendItem } from './graphLegend';
+import { placeLegend, probeLegendItem, standardLegendItems } from './graphLegend';
 
 describe('placeLegend(T184)', () => {
   const items = ['OUT1', 'OUT2', 'OUT3', '電流1', '電流2'].map((label, p) => probeLegendItem(p, label));
@@ -26,5 +26,14 @@ describe('placeLegend(T184)', () => {
 
   it('日本語の名前は字の幅で見積もる', () => {
     expect(probeLegendItem(3, '電流1').width).toBeGreaterThanOrEqual(26 + 4);
+  });
+});
+
+describe('standardLegendItems の出力の出し隠し(T225)', () => {
+  const base = { lab: false, band: true, ripple: false, measured: true, live: true, probeLabels: [] };
+  it('toggleOut のときだけ「あなたの出力」が押せる項目(probe 0)になる', () => {
+    expect(standardLegendItems({ ...base, toggleOut: true }).find((i) => i.text === 'あなたの出力')?.probe).toBe(0);
+    expect(standardLegendItems(base).find((i) => i.text === 'あなたの出力')?.probe).toBeUndefined();
+    expect(standardLegendItems({ ...base, measured: false, toggleOut: true }).some((i) => i.text === 'あなたの出力')).toBe(false);
   });
 });

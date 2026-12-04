@@ -36,7 +36,7 @@ const germanium = (setting: number): BoardState => ({
 
 describe('面 91 ボス: 遠くの局', () => {
   it('定義: waveform・0.25・fromS 0.002、部品の数の制限なし、固定はアンテナ(C 局と B 局 200 Ω)とコイル 88 µH、盤 20×13', () => {
-    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, fromS: 0.002 });
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, precision: 0.08, fromS: 0.002 });
     expect([st.dtS, st.durationS]).toEqual([2e-7, 0.006]);
     expect(st.sound).toBe(true);
     expect(st.limits).toBeUndefined();

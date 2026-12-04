@@ -58,6 +58,9 @@ export interface GraphInput {
   labView?: LabGraphView;
   /** 実験室の凡例を押したとき(測定点 p の表示・非表示。current は実験室の電流計の名前。T184)。あれば凡例の項目がボタンになる。 */
   onToggleProbe?: (p: number, current?: string) => void;
+  /** パズルの面(T225): 直前の測定の出力の線を隠す。凡例「あなたの出力」を押して切り替える(onToggleOutput があるとき)。 */
+  hideOutput?: boolean;
+  onToggleOutput?: () => void;
   /** 実験室の細かく計算し直した窓(T129)。出力の線だけをこれで描く。 */
   refined?: RefinedTrace | null;
   /** 実験室の周波数特性(T131)。renderBodeGraph が使う。 */
@@ -144,7 +147,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 右の余白は、実験室はいつも(電流を出し隠ししても電流計を足しても枠の幅を変えない)、ほかの面は混ぜた面だけ
   const marginRight = stage.lab === true || mixed ? MARGIN_RIGHT_MIXED : MARGIN.right;
   const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - marginRight)) : envBands ? ENVELOPE_BINS : null };
-  const outputs: Series[] = measured?.sim ? traceSeries(measured.sim, measured.probes, { ...trace, refined: input.refined }) : [];
+  const outHidden = input.hideOutput === true && !lab && !lessonLegend; // 凡例は残し、線だけ出さない(T225)
+  const outputs: Series[] = measured?.sim && !outHidden ? traceSeries(measured.sim, measured.probes, { ...trace, refined: input.refined }) : [];
   // 試しの線(T67)。出力と同じ取り方
   const lv = input.live;
   const lives: Series[] = lv?.sim && issues.length === 0 && lv.judge?.short !== true ? traceSeries(lv.sim, lv.probes, trace) : [];
@@ -217,7 +221,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   };
   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
-  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: measured !== null, live: lives.length > 0, probeLabels: outputs.map((_, p) => labelOf(p)) });
+  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: measured !== null, live: lives.length > 0, probeLabels: outputs.map((_, p) => labelOf(p)), toggleOut: !lab && input.onToggleOutput !== undefined });
   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true);
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
@@ -365,7 +369,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 凡例(左上の小さな見本線 + 文字)。実験室は測定点ごとに 1 項目(T90)。電流は名前で出し隠しを覚える(T184)
   const onToggle = input.onToggleProbe;
   if (lessonLayout) appendLessonLegend(svg, lessonInput, lessonLayout, hide, onToggle);
-  else if (stdLayout) appendLegend(svg, items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, lab ? { hidden: hide, toggle: onToggle && ((p) => onToggle(p, pr.out.current(p))) } : undefined, stdLayout);
+  else if (stdLayout) appendLegend(svg, items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, lab ? { hidden: hide, toggle: onToggle && ((p) => onToggle(p, pr.out.current(p))) } : input.onToggleOutput && { hidden: () => outHidden, toggle: input.onToggleOutput }, stdLayout);
 
   const paths = outputs.map((o, p) => {
     if (hide(p)) return new Float64Array(0);

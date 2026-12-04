@@ -6,7 +6,7 @@
 
 ```ts
 export type JudgeSpec =
-  | { type: 'waveform'; tolerance: number; fromS?: number }                  // 面 1〜8
+  | { type: 'waveform'; tolerance: number; fromS?: number; precision?: number } // 面 1〜8。precision は精度の星の誤差の上限(省略 0.01。面 88〜91 は 0.08。T225)
   | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number } // 面 9・10
   | { type: 'oscillation'; fromS: number; tolerance: number }                // 周波数と振れ幅(位相は問わない)
   | { type: 'envelope'; tolerance: number; fromS?: number }                  // キャリアのある面(T219)。200 区間ごとの最大・最小
@@ -55,7 +55,7 @@ export function judge(input: JudgeInput): JudgeResult;
 - **envelope**(T219。キャリアのある面): `judge/envelope.ts` の純粋関数 `envelopeBins(times, values, durationS, bins): EnvelopeBins`(`{ hi; lo }`。区間 i は [i·T/bins, (i+1)·T/bins)、最後の区間は T を含む。ステップの入らない区間は中央の時刻の線形補間で hi = lo)。
   - `ENVELOPE_BINS` = 200。`getTarget` と `judge` が同じ関数で想定解・プレイヤーの生の値から作る(T = シミュレーションの最後の時刻)。
   - `envelopeError(player, goal, from = 0)` = √(Σ((hiP − hiT)² + (loP − loT)²) / (2·区間の数)) ÷ 分母。分母は目標の hi と lo を並べて `errorDenominator`(= hi の最大 − lo の最小。平らなら |平均|)。
-  - `fromS`: `envelopeStartBin(bins, totalS, fromS)`(= `windowStartIndex(bins + 1, …)`。始まりの時刻が fromS 以上の最初の区間)以降の区間だけ。error はプローブごとの最大。星は waveform と同じ(精度 0.01)。
+  - `fromS`: `envelopeStartBin(bins, totalS, fromS)`(= `windowStartIndex(bins + 1, …)`。始まりの時刻が fromS 以上の最初の区間)以降の区間だけ。error はプローブごとの最大。星は waveform と同じ(精度は `precision`、省略は 0.01。`precisionLimit(spec)`。T225)。
   - 手がかり(`diagnose`)の文はまだなく、close(誤差 ≤ 2 × tolerance)だけ。
 - **ripple**: プレイヤーの全ステップのうち fromS 以降の平均と (max − min) を使う。
 - **oscillation**: `measureOscillation(times, values, fromS): OscillationStats`(export、純粋)が fromS 以降の振れ幅 pp = max − min と、中間の高さ (max + min)/2 を下から上へ横切る時刻(線形補間)から 周波数 = (回数 − 1)/(最後 − 最初) を出す。横切り 2 回未満は hz = null。

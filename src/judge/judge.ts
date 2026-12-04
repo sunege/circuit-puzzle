@@ -5,10 +5,10 @@ import { envelopeBins } from './envelope';
 import type { EnvelopeBins } from './envelope';
 
 export type JudgeSpec =
-  | { type: 'waveform'; tolerance: number; fromS?: number } // 面 1〜8。fromS があればその時刻以降の点だけで判定(T49)
+  | { type: 'waveform'; tolerance: number; fromS?: number; precision?: number } // 面 1〜8。fromS があればその時刻以降の点だけで判定(T49)
   | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number } // 面 9・10
   | { type: 'oscillation'; fromS: number; tolerance: number } // 周波数と振れ幅で判定(位相は問わない。T49)
-  | { type: 'envelope'; tolerance: number; fromS?: number } // キャリアのある面(T219)。200 区間ごとの最大・最小(包絡線)で判定
+  | { type: 'envelope'; tolerance: number; fromS?: number; precision?: number } // キャリアのある面(T219)。200 区間ごとの最大・最小(包絡線)で判定
   | { type: 'answer'; fromS?: undefined } // ブラックボックスの面(T106)。測るだけで合否は「答える」で決める
   | { type: 'logic'; inputs: string[]; rows: LogicRow[]; fromS?: undefined }; // 論理の面(T113)。真理値表の行ごとに、測定点が 0 か 1 か
 
@@ -94,7 +94,7 @@ export interface LogicCell {
 }
 
 const SAMPLE_COUNT = 200;
-const PRECISION_LIMIT = 0.01;
+export const PRECISION_LIMIT = 0.01; // 精度の星の誤差の上限の既定。waveform・envelope は precision で面ごとに変える(T225)
 
 /**
  * 目標の 200 点から、誤差の分母を決める。振り幅 (max − min) を使い、それが 1e-6·max(1, |平均|) 未満なら |平均| を使う。
@@ -331,6 +331,11 @@ function judgeRipple(
   };
 }
 
+/** 精度の星の誤差の上限(waveform・envelope の precision。省略は 1%)。 */
+export function precisionLimit(spec: JudgeSpec): number {
+  return (spec.type === 'waveform' || spec.type === 'envelope') && spec.precision !== undefined ? spec.precision : PRECISION_LIMIT;
+}
+
 export function judge(input: JudgeInput): JudgeResult {
   const { spec, result, target, playerCost } = input;
   if (spec.type === 'answer') {
@@ -361,7 +366,7 @@ export function judge(input: JudgeInput): JudgeResult {
     short,
     stars: {
       clear: passed,
-      precision: passed && body.error <= PRECISION_LIMIT,
+      precision: passed && body.error <= precisionLimit(spec),
       cost: passed && playerCost <= target.referenceCost,
     },
   };

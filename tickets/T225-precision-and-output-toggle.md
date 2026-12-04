@@ -35,3 +35,6 @@
 - 実験室・学ぶの凡例
 
 ## 実装メモ
+- 判定の `precision?`(waveform・envelope)を `precisionLimit(spec)` で読む。面 88〜91 に 0.08。星の文言は `precisionStarLabel`・`judgePrecision`(result.ts)。
+- 出し隠し: `GraphInput.hideOutput/onToggleOutput`、凡例の項目は `standardLegendItems` の `toggleOut`(probe 0)で `toggleItem` になる。状態は measureController の `outputHidden`(保存しない・再測定でも保つ)。
+- 実験室・単元の凡例・xy・スペクトル・ボードは変えていない。プレビューの確認(受け入れ基準 2 つめ)は管理者が行う。

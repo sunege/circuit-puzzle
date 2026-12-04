@@ -88,7 +88,7 @@ describe('面 88 声を取り出す', () => {
     return board(88, parts, wires);
   };
   it('定義: waveform・0.25・fromS 0.002・sound、ダイオード・コンデンサ・抵抗が 1 つずつ', () => {
-    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, fromS: 0.002 });
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, precision: 0.08, fromS: 0.002 });
     expect(st.sound).toBe(true);
     expect(st.limits).toEqual({ diode: 1, capacitor: 1, resistor: 1 });
   });

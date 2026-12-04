@@ -67,6 +67,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const flow = createFlowLayer(opts.boardSvg);
   const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
   let burnsOn = false;
+  let outputHidden = false; // 直前の出力の線を凡例で隠している(この面を開いている間だけ。T225)
   let burnT = Infinity; // 盤と同じ時刻。グラフの焼けた印を出すかどうか(T136)
   let flowOn = false;
   const potential = createPotentialController(stage, opts.boardSvg); // 再生の間の電位の色(T85)
@@ -174,6 +175,11 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     return g;
   };
 
+  const toggleOutput = (): void => {
+    outputHidden = !outputHidden;
+    refresh();
+  };
+
   const drawGraph = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
     const issues = live?.issues ?? [];
     geometry = (RENDERERS[opts.mode?.get() ?? 'wave'])(graphSvg, {
@@ -191,6 +197,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       bode: stage.lab ? opts.labSweep?.input() : undefined,
       labView: opts.labView?.(), // 実験室と、単元の面の凡例の出し隠し(T177)
       onToggleProbe: opts.onToggleProbe,
+      hideOutput: outputHidden,
+      onToggleOutput: stage.lab ? undefined : toggleOutput,
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,
     });
     showBurnMarksAt(graphSvg, burnT);
@@ -230,7 +238,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
     // スペクトル・周波数特性は試しの線を描かないので「試し」の札を隠す(T133)
     if (opts.liveButton && opts.mode) opts.liveButton.hidden = opts.mode.get() === 'spectrum' || opts.mode.get() === 'bode';
-    const key = [status, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), liveShown() ? liveSerial : 0, markKey(), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
+    const key = [status, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), outputHidden, liveShown() ? liveSerial : 0, markKey(), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       playback.redrawn(draw(status === 'fresh' ? 'solid' : 'ghost', status));

@@ -106,16 +106,25 @@ export function logicSpec(o: Record<string, unknown>, path: string): JudgeSpec {
   return { type: 'logic', inputs, rows };
 }
 
+/** 精度の星の上限(正の数。T225)。 */
+function precisionNum(v: unknown, path: string): number {
+  const n = num(v, path);
+  if (n <= 0) fail(path, 'は正の数でなければなりません');
+  return n;
+}
+
 export function judgeSpec(v: unknown, path: string): JudgeSpec {
   const o = obj(v, path);
   if (o.type === 'waveform') {
     const spec: JudgeSpec = { type: 'waveform', tolerance: num(o.tolerance, `${path}.tolerance`) };
     if (o.fromS !== undefined) spec.fromS = num(o.fromS, `${path}.fromS`);
+    if (o.precision !== undefined) spec.precision = precisionNum(o.precision, `${path}.precision`); // T225
     return spec;
   }
   if (o.type === 'envelope') {
     const spec: JudgeSpec = { type: 'envelope', tolerance: num(o.tolerance, `${path}.tolerance`) }; // T219
     if (o.fromS !== undefined) spec.fromS = num(o.fromS, `${path}.fromS`);
+    if (o.precision !== undefined) spec.precision = precisionNum(o.precision, `${path}.precision`); // T225
     return spec;
   }
   if (o.type === 'oscillation') {

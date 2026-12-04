@@ -24,7 +24,7 @@ describe('面 89 ゲルマラジオ', () => {
     wires: st.reference.wires,
   });
   it('定義: waveform・0.25・fromS 0.002・sound、コイル 88 µH は固定、可変コンデンサ・ダイオード・コンデンサ・抵抗が 1 つずつ', () => {
-    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, fromS: 0.002 });
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, precision: 0.08, fromS: 0.002 });
     expect(st.sound).toBe(true);
     expect(st.limits).toEqual({ varcap: 1, diode: 1, capacitor: 1, resistor: 1 });
     expect(st.fixedParts.find((p) => p.type === 'inductor')?.value).toBe(8.8e-5);
@@ -37,6 +37,15 @@ describe('面 89 ゲルマラジオ', () => {
     expect(ev.burned).toEqual([]);
     expect(ev.judge?.error).toBe(0);
     expect(ev.judge?.passed).toBe(true);
+  });
+  it('精度の星 8%(T225): 想定解と調整 0.66 は付き、0.648(誤差 0.171)は合格でも付かない', () => {
+    expect(run(89, st.reference).judge?.stars.precision).toBe(true);
+    const near = run(89, tuned(0.66));
+    expect(near.judge?.error).toBeLessThanOrEqual(0.08);
+    expect(near.judge?.stars.precision).toBe(true);
+    const far = run(89, tuned(0.648));
+    expect(far.judge?.passed).toBe(true);
+    expect(far.judge?.stars.precision).toBe(false);
   });
   it('許容幅 25%: 0.648(0.171)・0.676(0.162)は合格、0.636(0.367)・0.688(0.385)・既定の 0.5(0.755)・B 局の 0.255(0.438)は不合格', () => {
     expect(errorOf(89, tuned(0.648))).toBeCloseTo(0.171, 2);
@@ -62,7 +71,7 @@ describe('面 90 スピーカーで聞く', () => {
     wires: ref.wires,
   });
   it('定義: waveform・0.25・fromS 0.002・sound、コンデンサ 1・抵抗 3、盤 24×13', () => {
-    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, fromS: 0.002 });
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.25, precision: 0.08, fromS: 0.002 });
     expect(st.sound).toBe(true);
     expect(st.limits).toEqual({ capacitor: 1, resistor: 3 });
     expect(st.board).toEqual({ cols: 24, rows: 13 });
