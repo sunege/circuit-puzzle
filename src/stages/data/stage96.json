@@ -1,0 +1,280 @@
+{
+  "id": 96,
+  "title": "クセを付ける(レゾナンス)",
+  "goal": "シンセの『ミョーン』というクセは、カットオフの近くの音だけを持ち上げるレゾナンス。オペアンプのローパス(サレン・キー)で、1 つ目のコンデンサを GND ではなく OUT へつなぐと、出力が戻ってきてカットオフ(約 720 Hz)の近くが大きくなる。可変抵抗で倍率を決めて、方形波(VCO の代わりの信号源)の 3 倍の音(750 Hz)が響く波を OUT に出す",
+  "durationS": 0.024,
+  "dtS": 1e-05,
+  "judge": {
+    "type": "waveform",
+    "fromS": 0.012,
+    "tolerance": 0.08,
+    "precision": 0.08
+  },
+  "board": {
+    "cols": 15,
+    "rows": 13
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 3,
+      "y": 7
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 12,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 1,
+        "hz": 250,
+        "wave": "square"
+      },
+      "fixed": true
+    },
+    {
+      "id": "f1",
+      "type": "resistor",
+      "x": 10,
+      "y": 6,
+      "rot": 0,
+      "value": 2200,
+      "fixed": true
+    },
+    {
+      "id": "f2",
+      "type": "resistor",
+      "x": 8,
+      "y": 6,
+      "rot": 0,
+      "value": 2200,
+      "fixed": true
+    },
+    {
+      "id": "f3",
+      "type": "capacitor",
+      "x": 8,
+      "y": 6,
+      "rot": 90,
+      "value": 1e-07,
+      "fixed": true
+    },
+    {
+      "id": "f4",
+      "type": "opamp",
+      "x": 6,
+      "y": 7,
+      "rot": 180,
+      "fixed": true
+    },
+    {
+      "id": "f5",
+      "type": "resistor",
+      "x": 7,
+      "y": 8,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    },
+    {
+      "id": "f6",
+      "type": "resistor",
+      "x": 3,
+      "y": 7,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 12,
+        "y": 10
+      },
+      "to": {
+        "x": 12,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 8,
+        "y": 6
+      },
+      "to": {
+        "x": 6,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 8,
+        "y": 8
+      },
+      "to": {
+        "x": 8,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 7,
+        "y": 10
+      },
+      "to": {
+        "x": 7,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 6,
+        "y": 8
+      },
+      "to": {
+        "x": 7,
+        "y": 8
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "capacitor": 1,
+    "pot": 1
+  },
+  "sound": true,
+  "soundScaleV": 9,
+  "debut": {
+    "capacitor:1e-7": 1,
+    "pot:10000": 1
+  },
+  "hints": [
+    "2 本の抵抗の間(A)から、コンデンサを OUT へつなぐ",
+    "オペアンプの倍率 = 1 + 帰りの抵抗 ÷ 10 kΩ。3 倍に近いほどクセが強く、近づきすぎると OUT が ±9 V で切れる",
+    "帰りは 10 kΩ + 可変抵抗 8 kΩ(つまみ 0.8)で 2.8 倍"
+  ],
+  "circuitName": "レゾナンスのあるローパス(サレン・キー)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "capacitor",
+        "x": 5,
+        "y": 3,
+        "rot": 0,
+        "value": 1e-07
+      },
+      {
+        "id": "p2",
+        "type": "pot",
+        "x": 4,
+        "y": 9,
+        "rot": 90,
+        "value": 10000,
+        "setting": 0.8
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 10,
+          "y": 6
+        },
+        "to": {
+          "x": 10,
+          "y": 3
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 10,
+          "y": 3
+        },
+        "to": {
+          "x": 7,
+          "y": 3
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 5,
+          "y": 3
+        },
+        "to": {
+          "x": 3,
+          "y": 3
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 3,
+          "y": 3
+        },
+        "to": {
+          "x": 3,
+          "y": 7
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 3,
+          "y": 9
+        },
+        "to": {
+          "x": 4,
+          "y": 9
+        }
+      },
+      {
+        "id": "w6",
+        "from": {
+          "x": 5,
+          "y": 10
+        },
+        "to": {
+          "x": 6,
+          "y": 10
+        }
+      },
+      {
+        "id": "w7",
+        "from": {
+          "x": 6,
+          "y": 10
+        },
+        "to": {
+          "x": 6,
+          "y": 8
+        }
+      }
+    ]
+  }
+}

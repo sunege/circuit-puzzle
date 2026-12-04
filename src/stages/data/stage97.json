@@ -1,0 +1,137 @@
+{
+  "id": 97,
+  "title": "ボス: 隠れた音を取り出す",
+  "goal": "方形波(250 Hz。VCO の代わりの信号源)の中には、3 倍(750 Hz)・5 倍…の高さの音が隠れている。3 倍の 750 Hz だけを取り出して、OUT をきれいな正弦波(約 ±2.4 V)にする。部品の制限なし",
+  "durationS": 0.024,
+  "dtS": 1e-05,
+  "judge": {
+    "type": "waveform",
+    "fromS": 0.012,
+    "tolerance": 0.15,
+    "precision": 0.08
+  },
+  "board": {
+    "cols": 12,
+    "rows": 11
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 9,
+      "y": 6
+    }
+  ],
+  "ground": {
+    "y": 10
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 1,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 5,
+        "hz": 250,
+        "wave": "square"
+      },
+      "fixed": true
+    }
+  ],
+  "fixedWires": [],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "sound": true,
+  "soundScaleV": 5,
+  "debut": {
+    "resistor:470": 1,
+    "capacitor:1e-7": 1,
+    "inductor:0.47": 1
+  },
+  "hints": [
+    "ここまでのローパスでは 250 Hz が残ってしまう。決まった高さだけを通すには、コイルとコンデンサの共振(『電波をつかまえる』と同じ)",
+    "コンデンサ → コイル → OUT → 抵抗 → GND と直列に。共振の高さ = 1 ÷ (2π√(LC))",
+    "0.47 H と 0.1 µF(約 734 Hz)、抵抗 470 Ω"
+  ],
+  "circuitName": "バンドパスフィルター(倍音を取り出す)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "capacitor",
+        "x": 3,
+        "y": 6,
+        "rot": 0,
+        "value": 1e-07
+      },
+      {
+        "id": "p2",
+        "type": "inductor",
+        "x": 5,
+        "y": 6,
+        "rot": 0,
+        "value": 0.47
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 9,
+        "y": 6,
+        "rot": 90,
+        "value": 470
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 1,
+          "y": 8
+        },
+        "to": {
+          "x": 1,
+          "y": 6
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 1,
+          "y": 6
+        },
+        "to": {
+          "x": 3,
+          "y": 6
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 7,
+          "y": 6
+        },
+        "to": {
+          "x": 9,
+          "y": 6
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 9,
+          "y": 8
+        },
+        "to": {
+          "x": 9,
+          "y": 10
+        }
+      }
+    ]
+  }
+}

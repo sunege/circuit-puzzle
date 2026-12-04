@@ -21,8 +21,8 @@ describe('想定解のつながり(T69)', () => {
     for (const stage of allStages()) {
       const open = openTerminals(solution(stage), stageMarkers(stage));
       // 面 80 は、使わない信号源 v1 の + をわざとどこにもつながない(スピーカーの面 T195)
-      // 面 93 は、可変抵抗の片側 b を使わない(片側と真ん中の足で足す抵抗を作る。T228)
-      const rest = stage.id === 80 ? open.filter((o) => o.partId !== 'v1') : stage.id === 93 ? open.filter((o) => o.partId !== 'p1') : open;
+      // 面 93・96 は、可変抵抗の片側 b を使わない(片側と真ん中の足で足す抵抗を作る。T228・T229)
+      const rest = stage.id === 80 ? open.filter((o) => o.partId !== 'v1') : stage.id === 93 ? open.filter((o) => o.partId !== 'p1') : stage.id === 96 ? open.filter((o) => o.partId !== 'p2') : open;
       expect(rest, `面 ${stage.id}`).toEqual([]);
     }
   });
@@ -40,8 +40,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('91 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜94 を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94]);
+  it('94 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜97 を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97]);
   });
 
   it('coach は面 1 だけ。省略か true だけ受け付ける', () => {
@@ -108,7 +108,8 @@ describe('ステージ定義の検証', () => {
       const outs = stage.markers.filter((k) => !names.includes(k.label));
       for (const m of outs) {
         expect(stage.ground.y - m.y, `面 ${stage.id} の ${m.label}`).toBeGreaterThanOrEqual(4);
-        expect([stage.board.cols - 3, stage.board.cols - 2], `面 ${stage.id} の ${m.label}`).toContain(m.x);
+        // 面 96 は、オペアンプを 180 度回して出力を左に向ける(− から GND への配線が入力の鎖と交わらないため。T229)
+        if (stage.id !== 96) expect([stage.board.cols - 3, stage.board.cols - 2], `面 ${stage.id} の ${m.label}`).toContain(m.x);
       }
       for (const a of outs) {
         for (const b of outs) {

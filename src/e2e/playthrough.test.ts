@@ -1,4 +1,4 @@
-// ゲート 3・7: 初期データから、報酬だけで 91 面を想定解でクリアできる(DOM なし)。
+// ゲート 3・7: 初期データから、報酬だけで 94 面を想定解でクリアできる(DOM なし)。
 // 「先に遊べる解放」で 1 面飛ばしたとき(T55)と、練習の面をすべて飛ばしたとき(T78)も詰まらないことを確かめる。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
@@ -156,10 +156,10 @@ const EXPECTED_PURCHASES_NO_PRACTICE = {
   25: { npn: 1, 'resistor:47000': 2, 'capacitor:0.00001': 1 },
 };
 
-describe('ゲート 3: 報酬だけで面 1〜47・50〜58・60〜94 を通しでクリアする', () => {
+describe('ゲート 3: 報酬だけで面 1〜47・50〜58・60〜97 を通しでクリアする', () => {
   it('星を全部取る進行: 全面クリア、コイン 0 以上、買うのは面 4・10・19〜22・24・25・30・50・53・57・58・67・71・82 だけ', () => {
     const { save, boughtAt } = playAll(ALL_STARS);
-    expect(allStages()).toHaveLength(91);
+    expect(allStages()).toHaveLength(94);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
     expect(save.coins).toBeGreaterThanOrEqual(0);
     expect(boughtAt).toEqual(EXPECTED_PURCHASES);
@@ -196,7 +196,7 @@ describe('ゲート 3: 報酬だけで面 1〜47・50〜58・60〜94 を通し�
   });
 });
 
-describe('ゲート 7: 91 面の経済(T55、T77)', () => {
+describe('ゲート 7: 94 面の経済(T55、T77)', () => {
   it('報酬の合計 − 買った金額 = 最後のコイン(初期 0)', () => {
     for (const policy of [ALL_STARS, CLEAR_ONLY]) {
       const { save, earned, spent } = playAll(policy);
@@ -204,11 +204,11 @@ describe('ゲート 7: 91 面の経済(T55、T77)', () => {
     }
   });
 
-  it('星を全部取る進行は 報酬 3185・買い物 545・残り 2640、クリアの星だけは 報酬 2275・買い物 545・残り 1730', () => {
+  it('星を全部取る進行は 報酬 3290・買い物 545・残り 2745、クリアの星だけは 報酬 2350・買い物 545・残り 1805', () => {
     const all = playAll(ALL_STARS);
-    expect([all.earned, all.spent, all.save.coins]).toEqual([3185, 545, 2640]);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([3290, 545, 2745]);
     const clearOnly = playAll(CLEAR_ONLY);
-    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([2275, 545, 1730]);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([2350, 545, 1805]);
   });
 });
 
@@ -251,11 +251,11 @@ describe('ゲート 7: 練習の面をすべて飛ばしても詰まない(T78)'
     expect(boughtAt).toEqual(EXPECTED_PURCHASES_NO_PRACTICE);
   });
 
-  it('練習なしは 星全部 報酬 2940・買い物 615・残り 2325、クリアの星だけ 報酬 2100・買い物 615・残り 1485', () => {
+  it('練習なしは 星全部 報酬 3045・買い物 615・残り 2430、クリアの星だけ 報酬 2175・買い物 615・残り 1560', () => {
     const all = playAll(ALL_STARS, PRACTICE_IDS);
-    expect([all.earned, all.spent, all.save.coins]).toEqual([2940, 615, 2325]);
+    expect([all.earned, all.spent, all.save.coins]).toEqual([3045, 615, 2430]);
     const clearOnly = playAll(CLEAR_ONLY, PRACTICE_IDS);
-    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([2100, 615, 1485]);
+    expect([clearOnly.earned, clearOnly.spent, clearOnly.save.coins]).toEqual([2175, 615, 1560]);
     expect(clearOnly.save.coins).toBe(clearOnly.earned - clearOnly.spent);
   });
 });
