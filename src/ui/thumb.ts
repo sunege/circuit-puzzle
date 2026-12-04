@@ -48,10 +48,17 @@ export function thumbPath(series: ArrayLike<number>, range: ThumbRange, w = THUM
   return parts.join(' ');
 }
 
+/** 上の包絡線 hi と下の包絡線 lo の間を塗る閉じた path(envelope の面。T220)。 */
+export function thumbBand(hi: ArrayLike<number>, lo: ArrayLike<number>, range: ThumbRange): string {
+  const down = thumbPath(lo, range).split(' ').reverse().map((p) => `L${p.slice(1)}`);
+  return `${thumbPath(hi, range)} ${down.join(' ')} Z`;
+}
+
 /** 目標波形の小さな図。軸・目盛りの数字はなく、0 の基準線だけを薄く描く。 */
 export function stageThumb(stage: StageDef): SVGSVGElement {
   const target = getTarget(stage);
-  const range = thumbRange(target.samples);
+  const bands = stage.judge.type === 'envelope' ? target.envelope : undefined; // 振動する波は 200 点だと塗りつぶしに見えるので、上下の包絡線の帯で描く(T220)
+  const range = thumbRange(bands ? bands.flatMap((b) => [b.hi, b.lo]) : target.samples);
   const svg = s('svg', {
     class: 'thumb',
     viewBox: `0 0 ${THUMB_W} ${THUMB_H}`,
@@ -68,6 +75,15 @@ export function stageThumb(stage: StageDef): SVGSVGElement {
 
   const zero = thumbY(0, range);
   svg.append(s('line', { class: 'thumb-zero', x1: 0, x2: THUMB_W, y1: zero, y2: zero }));
+  if (bands) {
+    bands.forEach((b, p) => {
+      const up = thumbPath(b.hi, range);
+      svg.append(s('path', { class: `thumb-band probe-${p}`, d: thumbBand(b.hi, b.lo, range) }));
+      svg.append(s('path', { class: `thumb-line probe-${p}`, d: up }));
+      svg.append(s('path', { class: `thumb-line probe-${p}`, d: thumbPath(b.lo, range) }));
+    });
+    return svg;
+  }
   target.samples.forEach((t, p) => {
     svg.append(s('path', { class: `thumb-line probe-${p}`, d: thumbPath(t, range) }));
   });

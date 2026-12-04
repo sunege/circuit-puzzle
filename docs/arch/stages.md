@@ -98,8 +98,9 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
   - ripple の面は `fromS` 以降の全ステップの平均を `average` に、oscillation の面は `measureOscillation` の値を `oscillation` に入れる(発振していなければ Error)。envelope の面は `envelopeBins(…, ENVELOPE_BINS)` を `envelope` に入れる(`samples` も今までどおり作る)。
   - `getReferenceWave(stage): { times, values } | null` は想定解のプローブ 0 の間引かない生の波形(音の面の「🔊 目標」用)。
   - 故障の面は `netlistContextOf(stage, { repaired: 想定解の repaired })` で直した回路を解く。
-- `worlds.ts`: `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[]; opensAfter?: number }`)。`stages` はそのワールドの面の id を並び順に。`opensAfter` はそのワールドの最初の面を開く面の id。いまは全 82 面・10 ワールド(直流と時間・波の形を変える・コイル・半導体・オペアンプ・調べる・増幅・論理・電源アダプタ・オーディオアンプ)。**面の id はセーブのキーで不変。並び順と表示の番号はここから決める。**
+- `worlds.ts`: `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[]; opensAfter?: number }`)。`stages` はそのワールドの面の id を並び順に。`opensAfter` はそのワールドの最初の面を開く面の id。いまは全 85 面・11 ワールド(直流と時間・波の形を変える・コイル・半導体・オペアンプ・調べる・増幅・論理・電源アダプタ・オーディオアンプ・AM ラジオ)。**面の id はセーブのキーで不変。並び順と表示の番号はここから決める。**
   - 純粋関数(末尾の引数 `worlds = WORLDS` でテスト用に並びを差し替えられる): `stageOrder()`・`orderIndex(id)`(0 から、なければ −1)・`displayNo(id)`(1 から。表示の「面 N」。なければ 0)・`nextStageId(id)`・`worldOf(id)`・`groupByWorld(stages)`(面のないワールドは出さない)。
+  - AM ラジオ(面 86〜88。ワールド 11。面 56 のクリアで開く)は盤 15×11・刻み 1e-6・観測 0.03 s・判定 `fromS: 0.01`(86・87 は envelope、88 は waveform + `sound`)。アンテナ(信号源)の端子は GND の列に直接置き、4.7 kΩ・2.2 mH を固定、OUT は (12,6)。面 88 だけ同調の 0.47 µF と配線 1 本が固定。品物は `debut` で渡す(86: 0.47 µF、87: 可変コンデンサ 1 µF、88: ダイオード・0.1 µF・10 kΩ)。テストは `stages/radioStages.test.ts`。一覧の小さな図は envelope の面だけ上下の包絡線の帯(`thumbBand`)。
   - オーディオアンプ(面 80〜85)は `sound: true`・判定 waveform・観測 0.01 s 以上。テストは `stages/ampStages*.test.ts`。
   - キャリアのある面(T219〜。AM ラジオ)は dtS 1e-6・観測 0.03 s・判定 envelope(fromS 0.01)。`stages/carrierTestStage.ts` の `carrierTestRaw()` はテスト用の仮の面(一覧に入れない。テストは `stages/carrierStage.test.ts`)。
 - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(ない種類は 0)。`board.repaired` の固定部品は値段を足す。`getTarget` の `referenceCost` と「想定解を見る」は `withStageFixtures(stage, stage.reference)` で数える。

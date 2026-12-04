@@ -1,0 +1,171 @@
+{
+  "id": 88,
+  "title": "声を取り出す",
+  "goal": "同調回路の揺れは上下に同じだけ振れるので、そのままでは声にならない。ダイオードで上側だけを通し、コンデンサで山をつないで、声(100 Hz)の形を OUT に出す",
+  "durationS": 0.03,
+  "dtS": 1e-06,
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05,
+    "fromS": 0.01
+  },
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "hints": [
+    "同調回路の上の点から、ダイオードで上側の山だけを通します。ダイオードの向きは、同調回路から OUT へ。",
+    "OUT と GND の間に、コンデンサと抵抗を並べます。コンデンサが山のてっぺんをつなぎ、抵抗が少しずつ電気を逃がして、声の形が残ります。",
+    "時定数(0.1 µF × 10 kΩ = 1 ms)は、声の 1 周期 10 ms より短く、キャリアの 1 周期 0.2 ms より長くします。"
+  ],
+  "circuitName": "検波(包絡線検波)",
+  "sound": true,
+  "board": {
+    "cols": 15,
+    "rows": 11
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 6
+    }
+  ],
+  "ground": {
+    "y": 10
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 4,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 6,
+        "hz": 5000,
+        "mod": {
+          "depth": 0.5,
+          "hz": 100
+        }
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 4,
+      "y": 8,
+      "rot": 0,
+      "value": 4700,
+      "fixed": true
+    },
+    {
+      "id": "l1",
+      "type": "inductor",
+      "x": 6,
+      "y": 8,
+      "rot": 90,
+      "value": 0.0022,
+      "fixed": true
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "x": 8,
+      "y": 8,
+      "rot": 90,
+      "value": 4.7e-07,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 6,
+        "y": 8
+      },
+      "to": {
+        "x": 8,
+        "y": 8
+      },
+      "fixed": true
+    }
+  ],
+  "limits": {
+    "diode": 1,
+    "capacitor": 1,
+    "resistor": 1
+  },
+  "debut": {
+    "diode": 1,
+    "capacitor:1e-7": 1,
+    "resistor:10000": 1
+  },
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "diode",
+        "x": 8,
+        "y": 8,
+        "rot": 0
+      },
+      {
+        "id": "p2",
+        "type": "capacitor",
+        "x": 12,
+        "y": 8,
+        "rot": 90,
+        "value": 1e-07
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 13,
+        "y": 8,
+        "rot": 90,
+        "value": 10000
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 10,
+          "y": 8
+        },
+        "to": {
+          "x": 12,
+          "y": 8
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 12,
+          "y": 8
+        },
+        "to": {
+          "x": 12,
+          "y": 6
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 12,
+          "y": 8
+        },
+        "to": {
+          "x": 13,
+          "y": 8
+        }
+      }
+    ]
+  }
+}

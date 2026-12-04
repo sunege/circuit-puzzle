@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getStage } from '../stages';
 import { getTarget } from '../stages/target';
-import { THUMB_H, THUMB_W, thumbPath, thumbRange, thumbY } from './thumb';
+import { THUMB_H, THUMB_W, thumbBand, thumbPath, thumbRange, thumbY } from './thumb';
 
 /** path の文字列から点を取り出す。 */
 function points(d: string): [number, number][] {
@@ -71,5 +71,24 @@ describe('面の目標波形の形', () => {
   });
   it('面 4 は線が 2 本', () => {
     expect(getTarget(getStage(4)).samples).toHaveLength(2);
+  });
+});
+
+describe('thumbBand: envelope の面の帯(T220)', () => {
+  it('上の線を左から右へ、下の線を右から左へたどって閉じる', () => {
+    const range = { lo: -1, hi: 1 };
+    const d = thumbBand([1, 1, 1], [-1, -1, -1], range);
+    expect(d.startsWith('M')).toBe(true);
+    expect(d.endsWith(' Z')).toBe(true);
+    expect(d.match(/L/g)).toHaveLength(5);
+    const pts = d.replace(' Z', '').split(' ').map((p) => Number(p.slice(1).split(',')[0]));
+    expect(pts.slice(0, 3)).toEqual([...pts.slice(0, 3)].sort((a, b) => a - b));
+    expect(pts.slice(3)).toEqual([...pts.slice(3)].sort((a, b) => b - a));
+  });
+  it('86 の目標は 200 区間の包絡線で、上は正・下は負', () => {
+    const env = getTarget(getStage(86)).envelope?.[0];
+    expect(env?.hi.length).toBe(200);
+    expect(Math.max(...(env?.hi ?? []))).toBeGreaterThan(2);
+    expect(Math.min(...(env?.lo ?? []))).toBeLessThan(-2);
   });
 });

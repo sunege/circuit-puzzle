@@ -38,6 +38,17 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* 包絡線の帯(envelope の面。T220) */
+.thumb-band {
+  fill: var(--out);
+  fill-opacity: 0.22;
+  stroke: none;
+}
+
+.thumb-line.probe-0 + .thumb-line.probe-0 {
+  stroke-width: 1.6;
+}
+
 /* 2 本目のプローブは色と線種を変える */
 .thumb-line.probe-1 {
   stroke: var(--out-2);
