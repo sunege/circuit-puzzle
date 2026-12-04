@@ -3,11 +3,11 @@ import { confirmDialog } from '../dialog';
 import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { updateSave } from '../state';
+import { resetSave, updateSave } from '../state';
 import { debugEnabled, debugSection } from './debugSection';
 import type { AppStore } from '../state';
 
-/** 設定のシート。進行データの書き出し(コピー)と読み込み(確認ダイアログ、失敗はエラー文)。 */
+/** 設定のシート。進行データの書き出し(コピー)・読み込み(確認ダイアログ、失敗はエラー文)・消去。 */
 export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
   const exportBox = h('textarea', {
     class: 'data-text',
@@ -78,6 +78,32 @@ export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
       });
   });
 
+  /** データの消去の欄(いつでも出す)。確認はシートの上に重ねる。 */
+  function wipeSection(): HTMLElement {
+    const wipe = h('button', { class: 'btn danger', type: 'button' }, 'すべてのデータを消す');
+    let wiping = false;
+    wipe.addEventListener('click', () => {
+      if (wiping) return;
+      wiping = true;
+      void confirmDialog(sheet.el, '進行・手持ち・コイン・実験室の盤面・自作の問題がすべて消えます。元に戻せません', '消す')
+        .then((ok) => {
+          if (!ok) return;
+          resetSave(store);
+          sheet.close();
+        })
+        .finally(() => {
+          wiping = false;
+        });
+    });
+    return h(
+      'div',
+      { class: 'wipe-section' },
+      h('p', { class: 'data-label' }, 'データの消去'),
+      h('p', { class: 'data-note' }, '進行・手持ち・コイン・実験室の盤面・自作の問題がすべて消えます。元に戻せません。消す前に、上の書き出しで控えておけます。'),
+      wipe,
+    );
+  }
+
   const body = h(
     'div',
     { class: 'data-body' },
@@ -88,19 +114,19 @@ export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
     importBox,
     load,
     status,
+    wipeSection(),
   );
   if (debugEnabled(location.search, import.meta.env.DEV)) {
     body.append(
-      debugSection(host, store, {
+      debugSection(store, {
         onSaveChanged: () => {
           exportBox.value = exportSave(store.getState().save);
         },
-        onReset: () => sheet.close(),
       }),
     );
   }
   const sheet = openSheet(host, {
-    title: 'データの書き出し・読み込み',
+    title: 'データ',
     className: 'data-sheet',
     body: [body],
     actions: [{ label: '閉じる', onClick: () => undefined }],

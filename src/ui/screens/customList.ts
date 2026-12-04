@@ -1,5 +1,5 @@
 // 面の一覧の「自作の問題」の欄(T110): カード・「⋯」(URL をコピー・ファイルに書き出す・消す)・ファイルから読む。
-import { addCustomStage, customEntriesOf, customSectionVisible, removeCustomStage } from '../../game/customStages';
+import { addCustomStage, customEntriesOf, removeCustomStage } from '../../game/customStages';
 import type { CustomEntry } from '../../game/progress';
 import { LAB_SHARE_LONG } from '../../game/labShare';
 import { encodeStageShare, parseStageFile, stageShareUrl, stringifyStageFile, toStageFile } from '../../game/stageFile';
@@ -65,10 +65,9 @@ function card(store: AppStore, entry: CustomEntry, host: () => HTMLElement): HTM
   return h('li', { class: 'custom-item' }, play, more, menu);
 }
 
-/** 「自作の問題」の欄。出す条件でなければ空の配列。`host` は確認ダイアログを重ねる画面。 */
+/** 「自作の問題」の欄。`host` は確認ダイアログを重ねる画面。 */
 export function customList(store: AppStore, host: () => HTMLElement): HTMLElement[] {
   const save = store.getState().save;
-  if (!customSectionVisible(save)) return [];
   const entries = customEntriesOf(save);
   const input = h('input', { type: 'file', accept: '.json,application/json', hidden: '', 'data-action': 'custom-import-file' });
   input.addEventListener('change', () => {

@@ -25,3 +25,9 @@
 
 ## 対象外
 - 一部だけ消す(面ごと・実験室だけなど)
+
+## 実装メモ
+- データのシートに `wipeSection`(`.wipe-section`)を追加。確認は `sheet.el` に重ね、「消す」で `resetSave` してシートを閉じる。題名は「データ」(開くボタンは ⚙ のまま)。
+- `debugSection(store, hooks)` から消去と `host`・`onReset` を外した。
+- 補足の依頼で `customSectionVisible` とそのテストを削除(呼び出し元の `customList` は常に欄を出す)。
+- プレビューでの画面確認はしていない(管理者が確かめる)。

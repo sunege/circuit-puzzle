@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { customStageFromLab, customIndexOf, customStageId } from '../stages/custom';
 import { LAB_SAMPLES } from '../stages/labSamples';
-import { addCustomStage, customKeyAt, customSectionVisible, recordCustomResult } from './customStages';
+import { addCustomStage, customKeyAt, recordCustomResult } from './customStages';
 import { toLabFile } from './labFile';
 import { encodeLabShare } from './labShare';
 import { createInitialSave } from './progress';
@@ -38,13 +38,6 @@ describe('共有の URL を読む(T110)', () => {
 });
 
 describe('自作の問題の欄(T110)', () => {
-  it('いつでも出す', () => {
-    const s0 = createInitialSave();
-    expect(customSectionVisible(s0)).toBe(true);
-    expect(customSectionVisible({ ...s0, debugUnlockAll: true })).toBe(true);
-    expect(customSectionVisible({ ...s0, stages: { 10: { cleared: true, stars: { clear: true, precision: false, cost: false } } } })).toBe(true);
-    expect(customSectionVisible(addCustomStage(s0, stage, 1).save)).toBe(true);
-  });
   it('id と並びの番号の往復・key の引き当て・星の最高', () => {
     expect(customIndexOf(customStageId(3))).toBe(3);
     expect(customIndexOf(999)).toBeNull();

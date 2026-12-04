@@ -69,11 +69,6 @@ export function parseCustomEntries(v: unknown): CustomEntry[] {
   return out;
 }
 
-/** 一覧の「自作の問題」の欄を出すか(実験室がいつでも開けるので常に出す)。 */
-export function customSectionVisible(_save: SaveData): boolean {
-  return true;
-}
-
 /** 遊んでいる自作の問題の key(id から。なければ null)。 */
 export function customKeyAt(save: SaveData, index: number): string | null {
   return customEntriesOf(save)[index]?.key ?? null;
