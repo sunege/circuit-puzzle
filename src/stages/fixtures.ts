@@ -60,21 +60,50 @@ export function markerRulesOf(stage: StageDef): MarkerRules {
   return rules;
 }
 
+/** キーの順に依らない値の比べ方(部品の params など、JSON で表せる値用)。 */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  const ka = Object.keys(a).filter((k) => (a as Record<string, unknown>)[k] !== undefined);
+  const kb = Object.keys(b).filter((k) => (b as Record<string, unknown>)[k] !== undefined);
+  return ka.length === kb.length && ka.every((k) => sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
 /**
- * セーブから戻した盤面を面の定義に合わせる(gotoStage が使う)。動かせない固定部品は面の定義の位置・向きに戻し、
- * 動かせない OUT の markerMoves は消す。動かせる固定部品は位置・向きだけ残す(ほかは面の定義のもの)。変わらなければ同じ参照。
+ * 保存した盤が別の面の盤になっているか。面の `fixedParts` にない id の固定部品がある、
+ * または同じ id で種類が違う固定部品がある。面の作り直し(id の付け替え)のあとに起きる。
+ */
+export function isStaleBoard(stage: StageDef, board: BoardState): boolean {
+  return board.parts.some((p) => {
+    if (!p.fixed) return false;
+    const def = stage.fixedParts.find((f) => f.id === p.id);
+    return !def || def.type !== p.type;
+  });
+}
+
+/**
+ * セーブから戻した盤面を面の定義に合わせる(gotoStage が使う)。面の `fixedParts` にない固定部品は消す。
+ * 面の定義にある固定部品は、いつも定義の中身に置き換える(動かせるものだけ位置・向きを保存から残す)。
+ * 動かせない OUT の markerMoves は消す。中身がすべて同じなら同じ参照。
  */
 export function restoreFixtures(stage: StageDef, board: BoardState): BoardState {
   const movable = movableFixedPartIds(stage);
   let changed = false;
-  const parts = board.parts.map((p): PlacedPart => {
+  const parts: PlacedPart[] = [];
+  for (const p of board.parts) {
     const def = stage.fixedParts.find((f) => f.id === p.id);
-    if (!def) return p;
+    if (!def) {
+      if (p.fixed) changed = true; // 古い面の固定部品は消す
+      else parts.push(p);
+      continue;
+    }
     const next: PlacedPart = movable.has(p.id) ? { ...def, x: p.x, y: p.y, rot: p.rot, fixed: true } : { ...def, fixed: true };
-    if (next.x === p.x && next.y === p.y && next.rot === p.rot && next.type === p.type && p.fixed) return p;
-    changed = true;
-    return next;
-  });
+    if (sameValue(next, p)) parts.push(p);
+    else {
+      changed = true;
+      parts.push(next);
+    }
+  }
   let next: BoardState = changed ? { ...board, parts } : board;
   if (!stage.lab && next.markerOff !== undefined) {
     next = { ...next };

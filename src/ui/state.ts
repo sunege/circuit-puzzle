@@ -7,7 +7,7 @@ import type { SaveData } from '../game/progress';
 import { createHistory, push, redo, undo } from '../board/history';
 import type { History } from '../board/history';
 import { getStage } from '../stages';
-import { restoreFixtures } from '../stages/fixtures';
+import { isStaleBoard, restoreFixtures } from '../stages/fixtures';
 import { withPlayerFixtures } from '../stages/types';
 import { customIndexOf } from '../stages/custom';
 import { CUSTOM_PREVIEW_ID } from '../stages/customDraft';
@@ -120,7 +120,9 @@ export function gotoStage(store: AppStore, stageId: number): void {
   const stage = getStage(stageId);
   store.setState((s) => {
     const { save, granted } = enterStage(s.save, stage);
-    const last = stage.lab ? save.lab?.board : save.stages[stageId]?.lastBoard;
+    const saved = stage.lab ? save.lab?.board : save.stages[stageId]?.lastBoard;
+    // 面の作り直しで別の面の盤になった保存は使わず、初めの盤から始める(T201)
+    const last = saved && !stage.lab && isStaleBoard(stage, saved) ? undefined : saved;
     // 実験室の古い盤面(固定の電池・信号源)はふつうの部品に移す。保存がなければ初めの盤面(T89)。盤に入らない物は捨てる(T91)
     const kept = last && stage.lab ? fitLabBoard(migrateLabBoard(last, save.lab?.source), labSettings ?? DEFAULT_LAB_SETTINGS) : last;
     const base = kept
