@@ -8,7 +8,7 @@ import type { SaveData } from '../game/progress';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { placedCount, placedItemCount, trayItems, trayTypeShown } from './placement';
-import { usableInStage } from './shopModel';
+import { decadeTabs, usableInStage } from './shopModel';
 import type { ValueGridChipInfo } from './valueGrid';
 
 type StageLike = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson'>;
@@ -89,6 +89,28 @@ export function ownedSwapKeys(save: SaveData, stage: StageLike, board: BoardStat
       const kind = swapChoice(save, stage, board, part, key).kind;
       return kind === 'current' || kind === 'spare';
     });
+}
+
+/**
+ * 手持ちの値を桁のタブ(`decadeTabs`)ごとに分ける(T207)。持っている値のない桁は出さない。並びは桁の順。
+ * 値のない種類・桁のない種類は 1 グループ(ラベルは空)。タブのどこにも入らない値は、その値以下で一番大きい先頭値の桁へ。
+ */
+export function ownedDecadeGroups(type: PartType, keys: readonly ItemKey[]): { label: string; keys: ItemKey[] }[] {
+  const tabs = decadeTabs(type);
+  if (tabs.length === 0) return keys.length > 0 ? [{ label: '', keys: [...keys] }] : [];
+  const groups = tabs.map((t) => ({ label: t.label, keys: [] as ItemKey[] }));
+  for (const key of keys) {
+    const value = parseItemKey(key)?.value;
+    let i = value === undefined ? 0 : tabs.findIndex((t) => t.values.includes(value));
+    if (i < 0 && value !== undefined) {
+      i = 0;
+      tabs.forEach((t, j) => {
+        if ((t.values[0] ?? Infinity) <= value) i = j;
+      });
+    }
+    groups[i].keys.push(key);
+  }
+  return groups.filter((g) => g.keys.length > 0);
 }
 
 /**

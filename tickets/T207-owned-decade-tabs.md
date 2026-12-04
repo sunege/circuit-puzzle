@@ -33,3 +33,4 @@
 - ショップ・トレイの「＋ 買う」の格子(もとから桁のタブがある)
 
 ## 実装メモ
+- `ownedDecadeGroups` は swapModel.ts。タブの見た目は valueGrid と同じクラス(`.vg-decades`・`.vg-decade`、選択は aria-selected)。桁に入らない値は、先頭値が値以下で最大の桁へ入れる。

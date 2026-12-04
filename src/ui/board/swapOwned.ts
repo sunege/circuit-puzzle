@@ -5,6 +5,7 @@ import { formatValue, parseItemKey } from '../../board/items';
 import { CATALOG, FAMILY_MEMBER_LABELS } from '../../board/catalog';
 import type { PartType } from '../../board/model';
 import { h } from '../dom';
+import { ownedDecadeGroups } from '../swapModel';
 import type { ValueGridChipInfo } from '../valueGrid';
 
 export interface SwapOwnedOptions {
@@ -32,11 +33,39 @@ function swapChip(key: ItemKey, label: string, info: ValueGridChipInfo, onPick: 
 }
 
 export function createSwapOwned(o: SwapOwnedOptions): HTMLElement {
-  const chips = o.keys.map((key) => {
+  const makeChip = (key: ItemKey): HTMLButtonElement => {
     const item = parseItemKey(key);
     const label = item?.value === undefined ? CATALOG[o.type].label : formatValue(o.type, item.value);
     return swapChip(key, label, o.chipInfo(key), o.onPick);
-  });
+  };
+  // 桁のタブ(T207): 持っている値のある桁が 2 つ以上のときだけ。最初は今の値の桁。
+  const groups = ownedDecadeGroups(o.type, o.keys);
+  const chipsEl = h('div', { class: 'vg-chips swap-owned-chips' });
+  let tabRow: HTMLElement | null = null;
+  if (groups.length >= 2) {
+    let active = Math.max(0, groups.findIndex((g) => g.keys.some((k) => o.chipInfo(k).current === true)));
+    const row = h('div', { class: 'vg-decades swap-owned-decades', role: 'tablist', 'aria-label': '桁' });
+    const btns = groups.map((g, i) => {
+      const b = h('button', { class: 'vg-decade', type: 'button', role: 'tab' }, g.label);
+      b.addEventListener('click', () => {
+        active = i;
+        render();
+      });
+      row.append(b);
+      return b;
+    });
+    const render = (): void => {
+      btns.forEach((b, i) => {
+        b.classList.toggle('active', i === active);
+        b.setAttribute('aria-selected', String(i === active));
+      });
+      chipsEl.replaceChildren(...groups[active].keys.map(makeChip));
+    };
+    render();
+    tabRow = row;
+  } else {
+    chipsEl.append(...o.keys.map(makeChip));
+  }
   const onShop = o.onShop;
   let shop: HTMLButtonElement | null = null;
   if (onShop) {
@@ -46,7 +75,8 @@ export function createSwapOwned(o: SwapOwnedOptions): HTMLElement {
   return h(
     'div',
     { class: 'swap-owned' },
-    h('div', { class: 'vg-chips swap-owned-chips' }, ...chips),
+    tabRow,
+    chipsEl,
     onShop && o.keys.length <= 1 && o.keys[0] !== undefined && o.chipInfo(o.keys[0]).current ? h('p', { class: 'swap-owned-none' }, 'ほかの値は持っていません') : null,
     shop,
   );

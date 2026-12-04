@@ -3,7 +3,7 @@ import { EMPTY_BOARD, addPart } from '../board/model';
 import { NO_STARS, createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
-import { canSwapFamily, familySwapTypes, ownedSwapKeys, swapChipInfo, swapChoice } from './swapModel';
+import { canSwapFamily, familySwapTypes, ownedDecadeGroups, ownedSwapKeys, swapChipInfo, swapChoice } from './swapModel';
 
 const stage4 = getStage(4);
 const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
@@ -112,5 +112,17 @@ describe('lessonSwapKeys(T176)', () => {
     const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: allowed[0] });
     const keys = lessonSwapKeys(createInitialSave(), stage, board.parts[0]);
     expect(keys).toEqual([...allowed].sort((a, b) => a - b).map((v) => `resistor:${v}`));
+  });
+});
+
+describe('ownedDecadeGroups(T207)', () => {
+  it('100 Ω・1 kΩ・2.2 kΩ・47 kΩ は 3 つの桁に分かれる', () => {
+    const groups = ownedDecadeGroups('resistor', ['resistor:100', 'resistor:1000', 'resistor:2200', 'resistor:47000']);
+    expect(groups.map((g) => g.label)).toEqual(['100 Ω台', '1 kΩ台', '10 kΩ台']);
+    expect(groups.map((g) => g.keys)).toEqual([['resistor:100'], ['resistor:1000', 'resistor:2200'], ['resistor:47000']]);
+  });
+
+  it('1 つの桁だけなら 1 グループ', () => {
+    expect(ownedDecadeGroups('resistor', ['resistor:1000', 'resistor:2200'])).toHaveLength(1);
   });
 });
