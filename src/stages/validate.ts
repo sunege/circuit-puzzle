@@ -54,6 +54,7 @@ export function validateStage(raw: unknown): StageDef {
     if (o.sound !== true) fail('sound', 'は省略か true でなければなりません');
     stage.sound = true;
   }
+  if (o.soundScaleV !== undefined) stage.soundScaleV = num(o.soundScaleV, 'soundScaleV');
   if (o.custom !== undefined) {
     if (o.custom !== true) fail('custom', 'は省略か true でなければなりません');
     if (stage.lab) fail('custom', 'は実験室の面には付けられません');

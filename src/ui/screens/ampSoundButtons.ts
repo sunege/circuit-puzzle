@@ -6,6 +6,7 @@ import { h } from '../dom';
 import type { Measurement } from '../measure';
 import { toSoundSamples } from '../soundBuffer';
 import { movingAverage, needsCarrierSmoothing } from '../soundSmooth';
+import { wholePeriods } from '../wholePeriods';
 
 /** 音の面の ±この電圧を最大の音量(0.8)にする。 */
 export const AMP_FULL_SCALE_V = 2.5;
@@ -33,17 +34,22 @@ function smoothed(stage: StageDef, wave: { times: Float64Array; values: Float64A
   return needsCarrierSmoothing(stage.dtS) ? { times: wave.times, values: movingAverage(wave.times, wave.values) } : wave;
 }
 
-/** 鳴らす元の波(目標は想定解の生の波形、出力は測定点 1)。判定に fromS があればその後ろだけ。キャリアのある面は移動平均あり。 */
+/** 発振の面は fromS 以降をさらに整数個の周期に切る(T227)。 */
+function windowed(stage: StageDef, wave: { times: Float64Array; values: Float64Array }): { times: Float64Array; values: Float64Array } {
+  const w = soundWindow(wave, stage.judge.fromS);
+  return stage.judge.type === 'oscillation' ? wholePeriods(w) : w;
+}
+
+/** 鳴らす元の波(目標は想定解の生の波形、出力は測定点 1)。判定に fromS があればその後ろだけ。キャリアのある面は移動平均あり。発振の面は整数個の周期。 */
 export function ampSoundWave(stage: StageDef, kind: AmpSoundKind, measurement: Measurement | null): { times: Float64Array; values: Float64Array } | null {
-  const fromS = stage.judge.fromS;
   if (kind === 'target') {
     const wave = getReferenceWave(stage); // 200 点に間引いた目標は階段になって割れるので、生の波形で鳴らす
-    return wave ? soundWindow(smoothed(stage, wave), fromS) : null;
+    return wave ? windowed(stage, smoothed(stage, wave)) : null;
   }
   const ev = measurement?.evaluation;
   const probe = ev?.probes.find((p) => p.kind === 'voltage');
   if (!ev?.sim || !probe) return null;
-  return soundWindow(smoothed(stage, { times: ev.sim.times, values: readProbe(ev.sim, probe) }), fromS);
+  return windowed(stage, smoothed(stage, { times: ev.sim.times, values: readProbe(ev.sim, probe) }));
 }
 
 export type AmpSoundKind = 'target' | 'output';
@@ -67,7 +73,7 @@ export interface AmpSoundButtons {
 /** 鳴らす値の並び(console で振れ幅を確かめるためにも使う)。 */
 export function ampSoundSamples(stage: StageDef, kind: AmpSoundKind, measurement: Measurement | null, sampleRate: number): Float32Array | null {
   const wave = ampSoundWave(stage, kind, measurement);
-  return wave ? toSoundSamples(wave.times, wave.values, sampleRate, 1, AMP_FULL_SCALE_V) : null;
+  return wave ? toSoundSamples(wave.times, wave.values, sampleRate, 1, stage.soundScaleV ?? AMP_FULL_SCALE_V) : null;
 }
 
 export function createAmpSoundButtons(stage: StageDef, getMeasurement: () => Measurement | null, toast: (text: string) => void): AmpSoundButtons {

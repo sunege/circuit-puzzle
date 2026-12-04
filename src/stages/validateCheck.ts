@@ -24,8 +24,12 @@ export function checkConsistency(stage: StageDef): void {
       fail('dtS', 'は 1e-6 以上で、ステップ数(durationS / dtS)が 20000 以下でなければなりません');
     }
   } else {
-    if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4・1e-6・2e-7 のどれかでなければなりません');
+    if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4・2e-5・1e-5・1e-6・2e-7 のどれかでなければなりません');
     if (Math.round(stage.durationS / (stage.dtS ?? 1e-3)) > MAX_STAGE_STEPS) fail('durationS', `はステップ数(durationS / dtS)が ${MAX_STAGE_STEPS} 以下でなければなりません`);
+  }
+  if (stage.soundScaleV !== undefined) {
+    if (!stage.sound) fail('soundScaleV', 'は音の面(sound)にだけ付けられます');
+    if (!(stage.soundScaleV > 0) || !Number.isFinite(stage.soundScaleV)) fail('soundScaleV', 'は正の有限の数でなければなりません');
   }
   const fromS = stage.judge.fromS;
   if (fromS !== undefined && !(fromS >= 0 && fromS < stage.durationS)) fail('judge.fromS', 'は 0 以上 durationS 未満でなければなりません');

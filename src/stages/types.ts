@@ -26,7 +26,7 @@ export interface StageDef {
   title: string; // 例: "電池をつなぐ"
   goal: string; // プレイヤーに見せる目標文
   durationS: number;
-  dtS?: number; // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・1e-6 のどれか。省くと 1e-3
+  dtS?: number; // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・2e-5・1e-5・1e-6・2e-7 のどれか。省くと 1e-3
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[]; // OUT など。GND は書かない(ground のレールに展開する)
@@ -48,6 +48,8 @@ export interface StageDef {
   thermalNoise?: true;
   /** 音の面(T194)。遊ぶ画面で目標と出力を音で聞きくらべる(T196 が読む) */
   sound?: true;
+  /** 音の面の音の大きさ。この電圧を最大(0.8)にする(正の有限の数)。省くと 2.5 V。sound が必要 */
+  soundScaleV?: number;
   /** 自作の問題(T108)。実験室の盤面から作る。手持ちを使わず(`isInventoryFree`)、上限は `limits` のとおり、値は実験室の候補。id は読み込んだ順に 1000 から */
   custom?: true;
   /** 単元の中の面(T141)。id は 800〜899。手持ちを使わず(`isInventoryFree`)、allStages() には入らない */
@@ -70,7 +72,7 @@ export type { BlackBoxDef, BlackBoxChoice } from './blackBox';
 export type { FaultDef } from '../board/netlist';
 
 /** 面の時間刻みとして書ける値 [s]。1e-6 はキャリアのある面(T219) */
-export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4, 1e-6, 2e-7];
+export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4, 2e-5, 1e-5, 1e-6, 2e-7];
 
 /** パズルの面のステップ数(durationS / dtS)の上限(T219)。 */
 export const MAX_STAGE_STEPS = 30000;

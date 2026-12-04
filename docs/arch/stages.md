@@ -10,7 +10,7 @@ export interface StageDef {
   title: string;
   goal: string;                     // プレイヤーに見せる目標文。「面 N」と書くと validateStage が拒否する(題名で言い換える)
   durationS: number;
-  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・1e-6・2e-7 のどれか(ALLOWED_DT_S)。省くと 1e-3。ステップ数 durationS/dtS ≤ 30000(MAX_STAGE_STEPS)。lab・custom は 1e-6 以上かつ ≤ 20000
+  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・2e-5・1e-5・1e-6・2e-7 のどれか(ALLOWED_DT_S)。省くと 1e-3。ステップ数 durationS/dtS ≤ 30000(MAX_STAGE_STEPS)。lab・custom は 1e-6 以上かつ ≤ 20000
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[];                // OUT・OUT1・OUT2 など。GND は書かない
@@ -24,6 +24,7 @@ export interface StageDef {
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };  // あれば「時刻が決まっている面」(部品の timing は使わない)。なければ時刻を決められる面(`isTimingLocked(stage)`)
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(例 { "resistor:1800": 2 })。キーは parseItemKey で検証
   lab?: true;                       // 実験室(id 900 だけ。目標・判定・報酬なし。allStages() に入らない)
+  soundScaleV?: number;             // 音の面だけ(sound が必要)。この電圧を最大の音量(0.8)にする。正の有限の数。省くと 2.5 V(AMP_FULL_SCALE_V)
   sound?: true;                     // 音の面(省くか true だけ)。観測時間(fromS があれば fromS〜終わり)は信号源の周期の整数倍にする(音のつなぎ目が切れない)
   lesson?: true;                    // 単元の中の面(T141。id は 800〜899 だけ。手持ちを使わず allStages に入らない。lab・custom とは同時に付けられない。getLessonStage は src/learn/stages.ts)
   custom?: true;                    // 自作の問題(T108。id はファイル・保存では 0、遊ぶときは customStageId(i) = 1000 + i。lab とは同時に付けられない)

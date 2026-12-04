@@ -36,3 +36,7 @@
 - 実験室の刻み(`labDtFor`)は変えない
 
 ## 実装メモ
+- `wholePeriods` は `src/ui/wholePeriods.ts`(テストは同名 `.test.ts`)。`ampSoundWave` の内部 `windowed` が oscillation の面だけ `soundWindow` のあとに通す。
+- 刻みで分けている所は `needsCarrierSmoothing`(`dtS <= 1e-6`)だけで、1e-5・2e-5 では動かない(変更なし)。
+- `soundScaleV` は `validateCheck.ts` で検証(正の有限・sound 必須)。数値は `num()` が NaN を先に拒む。既存の面には付けていない。
+- 仕様からの逸脱なし。`npm run check` 198 ファイル・2023 テスト通過。
