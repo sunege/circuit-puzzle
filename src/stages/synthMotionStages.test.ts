@@ -73,17 +73,17 @@ describe('面 98 乗算器を組む(PWM)', () => {
   it('通らない: コンデンサなし・FET なし・FET を直列・+ と − を逆・Y の代わりの 2.5 V の電池', () => {
     expect(errorOf(st, build({ c: null }))).toBeCloseTo(0.216, 2);
     // 10 kΩ を 1 Ω にしたのと同じ(抵抗の代わりに配線。ローパスなし)
-    expect(errorOf(st, build({ drop: ['p4', 'p5'], extraWires: [w('z1', [12, 2], [12, 4])] }))).toBeCloseTo(0.216, 2);
+    expect(errorOf(st, build({ drop: ['p4', 'p5'], extraWires: [w('z1', [14, 2], [14, 4])] }))).toBeCloseTo(0.216, 2);
     expect(errorOf(st, build({ drop: ['p2'], dropWires: ['w5', 'w11'] }))).toBeCloseTo(0.211, 2);
     // + と − を逆: Y を + へ(下)、刻みを − へ(上)
     const swap = build({
       dropWires: ['w1', 'w2', 'w3', 'w4'],
-      extraWires: [w('s1', [5, 8], [4, 8]), w('s2', [4, 8], [4, 4]), w('s3', [4, 4], [6, 4]), w('s4', [3, 8], [3, 6]), w('s5', [3, 6], [6, 6])],
+      extraWires: [w('s1', [7, 8], [7, 4]), w('s2', [7, 4], [8, 4]), w('s3', [4, 8], [4, 6]), w('s4', [4, 6], [8, 6])],
     });
     expect(errorOf(st, swap)).toBeCloseTo(0.21, 2);
     expect(passes(st, swap)).toBe(false);
     // 2 段のローパスと直列の FET は盤の形が大きく変わるので、チケットの数値は管理者の試作(`/scratchpad/w13/b98.ts`)のみで確認した
-    expect(wire('w5').to).toEqual({ x: 10, y: 5 });
+    expect(wire('w5').to).toEqual({ x: 12, y: 5 });
     expect(part('p2').type).toBe('nmos');
   });
   it('合格: ローパス 4.7 kΩ(0.036)・X 側 100 Ω(0.009)。100 kΩ と 0.01 µF は盤で選べない値(0.1 µF 未満)なのでテストにしない', () => {
