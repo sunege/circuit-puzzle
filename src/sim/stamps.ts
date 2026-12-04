@@ -158,3 +158,18 @@ export const MOS_GM = 1;
 export const GATE_VDD = 5;
 export const GATE_VTH = 2.5;
 export const GATE_OUT_OHMS = 10;
+
+/** 掛け算器(T230)。OUT = X·Y/MULTIPLIER_SCALE_V、上限は ±OPAMP_VSAT、出力抵抗 MULTIPLIER_OUT_OHMS。出力は GND に対して出す */
+export const MULTIPLIER_SCALE_V = 10;
+export const MULTIPLIER_OUT_OHMS = 1;
+
+/** 直前のステップの v_x・v_y から作る起電力(上限で切る) */
+export function multiplierEmf(vx: number, vy: number): number {
+  return Math.max(-OPAMP_VSAT, Math.min(OPAMP_VSAT, (vx * vy) / MULTIPLIER_SCALE_V));
+}
+
+/** 掛け算器の出力: out–GND に 1/MULTIPLIER_OUT_OHMS S と、GND → out に emf/ohms A。入力には何も書かない */
+export function stampMultiplier(sys: System, out: NodeId, emf: number): void {
+  stampConductance(sys, out, 0, 1 / MULTIPLIER_OUT_OHMS);
+  stampCurrent(sys, 0, out, emf / MULTIPLIER_OUT_OHMS);
+}

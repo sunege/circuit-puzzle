@@ -6,15 +6,18 @@ import { stampTransformer, transformerCurrents, transformerModel } from './trans
 import type { TransformerModel } from './transformer';
 import {
   AMMETER_RESISTANCE,
+  MULTIPLIER_OUT_OHMS,
   SOURCE_RESISTANCE,
   SWITCH_CLOSED_OHMS,
   SWITCH_OPEN_OHMS,
   createSystem,
+  multiplierEmf,
   stampAmmeter,
   stampCapacitor,
   stampCurrent,
   stampGmin,
   stampInductor,
+  stampMultiplier,
   inductorCurrent,
   stampResistor,
   stampSource,
@@ -58,6 +61,8 @@ function terminals(el: ElementSpec): NodeId[] {
       return [el.gate, el.drain, el.source];
     case 'opamp':
       return [el.plus, el.minus, el.out];
+    case 'multiplier':
+      return [el.x, el.y, el.out];
     case 'gate':
       return [...el.inputs, el.out];
   }
@@ -115,6 +120,8 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
     } else if (el.kind === 'spdt') {
       currents[`${el.id}:a`] = new Float64Array(len); // common → a
       currents[`${el.id}:b`] = new Float64Array(len); // common → b
+    } else if (el.kind === 'multiplier') {
+      currents[`${el.id}:out`] = new Float64Array(len);
     } else if (el.kind === 'transformer') {
       currents[`${el.id}:p`] = new Float64Array(len);
       currents[`${el.id}:s`] = new Float64Array(len);
@@ -131,6 +138,8 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   const xfModel = new Map<string, TransformerModel>();
   const xfCurrent = new Map<string, [number, number]>();
   for (const el of elements) if (el.kind === 'transformer') xfModel.set(el.id, transformerModel(el.ratio, dt));
+  // 掛け算器(T230): 次のステップの起電力(直前の v_x·v_y/10)。n = 0 は 0 V
+  const mulEmf = new Map<string, number>();
   // 状態を持つ素子(ダイオードなど)。状態はステップ間で引き継ぐ
   const devices = new DeviceBank(elements);
   for (const id of devices.currentIds()) currents[id] = new Float64Array(len);
@@ -177,6 +186,9 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
             break;
           case 'ammeter':
             stampAmmeter(sys, el.a, el.b);
+            break;
+          case 'multiplier':
+            stampMultiplier(sys, el.out, mulEmf.get(el.id) ?? 0);
             break;
           case 'diode':
           case 'led':
@@ -238,6 +250,9 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
         xfCurrent.set(el.id, i);
         currents[`${el.id}:p`][r] = i[0];
         currents[`${el.id}:s`][r] = i[1];
+      } else if (el.kind === 'multiplier') {
+        currents[`${el.id}:out`][r] = ((mulEmf.get(el.id) ?? 0) - v(el.out)) / MULTIPLIER_OUT_OHMS;
+        mulEmf.set(el.id, multiplierEmf(v(el.x), v(el.y)));
       } else if (el.kind === 'inductor') {
         const amps = inductorCurrent(el.henries, dt, indCurrent.get(el.id) ?? 0, v(el.a) - v(el.b));
         indCurrent.set(el.id, amps);
