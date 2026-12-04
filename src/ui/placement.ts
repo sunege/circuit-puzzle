@@ -12,7 +12,7 @@ import { LAB_DEFAULT_SOURCE } from '../stages/lab';
 import { markerRulesOf } from '../stages/fixtures';
 import { isFreeStage, isInventoryFree, isTimingLocked, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
-import { CELL, rotatePx } from './board/geometry';
+import { CELL, isForkShaped, isWideShaped, partBox, rotatePx } from './board/geometry';
 
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 
@@ -23,6 +23,11 @@ const BODY_HALF_LENGTH = 24;
 /** 当たり判定の半幅の下限(ワールド px)と、画面上の最小の半幅(px)。画面上で 44 px 以上にする。 */
 const BODY_MIN_HALF_WIDTH = 16;
 const TAP_HALF_SCREEN_PX = 22;
+
+/** 2 端子でない部品(当たりを選択の枠にそろえる。T204)。 */
+export function isBigShaped(type: PlacedPart['type']): boolean {
+  return isWideShaped(type) || isForkShaped(type) || type === 'pot';
+}
 
 /** 盤面に置いてある数(固定部品は数えない)。 */
 export function placedCount(board: BoardState, type: PartType): number {
@@ -295,7 +300,8 @@ export function tryRotate(board: BoardState, stage: StageLike, id: string): Boar
 /**
  * ワールド座標 (wx, wy) にある、選べる部品の id。なければ null。固定部品は withFixed が true なら含め、
  * 集合なら(動かせる固定部品 `movableFixedPartIds`。T88)そこに入るものだけ含める。
- * 当たり判定は部品の本体(端子の間の中央部)だけ。端子の上は配線(T12)に空けておく。
+ * 2 端子の部品の当たりは本体(端子の間の中央部)だけ。端子の上は配線(T12)に空けておく。
+ * 2 端子でない部品(T204)は選択の枠 `partBox` の四角全体(端子の点は `pickTarget` が優先する)。
  * 重なっていれば中心に近い方を返す。scale は盤面の拡大率で、画面上の幅が 44 px 以上になるよう広げる。
  */
 export function hitPart(board: BoardState, wx: number, wy: number, scale: number, withFixed: boolean | ReadonlySet<string> = false): string | null {
@@ -303,14 +309,21 @@ export function hitPart(board: BoardState, wx: number, wy: number, scale: number
   let best: { id: string; d: number } | null = null;
   for (const part of board.parts) {
     if (part.fixed && (withFixed === false || (withFixed !== true && !withFixed.has(part.id)))) continue;
-    const xf = part.type === 'transformer'; // トランス(T189)は 2 つのコイルと鉄心(局所 x 30〜90)で当たる
-    const [cx, cy] = rotatePx(xf ? CELL * 1.5 : CELL, 0, part.rot);
+    if (isBigShaped(part.type)) {
+      // 2 端子でない部品(オペアンプ・ゲート・トランス・フォーク形・可変抵抗)は、選択の枠(partBox)の四角で当たる
+      const box = partBox(part);
+      if (wx < box.x || wx > box.x + box.w || wy < box.y || wy > box.y + box.h) continue;
+      const d = Math.hypot(wx - (box.x + box.w / 2), wy - (box.y + box.h / 2));
+      if (!best || d <= best.d) best = { id: part.id, d };
+      continue;
+    }
+    const [cx, cy] = rotatePx(CELL, 0, part.rot);
     const dx = wx - (part.x * CELL + cx);
     const dy = wy - (part.y * CELL + cy);
     const [ux, uy] = rotatePx(1, 0, part.rot);
     const along = dx * ux + dy * uy;
     const across = -dx * uy + dy * ux;
-    if (Math.abs(along) > (xf ? BODY_HALF_LENGTH * 1.25 : BODY_HALF_LENGTH) || Math.abs(across) > (xf ? Math.max(halfWidth, CELL * 0.9) : halfWidth)) continue;
+    if (Math.abs(along) > BODY_HALF_LENGTH || Math.abs(across) > halfWidth) continue;
     const d = Math.hypot(dx, dy);
     if (!best || d <= best.d) best = { id: part.id, d };
   }

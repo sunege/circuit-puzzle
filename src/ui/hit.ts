@@ -1,6 +1,6 @@
 import type { BoardState, GridPoint, Marker } from '../board/model';
 import { CELL } from './board/geometry';
-import { hitPart } from './placement';
+import { hitPart, isBigShaped } from './placement';
 import { branchPoints, connectionPoints, hitConnection, hitFixedWire, hitWire } from './wiring';
 
 // 盤面を押したときに「何を押したか」を決める純粋な計算。DOM には触れない。
@@ -34,7 +34,10 @@ export function pickTarget(
 ): HitTarget {
   const point = opts.armed ? null : hitConnection(connectionPoints(board, markers), wx, wy, scale);
   const partId = hitPart(board, wx, wy, scale, opts.movable ?? false);
-  if (partId && (partId === opts.selectedId || !point)) return { kind: 'part', id: partId };
+  // 2 端子でない大きい部品(T204)は端子も枠の中なので、選択中でも端子の近くは接続点を優先する
+  const bigSelected = partId !== null && partId === opts.selectedId && isBigShaped(board.parts.find((p) => p.id === partId)!.type);
+  const nearPoint = bigSelected && point !== null && Math.hypot(wx - point.x * CELL, wy - point.y * CELL) <= CELL * POINT_PRIORITY_CELLS;
+  if (partId && ((partId === opts.selectedId && !nearPoint) || !point)) return { kind: 'part', id: partId };
   if (point) {
     if (partId && Math.hypot(wx - point.x * CELL, wy - point.y * CELL) > CELL * POINT_PRIORITY_CELLS) {
       return { kind: 'part', id: partId };
