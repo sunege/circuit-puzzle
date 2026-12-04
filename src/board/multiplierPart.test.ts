@@ -1,4 +1,4 @@
-// 掛け算器の部品(T231): 端子・本体・回転・重なり・ネットリスト・電流・電位・焼ける・品物。
+// 乗算器の部品(T231): 端子・本体・回転・重なり・ネットリスト・電流・電位・焼ける・品物。
 import { describe, expect, it } from 'vitest';
 import { simulate } from '../sim/transient';
 import { burnText, burnedParts, partIdOf } from '../stages/burn';
@@ -16,7 +16,7 @@ import { DEFAULT_LAB_SETTINGS } from '../stages/lab';
 const EMPTY: BoardState = { parts: [], wires: [] };
 const pts = (ps: { x: number; y: number }[]): string[] => ps.map((p) => `${p.x},${p.y}`);
 
-/** 電池 vx を X、電池 vy を Y に、OUT に負荷 ohms。掛け算器は (4,4): x (4,3)・y (4,5)・out (7,4)。 */
+/** 電池 vx を X、電池 vy を Y に、OUT に負荷 ohms。乗算器は (4,4): x (4,3)・y (4,5)・out (7,4)。 */
 function mulBoard(vx: number, vy: number, ohms: number, withLoadGround = true) {
   let b = addPart(EMPTY, { type: 'battery', x: 2, y: 3, rot: 90, value: vx }); // pos (2,3) neg (2,5)
   b = addPart(b, { type: 'battery', x: 2, y: 6, rot: 90, value: vy }); // pos (2,6) neg (2,8)
@@ -34,12 +34,12 @@ function mulBoard(vx: number, vy: number, ohms: number, withLoadGround = true) {
   return { board: b, markers };
 }
 
-describe('掛け算器の形(T231)', () => {
+describe('乗算器の形(T231)', () => {
   it('端子は x (0,−1)・y (0,1)・out (3,0)、本体は論理ゲートと同じ 4 点', () => {
     const b = addPart(EMPTY, { type: 'multiplier', x: 4, y: 5 });
     const part = b.parts[0];
     expect(part.value).toBeUndefined();
-    expect(CATALOG.multiplier).toMatchObject({ label: '掛け算器', valueKind: null, placeable: true });
+    expect(CATALOG.multiplier).toMatchObject({ label: '乗算器', valueKind: null, placeable: true });
     expect(terminalPositions(part).map((t) => t.name)).toEqual(['x', 'y', 'out']);
     expect(pts(terminalPositions(part))).toEqual(['4,4', '4,6', '7,5']);
     expect(pts(bodyPositions(part)).sort()).toEqual(['5,4', '5,5', '5,6', '6,5']);
@@ -69,7 +69,7 @@ describe('掛け算器の形(T231)', () => {
   });
 });
 
-describe('掛け算器のネットリスト・電流・電位(T231)', () => {
+describe('乗算器のネットリスト・電流・電位(T231)', () => {
   it('boardToNetlist が x・y・out を渡し、9 V × 5 V ÷ 10 で OUT が 4.4955 V(T230 と同じ)', () => {
     const { board, markers } = mulBoard(9, 5, 1000);
     const { netlist, markerNodes } = boardToNetlist(board, { markers, probes: [] });
@@ -99,18 +99,18 @@ describe('掛け算器のネットリスト・電流・電位(T231)', () => {
     const { board, markers } = mulBoard(9, 5, 1000, false); // 負荷の下を GND につながない
     const r = boardToNetlist(board, { markers, probes: [] });
     const el = r.netlist.elements.find((e) => e.kind === 'multiplier');
-    if (el?.kind !== 'multiplier') throw new Error('掛け算器がありません');
+    if (el?.kind !== 'multiplier') throw new Error('乗算器がありません');
     const def = definedNodes(r.netlist, 0);
     expect(def[el.out]).toBe(true);
     const lone = addPart(EMPTY, { type: 'multiplier', x: 4, y: 4 });
     const r2 = boardToNetlist(addWire(lone, { x: 4, y: 3 }, { x: 2, y: 3 }), { markers: [{ label: 'GND', x: 0, y: 0 }], probes: [] });
     const m = r2.netlist.elements.find((e) => e.kind === 'multiplier');
-    if (m?.kind !== 'multiplier') throw new Error('掛け算器がありません');
+    if (m?.kind !== 'multiplier') throw new Error('乗算器がありません');
     expect(definedNodes(r2.netlist, 0)[m.x]).toBe(false);
   });
 });
 
-describe('掛け算器が焼ける(T231)', () => {
+describe('乗算器が焼ける(T231)', () => {
   const heat = (ohms: number) => {
     const { board, markers } = mulBoard(9, 9, ohms);
     const { netlist } = boardToNetlist(board, { markers, probes: [] });
@@ -124,22 +124,22 @@ describe('掛け算器が焼ける(T231)', () => {
     const mul = a.list.filter((b) => b.kind === 'multiplier'); // 10 Ω の抵抗も熱で焼ける
     expect(mul).toHaveLength(1);
     expect(mul[0]).toMatchObject({ partId: a.part.id, kind: 'multiplier' });
-    expect(burnText(mul[0])).toContain('掛け算器の出力に');
+    expect(burnText(mul[0])).toContain('乗算器の出力に');
     expect(heat(1000).list).toEqual([]);
   });
 });
 
-describe('掛け算器の品物・値段・回路ファイル(T231)', () => {
-  it('キーは multiplier、名前は「掛け算器」、値段 80、初登場 99', () => {
+describe('乗算器の品物・値段・回路ファイル(T231)', () => {
+  it('キーは multiplier、名前は「乗算器」、値段 80、初登場 99', () => {
     expect(itemKey('multiplier')).toBe('multiplier');
     expect(defaultItemKey('multiplier')).toBe('multiplier');
     expect(parseItemKey('multiplier')).toEqual({ type: 'multiplier' });
-    expect(itemLabel('multiplier')).toBe('掛け算器');
+    expect(itemLabel('multiplier')).toBe('乗算器');
     expect(PRICES.multiplier).toBe(80);
     expect(PART_DEBUT_STAGE.multiplier).toBe(99);
   });
 
-  it('実験室の回路ファイルで掛け算器を含む盤面が読み書きできる', () => {
+  it('実験室の回路ファイルで乗算器を含む盤面が読み書きできる', () => {
     const b = addPart(EMPTY, { type: 'multiplier', x: 2, y: 3, rot: 90 });
     const parsed = parseLabFile(stringifyLabFile(toLabFile('掛け算', DEFAULT_LAB_SETTINGS, b)));
     expect('file' in parsed && parsed.file.board.parts[0]).toMatchObject({ type: 'multiplier', x: 2, y: 3, rot: 90 });

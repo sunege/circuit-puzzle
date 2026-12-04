@@ -138,7 +138,7 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   const xfModel = new Map<string, TransformerModel>();
   const xfCurrent = new Map<string, [number, number]>();
   for (const el of elements) if (el.kind === 'transformer') xfModel.set(el.id, transformerModel(el.ratio, dt));
-  // 掛け算器(T230): 次のステップの起電力(直前の v_x·v_y/10)。n = 0 は 0 V
+  // 乗算器(T230): 次のステップの起電力(直前の v_x·v_y/10)。n = 0 は 0 V
   const mulEmf = new Map<string, number>();
   // 状態を持つ素子(ダイオードなど)。状態はステップ間で引き継ぐ
   const devices = new DeviceBank(elements);

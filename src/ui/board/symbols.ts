@@ -237,7 +237,7 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         line(108, 0, 120, 0),
       ];
     case 'multiplier':
-      // 掛け算器(T231): 四角い箱の中に丸と ×。入力は X が上・Y が下(印は回しても読める向きに回し戻す)。出力は右の端から
+      // 乗算器(T231): 四角い箱の中に丸と ×。入力は X が上・Y が下(印は回しても読める向きに回し戻す)。出力は右の端から
       return [
         line(0, -40, 24, -40),
         line(0, 40, 24, 40),

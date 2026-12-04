@@ -24,7 +24,7 @@ const near = (actual: number, expected: number, rel = 1e-3): void => {
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(tol);
 };
 
-describe('掛け算器', () => {
+describe('乗算器', () => {
   it('直流: 9 V × 5 V ÷ 10 が 1 ステップ遅れて出る', () => {
     const r = simulate(
       { nodeCount: 4, elements: [bat('b1', 1, 9), bat('b2', 2, 5), mul(1, 2, 3), R('rl', 3, 0, 1000)] },

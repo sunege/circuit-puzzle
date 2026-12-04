@@ -66,7 +66,7 @@ export interface SimOptions {
 export interface SimResult {
   times: Float64Array; // 長さ S+1
   voltages: Float64Array[]; // voltages[node][n]。node 0 は常に 0
-  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタ(NPN・PNP)は `<id>:c`(コレクタへ流れ込む)・`<id>:b`(ベースへ流れ込む。PNP では負)。FET(T101)は `<id>:d`(ドレインへ流れ込む。P では導通中は負)。論理ゲート(T116)・掛け算器(T230)は `<id>:out`(out へ流れ出る)。トランス(T188)は `<id>:p`(一次: p1 へ流れ込む)・`<id>:s`(二次: s1 へ流れ込む。負荷へ電流を出しているときは負)
+  currents: Record<string, Float64Array>; // 電池・交流電源・電流計・インダクタ・ダイオード・LED・ツェナーの電流(要素 id → 時系列)。トランジスタ(NPN・PNP)は `<id>:c`(コレクタへ流れ込む)・`<id>:b`(ベースへ流れ込む。PNP では負)。FET(T101)は `<id>:d`(ドレインへ流れ込む。P では導通中は負)。論理ゲート(T116)・乗算器(T230)は `<id>:out`(out へ流れ出る)。トランス(T188)は `<id>:p`(一次: p1 へ流れ込む)・`<id>:s`(二次: s1 へ流れ込む。負荷へ電流を出しているときは負)
   short: { t: number; elementId: string; amps: number } | null;
   /** どこかの節点の電圧の絶対値が 1000 V を超えた最初の時刻(T44。計算は止めない) */
   spark: { t: number; volts: number } | null;

@@ -140,7 +140,7 @@ export function burnedParts(netlist: Netlist, sim: SimResult, dt: number, partOf
 export const partIdOf = (elementId: string): string => elementId.split(':')[0] as string;
 
 const fmtA = (a: number): string => (a >= 1 ? `約 ${a.toFixed(1)} A` : `約 ${Math.round(a * 1000)} mA`);
-export const KIND_NAME: Record<BurnKind, string> = { resistor: '抵抗', speaker: 'スピーカー', opamp: 'オペアンプ', multiplier: '掛け算器', led: 'LED', transistor: 'トランジスタ', fet: 'FET' };
+export const KIND_NAME: Record<BurnKind, string> = { resistor: '抵抗', speaker: 'スピーカー', opamp: 'オペアンプ', multiplier: '乗算器', led: 'LED', transistor: 'トランジスタ', fet: 'FET' };
 
 /** 手がかりの文(例: 「LED が焼けました(約 700 mA 流れています。50 mA までにしてください)」)。 */
 export function burnText(b: Burn): string {

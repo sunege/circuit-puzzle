@@ -335,7 +335,7 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
       { label: '出力の電流', value: `${BURN_LIMITS.opampOutA * 1e3} mA まで`, note: '超えると焼ける' },
       { label: '遅れ', value: '1 ステップ', note: '計算は 1 ステップ前の入力で決まる' },
     ],
-    real: '実物の掛け算 IC は、入力の範囲が決まっていて、直流の誤差(オフセット)や周波数による低下があります。',
+    real: '実物のアナログ乗算器(IC)は、入力の範囲が決まっていて、直流の誤差(オフセット)や周波数による低下があります。',
   },
   transformer: {
     rows: [

@@ -319,8 +319,8 @@ export const CATALOG: Record<PartType, PartDef> = {
   gateNand: gate('gateNand', 'NAND'),
   gateNor: gate('gateNor', 'NOR'),
   gateXor: gate('gateXor', 'XOR'),
-  // 掛け算器(T231): 論理ゲートと同じ形。X が上・Y が下の入力、OUT が右。OUT = X × Y ÷ 10 V。値なし
-  multiplier: gate('multiplier', '掛け算器', ['x', 'y', 'out']),
+  // 乗算器(T231): 論理ゲートと同じ形。X が上・Y が下の入力、OUT が右。OUT = X × Y ÷ 10 V。値なし
+  multiplier: gate('multiplier', '乗算器', ['x', 'y', 'out']),
   transformer: {
     // トランス(T189): 左が一次 p1(上)・p2(下)、右が二次 s1(上)・s2(下)。p1・s1 が巻き始め。値は巻数比 n(n : 1)
     type: 'transformer',
