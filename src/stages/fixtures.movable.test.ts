@@ -27,8 +27,8 @@ const stage2 = () => getStage(2);
 const solved2 = (): BoardState => withStageFixtures(stage2(), stage2().reference);
 
 describe('動かせる固定部品と OUT(fixtures.ts)', () => {
-  it('94 面の結果が試作と一致する', () => {
-    expect(allStages()).toHaveLength(94);
+  it('95 面の結果が試作と一致する', () => {
+    expect(allStages()).toHaveLength(95);
     for (const stage of allStages()) {
       const sources = stage.fixedParts.filter((f) => isSource(f.type)).map((f) => f.id);
       // 面 82・83 は、マイク v1 だけ GND への固定の配線で動かせず、電池 b1・b2 は動かせる(T195)

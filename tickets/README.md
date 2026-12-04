@@ -14,7 +14,7 @@
 
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
-| T232 | [面 98「乗算器を組む」(PWM)とワールド 13](T232-pwm-multiplier-stage.md) | なし | 未着手 |
+| T232 | [面 98「乗算器を組む」(PWM)とワールド 13](T232-pwm-multiplier-stage.md) | なし | 完了 |
 | T233 | [面 99〜101(音量の形・ポーンと鳴らす・ADSR)](T233-synth-envelope-stages.md) | T232 | 未着手 |
 | T234 | [面 102〜104(ゆらす・ドラム・ボス「鐘を鳴らす」)](T234-synth-motion-stages.md) | T233 | 未着手 |
 
