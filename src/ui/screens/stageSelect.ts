@@ -15,7 +15,7 @@ import { chaptersForWorld } from '../../learn/chapters';
 import { worldLearnTarget } from '../../learn/progress';
 import { h } from '../dom';
 import type { Sheet } from '../sheet';
-import { gotoLearn, gotoShop, gotoStage, setNotice } from '../state';
+import { clearSelectFocus, gotoLearn, gotoShop, gotoStage, setNotice } from '../state';
 import type { AppStore, MountScreen } from '../state';
 import { symbolIcon } from '../tray';
 import { openDataSheet } from './dataSheet';
@@ -75,7 +75,7 @@ function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLEle
   const cls = ['stage-card', playable ? '' : 'locked', cleared ? 'cleared' : ''].filter(Boolean).join(' ');
   const button = h(
     'button',
-    { class: cls, type: 'button' },
+    { class: cls, type: 'button', 'data-stage-id': String(stage.id) },
     h(
       'span',
       { class: 'stage-card-head' },
@@ -101,7 +101,7 @@ function labCard(save: SaveData, onPick: () => void): HTMLElement {
   const open = canPlayLab(save);
   const button = h(
     'button',
-    { class: open ? 'stage-card stage-lab-card' : 'stage-card stage-lab-card locked' },
+    { class: open ? 'stage-card stage-lab-card' : 'stage-card stage-lab-card locked', 'data-stage-id': String(LAB_STAGE_ID) },
     h('span', { class: 'stage-lab-name' }, '🔬 実験室'),
     h('span', { class: 'stage-lab-sub' }, open ? '目標なしで、自由に組んで波形を見る' : `面 ${displayNo(LAB_UNLOCK_STAGE)} をクリアすると開く`),
   );
@@ -198,6 +198,13 @@ export const mountStageSelect: MountScreen = (root, store) => {
     list,
   );
   root.append(screen);
+
+  // 面から戻ったときは、その面のカードを画面の中ほどに出す(T205)。ホームのタブから来たときは合わせない
+  const focusId = store.getState().selectFocus;
+  if (focusId !== undefined) {
+    clearSelectFocus(store);
+    requestAnimationFrame(() => list.querySelector(`[data-stage-id="${focusId}"]`)?.scrollIntoView({ block: 'center' }));
+  }
 
   const unsubscribe = store.subscribe((state, prev) => {
     if (state.notice !== prev.notice) paintNotice();

@@ -49,6 +49,8 @@ export interface AppState {
   shopFrom: number | null;
   /** 一覧に出す知らせ(URL の回路を開けなかった理由など。T96)。 */
   notice?: string;
+  /** 一覧に戻ったとき、中ほどに見せるカードの面の id(直前に遊んだ面。T205)。一覧が使ったら消す。 */
+  selectFocus?: number;
 }
 
 export type AppStore = Store<AppState>;
@@ -59,8 +61,18 @@ export type MountScreen = (root: HTMLElement, store: AppStore) => () => void;
 export const createAppStore = (save: SaveData = createInitialSave()): AppStore =>
   createStore<AppState>({ screen: 'stageSelect', play: null, learn: null, save, shopFrom: null });
 
+/** 一覧に戻る。play から来たときは、その面(実験室を含む。自作・単元の面は除く)を selectFocus に覚える(T205)。 */
 export function gotoStageSelect(store: AppStore): void {
-  store.setState((s) => ({ ...s, screen: 'stageSelect', play: null, learn: null, shopFrom: null }));
+  store.setState((s) => {
+    const id = s.play?.stageId;
+    const focus = id !== undefined && s.screen === 'play' && id !== CUSTOM_PREVIEW_ID && customIndexOf(id) === null && !isLessonStageId(id) ? id : undefined;
+    return { ...s, screen: 'stageSelect', play: null, learn: null, shopFrom: null, selectFocus: focus };
+  });
+}
+
+/** 一覧が selectFocus を使い終わったら消す(T205)。 */
+export function clearSelectFocus(store: AppStore): void {
+  store.setState((s) => (s.selectFocus === undefined ? s : { ...s, selectFocus: undefined }));
 }
 
 /** 「学ぶ」を開く。lessonId が null なら単元の一覧、あればその単元の最初のカードから(T142)。 */

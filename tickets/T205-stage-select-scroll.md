@@ -26,3 +26,6 @@
 - 一覧のスクロール位置そのものを覚えること(戻ったときに、その面のカードを中ほどに出すだけ)
 
 ## 実装メモ
+
+- `gotoStageSelect` が play の面 id を `selectFocus` に入れ、一覧の mount で中ほどに出して `clearSelectFocus`。`gotoStage` は状態を作り直すので selectFocus は自然に消える。
+- 自作・単元の面・自作プレビューからは入れない。カード(実験室含む)に `data-stage-id`。

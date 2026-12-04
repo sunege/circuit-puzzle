@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import { LAB_STAGE_ID } from '../stages/lab';
-import { createAppStore, addCoins, finishLesson, gotoLearn, gotoLessonStage, markCardDone, returnToLesson, setLearnCard, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
+import { clearSelectFocus, createAppStore, addCoins, finishLesson, gotoLearn, gotoLessonStage, markCardDone, returnToLesson, setLearnCard, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
 import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
@@ -57,6 +57,21 @@ describe('面に入る・ショップの行き来', () => {
     expect(store.getState().shopFrom).toBeNull();
     undoBoard(store);
     expect(store.getState().play?.history.present.parts.filter((p) => p.type === 'resistor')).toHaveLength(1);
+  });
+
+  it('面から一覧に戻ると selectFocus にその面の id が入る。一覧から来たときや面に入り直したときは入らない(T205)', () => {
+    const store = createAppStore();
+    gotoStageSelect(store);
+    expect(store.getState().selectFocus).toBeUndefined();
+    gotoStage(store, 3);
+    gotoStageSelect(store);
+    expect(store.getState().selectFocus).toBe(3);
+    clearSelectFocus(store);
+    expect(store.getState().selectFocus).toBeUndefined();
+    gotoStage(store, 3);
+    gotoStageSelect(store);
+    gotoStage(store, 4);
+    expect(store.getState().selectFocus).toBeUndefined();
   });
 
   it('一覧から来たショップは play を持たず、一覧へ戻る(T80)', () => {
