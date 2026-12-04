@@ -1,5 +1,5 @@
 import { bandNoise } from './noise';
-import type { PeriodicWave, SourceParams, Wave } from './types';
+import type { AmMod, PeriodicWave, SourceParams, Wave } from './types';
 
 export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'noise'];
 
@@ -31,10 +31,15 @@ export function waveShape(wave: PeriodicWave, x: number): number {
 /** 信号源の時刻 t [s] の起電力 [V]。 */
 export function sourceEmf(p: SourceParams, t: number): number {
   const wave = p.wave ?? 'sine';
-  const main = wave === 'noise' ? bandNoise(p.seed ?? 1, p.amplitude, p.hz, t) : p.amplitude * waveShape(wave, p.hz * t);
+  const main = wave === 'noise' ? bandNoise(p.seed ?? 1, p.amplitude, p.hz, t) : p.amplitude * waveShape(wave, p.hz * t) * envelope(p.mod, t);
   let v = (p.offset ?? 0) + main;
-  if (p.extra) v += p.extra.amplitude * Math.sin(2 * Math.PI * p.extra.hz * t);
+  if (p.extra) v += p.extra.amplitude * envelope(p.extra.mod, t) * Math.sin(2 * Math.PI * p.extra.hz * t);
   return v;
+}
+
+/** AM の包絡線 1 + depth·sin(2π·hz·t)。mod がなければ 1。 */
+function envelope(mod: AmMod | undefined, t: number): number {
+  return mod ? 1 + mod.depth * Math.sin(2 * Math.PI * mod.hz * t) : 1;
 }
 
 type Fail = (path: string, msg: string) => never;
@@ -57,6 +62,12 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
     if (n <= 0) fail(at, 'は正の数でなければなりません');
     return n;
   };
+  const readMod = (u: unknown, at: string): AmMod => {
+    const m = obj(u, at);
+    const depth = finite(m.depth, `${at}.depth`);
+    if (depth < 0 || depth > 1) fail(`${at}.depth`, 'は 0 以上 1 以下でなければなりません');
+    return { depth, hz: positive(m.hz, `${at}.hz`) };
+  };
   const o = obj(v, path);
   const p: SourceParams = { amplitude: finite(o.amplitude, `${path}.amplitude`), hz: positive(o.hz, `${path}.hz`) };
   if (o.wave !== undefined) {
@@ -72,6 +83,11 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
   if (o.extra !== undefined) {
     const e = obj(o.extra, `${path}.extra`);
     p.extra = { amplitude: finite(e.amplitude, `${path}.extra.amplitude`), hz: positive(e.hz, `${path}.extra.hz`) };
+    if (e.mod !== undefined) p.extra.mod = readMod(e.mod, `${path}.extra.mod`);
+  }
+  if (o.mod !== undefined) {
+    if (p.wave === 'noise') fail(`${path}.mod`, 'は雑音には付けられません');
+    p.mod = readMod(o.mod, `${path}.mod`);
   }
   return p;
 }

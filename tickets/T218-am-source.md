@@ -39,3 +39,8 @@
 - 深さを実験室で選ぶこと(0.5 固定)
 
 ## 実装メモ
+- 型 `AmMod { depth, hz }`・`SourceParams.mod`・`extra.mod`。式は `source.ts` の `envelope`、読み込みは `readSourceParams`(depth 0〜1・hz 正・noise に mod 不可)。mod なしの数値は変わらない(全テスト 1948 件通過)。
+- チケットのテストの「t = 0.00255 は +9.00 V」は符号違い: キャリアの位相は 12.75 周期で谷なので式どおりは −9.0 V(大きさは 9.0)。テストは式どおりの値で比べた。タンクの最大は 2.0〜2.7 V に収まった。
+- `board/model.ts` の `sameParams` に mod の比較を足した(これがないと設定シートの変更が盤に入らない)。実験室は `LAB_MOD_HZS`・`LAB_MOD_DEPTH`・`withMod`・`withExtraMod`(`stages/lab.ts`)。雑音を選ぶと mod を外す。`labSweep` の掃引は mod も外す。
+- 文字は mod ありで 1 行目「AM ±6 V・5 kHz」、次の行「声 100 Hz」、足す波は「＋ AM ±6 V・8 kHz・声 150 Hz」。記号は `amPath()`(包絡線のある波)。
+- 後続: 実験室の刻みは変えていない(キャリア 500 Hz でグラフは最小〜最大の帯になる)。

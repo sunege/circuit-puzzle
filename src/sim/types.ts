@@ -9,13 +9,20 @@ export type Wave = 'sine' | 'square' | 'triangle' | 'noise';
 export type PeriodicWave = Exclude<Wave, 'noise'>;
 
 /** 信号源(acSource)の設定。起電力 = offset + amplitude·w(hz·t) + extra.amplitude·sin(2π·extra.hz·t) */
+/** 振れ幅の変調(AM)。振れ幅 × (1 + depth·sin(2π·hz·t))。depth は 0〜1、hz は声の周波数。 */
+export interface AmMod {
+  depth: number;
+  hz: number;
+}
+
 export interface SourceParams {
   amplitude: number; // V
   hz: number;
   wave?: Wave; // 省略は sine
   seed?: number; // 雑音(wave: 'noise')の種。0〜2147483647 の整数、省略は 1(T138)
   offset?: number; // V。省略は 0
-  extra?: { amplitude: number; hz: number }; // 2 つ目の正弦波を足す(混ざった波)
+  mod?: AmMod; // 主の波の振れ幅を変調する(AM。T218)
+  extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す(混ざった波)。mod は足す波の変調
 }
 
 /** 論理ゲートの種類(T116。足すときは src/sim/gate.ts の gateLogic にも足す) */

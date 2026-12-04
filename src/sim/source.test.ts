@@ -95,6 +95,60 @@ describe('readSourceParams', () => {
   });
 });
 
+describe('AM(mod)', () => {
+  const A: SourceParams = { amplitude: 6, hz: 5000, mod: { depth: 0.5, hz: 100 } };
+  const formula = (t: number): number => 6 * Math.sin(2 * Math.PI * 5000 * t) * (1 + 0.5 * Math.sin(2 * Math.PI * 100 * t));
+
+  it('式どおり(声の山の近くは振れ幅 9 V、谷の近くは 3 V)', () => {
+    expect(sourceEmf(A, 0.00255)).toBeCloseTo(formula(0.00255), 9);
+    expect(Math.abs(sourceEmf(A, 0.00255))).toBeCloseTo(9, 1);
+    expect(sourceEmf(A, 0.00755)).toBeCloseTo(formula(0.00755), 9);
+    expect(Math.abs(sourceEmf(A, 0.00755))).toBeCloseTo(3, 1);
+  });
+
+  it('mod がなければ今と同じ値', () => {
+    const { mod: _m, ...plain } = A;
+    for (const t of [0, 0.00013, 0.00255]) expect(sourceEmf(plain, t)).toBeCloseTo(6 * Math.sin(2 * Math.PI * 5000 * t), 12);
+  });
+
+  it('足す波にも mod を付けられる', () => {
+    const p: SourceParams = { ...A, extra: { amplitude: 6, hz: 8000, mod: { depth: 0.5, hz: 150 } } };
+    for (const t of [0.00013, 0.00255, 0.00755, 0.0123]) {
+      const e = 6 * Math.sin(2 * Math.PI * 8000 * t) * (1 + 0.5 * Math.sin(2 * Math.PI * 150 * t));
+      expect(sourceEmf(p, t)).toBeCloseTo(formula(t) + e, 9);
+    }
+  });
+
+  it('readSourceParams: 正しい mod を読み、不正な mod を拒む', () => {
+    const ok = { amplitude: 6, hz: 5000, mod: { depth: 0.5, hz: 100 }, extra: { amplitude: 6, hz: 8000, mod: { depth: 1, hz: 150 } } };
+    expect(readSourceParams(ok, 'p', fail)).toEqual(ok);
+    expect(() => readSourceParams({ ...ok, mod: { depth: -0.1, hz: 100 } }, 'p', fail)).toThrow('p.mod.depth');
+    expect(() => readSourceParams({ ...ok, mod: { depth: 1.5, hz: 100 } }, 'p', fail)).toThrow('p.mod.depth');
+    expect(() => readSourceParams({ ...ok, mod: { depth: 0.5, hz: 0 } }, 'p', fail)).toThrow('p.mod.hz');
+    expect(() => readSourceParams({ ...ok, extra: { amplitude: 1, hz: 1, mod: { depth: 2, hz: 1 } } }, 'p', fail)).toThrow('p.extra.mod.depth');
+    expect(() => readSourceParams({ amplitude: 1, hz: 100, wave: 'noise', mod: { depth: 0.5, hz: 10 } }, 'p', fail)).toThrow('p.mod');
+  });
+
+  it('アンテナ(2 局)→ 4.7 kΩ → LC のタンク: 10 ms 以降の最大が 2.0〜2.7 V', () => {
+    const net: Netlist = {
+      nodeCount: 3,
+      elements: [
+        { kind: 'acSource', id: 'S', pos: 1, neg: 0, ...A, extra: { amplitude: 6, hz: 8000, mod: { depth: 0.5, hz: 150 } } },
+        { kind: 'resistor', id: 'R', a: 1, b: 2, ohms: 4700 },
+        { kind: 'inductor', id: 'L', a: 2, b: 0, henries: 2.2e-3 },
+        { kind: 'capacitor', id: 'C', a: 2, b: 0, farads: 0.47e-6 },
+      ],
+    };
+    const r = simulate(net, { duration: 0.03, dt: 1e-6 });
+    let max = 0;
+    r.voltages[2].forEach((v, i) => {
+      if (i * 1e-6 >= 0.01) max = Math.max(max, Math.abs(v));
+    });
+    expect(max).toBeGreaterThan(2.0);
+    expect(max).toBeLessThan(2.7);
+  });
+});
+
 describe('方形波を RC に入れる', () => {
   // 0〜5 V・1 Hz の方形波 → 1 kΩ → 100 µF → 接地。τ = 0.1 s
   const net: Netlist = {

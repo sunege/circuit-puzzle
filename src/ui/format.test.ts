@@ -47,6 +47,16 @@ describe('formatSource', () => {
     expect(formatSource({ amplitude: 1, hz: 1500, wave: 'sine', offset: -1 })).toBe('交流 -2〜0 V・1.5 kHz');
   });
 
+  it('AM(mod)は 1 行目が「AM」で、声の行が付く', () => {
+    expect(formatSource({ amplitude: 6, hz: 5000, mod: { depth: 0.5, hz: 100 } })).toBe('AM ±6 V・5 kHz\n声 100 Hz');
+    expect(formatSource({ amplitude: 6, hz: 5000, mod: { depth: 0.5, hz: 100 }, extra: { amplitude: 6, hz: 8000, mod: { depth: 0.5, hz: 150 } } })).toBe(
+      'AM ±6 V・5 kHz\n声 100 Hz\n＋ AM ±6 V・8 kHz・声 150 Hz',
+    );
+    expect(formatSource({ amplitude: 5, hz: 10, extra: { amplitude: 1, hz: 200, mod: { depth: 0.5, hz: 100 } } })).toBe(
+      '混ざった波 ±5 V・10 Hz\n＋ AM ±1 V・200 Hz・声 100 Hz',
+    );
+  });
+
   it('2 つ目の正弦波があれば 2 行', () => {
     expect(formatSource({ amplitude: 5, hz: 10, extra: { amplitude: 1, hz: 200 } })).toBe('混ざった波 ±5 V・10 Hz\n＋ ±1 V・200 Hz');
     expect(formatSource({ amplitude: 2, hz: 5, wave: 'square', extra: { amplitude: 0.5, hz: 100 } })).toBe(

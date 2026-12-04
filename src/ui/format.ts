@@ -14,13 +14,20 @@ export const formatHertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1
 
 /**
  * 信号源の文字。1 行目は種類・電圧の範囲・周波数(「方形波 0〜5 V・1 Hz」「交流 ±5 V・10 Hz」)。
- * 2 つ目の正弦波があれば 1 行目の種類を「混ざった波」(元が正弦波のとき)にし、2 行目に「＋ ±1 V・200 Hz」。行は \n で区切る。
+ * 2 つ目の正弦波があれば 1 行目の種類を「混ざった波」(元が正弦波のとき)にし、2 行目に「＋ ±1 V・200 Hz」。
+ * mod(AM)があれば 1 行目の種類を「AM」にし、次の行に「声 100 Hz」。足す波に mod があれば「＋ AM ±6 V・8 kHz・声 150 Hz」。行は \n で区切る。
  */
 export function formatSource(p: SourceParams): string {
   const wave = p.wave ?? 'sine';
-  const name = p.extra && wave === 'sine' ? '混ざった波' : WAVE_NAMES[wave];
+  const name = p.mod ? (wave === 'sine' ? 'AM' : `${WAVE_NAMES[wave]} AM`) : p.extra && wave === 'sine' ? '混ざった波' : WAVE_NAMES[wave];
   const first = `${name} ${volts(p.amplitude, p.offset ?? 0)}・${formatHertz(p.hz)}`;
-  return p.extra ? `${first}\n＋ ${volts(p.extra.amplitude, 0)}・${formatHertz(p.extra.hz)}` : first;
+  const lines = [first];
+  if (p.mod) lines.push(`声 ${formatHertz(p.mod.hz)}`);
+  if (p.extra) {
+    const m = p.extra.mod;
+    lines.push(`＋ ${m ? 'AM ' : ''}${volts(p.extra.amplitude, 0)}・${formatHertz(p.extra.hz)}${m ? `・声 ${formatHertz(m.hz)}` : ''}`);
+  }
+  return lines.join('\n');
 }
 
 /** 電圧・電流の「ずれ」を表示用にする。小数 1〜2 桁(例: 0.8、1.5、0.35)。単位は V か mA(x は V か A で渡す)。 */

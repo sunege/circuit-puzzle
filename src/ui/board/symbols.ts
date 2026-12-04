@@ -17,15 +17,29 @@ function wavePath(wave: Wave, cy: number, a: number): string {
   }
 }
 
+/** AM の印: ふくらんだりしぼんだりする正弦波(x 28〜52、真ん中がいちばん大きい)。 */
+function amPath(): string {
+  const pts: string[] = [];
+  for (let i = 0; i <= 48; i++) {
+    const u = i / 2; // 0〜24
+    const y = -7 * (0.25 + 0.75 * Math.sin((Math.PI * u) / 24)) * Math.sin((2 * Math.PI * u) / 4);
+    pts.push(`${i === 0 ? 'M' : 'L'}${(28 + u).toFixed(1)} ${y.toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
+
 /**
  * 信号源の印。2 つ目の正弦波があれば、元の波の下に小さな ~ を重ねる。
  * 部品を回しても波が横向き(時間が右へ進む向き)に見えるよう、丸の中心で -rot だけ回し戻す。
  */
 function waveGlyph(params: SourceParams | undefined, rot: Rot): SVGElement {
   const wave = params?.wave ?? 'sine';
-  const paths = params?.extra
-    ? [wavePath(wave, -5, 4), wavePath('sine', 6, 3)]
-    : [wavePath(wave, 0, 6)];
+  const am = params?.mod !== undefined || params?.extra?.mod !== undefined;
+  const paths = am
+    ? [amPath()]
+    : params?.extra
+      ? [wavePath(wave, -5, 4), wavePath('sine', 6, 3)]
+      : [wavePath(wave, 0, 6)];
   const attrs: Record<string, string> = rot === 0 ? {} : { transform: `rotate(${-rot} 40 0)` };
   return s('g', attrs, ...paths.map((d) => s('path', { d, class: 'thin' })));
 }

@@ -28,7 +28,24 @@ export function defaultExtraHz(hz: number): number {
 export function withExtraAmplitude(params: SourceParams, amplitude: number | null): SourceParams {
   const { extra, ...rest } = params;
   if (amplitude === null) return rest;
-  return { ...rest, extra: { amplitude, hz: extra?.hz ?? defaultExtraHz(params.hz) } };
+  return { ...rest, extra: { amplitude, hz: extra?.hz ?? defaultExtraHz(params.hz), ...(extra?.mod ? { mod: extra.mod } : {}) } };
+}
+
+/** AM(T218)の声の速さの選べる値と、深さ(固定) */
+export const LAB_MOD_HZS: readonly number[] = [100, 150, 200];
+export const LAB_MOD_DEPTH = 0.5;
+
+/** 主の波に AM をかけた信号源(null なら mod を持たない形に)。 */
+export function withMod(params: SourceParams, hz: number | null): SourceParams {
+  const { mod: _mod, ...rest } = params;
+  return hz === null ? rest : { ...rest, mod: { depth: LAB_MOD_DEPTH, hz } };
+}
+
+/** 足す波に AM をかけた信号源(extra がなければ変えない。null なら extra.mod を持たない形に)。 */
+export function withExtraMod(params: SourceParams, hz: number | null): SourceParams {
+  if (!params.extra) return params;
+  const { mod: _mod, ...rest } = params.extra;
+  return { ...params, extra: hz === null ? rest : { ...rest, mod: { depth: LAB_MOD_DEPTH, hz } } };
 }
 
 /** 足す波の速さを hz にした信号源(extra がなければ変えない)。 */

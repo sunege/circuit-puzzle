@@ -28,7 +28,7 @@ const paramsOf = (p: PlacedPart): NonNullable<PlacedPart['params']> => p.params 
 export function sweepNetlist(stage: StageDef, board: BoardState, sourceId: string, hz: number): { netlist: Netlist; probes: Probe[] } {
   const swept: BoardState = {
     ...board,
-    parts: board.parts.map((p) => (p.id === sourceId && p.type === 'acSource' ? { ...p, params: { ...paramsOf(p), wave: 'sine', hz, extra: undefined } } : p)),
+    parts: board.parts.map((p) => (p.id === sourceId && p.type === 'acSource' ? { ...p, params: { ...paramsOf(p), wave: 'sine', hz, extra: undefined, mod: undefined } } : p)),
   };
   const full = withStageFixtures(stage, swept);
   const { netlist, probes } = boardToNetlist(full, netlistContextOf(stage, full));

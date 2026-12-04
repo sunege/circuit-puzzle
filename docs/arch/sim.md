@@ -17,7 +17,7 @@
 
 - ステップ n = 0..S。S = round(duration / Δt)。tₙ = n·Δt。n = 0 から後退オイラーで解く。コンデンサの「直前の電圧」は n = 0 のとき 0 V(未充電で開始)。
 - スイッチの状態は、時刻 tₙ + 1e-9 以下のイベントをすべて適用した状態。
-- 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ) + extra.amplitude·sin(2π·extra.hz·tₙ)`(`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1。wave 省略は sine、offset 省略は 0。
+- 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ)·(1 + mod.depth·sin(2π·mod.hz·tₙ)) + extra.amplitude·(1 + extra.mod.depth·sin(2π·extra.mod.hz·tₙ))·sin(2π·extra.hz·tₙ)`(mod・extra.mod がなければ括弧は 1。AM は T218。雑音には mod を付けない)(`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1。wave 省略は sine、offset 省略は 0。
 - 雑音(T138): `wave: 'noise'` のとき主な波は `bandNoise(seed ?? 1, amplitude, hz, t)`(`src/sim/noise.ts`。`mix32`・`noiseGauss(stream, k)`・`NOISE_POINTS_PER_HZ` = 4 も export。t と seed だけで決まる)。offset・extra は足す。
 - 熱雑音(T139): `SimOptions.thermalNoise` があると、各抵抗に電流源(標準偏差 √(2kT/(R·dt)))を並列に足す。
 
@@ -89,13 +89,15 @@ export type SwitchEvent = { t: number; closed: boolean };
 export type SpdtEvent = { t: number; to: 'a' | 'b' };
 export type Wave = 'sine' | 'square' | 'triangle' | 'noise';
 export type PeriodicWave = Exclude<Wave, 'noise'>;   // waveShape の引数
+export interface AmMod { depth: number; hz: number } // 振れ幅 × (1 + depth·sin(2π·hz·t))
 export interface SourceParams {
   amplitude: number;                  // V
   hz: number;
   wave?: Wave;                        // 省略は sine
   seed?: number;                      // 0〜2147483647 の整数、省略は 1。noise のときだけ意味を持つ
   offset?: number;                    // V。省略は 0
-  extra?: { amplitude: number; hz: number }; // 2 つ目の正弦波を足す
+  mod?: AmMod;                        // 主の波の振れ幅の変調(AM)。{ depth: 0〜1, hz: 声 }。noise には付けない
+  extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す。mod は足す波の AM
 }
 export type ElementSpec = /* kind ごとの union。kind と端子名は 3.3 の表のとおり(型の全文は types.ts)。各要素に id: string */;
 
@@ -126,7 +128,7 @@ export const WAVES: readonly Wave[];
 export function waveShape(wave: PeriodicWave, x: number): number;  // x は周期を単位にした位相
 export function sourceEmf(p: SourceParams, t: number): number;
 export function readSourceParams(v: unknown, path: string, fail: (path: string, msg: string) => never): SourceParams;
-// 有限の数・hz > 0・wave は WAVES のどれか・seed・extra も調べる。不正なら fail(場所, 理由)。validateStage とセーブの読み込みが使う
+// 有限の数・hz > 0・wave は WAVES のどれか・seed・extra・mod(depth は 0 以上 1 以下、hz は正、noise に mod は不可)も調べる。不正なら fail(場所, 理由)。validateStage とセーブの読み込みが使う
 ```
 
 ```ts
