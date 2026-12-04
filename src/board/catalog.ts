@@ -43,14 +43,14 @@ const two = (a: string, b: string): TerminalDef[] => [
 ];
 
 /** 論理ゲート(T116): オペアンプと同じ形。入力 a が上・b が下、出力 y が右。電源は内蔵。値なし */
-function gate(type: PartType, label: string): PartDef {
+function gate(type: PartType, label: string, [a, b, y] = ['a', 'b', 'y']): PartDef {
   return {
     type,
     label,
     terminals: [
-      { name: 'a', dx: 0, dy: -1 },
-      { name: 'b', dx: 0, dy: 1 },
-      { name: 'y', dx: 3, dy: 0 },
+      { name: a, dx: 0, dy: -1 },
+      { name: b, dx: 0, dy: 1 },
+      { name: y, dx: 3, dy: 0 },
     ],
     body: [
       { dx: 1, dy: -1 },
@@ -319,15 +319,8 @@ export const CATALOG: Record<PartType, PartDef> = {
   gateNand: gate('gateNand', 'NAND'),
   gateNor: gate('gateNor', 'NOR'),
   gateXor: gate('gateXor', 'XOR'),
-  multiplier: {
-    // 掛け算器(T231): 論理ゲートと同じ形。X が上・Y が下の入力、OUT が右。OUT = X × Y ÷ 10 V。値なし
-    ...gate('multiplier', '掛け算器'),
-    terminals: [
-      { name: 'x', dx: 0, dy: -1 },
-      { name: 'y', dx: 0, dy: 1 },
-      { name: 'out', dx: 3, dy: 0 },
-    ],
-  },
+  // 掛け算器(T231): 論理ゲートと同じ形。X が上・Y が下の入力、OUT が右。OUT = X × Y ÷ 10 V。値なし
+  multiplier: gate('multiplier', '掛け算器', ['x', 'y', 'out']),
   transformer: {
     // トランス(T189): 左が一次 p1(上)・p2(下)、右が二次 s1(上)・s2(下)。p1・s1 が巻き始め。値は巻数比 n(n : 1)
     type: 'transformer',
