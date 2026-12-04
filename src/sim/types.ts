@@ -8,13 +8,13 @@ export type Wave = 'sine' | 'square' | 'triangle' | 'noise';
 /** 周期のある波(waveShape の引数)。 */
 export type PeriodicWave = Exclude<Wave, 'noise'>;
 
-/** 信号源(acSource)の設定。起電力 = offset + amplitude·w(hz·t) + extra.amplitude·sin(2π·extra.hz·t) */
 /** 振れ幅の変調(AM)。振れ幅 × (1 + depth·sin(2π·hz·t))。depth は 0〜1、hz は声の周波数。 */
 export interface AmMod {
   depth: number;
   hz: number;
 }
 
+/** 信号源(acSource)の設定。起電力 = offset + amplitude·w(hz·t)·(1 + mod) + extra.amplitude·(1 + extra.mod)·sin(2π·extra.hz·t) */
 export interface SourceParams {
   amplitude: number; // V
   hz: number;
