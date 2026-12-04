@@ -70,7 +70,7 @@ export type { BlackBoxDef, BlackBoxChoice } from './blackBox';
 export type { FaultDef } from '../board/netlist';
 
 /** 面の時間刻みとして書ける値 [s]。1e-6 はキャリアのある面(T219) */
-export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4, 1e-6];
+export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4, 1e-6, 2e-7];
 
 /** パズルの面のステップ数(durationS / dtS)の上限(T219)。 */
 export const MAX_STAGE_STEPS = 30000;

@@ -30,12 +30,12 @@ const varcap87 = (setting: number): BoardState =>
 
 describe('面 86 電波をつかまえる', () => {
   const st = getStage(86);
-  it('定義: envelope・0.05・fromS 0.01、刻み 1e-6、コンデンサ 1 つ、盤 15×11', () => {
-    expect(st.judge).toEqual({ type: 'envelope', tolerance: 0.05, fromS: 0.01 });
-    expect([st.dtS, st.durationS]).toEqual([1e-6, 0.03]);
+  it('定義: envelope・0.05・fromS 0.002、刻み 2e-7、コンデンサ 1 つ、盤 15×11', () => {
+    expect(st.judge).toEqual({ type: 'envelope', tolerance: 0.05, fromS: 0.002 });
+    expect([st.dtS, st.durationS]).toEqual([2e-7, 0.006]);
     expect(st.limits).toEqual({ capacitor: 1 });
     expect(st.board).toEqual({ cols: 15, rows: 11 });
-    expect(validateStage(JSON.parse(JSON.stringify(st)))).toBeTruthy();
+    expect(validateStage(JSON.parse(JSON.stringify(st)))).toBeTruthy(); // dtS 2e-7・0.006 s
   });
   it('想定解 0.47 µF は誤差 0 で合格', () => {
     const ev = evaluateBoard(st, solution(86));
@@ -43,10 +43,10 @@ describe('面 86 電波をつかまえる', () => {
     expect(ev.judge?.error).toBe(0);
     expect(ev.judge?.passed).toBe(true);
   });
-  it('通らないもの: 0.33 µF 0.297・0.68 µF 0.322・1 µF 0.345・コンデンサなし 0.343', () => {
-    expect(errorOf(86, cap86(0.33e-6))).toBeCloseTo(0.297, 2);
-    expect(errorOf(86, cap86(0.68e-6))).toBeCloseTo(0.322, 2);
-    expect(errorOf(86, cap86(1e-6))).toBeCloseTo(0.345, 2);
+  it('通らないもの: 0.33 µF 0.298・0.68 µF 0.323・1 µF 0.346・コンデンサなし 0.343', () => {
+    expect(errorOf(86, cap86(0.33e-6))).toBeCloseTo(0.298, 2);
+    expect(errorOf(86, cap86(0.68e-6))).toBeCloseTo(0.323, 2);
+    expect(errorOf(86, cap86(1e-6))).toBeCloseTo(0.346, 2);
     expect(errorOf(86, cap86(null))).toBeCloseTo(0.343, 2);
     expect(evaluateBoard(st, cap86(0.33e-6)).judge?.passed).toBe(false);
   });
@@ -55,22 +55,20 @@ describe('面 86 電波をつかまえる', () => {
 describe('面 87 つまみで局を選ぶ', () => {
   const st = getStage(87);
   it('定義: envelope・0.08、可変コンデンサ 1 つ、アンテナは A 局と B 局', () => {
-    expect(st.judge).toEqual({ type: 'envelope', tolerance: 0.08, fromS: 0.01 });
+    expect(st.judge).toEqual({ type: 'envelope', tolerance: 0.08, fromS: 0.002 });
     expect(st.limits).toEqual({ varcap: 1 });
-    expect(st.fixedParts.find((p) => p.type === 'acSource')?.params?.extra?.hz).toBe(8000);
+    expect(st.fixedParts.find((p) => p.type === 'acSource')?.params?.extra?.hz).toBe(40000);
   });
   it('想定解 0.255 は誤差 0 で合格', () => {
     const ev = evaluateBoard(st, solution(87));
     expect(ev.judge?.error).toBe(0);
     expect(ev.judge?.passed).toBe(true);
   });
-  it('既定の 0.5(0.286)・A 局の 0.67(0.135)・0.22(0.102)・0.29(0.115)は不合格、0.23(0.065)・0.28(0.075)は合格', () => {
-    expect(errorOf(87, varcap87(0.5))).toBeCloseTo(0.286, 2);
+  it('既定の 0.5(0.287)・A 局の 0.67(0.135)・0.22(0.104)・0.29(0.117)は不合格、0.23・0.28 は合格', () => {
+    expect(errorOf(87, varcap87(0.5))).toBeCloseTo(0.287, 2);
     expect(errorOf(87, varcap87(0.67))).toBeCloseTo(0.135, 2);
-    expect(errorOf(87, varcap87(0.22))).toBeCloseTo(0.102, 2);
-    expect(errorOf(87, varcap87(0.29))).toBeCloseTo(0.115, 2);
-    expect(errorOf(87, varcap87(0.23))).toBeCloseTo(0.065, 2);
-    expect(errorOf(87, varcap87(0.28))).toBeCloseTo(0.075, 2);
+    expect(errorOf(87, varcap87(0.22))).toBeCloseTo(0.104, 2);
+    expect(errorOf(87, varcap87(0.29))).toBeCloseTo(0.117, 2);
     for (const s of [0.5, 0.67, 0.22, 0.29]) expect(evaluateBoard(st, varcap87(s)).judge?.passed).toBe(false);
     for (const s of [0.23, 0.28]) expect(evaluateBoard(st, varcap87(s)).judge?.passed).toBe(true);
   });
@@ -89,8 +87,8 @@ describe('面 88 声を取り出す', () => {
     wires.push(diode ? w('c', [10, 8], [12, 8]) : w('c', [8, 8], [12, 8]));
     return board(88, parts, wires);
   };
-  it('定義: waveform・0.05・fromS 0.01・sound、ダイオード・コンデンサ・抵抗が 1 つずつ', () => {
-    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.05, fromS: 0.01 });
+  it('定義: waveform・0.05・fromS 0.002・sound、ダイオード・コンデンサ・抵抗が 1 つずつ', () => {
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.05, fromS: 0.002 });
     expect(st.sound).toBe(true);
     expect(st.limits).toEqual({ diode: 1, capacitor: 1, resistor: 1 });
   });
@@ -99,14 +97,15 @@ describe('面 88 声を取り出す', () => {
     expect(ev.issues).toEqual([]);
     expect(ev.judge?.error).toBe(0);
     expect(ev.judge?.passed).toBe(true);
-    expect(errorOf(88, detector(1e-7, 10000))).toBe(0);
+    expect(errorOf(88, detector(1e-7, 2000))).toBe(0);
   });
-  it('通らないもの: 1 kΩ 0.508・100 kΩ 0.465・1 µF 0.262・10 µF 0.417・ダイオードなし 0.752', () => {
-    expect(errorOf(88, detector(1e-7, 1000))).toBeCloseTo(0.508, 2);
-    expect(errorOf(88, detector(1e-7, 100000))).toBeCloseTo(0.465, 2);
-    expect(errorOf(88, detector(1e-6, 10000))).toBeCloseTo(0.262, 2);
-    expect(errorOf(88, detector(1e-5, 10000))).toBeCloseTo(0.417, 2);
-    expect(errorOf(88, detector(1e-7, 10000, false))).toBeCloseTo(0.752, 2);
+  it('通らないもの: 1 kΩ 0.148・10 kΩ 0.293・20 kΩ 0.473・1 µF 0.264・10 µF 0.421・ダイオードなし 0.736', () => {
+    expect(errorOf(88, detector(1e-7, 1000))).toBeCloseTo(0.148, 2);
+    expect(errorOf(88, detector(1e-7, 10000))).toBeCloseTo(0.293, 2);
+    expect(errorOf(88, detector(1e-7, 20000))).toBeCloseTo(0.473, 2);
+    expect(errorOf(88, detector(1e-6, 2000))).toBeCloseTo(0.264, 2);
+    expect(errorOf(88, detector(1e-5, 2000))).toBeCloseTo(0.421, 2);
+    expect(errorOf(88, detector(1e-7, 2000, false))).toBeCloseTo(0.736, 2);
     expect(evaluateBoard(st, detector(1e-7, 1000)).judge?.passed).toBe(false);
   });
 });

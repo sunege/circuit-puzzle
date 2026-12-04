@@ -10,7 +10,7 @@ export interface StageDef {
   title: string;
   goal: string;                     // プレイヤーに見せる目標文。「面 N」と書くと validateStage が拒否する(題名で言い換える)
   durationS: number;
-  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・1e-6 のどれか(ALLOWED_DT_S)。省くと 1e-3。ステップ数 durationS/dtS ≤ 30000(MAX_STAGE_STEPS)。lab・custom は 1e-6 以上かつ ≤ 20000
+  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・1e-6・2e-7 のどれか(ALLOWED_DT_S)。省くと 1e-3。ステップ数 durationS/dtS ≤ 30000(MAX_STAGE_STEPS)。lab・custom は 1e-6 以上かつ ≤ 20000
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[];                // OUT・OUT1・OUT2 など。GND は書かない
@@ -100,9 +100,9 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
   - 故障の面は `netlistContextOf(stage, { repaired: 想定解の repaired })` で直した回路を解く。
 - `worlds.ts`: `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[]; opensAfter?: number }`)。`stages` はそのワールドの面の id を並び順に。`opensAfter` はそのワールドの最初の面を開く面の id。いまは全 85 面・11 ワールド(直流と時間・波の形を変える・コイル・半導体・オペアンプ・調べる・増幅・論理・電源アダプタ・オーディオアンプ・AM ラジオ)。**面の id はセーブのキーで不変。並び順と表示の番号はここから決める。**
   - 純粋関数(末尾の引数 `worlds = WORLDS` でテスト用に並びを差し替えられる): `stageOrder()`・`orderIndex(id)`(0 から、なければ −1)・`displayNo(id)`(1 から。表示の「面 N」。なければ 0)・`nextStageId(id)`・`worldOf(id)`・`groupByWorld(stages)`(面のないワールドは出さない)。
-  - AM ラジオ(面 86〜88。ワールド 11。面 56 のクリアで開く)は盤 15×11・刻み 1e-6・観測 0.03 s・判定 `fromS: 0.01`(86・87 は envelope、88 は waveform + `sound`)。アンテナ(信号源)の端子は GND の列に直接置き、4.7 kΩ・2.2 mH を固定、OUT は (12,6)。面 88 だけ同調の 0.47 µF と配線 1 本が固定。品物は `debut` で渡す(86: 0.47 µF、87: 可変コンデンサ 1 µF、88: ダイオード・0.1 µF・10 kΩ)。テストは `stages/radioStages.test.ts`。一覧の小さな図は envelope の面だけ上下の包絡線の帯(`thumbBand`)。
+  - AM ラジオ(面 86〜88。ワールド 11。面 56 のクリアで開く)は盤 15×11・刻み 2e-7・観測 0.006 s・判定 `fromS: 0.002`(86・87 は envelope、88 は waveform + `sound`)。アンテナ(信号源)の端子は GND の列に直接置き、1 kΩ・88 µH を固定(T223。キャリア 25・40 kHz、声 500・750 Hz)、OUT は (12,6)。面 88 だけ同調の 0.47 µF と配線 1 本が固定。品物は `debut` で渡す(86: 0.47 µF、87: 可変コンデンサ 1 µF、88: ダイオード・0.1 µF・2 kΩ)。テストは `stages/radioStages.test.ts`。一覧の小さな図は envelope の面だけ上下の包絡線の帯(`thumbBand`)。
   - オーディオアンプ(面 80〜85)は `sound: true`・判定 waveform・観測 0.01 s 以上。テストは `stages/ampStages*.test.ts`。
-  - キャリアのある面(T219〜。AM ラジオ)は dtS 1e-6・観測 0.03 s・判定 envelope(fromS 0.01)。`stages/carrierTestStage.ts` の `carrierTestRaw()` はテスト用の仮の面(一覧に入れない。テストは `stages/carrierStage.test.ts`)。
+  - キャリアのある面(T219〜。AM ラジオ)は dtS 1e-6 以下(AM ラジオは 2e-7・0.006 s)・判定 envelope(AM ラジオは fromS 0.002)。`stages/carrierTestStage.ts` の `carrierTestRaw()` はテスト用の仮の面(一覧に入れない。テストは `stages/carrierStage.test.ts`)。
 - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(ない種類は 0)。`board.repaired` の固定部品は値段を足す。`getTarget` の `referenceCost` と「想定解を見る」は `withStageFixtures(stage, stage.reference)` で数える。
 - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形。自由な面は全種類の上限を入れる。`blackBox` と `durationS` も渡す)、`isFreeStage`・`typeLimitOf`・`isTimingLocked`。
 

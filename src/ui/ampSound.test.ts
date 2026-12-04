@@ -5,6 +5,7 @@ import { carrierTestRaw } from '../stages/carrierTestStage';
 import { validateStage } from '../stages/validate';
 import { getReferenceWave } from '../stages/target';
 import { toSoundSamples } from './soundBuffer';
+import { movingAverage } from './soundSmooth';
 
 function sine(amp: number, n = 2001): { t: Float64Array; v: Float64Array } {
   const t = new Float64Array(n);
@@ -68,7 +69,7 @@ describe('音の面のボタン', () => {
 
 describe('判定に fromS がある面の音(T219)', () => {
   const stage = validateStage(carrierTestRaw());
-  it('目標の音の元は fromS(0.01 s)以降の生の波形だけ', () => {
+  it('目標の音の元は fromS(0.01 s)以降の波形だけ(移動平均あり)', () => {
     const wave = ampSoundWave(stage, 'target', null);
     const ref = getReferenceWave(stage);
     if (!wave || !ref) throw new Error('no wave');
@@ -76,7 +77,7 @@ describe('判定に fromS がある面の音(T219)', () => {
     expect(wave.times[0]).toBeLessThan(0.01 + 1e-6);
     expect(wave.times[wave.times.length - 1]).toBeCloseTo(0.03, 9);
     expect(wave.times.length).toBe(20001);
-    expect(wave.values[0]).toBe(ref.values[ref.times.length - 20001]);
+    expect(wave.values[0]).toBe(movingAverage(ref.times, ref.values)[ref.times.length - 20001]); // 刻み 1e-6 以下は移動平均あり(T223)
     const s = ampSoundSamples(stage, 'target', null, 48000) as Float32Array;
     const want = toSoundSamples(wave.times, wave.values, 48000, 1, 2.5);
     expect(s.length).toBe(want.length);

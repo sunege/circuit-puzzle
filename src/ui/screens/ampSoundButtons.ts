@@ -5,6 +5,7 @@ import { getReferenceWave } from '../../stages/target';
 import { h } from '../dom';
 import type { Measurement } from '../measure';
 import { toSoundSamples } from '../soundBuffer';
+import { movingAverage, needsCarrierSmoothing } from '../soundSmooth';
 
 /** 音の面の ±この電圧を最大の音量(0.8)にする。 */
 export const AMP_FULL_SCALE_V = 2.5;
@@ -27,17 +28,22 @@ export function soundWindow(wave: { times: Float64Array; values: Float64Array },
   return { times: wave.times.subarray(i), values: wave.values.subarray(i) };
 }
 
-/** 鳴らす元の波(目標は想定解の生の波形、出力は測定点 1)。判定に fromS があればその後ろだけ。 */
+/** キャリアのある面は、窓を fromS で切る前に移動平均で電波の揺れを除く(T223)。グラフ・判定は生の値のまま。 */
+function smoothed(stage: StageDef, wave: { times: Float64Array; values: Float64Array }): { times: Float64Array; values: Float64Array } {
+  return needsCarrierSmoothing(stage.dtS) ? { times: wave.times, values: movingAverage(wave.times, wave.values) } : wave;
+}
+
+/** 鳴らす元の波(目標は想定解の生の波形、出力は測定点 1)。判定に fromS があればその後ろだけ。キャリアのある面は移動平均あり。 */
 export function ampSoundWave(stage: StageDef, kind: AmpSoundKind, measurement: Measurement | null): { times: Float64Array; values: Float64Array } | null {
   const fromS = stage.judge.fromS;
   if (kind === 'target') {
     const wave = getReferenceWave(stage); // 200 点に間引いた目標は階段になって割れるので、生の波形で鳴らす
-    return wave ? soundWindow(wave, fromS) : null;
+    return wave ? soundWindow(smoothed(stage, wave), fromS) : null;
   }
   const ev = measurement?.evaluation;
   const probe = ev?.probes.find((p) => p.kind === 'voltage');
   if (!ev?.sim || !probe) return null;
-  return soundWindow({ times: ev.sim.times, values: readProbe(ev.sim, probe) }, fromS);
+  return soundWindow(smoothed(stage, { times: ev.sim.times, values: readProbe(ev.sim, probe) }), fromS);
 }
 
 export type AmpSoundKind = 'target' | 'output';
