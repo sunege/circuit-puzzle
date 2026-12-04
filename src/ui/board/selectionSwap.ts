@@ -70,7 +70,6 @@ export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
       return false;
     }
     const next = r.board;
-    if (r.turned) d.flash('向きを変えて置きました', 2000);
     ctx.selected = next.parts[next.parts.length - 1].id;
     ctx.selectedWire = null;
     ctx.armed = null;

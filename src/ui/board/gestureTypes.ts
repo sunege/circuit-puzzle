@@ -38,7 +38,7 @@ export type Gesture =
       axis: WireAxis | null;
     }
   | { kind: 'pan'; pointerId: number; last: { x: number; y: number } }
-  | { kind: 'drag'; pointerId: number; part: PlacedPart; startWorld: { x: number; y: number }; base: BoardState; turned?: boolean };
+  | { kind: 'drag'; pointerId: number; part: PlacedPart; startWorld: { x: number; y: number }; base: BoardState };
 
 /** 配線中の操作。 */
 export type WireGesture = Extract<Gesture, { kind: 'wire' }>;

@@ -158,7 +158,6 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     const x = gesture.part.x + Math.round((w.x - gesture.startWorld.x) / CELL);
     const y = gesture.part.y + Math.round((w.y - gesture.startWorld.y) / CELL);
     const r = moveTurned(gesture.base, stage, gesture.part.id, x, y, movable);
-    gesture.turned = r.ok && r.turned === true;
     if (r.ok) {
       ctx.override = r.board;
       ctx.ghost = null;
@@ -295,7 +294,6 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       ctx.override = null;
       ctx.ghost = null;
       if (next && next !== g.base) pushBoard(store, next);
-      if (next && g.turned) selection.flash('向きを変えて置きました', 2000);
     } else {
       tap(g, toWorld(e.clientX, e.clientY), e.timeStamp);
     }
