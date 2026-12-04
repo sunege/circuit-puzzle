@@ -1,0 +1,380 @@
+{
+  "id": 90,
+  "title": "スピーカーで聞く",
+  "goal": "ゲルマラジオの声は小さく、イヤホンでしか聞けない。アンプでスピーカーを鳴らす。検波の出力の直流を結合コンデンサで切り、約 −1.9〜+3.2 V の振れでスピーカーから A 局の声を聞く",
+  "durationS": 0.006,
+  "dtS": 2e-07,
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05,
+    "fromS": 0.002
+  },
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "hints": [
+    "検波の出力には直流(約 0.8 V)が乗っています。そのままアンプに入れるとスピーカーに直流が流れるので、コンデンサ(結合コンデンサ)を通して交流だけを入れます。",
+    "結合コンデンサの先(オペアンプの + 入力)と GND の間に抵抗を入れて、直流のたまりを逃がします。時定数は声の 1 周期 2 ms より短く(0.22 µF × 2 kΩ = 0.44 ms)。",
+    "倍率は 1 + 帰りの抵抗 ÷ − 入力の抵抗。面「ダイオードなしでひずみを取る」の 21 倍ではスピーカーに 1 A 以上流れて焼けます。− 入力と GND の間に 1 kΩ、スピーカーと − 入力の間に 4.7 kΩ(5.7 倍)。"
+  ],
+  "circuitName": "ラジオ + プッシュプルのアンプ",
+  "sound": true,
+  "board": {
+    "cols": 24,
+    "rows": 13
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 22,
+      "y": 8
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 4,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 6,
+        "hz": 25000,
+        "mod": {
+          "depth": 0.5,
+          "hz": 500
+        },
+        "extra": {
+          "amplitude": 6,
+          "hz": 40000,
+          "mod": {
+            "depth": 0.5,
+            "hz": 750
+          }
+        }
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 4,
+      "y": 10,
+      "rot": 0,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "l1",
+      "type": "inductor",
+      "x": 6,
+      "y": 10,
+      "rot": 90,
+      "value": 8.8e-05,
+      "fixed": true
+    },
+    {
+      "id": "c1",
+      "type": "varcap",
+      "x": 8,
+      "y": 10,
+      "rot": 90,
+      "value": 1e-06,
+      "setting": 0.663,
+      "fixed": true
+    },
+    {
+      "id": "d1",
+      "type": "diode",
+      "x": 8,
+      "y": 10,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "c2",
+      "type": "capacitor",
+      "x": 10,
+      "y": 10,
+      "rot": 90,
+      "value": 1e-07,
+      "fixed": true
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "x": 11,
+      "y": 10,
+      "rot": 90,
+      "value": 2000,
+      "fixed": true
+    },
+    {
+      "id": "op1",
+      "type": "opamp",
+      "x": 14,
+      "y": 8,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "q1",
+      "type": "npn",
+      "x": 17,
+      "y": 7,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "q2",
+      "type": "pnp",
+      "x": 17,
+      "y": 9,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 20,
+      "y": 10,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "b2",
+      "type": "battery",
+      "x": 19,
+      "y": 12,
+      "rot": 270,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "sp1",
+      "type": "speaker",
+      "x": 22,
+      "y": 8,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 6,
+        "y": 10
+      },
+      "to": {
+        "x": 8,
+        "y": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 10,
+        "y": 10
+      },
+      "to": {
+        "x": 11,
+        "y": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 17,
+        "y": 7
+      },
+      "to": {
+        "x": 17,
+        "y": 9
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 19,
+        "y": 8
+      },
+      "to": {
+        "x": 22,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 19,
+        "y": 6
+      },
+      "to": {
+        "x": 20,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 20,
+        "y": 6
+      },
+      "to": {
+        "x": 20,
+        "y": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 22,
+        "y": 10
+      },
+      "to": {
+        "x": 22,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 14,
+        "y": 5
+      },
+      "to": {
+        "x": 22,
+        "y": 5
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 22,
+        "y": 5
+      },
+      "to": {
+        "x": 22,
+        "y": 8
+      },
+      "fixed": true
+    }
+  ],
+  "limits": {
+    "capacitor": 1,
+    "resistor": 3
+  },
+  "debut": {
+    "capacitor:2.2e-7": 1
+  },
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "capacitor",
+        "x": 11,
+        "y": 8,
+        "rot": 90,
+        "value": 2.2e-07
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 13,
+        "y": 9,
+        "rot": 90,
+        "value": 2000
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 12,
+        "y": 7,
+        "rot": 0,
+        "value": 1000
+      },
+      {
+        "id": "p4",
+        "type": "resistor",
+        "x": 14,
+        "y": 5,
+        "rot": 90,
+        "value": 4700
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 11,
+          "y": 8
+        },
+        "to": {
+          "x": 13,
+          "y": 8
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 13,
+          "y": 8
+        },
+        "to": {
+          "x": 13,
+          "y": 9
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 13,
+          "y": 9
+        },
+        "to": {
+          "x": 14,
+          "y": 9
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 13,
+          "y": 11
+        },
+        "to": {
+          "x": 13,
+          "y": 12
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 12,
+          "y": 7
+        },
+        "to": {
+          "x": 12,
+          "y": 12
+        }
+      }
+    ]
+  }
+}

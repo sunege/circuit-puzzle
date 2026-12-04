@@ -1,0 +1,98 @@
+// AM ラジオの面 89・90(T221): 想定解の誤差 0 と、通らない盤面の誤差(管理者が本物のシミュレータと判定で確かめた値)。
+import { describe, expect, it } from 'vitest';
+import { withFixedParts } from '../board/model';
+import type { BoardState, PlacedPart, Wire } from '../board/model';
+import { evaluateBoard } from './evaluate';
+import { getStage } from './index';
+import { validateStage } from './validate';
+
+const w = (id: string, a: [number, number], b: [number, number]): Wire => ({ id, from: { x: a[0], y: a[1] }, to: { x: b[0], y: b[1] } });
+const run = (stageId: number, b: BoardState) => {
+  const st = getStage(stageId);
+  return evaluateBoard(st, withFixedParts(st.fixedParts, b, st.fixedWires));
+};
+const errorOf = (stageId: number, b: BoardState): number => {
+  const ev = run(stageId, b);
+  expect(ev.issues).toEqual([]);
+  return ev.judge?.error ?? NaN;
+};
+
+describe('面 89 ゲルマラジオ', () => {
+  const st = getStage(89);
+  const tuned = (setting: number): BoardState => ({
+    parts: st.reference.parts.map((p) => (p.type === 'varcap' ? { ...p, setting } : p)),
+    wires: st.reference.wires,
+  });
+  it('定義: waveform・0.05・fromS 0.002・sound、コイル 88 µH は固定、可変コンデンサ・ダイオード・コンデンサ・抵抗が 1 つずつ', () => {
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.05, fromS: 0.002 });
+    expect(st.sound).toBe(true);
+    expect(st.limits).toEqual({ varcap: 1, diode: 1, capacitor: 1, resistor: 1 });
+    expect(st.fixedParts.find((p) => p.type === 'inductor')?.value).toBe(8.8e-5);
+    expect(st.fixedParts.find((p) => p.type === 'acSource')?.params?.extra?.hz).toBe(40000);
+    expect(validateStage(JSON.parse(JSON.stringify(st)))).toBeTruthy();
+  });
+  it('想定解(調整 0.663)は誤差 0 で合格', () => {
+    const ev = run(89, st.reference);
+    expect(ev.issues).toEqual([]);
+    expect(ev.burned).toEqual([]);
+    expect(ev.judge?.error).toBe(0);
+    expect(ev.judge?.passed).toBe(true);
+  });
+  it('0.66(0.011)・0.666(0.016)は合格、0.655(0.058)・0.67(0.059)・既定の 0.5(0.755)・B 局の 0.255(0.438)は不合格', () => {
+    expect(errorOf(89, tuned(0.66))).toBeCloseTo(0.011, 2);
+    expect(errorOf(89, tuned(0.666))).toBeCloseTo(0.016, 2);
+    expect(errorOf(89, tuned(0.655))).toBeCloseTo(0.058, 2);
+    expect(errorOf(89, tuned(0.67))).toBeCloseTo(0.059, 2);
+    expect(errorOf(89, tuned(0.5))).toBeCloseTo(0.755, 2);
+    expect(errorOf(89, tuned(0.255))).toBeCloseTo(0.438, 2);
+    for (const s of [0.66, 0.666]) expect(run(89, tuned(s)).judge?.passed).toBe(true);
+    for (const s of [0.655, 0.67, 0.5, 0.255]) expect(run(89, tuned(s)).judge?.passed).toBe(false);
+  });
+});
+
+describe('面 90 スピーカーで聞く', () => {
+  const st = getStage(90);
+  const ref = st.reference;
+  const without = (partId: string, wireIds: string[], extra: Wire[] = []): BoardState => ({
+    parts: ref.parts.filter((p) => p.id !== partId),
+    wires: [...ref.wires.filter((x) => !wireIds.includes(x.id)), ...extra],
+  });
+  const valued = (partId: string, value: number): BoardState => ({
+    parts: ref.parts.map((p): PlacedPart => (p.id === partId ? { ...p, value } : p)),
+    wires: ref.wires,
+  });
+  it('定義: waveform・0.05・fromS 0.002・sound、コンデンサ 1・抵抗 3、盤 24×13', () => {
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.05, fromS: 0.002 });
+    expect(st.sound).toBe(true);
+    expect(st.limits).toEqual({ capacitor: 1, resistor: 3 });
+    expect(st.board).toEqual({ cols: 24, rows: 13 });
+    expect(st.fixedParts.filter((p) => p.type === 'speaker' || p.type === 'npn' || p.type === 'pnp' || p.type === 'opamp')).toHaveLength(4);
+    expect(validateStage(JSON.parse(JSON.stringify(st)))).toBeTruthy();
+  });
+  it('想定解は誤差 0 で合格し、焼けない', () => {
+    const ev = run(90, ref);
+    expect(ev.issues).toEqual([]);
+    expect(ev.burned).toEqual([]);
+    expect(ev.judge?.error).toBe(0);
+    expect(ev.judge?.passed).toBe(true);
+  });
+  it('通らないもの: 結合コンデンサなし 0.732・2 kΩ なし 0.947・コンデンサ 1 µF 0.222・0.1 µF 0.114・0.47 µF 0.097', () => {
+    expect(errorOf(90, without('p1', ['w1'], [w('x', [11, 10], [13, 8])]))).toBeCloseTo(0.732, 2);
+    expect(errorOf(90, without('p2', ['w4']))).toBeCloseTo(0.947, 2);
+    expect(errorOf(90, valued('p1', 1e-6))).toBeCloseTo(0.222, 2);
+    expect(errorOf(90, valued('p1', 1e-7))).toBeCloseTo(0.114, 2);
+    expect(errorOf(90, valued('p1', 4.7e-7))).toBeCloseTo(0.097, 2);
+  });
+  it('通らないもの: + 側の抵抗 1 kΩ 0.110・10 kΩ 0.273、帰りの抵抗 2.2 kΩ 0.126', () => {
+    expect(errorOf(90, valued('p2', 1000))).toBeCloseTo(0.11, 2);
+    expect(errorOf(90, valued('p2', 10000))).toBeCloseTo(0.273, 2);
+    expect(errorOf(90, valued('p4', 2200))).toBeCloseTo(0.126, 2);
+  });
+  it('帰りの抵抗 20 kΩ(21 倍)・10 kΩ は不合格で、スピーカーが焼ける面もある', () => {
+    for (const v of [20000, 10000]) {
+      const ev = run(90, valued('p4', v));
+      expect(ev.judge?.passed).toBe(false);
+    }
+    expect(run(90, valued('p4', 20000)).burned.length + run(90, valued('p4', 10000)).burned.length).toBeGreaterThan(0);
+  });
+});
