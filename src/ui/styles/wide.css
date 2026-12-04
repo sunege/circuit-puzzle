@@ -116,7 +116,48 @@
   .graph-body,
   .graph-area.collapsed .graph-body {
     display: flex;
-    height: clamp(220px, 38vh, 360px);
+    height: var(--lab-graph-h, clamp(220px, 38vh, 360px)); /* 実験室は境界のつまみで変える(T212) */
+  }
+
+  /* 実験室の境界のつまみ(T212): 盤と右の列の間(縦)・グラフの下(横) */
+  .screen.play:has(.lab-split-v) {
+    grid-template-columns: minmax(0, 1fr) 8px var(--side-width);
+  }
+
+  .screen.play > .lab-split-v {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .screen.play > .play-side {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .lab-split-v,
+  .lab-split-h {
+    display: block;
+    flex: none;
+    touch-action: none;
+    background: var(--border);
+    transition: background 0.1s;
+  }
+
+  .lab-split-v {
+    width: 8px;
+    cursor: col-resize;
+  }
+
+  .lab-split-h {
+    height: 8px;
+    cursor: row-resize;
+  }
+
+  .lab-split-v:hover,
+  .lab-split-h:hover,
+  .lab-split-v.dragging,
+  .lab-split-h.dragging {
+    background: var(--accent);
   }
 
   .graph-area.collapsed .graph-status {

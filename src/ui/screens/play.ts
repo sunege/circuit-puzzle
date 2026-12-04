@@ -10,7 +10,6 @@ import { h } from '../dom';
 import { boardBounds, contentBounds } from '../board/geometry';
 import { createBoardInteraction } from '../board/interaction';
 import { renderBoard } from '../board/render';
-import { s } from '../board/svg';
 import { createViewport } from '../board/viewport';
 import { grantedMessage } from '../granted';
 import { debutCardType } from '../partCards';
@@ -23,7 +22,9 @@ import type { Sheet } from '../sheet';
 import { redoBoard, saveBoardNow, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
-import { createBoardBanner } from './boardBanner';
+import { s } from '../board/svg';
+import { createGraphToggle } from './graphToggle';
+import { createBoardTop } from './playBoardTop';
 import { currentDraft } from '../customDraftStore';
 import { mountCustomMaker } from './customMaker';
 import { createCoach } from './coachController';
@@ -32,13 +33,11 @@ import { hintLessons } from './hintLessons';
 import { attachHistoryButtons } from './playHistory';
 import { openLabFiles } from './labFilesSheet';
 import { createAmpSoundButtons, showsAmpSound } from './ampSoundButtons';
-import { createLabHeadButtons } from './labHeadButtons';
-import { createLabRefine } from './labRefine';
-import { DEFAULT_LAB_VIEW } from '../labView';
+import { createLabGraphTools } from './labGraphTools';
+import { createLabGraphFrame } from './labGraphFrame';
 import type { LabHeadButtons } from './labHeadButtons';
 import { openLabSettings } from './labSettingsSheet';
 import { openSourceSheet } from './sourceSheet';
-import { createGhost } from './ghostController';
 import { createGraphStatus } from './graphStatus';
 import { createLogicPanel } from '../logicTable';
 import { hintBody } from './hintSheet';
@@ -46,7 +45,7 @@ import { openPartCard } from './partCard';
 import { createEvalScheduler } from './evalScheduler';
 import { createLiveToggle } from './liveToggle';
 import { createMeasureController } from './measureController';
-import { attachBoardTools, createBoardToolButtons } from './playBoardTools';
+import { attachBoardTools } from './playBoardTools';
 import { announcePlayback } from './playbackHint';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
 import { createClearHandler } from './playPass';
@@ -54,7 +53,6 @@ import { createAnswerFlow } from './answerSheet';
 import { createPlayHeader } from './playHeader';
 import { createCalcMemory, openCalc } from './calcSheet';
 import { createLabScope } from './labScope';
-import { createLabSweep } from './labSweep';
 import { createZoomToggle } from './zoomToggle';
 
 const TOAST_MS = 3000;
@@ -69,21 +67,7 @@ export const mountPlay: MountScreen = (root, store) => {
 
   // 目標文は常に出す(2 行まで。タップで全文をシートに)
   const goal = h('p', { class: 'goal', role: 'button', tabindex: '0', 'aria-label': `目標: ${stage.goal}(タップで全文)` }, stage.goal);
-  const svg = s('svg', { class: 'board-svg', role: 'img', 'aria-label': '回路の盤面' });
-  const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる', title: `回路に合わせる (${SHORTCUTS.fit})` }, '全体');
-  const zoomOut = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '縮小', title: `縮小 (${SHORTCUTS.zoomOut})` }, '−');
-  const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大', title: `拡大 (${SHORTCUTS.zoomIn})` }, '＋');
-  const toolButtons = createBoardToolButtons(stage.lab === true, stage.fault !== undefined); // 故障の面は「範囲」「消す」なし(T104)
-  // 広い画面だけに出す操作の一覧(T34)
-  const helpButton = h('button', { class: 'btn board-help wide-only', type: 'button', 'aria-label': '操作の一覧' }, '? 操作');
-  const tools = h('div', { class: stage.lab ? 'board-tools lab-tools' : 'board-tools' }, ...(toolButtons.probe ? [toolButtons.probe, h('span', { class: 'board-tools-break' })] : []), helpButton, zoomOut, zoomIn, fit, toolButtons.testerGroup, toolButtons.select, toolButtons.erase);
-  const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
-  // 盤の上に重ねるのは右下の隅の警告とボタン・上端のバナー・選んだ部品のツールバー
-  const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
-  // 知らせと案内は目標文を置き換えず、盤の上端中央に重ねる
-  const banner = createBoardBanner();
-  const ghost = createGhost(stage, svg); // 置き場所のヒント(T64)
-  const board = h('div', { class: 'board-area' }, svg, banner.el, ghost.el, corner);
+  const { svg, fit, zoomOut, zoomIn, toolButtons, helpButton, tools, corner, banner, ghost, board, setWarning } = createBoardTop(stage);
 
   // グラフ(折りたたみ可)。見出し行に「出力」ボタン(左)・測定の結果・開閉ボタン(右端)、その下にグラフ本体の svg
   const errorEl = h('span', { class: 'graph-error' });
@@ -91,20 +75,15 @@ export const mountPlay: MountScreen = (root, store) => {
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
   const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '', title: `出力 (${SHORTCUTS.run})` });
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
-  const labScope = stage.lab ? createLabScope(() => (measure.refresh(), csv?.syncView()), stage.durationS) : undefined; // 実験室のグラフの表示の状態(T125・T126)
-  const viewScope = labScope ?? (stage.lesson ? createLabScope(() => measure.refresh(), stage.durationS) : undefined); // 単元の面の凡例の出し隠し。盤を開いている間だけ(T177)
-  const labRefine = stage.lab
-    ? createLabRefine({
-        stage, getMeasurement: () => measure.last(), getPresent: () => presentBoard(), getView: labScope?.get ?? (() => DEFAULT_LAB_VIEW),
-        plotWidth: () => { const b = measure.geometry()?.box; return b ? b.x1 - b.x0 : 0; },
-        onChange: () => (measure.refresh(), csv?.syncView()),
+  const lab = stage.lab
+    ? createLabGraphTools({
+        stage, measure: () => measure, getPresent: () => presentBoard(), getName: () => store.getState().save.lab?.currentName ?? '名前なし',
+        toast: (t) => banner.toast(t, 8000), host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t), graphBody, graphSvg,
       })
-    : undefined; // 拡大した区間の細かい計算(T129)
-  const labSweep = stage.lab && labScope ? createLabSweep({ stage, getPresent: () => presentBoard(), getView: labScope.get, onChange: () => (measure.refresh(), csv?.syncView()) }) : undefined; // 周波数特性(T131)
-  const csv: LabHeadButtons | null = labScope ? createLabHeadButtons(() => measure.last(), () => store.getState().save.lab?.currentName ?? '名前なし', (t) => banner.toast(t, 8000), {
-    scope: labScope, durationS: stage.durationS, host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t),
-    graphBody, graphSvg, mode: () => csv?.mode.get() ?? 'wave', playTime: () => measure.playback()?.t ?? null, geometry: () => measure.geometry(), refine: labRefine, sweep: labSweep,
-  }) : null; // T95・T99・T126
+    : null; // 実験室のグラフの表示・拡大・周波数特性・見出しのボタン(T95〜T131)
+  const labScope = lab?.scope;
+  const viewScope = labScope ?? (stage.lesson ? createLabScope(() => measure.refresh(), stage.durationS) : undefined); // 単元の面の凡例の出し隠し。盤を開いている間だけ(T177)
+  const csv: LabHeadButtons | null = lab?.csv ?? null;
   // 実験室は見出し行に測定の結果を出さない(値はカーソルやテスターで読む。結果の文字でボタンの段がずれないように)
   const graphInfo = stage.lab ? null : h('div', { class: 'graph-info' }, errorEl);
   const ampSound = showsAmpSound(stage) ? createAmpSoundButtons(stage, () => measure.last(), (t) => banner.toast(t, 8000)) : null; // 音の面の「🔊 目標」「🔊 出力」(T196)
@@ -114,14 +93,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const logic = createLogicPanel(stage); // 論理の面の真理値表(T113)
   const graph: HTMLElement = h('section', { class: 'graph-area' }, graphHead, statusEl, ...(logic ? [logic.el] : []), graphBody);
   const status = createGraphStatus({ row: statusEl, overlayHost: graphBody, area: graph });
-  let open = true;
-  toggle.addEventListener('click', () => {
-    open = !open;
-    graph.classList.toggle('collapsed', !open);
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'グラフを隠す' : 'グラフを見る');
-    toggle.textContent = open ? '▾' : '▸';
-  });
+  const gtoggle = createGraphToggle(graph, toggle);
 
   // トレイの場所: 上の端にコストの目安。その下に部品トレイ(部品を選んでいる間も出したまま。操作は盤の上のツールバー)
   const trayEl = h('footer', { class: 'tray' });
@@ -135,6 +107,9 @@ export const mountPlay: MountScreen = (root, store) => {
   const side = h('div', { class: 'play-side sheet-dock' }, graph, trayEl);
   const screen = h('div', { class: stage.lesson ? 'screen play lesson' : 'screen play' }, header, main, side);
   root.append(screen);
+  // 実験室だけ: 境界のつまみと全画面(T212)
+  const frame = stage.lab ? createLabGraphFrame({ screen, side, graph, graphBody, ensureOpen: () => gtoggle.set(true) }) : null;
+  if (frame) graphHead.insertBefore(frame.fullButton, toggle);
 
   // 初登場の素子をもらったときの知らせ(3 秒で消える)
   const grantedText = grantedMessage(play.granted);
@@ -177,7 +152,7 @@ export const mountPlay: MountScreen = (root, store) => {
   helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));
   // 広い画面ではグラフを畳まない(開閉ボタンは CSS で隠す)
   const stopWide = onWideChange((wide) => {
-    if (wide && !open) toggle.click();
+    if (wide && !gtoggle.isOpen()) toggle.click();
   });
 
   // 再計算: 盤面が変わるたびに評価し直す(検証エラー・ショートの警告・試しの線のため)。連続操作中は 1 フレーム 1 回にまとめる(evalScheduler)。
@@ -204,8 +179,8 @@ export const mountPlay: MountScreen = (root, store) => {
   const measure = createMeasureController({
     stage,
     labView: viewScope?.get,
-    labRefine,
-    labSweep,
+    labRefine: lab?.refine,
+    labSweep: lab?.sweep,
     onToggleProbe: viewScope?.toggle,
     onMoveCursor: labScope?.moveCursor,
     runButton,
@@ -231,7 +206,7 @@ export const mountPlay: MountScreen = (root, store) => {
     onChange: () => (coach.update(), csv?.sync(), ampSound?.sync(), answer?.measured()),
     evaluate: (b) => evals.peek(b),
     ensureGraphOpen: () => {
-      if (!open) toggle.click();
+      if (!gtoggle.isOpen()) toggle.click();
     },
     onPass: clears.pass,
   });
@@ -245,12 +220,7 @@ export const mountPlay: MountScreen = (root, store) => {
 
   const showEvaluation = (ev: Evaluation): void => {
     measure.refresh(ev);
-    const warning = boardWarningText(ev); // ショートか火花(T44)
-    if (warning === null) shortWarning.hidden = true;
-    else if (shortWarning.hidden || shortWarning.textContent !== warning) {
-      shortWarning.textContent = warning;
-      shortWarning.hidden = false; // 表示し直すたびに揺れが最初から始まる
-    }
+    setWarning(boardWarningText(ev)); // ショートか火花(T44)
   };
 
   // グラフの大きさが変わったら(開閉・回転)描き直す
@@ -372,7 +342,8 @@ export const mountPlay: MountScreen = (root, store) => {
     stopMaker?.();
     detachKeys();
     stopWide();
-    banner.destroy(), csv?.destroy(), ampSound?.stop(), labSweep?.destroy(), answer?.destroy();
+    frame?.destroy();
+    banner.destroy(), csv?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
     status.destroy();
     unsubscribe();
     saver.destroy();

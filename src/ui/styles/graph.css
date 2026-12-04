@@ -644,3 +644,45 @@
   white-space: nowrap;
   padding: 0 var(--space-2);
 }
+
+/* ---- 実験室の境界のつまみ(広い画面だけ。wide.css で出す)と全画面(T212) ---- */
+.lab-split-v,
+.lab-split-h {
+  display: none;
+}
+
+.graph-full-btn {
+  flex: none;
+  min-width: 34px;
+  padding: 0 var(--space-2);
+}
+
+.graph-area.graph-full {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  padding-top: env(safe-area-inset-top);
+  border: 0;
+}
+
+.screen .graph-area.graph-full .graph-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.graph-area.graph-full .graph-toggle {
+  display: none;
+}
+
+/* 全画面のあいだも、ポップアップと知らせはグラフより手前 */
+.screen.graph-fullscreen .popover {
+  z-index: 12;
+}
+
+.screen.graph-fullscreen .board-banner {
+  position: fixed;
+  top: calc(var(--space-2) + env(safe-area-inset-top));
+  z-index: 12;
+}

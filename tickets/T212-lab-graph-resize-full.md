@@ -49,3 +49,8 @@
 - 実験室以外の面のグラフ(今回は付けない)
 
 ## 実装メモ
+- `play.ts` は 360 行に(`labGraphTools.ts`・`playBoardTop.ts`・`graphToggle.ts` へ分けた)。境界・全画面は `labGraphFrame.ts`、範囲の計算は `labGraphLayout.ts`(テスト付き)。
+- 縦のつまみは grid の 2 列目(8 px)なので、実験室の盤はつまみのぶん 8 px 狭い。Esc は capture で受け、popover/sheet/dialog が開いていれば譲る。
+- 全画面中は `.popover` を z-index 12(絶対配置のまま)、`.board-banner` を fixed で手前に出す。全画面の「⛶」は畳んだグラフも開く。
+- プレビュー(1280×800 とスマホ 375)で、境界のドラッグ・再読み込み後の保持・ダブルクリックで既定・全画面・ポップアップ・Esc・カーソルの矢印キー・スマホでの全画面を確かめた。保存の盤はいじっていない(`labGraphLayout` は既定に戻した)。
+
