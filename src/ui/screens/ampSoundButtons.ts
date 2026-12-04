@@ -4,7 +4,7 @@ import type { StageDef } from '../../stages/types';
 import { getReferenceWave } from '../../stages/target';
 import { h } from '../dom';
 import type { Measurement } from '../measure';
-import { toSoundSamples } from '../soundBuffer';
+import { soundRepeats, toSoundSamples } from '../soundBuffer';
 import { movingAverage, needsCarrierSmoothing } from '../soundSmooth';
 import { wholePeriods } from '../wholePeriods';
 
@@ -15,7 +15,8 @@ const VOLUME = 0.3;
 /** 最初に 1 回出す説明。くり返す長さは観測時間(fromS があればその後ろだけ)。 */
 function noteOf(stage: StageDef): string {
   const sec = Number((stage.durationS - (stage.judge.fromS ?? 0)).toPrecision(3));
-  return `スピーカーの電圧を音にします(${sec} 秒の波をくり返して 1 秒)`;
+  const reps = soundRepeats(sec);
+  return reps <= 4 ? `スピーカーの電圧を音にします(${sec} 秒の波を ${reps} 回くり返す)` : `スピーカーの電圧を音にします(${sec} 秒の波をくり返して約 1 秒)`;
 }
 
 /**

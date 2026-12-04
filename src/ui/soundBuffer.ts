@@ -5,14 +5,20 @@ const PEAK = 0.8;
 /**
  * 平均を引き、最大の絶対値が 0.8 になるようにそろえ、実時間(sampleRate)で並べ直す(線形補間)。
  * fullScaleV を渡すと(音の面。T196)最大の絶対値でそろえず、0.8 / fullScaleV の決まった倍率にして ±0.8 で切る(音量の違いを残す)。
- * 観測時間が minSeconds より短ければ、minSeconds になるまでくり返す。最初と最後の 5 ms は音量を上げ下げする。
+ * 観測時間が minSeconds より短ければ、minSeconds 以上になるまで丸ごとくり返す(最後の回を途中で切らない)。最初と最後の 5 ms は音量を上げ下げする。
  */
+/** 観測時間 duration の波を何回くり返すか: minSeconds 以上になる最小の回数(1 回以上)。 */
+export function soundRepeats(duration: number, minSeconds = 1): number {
+  if (!(duration > 0)) return 1;
+  return Math.max(1, Math.ceil(minSeconds / duration - 1e-9));
+}
+
 export function toSoundSamples(times: Float64Array, values: Float64Array, sampleRate: number, minSeconds = 1, fullScaleV?: number): Float32Array<ArrayBuffer> {
   const n = Math.min(times.length, values.length);
   if (n < 2 || !(sampleRate > 0)) return new Float32Array(Math.max(0, Math.round(sampleRate * minSeconds)));
   const t0 = times[0] as number;
   const duration = (times[n - 1] as number) - t0;
-  const total = Math.max(1, Math.round(sampleRate * Math.max(duration, minSeconds)));
+  const total = Math.max(1, Math.round(sampleRate * (duration > 0 ? duration * soundRepeats(duration, minSeconds) : minSeconds)));
   const out = new Float32Array(total);
   if (!(duration > 0)) return out;
 

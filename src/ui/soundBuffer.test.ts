@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toSoundSamples } from './soundBuffer';
+import { soundRepeats, toSoundSamples } from './soundBuffer';
 
 function sine(freq: number, duration: number, n: number): { t: Float64Array; v: Float64Array } {
   const t = new Float64Array(n);
@@ -34,6 +34,11 @@ describe('toSoundSamples', () => {
   it('観測時間が minSeconds より長ければその長さ', () => {
     const { t, v } = sine(2, 2, 401);
     expect(toSoundSamples(t, v, 1000).length).toBe(2000);
+  });
+  it('短い波は丸ごとくり返し、最後の回を途中で切らない(0.6 s → 2 回で 1.2 s、0.3 s → 4 回)', () => {
+    expect([soundRepeats(0.6), soundRepeats(0.3), soundRepeats(0.25), soundRepeats(0.012), soundRepeats(2)]).toEqual([2, 4, 4, 84, 1]);
+    const { t, v } = sine(5, 0.6, 601);
+    expect(toSoundSamples(t, v, 1000).length).toBe(1200);
   });
   it('ほぼ一定なら全部 0', () => {
     const t = Float64Array.from([0, 0.5, 1]);
