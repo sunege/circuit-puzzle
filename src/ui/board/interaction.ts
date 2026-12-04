@@ -107,6 +107,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     selectedMarker: null,
     override: null,
     ghost: null,
+    moveGhost: null,
     markerGhost: null,
     pausedAt: null,
   };
@@ -128,7 +129,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     drawOverlay(
       svg,
       stage,
-      { selected: ctx.selected, selectedWire: ctx.selectedWire, wiring: gestures.wiring(), ghost: ctx.ghost, markerGhost: ctx.markerGhost, selectedMarker: ctx.selectedMarker, multi: ctx.multi, rect: ctx.rect, erasing: ctx.erasing },
+      { selected: ctx.selected, selectedWire: ctx.selectedWire, wiring: gestures.wiring(), ghost: ctx.ghost, moveGhost: ctx.moveGhost, markerGhost: ctx.markerGhost, selectedMarker: ctx.selectedMarker, multi: ctx.multi, rect: ctx.rect, erasing: ctx.erasing },
       board,
       shown,
     );

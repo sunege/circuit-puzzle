@@ -21,6 +21,7 @@ import type { TesterMode } from './testerMode';
 import type { ProbeEdit } from './probeEdit';
 import { createTrayDrag } from './trayDrag';
 import { createTapHandler } from './tapGesture';
+import { endSelectionDrag, pressOnSelection, startSelectionDrag, updateSelectionDrag } from './selectionDrag';
 
 /** 指を動かしたとみなす距離(画面 px)。これ未満ならタップ。 */
 const DRAG_START_PX = 6;
@@ -53,7 +54,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
   const tap = createTapHandler(ctx, selection, tester, probes); // 動かさずに離したときの処理
   const hover = createHover(ctx);
   // 指が端に近い間の自動パン(部品・OUT の移動中・配線中だけ)
-  const autoPan = createAutoPan(svg, viewport, () => gesture?.kind === 'drag' || gesture?.kind === 'wire' || gesture?.kind === 'marker', (x, y) => updateDrag(x, y));
+  const autoPan = createAutoPan(svg, viewport, () => gesture?.kind === 'drag' || gesture?.kind === 'wire' || gesture?.kind === 'marker' || gesture?.kind === 'moveSel', (x, y) => updateDrag(x, y));
 
   // ---- 座標 ----
   const toWorld = (clientX: number, clientY: number): { x: number; y: number } => {
@@ -77,6 +78,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     endPan();
     ctx.override = null;
     ctx.ghost = null;
+    ctx.moveGhost = null;
     ctx.markerGhost = null;
     render();
   };
@@ -129,6 +131,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       pin,
       select: !tag && !locked && hit.kind === 'none' && !testerOn && !placing() && (ctx.tool === 'select' || (e.shiftKey && e.pointerType === 'mouse')),
       tag,
+      onSel: !locked && !testerOn && !placing() && pressOnSelection(board, ctx.multi, hit, w, scale),
     };
     svg.setPointerCapture(e.pointerId);
   };
@@ -144,6 +147,10 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     if (gesture?.kind === 'marker') {
       updateMarkerDrag(ctx, gesture, toWorld(clientX, clientY));
       render();
+      return;
+    }
+    if (gesture?.kind === 'moveSel') {
+      if (updateSelectionDrag(ctx, gesture, toWorld(clientX, clientY))) render();
       return;
     }
     if (gesture?.kind !== 'drag') return;
@@ -189,6 +196,14 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
         ctx.selected = ctx.selectedWire = null;
         ctx.multi = null;
         gesture = { kind: 'marker', pointerId: e.pointerId, ...md };
+        autoPan.start();
+        updateDrag(e.clientX, e.clientY);
+        return;
+      }
+      const sd = gesture.onSel ? startSelectionDrag(ctx, toWorld(gesture.startClient.x, gesture.startClient.y)) : null;
+      if (sd) {
+        // まとめて選んだ部品・配線のドラッグ = 全体の平行移動(T211。配線の途中からの分岐より先)
+        gesture = { kind: 'moveSel', pointerId: e.pointerId, ...sd };
         autoPan.start();
         updateDrag(e.clientX, e.clientY);
         return;
@@ -273,6 +288,8 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       if (next) pushBoard(store, next);
     } else if (g.kind === 'marker') {
       endMarkerDrag(ctx, g, selection.flash);
+    } else if (g.kind === 'moveSel') {
+      endSelectionDrag(ctx, g, selection.flash);
     } else if (g.kind === 'drag') {
       const next = ctx.override;
       ctx.override = null;

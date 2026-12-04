@@ -2,6 +2,7 @@ import type { BoardState, GridPoint, PlacedPart } from '../../board/model';
 import type { WireAxis } from '../wiring';
 import type { EraseState } from './eraseGesture';
 import type { MarkerDrag } from './markerDrag';
+import type { SelectionDrag } from './selectionDrag';
 
 /** 盤面のポインタ操作の状態(gesture.ts が 1 つだけ持つ)。 */
 export type Gesture =
@@ -19,7 +20,10 @@ export type Gesture =
       select: boolean;
       /** 押した位置の、動かせる OUT のタグのラベル(ここからドラッグすると OUT を動かす。T88)。 */
       tag: string | null;
+      /** 押した位置が、まとめて選んだ部品か配線(ここからドラッグすると全体を動かす。T211)。 */
+      onSel: boolean;
     }
+  | ({ kind: 'moveSel'; pointerId: number } & SelectionDrag)
   | ({ kind: 'marker'; pointerId: number } & MarkerDrag)
   | { kind: 'select'; pointerId: number; start: { x: number; y: number } }
   | ({ kind: 'erase' } & EraseState)

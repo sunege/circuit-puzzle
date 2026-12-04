@@ -6,6 +6,7 @@ import type { InteractionCtx } from './context';
 import { CELL } from './geometry';
 import { hitMarkerTag } from './markerHit';
 import { pickableFixedIds } from './repair';
+import { pressOnSelection } from './selectionDrag';
 import { s } from './svg';
 
 // マウスのホバー(T34): 接続点・部品の本体・配線の上でカーソルを変え、接続点は少し大きな輪で示す。
@@ -61,7 +62,8 @@ export function createHover(ctx: InteractionCtx): Hover {
       if (tag) return set(`tag${tag}`, 'hover-grab', null);
       const hit = pickTarget(ctx.present(), markers, world.x, world.y, scale, { selectedId: ctx.selected, armed: false, movable: pickableFixedIds(stage) });
       const locked = stage.fault !== undefined; // 故障の面は線を引けず部品も動かせない(T104)
-      if (hit.kind === 'point' && locked && !testerOn) set('', null, null);
+      if (!testerOn && !locked && pressOnSelection(ctx.present(), ctx.multi, hit, world, scale)) set(`sel${hit.kind}`, 'hover-grab', null); // 範囲で選んだものはつかんで動かす(T211)
+      else if (hit.kind === 'point' && locked && !testerOn) set('', null, null);
       else if (hit.kind === 'point') set(`p${hit.point.x},${hit.point.y}`, 'hover-pointer', hit.point);
       else if (hit.kind === 'part') set(`part${hit.id}`, testerOn || locked ? 'hover-pointer' : 'hover-grab', null);
       else if (hit.kind === 'wire') {

@@ -7,6 +7,7 @@ import { CELL, partBox, selectionFrame } from './geometry';
 import type { Rect } from './geometry';
 import { markerTagRect } from './labels';
 import type { MultiSelection } from './multiSelect';
+import type { MoveGhost } from './selectionDrag';
 import type { WireGesture } from './gestureTypes';
 import { symbolShapes } from './symbols';
 import { s } from './svg';
@@ -61,6 +62,8 @@ export interface OverlayState {
   /** 配線中ならその操作。 */
   wiring: WireGesture | null;
   ghost: Ghost | null;
+  /** まとめて選んだものを置けない位置の赤い影(T211)。 */
+  moveGhost?: MoveGhost | null;
   /** まとめて選んだもの。 */
   multi?: MultiSelection | null;
   /** 範囲選択の長方形(ワールド座標)。 */
@@ -118,6 +121,8 @@ export function drawOverlay(svg: SVGSVGElement, stage: StageDef, o: OverlayState
   if (o.rect) svg.append(s('rect', { x: o.rect.x, y: o.rect.y, width: o.rect.w, height: o.rect.h, class: 'select-rect' }));
   if (o.wiring) svg.append(...wiringShapes(o.wiring, board, stage));
   if (o.ghost) svg.append(ghostShape(o.ghost));
+  for (const w of o.moveGhost?.wires ?? []) svg.append(gridLine(w.from, w.to, 'wire-preview invalid'));
+  for (const g of o.moveGhost?.parts ?? []) svg.append(ghostShape(g));
   const selMarker = o.selectedMarker ? stageMarkers(stage, shown).find((m) => m.label === o.selectedMarker && !m.rail) : undefined;
   if (selMarker) svg.append(s('circle', { cx: selMarker.x * CELL, cy: selMarker.y * CELL, r: 14, class: 'marker-sel' }));
   if (o.markerGhost) svg.append(markerGhostShape(o.markerGhost, stage, shown));
