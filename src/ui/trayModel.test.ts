@@ -125,8 +125,8 @@ describe('部品のまとまり(T120)', () => {
     expect(defaultFamilyMember(save, stage23, EMPTY_BOARD, 'transistor')).toBe('npn');
   });
 
-  it('実験室の授業モードでは 4 種類が 1 つのボタンにまとまる', () => {
-    const save: SaveData = { ...createInitialSave(), classroom: true };
+  it('実験室では 4 種類が 1 つのボタンにまとまる', () => {
+    const save: SaveData = createInitialSave();
     const groups = trayGroups(trayTypes(LAB_STAGE, save));
     const tr = groups.filter((g) => g.family === 'transistor');
     expect(tr).toHaveLength(1);

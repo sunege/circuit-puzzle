@@ -8,7 +8,6 @@ import {
   applyClear,
   buy,
   canPlay,
-  canPlayLab,
   createInitialSave,
   enterStage,
   fitBoardToInventory,
@@ -350,10 +349,6 @@ describe('debugUnlockAll(T79)', () => {
     expect(ids.every((id) => canPlay(on, id))).toBe(true);
     expect(canPlay(on, 9999)).toBe(false);
     expect(canPlay(createInitialSave(), ids[ids.length - 1])).toBe(false);
-  });
-  it('実験室に入れる', () => {
-    expect(canPlayLab(createInitialSave())).toBe(false);
-    expect(canPlayLab(on)).toBe(true);
   });
   it('ショップの品物は全部買えるが、不正なキーは買えない', () => {
     expect(isPurchasable(createInitialSave(), 'resistor:3000')).toBe(false);

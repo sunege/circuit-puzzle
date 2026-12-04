@@ -33,8 +33,8 @@ describe('deskItems', () => {
     expect(v.items.map((g) => g.id)).toEqual(['desk-mug', 'desk-tester', 'desk-trophy']);
     expect(v.countText).toBe('飾り 3 / 8');
   });
-  it('授業モードでは 8 つ全部', () => {
-    const v = deskItems(save(0, { classroom: true }));
+  it('全開放では 8 つ全部', () => {
+    const v = deskItems(save(0, { debugUnlockAll: true }));
     expect(v.items.map((g) => g.id)).toEqual(DESK_GOODS.map((g) => g.id));
     expect(v.countText).toBe('飾り 8 / 8');
   });

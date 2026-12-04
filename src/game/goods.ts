@@ -11,14 +11,14 @@ export function goodOf(id: string): GoodDef | undefined {
   return GOODS.find((g) => g.id === id);
 }
 
-/** 買って持っているか(授業モードを見ない。売れるかの判定に使う)。 */
+/** 買って持っているか(全開放を見ない。売れるかの判定に使う)。 */
 export function boughtGood(save: SaveData, id: string): boolean {
   return save.goods?.includes(id) ?? false;
 }
 
-/** 使えるか。買っているか、授業モードか全開放なら true。 */
+/** 使えるか。買っているか、全開放なら true。 */
 export function ownsGood(save: SaveData, id: string): boolean {
-  return save.classroom === true || save.debugUnlockAll === true ? goodOf(id) !== undefined : boughtGood(save, id);
+  return save.debugUnlockAll === true ? goodOf(id) !== undefined : boughtGood(save, id);
 }
 
 /** 売るときに戻るコイン(買った値段。部品の SELL_RATE と同じ考え)。 */
@@ -61,7 +61,7 @@ export function resetLook(save: SaveData): SaveData {
   return withLook(save, undefined);
 }
 
-/** 今当てる見た目。持っていない品物(授業モードを外した後など)は外す。 */
+/** 今当てる見た目。持っていない品物(全開放を外した後など)は外す。 */
 export function activeLook(save: SaveData): Look {
   const look: Look = {};
   for (const k of LOOK_KINDS) {
@@ -78,7 +78,7 @@ export function parseGoods(raw: unknown): string[] {
   return [...new Set(ids)];
 }
 
-/** セーブの look を読む。持っている品物で、種類が合うものだけ残す(goods・classroom を読んだ後の save で呼ぶ)。 */
+/** セーブの look を読む。持っている品物で、種類が合うものだけ残す(goods を読んだ後の save で呼ぶ)。 */
 export function parseLook(raw: unknown, save: SaveData): Look | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;

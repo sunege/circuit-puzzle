@@ -3,7 +3,7 @@ import { addPart, EMPTY_BOARD } from '../board/model';
 import { DEFAULT_LAB_SETTINGS } from '../stages/lab';
 import { toLabFile } from './labFile';
 import { decodeLabShare, encodeLabShare, labHashOf, labShareUrl } from './labShare';
-import { canPlayLab, createInitialSave, labUnlockedTypes } from './progress';
+import { createInitialSave } from './progress';
 import { exportSave, parseSave } from './save';
 
 const hasStreams = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
@@ -45,20 +45,11 @@ describe('URL の組み立て', () => {
   });
 });
 
-describe('授業モード(T96)', () => {
-  const on = { ...createInitialSave(), classroom: true as const };
-  it('実験室がすぐ開き、すべての種類が出る。オフで元どおり', () => {
-    expect(canPlayLab(createInitialSave())).toBe(false);
-    expect(canPlayLab(on)).toBe(true);
-    expect(labUnlockedTypes(on)).toEqual(labUnlockedTypes({ ...createInitialSave(), debugUnlockAll: true }));
-    expect(labUnlockedTypes(on)).toContain('opamp');
-    const { classroom: _c, ...off } = on;
-    expect(canPlayLab(off)).toBe(false);
-    expect(labUnlockedTypes(off)).toEqual(['battery', 'resistor', 'acSource', 'ammeter', 'speaker']);
-  });
-  it('進行・コインは変えず、保存して読める', () => {
-    expect(on.coins).toBe(0);
-    expect(parseSave(JSON.parse(exportSave(on)))?.classroom).toBe(true);
-    expect(parseSave({ ...createInitialSave(), classroom: 'yes' })).not.toHaveProperty('classroom');
+describe('授業モードの廃止', () => {
+  it('古いセーブの classroom: true は読めて、捨てる', () => {
+    const s = parseSave({ ...createInitialSave(), classroom: true });
+    expect(s).not.toBeNull();
+    expect(s).not.toHaveProperty('classroom');
+    expect(parseSave(JSON.parse(exportSave(createInitialSave())))).toEqual(createInitialSave());
   });
 });

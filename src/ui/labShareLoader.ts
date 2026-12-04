@@ -16,7 +16,7 @@ async function openFromHash(store: AppStore, share: ShareHash): Promise<void> {
     return;
   }
   if (r.kind === 'stage') {
-    // 進み具合・授業モードに関係なく開ける。同じ問題はもう一度足さない
+    // 進み具合に関係なく開ける。同じ問題はもう一度足さない
     const added = addCustomStage(store.getState().save, r.file.stage, Date.now());
     updateSave(store, () => added.save);
     gotoStageSelect(store);
@@ -27,8 +27,7 @@ async function openFromHash(store: AppStore, share: ShareHash): Promise<void> {
   const { play, save } = store.getState();
   const settings = save.lab?.settings ?? DEFAULT_LAB_SETTINGS;
   const board = play?.stageId === LAB_STAGE_ID ? play.history.present : save.lab?.board ?? labInitialBoard(settings);
-  // 実験室が開いていなくても開ける(この 1 回は canPlayLab を見ない)
-  updateSave(store, (s) => importLabFile(s, r.file, { settings, board }, Date.now()));
+    updateSave(store, (s) => importLabFile(s, r.file, { settings, board }, Date.now()));
   gotoStageSelect(store);
   gotoStage(store, LAB_STAGE_ID);
   setNotice(store, null);

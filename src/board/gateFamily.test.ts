@@ -80,12 +80,11 @@ describe('開放', () => {
   it('面 68 のクリアで買え、トレイに出る。面 68 の limits では使えない', () => {
     const s0 = createInitialSave();
     expect(isPurchasable(s0, 'gateAnd')).toBe(false);
-    expect(labUnlockedTypes(s0)).not.toContain('gateAnd');
-    const s1 = applyClear(s0, 68, { clear: true, precision: false, cost: false }, { parts: [], wires: [] }).save;
+        const s1 = applyClear(s0, 68, { clear: true, precision: false, cost: false }, { parts: [], wires: [] }).save;
     expect(debutStageOf('gateNor')).toBe(68);
     for (const t of ['gateAnd', 'gateOr', 'gateNot', 'gateNor'] as const) {
       expect(isPurchasable(s1, t)).toBe(true);
-      expect(labUnlockedTypes(s1)).toContain(t);
+      expect(labUnlockedTypes()).toContain(t);
     }
     const lim = getStage(68).limits as Record<string, number> | undefined;
     expect(lim?.gateAnd ?? 0).toBe(0);

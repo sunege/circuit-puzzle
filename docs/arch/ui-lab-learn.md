@@ -6,11 +6,11 @@
 
 #### 入口・状態・play 画面
 
-- 入口: 面の一覧の先頭の `section.stage-lab` > `button.stage-lab-card`「🔬 実験室」。`canPlayLab` でなければ `.locked` で `disabled`。押すと `gotoStage(store, LAB_STAGE_ID)`。
+- 入口: 面の一覧の先頭の `section.stage-lab` > `button.stage-lab-card`「🔬 実験室」。いつでも開ける。押すと `gotoStage(store, LAB_STAGE_ID)`。
 - `state.ts`: `gotoStage` は実験室のとき `save.lab.board` を `migrateLabBoard(board, save.lab.source)` と `fitLabBoard` に通して復元し(手持ちには合わせない)、保存がなければ `labInitialBoard()` で始める。`saveBoardNow` は `stageId === LAB_STAGE_ID` なら `saveLabBoard`。`replaceBoard(store, board)` は履歴に積まず今の盤面を差し替える。
 - `play.ts` は `stage.lab` で分ける: ヘッダーは「実験室」・「ヒント」・コストの目安なし。
   - 信号源は盤の部品で、選ぶとツールバーに「設定」(`data-action="source"`。`InteractionOptions.onSourceSettings(partId)`)。`screens/sourceSheet.ts` の `openSourceSheet(host, store, partId)` が `screens/labMode.ts` の `openLabSource(host, current, onPick)`(波の形・大きさ・速さ。`.lab-chip` の `aria-pressed`)を開き、選ぶたびに `setPartParams`。開いている間の変更は履歴 1 件にまとめる(最初の変更で `pushBoard`、あとは `replaceBoard`)。
-  - トレイ: 種類は `labUnlockedTypes`(`trayTypes`)、値は候補のすべて(`trayItems`)・買うは出さない・置く値は最後に使った値か既定(`defaultPlaceKey`)。置いたあと値のある部品は全部の値の格子(`swapPopover` は `stage.lab` なら手持ちの段を出さない)。交換のチップは `SwapChoice` の `free`(押すとそのまま交換)。
+  - トレイ: 種類は `labUnlockedTypes()`(電池・実験室だけの種類・置けるすべて。`trayTypes`)、値は候補のすべて(`trayItems`)・買うは出さない・置く値は最後に使った値か既定(`defaultPlaceKey`)。置いたあと値のある部品は全部の値の格子(`swapPopover` は `stage.lab` なら手持ちの段を出さない)。交換のチップは `SwapChoice` の `free`(押すとそのまま交換)。
   - ショップは実験室から来たとき盤の品物を売れなくしない(`sellableOf`)。
   - `screens/playHistory.ts` の `attachHistoryButtons` は元に戻す・やり直す・全消去。
 - 実験室は合格にしない: `measureController` は `onPass` なし・結果シート・星・コインなし。`measureTrend`・`measureHints` は null。

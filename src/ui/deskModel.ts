@@ -8,7 +8,7 @@ import type { SaveData } from '../game/progress';
 export const DESK_GOODS: readonly GoodDef[] = GOODS.filter((g) => g.kind === 'desk');
 
 export interface DeskView {
-  /** 机に並べる飾り(買った順でなく GOODS の順。授業モード・全開放では全部)。 */
+  /** 机に並べる飾り(買った順でなく GOODS の順。全開放では全部)。 */
   items: GoodDef[];
   /** 「飾り 3 / 8」。 */
   countText: string;

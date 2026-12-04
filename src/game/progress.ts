@@ -54,9 +54,6 @@ export function saveLabSettings(save: SaveData, settings: LabSettings): SaveData
   return { ...save, lab: { ...save.lab, settings } };
 }
 
-/** 実験室を開く面(id 10 = ワールド 1 のボス。表示の番号は `displayNo`)。 */
-export const LAB_UNLOCK_STAGE = 10;
-
 export interface SaveData {
   version: 4;
   coins: number;
@@ -65,7 +62,6 @@ export interface SaveData {
   debutsGranted: number[]; // debut を支給済みの面 id
   lab?: LabSave; // 実験室の盤面と信号源(T72。省ける)
   debugUnlockAll?: true; // デバッグ用の全開放(T79。クリア・星・コインには触れない)
-  classroom?: true; // 授業モード(T96。実験室をすぐ使え、すべての部品を置ける。進行・コインは変えない)
   custom?: CustomEntry[]; // 自作の問題(T108。読み込んだ順。省ける)
   learned?: string[]; // 修了した単元の id(T141。修了した順。省ける)
   goods?: string[]; // 買った品物の id(T185。買った順。省ける)
@@ -97,28 +93,15 @@ export function isCleared(save: SaveData, stageId: number): boolean {
   return save.stages[stageId]?.cleared === true;
 }
 
-/** 実験室に入れるか(面 10 をクリア済み。T72)。 */
-export function canPlayLab(save: SaveData): boolean {
-  return save.debugUnlockAll === true || save.classroom === true || isCleared(save, LAB_UNLOCK_STAGE);
-}
-
 /** 実験室の盤面を保存する(`stages` には入れない)。盤面だけを書く(古い `lab.source` は消す)。 */
 export function saveLabBoard(save: SaveData, board: BoardState): SaveData {
   const { source: _source, ...rest } = save.lab ?? {};
   return { ...save, lab: { ...rest, board } };
 }
 
-/**
- * 実験室のトレイに出す種類(T89): 電池・信号源と、置ける種類のうち「初登場の面をクリア済み」か
- * 「1 個以上持っている」か「全開放(T79)」のもの。`CATALOG` の順。
- */
-export function labUnlockedTypes(save: SaveData): PartType[] {
-  return PART_TYPES.filter((t) => {
-    if (t === 'battery' || LAB_ONLY_TYPES.includes(t)) return true;
-    if (!CATALOG[t].placeable) return false;
-    const debut = debutStageOf(t);
-    return save.debugUnlockAll === true || save.classroom === true || ownedTypeCount(save, t) > 0 || (debut !== undefined && isCleared(save, debut));
-  });
+/** 実験室のトレイに出す種類: 電池・実験室だけの種類と、置ける種類のすべて。`CATALOG` の順。 */
+export function labUnlockedTypes(): PartType[] {
+  return PART_TYPES.filter((t) => t === 'battery' || LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable);
 }
 /** 新しい種類が初登場する面(`PART_DEBUT_STAGE` の値)か。 */
 function isDebutStage(stageId: number): boolean {
@@ -284,7 +267,7 @@ export function placeableItemCount(save: SaveData, stage: StageLimits, board: Bo
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
   if (stage.lab) {
-    if (!labUnlockedTypes(save).includes(item.type)) return 0;
+    if (!labUnlockedTypes().includes(item.type)) return 0;
     const placed = board.parts.filter((p) => !p.fixed && p.type === item.type).length;
     return Math.max(0, typeLimitOf(stage, item.type) - placed); // 電流計は 2 個まで(T183)
   }

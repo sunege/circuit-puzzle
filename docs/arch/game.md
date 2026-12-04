@@ -33,8 +33,8 @@ export const GOODS: readonly GoodDef[]; // 盤の色(board-*)・配線の色(wir
 
 ### ショップの品物(`game/goods.ts`、純粋)
 
-- `goodOf(id)`・`boughtGood(save, id)`(`goods` にあるか。授業モードを見ない。売れるかの判定)・`ownsGood(save, id)`(買ったか、`classroom`・`debugUnlockAll` なら GOODS のすべてで true)・`goodSellPrice(good)`(`price × SELL_RATE`)。
-- `buyGood`(1 回だけ。買い済み・コイン不足は Error。授業モードでも払って買える)・`sellGood`(買った値段を戻し、使っている見た目なら `look` からも外す)。
+- `goodOf(id)`・`boughtGood(save, id)`(`goods` にあるか。全開放を見ない。売れるかの判定)・`ownsGood(save, id)`(買ったか、`debugUnlockAll` なら GOODS のすべてで true)・`goodSellPrice(good)`(`price × SELL_RATE`)。
+- `buyGood`(1 回だけ。買い済み・コイン不足は Error。全開放でも払って買える)・`sellGood`(買った値段を戻し、使っている見た目なら `look` からも外す)。
 - `setLook(save, 'board' | 'wire', id | undefined)`(持っていない・種類違いは Error。undefined で元に戻す)・`resetLook`・`activeLook(save)`(今当てる見た目。持っていない品物は外す)・`parseGoods`/`parseLook`(parseSave から)。`LookKind = 'board' | 'wire'`。部品の `buy`/`sell` とは別。
 
 ### セーブデータ
@@ -48,7 +48,6 @@ export interface SaveData {
   debutsGranted: number[];   // debut を支給済みの面 id
   lab?: { board?: BoardState; source?: SourceParams; settings?: LabSettings };   // 実験室(source は古いセーブを読むためだけで、書かない)
   debugUnlockAll?: true;     // デバッグ用の全開放(parseSave は true のときだけ残す)
-  classroom?: true;          // 授業モード(実験室がすぐ開き、全種類が出る)
   learned?: string[];        // 修了した単元の id(修了した順。形違いならこの項目だけ捨てる)
   custom?: CustomEntry[];    // 自作の問題(読み込んだ順)。CustomEntry = { key; stage(id 0); addedAt; cleared?: true; best?: StageStars }
   goods?: string[];          // 買った品物の id(買った順。parseSave は GOODS にない id と重複を捨てる)
@@ -57,15 +56,15 @@ export interface SaveData {
 ```
 
 - 省ける項目を足すだけなら version は上げない(古いセーブはそのまま読める)。
-- **全開放**: `debugUnlockAll` があると、`canPlay` は並びにあるすべての id で true、`canPlayLab` は true、`isPurchasable` は値段のある品物すべてで true。クリア・星・`debutsGranted`・コインは変えず、星の合計・全面クリアの判定は本当にクリアした面だけで数える。付け外しは `state.ts` の `setUnlockAll(store, on)`。
+- **全開放**: `debugUnlockAll` があると、`canPlay` は並びにあるすべての id で true、`isPurchasable` は値段のある品物すべてで true。クリア・星・`debutsGranted`・コインは変えず、星の合計・全面クリアの判定は本当にクリアした面だけで数える。付け外しは `state.ts` の `setUnlockAll(store, on)`。
 - **手持ちを使わない面**: `types.ts` の `isInventoryFree(stage)` = `stage.lab || stage.custom || stage.lesson`。手持ちを見ない分岐(`trayItems`・`defaultPlaceKey`・`swapChoice`・`ownedSwapKeys`・交換のポップアップ・ショップの売れる数)はこれを見る。
   - 単元の面の交換は `lessonSwapKeys` の使える値のチップ 1 段(ショップなし)、トレイは `trayGroups(types, true)` の種類ごとのボタン。
   - 実験室だけの分岐(`labUnlockedTypes`・`trayTypes` の開放・`LAB_LIMITS`・測定点の足し引き・信号源の「設定」・グラフの ms 表記など)は `stage.lab` のまま。
   - 自作の問題の `placeableItemCount` = 種類の上限 − 盤上のその種類(allowedValues は見る)、`fitBoardToInventory` は上限だけで外す。
-- **実験室の進行**: `canPlayLab(save)` = 面 10(`LAB_UNLOCK_STAGE`)をクリア済み。盤面は `save.lab.board` に保存する(`saveLabBoard` は盤面だけを書き、古い `source` は消し、`settings` は残す。設定は `saveLabSettings(save, settings)`)。
-  - `labUnlockedTypes(save)` = 電池・信号源と、置ける種類のうち初登場の面をクリア済み・1 個以上持っている・全開放のもの(`CATALOG` の順)。
-  - `placeableItemCount` は `stage.lab` のとき手持ちを見ず、開放済みの種類なら `Infinity`、そうでなければ 0。`fitBoardToInventory` は実験室では何もしない。
-  - `parseSave` は `lab` の盤面・信号源を別々に検証し、不正な項目だけ捨てる(どちらも空なら `lab` ごとなし)。
+- **実験室の進行**: 実験室はいつでも開け、置ける種類はすべて出る。盤面は `save.lab.board` に保存する(`saveLabBoard` は盤面だけを書き、古い `source` は消し、`settings` は残す。設定は `saveLabSettings(save, settings)`)。
+  - `labUnlockedTypes()` = 電池・実験室だけの種類と、置ける種類のすべて(`CATALOG` の順)。
+  - `placeableItemCount` は `stage.lab` のとき手持ちを見ず、`labUnlockedTypes()` の種類なら `Infinity`、そうでなければ 0。`fitBoardToInventory` は実験室では何もしない。
+  - `parseSave` は古い `classroom` を読み捨てる(エラーにしない)。`lab` の盤面・信号源を別々に検証し、不正な項目だけ捨てる(どちらも空なら `lab` ごとなし)。
 - セーブの盤面の部品の種類は `catalog.ts` の `PART_TYPES` で検証する。`setting` は adjustable の部品だけが 0〜1 で持つ。`timing` は switch・spdt だけが `timingProblem` を満たす形で持てる。外れたらその盤面を含むセーブは不正。
 - 保存キー: `circuit-puzzle:save:v1`(version が上がっても変えない)。読み込み失敗・破損時は初期データで始める(例外を外に出さない)。
 
@@ -85,7 +84,6 @@ isCleared(save, stageId): boolean
 canPlay(save, stageId, worlds?): boolean              // 7 の解放の規則。並びにない id は false
 unlockSources(stageId, worlds?): number[]             // 解放の条件の面の id(どれかをクリアすると遊べる。並びの順。最初の面は []、id 5 は [3, 4]、id 6 は [5]。opensAfter のワールドの最初の面は [opensAfter])
 nextPlayableId(save, stageId, worlds?): number | null  // 結果シートの「次へ」の行き先。最後の面・次がまだ遊べないときは null(「一覧へ」になる)
-LAB_UNLOCK_STAGE = 10                                 // 実験室を開く面の id(表示は displayNo)
 ownedCount(save, key) / ownedTypeCount(save, type)     // 品物の手持ち / その種類の品物の合計
 enterStage(save, stage): { save; granted }            // debut を 1 回だけ支給。granted: Record<ItemKey, number> は UI 表示用(なければ {})
 applyClear(save, stageId, stars, board): { save; coinsEarned }  // 星は論理和、lastBoard も保存

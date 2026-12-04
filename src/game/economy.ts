@@ -77,7 +77,7 @@ export interface GoodDef {
   /** 飾りの一言(電子工作の豆知識。T186。ホームの作業机で押すと出す)。 */
   fact?: string;
 }
-/** 部品のほかの品物(T185)。1 つずつ買え、買った値段で売り戻せる。授業モードでは全部持っている扱い。 */
+/** 部品のほかの品物(T185)。1 つずつ買え、買った値段で売り戻せる。全開放では全部持っている扱い。 */
 export const GOODS: readonly GoodDef[] = [
   { id: 'board-green', kind: 'board', name: '基板の緑', price: 120, note: '盤を緑の基板の色にする' },
   { id: 'board-paper', kind: 'board', name: '方眼紙', price: 120, note: '盤を方眼紙の色にする' },

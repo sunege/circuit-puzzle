@@ -38,10 +38,9 @@ describe('共有の URL を読む(T110)', () => {
 });
 
 describe('自作の問題の欄(T110)', () => {
-  it('出す条件: 問題がある・実験室が開いている・授業モード', () => {
+  it('いつでも出す', () => {
     const s0 = createInitialSave();
-    expect(customSectionVisible(s0)).toBe(false);
-    expect(customSectionVisible({ ...s0, classroom: true })).toBe(true);
+    expect(customSectionVisible(s0)).toBe(true);
     expect(customSectionVisible({ ...s0, debugUnlockAll: true })).toBe(true);
     expect(customSectionVisible({ ...s0, stages: { 10: { cleared: true, stars: { clear: true, precision: false, cost: false } } } })).toBe(true);
     expect(customSectionVisible(addCustomStage(s0, stage, 1).save)).toBe(true);

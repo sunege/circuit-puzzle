@@ -27,10 +27,10 @@ describe('goodCardState', () => {
     const s = buyGood(save(200), 'calc');
     expect(goodCardState(s, good('calc'))).toMatchObject({ action: 'owned', disabled: true, label: '持っている', sell: 200 });
   });
-  it('授業モードで買っていない: 「授業モード」の札だけで、売れない', () => {
-    const s = save(0, { classroom: true });
-    expect(goodCardState(s, good('board-navy'))).toMatchObject({ action: 'use', sell: null, tag: '授業モード' });
-    expect(goodCardState(s, good('calc'))).toMatchObject({ action: 'owned', sell: null, tag: '授業モード' });
+  it('全開放で買っていない: 「全開放」の札だけで、売れない', () => {
+    const s = save(0, { debugUnlockAll: true });
+    expect(goodCardState(s, good('board-navy'))).toMatchObject({ action: 'use', sell: null, tag: '全開放' });
+    expect(goodCardState(s, good('calc'))).toMatchObject({ action: 'owned', sell: null, tag: '全開放' });
     const bought = buyGood({ ...s, coins: 200 }, 'calc');
     expect(goodCardState(bought, good('calc'))).toMatchObject({ sell: 200, tag: null });
   });

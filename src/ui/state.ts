@@ -214,15 +214,6 @@ export function addCoins(store: AppStore, n: number): void {
 }
 
 /** デバッグ用の全開放を付け外しする(T79)。 */
-export function setClassroom(store: AppStore, on: boolean): void {
-  updateSave(store, (save) => {
-    const next: SaveData = { ...save };
-    if (on) next.classroom = true;
-    else delete next.classroom;
-    return next;
-  });
-}
-
 export function setUnlockAll(store: AppStore, on: boolean): void {
   updateSave(store, (save) => {
     const next: SaveData = { ...save };

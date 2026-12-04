@@ -236,7 +236,6 @@ export function parseSave(raw: unknown): SaveData | null {
   const lab = parseLab(raw.lab);
   if (lab) save.lab = lab;
   if (raw.debugUnlockAll === true) save.debugUnlockAll = true;
-  if (raw.classroom === true) save.classroom = true;
   const custom = parseCustomEntries(raw.custom); // 自作の問題(T108)
   if (custom.length > 0) save.custom = custom;
   if (Array.isArray(raw.learned) && raw.learned.every((x) => typeof x === 'string' && x !== '')) {
@@ -245,7 +244,7 @@ export function parseSave(raw: unknown): SaveData | null {
   }
   const goods = parseGoods(raw.goods); // ショップの品物(T185)
   if (goods.length > 0) save.goods = goods;
-  const look = parseLook(raw.look, save); // goods・classroom の後に読む
+  const look = parseLook(raw.look, save); // goods の後に読む
   if (look) save.look = look;
   return save;
 }

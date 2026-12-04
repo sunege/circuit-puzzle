@@ -3,7 +3,7 @@ import { confirmDialog } from '../dialog';
 import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { setClassroom, updateSave } from '../state';
+import { updateSave } from '../state';
 import { debugEnabled, debugSection } from './debugSection';
 import type { AppStore } from '../state';
 
@@ -78,26 +78,9 @@ export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
       });
   });
 
-  const classroom = h('button', { class: 'btn', type: 'button', 'data-action': 'classroom' });
-  const paintClassroom = (): void => {
-    const on = store.getState().save.classroom === true;
-    classroom.setAttribute('aria-pressed', String(on));
-    classroom.classList.toggle('btn-primary', on);
-    classroom.textContent = on ? '授業モード: オン' : '授業モード: オフ';
-  };
-  paintClassroom();
-  classroom.addEventListener('click', () => {
-    setClassroom(store, store.getState().save.classroom !== true);
-    paintClassroom();
-    exportBox.value = exportSave(store.getState().save);
-  });
-
   const body = h(
     'div',
     { class: 'data-body' },
-    h('p', { class: 'data-label' }, '授業モード'),
-    h('p', { class: 'sheet-text' }, '実験室をすぐ使えて、実験室ですべての部品を置けます。面の進み具合・コインは変わりません'),
-    classroom,
     h('p', { class: 'data-label' }, '書き出し(別の端末へ移すときに使います)'),
     exportBox,
     copy,

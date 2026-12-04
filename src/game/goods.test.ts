@@ -26,8 +26,8 @@ describe('buyGood', () => {
   it('知らない id は例外', () => {
     expect(() => buyGood(withCoins(1000), 'nope')).toThrow();
   });
-  it('授業モードでもコインを払って買える', () => {
-    const s = buyGood(withCoins(200, { classroom: true }), 'calc');
+  it('全開放でもコインを払って買える', () => {
+    const s = buyGood(withCoins(200, { debugUnlockAll: true }), 'calc');
     expect(s.coins).toBe(0);
     expect(boughtGood(s, 'calc')).toBe(true);
   });
@@ -50,21 +50,21 @@ describe('sellGood', () => {
     expect(s.look).toEqual({ wire: 'wire-red' });
     expect(s.goods).toEqual(['wire-red']);
   });
-  it('買っていない品物は例外(授業モードでも)', () => {
+  it('買っていない品物は例外(全開放でも)', () => {
     expect(() => sellGood(withCoins(0), 'board-green')).toThrow();
-    expect(() => sellGood(withCoins(0, { classroom: true }), 'board-green')).toThrow();
+    expect(() => sellGood(withCoins(0, { debugUnlockAll: true }), 'board-green')).toThrow();
   });
 });
 
 describe('ownsGood / boughtGood', () => {
-  it('授業モード・全開放では買っていなくても持っている扱い', () => {
-    for (const extra of [{ classroom: true as const }, { debugUnlockAll: true as const }]) {
+  it('全開放では買っていなくても持っている扱い', () => {
+    for (const extra of [{ debugUnlockAll: true as const }]) {
       const s = withCoins(0, extra);
       expect(ownsGood(s, 'calc')).toBe(true);
       expect(boughtGood(s, 'calc')).toBe(false);
     }
     expect(ownsGood(withCoins(0), 'calc')).toBe(false);
-    expect(ownsGood(withCoins(0, { classroom: true }), 'nope')).toBe(false);
+    expect(ownsGood(withCoins(0, { debugUnlockAll: true }), 'nope')).toBe(false);
   });
 });
 
@@ -82,17 +82,17 @@ describe('setLook', () => {
     expect(s.look).toBeUndefined();
     expect(activeLook(s)).toEqual({});
   });
-  it('授業モードなら買っていない見た目も使え、コインは減らない', () => {
-    const s = setLook(withCoins(5, { classroom: true }), 'board', 'board-navy');
+  it('全開放なら買っていない見た目も使え、コインは減らない', () => {
+    const s = setLook(withCoins(5, { debugUnlockAll: true }), 'board', 'board-navy');
     expect(s.coins).toBe(5);
     expect(activeLook(s)).toEqual({ board: 'board-navy' });
-    // 授業モードを外すと当てない
+    // 全開放を外すと当てない
     const off: SaveData = { ...s };
-    delete off.classroom;
+    delete off.debugUnlockAll;
     expect(activeLook(off)).toEqual({});
   });
   it('resetLook で盤・配線とも戻る', () => {
-    const s = setLook(setLook(withCoins(0, { classroom: true }), 'board', 'board-paper'), 'wire', 'wire-green');
+    const s = setLook(setLook(withCoins(0, { debugUnlockAll: true }), 'board', 'board-paper'), 'wire', 'wire-green');
     expect(resetLook(s).look).toBeUndefined();
   });
 });
@@ -115,8 +115,8 @@ describe('parseSave の品物', () => {
     expect(s?.goods).toBeUndefined();
     expect(s?.look).toBeUndefined();
   });
-  it('授業モードなら買っていない見た目も残す', () => {
-    const s = parseSave({ ...base, classroom: true, look: { board: 'board-navy' } });
+  it('全開放なら買っていない見た目も残す', () => {
+    const s = parseSave({ ...base, debugUnlockAll: true, look: { board: 'board-navy' } });
     expect(s?.look).toEqual({ board: 'board-navy' });
   });
 });

@@ -57,12 +57,12 @@
 - `shopModel.ts`(純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 4 桁 + 10 H、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限 `typeLimitOf` が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`。
 - **道具・飾りの棚**(T185): 種類のタブの最後の `button.shop-type.shop-type-goods`「🎨 道具・飾り」。
   - パネルは `screens/shopGoods.ts` の `createGoodsShelf(store): { el; render() }`(`.goods-shelf`。見出し「見た目」(`.good-reset`「元の見た目に戻す」)・「道具」・「飾り」)。カード `article.good-card[data-good]` に見本 `svg.good-swatch[data-look]`・名前・説明・主ボタン `.good-main`・札 `.good-tag`・`.good-sell`。
-  - カードの状態は純粋な `ui/shopGoodsModel.ts` の `goodCardState(save, good): { action: 'buy' | 'use' | 'using' | 'owned'; disabled; label; note; sell; tag }`(授業モード・全開放で買っていなければ tag を付けて売れない)。手持ちの欄には品物を出さない。
+  - カードの状態は純粋な `ui/shopGoodsModel.ts` の `goodCardState(save, good): { action: 'buy' | 'use' | 'using' | 'owned'; disabled; label; note; sell; tag }`(全開放で買っていなければ tag「全開放」を付けて売れない)。手持ちの欄には品物を出さない。
 - **見た目を当てる**(T185): `ui/looks.ts` の `applyLooks(el, save)` が `activeLook` から `<html>` に `data-board-look`・`data-wire-look` を付け外しする(`app.ts` が起動時と save が変わったときに呼ぶ)。`styles/looks.css` が `.board-svg` の中だけの `--board-fill`・`--board-edge`・`--grid-dot`・`--wire` を上書きする(面のカードのサムネイルにも当たる。グラフ・パネルの `--wire` は変えない)。
 
 #### 作業机の飾り
 
-- 純粋な `ui/deskModel.ts`: `DESK_GOODS`、`deskItems(save): { items: GoodDef[]; countText }`(授業モード・全開放は 8 つ。「飾り 3 / 8」)。
+- 純粋な `ui/deskModel.ts`: `DESK_GOODS`、`deskItems(save): { items: GoodDef[]; countText }`(全開放は 8 つ。「飾り 3 / 8」)。
 - 絵は `ui/deskIcons.ts` の `deskIcon(id): SVGSVGElement`(`svg.desk-icon[data-desk]`。知らない id は Error。色は `styles/desk.css` の `.di-*`)。
 - ホームの「パズル」のタブだけ、`screens/desk.ts` の `createDesk(store, host): { el; render(save); close(); destroy() }`(`section.desk`、高さ 60 px の帯)を `homeTabs` の下に置く。
   - 飾りは `button.desk-item`(`aria-label` は名前)で、`.desk-items` の `.desk-shelf.left` / `.right` に分ける。右端に `.desk-count`。

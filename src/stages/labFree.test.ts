@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
 import { LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { addPart, EMPTY_BOARD, setPartParams, validateBoard } from '../board/model';
 import type { BoardState } from '../board/model';
@@ -13,20 +14,11 @@ import { constraintsOf, typeLimitOf } from './types';
 const clear = (save: ReturnType<typeof createInitialSave>, id: number) =>
   applyClear(save, id, { clear: true, precision: false, cost: false }, EMPTY_BOARD).save;
 
-describe('labUnlockedTypes(T89)', () => {
-  it('初期セーブは電池・信号源と、持っている抵抗', () => {
-    expect(labUnlockedTypes(createInitialSave())).toEqual(['battery', 'resistor', 'acSource', 'ammeter', 'speaker']);
-  });
-  it('初登場の面をクリアすると増える(CATALOG の順)', () => {
-    expect(labUnlockedTypes(clear(createInitialSave(), 6))).toEqual(['battery', 'resistor', 'capacitor', 'acSource', 'ammeter', 'speaker']);
-  });
-  it('持っている種類は増える。全開放では置ける種類すべて', () => {
-    const owned = { ...createInitialSave(), inventory: { 'inductor:0.1': 1 } };
-    expect(labUnlockedTypes(owned)).toContain('inductor');
-    const all = labUnlockedTypes({ ...createInitialSave(), debugUnlockAll: true });
-    expect(all).toContain('opamp');
-    expect(all).toContain('acSource');
-    expect(all).toContain('ammeter');
+describe('labUnlockedTypes', () => {
+  it('電池・実験室だけの種類と、置ける種類のすべてが CATALOG の順に出る', () => {
+    const types = labUnlockedTypes();
+    expect(types).toEqual(PART_TYPES.filter((t) => t === 'battery' || LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable));
+    for (const t of ['battery', 'resistor', 'capacitor', 'inductor', 'opamp', 'acSource', 'ammeter', 'speaker', 'gateAnd'] as const) expect(types).toContain(t);
   });
 });
 
@@ -38,14 +30,15 @@ describe('実験室は数と値の制限なし(T89)', () => {
     expect(typeLimitOf(getStage(8), 'ammeter')).toBe(0);
     expect(constraintsOf(LAB_STAGE).limits.battery).toBe(Infinity);
   });
-  it('手持ち 0 でも開放済みの種類は ok、未開放は置けない', () => {
+  it('手持ち 0 でもすべての種類が無制限で置ける', () => {
     expect(availabilityReason(save, LAB_STAGE, EMPTY_BOARD, 'capacitor:0.0001')).toBe('ok');
     expect(placeableItemCount(save, LAB_STAGE, EMPTY_BOARD, 'capacitor:0.001')).toBe(Infinity);
-    expect(placeableItemCount(save, LAB_STAGE, EMPTY_BOARD, 'diode')).toBe(0);
+    expect(placeableItemCount(save, LAB_STAGE, EMPTY_BOARD, 'diode')).toBe(Infinity);
     expect(placeableItemCount(save, LAB_STAGE, EMPTY_BOARD, 'acSource')).toBe(Infinity);
   });
-  it('トレイは開放済みの種類だけ。値は候補のすべて', () => {
-    expect(trayTypes(LAB_STAGE, save)).toEqual(['battery', 'resistor', 'capacitor', 'acSource', 'ammeter', 'speaker']);
+  it('トレイはすべての置ける種類。値は候補のすべて', () => {
+    expect(trayTypes(LAB_STAGE, save)).toEqual(labUnlockedTypes());
+    expect(trayTypes(LAB_STAGE, save)).toEqual(expect.arrayContaining(['opamp', 'diode', 'transformer']));
     const caps = trayItems(save, LAB_STAGE, 'capacitor');
     expect(caps).toHaveLength(LAB_CAPACITOR_VALUES.length);
     expect([caps[0], caps[caps.length - 1]]).toEqual(['capacitor:1e-9', 'capacitor:0.001']);

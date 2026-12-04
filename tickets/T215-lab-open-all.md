@@ -28,3 +28,8 @@
 
 ## 対象外
 - パズルの面の進行・コイン・手持ちの決まり(変えない)
+
+## 実装メモ
+- `canPlayLab`・`LAB_UNLOCK_STAGE`・`SaveData.classroom`・`setClassroom` を削除。`labUnlockedTypes()` は引数なしで、電池・実験室だけの種類・`placeable` のすべて。
+- `customSectionVisible` は常に true(関数は残した。呼び側の `customList` は変えていない)。品物の札は全開放だけ。
+- 古い `classroom: true` は `parseSave` が読み捨てる(`labShare.test.ts` に確認)。データのシートの授業モードの欄は消えた(T216 はここに足す)。

@@ -5,7 +5,7 @@ import { LAB_DEFAULT_SOURCE, LAB_STAGE, LAB_STAGE_ID, labInitialBoard } from './
 import { isFreeStage } from './types';
 import { validateStage } from './validate';
 import type { BoardState } from '../board/model';
-import { applyClear, canPlayLab, createInitialSave, saveLabBoard } from '../game/progress';
+import { applyClear, createInitialSave, saveLabBoard } from '../game/progress';
 import { parseSave } from '../game/save';
 
 describe('実験室の定義(T72)', () => {
@@ -31,13 +31,6 @@ describe('実験室の定義(T72)', () => {
 });
 
 describe('実験室の進行とセーブ(T72)', () => {
-  it('canPlayLab は面 10 をクリアしてから', () => {
-    const none = createInitialSave();
-    expect(canPlayLab(none)).toBe(false);
-    const board: BoardState = { parts: [], wires: [] };
-    const cleared = applyClear(none, 10, { clear: true, precision: false, cost: false }, board).save;
-    expect(canPlayLab(cleared)).toBe(true);
-  });
 
   const labBoard: BoardState = {
     parts: [...labInitialBoard().parts, { id: 'p3', type: 'resistor', x: 5, y: 3, rot: 0, value: 1000 }],
