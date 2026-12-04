@@ -17,7 +17,7 @@
 | T205 | [面から一覧に戻ったら、その面の位置を見せる](T205-stage-select-scroll.md) | - | 完了 |
 | T206 | [置けない向きなら、回して置ける向きを自動で選ぶ](T206-auto-turn-place.md) | T203 | 完了 |
 | T207 | [手持ちの値を「〇〇 kΩ 台」のタブで分ける](T207-owned-decade-tabs.md) | - | 完了 |
-| T208 | [実験室の 🔊 はスピーカーの音を鳴らす](T208-lab-speaker-sound.md) | - | 未着手 |
+| T208 | [実験室の 🔊 はスピーカーの音を鳴らす](T208-lab-speaker-sound.md) | - | 完了 |
 | T209 | [つながっていない配線の交差に切れ目を見せる](T209-wire-crossing-gap.md) | - | 未着手 |
 | T210 | [「消す」で素子も消す・PC は右クリックで消す](T210-erase-parts-right-click.md) | T204 | 未着手 |
 | T211 | [範囲で選んだ部品と配線をドラッグで平行移動する](T211-move-selection.md) | T203・T210 | 未着手 |

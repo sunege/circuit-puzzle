@@ -34,3 +34,6 @@
 - 音の面(`sound: true`)の「🔊 目標」「🔊 出力」。スピーカーが 2 つ以上あるときに選ぶこと(1 つ目だけ)
 
 ## 実装メモ
+- `speakerSeries`(`src/ui/speakerSound.ts`)は最後の測定の盤(`Measurement.board`)で見る。測り直してスピーカーがなくなると 🔊 は隠れて止まる(盤を変えただけでは次の測定まで出たまま)。
+- 🔊 の音は `toSoundSamples` の既定(大きさをそろえる)。`labSoundButton.ts` から `readProbe` の読みをなくした。
+- スピーカーは 2 つ以上でも 1 つ目だけ。T99 の段落(`docs/arch/ui-lab-learn.md`)を書き換えた。
