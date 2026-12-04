@@ -38,6 +38,7 @@
   - ブラックボックスの面ではヘッダーに「答える」と測った回数も出す。単元の面は `.screen.lesson`(`styles/lessonPlay.css`。狭い画面だけ)。
   - `ownsGood(save, 'calc')` のとき、ヒントの右に `button.calc-button`(「回路の電卓」)を出し、押すと `openCalc`。実験室の「📁 回路」「⚙ 設定」の文字は `.header-label`。電卓のボタンがあるときの狭い画面はアイコンだけにする(`styles/calc.css`)。
 - テスター・範囲・消すのボタンは `screens/playBoardTools.ts`: `createBoardToolButtons(lab?, locked?): { tester, select, erase, probe? }`(locked = 故障の面は「範囲」「消す」を hidden)、`attachBoardTools(buttons, interaction, setTesterRow(on, diff)): { sync(); setTesterDiff(text) }`(3 つは同時にオンにならない。`sync()` は `onToolChange` でボタンの `.on` / `aria-pressed` を合わせる)。
+- テスター中、ピンを立てられない所(空き地。ブラックボックスの中は除く)を動かさずに離すと、`tapGesture.ts` がテスターをオフにして `onToolChange()` で知らせる(ピンは残す・トーストなし。ドラッグ=パンでは切れない)。
 - キー操作は `screens/playKeys.ts` の `attachPlayKeys(actions) → detach`(元に戻す・やり直す・`T` テスター・`+`/`=`/`;` 拡大・`-` 縮小・`F` 回路に合わせる・`Enter` 出力)。入力欄にフォーカスがあるとき、`isBlocked()`(シート・ダイアログが開いている・全消去の確認中・測定の演出中)のときは効かない。`Enter` はボタン・`role=button` にフォーカスがあるときはそちらに任せる。`SHORTCUTS`(ボタンの `title` の表記)と `shortcutHelpBody()`(「? 操作」のシートの本文)。
 - マウスのホバー(`board/hover.ts` の `createHover(ctx)`、gesture が使う): ボタンを押していないマウスの移動で `pickTarget` し、接続点・配線は `.hover-pointer`、部品の本体は `.hover-grab`(テスター中は pointer)を svg に付け、接続点には輪 `.hover-point` を重ねる。描き直しのたびに `drawHover()` で付け直す。トレイで品物を選んでいる間と、押したとき・盤の外に出たときは消す。
 

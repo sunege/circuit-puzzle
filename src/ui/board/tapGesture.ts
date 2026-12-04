@@ -33,7 +33,13 @@ export function createTapHandler(ctx: InteractionCtx, selection: Selection, test
       tester.toggle(g.pin);
     } else if (tester.isOn() && !placing()) {
       // テスター中は選択しない(操作パネルはテスターをオフにすると使える)。ブラックボックスの中は読めない(T106)
-      if (tester.hiddenAt(w)) selection.flash(BOX_HIDDEN);
+      if (tester.hiddenAt(w)) {
+        selection.flash(BOX_HIDDEN);
+      } else {
+        // ピンを立てられない空き地のタップでテスターをオフにして編集に戻る。ピンは残す(T214)
+        tester.setOn(false);
+        ctx.opts.onToolChange();
+      }
     } else if (ctx.probeArmed) {
       probes.place(w); // 実験室の測定点を足す(T90)
     } else if (ctx.armed) {
