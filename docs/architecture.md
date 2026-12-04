@@ -18,54 +18,24 @@ docs/spec.md(設計書)を実装に落とすための共通の決めごとです
 
 ## 2. ディレクトリ構成
 
+ディレクトリごとの役割と入口になるファイルだけ。全ファイルは `ls` で見る。テストは対象ファイルの隣に `*.test.ts` で置く。
+
 ```
 src/
-  sim/              回路シミュレータ(DOM 禁止・純粋関数)
-    types.ts        Netlist / ElementSpec / SimOptions / SimResult
-    linalg.ts       密行列の LU 分解(部分ピボット)
-    stamps.ts       素子ごとの行列への書き込み
-    devices.ts      状態を持つ素子(区分線形)の反復の仕組み(T42)
-    pnp.ts          PNP のモデル pnpModel(T100。devices.ts の MODELS が使う)
-    transient.ts    simulate(): 後退オイラー法の時間発展
-    probe.ts        readProbe() / sampleUniform()
-  judge/            判定と星(DOM 禁止)
-    judge.ts
-  board/            盤面モデル(DOM 禁止)
-    catalog.ts      素子の種類・端子位置・値の候補・価格
-    eseries.ts      E24 / E6 の値リスト
-    model.ts        BoardState と編集操作・検証
-    netlist.ts      boardToNetlist()
-    history.ts      元に戻す/やり直す
-  stages/           ステージ定義(DOM 禁止)
-    types.ts        StageDef
-    data/stage01.json … stage39.json
-    index.ts        getStage() / allStages()
-    validate.ts     StageDef の実行時検証
-    target.ts       想定解から目標波形を作る
-    evaluate.ts     evaluateBoard()
-    cost.ts         boardCost()(盤面の合計コイン)
-  game/             進行と経済(DOM 禁止)
-    economy.ts      価格・報酬などの定数
-    progress.ts     SaveData とその更新関数
-    save.ts         localStorage・書き出し・読み込み
-  learn/            「学ぶ」(T141。DOM 禁止・純粋)
-    types.ts        ChapterDef / LessonDef / LessonCard など
-    chapters.ts     parseChapter・allChapters・getLesson・chapterOf・lessonNo・nextLessonId・lessonsForStage・chaptersForWorld
-    stages.ts       lessonStages・getLessonStage・isLessonStageId(単元の面 801〜809。allStages には入れない)
-    check.ts        parseNumberInput・isNumberCorrect
-    tweak.ts        tweakBoard・tweakReadings(「動かす」カードの盤と読み値・熱。熱は盤のどの部品でも)
-    progress.ts     LESSON_REWARD・isLearned・applyLearned・learnedCount
-    data/           chapter1.json・lesson801〜809.json(Opus が書いた中身。書き換えない)
-  e2e/              DOM なしの通しテスト(全面の想定解で進行を再現)
-  ui/               画面(DOM を触ってよいのはここだけ)
-    store.ts  app.ts  screens/  board/  graph.ts  tray.ts
-    board/interaction.ts  盤面の操作の組み立て(gesture / selection / testerMode / overlay / context に分割)
-    popover.ts      盤の上のポップアップ(T39。交換の値の格子・T45 の調整)
-    styles/         CSS(index.css が base → layout → board → graph → graph-status → panels → toolbar → sheet → screens → valueGrid → popover → shop → clear → wide の順に @import)
-  main.ts           styles/index.css を読み込んでアプリを起動
+  sim/        回路シミュレータ(DOM 禁止・純粋関数)。types.ts(Netlist / SimResult)・transient.ts(simulate)・stamps.ts・devices.ts(区分線形素子)・probe.ts
+  judge/      判定と星(DOM 禁止)。judge.ts
+  board/      盤面モデル(DOM 禁止)。catalog.ts(部品の種類・端子・値)・model.ts(BoardState と編集・検証)・netlist.ts(boardToNetlist)・history.ts・wireFlow.ts
+  stages/     ステージ定義(DOM 禁止)。types.ts(StageDef)・data/stageNN.json・index.ts(getStage / allStages)・evaluate.ts(evaluateBoard)・worlds.ts・lab.ts(実験室)
+  game/       進行と経済(DOM 禁止。localStorage は save.ts だけ)。progress.ts(SaveData)・economy.ts・save.ts
+  learn/      「学ぶ」(DOM 禁止・純粋)。types.ts・chapters.ts(allChapters / getLesson)・stages.ts(単元の面 800〜899)・data/(章・単元の JSON。書き換えない)
+  e2e/        DOM なしの通しテスト(全面の想定解で進行を再現)
+  ui/         画面(DOM を触ってよいのはここだけ)
+    app.ts(画面の切り替え)・store.ts・state.ts(AppState と遷移)・tray.ts・graph*.ts・popover.ts
+    board/    盤面の描画と操作。interaction.ts(入口)・render.ts・gesture.ts・selection.ts・toolbar.ts
+    screens/  画面ごとの組み立て。play.ts・stageSelect.ts・shop.ts・result.ts・learn.ts
+    styles/   CSS。index.css が @import の順を決める(入れ替えない)
+  main.ts     styles/index.css を読み込んでアプリを起動
 ```
-
-テストは対象ファイルの隣に `*.test.ts` で置きます。
 
 ## 3〜8 節の置き場所
 
@@ -97,12 +67,13 @@ src/
 
 設計書になく、計画で決めて今も効いている決まり。フェーズごとの経緯・細かい実装メモ(関数名・数値の根拠)は `docs/decisions-log.md` に移した。この文書に見当たらない段落や関数名は、そちらを grep で引く。
 
+**盤面の編集**
 - 部品を動かす・回すとき配線は動かさない(T203)。端子にあった配線は元の場所に残る。
 
 **面とセーブ**
 - 面の id はセーブのキーで固定。並び(表示の番号「面 N」)は `worlds.ts` で決まり、id とずれる。チケットでは「面 N(表示)」と id を両方書く。
 - 面 6 のスイッチは t = 0.5 s で閉じる。面 3 の電流は固定の電流計で測る。ショートした回路はクリアにしない。
-- 抵抗の値は E24。面の `allowedValues` にない値は `evaluateBoard` が「使えない値」で拒む。
+- 抵抗の値は E24。面の `allowedValues` にない値は `validateBoard` が「使えない値です」で拒む(`evaluateBoard` 経由)。
 - `ripple` の判定は測定点が 1 つだけ。論理の判定は測定点を全部出力として読む(入力を測定点にできない)。
 - 固定部品は図の `remove` で外せない(`evaluateBoard` が `withStageFixtures` で足し戻す)。固定部品を除いた図は、別の図だけの面にする。
 - 実験室の `judge` には電圧の測定点だけを渡す(目標が OUT1〜3 の 3 本ぶんなので、電流計を渡すと例外)。電流計は実験室で 2 個まで(「電流1」「電流2」)。
