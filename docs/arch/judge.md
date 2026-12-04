@@ -69,7 +69,7 @@ export function judge(input: JudgeInput): JudgeResult;
   - `validateStage` は rows 1 個以上・`in` が inputs と・`out` が probes と同じ長さ・atS が 0〜durationS を確かめる。想定解の出力が out と合うことは面のテストで確かめる(例: `src/judge/logicJudge.test.ts`)。
   - 手がかりは `diagnoseLogic`(合わない最初の行。例「A=1, B=0 のとき OUT が 0.70 V(1 のはず。3.5 V 以上で 1)」)。`closeness` は合えば 0、合わなければ 1 + error。
 - **answer**(T106): `judge()` は `{ passed: false, error: 0, perProbe: [], short, stars: すべて false }` を返す(合否は UI の「答える」)。`diagnose` は手がかりを出さず、`closeness` は 0。
-- **部品が焼ける**(T102。`src/stages/burn.ts`、純粋): `burnedParts(netlist, sim, dt, partOf): Burn[]`。`Burn = { partId; kind: 'resistor' | 'speaker' | 'led' | 'transistor' | 'fet' | 'opamp'; value; limit; what; atS }`。
+- **部品が焼ける**(T102。`src/stages/burn.ts`、純粋): `burnedParts(netlist, sim, dt, partOf): Burn[]`。`Burn = { partId; kind: 'resistor' | 'speaker' | 'led' | 'transistor' | 'fet' | 'opamp' | 'multiplier'; value; limit; what; atS }`。
   - 窓 = min(0.1 s, 観測時間)の移動平均(`maxMovingAverage`)の最大が `BURN_LIMITS` を超えた部品。限度: 抵抗の電力 1 W、LED の電流 50 mA、トランジスタのベース 50 mA・コレクタ 500 mA、FET のドレイン 1 A、オペアンプの出力 `<id>:out` 50 mA(`opampOutA`。論理ゲートの `:out` には付けない)。
   - `partHeat` の第 5 引数 `speakerIds`(`evaluateBoard` が盤のスピーカーを渡す)に入る抵抗は 1 W で `kind: 'speaker'`。可変抵抗の `:aw`・`:wb` は `partIdOf` で部品 1 つにまとめる。
   - `partHeat(netlist, sim, dt, partOf): { burned; hot }` が本体で、部品ごとに割合が最大の量を代表にする。`burnedParts` は `.burned` を返す。`hot`(`Hot = Burn`)は割合が `BURN_HOT_RATIO`(0.7)以上 1 以下の部品。`atS` は限度(hot は限度 × 0.7)を初めて超えた時刻(`firstOver`)。

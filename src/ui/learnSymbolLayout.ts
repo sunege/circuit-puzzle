@@ -77,6 +77,8 @@ export function symbolBox(item: SymbolItem): Box {
   if (item.alt === 'resistor-box') return { x0: 0, y0: -12, x1: 80, y1: 12 };
   if (item.alt && GATE_ALTS.has(item.alt)) return { x0: 0, y0: -46, x1: 120, y1: 46 };
   switch (item.part) {
+    case 'multiplier':
+      return { x0: 0, y0: -50, x1: 120, y1: 50 }; // T231
     case 'opamp':
       return { x0: 0, y0: -58, x1: 120, y1: 58 };
     case 'transformer':

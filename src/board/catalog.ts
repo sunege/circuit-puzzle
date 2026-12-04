@@ -88,6 +88,7 @@ export const PART_TYPES: readonly PartType[] = [
   'gateNor',
   'gateXor',
   'transformer',
+  'multiplier',
   'acSource',
   'ammeter',
   'speaker',
@@ -318,6 +319,15 @@ export const CATALOG: Record<PartType, PartDef> = {
   gateNand: gate('gateNand', 'NAND'),
   gateNor: gate('gateNor', 'NOR'),
   gateXor: gate('gateXor', 'XOR'),
+  multiplier: {
+    // 掛け算器(T231): 論理ゲートと同じ形。X が上・Y が下の入力、OUT が右。OUT = X × Y ÷ 10 V。値なし
+    ...gate('multiplier', '掛け算器'),
+    terminals: [
+      { name: 'x', dx: 0, dy: -1 },
+      { name: 'y', dx: 0, dy: 1 },
+      { name: 'out', dx: 3, dy: 0 },
+    ],
+  },
   transformer: {
     // トランス(T189): 左が一次 p1(上)・p2(下)、右が二次 s1(上)・s2(下)。p1・s1 が巻き始め。値は巻数比 n(n : 1)
     type: 'transformer',

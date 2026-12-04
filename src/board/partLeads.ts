@@ -50,6 +50,7 @@ export const PART_LEADS: Record<PartType, Record<string, Lead>> = {
   gateXor: gate2(25, 108),
   gateNor: gate2(25, 110),
   gateNot: { a: line(0, 0, 24, 0), y: line(120, 0, 106, 0) },
+  multiplier: { x: line(0, -40, 20, -40), y: line(0, 40, 20, 40), out: line(120, 0, 106, 0) },
   acSource: hor(22, 58, 'pos', 'neg'),
   ammeter: hor(22, 58),
   speaker: hor(22, 58),

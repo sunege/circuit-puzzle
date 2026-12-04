@@ -34,6 +34,7 @@ export type PartType =
   | 'gateNor'
   | 'gateXor'
   | 'transformer'
+  | 'multiplier'
   | 'acSource'
   | 'ammeter'
   | 'speaker';

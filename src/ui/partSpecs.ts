@@ -18,6 +18,8 @@ import {
   NPN_VCE_SAT,
   OPAMP_GAIN,
   OPAMP_OUT_OHMS,
+  MULTIPLIER_OUT_OHMS,
+  MULTIPLIER_SCALE_V,
   OPAMP_VSAT,
   SOURCE_RESISTANCE,
   SWITCH_CLOSED_OHMS,
@@ -324,6 +326,17 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
   gateNand: gateSpec,
   gateNor: gateSpec,
   gateXor: gateSpec,
+  multiplier: {
+    rows: [
+      { label: '式', value: `X × Y ÷ ${MULTIPLIER_SCALE_V} V`, note: 'OUT = X × Y ÷ 10(X・Y は GND に対する電圧 [V])' },
+      { label: '出力', value: `−${OPAMP_VSAT}〜+${OPAMP_VSAT} V`, note: '電源は中に入っているとみなす' },
+      { label: '出力抵抗', value: ohmsText(MULTIPLIER_OUT_OHMS) },
+      { label: '入力電流', value: '0' },
+      { label: '出力の電流', value: `${BURN_LIMITS.opampOutA * 1e3} mA まで`, note: '超えると焼ける' },
+      { label: '遅れ', value: '1 ステップ', note: '計算は 1 ステップ前の入力で決まる' },
+    ],
+    real: '実物の掛け算 IC は、入力の範囲が決まっていて、直流の誤差(オフセット)や周波数による低下があります。',
+  },
   transformer: {
     rows: [
       { label: '巻数比', value: 'n : 1', note: `一次 : 二次。n は ${TRANSFORMER_RATIOS.join('・')}` },

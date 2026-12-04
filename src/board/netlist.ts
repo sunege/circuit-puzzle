@@ -162,6 +162,8 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
     case 'gateNor':
     case 'gateXor':
       return [{ kind: 'gate', id, op: GATE_OPS[part.type], inputs: [node('a'), node('b')], out: node('y') }];
+    case 'multiplier':
+      return [{ kind: 'multiplier', id, x: node('x'), y: node('y'), out: node('out') }];
     case 'transformer':
       return [
         { kind: 'transformer', id, p1: node('p1'), p2: node('p2'), s1: node('s1'), s2: node('s2'), ratio: need(part.value, 'value') },

@@ -26,6 +26,7 @@ export const PRICES = {
   gateNor: 30,
   gateXor: 40,
   transformer: 60, // T189
+  multiplier: 80, // T231
 } as const;
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5; // 新しく取った星 1 つごと(クリアの星も含む)
@@ -61,6 +62,7 @@ export const PART_DEBUT_STAGE = {
   gateNand: 68, // 面 68(ゲートを組み合わせる。T117)
   gateXor: 70,
   transformer: 72, // 面 72(電圧を下げる。T190)
+  multiplier: 99, // ワールド 13「ポーンと鳴らす」の予定(面ができるまでは実験室・全開放でだけ出る。T231)
 } as const;
 
 /** 初登場ではないが、この面をクリアするとショップで買え、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */

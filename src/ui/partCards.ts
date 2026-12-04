@@ -321,6 +321,32 @@ export const PART_CARDS: Record<PartType, PartCard> = {
       caption: '一次の ±10 V(薄い線)が、10:1 の二次では約 ±1 V',
     },
   },
+  multiplier: {
+    lead: '2 つの電圧を掛けて 10 で割った電圧を出す IC(OUT = X × Y ÷ 10 V)。',
+    points: [
+      '片方にゆっくり変わる電圧(エンベロープ)をつなぐと、もう片方の音の大きさを動かす音量つまみ(VCA)になる。',
+      '両方に音(信号源)をつなぐと、2 つの周波数の和と差が出て、鐘のような音(リングモジュレーター)になる。',
+      '出力は ±9 V まで、出力抵抗は 1 Ω。入力に電流は流れず、電源は中に入っている。',
+      '計算は 1 ステップ前の入力で決まる。出力を入力へ戻す使い方は暴れることがある。',
+    ],
+    demo: {
+      // X = ±9 V・20 Hz の三角波、Y = 0〜10 V・1 Hz の三角波(上がって下がる)。OUT は X の山が Y に合わせて大きくなる
+      netlist: {
+        nodeCount: 4,
+        elements: [
+          { kind: 'acSource', id: 'X', pos: 1, neg: 0, amplitude: 9, hz: 20, wave: 'triangle' },
+          { kind: 'acSource', id: 'Y', pos: 2, neg: 0, amplitude: 5, offset: 5, hz: 1, wave: 'triangle' },
+          { kind: 'multiplier', id: 'M', x: 1, y: 2, out: 3 },
+          { kind: 'resistor', id: 'R', a: 3, b: 0, ohms: 1000 },
+        ],
+      },
+      durationS: 1,
+      dt: 1e-4,
+      probe: { kind: 'voltage', node: 3 },
+      ref: { kind: 'voltage', node: 2 },
+      caption: '三角波 X(±9 V・20 Hz)に、上がって下がる Y(薄い線)を掛けた出力。Y が大きいほど出力が大きい',
+    },
+  },
 };
 
 /** デモの波形(等間隔 n 点)。数値は手で書かず、その場で解く。 */

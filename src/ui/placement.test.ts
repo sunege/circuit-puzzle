@@ -358,7 +358,7 @@ describe('GND レール', () => {
 });
 
 describe('オペアンプ(T48)・トランス(T189)の回転', () => {
-  it.each(['opamp', 'transformer'] as const)('%s: 空の盤で、置けるどの位置・向きからでも回せる(端や GND レールのそばでも)', (type) => {
+  it.each(['opamp', 'transformer', 'multiplier'] as const)('%s: 空の盤で、置けるどの位置・向きからでも回せる(端や GND レールのそばでも)', (type) => {
     const rots = [0, 90, 180, 270] as const;
     const { cols, rows } = stage8.board;
     let tried = 0;

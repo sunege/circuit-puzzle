@@ -34,6 +34,7 @@
 | `opamp` | minus (0,−1)、plus (0,1)、out (3,0) | なし(基準点は端子でない。回転の中心は (1,0)) |
 | `gateAnd` / `gateOr` / `gateNand` / `gateNor` / `gateXor` | a (0,−1)、b (0,1)、y (3,0) | なし(オペアンプと同じ形。ネットリストは kind `gate`、op は `GATE_OPS`) |
 | `gateNot` | a (0,0)、y (3,0)(本体は他のゲートと同じ 4 点) | なし(ネットリストの inputs は [a]) |
+| `multiplier` | x (0,−1)、y (0,1)、out (3,0) | なし(論理ゲートと同じ形・同じ本体の点。ネットリストは `{ kind: 'multiplier', id, x, y, out }`。OUT = X × Y ÷ 10。電流は x・y が 0、out が `<id>:out`。出力は GND に対して決まる。記号は四角い箱に丸と ×、X・Y の印は回し戻す。`isTriangleShaped` に含む。値段 80・初登場 99) |
 | `transformer` | p1 (0,−1)、p2 (0,1)、s1 (3,−1)、s2 (3,1) | 巻数比 n(一次 : 二次 = n : 1。基準点は端子でない。回転の中心は (1,0)。p1・s1 が巻き始め) |
 | `acSource` | pos (0,0)、neg (2,0) | なし(params に `SourceParams`) |
 | `ammeter` | a (0,0)、b (2,0) | なし |
@@ -44,7 +45,7 @@
 ### 5.2 型
 
 ```ts
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor' | 'transformer' | 'acSource' | 'ammeter' | 'speaker';
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor' | 'transformer' | 'multiplier' | 'acSource' | 'ammeter' | 'speaker';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint { x: number; y: number }
 

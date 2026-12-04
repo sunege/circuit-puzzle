@@ -6,14 +6,14 @@
 
 ```ts
 // economy.ts(初期案。プレイテストで調整)
-export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40, led: 15, zener: 40, npn: 50, pnp: 50, nmos: 50, pmos: 50, opamp: 60, gateAnd: 30, gateOr: 30, gateNot: 20, gateNand: 30, gateNor: 30, gateXor: 40, transformer: 60 } as const; // 種類ごと(値によらない)
+export const PRICES = { battery: 10, resistor: 5, switch: 20, spdt: 20, capacitor: 30, diode: 40, inductor: 40, pot: 30, varcap: 40, led: 15, zener: 40, npn: 50, pnp: 50, nmos: 50, pmos: 50, opamp: 60, gateAnd: 30, gateOr: 30, gateNot: 20, gateNand: 30, gateNor: 30, gateXor: 40, transformer: 60, multiplier: 80 } as const; // 種類ごと(値によらない)
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5;          // 新しく取った星 1 つごと(クリアの星も含む)
 export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {   // 品物ごと
   'battery:1.5': 1, 'battery:9': 1, 'resistor:1000': 2, 'resistor:2000': 1, 'resistor:10000': 1, 'resistor:20000': 1,
 };
 export const SELL_RATE = 1.0;              // 買値と同額で売り戻せる
-export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14, led: 21, zener: 22, npn: 23, pnp: 55, opamp: 26, nmos: 65, pmos: 66, gateNand: 68, gateXor: 70, transformer: 72 } as const; // この面をクリアするとショップで買える
+export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14, led: 21, zener: 22, npn: 23, pnp: 55, opamp: 26, nmos: 65, pmos: 66, gateNand: 68, gateXor: 70, transformer: 72, multiplier: 99 } as const; // この面をクリアするとショップで買える
 /** 初登場ではないが、この面(id 68)のクリアで買え、実験室に出る(「新しい部品」には出さない)。`progress.ts` の `debutStageOf(type)`(export)は `PART_DEBUT_STAGE[t] ?? PART_UNLOCK_STAGE[t]` */
 export const PART_UNLOCK_STAGE = { gateAnd: 68, gateOr: 68, gateNot: 68, gateNor: 68 } as const;
 export type GoodKind = 'board' | 'wire' | 'tool' | 'desk';

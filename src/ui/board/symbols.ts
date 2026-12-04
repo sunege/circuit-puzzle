@@ -54,7 +54,7 @@ function signGlyph(d: string, cx: number, cy: number, rot: Rot): SVGElement {
 /**
  * 回路図記号。端子 a(基準点)を原点、端子 b を (80, 0) とした rot 0 の局所座標で描く
  * (spdt だけ common が原点、a が (80, -40)、b が (80, 40)。npn はベースが原点、コレクタが (80, -40)、
- * エミッタが (80, 40)。pnp は npn の上下が逆でエミッタが (80, -40)、コレクタが (80, 40)。nmos はゲートが原点、ドレインが (80, -40)、ソースが (80, 40)、pmos はソースとドレインが逆。pot は中点 w が (40, -40)。opamp は基準点が端子でなく、− が (0, -40)、+ が (0, 40)、
+ * エミッタが (80, 40)。pnp は npn の上下が逆でエミッタが (80, -40)、コレクタが (80, 40)。nmos はゲートが原点、ドレインが (80, -40)、ソースが (80, 40)、pmos はソースとドレインが逆。pot は中点 w が (40, -40)。opamp・multiplier(x・y・out)は基準点が端子でなく、− が (0, -40)、+ が (0, 40)、
  * out が (120, 0)。論理ゲートも同じ位置で a・b・y。NOT だけ a が (0, 0)。transformer は基準点が端子でなく、p1 (0, -40)・p2 (0, 40)・s1 (120, -40)・s2 (120, 40))。1 マス = 40 px。
  * 回転は呼び出し側が <g transform="rotate()"> でかける。文字は回らないよう、ここでは描かない。
  * params と rot は acSource の波の印に使う(params 省略は正弦波。rot は印を回し戻す角度)。
@@ -235,6 +235,18 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         s('path', { d: 'M22 -44 Q40 0 22 44 Q80 44 108 0 Q80 -44 22 -44 Z' }),
         s('path', { d: 'M11 -44 Q29 0 11 44' }),
         line(108, 0, 120, 0),
+      ];
+    case 'multiplier':
+      // 掛け算器(T231): 四角い箱の中に丸と ×。入力は X が上・Y が下(印は回しても読める向きに回し戻す)。出力は右の端から
+      return [
+        line(0, -40, 24, -40),
+        line(0, 40, 24, 40),
+        s('rect', { x: 24, y: -48, width: 72, height: 96 }),
+        s('circle', { cx: 62, cy: 0, r: 20 }),
+        s('path', { d: 'M54 -8 l16 16 M70 -8 l-16 16' }),
+        signGlyph('M33 -37 l8 10 M41 -37 l-8 10', 37, -32, rot), // X
+        signGlyph('M33 27 l4 5 l4 -5 M37 32 v6', 37, 32, rot), // Y
+        line(96, 0, 120, 0),
       ];
     case 'acSource':
       return [
