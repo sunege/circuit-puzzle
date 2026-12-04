@@ -77,6 +77,8 @@ describe('debutCardType / nextPreview', () => {
     expect(nextPreview(67)?.newPart).toBe('gateNand');
     expect(nextPreview(71)?.id).toBe(72);
     expect(nextPreview(71)?.newPart).toBe('transformer');
-    expect(nextPreview(98)).toBeNull();
+    expect(nextPreview(98)?.id).toBe(99);
+    expect(nextPreview(99)?.newPart).toBe('multiplier');
+    expect(nextPreview(101)).toBeNull();
   });
 });

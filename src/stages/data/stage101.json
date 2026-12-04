@@ -1,0 +1,250 @@
+{
+  "id": 101,
+  "title": "音の形を決める(ADSR)",
+  "goal": "本物のシンセサイザーのエンベロープは 4 つのつまみ(ADSR: 立ち上がり・下がる・持続・余韻)。面「音量の形」の「押している間の道」と面「ポーンと鳴らす」の「とげ」を 1 つの点にまとめて、押した瞬間に大きく鳴ってから半分くらいの音量で続き、離すと短く消える形にする。ENV と GND の間の 4.7 µF と 10 kΩ は固定。スイッチの先の 100 Ω は、押した瞬間にコンデンサへ電流が一気に流れすぎないための抵抗(ここから先を組む)。鍵盤は 0.05 秒に押して 0.35 秒に離す",
+  "durationS": 0.6,
+  "dtS": 2e-05,
+  "judge": {
+    "type": "envelope",
+    "tolerance": 0.03
+  },
+  "board": {
+    "cols": 17,
+    "rows": 11
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 14,
+      "y": 4
+    }
+  ],
+  "ground": {
+    "y": 10
+  },
+  "fixedParts": [
+    {
+      "id": "f1",
+      "type": "acSource",
+      "x": 1,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 5,
+        "hz": 440,
+        "wave": "triangle"
+      },
+      "fixed": true
+    },
+    {
+      "id": "f2",
+      "type": "battery",
+      "x": 4,
+      "y": 8,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "f3",
+      "type": "switch",
+      "x": 4,
+      "y": 6,
+      "rot": 90,
+      "fixed": true
+    },
+    {
+      "id": "f4",
+      "type": "multiplier",
+      "x": 11,
+      "y": 4,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "f5",
+      "type": "capacitor",
+      "x": 7,
+      "y": 8,
+      "rot": 90,
+      "value": 4.7e-06,
+      "fixed": true
+    },
+    {
+      "id": "f6",
+      "type": "resistor",
+      "x": 10,
+      "y": 8,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    },
+    {
+      "id": "f7",
+      "type": "resistor",
+      "x": 4,
+      "y": 4,
+      "rot": 90,
+      "value": 100.0,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 1,
+        "y": 8
+      },
+      "to": {
+        "x": 1,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 1,
+        "y": 3
+      },
+      "to": {
+        "x": 11,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 7,
+        "y": 8
+      },
+      "to": {
+        "x": 10,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 10,
+        "y": 8
+      },
+      "to": {
+        "x": 10,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 10,
+        "y": 5
+      },
+      "to": {
+        "x": 11,
+        "y": 5
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "resistor": 1,
+    "capacitor": 1
+  },
+  "switchEvents": {
+    "switch": [
+      {
+        "t": 0.05,
+        "closed": true
+      },
+      {
+        "t": 0.35,
+        "closed": false
+      }
+    ]
+  },
+  "sound": true,
+  "soundScaleV": 5,
+  "debut": {
+    "resistor:10000": 1,
+    "capacitor:0.000022": 1
+  },
+  "hints": [
+    "とげ(コンデンサ)と、押している間の道(抵抗)を、どちらも 100 Ω の先から ENV へ並べる(100 Ω は、コンデンサへ一気に流れすぎないための抵抗)",
+    "持続の高さ = 9 V × 10 kΩ ÷ (足す抵抗 + 10 kΩ)、とげの高さ = 9 V × 足すコンデンサ ÷ (足すコンデンサ + 4.7 µF)",
+    "10 kΩ(持続 4.5 V)と 22 µF(とげ 7.4 V)"
+  ],
+  "circuitName": "ADSR エンベロープ",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 5,
+        "y": 8,
+        "rot": 0,
+        "value": 10000
+      },
+      {
+        "id": "p2",
+        "type": "capacitor",
+        "x": 7,
+        "y": 6,
+        "rot": 90,
+        "value": 2.2e-05
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 4,
+          "y": 4
+        },
+        "to": {
+          "x": 5,
+          "y": 4
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 5,
+          "y": 4
+        },
+        "to": {
+          "x": 5,
+          "y": 6
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 5,
+          "y": 6
+        },
+        "to": {
+          "x": 7,
+          "y": 6
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 5,
+          "y": 6
+        },
+        "to": {
+          "x": 5,
+          "y": 8
+        }
+      }
+    ]
+  }
+}

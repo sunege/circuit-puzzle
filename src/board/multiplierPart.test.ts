@@ -130,13 +130,13 @@ describe('乗算器が焼ける(T231)', () => {
 });
 
 describe('乗算器の品物・値段・回路ファイル(T231)', () => {
-  it('キーは multiplier、名前は「乗算器」、値段 80、初登場 99', () => {
+  it('キーは multiplier、名前は「乗算器」、値段 80、初登場 100', () => {
     expect(itemKey('multiplier')).toBe('multiplier');
     expect(defaultItemKey('multiplier')).toBe('multiplier');
     expect(parseItemKey('multiplier')).toEqual({ type: 'multiplier' });
     expect(itemLabel('multiplier')).toBe('乗算器');
     expect(PRICES.multiplier).toBe(80);
-    expect(PART_DEBUT_STAGE.multiplier).toBe(99);
+    expect(PART_DEBUT_STAGE.multiplier).toBe(100);
   });
 
   it('実験室の回路ファイルで乗算器を含む盤面が読み書きできる', () => {
