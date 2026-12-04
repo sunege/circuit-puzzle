@@ -27,6 +27,7 @@ import { envelopePoints, rangeValues, traceSeries } from './graphLab';
 import type { RefinedTrace } from './graphLab';
 import type { GraphZoom, Series, TimeWindow } from './graphRange';
 import { measuresOnly } from '../stages/blackBox';
+import { splitOutputs } from './graphPrevious';
 
 /** 判定区間を拡大したときの出力の点数(判定区間 0.5 s を約 1.25 ms 刻み)。 */
 const JUDGE_POINTS = 400;
@@ -58,9 +59,11 @@ export interface GraphInput {
   labView?: LabGraphView;
   /** 実験室の凡例を押したとき(測定点 p の表示・非表示。current は実験室の電流計の名前。T184)。あれば凡例の項目がボタンになる。 */
   onToggleProbe?: (p: number, current?: string) => void;
-  /** パズルの面(T225): 直前の測定の出力の線を隠す。凡例「あなたの出力」を押して切り替える(onToggleOutput があるとき)。 */
-  hideOutput?: boolean;
-  onToggleOutput?: () => void;
+  /** パズルの面(T226): 1 つ前の測定(測った直後に「直前の出力」として薄く出す。盤を変えたあとは measured がその役)。 */
+  previous?: Evaluation | null;
+  /** 「直前の出力」を隠している。onTogglePrevious があれば凡例の項目が押せるボタンになる。 */
+  hidePrevious?: boolean;
+  onTogglePrevious?: () => void;
   /** 実験室の細かく計算し直した窓(T129)。出力の線だけをこれで描く。 */
   refined?: RefinedTrace | null;
   /** 実験室の周波数特性(T131)。renderBodeGraph が使う。 */
@@ -147,8 +150,11 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 右の余白は、実験室はいつも(電流を出し隠ししても電流計を足しても枠の幅を変えない)、ほかの面は混ぜた面だけ
   const marginRight = stage.lab === true || mixed ? MARGIN_RIGHT_MIXED : MARGIN.right;
   const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - marginRight)) : envBands ? ENVELOPE_BINS : null };
-  const outHidden = input.hideOutput === true && !lab && !lessonLegend; // 凡例は残し、線だけ出さない(T225)
-  const outputs: Series[] = measured?.sim && !outHidden ? traceSeries(measured.sim, measured.probes, { ...trace, refined: input.refined }) : [];
+  // あなたの出力(実線)と直前の出力(薄い線)に出す測定(T226)
+  const { main, prev } = splitOutputs({ legacy: lab || lessonLegend, trace: input.trace, measured, previous: input.previous });
+  const outputs: Series[] = main?.sim ? traceSeries(main.sim, main.probes, { ...trace, refined: input.refined }) : [];
+  const prevHidden = input.hidePrevious === true;
+  const prevs: Series[] = prev?.sim && !prevHidden ? traceSeries(prev.sim, prev.probes, trace) : [];
   // 試しの線(T67)。出力と同じ取り方
   const lv = input.live;
   const lives: Series[] = lv?.sim && issues.length === 0 && lv.judge?.short !== true ? traceSeries(lv.sim, lv.probes, trace) : [];
@@ -157,7 +163,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const rippleBand = ripple && avg !== undefined ? ripple.tolerance * Math.abs(avg) : 0;
   /** その軸のプローブの、見えている出力・試しの値(内部値)。 */
   const onSide = <T>(items: readonly T[], side: AxisSide, ps: ProbeSet): T[] => items.filter((_, p) => !ps.hidden(p) && ps.side(p) === side);
-  const shownOn = (side: AxisSide): ArrayLike<number>[] => [...onSide(outputs, side, pr.out), ...onSide(lives, side, pr.live)].flatMap(rangeValues);
+  const shownOn = (side: AxisSide): ArrayLike<number>[] => [...onSide(outputs, side, pr.out), ...onSide(prevs, side, pr.out), ...onSide(lives, side, pr.live)].flatMap(rangeValues);
   const rangeOf = (side: AxisSide, scale: number): AutoRange =>
     autoRange({
       k: scale,
@@ -216,12 +222,12 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const y0 = H - MARGIN.bottom; // 下端
   // 凡例(単元の面で測定点が複数なら、線種の行 + 測定点の行。入りきらなければ行を増やし、枠の上を広げる)
   const lessonInput = {
-    styles: styleSamples({ band: tolerance !== null || ripple !== null, out: measured !== null, live: lives.length > 0 }),
+    styles: styleSamples({ band: tolerance !== null || ripple !== null, out: main !== null, live: lives.length > 0 }),
     probes: target.samples.map((_, p) => ({ p, label: labelOf(p) })),
   };
   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
-  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: measured !== null, live: lives.length > 0, probeLabels: outputs.map((_, p) => labelOf(p)), toggleOut: !lab && input.onToggleOutput !== undefined });
+  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: lives.length > 0, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined });
   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true);
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
@@ -301,6 +307,9 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
     });
   }
+  prevs.forEach((o, p) => {
+    if (!hide(p)) svg.append(s('polyline', { class: `g-out probe-${p} ghost`, points: pts(o, 0, ycOf(p)).join(' ') }));
+  });
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {
     if (pr.live.hidden(p)) return;
@@ -334,7 +343,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   }
 
   // 焼けた印(T136。測定の線のときだけ)
-  const burn = measured && input.trace !== 'ghost' ? burnMark(measured.burned) : null;
+  const burn = main && input.trace !== 'ghost' ? burnMark(main.burned) : null;
   if (burn) appendBurnMark(svg, burn, { xAt: XT, x0, x1, y0, y1, switches: marks });
 
   // プローブが複数のときは線の近くにラベル(目標の右端の少し左、出力があればその線の近く)
@@ -369,7 +378,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 凡例(左上の小さな見本線 + 文字)。実験室は測定点ごとに 1 項目(T90)。電流は名前で出し隠しを覚える(T184)
   const onToggle = input.onToggleProbe;
   if (lessonLayout) appendLessonLegend(svg, lessonInput, lessonLayout, hide, onToggle);
-  else if (stdLayout) appendLegend(svg, items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, lab ? { hidden: hide, toggle: onToggle && ((p) => onToggle(p, pr.out.current(p))) } : input.onToggleOutput && { hidden: () => outHidden, toggle: input.onToggleOutput }, stdLayout);
+  else if (stdLayout) appendLegend(svg, items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, lab ? { hidden: hide, toggle: onToggle && ((p) => onToggle(p, pr.out.current(p))) } : input.onTogglePrevious && { hidden: () => prevHidden, toggle: input.onTogglePrevious }, stdLayout);
 
   const paths = outputs.map((o, p) => {
     if (hide(p)) return new Float64Array(0);

@@ -31,3 +31,6 @@
 - [ ] プレビューで面 89: 想定解を測る → つまみを動かす(直前の出力 = 今回の測定が薄く出る)→ 凡例「直前の出力」で隠す → 「▶ 出力」を押すと新しい「あなたの出力」が実線で出て、直前の出力は隠れたまま → もう一度押すと前回の測定が薄く出る(スクショ)
 
 ## 実装メモ
+- 出力を 2 本に分ける判断は純粋な `graphPrevious.ts` の `splitOutputs`。graph.ts は `previous`/`hidePrevious`/`onTogglePrevious` を受け、直前の出力を `g-out ghost` で描く(縦軸は出している線だけ)。実験室・単元の凡例(legacy)は従来どおり ghost。
+- measureController は `start()` で今の測定を `previous` に移し、`previousHidden` は面を開いている間だけ保つ。T225 の `hideOutput`・`onToggleOutput`・`toggleOut`・`outputHidden` は削除。
+- 400 行: graph.ts 397・measureController.ts 390。プレビューの確認(受け入れ基準 2 つめ)は管理者が行う。

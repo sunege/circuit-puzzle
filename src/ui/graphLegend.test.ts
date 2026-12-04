@@ -29,11 +29,16 @@ describe('placeLegend(T184)', () => {
   });
 });
 
-describe('standardLegendItems の出力の出し隠し(T225)', () => {
+describe('standardLegendItems の直前の出力(T226)', () => {
   const base = { lab: false, band: true, ripple: false, measured: true, live: true, probeLabels: [] };
-  it('toggleOut のときだけ「あなたの出力」が押せる項目(probe 0)になる', () => {
-    expect(standardLegendItems({ ...base, toggleOut: true }).find((i) => i.text === 'あなたの出力')?.probe).toBe(0);
-    expect(standardLegendItems(base).find((i) => i.text === 'あなたの出力')?.probe).toBeUndefined();
-    expect(standardLegendItems({ ...base, measured: false, toggleOut: true }).some((i) => i.text === 'あなたの出力')).toBe(false);
+  const find = (o: object) => standardLegendItems({ ...base, ...o }).find((i) => i.text === '直前の出力');
+  it('previous のときだけ「直前の出力」が出て、togglePrev のときだけ押せる(probe 0)', () => {
+    expect(find({ previous: true, togglePrev: true })?.probe).toBe(0);
+    expect(find({ previous: true })?.probe).toBeUndefined();
+    expect(find({ previous: false, togglePrev: true })).toBeUndefined();
+    expect(find({ previous: true, lab: true })).toBeUndefined();
+  });
+  it('「あなたの出力」は押せない', () => {
+    expect(standardLegendItems({ ...base, previous: true, togglePrev: true }).find((i) => i.text === 'あなたの出力')?.probe).toBeUndefined();
   });
 });
