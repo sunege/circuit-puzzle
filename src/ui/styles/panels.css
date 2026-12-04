@@ -458,6 +458,13 @@
   pointer-events: none;
 }
 
+.board-svg .part-erasing {
+  fill: var(--board-fill);
+  fill-opacity: 0.75;
+  stroke: none;
+  pointer-events: none;
+}
+
 .board-svg .wire.erasing {
   stroke: var(--board-fill);
   stroke-width: 6;

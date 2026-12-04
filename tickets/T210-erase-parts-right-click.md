@@ -43,3 +43,7 @@
 - 右クリックのメニュー(すぐ消すだけ)
 
 ## 実装メモ
+- `gesture.ts` を 393 → 315 行に: 消しゴムは `eraseGesture.ts`、操作の型は `gestureTypes.ts`、タップの処理は `tapGesture.ts` に出した。
+- 右クリックは `pickTarget` ではなく `hitPart`(固定も含めて調べる)→ `hitWire` → `hitFixedWire` の順(端点の近くでも配線を消せるように)。トーストは盤上端のバナー(`selection.flash`)。
+- `ctx.erasing` を配線の id の集合から `MultiSelection` に変えた(部品は `.part-erasing` の四角で薄く見せる)。「消す」ボタンの文言も変更。
+- プレビューで確認済み: 抵抗を押して消える・なぞると部品と配線が薄くなり離すと消える(元に戻す 1 回で戻る)・右クリックで配線と抵抗が消える・固定部品はバナーが出て消えない・タッチは消えない。

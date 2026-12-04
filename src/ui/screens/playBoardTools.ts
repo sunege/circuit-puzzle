@@ -35,7 +35,7 @@ export function createBoardToolButtons(lab = false, locked = false): BoardToolBu
   );
   const erase = h(
     'button',
-    { class: 'btn board-erase', type: 'button', 'aria-pressed': 'false', 'aria-label': '消しゴム(なぞった配線を消す)', title: '消しゴム (なぞった配線を消す)' },
+    { class: 'btn board-erase', type: 'button', 'aria-pressed': 'false', 'aria-label': '消しゴム(なぞった配線と部品を消す)', title: '消しゴム(なぞった配線と部品を消す)' },
     '消す',
   );
   if (locked) select.hidden = erase.hidden = true;

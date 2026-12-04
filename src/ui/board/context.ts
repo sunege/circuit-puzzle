@@ -30,8 +30,8 @@ export interface InteractionCtx {
   tool: 'select' | 'erase' | null;
   /** 範囲選択の長方形を引いている間の、その長方形(ワールド座標)。 */
   rect: Rect | null;
-  /** 消しゴムでなぞっている間に、指が通った配線の id。 */
-  erasing: ReadonlySet<string> | null;
+  /** 消しゴムでなぞっている間に、指が通った部品と配線の id。 */
+  erasing: MultiSelection | null;
   /** トレイで選んだ品物。 */
   armed: ItemKey | null;
   /** 実験室の「＋ 測定点」を押して、盤のタップで測定点を置く状態(T90)。 */
