@@ -21,7 +21,8 @@ describe('想定解のつながり(T69)', () => {
     for (const stage of allStages()) {
       const open = openTerminals(solution(stage), stageMarkers(stage));
       // 面 80 は、使わない信号源 v1 の + をわざとどこにもつながない(スピーカーの面 T195)
-      const rest = stage.id === 80 ? open.filter((o) => o.partId !== 'v1') : open;
+      // 面 93 は、可変抵抗の片側 b を使わない(片側と真ん中の足で足す抵抗を作る。T228)
+      const rest = stage.id === 80 ? open.filter((o) => o.partId !== 'v1') : stage.id === 93 ? open.filter((o) => o.partId !== 'p1') : open;
       expect(rest, `面 ${stage.id}`).toEqual([]);
     }
   });
@@ -39,8 +40,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('88 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜91 を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91]);
+  it('91 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜94 を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94]);
   });
 
   it('coach は面 1 だけ。省略か true だけ受け付ける', () => {
