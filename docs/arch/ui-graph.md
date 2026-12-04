@@ -27,6 +27,10 @@
   - `measureController` は `getLive()`(オン)・グラフが開いている・`measurement` が `getShown()`(盤に出している盤面。調整や移動の途中の仮の盤面を含む)と別の盤面(または未測定)のときだけ `live` を渡し、演出中(`reserve`)は渡さない。見出し行・状態の行・誤差・手がかりは出力の結果だけ。
   - `screens/liveToggle.ts`: `createLiveToggle(onChange): { el; legendInset(); get() }`。`.graph-body` の上の行の `button.graph-live`(`aria-pressed`、ラベル「試し」。札の左端は枠の左端 `PLOT_LEFT` にそろえる。`legendInset()` は札の右 + 8 px)。状態はモジュールの変数(既定オン。面を移っても保つ)。演出中は押せない。
 - **実験室の帯**: `graphLab.ts` の `envelope(times, values, t0, t1, cols): { min; max; mid }`(列ごとの最小・最大。ステップが入らない列は補間)・`traceSeries(sim, probes, opts)`(実験室は枠の幅 px の列で取り `EnvSeries` = `Series` + `min`・`max`、values は `mid`)・`rangeValues`・`envelopePoints`。実験室の出力・試しの線はこれで描き、縦軸の範囲は min・max の両方を入れ、`GraphGeometry.paths` は `mid`。ふつうの面・箱の面は 200 点のまま。
+- **キャリアのある面**(judge が envelope。T219。`graphEnvelope.ts`): 目標は `envelopeBand(Target.envelope[p], durationS)`(区間の中央に並べた上下の包絡線と、縦軸の範囲用の `range`)を `envelopeBandPolygon` で上下の包絡線の間を塗った帯 `.g-target-band`(目標の線の色。凡例の「目標」の見本も帯)。許容幅の帯は描かない。
+  - 出力・試しの線は `traceSeries` の `envCols` を判定と同じ `ENVELOPE_BINS`(200)にして、実験室と同じ縦の線の束(列ごとの最小〜最大)で描く(列の値は判定の `envelopeBins` と同じ)。縦軸の範囲は目標の hi・lo と出力の min・max を入れる。判定区間(fromS)の印は今と同じ。
+  - `GraphGeometry.paths` は `zigzagPath`(列ごとに (x, 最大) → (x, 最小))で、`n` は列の数 × 2。演出は縦の線の束を左から描く。
+  - 重さ(3 万ステップ。プレビューで測定): 置く・戻すたびの試しの線の描き直しまで 35〜50 ms、「出力」の押下 約 10 ms、再生の 1 フレーム 1 ms 未満。表示の間引きはしていない。
 - 色: `--out`・`--out-2`・`--ok`・`--danger`。実験室の 3 本目以降は 8.14。
 
 #### 測定(`measure.ts`、純粋)

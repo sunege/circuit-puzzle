@@ -4,7 +4,7 @@ import { getTarget } from './target';
 import { checkFault } from './fault';
 import { checkBlackBox } from './blackBox';
 import { checkFixtures } from './validateFixtures';
-import { ALLOWED_DT_S, constraintsOf, isTimingLocked } from './types';
+import { ALLOWED_DT_S, constraintsOf, isTimingLocked, MAX_STAGE_STEPS } from './types';
 import type { StageDef } from './types';
 import { fail } from './validateParse';
 
@@ -23,8 +23,9 @@ export function checkConsistency(stage: StageDef): void {
     if (stage.dtS !== undefined && !(stage.dtS >= 1e-6 && Math.round(stage.durationS / stage.dtS) <= 20000)) {
       fail('dtS', 'は 1e-6 以上で、ステップ数(durationS / dtS)が 20000 以下でなければなりません');
     }
-  } else if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) {
-    fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4 のどれかでなければなりません');
+  } else {
+    if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4・1e-6 のどれかでなければなりません');
+    if (Math.round(stage.durationS / (stage.dtS ?? 1e-3)) > MAX_STAGE_STEPS) fail('durationS', `はステップ数(durationS / dtS)が ${MAX_STAGE_STEPS} 以下でなければなりません`);
   }
   const fromS = stage.judge.fromS;
   if (fromS !== undefined && !(fromS >= 0 && fromS < stage.durationS)) fail('judge.fromS', 'は 0 以上 durationS 未満でなければなりません');

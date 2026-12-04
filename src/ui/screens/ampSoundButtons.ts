@@ -9,7 +9,36 @@ import { toSoundSamples } from '../soundBuffer';
 /** 音の面の ±この電圧を最大の音量(0.8)にする。 */
 export const AMP_FULL_SCALE_V = 2.5;
 const VOLUME = 0.3;
-const NOTE = 'スピーカーの電圧を音にします(0.01 秒の波をくり返して 1 秒)';
+
+/** 最初に 1 回出す説明。くり返す長さは観測時間(fromS があればその後ろだけ)。 */
+function noteOf(stage: StageDef): string {
+  const sec = Number((stage.durationS - (stage.judge.fromS ?? 0)).toPrecision(3));
+  return `スピーカーの電圧を音にします(${sec} 秒の波をくり返して 1 秒)`;
+}
+
+/**
+ * 波の fromS 以降だけ(T219)。キャリアのある面は落ち着く前の波をくり返すとつなぎ目でプツプツ鳴るため。
+ * fromS がない・0 以下なら元の並びのまま。
+ */
+export function soundWindow(wave: { times: Float64Array; values: Float64Array }, fromS: number | undefined): { times: Float64Array; values: Float64Array } {
+  if (fromS === undefined || !(fromS > 0)) return wave;
+  let i = 0;
+  while (i < wave.times.length && wave.times[i] < fromS - 1e-12) i++;
+  return { times: wave.times.subarray(i), values: wave.values.subarray(i) };
+}
+
+/** 鳴らす元の波(目標は想定解の生の波形、出力は測定点 1)。判定に fromS があればその後ろだけ。 */
+export function ampSoundWave(stage: StageDef, kind: AmpSoundKind, measurement: Measurement | null): { times: Float64Array; values: Float64Array } | null {
+  const fromS = stage.judge.fromS;
+  if (kind === 'target') {
+    const wave = getReferenceWave(stage); // 200 点に間引いた目標は階段になって割れるので、生の波形で鳴らす
+    return wave ? soundWindow(wave, fromS) : null;
+  }
+  const ev = measurement?.evaluation;
+  const probe = ev?.probes.find((p) => p.kind === 'voltage');
+  if (!ev?.sim || !probe) return null;
+  return soundWindow({ times: ev.sim.times, values: readProbe(ev.sim, probe) }, fromS);
+}
 
 export type AmpSoundKind = 'target' | 'output';
 
@@ -31,15 +60,8 @@ export interface AmpSoundButtons {
 
 /** 鳴らす値の並び(console で振れ幅を確かめるためにも使う)。 */
 export function ampSoundSamples(stage: StageDef, kind: AmpSoundKind, measurement: Measurement | null, sampleRate: number): Float32Array | null {
-  if (kind === 'target') {
-    const wave = getReferenceWave(stage); // 200 点に間引いた目標は階段になって割れるので、生の波形で鳴らす
-    if (!wave) return null;
-    return toSoundSamples(wave.times, wave.values, sampleRate, 1, AMP_FULL_SCALE_V);
-  }
-  const ev = measurement?.evaluation;
-  const probe = ev?.probes.find((p) => p.kind === 'voltage');
-  if (!ev?.sim || !probe) return null;
-  return toSoundSamples(ev.sim.times, readProbe(ev.sim, probe), sampleRate, 1, AMP_FULL_SCALE_V);
+  const wave = ampSoundWave(stage, kind, measurement);
+  return wave ? toSoundSamples(wave.times, wave.values, sampleRate, 1, AMP_FULL_SCALE_V) : null;
 }
 
 export function createAmpSoundButtons(stage: StageDef, getMeasurement: () => Measurement | null, toast: (text: string) => void): AmpSoundButtons {
@@ -73,7 +95,7 @@ export function createAmpSoundButtons(stage: StageDef, getMeasurement: () => Mea
     stop();
     if (!told) {
       told = true;
-      toast(NOTE);
+      toast(noteOf(stage));
     }
     try {
       ctx ??= new AudioContext();

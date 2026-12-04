@@ -1,11 +1,14 @@
 import { readProbe, sampleUniform } from '../sim/probe';
 import type { Probe } from '../sim/probe';
 import type { SimResult } from '../sim/types';
+import { envelopeBins } from './envelope';
+import type { EnvelopeBins } from './envelope';
 
 export type JudgeSpec =
   | { type: 'waveform'; tolerance: number; fromS?: number } // 面 1〜8。fromS があればその時刻以降の点だけで判定(T49)
   | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number } // 面 9・10
   | { type: 'oscillation'; fromS: number; tolerance: number } // 周波数と振れ幅で判定(位相は問わない。T49)
+  | { type: 'envelope'; tolerance: number; fromS?: number } // キャリアのある面(T219)。200 区間ごとの最大・最小(包絡線)で判定
   | { type: 'answer'; fromS?: undefined } // ブラックボックスの面(T106)。測るだけで合否は「答える」で決める
   | { type: 'logic'; inputs: string[]; rows: LogicRow[]; fromS?: undefined }; // 論理の面(T113)。真理値表の行ごとに、測定点が 0 か 1 か
 
@@ -58,6 +61,7 @@ export interface Target {
   samples: Float64Array[]; // プローブごとの 200 点(グラフと waveform 判定用)
   average?: number; // ripple 判定用: 想定解の判定区間の平均値
   oscillation?: { hz: number; pp: number }[]; // oscillation 判定用: 想定解のプローブごとの周波数と振れ幅
+  envelope?: EnvelopeBins[]; // envelope 判定用: プローブごとの、想定解の生の値の 200 区間ごとの最大・最小(T219)
   logicLevels?: number[][]; // logic 判定用: 行 × 測定点。想定解の、各 atS に最も近いステップの電圧(T113)
   referenceCost: number; // 想定解の合計コイン(固定部品を除く)
 }
@@ -72,8 +76,8 @@ export interface JudgeInput {
 
 export interface JudgeResult {
   passed: boolean;
-  error: number; // waveform: プローブごとの E の最大 / ripple: |平均 − 目標| / |目標| / oscillation: 周波数・振れ幅の相対誤差の最大
-  perProbe: number[]; // waveform・oscillation はプローブごと。ripple では [error]
+  error: number; // waveform・envelope: プローブごとの E の最大 / ripple: |平均 − 目標| / |目標| / oscillation: 周波数・振れ幅の相対誤差の最大
+  perProbe: number[]; // waveform・envelope・oscillation はプローブごと。ripple では [error]
   ripple?: number; // ripple のみ(V)
   average?: number; // ripple のみ(V)
   oscillation?: OscillationStats[]; // oscillation のみ。プレイヤーのプローブごとの周波数と振れ幅
@@ -151,6 +155,52 @@ function judgeWaveform(
     const goal = target.samples[k];
     if (!goal) throw new Error(`judge: target has no samples for probe ${k}`);
     return waveformError(player.subarray(from), goal.subarray(from));
+  });
+  const error = perProbe.reduce((m, e) => Math.max(m, e), 0);
+  return { passed: false, ok: error <= spec.tolerance, error, perProbe };
+}
+
+/** 包絡線の区間の数(区間 i は [i·T/200, (i+1)·T/200))。 */
+export const ENVELOPE_BINS = SAMPLE_COUNT;
+
+/** 包絡線の区間のうち、始まりの時刻が fromS 以上の最初の区間の番号(`windowStartIndex` と同じ区切り方)。 */
+export function envelopeStartBin(bins: number, totalS: number, fromS: number | undefined): number {
+  return Math.min(bins - 1, windowStartIndex(bins + 1, totalS, fromS));
+}
+
+/**
+ * 1 プローブ分の包絡線の誤差(T219)。区間 from 以降で
+ * √(Σ((hiP − hiT)² + (loP − loT)²) / (2·区間の数)) ÷ (目標の hi の最大 − lo の最小)。分母は errorDenominator に合わせる。
+ */
+export function envelopeError(player: EnvelopeBins, goal: EnvelopeBins, from = 0): number {
+  const n = goal.hi.length - from;
+  if (n <= 0) return 0;
+  const both = new Float64Array(2 * n);
+  both.set(goal.hi.subarray(from), 0);
+  both.set(goal.lo.subarray(from), n);
+  const { denom } = errorDenominator(both);
+  let sq = 0;
+  for (let i = from; i < goal.hi.length; i++) {
+    const a = player.hi[i] - goal.hi[i];
+    const b = player.lo[i] - goal.lo[i];
+    sq += a * a + b * b;
+  }
+  return Math.sqrt(sq / (2 * n)) / denom;
+}
+
+function judgeEnvelope(
+  input: JudgeInput,
+  spec: Extract<JudgeSpec, { type: 'envelope' }>,
+): Omit<JudgeResult, 'short' | 'stars'> & { ok: boolean } {
+  const { target, result, probes } = input;
+  const goals = target.envelope;
+  if (!goals) throw new Error('judge: envelope target needs envelope');
+  const totalS = result.times[result.times.length - 1] ?? 0;
+  const from = envelopeStartBin(ENVELOPE_BINS, totalS, spec.fromS);
+  const perProbe = probes.map((probe, k) => {
+    const goal = goals[k];
+    if (!goal) throw new Error(`judge: target has no envelope for probe ${k}`);
+    return envelopeError(envelopeBins(result.times, readProbe(result, probe), totalS, ENVELOPE_BINS), goal, from);
   });
   const error = perProbe.reduce((m, e) => Math.max(m, e), 0);
   return { passed: false, ok: error <= spec.tolerance, error, perProbe };
@@ -296,9 +346,11 @@ export function judge(input: JudgeInput): JudgeResult {
   const body =
     spec.type === 'waveform'
       ? judgeWaveform(input, spec)
-      : spec.type === 'ripple'
-        ? judgeRipple(input, spec)
-        : judgeOscillation(input, spec);
+      : spec.type === 'envelope'
+        ? judgeEnvelope(input, spec)
+        : spec.type === 'ripple'
+          ? judgeRipple(input, spec)
+          : judgeOscillation(input, spec);
   const short = result.short !== null;
   const passed = body.ok && !short;
   const { ok: _ok, ...rest } = body;

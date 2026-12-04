@@ -1,0 +1,8 @@
+/* キャリアのある面(T219)の目標: 上下の包絡線の間の帯(目標の線の色) */
+.graph-svg .g-target-band {
+  fill: var(--text);
+  fill-opacity: 0.16;
+  stroke: var(--text);
+  stroke-opacity: 0.45;
+  stroke-width: 1;
+}

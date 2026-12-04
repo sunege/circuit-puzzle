@@ -1,5 +1,6 @@
 import type { Evaluation } from '../stages/evaluate';
-import { errorDenominator, windowStartIndex } from '../judge/judge';
+import { ENVELOPE_BINS, errorDenominator, windowStartIndex } from '../judge/judge';
+import { envelopeBand, envelopeBandPolygon, zigzagPath } from './graphEnvelope';
 import type { Target } from '../judge/judge';
 import type { BoardState } from '../board/model';
 import { appendBurnMark, burnMark, switchMarks } from './graphMarks';
@@ -129,6 +130,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 実験室の時間の拡大(T126)。演出の予約(reserve)は全体のまま
   const labZoom = stage.lab === true && view?.time != null && input.trace !== 'reserve';
   const win = labZoom && view ? labTimeWindow(view, stage.durationS) : timeWindow(stage, judgeZoom ? 'judge' : 'full');
+  // キャリアのある面(T219): 目標は包絡線の帯、出力・試しは区間ごとの最小〜最大(判定と同じ 200 区間)
+  const envBands = !lab && stage.judge.type === 'envelope' && target.envelope ? target.envelope.map((e) => envelopeBand(e, stage.durationS)) : null;
   const voltDiv = stage.lab === true && unit.label === 'V' ? (view?.volt?.div ?? null) : null; // 電圧の拡大は左の V の軸だけ(T184)
 
   // 目標と出力の点列(全体なら 200 点、拡大なら判定区間の中だけ)
@@ -140,7 +143,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const rightShown = anyRight(pr.out) || anyRight(pr.live);
   // 右の余白は、実験室はいつも(電流を出し隠ししても電流計を足しても枠の幅を変えない)、ほかの面は混ぜた面だけ
   const marginRight = stage.lab === true || mixed ? MARGIN_RIGHT_MIXED : MARGIN.right;
-  const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - marginRight)) : null };
+  const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - marginRight)) : envBands ? ENVELOPE_BINS : null };
   const outputs: Series[] = measured?.sim ? traceSeries(measured.sim, measured.probes, { ...trace, refined: input.refined }) : [];
   // 試しの線(T67)。出力と同じ取り方
   const lv = input.live;
@@ -154,7 +157,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const rangeOf = (side: AxisSide, scale: number): AutoRange =>
     autoRange({
       k: scale,
-      targets: lab ? [] : target.samples.filter((_, p) => sideOf(p) === side && !hide(p)),
+      targets: lab ? [] : (envBands?.map((b) => b.range) ?? target.samples).filter((_, p) => sideOf(p) === side && !hide(p)),
       halves: halves.filter((_, p) => sideOf(p) === side && !hide(p)),
       bandFrom,
       base: lab && side === 'left' && unit.label === 'V' ? labBaseRange(input.board ?? { parts: stage.fixedParts, wires: [] }) : null,
@@ -214,7 +217,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   };
   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
-  const items = lessonLayout ? [] : standardLegendItems({ lab, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: measured !== null, live: lives.length > 0, probeLabels: outputs.map((_, p) => labelOf(p)) });
+  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: measured !== null, live: lives.length > 0, probeLabels: outputs.map((_, p) => labelOf(p)) });
   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true);
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
@@ -284,7 +287,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (!lab) {
     targets.forEach((t, p) => {
       if (hide(p)) return;
-      svg.append(s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0, yOf(p)).join(' ') }));
+      const band = envBands?.[p];
+      svg.append(band ? envelopeBandPolygon(band, p, XS, yOf(p)) : s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0, yOf(p)).join(' ') }));
     });
   }
   if (input.trace !== 'reserve') {
@@ -365,8 +369,10 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
 
   const paths = outputs.map((o, p) => {
     if (hide(p)) return new Float64Array(0);
-    const n = o.values.length;
     const yc = ycOf(p);
+    const zig = envBands ? zigzagPath(o, (i) => XS(o, i), yc) : null; // 演出は縦の線の束を左から描く
+    if (zig) return zig;
+    const n = o.values.length;
     const xy = new Float64Array(n * 2);
     for (let i = 0; i < n; i++) {
       xy[i * 2] = XS(o, i);
@@ -374,5 +380,5 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     }
     return xy;
   });
-  return { n: outputs[0]?.values.length ?? N, paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi) };
+  return { n: envBands && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi) };
 }

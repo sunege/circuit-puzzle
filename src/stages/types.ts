@@ -26,7 +26,7 @@ export interface StageDef {
   title: string; // 例: "電池をつなぐ"
   goal: string; // プレイヤーに見せる目標文
   durationS: number;
-  dtS?: number; // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4 のどれか。省くと 1e-3
+  dtS?: number; // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・1e-6 のどれか。省くと 1e-3
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[]; // OUT など。GND は書かない(ground のレールに展開する)
@@ -69,8 +69,11 @@ export type { BlackBoxDef, BlackBoxChoice } from './blackBox';
 /** 壊れ方(T104): open = 1 GΩ の抵抗、short = 1 mΩ の抵抗、value = 別の値(その部品の候補の値)の同じ部品。 */
 export type { FaultDef } from '../board/netlist';
 
-/** 面の時間刻みとして書ける値 [s] */
-export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4];
+/** 面の時間刻みとして書ける値 [s]。1e-6 はキャリアのある面(T219) */
+export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4, 1e-6];
+
+/** パズルの面のステップ数(durationS / dtS)の上限(T219)。 */
+export const MAX_STAGE_STEPS = 30000;
 
 /** スイッチの時刻が面で決まっているか(`switchEvents` がある面)。false なら、部品の timing でプレイヤーが決める(T70)。 */
 export function isTimingLocked(stage: Pick<StageDef, 'switchEvents'>): boolean {

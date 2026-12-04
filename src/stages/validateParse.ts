@@ -113,6 +113,11 @@ export function judgeSpec(v: unknown, path: string): JudgeSpec {
     if (o.fromS !== undefined) spec.fromS = num(o.fromS, `${path}.fromS`);
     return spec;
   }
+  if (o.type === 'envelope') {
+    const spec: JudgeSpec = { type: 'envelope', tolerance: num(o.tolerance, `${path}.tolerance`) }; // T219
+    if (o.fromS !== undefined) spec.fromS = num(o.fromS, `${path}.fromS`);
+    return spec;
+  }
   if (o.type === 'oscillation') {
     return { type: 'oscillation', fromS: num(o.fromS, `${path}.fromS`), tolerance: num(o.tolerance, `${path}.tolerance`) };
   }
@@ -126,7 +131,7 @@ export function judgeSpec(v: unknown, path: string): JudgeSpec {
   }
   if (o.type === 'answer') return { type: 'answer' }; // ブラックボックスの面(T106)
   if (o.type === 'logic') return logicSpec(o, path);
-  return fail(`${path}.type`, 'は waveform・ripple・oscillation・answer・logic のどれかでなければなりません');
+  return fail(`${path}.type`, 'は waveform・envelope・ripple・oscillation・answer・logic のどれかでなければなりません');
 }
 
 export function marker(v: unknown, path: string): Marker {

@@ -1,5 +1,6 @@
 import { boardToNetlist } from '../board/netlist';
-import { logicVoltages, measureOscillation } from '../judge/judge';
+import { ENVELOPE_BINS, logicVoltages, measureOscillation } from '../judge/judge';
+import { envelopeBins } from '../judge/envelope';
 import type { Target } from '../judge/judge';
 import { readProbe, sampleUniform } from '../sim/probe';
 import { simulate } from '../sim/transient';
@@ -57,6 +58,10 @@ export function getTarget(stage: StageDef): Target {
       if (st.hz === null) throw new Error(`ステージ ${stage.id}: 想定解のプローブ ${k} が判定区間で発振していません`);
       return { hz: st.hz, pp: st.pp };
     });
+  }
+  if (stage.judge.type === 'envelope') {
+    const totalS = result.times[result.times.length - 1] ?? stage.durationS;
+    target.envelope = series.map((s) => envelopeBins(result.times, s, totalS, ENVELOPE_BINS));
   }
   if (stage.judge.type === 'logic') target.logicLevels = logicVoltages(result.times, series, stage.judge.rows);
   cache.set(stage, target);

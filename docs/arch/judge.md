@@ -9,6 +9,7 @@ export type JudgeSpec =
   | { type: 'waveform'; tolerance: number; fromS?: number }                  // 面 1〜8
   | { type: 'ripple'; fromS: number; tolerance: number; rippleMaxV: number } // 面 9・10
   | { type: 'oscillation'; fromS: number; tolerance: number }                // 周波数と振れ幅(位相は問わない)
+  | { type: 'envelope'; tolerance: number; fromS?: number }                  // キャリアのある面(T219)。200 区間ごとの最大・最小
   | { type: 'answer'; fromS?: undefined }                                    // ブラックボックスの面。測るだけ
   | { type: 'logic'; inputs: string[]; rows: LogicRow[]; fromS?: undefined };  // 論理の面(真理値表)
 
@@ -23,6 +24,7 @@ export interface Target {
   samples: Float64Array[];   // プローブごとの 200 点(グラフと waveform 判定用)
   average?: number;          // ripple 判定用: 想定解の判定区間の平均値
   oscillation?: { hz: number; pp: number }[];  // oscillation 判定用: 想定解のプローブごとの周波数と振れ幅
+  envelope?: EnvelopeBins[]; // envelope 判定用: プローブごとの { hi; lo }(想定解の生の値の 200 区間ごとの最大・最小)
   referenceCost: number;     // 想定解の合計コイン(固定部品を除く)
 }
 
@@ -50,6 +52,11 @@ export function judge(input: JudgeInput): JudgeResult;
 
 - **waveform**: E は 200 点で計算。分母は目標 200 点の (max − min)。それが 1e-6·max(1, |平均|) 未満なら |目標の平均|。`errorDenominator(target)`(`{ denom, fromSpan, span, mean }`)として export(グラフの帯 `bandHalfWidth` と `diagnose` も同じ値を使う)。
   - `fromS`: 時刻 tᵢ = i·T/199 が fromS 以上の点だけで E を出す(分母もその点の目標)。区切りは `windowStartIndex(n, totalS, fromS)`(export。グラフ・`diagnose` も使う)。
+- **envelope**(T219。キャリアのある面): `judge/envelope.ts` の純粋関数 `envelopeBins(times, values, durationS, bins): EnvelopeBins`(`{ hi; lo }`。区間 i は [i·T/bins, (i+1)·T/bins)、最後の区間は T を含む。ステップの入らない区間は中央の時刻の線形補間で hi = lo)。
+  - `ENVELOPE_BINS` = 200。`getTarget` と `judge` が同じ関数で想定解・プレイヤーの生の値から作る(T = シミュレーションの最後の時刻)。
+  - `envelopeError(player, goal, from = 0)` = √(Σ((hiP − hiT)² + (loP − loT)²) / (2·区間の数)) ÷ 分母。分母は目標の hi と lo を並べて `errorDenominator`(= hi の最大 − lo の最小。平らなら |平均|)。
+  - `fromS`: `envelopeStartBin(bins, totalS, fromS)`(= `windowStartIndex(bins + 1, …)`。始まりの時刻が fromS 以上の最初の区間)以降の区間だけ。error はプローブごとの最大。星は waveform と同じ(精度 0.01)。
+  - 手がかり(`diagnose`)の文はまだなく、close(誤差 ≤ 2 × tolerance)だけ。
 - **ripple**: プレイヤーの全ステップのうち fromS 以降の平均と (max − min) を使う。
 - **oscillation**: `measureOscillation(times, values, fromS): OscillationStats`(export、純粋)が fromS 以降の振れ幅 pp = max − min と、中間の高さ (max + min)/2 を下から上へ横切る時刻(線形補間)から 周波数 = (回数 − 1)/(最後 − 最初) を出す。横切り 2 回未満は hz = null。
   - `oscillationError(player, goal)`(export)= 発振していなければ 1、ほかは 周波数・振れ幅の相対誤差の大きいほう。error はプローブごとの最大。

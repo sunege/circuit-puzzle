@@ -10,7 +10,7 @@ export interface StageDef {
   title: string;
   goal: string;                     // プレイヤーに見せる目標文。「面 N」と書くと validateStage が拒否する(題名で言い換える)
   durationS: number;
-  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4 のどれか(ALLOWED_DT_S)。省くと 1e-3。lab・custom は 1e-6 以上かつ durationS/dtS ≤ 20000
+  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・1e-6 のどれか(ALLOWED_DT_S)。省くと 1e-3。ステップ数 durationS/dtS ≤ 30000(MAX_STAGE_STEPS)。lab・custom は 1e-6 以上かつ ≤ 20000
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[];                // OUT・OUT1・OUT2 など。GND は書かない
@@ -24,7 +24,7 @@ export interface StageDef {
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };  // あれば「時刻が決まっている面」(部品の timing は使わない)。なければ時刻を決められる面(`isTimingLocked(stage)`)
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(例 { "resistor:1800": 2 })。キーは parseItemKey で検証
   lab?: true;                       // 実験室(id 900 だけ。目標・判定・報酬なし。allStages() に入らない)
-  sound?: true;                     // 音の面(省くか true だけ)。観測時間は信号源の周期の整数倍にする(音のつなぎ目が切れない)
+  sound?: true;                     // 音の面(省くか true だけ)。観測時間(fromS があれば fromS〜終わり)は信号源の周期の整数倍にする(音のつなぎ目が切れない)
   lesson?: true;                    // 単元の中の面(T141。id は 800〜899 だけ。手持ちを使わず allStages に入らない。lab・custom とは同時に付けられない。getLessonStage は src/learn/stages.ts)
   custom?: true;                    // 自作の問題(T108。id はファイル・保存では 0、遊ぶときは customStageId(i) = 1000 + i。lab とは同時に付けられない)
   coach?: true;                     // はじめの案内を出す面(面 1 だけ)
@@ -91,15 +91,17 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
 - `index.ts`: `allStages(): StageDef[]`(検証済み・id 昇順)、`getStage(id)`(なければ `Error`)。
 - `validate.ts`: `validateStage(raw: unknown): StageDef`。不正なら `ステージ定義が不正です: <場所> <理由>` の `Error`。
   - 判定の `fromS` は 0 以上 durationS 未満。oscillation の面は `getTarget` で想定解を解き、判定区間に 2 周期以上発振していなければ拒否する。
-  - `dtS` が `ALLOWED_DT_S` にない値ならエラー(lab・custom は 1e-6 以上かつ `round(durationS / dtS)` ≤ 20000)。
+  - `dtS` が `ALLOWED_DT_S` にない値、パズルの面で `round(durationS / dtS)` が `MAX_STAGE_STEPS`(30000)を超えればエラー(lab・custom は 1e-6 以上かつ ≤ 20000)。
+  - judge の type は waveform・envelope・ripple・oscillation・answer・logic。envelope は tolerance(数)と fromS(省略可)。
   - `reference` の timing の形を調べ、時刻が決まっている面の `reference` が timing を持てば拒否する。
 - `target.ts`: `getTarget(stage): Target`(`WeakMap` でメモ化)。想定解 + 固定部品をシミュレートし、プローブごとに 200 点へ間引く。
-  - ripple の面は `fromS` 以降の全ステップの平均を `average` に、oscillation の面は `measureOscillation` の値を `oscillation` に入れる(発振していなければ Error)。
+  - ripple の面は `fromS` 以降の全ステップの平均を `average` に、oscillation の面は `measureOscillation` の値を `oscillation` に入れる(発振していなければ Error)。envelope の面は `envelopeBins(…, ENVELOPE_BINS)` を `envelope` に入れる(`samples` も今までどおり作る)。
   - `getReferenceWave(stage): { times, values } | null` は想定解のプローブ 0 の間引かない生の波形(音の面の「🔊 目標」用)。
   - 故障の面は `netlistContextOf(stage, { repaired: 想定解の repaired })` で直した回路を解く。
 - `worlds.ts`: `WORLDS: readonly WorldDef[]`(`{ id; title; stages: readonly number[]; opensAfter?: number }`)。`stages` はそのワールドの面の id を並び順に。`opensAfter` はそのワールドの最初の面を開く面の id。いまは全 82 面・10 ワールド(直流と時間・波の形を変える・コイル・半導体・オペアンプ・調べる・増幅・論理・電源アダプタ・オーディオアンプ)。**面の id はセーブのキーで不変。並び順と表示の番号はここから決める。**
   - 純粋関数(末尾の引数 `worlds = WORLDS` でテスト用に並びを差し替えられる): `stageOrder()`・`orderIndex(id)`(0 から、なければ −1)・`displayNo(id)`(1 から。表示の「面 N」。なければ 0)・`nextStageId(id)`・`worldOf(id)`・`groupByWorld(stages)`(面のないワールドは出さない)。
   - オーディオアンプ(面 80〜85)は `sound: true`・判定 waveform・観測 0.01 s 以上。テストは `stages/ampStages*.test.ts`。
+  - キャリアのある面(T219〜。AM ラジオ)は dtS 1e-6・観測 0.03 s・判定 envelope(fromS 0.01)。`stages/carrierTestStage.ts` の `carrierTestRaw()` はテスト用の仮の面(一覧に入れない。テストは `stages/carrierStage.test.ts`)。
 - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(ない種類は 0)。`board.repaired` の固定部品は値段を足す。`getTarget` の `referenceCost` と「想定解を見る」は `withStageFixtures(stage, stage.reference)` で数える。
 - `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形。自由な面は全種類の上限を入れる。`blackBox` と `durationS` も渡す)、`isFreeStage`・`typeLimitOf`・`isTimingLocked`。
 

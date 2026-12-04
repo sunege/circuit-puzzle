@@ -111,8 +111,10 @@ export function toggleItem(p: number, label: string, x: number, w: number, parts
 }
 
 /** 標準の凡例の項目(目標・許容幅・リップル上限・出力・試し。実験室は測定点ごと)。 */
-export function standardLegendItems(o: { lab: boolean; band: boolean; ripple: boolean; measured: boolean; live: boolean; probeLabels: readonly string[] }): LegendItem[] {
-  const items: LegendItem[] = o.lab ? [] : [{ sample: legendLine('g-target'), text: '目標', width: 34, short: '目標', shortWidth: 30 }];
+export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band: boolean; ripple: boolean; measured: boolean; live: boolean; probeLabels: readonly string[] }): LegendItem[] {
+  // キャリアのある面(T219)の目標は包絡線の帯
+  const target = o.envelope ? (x: number): SVGElement => s('rect', { class: 'g-target-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }) : legendLine('g-target');
+  const items: LegendItem[] = o.lab ? [] : [{ sample: target, text: '目標', width: 34, short: '目標', shortWidth: 30 }];
   if (o.band) {
     items.push({ sample: (x) => s('rect', { class: 'g-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }), text: '許容幅', width: 46, short: '許容幅', shortWidth: 40 });
   }

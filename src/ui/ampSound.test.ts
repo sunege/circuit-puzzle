@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getStage } from '../stages';
-import { ampSoundShown, ampSoundSamples, showsAmpSound } from './screens/ampSoundButtons';
+import { ampSoundShown, ampSoundSamples, ampSoundWave, showsAmpSound, soundWindow } from './screens/ampSoundButtons';
+import { carrierTestRaw } from '../stages/carrierTestStage';
+import { validateStage } from '../stages/validate';
 import { getReferenceWave } from '../stages/target';
 import { toSoundSamples } from './soundBuffer';
 
@@ -61,5 +63,28 @@ describe('音の面のボタン', () => {
       }
       expect(diff).toBe(0);
     }
+  });
+});
+
+describe('判定に fromS がある面の音(T219)', () => {
+  const stage = validateStage(carrierTestRaw());
+  it('目標の音の元は fromS(0.01 s)以降の生の波形だけ', () => {
+    const wave = ampSoundWave(stage, 'target', null);
+    const ref = getReferenceWave(stage);
+    if (!wave || !ref) throw new Error('no wave');
+    expect(wave.times[0]).toBeGreaterThanOrEqual(0.01 - 1e-9);
+    expect(wave.times[0]).toBeLessThan(0.01 + 1e-6);
+    expect(wave.times[wave.times.length - 1]).toBeCloseTo(0.03, 9);
+    expect(wave.times.length).toBe(20001);
+    expect(wave.values[0]).toBe(ref.values[ref.times.length - 20001]);
+    const s = ampSoundSamples(stage, 'target', null, 48000) as Float32Array;
+    const want = toSoundSamples(wave.times, wave.values, 48000, 1, 2.5);
+    expect(s.length).toBe(want.length);
+    expect(s.every((x, i) => x === want[i])).toBe(true);
+  });
+  it('fromS のない面は全体のまま', () => {
+    const stage80 = getStage(80);
+    expect(ampSoundWave(stage80, 'target', null)?.times.length).toBe(getReferenceWave(stage80)?.times.length);
+    expect(soundWindow({ times: Float64Array.from([0, 1]), values: Float64Array.from([2, 3]) }, undefined).times.length).toBe(2);
   });
 });

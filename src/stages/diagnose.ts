@@ -220,6 +220,8 @@ export function diagnose(stage: StageDef, target: Target, evaluation: Evaluation
   if (evaluation.issues.length > 0 || !result || result.passed || result.short) return EMPTY;
   const spec = stage.judge;
   if (spec.type === 'answer') return EMPTY; // ブラックボックスの面は目標がない(T106)
+  // キャリアのある面(T219): 手がかりの文はまだない。近いかどうかだけ
+  if (spec.type === 'envelope') return { messages: [], close: result.error <= CLOSE_FACTOR * spec.tolerance };
   const { candidates, close } =
     spec.type === 'waveform'
       ? diagnoseWaveform(stage, target, evaluation, spec)
