@@ -15,8 +15,8 @@ import { constraintsOf, netlistContextOf, stageMarkers, withStageFixtures } from
 // 電源と OUT を動かせる仕組み(T87)
 
 /** 試作で求めた、動かせない電源の面と動かせない OUT の面(37 は OUT1・OUT2 とも)。 */
-const FIXED_SOURCE_STAGES = [17, 18, 22, 31, 32, 33, 34, 35, 36, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 86, 87, 88, 89, 90, 91, 96, 99, 101]; // 99・101 は信号源に固定の配線がつき、電池はスイッチと端子を共有するので動かせない。100 は信号源だけ動かせる(T233)。40〜43 は故障の面(T104)で盤が固定、44〜47・50〜71 は GND への固定の配線で電源が動かせない
-const FIXED_MARKER_STAGES = [8, 9, 10, 18, 19, 20, 24, 31, 33, 34, 35, 36, 37, 40, 41, 42, 43, 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 83, 84, 85, 90, 92, 93, 96, 99, 101];
+const FIXED_SOURCE_STAGES = [17, 18, 22, 31, 32, 33, 34, 35, 36, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 86, 87, 88, 89, 90, 91, 96, 99, 101, 103]; // 99・101 は信号源に固定の配線がつき、電池はスイッチと端子を共有するので動かせない。100 は信号源だけ動かせる(T233)。104 は信号源 2 つだけ動かせる(電池はスイッチと端子を共有)。103 はコンデンサ・スイッチ・電池が固定の配線に結ばれ(OUT も固定の配線の端)、動かせるものがない(T234)。40〜43 は故障の面(T104)で盤が固定、44〜47・50〜71 は GND への固定の配線で電源が動かせない
+const FIXED_MARKER_STAGES = [8, 9, 10, 18, 19, 20, 24, 31, 33, 34, 35, 36, 37, 40, 41, 42, 43, 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 83, 84, 85, 90, 92, 93, 96, 99, 101, 103];
 
 const p = (x: number, y: number): GridPoint => ({ x, y });
 const isSource = (type: string): boolean => type === 'battery' || type === 'acSource';
@@ -27,12 +27,12 @@ const stage2 = () => getStage(2);
 const solved2 = (): BoardState => withStageFixtures(stage2(), stage2().reference);
 
 describe('動かせる固定部品と OUT(fixtures.ts)', () => {
-  it('98 面の結果が試作と一致する', () => {
-    expect(allStages()).toHaveLength(98);
+  it('101 面の結果が試作と一致する', () => {
+    expect(allStages()).toHaveLength(101);
     for (const stage of allStages()) {
       const sources = stage.fixedParts.filter((f) => isSource(f.type)).map((f) => f.id);
       // 面 82・83 は、マイク v1 だけ GND への固定の配線で動かせず、電池 b1・b2 は動かせる(T195)
-      const want = [82, 83].includes(stage.id) ? ['b1', 'b2'] : stage.id === 84 ? ['v1'] : stage.id === 100 ? ['f1'] : FIXED_SOURCE_STAGES.includes(stage.id) ? [] : sources;
+      const want = [82, 83].includes(stage.id) ? ['b1', 'b2'] : stage.id === 84 ? ['v1'] : stage.id === 100 ? ['f1'] : stage.id === 104 ? ['f1', 'f2'] : FIXED_SOURCE_STAGES.includes(stage.id) ? [] : sources;
       expect(sorted(movableFixedPartIds(stage)), `面 id ${stage.id} の電源`).toEqual(sorted(want));
       const labels = stage.markers.map((m) => m.label);
       const wantM = FIXED_MARKER_STAGES.includes(stage.id) ? [] : labels;
