@@ -129,7 +129,8 @@
     grid-row: 2;
   }
 
-  .screen.play > .play-side {
+  /* 3 列にするのは実験室だけ。ほかの面は 2 列のまま(右の列は自動で 2 列目) */
+  .screen.play:has(.lab-split-v) > .play-side {
     grid-column: 3;
     grid-row: 2;
   }
