@@ -31,8 +31,8 @@ describe('動かせる固定部品と OUT(fixtures.ts)', () => {
     expect(allStages()).toHaveLength(82);
     for (const stage of allStages()) {
       const sources = stage.fixedParts.filter((f) => isSource(f.type)).map((f) => f.id);
-      // 面 82・83 は、マイク v1 だけ GND への固定の配線で動かせず、電池 b1・b2 は動かせる(T195)
-      const want = [82, 83].includes(stage.id) ? ['b1', 'b2'] : stage.id === 84 ? ['v1'] : FIXED_SOURCE_STAGES.includes(stage.id) ? [] : sources;
+      // 面 82・83 は、マイク v1 だけ GND への固定の配線で動かせず、電池 b1・b2 は動かせる(T195)。面 84(T200)は v1 も動かせる
+      const want = [82, 83].includes(stage.id) ? ['b1', 'b2'] : stage.id === 84 ? ['b1', 'b2', 'v1'] : FIXED_SOURCE_STAGES.includes(stage.id) ? [] : sources;
       expect(sorted(movableFixedPartIds(stage)), `面 id ${stage.id} の電源`).toEqual(sorted(want));
       const labels = stage.markers.map((m) => m.label);
       const wantM = FIXED_MARKER_STAGES.includes(stage.id) ? [] : labels;

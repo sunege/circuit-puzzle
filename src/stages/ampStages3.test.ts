@@ -45,14 +45,16 @@ describe('オーディオアンプの面 84', () => {
     });
   }
 
-  it('面 84: 固定部品は面 83 の想定解と同じ座標(マイクだけ ±0.1 V)', () => {
-    const s82 = getStage(83);
-    const s83 = getStage(84);
+  it('面 84: 固定部品は面 83 と同じ(マイクだけ ±0.1 V)・トランジスタは固定にない', () => {
+    const s83 = getStage(83);
+    const s84 = getStage(84);
     const at = (s: StageDef) => s.fixedParts.map((p) => `${p.type}@${p.x},${p.y},${p.rot}`);
-    expect(at(s83)).toEqual(expect.arrayContaining(['npn@5,7,0', 'pnp@5,9,0', 'speaker@12,8,90', 'acSource@2,10,90']));
-    for (const part of s82.reference.parts) expect(at(s83)).toContain(`${part.type}@${part.x},${part.y},${part.rot}`);
-    expect(s83.limits).toEqual({ pot: 1 });
-    expect((s83.fixedWires ?? []).some((x) => x.from.x === 2 && x.from.y === 9 && x.to.y === 10)).toBe(false);
+    expect(at(s84).filter((x) => !x.startsWith('acSource'))).toEqual(at(s83).filter((x) => !x.startsWith('acSource')));
+    expect(at(s84).some((x) => x.startsWith('npn') || x.startsWith('pnp'))).toBe(false);
+    expect(s84.fixedParts.find((p) => p.id === 'v1')?.params?.amplitude).toBe(0.1);
+    expect(s84.limits).toEqual({ npn: 1, pnp: 1, pot: 1 });
+    expect((s84.fixedWires ?? []).length).toBe(3);
+    expect((s84.fixedWires ?? []).some((x) => x.from.x === 2 && x.from.y === 9 && x.to.y === 10)).toBe(false);
   });
 
   it('面 84: つまみ 0.45〜0.55 で合格、0.4・0.6 は不合格', () => {
@@ -64,9 +66,37 @@ describe('オーディオアンプの面 84', () => {
 
   it('面 84: つまみなしでマイクを + 入力へ直結すると ±2.1 V で不合格', () => {
     const stage = getStage(84);
-    const board: BoardState = { ...solution(stage), parts: solution(stage).parts.filter((p) => p.type !== 'pot'), wires: [...solution(stage).wires.filter((x) => x.id.startsWith('fw')), w('x1', [2, 9], [2, 10])] };
+    const sol = solution(stage);
+    const board: BoardState = { ...sol, parts: sol.parts.filter((p) => p.type !== 'pot'), wires: [...sol.wires.filter((x) => !['w1', 'w2'].includes(x.id)), w('x1', [2, 9], [2, 10])] };
     const v = waveOut(stage, board);
     near(Math.max(...v), 2.099);
     fails(stage, board);
+  });
+
+  it('面 84: 帰りをオペアンプの出力からとると ±0.345 V で不合格', () => {
+    const stage = getStage(84);
+    const sol = solution(stage);
+    const board: BoardState = { ...sol, wires: [...sol.wires.filter((x) => !['w8', 'w9'].includes(x.id)), w('x1', [4, 5], [5, 5]), w('x2', [5, 5], [5, 7])] };
+    const v = waveOut(stage, board);
+    near(Math.max(...v), 0.345);
+    fails(stage, board);
+  });
+
+  it('面 84: 可変抵抗を別の場所 (3,11) に置いても合格', () => {
+    const stage = getStage(84);
+    const sol = solution(stage);
+    const pot = sol.parts.find((p) => p.type === 'pot');
+    if (!pot) throw new Error('no pot');
+    const board: BoardState = {
+      ...sol,
+      parts: sol.parts.map((p) => (p.type === 'pot' ? { ...p, x: 3, y: 11, rot: 0 } : p)),
+      wires: [...sol.wires.filter((x) => !['w1', 'w2'].includes(x.id)), w('y1', [2, 10], [3, 10]), w('y2', [3, 10], [3, 11]), w('y3', [5, 11], [5, 12]), w('y4', [4, 10], [4, 9]), w('y5', [4, 9], [3, 9]), w('y6', [3, 9], [2, 9])],
+    };
+    expect(evaluateBoard(stage, board).judge?.passed).toBe(true);
+  });
+
+  it('面 84: 何も置かないと不合格', () => {
+    const stage = getStage(84);
+    fails(stage, withFixedParts(stage.fixedParts, { parts: [], wires: [] }, stage.fixedWires));
   });
 });
