@@ -1,5 +1,6 @@
 import { parseItemKey } from '../../board/items';
-import { placeCheck, snapPlacement } from '../placement';
+import { placeTurned } from '../autoTurn';
+import { snapPlacement } from '../placement';
 import type { TraySink } from '../tray';
 import type { InteractionCtx } from './context';
 import type { Selection } from './selection';
@@ -32,8 +33,9 @@ export function createTrayDrag(ctx: InteractionCtx, selection: Selection, deps: 
     const at = snapPlacement(w.x, w.y);
     if (phase === 'move') {
       const type = parseItemKey(key)?.type;
-      ctx.ghost =
-        inside && type ? { type, x: at.x, y: at.y, rot: 0, valid: placeCheck(ctx.present(), stage, key, at.x, at.y, store.getState().save).ok } : null;
+      const r = inside && type ? placeTurned(ctx.present(), stage, key, at.x, at.y, store.getState().save) : null;
+      const part = r?.ok ? r.board.parts[r.board.parts.length - 1] : null; // 回して置ける向きなら、その向きの影
+      ctx.ghost = inside && type && r ? { type, x: part?.x ?? at.x, y: part?.y ?? at.y, rot: part?.rot ?? 0, valid: r.ok } : null;
     } else {
       ctx.ghost = null;
       if (inside) selection.place(key, at.x, at.y);

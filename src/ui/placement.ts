@@ -4,7 +4,7 @@ import { BOX_INSIDE, boxBlocks, partBoxProblem } from '../board/blackBox';
 import { defaultItemKey, hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { addPart, defaultTiming, movePart, rotatePart, terminalPositions } from '../board/model';
-import type { BoardState, GridPoint, NewPart, PartType, PlacedPart, ValuedType } from '../board/model';
+import type { BoardState, GridPoint, NewPart, PartType, PlacedPart, Rot, ValuedType } from '../board/model';
 import { MARKER_LAST, MARKER_MAX, addMarker, firstOffMarker, markerMoveProblem, moveMarker, removeMarker } from '../board/markers';
 import { isPurchasable, labUnlockedTypes, ownedCount, ownedTypeCount, placeableItemCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
@@ -160,15 +160,17 @@ export function placeCheck(
   x: number,
   y: number,
   save?: SaveData,
+  rot: Rot = 0,
 ): EditResult {
   const item = parseItemKey(key);
   if (!item || (!CATALOG[item.type].placeable && !LAB_ONLY_TYPES.includes(item.type))) return fail('この部品は置けません');
   const { type, value } = item;
   if (availableCount(stage, board, key, save) <= 0) return fail(REASON_LIMIT);
-  if (!insideBoard({ type, x, y, rot: 0 }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
-  const conflict = placementConflict(board, { type, x, y, rot: 0 }, undefined, stage.ground?.y) ?? partBoxProblem(stage.blackBox, { type, x, y, rot: 0 }); // 箱の中には置けない(T106)
+  if (!insideBoard({ type, x, y, rot }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
+  const conflict = placementConflict(board, { type, x, y, rot }, undefined, stage.ground?.y) ?? partBoxProblem(stage.blackBox, { type, x, y, rot }); // 箱の中には置けない(T106)
   if (conflict) return fail(conflict);
   const spec: NewPart = value === undefined ? { type, x, y } : { type, x, y, value };
+  if (rot !== 0) spec.rot = rot;
   if (type === 'acSource') spec.params = { ...LAB_DEFAULT_SOURCE }; // 実験室の信号源(T89)
   // 時刻を決められる面では、スイッチ類に既定のタイミングを付ける(T70)
   if ((type === 'switch' || type === 'spdt') && !isTimingLocked(stage)) spec.timing = defaultTiming(stage.durationS ?? 3);

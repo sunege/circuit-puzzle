@@ -28,7 +28,7 @@ export interface Selection {
   place(key: ItemKey, x: number, y: number): boolean;
   rotateSelected(): void;
   /** 盤の上端のバナーに理由を一時的に出す(置けなかった・回せない・OUT を動かせない)。 */
-  flash(message: string): void;
+  flash(message: string, ms?: number): void;
   /** render の終わりに: ツールバー・案内を今の選択に合わせる。moving は部品の移動中(ツールバーを隠す)。 */
   sync(board: BoardState, moving: boolean): void;
   /** 盤面のキー操作(Esc・Delete / Backspace・R・[ ])。 */
@@ -57,7 +57,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     opts.onHint(ctx.armed === null && !ctx.probeArmed ? null : HINT_TEXT, false);
   };
   /** 置けなかった理由を一時的に出す。 */
-  const flashHint = (message: string): void => {
+  const flashHint = (message: string, ms = 1600): void => {
     if (hintTimer !== undefined) clearTimeout(hintTimer);
     opts.onHint(message, true);
     layoutToolbar(); // 上端のバナーに重ねない
@@ -65,7 +65,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
       hintTimer = undefined;
       syncHint();
       layoutToolbar();
-    }, 1600);
+    }, ms);
   };
 
   const toolbar = createSelectionToolbar({

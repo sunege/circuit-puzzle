@@ -8,7 +8,8 @@ import type { PlacedPart } from '../../board/model';
 import { buy } from '../../game/progress';
 import { isInventoryFree } from '../../stages/types';
 import { setLastUsed } from '../lastUsed';
-import { placeCheck, swapOptions } from '../placement';
+import { placeTurned } from '../autoTurn';
+import { swapOptions } from '../placement';
 import { pushBoard, updateSave } from '../state';
 import { canSwapFamily, ownedSwapKeys, swapChoice } from '../swapModel';
 import type { InteractionCtx } from './context';
@@ -23,7 +24,7 @@ export interface SelectionSwapDeps {
   ctx: InteractionCtx;
   selectedPart(): PlacedPart | undefined;
   /** 置けなかった理由を一時的に出す。 */
-  flash(message: string): void;
+  flash(message: string, ms?: number): void;
   placing(): SwapPlacing;
   /** 開いているポップアップ(交換・調整・タイミング)を閉じる。 */
   closePop(): void;
@@ -63,12 +64,13 @@ export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
   }
 
   const place = (key: ItemKey, x: number, y: number): boolean => {
-    const r = placeCheck(ctx.present(), stage, key, x, y, save());
+    const r = placeTurned(ctx.present(), stage, key, x, y, save());
     if (!r.ok) {
       d.flash(r.reason);
       return false;
     }
     const next = r.board;
+    if (r.turned) d.flash('向きを変えて置きました', 2000);
     ctx.selected = next.parts[next.parts.length - 1].id;
     ctx.selectedWire = null;
     ctx.armed = null;

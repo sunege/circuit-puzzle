@@ -2,7 +2,8 @@ import type { BoardState, GridPoint, PlacedPart } from '../../board/model';
 import { movableFixedPartIds, movableMarkerLabels } from '../../stages/fixtures';
 import { stageMarkers } from '../../stages/types';
 import { isDoubleTap, pickTarget } from '../hit';
-import { moveCheck, snapPlacement } from '../placement';
+import { moveTurned } from '../autoTurn';
+import { snapPlacement } from '../placement';
 import { pushBoard } from '../state';
 import type { TraySink } from '../tray';
 import { connectedWires, leadAxis, tryWirePath } from '../wiring';
@@ -54,7 +55,7 @@ type Gesture =
       axis: WireAxis | null;
     }
   | { kind: 'pan'; pointerId: number; last: { x: number; y: number } }
-  | { kind: 'drag'; pointerId: number; part: PlacedPart; startWorld: { x: number; y: number }; base: BoardState };
+  | { kind: 'drag'; pointerId: number; part: PlacedPart; startWorld: { x: number; y: number }; base: BoardState; turned?: boolean };
 
 /** 配線中の操作。 */
 export type WireGesture = Extract<Gesture, { kind: 'wire' }>;
@@ -187,7 +188,8 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
     const w = toWorld(clientX, clientY);
     const x = gesture.part.x + Math.round((w.x - gesture.startWorld.x) / CELL);
     const y = gesture.part.y + Math.round((w.y - gesture.startWorld.y) / CELL);
-    const r = moveCheck(gesture.base, stage, gesture.part.id, x, y, movable);
+    const r = moveTurned(gesture.base, stage, gesture.part.id, x, y, movable);
+    gesture.turned = r.ok && r.turned === true;
     if (r.ok) {
       ctx.override = r.board;
       ctx.ghost = null;
@@ -319,6 +321,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       ctx.override = null;
       ctx.ghost = null;
       if (next && next !== g.base) pushBoard(store, next);
+      if (next && g.turned) selection.flash('向きを変えて置きました', 2000);
     } else if (g.pin) {
       tester.toggle(g.pin);
     } else if (tester.isOn() && !placing()) {
