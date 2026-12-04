@@ -31,3 +31,8 @@
 
 ## 対象外
 - 色の幅を手で決める設定
+
+## 実装メモ
+- `potentialRange(sim, netlist?)` に `clamped?: boolean` を足した。一次側 = GND とトランスの辺を使わずに p1・p2 からたどれる節点(スイッチは初期と最後の状態の両方の辺を使う)。
+- 凡例は clamped のとき「≤ 」「≥ 」を付ける。呼ぶ側は potentialController・learnCircuit。
+- プレビューでの面 74(id 77)の目視は未確認(管理者が確かめる)。

@@ -149,7 +149,7 @@ export function opampGroundReturns(board, markers, sim, n): { x: number; y: numb
   - トランジスタ(NPN・PNP)の 3 端子、FET のドレインとソース(ゲートはつながない)。
   - オペアンプと論理ゲートの出力と節点 0(ゲートの入力はつながない)。
   - トランスの p1–p2 と s1–s2(一次と二次の間はつながないので、二次をどこにもつながなければ不定)。
-- `potentialRange(sim): { lo; hi }`(全節点・全ステップの最小・最大に 0 を含める)、`potentialFraction(v, range)`(0〜1。幅 1e-6 未満は 0)。
+- `potentialRange(sim, netlist?): { lo; hi; clamped? }`(全節点・全ステップの最小・最大に 0 を含める。netlist にトランスがあれば一次側の節点(GND を通らずトランスの辺も使わず p1・p2 からたどれる節点)を除く。除いた幅が 1e-6 未満なら全節点。除いたとき `clamped: true` で、一次側は端の色に張り付き、凡例の両端は「≤ 」「≥ 」付き)、`potentialFraction(v, range)`(0〜1。幅 1e-6 未満は 0)。
 
 ### 5.3 値の候補
 

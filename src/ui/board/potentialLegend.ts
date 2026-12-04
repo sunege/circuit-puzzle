@@ -21,9 +21,9 @@ export function createPotentialLegend(host: HTMLElement): PotentialLegend {
       el = h(
         'div',
         { class: 'pot-legend', 'aria-hidden': 'true' },
-        h('span', { class: 'pot-legend-lo' }, formatQuantity(range.lo, 'V')),
+        h('span', { class: 'pot-legend-lo' }, (range.clamped ? '≤ ' : '') + formatQuantity(range.lo, 'V')),
         h('span', { class: 'pot-legend-bar' }),
-        h('span', { class: 'pot-legend-hi' }, formatQuantity(range.hi, 'V')),
+        h('span', { class: 'pot-legend-hi' }, (range.clamped ? '≥ ' : '') + formatQuantity(range.hi, 'V')),
         h('span', { class: 'pot-legend-none' }),
         h('span', { class: 'pot-legend-none-text' }, '不定'),
       );

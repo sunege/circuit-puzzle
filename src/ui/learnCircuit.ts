@@ -257,7 +257,7 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   if (fig.potential && ev && sim) {
     const { netlist } = boardToNetlist(board, netlistContextOf(stage, board));
     const layer = createPotentialLayer(svg);
-    layer.show(withoutBlackBox(board), ev, netlist, potentialRange(sim));
+    layer.show(withoutBlackBox(board), ev, netlist, potentialRange(sim, netlist));
     layer.setTime(t);
   }
   const source = ev && (fig.flow || fig.currents) ? flowSource(stage, board, ev) : null;

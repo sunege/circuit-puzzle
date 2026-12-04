@@ -75,3 +75,32 @@ describe('電位', () => {
     expect(definedNodes(netlist, 0)).toEqual([true, true, true, false]);
   });
 });
+
+describe('トランスのある回路の色の幅', () => {
+  const volts = (a: number[]): { voltages: Float64Array[] } => ({ voltages: a.map((x) => Float64Array.from([x, -x])) });
+  const tr: Netlist = {
+    nodeCount: 4,
+    elements: [
+      { kind: 'resistor', id: 'rp', a: 1, b: 0, ohms: 100 },
+      { kind: 'transformer', id: 't', p1: 1, p2: 0, s1: 2, s2: 0, ratio: 10 },
+      { kind: 'resistor', id: 'r', a: 2, b: 3, ohms: 100 },
+      { kind: 'resistor', id: 'r2', a: 3, b: 0, ohms: 100 },
+    ],
+  };
+  it('トランスがなければ全節点', () => {
+    const r = potentialRange(volts([0, 141, 14, 7]));
+    expect(r.hi).toBeCloseTo(141);
+    expect(r.clamped).toBeUndefined();
+  });
+  it('一次を除いて二次側の値になる', () => {
+    const r = potentialRange(volts([0, 141, 14, 7]), tr);
+    expect(r.hi).toBeCloseTo(14);
+    expect(r.lo).toBeCloseTo(-14);
+    expect(r.clamped).toBe(true);
+  });
+  it('二次側に何もなければ全節点に戻る', () => {
+    const r = potentialRange(volts([0, 141, 0, 0]), tr);
+    expect(r.hi).toBeCloseTo(141);
+    expect(r.clamped).toBeUndefined();
+  });
+});

@@ -40,7 +40,7 @@ export function createPotentialController(stage: StageDef, boardSvg: SVGSVGEleme
       const full = withStageFixtures(stage, m.board);
       if (source) labels.show(source, full, stageMarkers(stage, full));
       const { netlist } = boardToNetlist(full, netlistContextOf(stage, full));
-      const range = potentialRange(sim);
+      const range = potentialRange(sim, netlist);
       layer.show(withoutBlackBox(full), m.evaluation, netlist, range); // ブラックボックスの中は塗らない(T106)
       legend.show(range);
     },

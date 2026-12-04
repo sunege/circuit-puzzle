@@ -87,24 +87,82 @@ export function definedNodes(netlist: Netlist, t: number): boolean[] {
   return parent.map((_, i) => find(i) === ground);
 }
 
-/** 色の目盛りの範囲 [V]。lo ≤ 0 ≤ hi。 */
+/** 色の目盛りの範囲 [V]。lo ≤ 0 ≤ hi。clamped は、一次側を除いて幅を決めた(一次側は端の色に張り付く)印。 */
 export interface PotentialRange {
   lo: number;
   hi: number;
+  clamped?: boolean;
 }
 
-/** 全節点・全ステップの電圧の最小と最大(0 を含む)。1 回の測定で固定する。 */
-export function potentialRange(sim: Pick<SimResult, 'voltages'>): PotentialRange {
+/** トランスの一次側の節点(GND を通らず、トランスの辺を使わずに p1・p2 から素子でたどれる節点。GND は除く)。 */
+function primaryNodes(netlist: Netlist): Set<number> {
+  const adj = new Map<number, number[]>();
+  const add = (a: number, b: number): void => {
+    const list = adj.get(a);
+    if (list) list.push(b);
+    else adj.set(a, [b]);
+  };
+  for (const el of netlist.elements) {
+    if (el.kind === 'transformer') continue;
+    // スイッチは初期と最後の状態の両方でつながるものを一次側として数える
+    for (const t of [0, Infinity]) {
+      for (const [a, b] of edgesOf(el, t)) {
+        if (a === 0 || b === 0) continue;
+        add(a, b);
+        add(b, a);
+      }
+    }
+  }
+  const seen = new Set<number>();
+  const stack: number[] = [];
+  for (const el of netlist.elements) {
+    if (el.kind !== 'transformer') continue;
+    for (const n of [el.p1, el.p2]) {
+      if (n !== 0 && !seen.has(n)) {
+        seen.add(n);
+        stack.push(n);
+      }
+    }
+  }
+  while (stack.length > 0) {
+    const n = stack.pop() as number;
+    for (const m of adj.get(n) ?? []) {
+      if (!seen.has(m)) {
+        seen.add(m);
+        stack.push(m);
+      }
+    }
+  }
+  return seen;
+}
+
+function rangeOf(sim: Pick<SimResult, 'voltages'>, skip: ReadonlySet<number>): PotentialRange {
   let lo = 0;
   let hi = 0;
-  for (const series of sim.voltages) {
-    for (let n = 0; n < series.length; n++) {
-      const v = series[n];
+  sim.voltages.forEach((series, n) => {
+    if (skip.has(n)) return;
+    for (let i = 0; i < series.length; i++) {
+      const v = series[i];
       if (v < lo) lo = v;
       if (v > hi) hi = v;
     }
-  }
+  });
   return { lo, hi };
+}
+
+/**
+ * 全節点・全ステップの電圧の最小と最大(0 を含む)。1 回の測定で固定する。
+ * netlist にトランスがあれば一次側の節点を除いて決める(一次側は端の色に張り付く)。除いた幅が 1e-6 未満なら全節点で決める。
+ */
+export function potentialRange(sim: Pick<SimResult, 'voltages'>, netlist?: Netlist): PotentialRange {
+  if (netlist && netlist.elements.some((e) => e.kind === 'transformer')) {
+    const skip = primaryNodes(netlist);
+    if (skip.size > 0) {
+      const r = rangeOf(sim, skip);
+      if (r.hi - r.lo >= 1e-6) return { ...r, clamped: true };
+    }
+  }
+  return rangeOf(sim, new Set());
 }
 
 /** 電圧 v を、lo = 0(青)〜 hi = 1(赤)の位置にする。幅が 1e-6 未満なら 0。 */
