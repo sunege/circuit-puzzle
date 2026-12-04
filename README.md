@@ -33,7 +33,7 @@ src/
   ui/       画面(DOM を触るのはここだけ)
   e2e/      DOM なしの通しテスト(全面の想定解で進行を再現)
   main.ts
-docs/       設計書(spec.md)とアーキテクチャ(architecture.md)
+docs/       設計書(spec.md)とアーキテクチャ(architecture.md と節ごとの arch/)
 tickets/    実装チケット
 ```
 
