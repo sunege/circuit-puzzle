@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BATTERY_VALUES, CAPACITOR_VALUES, RESISTOR_VALUES, ZENER_VALUES } from './eseries';
-import { defaultItemKey, itemKey, itemLabel, parseItemKey, partItemKey } from './items';
+import { defaultItemKey, formatValue, itemKey, itemLabel, parseItemKey, partItemKey } from './items';
 
 describe('品物のキー', () => {
   it('値を持つ種類は type:value、持たない種類は type だけ', () => {
@@ -93,6 +93,7 @@ describe('itemLabel', () => {
     expect(itemLabel('spdt')).toBe('切替スイッチ');
     expect(itemLabel('inductor:0.001')).toBe('インダクタ 1 mH');
     expect(itemLabel('inductor:0.47')).toBe('インダクタ 470 mH');
+    expect(formatValue('inductor', 8.8e-5)).toBe('88 µH'); // 固定部品だけの値(T223)
     expect(itemLabel('inductor:10')).toBe('インダクタ 10 H');
     expect(itemLabel('inductor:2.2')).toBe('インダクタ 2.2 H');
     expect(parseItemKey('inductor:0.0022')).toEqual({ type: 'inductor', value: 0.0022 });

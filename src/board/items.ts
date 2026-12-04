@@ -79,7 +79,8 @@ export function formatValue(type: PartType, value: number | undefined): string {
       return `${num(value * 1e9)} nF`;
     case 'inductor':
       if (value >= 1) return `${num(value)} H`;
-      return `${num(value * 1e3)} mH`;
+      if (value >= 1e-3) return `${num(value * 1e3)} mH`;
+      return `${num(value * 1e6)} µH`; // ワールド 11 の 88 µH(T223)
     case 'transformer':
       return `${num(value)}:1`; // 巻数比(一次 : 二次。T189)
     default:
