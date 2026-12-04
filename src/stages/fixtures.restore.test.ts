@@ -23,6 +23,15 @@ function oldBoard(): BoardState {
   return { parts, wires: [] };
 }
 
+/** 旧 id 84 のボス(v1・b1・b2・sp1 だけが固定)の盤に、プレイヤーのトランジスタと配線を足したもの。 */
+function oldBossBoard(): BoardState {
+  const stage = getStage(84);
+  const keep = ['v1', 'b1', 'b2', 'sp1'];
+  const fixedOnly = stage.fixedParts.filter((f) => keep.includes(f.id));
+  const q: PlacedPart = { id: 'q9', type: 'npn', x: 6, y: 5, rot: 0 };
+  return { parts: [...fixedOnly, q], wires: [{ id: 'w2', from: { x: 2, y: 10 }, to: { x: 5, y: 10 } }] };
+}
+
 describe('restoreFixtures の古い盤の掃除', () => {
   it('面にない固定部品を消し、固定部品の中身を面の定義に戻す', () => {
     const stage = getStage(84);
@@ -38,7 +47,7 @@ describe('restoreFixtures の古い盤の掃除', () => {
     const stage = getStage(84);
     expect(isStaleBoard(stage, oldBoard())).toBe(true);
     expect(isStaleBoard(stage, withStageFixtures(stage, stage.reference))).toBe(false);
-    expect(isStaleBoard(stage, EMPTY_BOARD)).toBe(false);
+    expect(isStaleBoard(stage, EMPTY_BOARD)).toBe(true); // 固定部品が欠けている
     const wrongType: BoardState = { parts: [{ id: 'b1', type: 'resistor', x: 0, y: 0, rot: 0, fixed: true }], wires: [] };
     expect(isStaleBoard(stage, wrongType)).toBe(true);
   });
@@ -57,5 +66,17 @@ describe('restoreFixtures の古い盤の掃除', () => {
     expect(play?.restored).toBe(false);
     const parts = play?.history.present.parts ?? [];
     expect(parts.some((p) => p.id === 'q1' || p.id === 'pot1')).toBe(false);
+  });
+
+  it('固定部品が欠けた旧ボスの盤も古い盤とみなす', () => {
+    const stage = getStage(84);
+    expect(isStaleBoard(stage, oldBossBoard())).toBe(true);
+    expect(isStaleBoard(stage, withStageFixtures(stage, stage.reference))).toBe(false);
+    const store = createAppStore();
+    store.setState((s) => ({ ...s, save: saveStageBoard(createInitialSave(), 84, oldBossBoard()) }));
+    gotoStage(store, 84);
+    const play = store.getState().play;
+    expect(play?.restored).toBe(false);
+    expect(play?.history.present.parts.some((p) => p.id === 'q9')).toBe(false);
   });
 });

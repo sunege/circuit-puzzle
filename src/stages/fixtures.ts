@@ -71,14 +71,18 @@ function sameValue(a: unknown, b: unknown): boolean {
 
 /**
  * 保存した盤が別の面の盤になっているか。面の `fixedParts` にない id の固定部品がある、
- * または同じ id で種類が違う固定部品がある。面の作り直し(id の付け替え)のあとに起きる。
+ * 同じ id で種類が違う固定部品がある、または面の `fixedParts` の部品が(固定として)盤にない。面の作り直し(id の付け替え)のあとに起きる。
  */
 export function isStaleBoard(stage: StageDef, board: BoardState): boolean {
-  return board.parts.some((p) => {
-    if (!p.fixed) return false;
-    const def = stage.fixedParts.find((f) => f.id === p.id);
-    return !def || def.type !== p.type;
-  });
+  const missing = stage.fixedParts.some((f) => !board.parts.some((p) => p.fixed && p.id === f.id));
+  return (
+    missing ||
+    board.parts.some((p) => {
+      if (!p.fixed) return false;
+      const def = stage.fixedParts.find((f) => f.id === p.id);
+      return !def || def.type !== p.type;
+    })
+  );
 }
 
 /**

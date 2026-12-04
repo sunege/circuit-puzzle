@@ -37,3 +37,4 @@
 ## 実装メモ
 - restoreFixtures を直した(面にない固定部品は消す・固定部品は定義の中身に置換、比較は sameValue で中身全体)。`isStaleBoard` を fixtures.ts に追加し、gotoStage が実験室以外で true なら保存を使わず初めの盤から始める。
 - テストは fixtures.restore.test.ts(マイクの旧値は 0.3 にして差が出るようにした)。プレビューの確認は管理者。
+- 追加: 面の固定部品が保存した盤に(fixed として)欠けていても isStaleBoard は true(旧ボス盤の対策)。空の盤も true になるが、保存は固定部品込みなので影響しない。
