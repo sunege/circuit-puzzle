@@ -48,9 +48,9 @@
   color: var(--text-dim);
 }
 
-@media (min-width: 900px) and (min-height: 560px) {
+@media (min-aspect-ratio: 1/1) and (min-width: 640px) {
   :root {
-    --side-width: clamp(360px, 32vw, 420px);
+    --side-width: clamp(320px, 32vw, 420px);
   }
 
   #app {
@@ -117,6 +117,21 @@
   .graph-area.collapsed .graph-body {
     display: flex;
     height: var(--lab-graph-h, clamp(220px, 38vh, 360px)); /* 実験室は境界のつまみで変える(T212) */
+  }
+
+  /* 低い画面(高さ 560 px 未満)ではグラフの最小を下げ、トレイを押しつぶさない */
+  @media (max-height: 559px) {
+    .graph-body,
+    .graph-area.collapsed .graph-body {
+      height: var(--lab-graph-h, clamp(140px, 38vh, 360px));
+    }
+  }
+
+  @media (max-height: 459px) {
+    .graph-body,
+    .graph-area.collapsed .graph-body {
+      height: var(--lab-graph-h, clamp(100px, 26vh, 360px));
+    }
   }
 
   /* 実験室の境界のつまみ(T212): 盤と右の列の間(縦)・グラフの下(横) */

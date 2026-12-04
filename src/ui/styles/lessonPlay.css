@@ -1,5 +1,5 @@
 /* 単元の面(stage.lesson)のスマホ幅の配置(T179): 回路が見える高さを残す。広い画面は今のまま */
-@media not all and (min-width: 900px) and (min-height: 560px) {
+@media not all and (min-aspect-ratio: 1/1) and (min-width: 640px) {
   /* ヘッダーは 1 行。題は 1 行で … に切る(ボタンを 2 段目に回さない) */
   .screen.lesson > .header {
     flex-wrap: nowrap;

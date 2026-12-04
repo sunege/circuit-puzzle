@@ -7,6 +7,14 @@ export const SIDE_MIN = 320;
 export const SIDE_MAX_RATIO = 0.7;
 /** グラフの高さの最小(px)と、画面の高さから引く余り(盤と見出しに残す分)。 */
 export const GRAPH_MIN = 220;
+/** 高さが 560 px 未満・460 px 未満の画面での最小(CSS の clamp の最小と同じ)。 */
+export const GRAPH_MIN_LOW = 140;
+export const GRAPH_MIN_LOWER = 100;
+
+function graphMin(viewportH: number): number {
+  if (viewportH < 460) return GRAPH_MIN_LOWER;
+  return viewportH < 560 ? GRAPH_MIN_LOW : GRAPH_MIN;
+}
 export const GRAPH_ROOM = 160;
 
 /** null は既定の大きさ(CSS の既定)。 */
@@ -23,10 +31,11 @@ export function clampSideWidth(w: number, viewportW: number): number {
   return Math.round(Math.min(Math.max(w, SIDE_MIN), max));
 }
 
-/** グラフの高さを範囲(220 px 〜 画面の高さ − 160 px)に収める。 */
+/** グラフの高さを範囲(220 px 〜 画面の高さ − 160 px。高さ 560 px 未満は最小 140 px、460 px 未満は 100 px)に収める。 */
 export function clampGraphHeight(h: number, viewportH: number): number {
-  const max = Math.max(GRAPH_MIN, viewportH - GRAPH_ROOM);
-  return Math.round(Math.min(Math.max(h, GRAPH_MIN), max));
+  const min = graphMin(viewportH);
+  const max = Math.max(min, viewportH - GRAPH_ROOM);
+  return Math.round(Math.min(Math.max(h, min), max));
 }
 
 /** 画面の大きさに合わせて範囲に収め直す(null はそのまま)。 */
@@ -52,7 +61,7 @@ export function parseLabGraphLayout(raw: string | null, viewportW: number, viewp
     typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi ? x : null;
   return {
     sideWidth: num(o.sideWidth, SIDE_MIN, Math.max(SIDE_MIN, viewportW * SIDE_MAX_RATIO)),
-    graphHeight: num(o.graphHeight, GRAPH_MIN, Math.max(GRAPH_MIN, viewportH - GRAPH_ROOM)),
+    graphHeight: num(o.graphHeight, graphMin(viewportH), Math.max(graphMin(viewportH), viewportH - GRAPH_ROOM)),
   };
 }
 

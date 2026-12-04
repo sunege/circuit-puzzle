@@ -30,7 +30,7 @@
 
 #### 広い画面
 
-- 条件は `@media (min-width: 900px) and (min-height: 560px)`。JS は `layout.ts` だけで判断する: `WIDE_QUERY`、`isWide()`、`onWideChange(listener) → unsubscribe`、`sheetDock(host)`(広い画面で host の `.screen` の中の `.sheet-dock`。なければ null)、`dockOverlay(host, overlay, box) → cleanup`(広い画面ならオーバーレイに `.docked` を付け、箱をドックの下端に合わせる)。CSS は `styles/wide.css`(条件の文字列をそろえること)。
+- 条件は `@media (min-aspect-ratio: 1/1) and (min-width: 640px)`。JS は `layout.ts` だけで判断する: `WIDE_QUERY`、`isWide()`、`onWideChange(listener) → unsubscribe`、`sheetDock(host)`(広い画面で host の `.screen` の中の `.sheet-dock`。なければ null)、`dockOverlay(host, overlay, box) → cleanup`(広い画面ならオーバーレイに `.docked` を付け、箱をドックの下端に合わせる)。CSS は `styles/wide.css`(条件の文字列をそろえること)。
 - 広い画面の play は `.screen.play` を grid にし、ヘッダーは全幅、左 `.play-main`(`.goal` と `.board-area`)、右 `.play-side.sheet-dock`(幅 `--side-width`。`.graph-area` と `.tray`)。狭い画面では `.play-main` `.play-side` は `display: contents` で 1 列のまま。
 - 右の列: グラフは開閉ボタンを出さず常に開く。トレイは列の残りの高さを使い、種類のボタンは 3 列の格子(`.tray-types`)で、あふれたら縦スクロール。
 - `openSheet` と `confirmDialog` が `dockOverlay` を呼ぶので、広い画面の play では右の列の下部に重なる。

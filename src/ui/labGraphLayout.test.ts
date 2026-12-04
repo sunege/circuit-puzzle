@@ -20,7 +20,9 @@ describe('labGraphLayout', () => {
     expect(clampGraphHeight(50, 800)).toBe(220);
     expect(clampGraphHeight(400, 800)).toBe(400);
     expect(clampGraphHeight(900, 800)).toBe(640);
-    expect(clampGraphHeight(400, 300)).toBe(220);
+    expect(clampGraphHeight(400, 300)).toBe(140);
+    expect(clampGraphHeight(50, 500)).toBe(140);
+    expect(clampGraphHeight(50, 300)).toBe(100);
   });
 
   it('画面が小さくなったら収め直し、null は null のまま', () => {

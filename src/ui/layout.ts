@@ -2,7 +2,7 @@
 // CSS 側の条件は styles/wide.css の @media と同じ文字列にそろえること。
 
 /** 広い画面(PC 向けの 2 列レイアウト)の条件。 */
-export const WIDE_QUERY = '(min-width: 900px) and (min-height: 560px)';
+export const WIDE_QUERY = '(min-aspect-ratio: 1/1) and (min-width: 640px)';
 
 function query(): MediaQueryList | null {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;

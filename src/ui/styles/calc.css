@@ -16,7 +16,7 @@
   padding: 0;
 }
 
-@media (min-width: 900px) and (min-height: 560px) {
+@media (min-aspect-ratio: 1/1) and (min-width: 640px) {
   .header .calc-button .calc-button-label {
     display: inline;
   }
@@ -141,7 +141,7 @@ span.calc-unit {
   font-size: var(--font-m);
 }
 
-@media (min-width: 900px) and (min-height: 560px) {
+@media (min-aspect-ratio: 1/1) and (min-width: 640px) {
   .header:has(.calc-button) .header-label {
     display: inline;
   }
