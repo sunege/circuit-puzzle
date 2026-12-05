@@ -2,6 +2,7 @@ import { loadSave, writeSave } from '../game/save';
 import type { KeyValueStorage } from '../game/save';
 import { watchLabShare } from './labShareLoader';
 import { applyLooks } from './looks';
+import { mountLabExamples } from './screens/labExamples';
 import { mountLearn } from './screens/learn';
 import { mountPlay } from './screens/play';
 import { mountShop } from './screens/shop';
@@ -19,6 +20,7 @@ function screenKey(s: AppState): string {
 function mountFor(s: AppState): MountScreen {
   if (s.screen === 'play' && s.play) return mountPlay;
   if (s.screen === 'shop') return mountShop;
+  if (s.screen === 'labExamples') return mountLabExamples;
   if (s.screen === 'learn') return mountLearn;
   return mountStageSelect;
 }

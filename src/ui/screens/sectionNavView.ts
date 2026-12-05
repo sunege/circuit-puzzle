@@ -39,7 +39,7 @@ function itemButton(it: SectionNavItem, opts: SectionNavOptions, onPick: (id: nu
     h(
       'span',
       { class: 'section-nav-line' },
-      h('span', { class: 'section-nav-no' }, String(it.id)),
+      h('span', { class: 'section-nav-no' }, it.no ?? String(it.id)),
       h('span', { class: 'section-nav-title' }, it.title),
       it.locked ? h('span', { class: 'section-nav-mark' }, '🔒') : it.complete ? h('span', { class: 'section-nav-mark' }, '✓') : null,
     ),

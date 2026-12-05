@@ -19,7 +19,7 @@ import { boardWarningText } from '../measure';
 import { setMeasureHook } from '../devHooks';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { redoBoard, saveBoardNow, undoBoard, updateSave } from '../state';
+import { gotoLabExamples, redoBoard, saveBoardNow, undoBoard, updateSave } from '../state';
 import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { s } from '../board/svg';
@@ -32,6 +32,8 @@ import { createBoardSaver } from './boardSaver';
 import { hintLessons } from './hintLessons';
 import { attachHistoryButtons } from './playHistory';
 import { openLabFiles } from './labFilesSheet';
+import { createLabExampleBar } from './labExampleBar';
+import type { LabExampleBar } from './labExampleBar';
 import { createAmpSoundButtons, showsAmpSound } from './ampSoundButtons';
 import { createLabGraphTools } from './labGraphTools';
 import { createLabGraphFrame } from './labGraphFrame';
@@ -63,7 +65,7 @@ export const mountPlay: MountScreen = (root, store) => {
   if (!play) return () => {};
   const stage = getStage(play.stageId);
 
-  const { header, undo, redo, clear, hintButton, settingsButton, filesButton, answerButton, measureCount, calcButton, coins } = createPlayHeader(stage, store);
+  const { header, undo, redo, clear, hintButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins } = createPlayHeader(stage, store);
 
   // 目標の帯: 短い目標を常に出し、「詳細」で全文をシートに(openGoal は下で決める)
   const goalBar = createGoalBar(stage, () => openGoal());
@@ -104,9 +106,10 @@ export const mountPlay: MountScreen = (root, store) => {
   trayEl.append(...(cost ? [cost.el] : []), trayBody);
 
   // 狭い画面では main・side は display: contents で 1 列に並ぶ。広い画面では左に盤、右の列にグラフとトレイ(T34)
-  const main = h('div', { class: 'play-main' }, goal, board);
+  const exampleBar: LabExampleBar | null = stage.lab ? createLabExampleBar(store, () => screen) : null; // 回路例を開いたあとの札(T243)
+  const main = h('div', { class: 'play-main' }, ...(exampleBar ? [exampleBar.el] : []), goal, board);
   const side = h('div', { class: 'play-side sheet-dock' }, graph, trayEl);
-  const screen = h('div', { class: stage.lesson ? 'screen play lesson' : 'screen play' }, header, main, side);
+  const screen: HTMLElement = h('div', { class: stage.lesson ? 'screen play lesson' : 'screen play' }, header, main, side);
   root.append(screen);
   // 実験室だけ: 境界のつまみと全画面(T212)
   const frame = stage.lab ? createLabGraphFrame({ screen, side, graph, graphBody, ensureOpen: () => gtoggle.set(true) }) : null;
@@ -136,6 +139,7 @@ export const mountPlay: MountScreen = (root, store) => {
   hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
   settingsButton?.addEventListener('click', () => openOverlay(() => openLabSettings(screen, store))); // T92
   filesButton?.addEventListener('click', () => openOverlay(() => openLabFiles(screen, store))); // T94
+  examplesButton?.addEventListener('click', () => gotoLabExamples(store)); // T243
   const calcMemory = createCalcMemory(); // 電卓のタブと入力は画面を離れるまで覚える(T187)
   calcButton?.addEventListener('click', () => openOverlay(() => openCalc(screen, calcMemory)));
   const clears = createClearHandler({ store, stage, screen, openOverlay });
@@ -331,6 +335,7 @@ export const mountPlay: MountScreen = (root, store) => {
     banner.destroy(), csv?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
     status.destroy(), goalBar.destroy();
     unsubscribe();
+    exampleBar?.destroy();
     saver.destroy();
     sheet?.close();
     evals.destroy();

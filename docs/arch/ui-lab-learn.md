@@ -24,9 +24,18 @@
 - 一覧にない値: 設定のシートの観測時間(`LAB_DURATIONS`)と信号源の設定の大きさ・速さ・AM・足す波(`LAB_AMPLITUDES`・`LAB_HZS`・`LAB_MOD_HZS`)は、いまの値が一覧になければ `withCurrentValue` でその値も項目に足し、選ばれた状態で出す(一覧から選び直せば一覧の値)。観測時間を選び直すと `LabSettings.dtS` は外す。
 - 回路のシート: 「📁 回路」→ `openLabFiles`(詳しくは docs/decisions-log.md の「名前を付けて保存」)。
   - 「ファイルに書き出す」(`<名前>.circuit.json`。`ui/download.ts` の `downloadText`・`safeFileName`)と「ファイルから読む」(`input[type=file]`)。`game/labFile.ts` の `parseLabFile` で検証し、エラーは `.lab-error` に「読み込めません: 理由」と出して何も変えない。成功なら `importLabFile` で今の盤面を「(自動退避) 日時」で slots に退避し、ファイルの回路を(名前が重なれば「 (2)」を付けて)開いて入り直す。
-  - 末尾の「見本から開く」(`button[data-action=lab-sample]`)は `stages/labSamples.ts` の `LAB_SAMPLES: { title, note, file: LabFile }[]`(測定点は `markerMoves`・`markerOff` で置く)を `importLabFile` で開く。
+  - 末尾の「📚 回路例を開く」(`button[data-action=lab-examples-open]`)は回路例の画面へ(下の「回路例」)。
   - 「📝 問題にする」(`button[data-action=lab-make]`)は下の「問題を作る画面」へ。
 - CSV: グラフの見出し行の「CSV」(`.graph-csv`、`screens/labCsvButton.ts` の `createCsvButton`。実験室だけ・測定したあとだけ。`MeasureController.last()` の測定)→ `<名前>-wave.csv`(`ui/waveCsv.ts` の `waveCsv`)。
+
+#### 回路例
+
+- 入口: 実験室のヘッダーの `button[data-action=lab-examples]`「📚 回路例」(狭い画面は「📚」だけ。設定・回路のボタンも同じく狭いとアイコンだけ)と、回路のシートの「📚 回路例を開く」。`state.ts` の `gotoLabExamples(store)`(盤を保存して `screen: 'labExamples'`)・`leaveLabExamples(store)`(実験室へ。`home` は変えない)。
+- 並びのモデル(純粋。`game/labExamples.ts`): `labExampleGroups(save): LabExampleGroup[]`(見本 id 0 → ワールド。項目 `LabExampleItem { key; kind; stageId?; worldId; no; name; open; sound; note? }`。鍵は `sampleKey(title)` = `sample:<題>`・`stageKey(id)` = `stage:<id>`。開けるのは見本と、クリア済みか全開放の面。名前はクリア済みなら `circuitName`、まだなら面の題名)・`labExampleFile(key): LabFile | null`(毎回新しく作る。面は `stageExampleFile`)・`labExampleParts(key)`/`partTypesOfBoard(board)`(電池・信号源・電流計・スピーカーを除き `PART_TYPES` の順)・`partChips(types, max = 4)`・`isLabExampleKey`・`canOpenExample(save, key)`。
+- 開く・戻す(純粋): `openLabExample(save, key, now)`(盤が初めのままでなければ「(自動退避) 日時」で退避し、回路例を新しい名前で開いて `LabSave.example` に鍵を持つ)・`resetLabExample(save, key)`(盤と設定を最初の形に。名前・保存した回路はそのまま)・`labHasWork(save)`(開くと置き換わる盤か。部品があり、初めの盤ではない。キーの順は見ない)・`labExampleBarText(save, board)`(札の文。鍵がなく盤が空なら null)。
+- 画面(`screens/labExamples.ts` の `mountLabExamples`。`.screen.stage-select.lab-examples`): ヘッダー「← 回路例」(`[data-action=lab-examples-back]`)・目次(`createSectionNav`。見本は id 0・番号の欄「見」。数は「開ける n / m」。`labExampleNavItems`)・欄は見本 → ワールド(`h2.stage-world-head#lab-ex-world-N`)。カード `button.stage-card.lab-ex-card[data-example-key]`: 面番号(見本は「見本」)・名前・小さな図(面は `thumbOf`。見本は見どころの文)・部品(`.lab-ex-parts`。4 つ + 「ほか n」。開けるカードだけ)・音の面は ♪(`.lab-ex-sound`)。開けない面は薄く、錠前と「面 N をクリアすると並びます」で押せない。押すと、`labHasWork` なら `confirmDialog`「今の盤面は置き換わります(保存した回路は残ります)」を出してから開き、実験室へ戻る(`pickLabExample`)。
+- 札(`screens/labExampleBar.ts` の `createLabExampleBar(store, host)`。`play-main` の先頭に `.lab-example-bar[data-role=lab-example-bar]`): 「回路例: 面 39 …」と「↺ 元に戻す」(`[data-action=lab-example-reset]`。確かめてから `resetLabExample` して入り直す)。出るのは `LabSave.example` があり盤に部品があるとき。
+- `LabSave.example?: string`(`progress.ts`)は、`saveLabSettings` で観測時間・盤の大きさが変わる、`saveLabBoard` で盤が空になる、`openLabSlot`・`newLabCircuit`(ファイル・URL・保存した回路・回路例を開く)で外れる。部品の移動・値の変更・熱雑音では外れない。`save.ts` は `isLabExampleKey` を通る鍵だけ読み、古いセーブ(なし)はそのまま読む。
 
 #### 問題を作る画面
 

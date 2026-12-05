@@ -1,0 +1,136 @@
+// 実験室の回路例の画面(T243): 見本とクリアした面の想定回路を、面の一覧と同じ並び・目次で選んで実験室に開く。
+import { CATALOG } from '../../board/catalog';
+import { canOpenExample, labExampleGroups, labExampleParts, labHasWork, openLabExample, partChips } from '../../game/labExamples';
+import type { LabExampleGroup, LabExampleItem } from '../../game/labExamples';
+import type { SaveData } from '../../game/progress';
+import { allStages } from '../../stages';
+import { confirmDialog } from '../dialog';
+import { h } from '../dom';
+import { leaveLabExamples, updateSave } from '../state';
+import type { AppStore, MountScreen } from '../state';
+import { symbolIcon } from '../tray';
+import type { SectionNavItem } from '../sectionNav';
+import { sumItems } from '../sectionNav';
+import { createSectionNav } from './sectionNavView';
+import { thumbOf } from './stageCardParts';
+
+const HEAD_ID = 'lab-ex-world-';
+export const REPLACE_MESSAGE = '今の盤面は置き換わります(保存した回路は残ります)';
+
+const openCount = (g: LabExampleGroup): number => g.items.filter((i) => i.open).length;
+
+/** 目次の項目: 数は「開ける数 / 全部」。 */
+export function labExampleNavItems(groups: readonly LabExampleGroup[]): SectionNavItem[] {
+  return groups.map((g) => {
+    const got = openCount(g);
+    const stageNos = g.items.map((i) => i.no).filter((n): n is number => n !== null);
+    return {
+      id: g.id,
+      no: g.id === 0 ? '見' : String(g.id),
+      title: g.title,
+      sub: g.id === 0 ? `${g.items.length} 件` : `面 ${stageNos[0]}〜${stageNos[stageNos.length - 1]}`,
+      got,
+      total: g.items.length,
+      complete: got === g.items.length,
+      locked: got === 0,
+    };
+  });
+}
+
+const statText = (it: { got: number; total: number }): string => `${it.got} / ${it.total}`;
+
+function partsEl(key: string): HTMLElement | null {
+  const { shown, more } = partChips(labExampleParts(key));
+  if (shown.length === 0) return null;
+  return h(
+    'span',
+    { class: 'stage-debut lab-ex-parts' },
+    ...shown.map((t) => h('span', { class: 'stage-debut-item' }, symbolIcon(t), CATALOG[t].label)),
+    more > 0 ? h('span', { class: 'lab-ex-more' }, `ほか ${more}`) : null,
+  );
+}
+
+function card(item: LabExampleItem, onPick: () => void): HTMLElement {
+  const stage = item.stageId === undefined ? undefined : allStages().find((s) => s.id === item.stageId);
+  const cls = ['stage-card', 'lab-ex-card', item.open ? '' : 'locked', item.kind === 'sample' ? 'sample' : ''].filter(Boolean).join(' ');
+  const button = h(
+    'button',
+    { class: cls, type: 'button', 'data-example-key': item.key, 'data-action': 'lab-example' },
+    h(
+      'span',
+      { class: 'stage-card-head' },
+      h('span', { class: 'stage-no' }, item.no === null ? '見本' : String(item.no)),
+      h('span', { class: 'stage-name' }, item.name),
+    ),
+    item.kind === 'sample'
+      ? h('span', { class: 'lab-ex-note' }, item.note ?? '')
+      : h(
+          'span',
+          { class: 'stage-thumb' },
+          stage ? thumbOf(stage) : null,
+          item.open ? null : h('span', { class: 'stage-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), `面 ${item.no} をクリアすると並びます`),
+        ),
+    h('span', { class: 'stage-card-foot' }, item.open ? partsEl(item.key) : null, item.sound ? h('span', { class: 'lab-ex-sound', title: '音の面', 'aria-label': '音の面' }, '♪') : null),
+  );
+  if (item.open) button.addEventListener('click', onPick);
+  else button.disabled = true;
+  return h('li', {}, button);
+}
+
+function section(group: LabExampleGroup, onPick: (item: LabExampleItem) => void): HTMLElement {
+  const headId = `${HEAD_ID}${group.id}`;
+  const nos = group.items.map((i) => i.no).filter((n): n is number => n !== null);
+  return h(
+    'section',
+    { class: 'stage-world', 'aria-labelledby': headId },
+    h(
+      'h2',
+      { class: 'stage-world-head', id: headId },
+      group.id === 0 ? null : h('span', { class: 'stage-world-no' }, String(group.id)),
+      h('span', { class: 'stage-world-title' }, group.title),
+      h('span', { class: 'stage-world-range' }, group.id === 0 ? `${group.items.length} 件` : `面 ${nos[0]}〜${nos[nos.length - 1]}`),
+      h('span', { class: 'stage-world-stars' }, `開ける ${statText({ got: openCount(group), total: group.items.length })}`),
+    ),
+    h('ul', { class: 'stage-grid' }, ...group.items.map((item) => card(item, () => onPick(item)))),
+  );
+}
+
+/** 開く(盤に置き換わる物があれば確かめてから)。 */
+export async function pickLabExample(store: AppStore, host: HTMLElement, key: string): Promise<void> {
+  const save: SaveData = store.getState().save;
+  if (!canOpenExample(save, key)) return;
+  if (labHasWork(save) && !(await confirmDialog(host, REPLACE_MESSAGE, '開く'))) return;
+  updateSave(store, (s) => openLabExample(s, key, Date.now()));
+  leaveLabExamples(store);
+}
+
+export const mountLabExamples: MountScreen = (root, store) => {
+  const list = h('div', { class: 'stage-worlds' });
+  const nav = createSectionNav(list, {
+    ariaLabel: '回路例の目次',
+    headSelector: `.stage-world-head[id^="${HEAD_ID}"]`,
+    idOfHead: (head) => Number(head.id.slice(HEAD_ID.length)),
+    label: (it) => `${it.id === 0 ? '' : 'ワールド '}${it.id === 0 ? '' : `${it.id} `}${it.title} ${it.sub} 開ける ${statText(it)}${it.locked ? '(まだ開けない)' : ''}`,
+    statText,
+  });
+  const groups = labExampleGroups(store.getState().save);
+  const screen = h('div', { class: 'screen stage-select lab-examples' });
+  list.replaceChildren(...groups.map((g) => section(g, (item) => void pickLabExample(store, screen, item.key))));
+  const items = labExampleNavItems(groups);
+  const sum = sumItems(items);
+  nav.render(items, { text: `開ける ${statText(sum)}`, label: `開ける回路例 ${sum.got} / ${sum.total}` });
+
+  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '実験室へ戻る', 'data-action': 'lab-examples-back' }, '←');
+  back.addEventListener('click', () => leaveLabExamples(store));
+  screen.append(
+    h('header', { class: 'header' }, back, h('h1', { class: 'header-title' }, '回路例')),
+    h('p', { class: 'lab-ex-lead' }, '見本と、クリアした面の想定回路です。開くと実験室の盤に写り、値を変えたり部品を足したりして遊べます。'),
+    h('div', { class: 'stage-body' }, nav.el, list),
+  );
+  root.append(screen);
+  requestAnimationFrame(() => nav.sync());
+  return () => {
+    nav.destroy();
+    screen.remove();
+  };
+};

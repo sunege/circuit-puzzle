@@ -19,7 +19,7 @@ import { getLessonStage, isLessonStageId } from '../learn/stages';
 import { createStore } from './store';
 import type { Store } from './store';
 
-export type ScreenId = 'stageSelect' | 'play' | 'shop' | 'learn';
+export type ScreenId = 'stageSelect' | 'play' | 'shop' | 'learn' | 'labExamples';
 
 /** 学ぶの一覧へ来たときに合わせる位置(T236)。章の見出しを上に、または単元の行を中ほどに。 */
 export type LearnFocus = { chapter: number } | { lesson: string };
@@ -80,6 +80,20 @@ export function gotoStageSelect(store: AppStore): void {
       id !== undefined && s.screen === 'play' && id !== LAB_STAGE_ID && id !== CUSTOM_PREVIEW_ID && customIndexOf(id) === null && !isLessonStageId(id) ? id : undefined;
     return { ...s, screen: 'stageSelect', play: null, learn: null, shopFrom: null, selectFocus: focus, home: 'puzzle' };
   });
+}
+
+/** 実験室から回路例の一覧へ(T243)。盤は先に保存する。ホームのタブは変えない。 */
+export function gotoLabExamples(store: AppStore): void {
+  const play = store.getState().play;
+  if (play?.stageId === LAB_STAGE_ID) saveBoardNow(store, LAB_STAGE_ID, play.history.present);
+  store.setState((s) => ({ ...s, screen: 'labExamples', play: null, shopFrom: null }));
+}
+
+/** 回路例の一覧から実験室へ戻る(ホームのタブは変えない)。 */
+export function leaveLabExamples(store: AppStore): void {
+  const home = store.getState().home;
+  gotoStage(store, LAB_STAGE_ID);
+  store.setState((s) => (s.home === home ? s : { ...s, home }));
 }
 
 /** 最後に開いていたホームのタブ(パズルの一覧か学ぶの一覧)へ戻る(T239)。 */

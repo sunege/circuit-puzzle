@@ -3,6 +3,8 @@
 /** 目次の 1 項目。 */
 export interface SectionNavItem {
   id: number;
+  /** 番号の欄に出す文字(省くと id)。 */
+  no?: string;
   title: string;
   /** 題の下の短い文(「面 1〜8」「単元 9」)。 */
   sub: string;

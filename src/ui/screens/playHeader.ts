@@ -20,6 +20,8 @@ export interface PlayHeader {
   /** 実験室だけ(T92・T94)。 */
   settingsButton: HTMLButtonElement | null;
   filesButton: HTMLButtonElement | null;
+  /** 実験室の「📚 回路例」(T243)。 */
+  examplesButton: HTMLButtonElement | null;
   /** ブラックボックスの面だけ(T106): 「答える」と「測った回数 N / M」。 */
   answerButton: HTMLButtonElement | null;
   measureCount: HTMLElement | null;
@@ -51,6 +53,7 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
   const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings', 'aria-label': '設定' }, '⚙', h('span', { class: 'header-label' }, ' 設定')) : null;
   const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files', 'aria-label': '回路' }, '📁', h('span', { class: 'header-label' }, ' 回路')) : null;
+  const examplesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-examples', 'aria-label': '回路例' }, '📚', h('span', { class: 'header-label' }, ' 回路例')) : null;
   const answerButton = stage.blackBox ? h('button', { class: 'btn btn-primary answer-button', type: 'button', 'data-action': 'answer' }, '答える') : null;
   const measureCount = stage.blackBox ? h('span', { class: 'measure-count', 'aria-live': 'polite' }) : null;
   const calcButton = ownsGood(store.getState().save, 'calc')
@@ -70,8 +73,9 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     hintButton,
     calcButton,
     answerButton,
+    examplesButton,
     filesButton,
     settingsButton,
   );
-  return { header, undo, redo, clear, hintButton, settingsButton, filesButton, answerButton, measureCount, calcButton, coins };
+  return { header, undo, redo, clear, hintButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins };
 }

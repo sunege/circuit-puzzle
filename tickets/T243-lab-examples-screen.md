@@ -55,3 +55,8 @@
 - 回路例の説明文を新しく書くこと
 
 ## 実装メモ
+- 純粋な部分は `src/game/labExamples.ts`、画面は `screens/labExamples.ts`・札は `screens/labExampleBar.ts`、新しい画面 `ScreenId = 'labExamples'`(`gotoLabExamples`・`leaveLabExamples`)。見本から開くは回路のシートから回路例の画面へ移した(シートは「📚 回路例を開く」の 1 行)。
+- 置き換えの確かめ・自動退避は「盤に部品がある」でなく「初めの盤のままではない」とした(初めの盤は電池と信号源の 2 部品で、いつも確かめが出てしまうため)。キー順は見ない(`canonical`)。
+- 札の「元に戻す」は slots を増やさず、盤と設定だけを最初の形に戻す(確かめあり)。札が消える条件はセーブの `LabSave.example` を外す形で、`saveLabSettings`(観測時間・盤の大きさ。熱雑音では残る)・`saveLabBoard`(盤が空)・`openLabSlot`・`newLabCircuit` に入れた。
+- 画面の番号は「面 39(id 30)」のとおり札も画面の番号。面 99(id 102)の回路例にスピーカーはないので、聞くには盤にスピーカーを足す(足せば 🔊 が出て観測 0.6 s で測定できる)。
+- 実験室のヘッダーのボタンが増えたので、狭い画面(375 px)では設定・回路・回路例をアイコンだけにした(`labExamples.css`)。

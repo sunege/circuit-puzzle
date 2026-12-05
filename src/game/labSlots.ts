@@ -61,13 +61,15 @@ export function renameLabSlot(save: SaveData, from: string, to: string): { save:
 export function openLabSlot(save: SaveData, name: string): SaveData {
   const slot = labSlotsOf(save).find((s) => s.name === name);
   if (!slot) return save;
-  return withLab(save, { board: slot.board, settings: slot.settings, currentName: slot.name });
+  const { example: _example, ...lab } = save.lab ?? {};
+  return { ...save, lab: { ...lab, board: slot.board, settings: slot.settings, currentName: slot.name } };
 }
 
 /** 新しい回路(初めの盤面・今の設定のまま・名前なし)。 */
 export function newLabCircuit(save: SaveData): SaveData {
   const lab: LabSave = { ...save.lab, board: labInitialBoard(save.lab?.settings ?? DEFAULT_LAB_SETTINGS) };
   delete lab.currentName;
+  delete lab.example;
   return { ...save, lab };
 }
 

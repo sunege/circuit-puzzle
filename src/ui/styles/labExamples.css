@@ -1,0 +1,88 @@
+/* ---- 実験室の回路例の画面(T243)。一覧は面の一覧(stage-select)と同じ見た目 ---- */
+.lab-ex-lead {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.lab-ex-card.sample .stage-no {
+  width: auto;
+  padding: 0 var(--space-2);
+  border-radius: 13px;
+}
+
+.lab-ex-note {
+  flex: 1;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  line-height: 1.4;
+  text-align: left;
+}
+
+.lab-ex-more {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.lab-ex-sound {
+  margin-left: auto;
+  font-size: var(--font-m);
+  color: var(--accent);
+}
+
+/* 実験室の盤の上の札 */
+.lab-example-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: var(--font-s);
+}
+
+.lab-example-bar[hidden] {
+  display: none;
+}
+
+.lab-example-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lab-example-bar .btn {
+  flex: none;
+  min-height: 32px;
+}
+
+.lab-ex-card .stage-card-foot {
+  margin-top: auto;
+}
+
+/* 実験室のヘッダーのボタン(設定・回路・📚 回路例): 狭い画面ではアイコンだけ(ボタンが増えてあふれないように。電卓の有無によらない) */
+.screen.play .header [data-action^='lab-'] .header-label {
+  display: none;
+}
+
+.screen.play .header [data-action^='lab-'],
+.screen.play .header:has(.calc-button) [data-action^='lab-'] {
+  min-width: 26px;
+  padding: 0;
+  font-size: var(--font-m);
+}
+
+@media (min-aspect-ratio: 1/1) and (min-width: 640px) {
+  .screen.play .header [data-action^='lab-'] .header-label {
+    display: inline;
+  }
+
+  .screen.play .header [data-action^='lab-'],
+  .screen.play .header:has(.calc-button) [data-action^='lab-'] {
+    padding: 0 6px;
+    font-size: var(--font-s);
+  }
+}

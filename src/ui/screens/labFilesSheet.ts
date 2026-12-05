@@ -3,13 +3,12 @@ import { deleteLabSlot, labIsDirty, labSlotsOf, newLabCircuit, openLabSlot, rena
 import { importLabFile, parseLabFile, stringifyLabFile, toLabFile } from '../../game/labFile';
 import { LAB_SHARE_LONG, encodeLabShare, labShareUrl } from '../../game/labShare';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID } from '../../stages/lab';
-import { LAB_SAMPLES } from '../../stages/labSamples';
 import { downloadText, safeFileName } from '../download';
 import { confirmDialog } from '../dialog';
 import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { reenterStage, saveBoardNow, updateSave } from '../state';
+import { gotoLabExamples, reenterStage, saveBoardNow, updateSave } from '../state';
 import type { AppStore } from '../state';
 import type { BoardState } from '../../board/model';
 import { startDraft } from '../customDraftStore';
@@ -208,25 +207,13 @@ export function openLabFiles(host: HTMLElement, store: AppStore): Sheet {
           })),
     );
   };
-  // 見本から開く(T97): T95 の読み込みと同じ流れ(今の盤面は自動退避)
-  samples.replaceChildren(
-    h('p', { class: 'lab-row-title' }, '見本から開く'),
-    ...LAB_SAMPLES.map((sm) => {
-      const b = h(
-        'button',
-        { class: 'lab-slot-open lab-sample', type: 'button', 'data-action': 'lab-sample', 'data-title': sm.title },
-        h('span', { class: 'lab-slot-name' }, sm.title),
-        h('span', { class: 'lab-slot-meta' }, sm.note),
-      );
-      b.addEventListener('click', () => {
-        const board = present();
-        if (!board) return;
-        sheet?.close();
-        reenter(store, (s) => importLabFile(s, sm.file, { settings: settingsNow(), board }, Date.now()));
-      });
-      return b;
-    }),
-  );
+  // 見本は回路例の画面へ移した(T243)
+  const examples = h('button', { class: 'lab-slot-open lab-sample', type: 'button', 'data-action': 'lab-examples-open' }, h('span', { class: 'lab-slot-name' }, '📚 回路例を開く'), h('span', { class: 'lab-slot-meta' }, '見本と、クリアした面の想定回路'));
+  examples.addEventListener('click', () => {
+    sheet?.close();
+    gotoLabExamples(store);
+  });
+  samples.replaceChildren(examples);
   render();
   sheet = openSheet(host, { title: '回路', className: 'lab-sheet lab-files-sheet', body: [body], actions: [{ label: '閉じる', primary: true, onClick: () => {} }] });
   return sheet;

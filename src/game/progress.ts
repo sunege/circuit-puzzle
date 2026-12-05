@@ -8,6 +8,7 @@ import { isInventoryFree, typeLimitOf } from '../stages/types';
 import { nextStageId, orderIndex, stageOrder, WORLDS, worldOf } from '../stages/worlds';
 import type { WorldDef } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
+import { DEFAULT_LAB_SETTINGS } from '../stages/lab';
 import type { LabSettings } from '../stages/lab';
 import { INITIAL_KEYS, addToHand, isInStock, valueAllowed } from './stock';
 import { PART_DEBUT_STAGE, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
@@ -34,6 +35,7 @@ export interface LabSave {
   settings?: LabSettings; // 観測時間・盤の大きさ(T91。省くと既定)
   slots?: LabSlot[]; // 名前を付けて保存した回路(T94。新しい順、最大 LAB_SLOT_MAX)
   currentName?: string; // 今開いている・保存した回路の名前(T94。なければ「名前なし」)
+  example?: string; // 開いた回路例の鍵(`sample:<題>` / `stage:<id>`。T243。ほかの回路を開く・設定を変える・盤を空にすると消える)
 }
 
 /** 名前を付けて保存した回路(T94)。 */
@@ -55,7 +57,10 @@ export interface CustomEntry {
 
 /** 実験室の設定を保存する(盤面は残す)。 */
 export function saveLabSettings(save: SaveData, settings: LabSettings): SaveData {
-  return { ...save, lab: { ...save.lab, settings } };
+  const before = save.lab?.settings ?? DEFAULT_LAB_SETTINGS;
+  const same = before.durationS === settings.durationS && before.cols === settings.cols && before.rows === settings.rows;
+  const { example: _example, ...rest } = save.lab ?? {};
+  return { ...save, lab: { ...(same ? save.lab : rest), settings } }; // 観測時間・盤の大きさが変わると回路例の札は外れる
 }
 
 export interface SaveData {
@@ -91,6 +96,7 @@ export function isCleared(save: SaveData, stageId: number): boolean {
 /** 実験室の盤面を保存する(`stages` には入れない)。盤面だけを書く(古い `lab.source` は消す)。 */
 export function saveLabBoard(save: SaveData, board: BoardState): SaveData {
   const { source: _source, ...rest } = save.lab ?? {};
+  if (board.parts.length === 0) delete rest.example; // 盤を全部消すと回路例の札は外れる
   return { ...save, lab: { ...rest, board } };
 }
 

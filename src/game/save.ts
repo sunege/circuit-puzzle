@@ -9,6 +9,7 @@ import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY, priceOf } from './economy';
 import { INITIAL_KEYS, debutOfStage } from './stock';
 import { parseLabSettings } from '../stages/lab';
+import { isLabExampleKey } from './labExamples';
 import { parseCustomEntries } from './customStages';
 import { parseGoods, parseLook } from './goods';
 import { createInitialSave, type LabSave, type LabSlot, type SaveData, type StageProgress } from './progress';
@@ -158,7 +159,8 @@ function parseLab(v: unknown): LabSave | undefined {
   const slots = parseLabSlots(v.slots);
   if (slots.length > 0) lab.slots = slots;
   if (typeof v.currentName === 'string' && v.currentName !== '') lab.currentName = v.currentName;
-  return lab.board || lab.source || lab.settings || lab.slots || lab.currentName ? lab : undefined;
+  if (typeof v.example === 'string' && isLabExampleKey(v.example)) lab.example = v.example;
+  return lab.board || lab.source || lab.settings || lab.slots || lab.currentName || lab.example ? lab : undefined;
 }
 
 /** 名前を付けた回路(T94)。壊れた項目・同じ名前の 2 つ目は捨てる。 */
