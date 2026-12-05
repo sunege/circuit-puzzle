@@ -251,13 +251,16 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         line(96, 0, 120, 0),
       ];
     case 'delay':
-      // 遅延の IC(T247): 四角い箱の中に時計(丸と 2 本の針)。入力は左の端 (0, 0) から、出力は右の端から。針は回しても読める向きに回し戻す
+      // 遅延の IC(T247): 四角い箱の中に時計(丸と 2 本の針)。入力は左の端 (0, 0) から、出力は右の端から。針は回しても読める向きに回し戻す。
+      // 箱は左右対称なので、入力と出力の線に信号の向きの矢印(>)を描く(矢印は部品と一緒に回す)
       return [
         line(0, 0, 24, 0),
+        s('path', { d: 'M8 -6 l8 6 l-8 6' }),
         s('rect', { x: 24, y: -36, width: 72, height: 72 }),
         s('circle', { cx: 60, cy: 0, r: 22 }),
         signGlyph('M60 0 v-14 M60 0 h10', 60, 0, rot),
         line(96, 0, 120, 0),
+        s('path', { d: 'M104 -6 l8 6 l-8 6' }),
       ];
     case 'acSource':
       return [
