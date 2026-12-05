@@ -20,7 +20,7 @@ export interface SwapPopoverOptions extends Pick<PopoverOptions, 'prefer' | 'onP
   host: HTMLElement;
   anchor(): AnchorRect | null;
   stage: StageDef;
-  /** 見出し。なければ「抵抗 1 kΩ を交換」。置いた直後の「値を選ぶ」(T82)・「種類を選ぶ」(T120)で渡す。 */
+  /** 見出し。なければ「抵抗 1 kΩ を交換」(遅延は「遅延 300 ms を調整」)。置いた直後の「値を選ぶ」(T82)・「種類を選ぶ」(T120)で渡す。 */
   title?: string;
   /** 交換する部品(開いたときのもの)。 */
   part: PlacedPart;
@@ -109,7 +109,9 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
   done.addEventListener('click', () => showOwned());
   back.addEventListener('click', () => showOwned());
   const label = CATALOG[o.part.type].label;
-  const title = o.title ?? (o.part.value === undefined ? `${label}を交換` : `${label} ${formatValue(o.part.type, o.part.value)} を交換`);
+  // 遅延の IC は値で遅れの長さを選ぶので「調整」(ツールバーの「⚙ 調整」と同じ。ゲート 55 の要望)
+  const verb = o.part.type === 'delay' ? '調整' : '交換';
+  const title = o.title ?? (o.part.value === undefined ? `${label}を${verb}` : `${label} ${formatValue(o.part.type, o.part.value)} を${verb}`);
   const popover = openPopover(o.host, o.anchor, body, {
     title,
     className: 'swap-popover',

@@ -27,6 +27,8 @@ export interface SelectionToolbarHandlers {
 }
 
 const playerPart = (t: ToolbarTarget): boolean => t.kind === 'part' && !t.part.fixed;
+// 遅延の IC は値の格子で遅延の時間を選ぶが、部品を取り替える感じではないので「⚙ 調整」と書く(ゲート 55 の要望)
+const tunesTime = (t: ToolbarTarget): boolean => t.kind === 'part' && t.part.type === 'delay';
 const repairedOf = (on: SelectionToolbarHandlers, t: ToolbarTarget): boolean => t.kind === 'part' && (on.isRepaired?.(t.part.id) ?? false);
 
 export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolbar {
@@ -45,6 +47,8 @@ export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolba
       id: 'swap',
       icon: '⇄',
       label: '交換',
+      text: (t) => (tunesTime(t) ? '調整' : '交換'),
+      iconOf: (t) => (tunesTime(t) ? '⚙' : '⇄'),
       visible: (t) => playerPart(t) && t.kind === 'part' && (hasItemValue(t.part.type) || on.canSwapType(t.part)),
       onClick: on.swap,
     },

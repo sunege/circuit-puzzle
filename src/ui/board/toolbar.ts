@@ -21,6 +21,8 @@ export interface ToolbarAction {
   label: string;
   /** 対象によって文字を変えるとき(例: 「削除(3 個)」)。なければ label。 */
   text?(target: ToolbarTarget): string;
+  /** 対象によってアイコンを変えるとき。なければ icon。 */
+  iconOf?(target: ToolbarTarget): string;
   /** このボタンを出すか。 */
   visible(target: ToolbarTarget): boolean;
   /** 押せないとき、その理由(title・aria-label に添える)。押せるなら null。 */
@@ -57,16 +59,12 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
 
   const buttons = actions.map((a) => {
     const text = h('span', { class: 'tool-label' }, a.label);
-    const button = h(
-      'button',
-      { class: 'tool-btn', type: 'button', 'data-action': a.id, 'aria-label': a.label },
-      h('span', { class: 'tool-icon', 'aria-hidden': 'true' }, a.icon),
-      text,
-    );
+    const icon = h('span', { class: 'tool-icon', 'aria-hidden': 'true' }, a.icon);
+    const button = h('button', { class: 'tool-btn', type: 'button', 'data-action': a.id, 'aria-label': a.label }, icon, text);
     button.addEventListener('click', () => {
       if (target) a.onClick(target);
     });
-    return { action: a, button, text };
+    return { action: a, button, text, icon };
   });
   const row = h('div', { class: 'tool-row', role: 'toolbar', 'aria-label': '選んだ部品の操作' }, ...buttons.map((b) => b.button));
   const el = h('div', { class: 'part-toolbar', hidden: '' }, row);
@@ -97,12 +95,13 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
         side = null;
         return;
       }
-      for (const { action, button, text } of buttons) {
+      for (const { action, button, text, icon } of buttons) {
         button.hidden = !action.visible(next);
         const reason = action.disabledReason?.(next) ?? null;
         button.disabled = reason !== null;
         const label = action.text?.(next) ?? action.label;
         text.textContent = label;
+        icon.textContent = action.iconOf?.(next) ?? action.icon;
         button.title = reason ?? label;
         button.setAttribute('aria-label', reason ? `${label}(${reason})` : label);
       }
