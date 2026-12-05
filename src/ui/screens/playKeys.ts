@@ -18,6 +18,10 @@ export interface PlayKeyActions {
   /** 再生の行が出ているか(T84。出ている間だけ Space・←/→・Home/End・Esc が再生の操作になる)。 */
   playbackActive(): boolean;
   playback(key: PlaybackKey): void;
+  /** 選んでいるものをコピーする(T254)。コピーしたら true。 */
+  copy(): boolean;
+  /** コピーしたものを貼る(T254)。貼れたら true。 */
+  paste(): boolean;
   /** Esc で先に外すもの(部品・配線・範囲・トレイの選択や道具)があるか。あれば Esc は再生の ✕ にしない。 */
   hasSelection(): boolean;
 }
@@ -26,6 +30,8 @@ export interface PlayKeyActions {
 export const SHORTCUTS = {
   undo: 'Ctrl/⌘+Z',
   redo: 'Ctrl/⌘+Shift+Z',
+  copy: 'Ctrl/⌘+C',
+  paste: 'Ctrl/⌘+V',
   tester: 'T',
   zoomIn: '+',
   zoomOut: '−',
@@ -45,6 +51,7 @@ const HELP_ROWS: ReadonlyArray<readonly [string, string]> = [
   ['Esc', '選択をやめる(再生の行が出ているときは編集に戻る)'],
   ['Space', '再生の行: 再生 / 一時停止'],
   ['← / →', '再生の行: 時刻を動かす(Shift で大きく)。Home / End で先頭 / 最後'],
+  ['Ctrl/⌘+C / Ctrl/⌘+V', '選んだ部品・配線をコピー / 貼り付け'],
   ['Ctrl/⌘+Z', '元に戻す'],
   ['Ctrl/⌘+Shift+Z・Ctrl+Y', 'やり直す'],
   ['ドラッグ(何もない所)', '盤を動かす'],
@@ -96,6 +103,10 @@ export function attachPlayKeys(a: PlayKeyActions): () => void {
       } else if (key === 'y') {
         e.preventDefault();
         a.redo();
+      } else if (key === 'c' && !e.shiftKey) {
+        if (a.copy()) e.preventDefault();
+      } else if (key === 'v' && !e.shiftKey) {
+        if (a.paste()) e.preventDefault();
       }
       return;
     }

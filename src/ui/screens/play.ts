@@ -304,6 +304,12 @@ export const mountPlay: MountScreen = (root, store) => {
     redo: () => {
       if (!stage.fault) redoBoard(store);
     },
+    copy: () => interaction.copy(),
+    paste: () => {
+      const ok = interaction.paste();
+      boardTools.sync();
+      return ok;
+    },
     toggleTester: () => toolButtons.tester.click(),
     zoomIn: () => viewport.zoomBy(ZOOM_STEP),
     zoomOut: () => viewport.zoomBy(1 / ZOOM_STEP),

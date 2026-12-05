@@ -13,6 +13,7 @@ import type { Rect } from './geometry';
 import { removeSelection, selectionBounds } from './multiSelect';
 import { isSwitchLike } from './selectionPop';
 import type { OpenPop } from './selectionPop';
+import { createSelectionClip } from './selectionClip';
 import { createSelectionKeys } from './selectionKeys';
 import { createSelectionSwap } from './selectionSwap';
 import { canSwapFamily } from '../swapModel';
@@ -28,6 +29,10 @@ export interface Selection {
   /** 品物を置いて選択する。置けなければ理由を一時的に出して false。 */
   place(key: ItemKey, x: number, y: number): boolean;
   rotateSelected(): void;
+  /** 選んだものをコピー(T254)。コピーしたら true。 */
+  copy(): boolean;
+  /** コピーしたものを貼る(T254)。貼れたら true。 */
+  paste(): boolean;
   /** 盤の上端のバナーに理由を一時的に出す(置けなかった・回せない・OUT を動かせない)。 */
   flash(message: string, ms?: number): void;
   /** render の終わりに: ツールバー・案内を今の選択に合わせる。moving は部品の移動中(ツールバーを隠す)。 */
@@ -76,6 +81,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     step: (dir) => step(dir),
     stepReason: (part, dir) => stepReason(part, dir),
     adjust: () => togglePop('adjust'),
+    ...(stage.fault ? {} : { copy: () => void clip.copy() }), // 故障の面はコピーなし(T254)
     timing: () => togglePop('timing'),
     delete: () => deleteSelected(),
     info: () => {
@@ -238,6 +244,8 @@ export function createSelection(ctx: InteractionCtx): Selection {
     ctx.render();
   }
 
+  const clip = createSelectionClip(ctx, flashHint, (key) => setArmed(key));
+
   const setArmed = (key: ItemKey | null): void => {
     // トレイの品物を選んだら、部品・配線の選択は外す(選んだままトレイから次の部品を置ける)
     const unselect = key !== null && (ctx.selected !== null || ctx.selectedWire !== null || ctx.multi !== null);
@@ -342,6 +350,8 @@ export function createSelection(ctx: InteractionCtx): Selection {
     setArmed,
     place,
     rotateSelected,
+    copy: clip.copy,
+    paste: clip.paste,
     flash: flashHint,
     sync,
     onKey,

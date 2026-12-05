@@ -15,7 +15,7 @@ export function createBoardTop(stage: StageDef) {
   const toolButtons = createBoardToolButtons(stage.lab === true, stage.fault !== undefined); // 故障の面は「範囲」「消す」なし(T104)
   // 広い画面だけに出す操作の一覧(T34)
   const helpButton = h('button', { class: 'btn board-help wide-only', type: 'button', 'aria-label': '操作の一覧' }, '? 操作');
-  const tools = h('div', { class: stage.lab ? 'board-tools lab-tools' : 'board-tools' }, ...(toolButtons.probe ? [toolButtons.probe, h('span', { class: 'board-tools-break' })] : []), helpButton, zoomOut, zoomIn, fit, toolButtons.testerGroup, toolButtons.select, toolButtons.erase);
+  const tools = h('div', { class: stage.lab ? 'board-tools lab-tools' : 'board-tools' }, ...(toolButtons.probe ? [toolButtons.probe, h('span', { class: 'board-tools-break' })] : []), helpButton, zoomOut, zoomIn, fit, toolButtons.testerGroup, toolButtons.select, toolButtons.erase, toolButtons.paste);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
   // 盤の上に重ねるのは右下の隅の警告とボタン・上端のバナー・選んだ部品のツールバー
   const corner = h('div', { class: 'board-corner' }, shortWarning, tools);

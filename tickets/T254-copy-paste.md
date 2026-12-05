@@ -63,3 +63,7 @@
 - 回転・左右反転して貼ること
 
 ## 実装メモ
+- `board/clipboard.ts`(`copySelection`・`pasteClip`)・`board/selectionClip.ts`・`ui/lastClip.ts`。判定は `selectionMove.ts` の `movedProblem` を切り出して共有。
+- 貼り付けボタンはスマホ幅だけ「📋」(7 個目が 375 px に入らないため)。道具の行の gap を space-2 → space-1 に詰めた。
+- 管理者の追加: ツールバーの小さな文字を `ToolbarAction.short`(「小さく」「大きく」)にして 375 px で切れないようにした。title・aria-label は長いまま。
+- 実験室へ貼る・故障の面で出ない・Ctrl/⌘+C/V・↶ 1 回で消えるのをプレビューで確認。

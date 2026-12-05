@@ -9,7 +9,7 @@ import type { MultiSelection } from './multiSelect';
 
 // 範囲で選んだ部品と配線をまとめて平行移動する(T211)。純粋な計算。DOM には触れない。
 
-type StageLike = Pick<StageDef, 'board' | 'blackBox'> & { ground?: StageDef['ground'] };
+export type StageLike = Pick<StageDef, 'board' | 'blackBox'> & { ground?: StageDef['ground'] };
 
 const REASON_OUTSIDE = '盤面の外には置けません';
 
@@ -31,21 +31,32 @@ export function moveSelection(board: BoardState, stage: StageLike, sel: MultiSel
     parts: board.parts.map((p) => (partIds.has(p.id) ? { ...p, x: p.x + dx, y: p.y + dy } : p)),
     wires: board.wires.map((w) => (wireIds.has(w.id) ? { ...w, from: shift(w.from), to: shift(w.to) } : w)),
   };
+  const bad = movedProblem(next, stage, partIds, wireIds);
+  if (bad) return { ok: false, reason: bad };
+  return { ok: true, board: normalizeWires(next) };
+}
+
+/**
+ * 動かした(または貼った)部品・配線(id の集合)が置けるか調べる。置けなければ最初の理由、置けるなら null。
+ * 盤の外・動かしていない部品や配線との重なり(GND の行も)・箱の中・配線が部品の本体を通る、を見る。
+ * 動かしたものどうしはもとから重なっていない前提。移動(moveSelection)と貼り付け(clipboard.ts)が使う。
+ */
+export function movedProblem(next: BoardState, stage: StageLike, partIds: ReadonlySet<string>, wireIds: ReadonlySet<string>): string | null {
   const { cols, rows } = stage.board;
   for (const part of next.parts) {
     if (!partIds.has(part.id)) continue;
-    if (!insideBoard(part, cols, rows)) return { ok: false, reason: REASON_OUTSIDE };
+    if (!insideBoard(part, cols, rows)) return REASON_OUTSIDE;
     // 動かした部品どうしはもとから重なっていないので、そのまま next で調べてよい
     const conflict = placementConflict(next, part, part.id, stage.ground?.y) ?? partBoxProblem(stage.blackBox, part);
-    if (conflict) return { ok: false, reason: conflict };
+    if (conflict) return conflict;
   }
   const inside = (p: GridPoint): boolean => p.x >= 0 && p.x < cols && p.y >= 0 && p.y < rows;
   for (const w of next.wires) {
     if (!wireIds.has(w.id)) continue;
-    if (!inside(w.from) || !inside(w.to)) return { ok: false, reason: REASON_OUTSIDE };
-    if (wireBlocked(next, w.from, w.to)) return { ok: false, reason: CONFLICT_PART };
+    if (!inside(w.from) || !inside(w.to)) return REASON_OUTSIDE;
+    if (wireBlocked(next, w.from, w.to)) return CONFLICT_PART;
     const box = wireBoxProblem(stage.blackBox, w.from, w.to);
-    if (box) return { ok: false, reason: box };
+    if (box) return box;
   }
-  return { ok: true, board: normalizeWires(next) };
+  return null;
 }

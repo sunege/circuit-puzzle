@@ -10,6 +10,8 @@ export interface BoardToolButtons {
   testerGroup: HTMLElement;
   select: HTMLButtonElement;
   erase: HTMLButtonElement;
+  /** 「📋 貼り付け」(T254)。コピーしたものがなければ disabled。故障の面では隠す。 */
+  paste: HTMLButtonElement;
   /** 実験室だけ: 「＋ 測定点」(T90)。 */
   probe?: HTMLButtonElement;
 }
@@ -38,14 +40,20 @@ export function createBoardToolButtons(lab = false, locked = false): BoardToolBu
     { class: 'btn board-erase', type: 'button', 'aria-pressed': 'false', 'aria-label': '消しゴム(なぞった配線と部品を消す)', title: '消しゴム(なぞった配線と部品を消す)' },
     '消す',
   );
-  if (locked) select.hidden = erase.hidden = true;
-  if (!lab) return { tester, testerClear, testerGroup, select, erase };
+  const paste = h(
+    'button',
+    { class: 'btn board-paste', type: 'button', 'aria-label': 'コピーした部品と配線を貼り付ける', title: `貼り付け (${SHORTCUTS.paste})`, disabled: '' },
+    '📋',
+    h('span', { class: 'wide-only' }, ' 貼り付け'), // スマホ幅では絵だけ(道具の行に収める)
+  );
+  if (locked) select.hidden = erase.hidden = paste.hidden = true;
+  if (!lab) return { tester, testerClear, testerGroup, select, erase, paste };
   const probe = h(
     'button',
     { class: 'btn board-probe', type: 'button', 'aria-pressed': 'false', 'aria-label': '測定点を足す(盤面をタップして置く)', title: '測定点を足す(3 つまで)' },
     '＋ 測定点',
   );
-  return { tester, testerClear, testerGroup, select, erase, probe };
+  return { tester, testerClear, testerGroup, select, erase, paste, probe };
 }
 
 export interface BoardTools {
@@ -88,6 +96,7 @@ export function attachBoardTools(
       button.classList.toggle('on', on);
       button.setAttribute('aria-pressed', String(on));
     }
+    buttons.paste.disabled = !interaction.canPaste();
     if (buttons.probe) {
       const on = interaction.isProbeArmed();
       buttons.probe.classList.toggle('on', on);
@@ -116,6 +125,10 @@ export function attachBoardTools(
   });
   buttons.select.addEventListener('click', () => toggleTool('select'));
   buttons.erase.addEventListener('click', () => toggleTool('erase'));
+  buttons.paste.addEventListener('click', () => {
+    interaction.paste();
+    sync(); // テスターがオフになったかもしれない
+  });
   buttons.probe?.addEventListener('click', () => {
     if (interaction.isTester()) setTester(false);
     interaction.setProbeArmed(!interaction.isProbeArmed());

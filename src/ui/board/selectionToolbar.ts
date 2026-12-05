@@ -17,6 +17,8 @@ export interface SelectionToolbarHandlers {
   /** その向きに動かせない理由(動かせるなら null)。 */
   stepReason(part: PlacedPart, dir: 1 | -1): string | null;
   adjust(): void;
+  /** 選んだものをコピー(T254)。コピーできない面(故障の面)では undefined でボタンを出さない。 */
+  copy?: () => void;
   timing(): void;
   delete(): void;
   /** 動かせる固定部品の部品カード(T88)。 */
@@ -60,6 +62,7 @@ export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolba
       id: dir === -1 ? 'step-down' : 'step-up',
       icon: dir === -1 ? '◀' : '▶',
       label: dir === -1 ? '小さい値へ' : '大きい値へ',
+      short: dir === -1 ? '小さく' : '大きく',
       visible: (t: ToolbarTarget) => playerPart(t) && t.kind === 'part' && hasItemValue(t.part.type) && t.part.value !== undefined,
       disabledReason: (t: ToolbarTarget) => (t.kind === 'part' ? on.stepReason(t.part, dir) : null),
       onClick: () => on.step(dir),
@@ -77,6 +80,13 @@ export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolba
       label: 'タイミング',
       visible: (t) => playerPart(t) && t.kind === 'part' && isSwitchLike(t.part),
       onClick: on.timing,
+    },
+    {
+      id: 'copy',
+      icon: '⧉',
+      label: 'コピー',
+      visible: (t) => on.copy !== undefined && (t.kind === 'multi' || t.kind === 'wire' || playerPart(t)),
+      onClick: () => on.copy?.(),
     },
     {
       id: 'delete',

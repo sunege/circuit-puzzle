@@ -19,6 +19,8 @@ export interface ToolbarAction {
   id: string;
   icon: string;
   label: string;
+  /** ボタンに小さく出す短い文字(44 px 角に収める)。title・aria-label は label のまま。なければ label。 */
+  short?: string;
   /** 対象によって文字を変えるとき(例: 「削除(3 個)」)。なければ label。 */
   text?(target: ToolbarTarget): string;
   /** 対象によってアイコンを変えるとき。なければ icon。 */
@@ -100,7 +102,7 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
         const reason = action.disabledReason?.(next) ?? null;
         button.disabled = reason !== null;
         const label = action.text?.(next) ?? action.label;
-        text.textContent = label;
+        text.textContent = action.text ? label : (action.short ?? label);
         icon.textContent = action.iconOf?.(next) ?? action.icon;
         button.title = reason ?? label;
         button.setAttribute('aria-label', reason ? `${label}(${reason})` : label);

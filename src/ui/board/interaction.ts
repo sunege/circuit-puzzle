@@ -14,6 +14,7 @@ import { drawOverlay } from './overlay';
 import { createSelection } from './selection';
 import { selectableForRepair } from './repair';
 import { createTesterMode } from './testerMode';
+import { lastClip } from '../lastClip';
 import type { Viewport } from './viewport';
 
 export interface InteractionOptions {
@@ -72,6 +73,12 @@ export interface BoardInteraction extends TraySink {
   canAddProbe(): boolean;
   /** 選んでいる部品・配線・範囲・トレイの選択・道具があるか(Esc で先に外すものがあるか。T84)。 */
   hasSelection(): boolean;
+  /** 選んでいる部品・配線をコピーする(T254)。コピーしたら true。 */
+  copy(): boolean;
+  /** コピーしたものを貼る(T254)。貼れたら true。 */
+  paste(): boolean;
+  /** 貼れるものをコピー済みか。 */
+  canPaste(): boolean;
   destroy(): void;
 }
 
@@ -202,6 +209,12 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     isProbeArmed: () => ctx.probeArmed,
     canAddProbe: () => probes.canAdd(ctx.present()),
     hasSelection: () => ctx.selectedMarker !== null || ctx.probeArmed || ctx.selected !== null || ctx.selectedWire !== null || ctx.multi !== null || ctx.armed !== null || ctx.tool !== null,
+    copy: () => selection.copy(),
+    paste() {
+      leavePlacing();
+      return selection.paste();
+    },
+    canPaste: () => lastClip() !== null,
     setArmed(key) {
       if (key) leavePlacing();
       selection.setArmed(key);
