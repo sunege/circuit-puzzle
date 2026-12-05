@@ -42,7 +42,7 @@ export function placedItemCount(board: BoardState, key: ItemKey): number {
 }
 
 /**
- * その品物をあと何個置けるか。save があれば品物ごとの手持ちも見る(placeableItemCount)、
+ * その品物をあと何個置けるか。save があれば在庫も見る(placeableItemCount)、
  * なければ「種類の上限 − 置いたその種類の数」。キーが不正・allowedValues にない値は 0。
  */
 export function availableCount(stage: StageLike, board: BoardState, key: ItemKey, save?: SaveData): number {
@@ -52,8 +52,8 @@ export function availableCount(stage: StageLike, board: BoardState, key: ItemKey
   return Math.max(0, typeLimitOf(stage, item.type) - placedCount(board, item.type));
 }
 
-/** 置けるか(ok)、面の上限で置けない(stageLimit)、在庫にない・手持ちに出ていなくて置けない(inventory)。トレイの種類のボタンだけ、在庫にはあるが手持ちに出ていない(hand)を分ける。 */
-export type AvailabilityReason = 'ok' | 'stageLimit' | 'inventory' | 'hand';
+/** 置けるか(ok)、面の上限で置けない(stageLimit)、在庫になくて置けない(inventory)。 */
+export type AvailabilityReason = 'ok' | 'stageLimit' | 'inventory';
 
 /** その種類を盤に置いた数が、面の上限に達しているか(上限 0 の種類も true)。 */
 export function typeLimitReached(stage: StageLike, board: BoardState, type: PartType): boolean {

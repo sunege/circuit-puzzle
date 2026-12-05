@@ -10,7 +10,7 @@ import {
   createInitialSave,
   enterStage,
   fitBoardToStock,
-  inHand,
+  isFavorite,
   isInStock,
   placeableItemCount,
   saveStageBoard,
@@ -23,13 +23,13 @@ const ONE: StageStars = { clear: true, precision: false, cost: false };
 const THREE: StageStars = { clear: true, precision: true, cost: true };
 
 describe('初期データ', () => {
-  it('coins 0、手持ちは電池 1.5 V・9 V、抵抗 1 kΩ・2 kΩ・10 kΩ・20 kΩ。面 1 だけ遊べる', () => {
+  it('coins 0、★ は電池 1.5 V・9 V、抵抗 1 kΩ・2 kΩ・10 kΩ・20 kΩ。面 1 だけ遊べる', () => {
     const s = createInitialSave();
     expect(s.coins).toBe(0);
-    expect(s.version).toBe(5);
-    expect(s.hand).toEqual(['battery:1.5', 'battery:9', 'resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:20000']);
-    expect(inHand(s, 'resistor:1000')).toBe(true);
-    expect(inHand(s, 'resistor:3000')).toBe(false);
+    expect(s.version).toBe(6);
+    expect(s.favorites).toEqual(['battery:1.5', 'battery:9', 'resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:20000']);
+    expect(isFavorite(s, 'resistor:1000')).toBe(true);
+    expect(isFavorite(s, 'resistor:3000')).toBe(false);
     expect(canPlay(s, 1)).toBe(true);
     expect(canPlay(s, 2)).toBe(false);
   });
@@ -150,22 +150,22 @@ describe('初登場の支給', () => {
   it('面 5 に初めて入るとスイッチ 1 個、2 回目は支給されない', () => {
     const a = enterStage(createInitialSave(), getStage(5));
     expect(a.granted).toEqual({ switch: 1 });
-    expect(a.save.hand.filter((k) => k === 'switch')).toHaveLength(1);
+    expect(a.save.favorites.filter((k) => k === 'switch')).toHaveLength(1);
     expect(isInStock(a.save, 'switch')).toBe(true);
     const b = enterStage(a.save, getStage(5));
     expect(b.granted).toEqual({});
     expect(b.save).toBe(a.save);
   });
 
-  it('面 3 は 1.8 kΩ、面 6 はコンデンサ 10・100・1000 µF が手持ちの末尾に入る', () => {
+  it('面 3 は 1.8 kΩ、面 6 はコンデンサ 10・100・1000 µF が★ の末尾に入る', () => {
     const a = enterStage(createInitialSave(), getStage(3));
     expect(a.granted).toEqual({ 'resistor:1800': 2 });
-    expect(a.save.hand.at(-1)).toBe('resistor:1800');
+    expect(a.save.favorites.at(-1)).toBe('resistor:1800');
     expect(isInStock(createInitialSave(), 'resistor:1800')).toBe(false);
     expect(isInStock(a.save, 'resistor:1800')).toBe(true);
     const b = enterStage(createInitialSave(), getStage(6));
     expect(b.granted).toEqual({ 'capacitor:0.00001': 1, 'capacitor:0.0001': 1, 'capacitor:0.001': 1 });
-    expect(b.save.hand.slice(-3)).toEqual(['capacitor:0.00001', 'capacitor:0.0001', 'capacitor:0.001']);
+    expect(b.save.favorites.slice(-3)).toEqual(['capacitor:0.00001', 'capacitor:0.0001', 'capacitor:0.001']);
   });
 
   it('debut のない面では何も起きない', () => {
@@ -182,11 +182,11 @@ describe('placeableItemCount', () => {
   const put = (board: BoardState, value: number, y: number): BoardState =>
     addPart(board, { type: 'resistor', x: 1, y, value });
 
-  it('上限 2: 1 本置くとあと 1、2 本置くと抵抗はどの在庫の値も 0。手持ちに出ているかは見ない', () => {
+  it('上限 2: 1 本置くとあと 1、2 本置くと抵抗はどの在庫の値も 0。★ かどうかは見ない', () => {
     const base = withFixedParts(stage2.fixedParts, EMPTY_BOARD);
     expect(placeableItemCount(save, stage2, base, 'resistor:1000')).toBe(2);
-    const noHand = { ...save, hand: [] };
-    expect(placeableItemCount(noHand, stage2, base, 'resistor:1000')).toBe(2);
+    const noFav = { ...save, favorites: [] };
+    expect(placeableItemCount(noFav, stage2, base, 'resistor:1000')).toBe(2);
     const one = put(base, 1000, 1);
     expect(placeableItemCount(save, stage2, one, 'resistor:1000')).toBe(1);
     expect(placeableItemCount(save, stage2, one, 'resistor:2000')).toBe(1);

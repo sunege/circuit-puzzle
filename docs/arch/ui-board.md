@@ -9,7 +9,7 @@
 - 盤面とグラフは SVG。タップ領域は 44 px 以上。
 - 色は CSS 変数で定義し、`prefers-color-scheme: dark` に対応する。グラフは色だけでなく線種で区別する(目標 = 破線、許容幅 = 帯、出力 = 実線)。
 - 回路を変えるたびに `boardToNetlist → simulate → judge` を実行する。連続操作中は requestAnimationFrame で 1 フレーム 1 回にまとめる。
-- 開発時だけ(`import.meta.env.DEV`)`main.ts` が `window.__cp` を出す: `goto(stageId)`、`loadReference(stageId)`、`getState()`、`addCoins(n)`、`resetSave()`、`unlockAll(on = true)`、`measure()`(演出なしで出力して結果まで進める)、`place(type, x, y, rot = 0, value?)`(`ui/devPlace.ts`。面の上限・手持ち・許される値を無視して今の盤に部品を 1 個足す。履歴に 1 件。置けなければ console に理由を出して何もしない)。
+- 開発時だけ(`import.meta.env.DEV`)`main.ts` が `window.__cp` を出す: `goto(stageId)`、`loadReference(stageId)`、`getState()`、`addCoins(n)`、`resetSave()`、`unlockAll(on = true)`、`measure()`(演出なしで出力して結果まで進める)、`place(type, x, y, rot = 0, value?)`(`ui/devPlace.ts`。面の上限・在庫・許される値を無視して今の盤に部品を 1 個足す。履歴に 1 件。置けなければ console に理由を出して何もしない)。
 - UI の文言は日本語。
 
 ### 8.1 骨格
@@ -65,17 +65,17 @@
 ### 8.3 部品の配置と編集
 
 - `placement.ts`(純粋): 品物のキー(`ItemKey`)で数える。
-  - `availableCount(stage, board, key, save?)`(その品物をあと何個置けるか。save があれば在庫を見て手持ちは見ない。キーが不正・allowedValues にない値は 0)、`placedCount(board, type)` / `placedItemCount(board, key)`(固定部品は数えない)、`typeLimitReached(stage, board, type)`。
-  - `trayTypes(stage, save?)`(置ける種類のうち上限が 1 以上のもの。自由な面は電池を除く置ける種類のうち、在庫に値が 1 つ以上ある種類)。`trayItems`・`swapOptions` は `trayItems.ts`(8.7)で、`placement.ts` から再 export。`AvailabilityReason` は `ok | stageLimit | inventory | hand`(`availabilityReason` は ok / stageLimit / inventory)。
+  - `availableCount(stage, board, key, save?)`(その品物をあと何個置けるか。save があれば在庫を見て ★ は見ない。キーが不正・allowedValues にない値は 0)、`placedCount(board, type)` / `placedItemCount(board, key)`(固定部品は数えない)、`typeLimitReached(stage, board, type)`。
+  - `trayTypes(stage, save?)`(置ける種類のうち上限が 1 以上のもの。自由な面は電池を除く置ける種類のうち、在庫に値が 1 つ以上ある種類)。`trayItems`・`swapOptions` は `trayItems.ts`(8.7)で、`placement.ts` から再 export。`AvailabilityReason` は `ok | stageLimit | inventory`。
   - `snapPlacement(wx, wy)`(部品の中央が点に来る基準点)、`tryPlace(board, stage, key, x, y, save?)` / `tryMove` / `tryRotate`(盤面の外・上限超え・品物切れ・固定部品・重なりなら null)と、理由を返す `placeCheck` / `moveCheck` / `rotateCheck`(`EditResult = {ok: true, board} | {ok: false, reason}`)。`rotateCheck` は回した位置が外・重なりなら、基準点を `ROTATE_SHIFTS`(ずらさない → 距離 1 → 距離 2)の順にずらして置ける最初の位置で回す。
   - `hitPart(board, wx, wy, scale, withFixed?)`: 2 端子の部品は本体だけで端子の上は当たらない。`isBigShaped`(オペアンプ・ゲート・トランス・フォーク形・可変抵抗)は選択の枠 `partBox` の四角全体で当たり、重なれば枠の中心に近い方。端子の点は `pickTarget` が優先し、選択中の大きい部品でも端子から 0.35 マス以内は接続点。固定部品は withFixed が true なら全部、集合なら(`movableFixedPartIds`)そこに入るものだけ。
 - `state.ts` の `pushBoard(store, board)`: 編集を履歴に 1 件積む。
 - `tray.ts`: `mountTray(el, stage, getBoard, sink: TraySink, ctx): Tray { update(); destroy() }`。`TraySink` は `getArmed(): ItemKey | null` / `setArmed(key)` / `trayDrag(key, phase, x, y)`(interaction が実装)。
-  - トレイには**種類のボタンだけ**を並べる(`trayTypes` の順。手持ちが変わるたびに求め直す)。まとまりの仲間は `trayGroups` で 1 つのボタンにまとめる(8.7)。
+  - トレイには**種類のボタンだけ**を並べる(`trayTypes` の順。在庫が変わるたびに求め直す)。まとまりの仲間は `trayGroups` で 1 つのボタンにまとめる(8.7)。
   - 種類のボタンを押すと、`defaultPlaceKey`(最後に使った値が置ければそれ、なければ置ける最小の値)を `setArmed` し、次に盤面をタップした位置へ置く(もう一度押すと解除)。ボタンからのドラッグは指を離した位置へ同じキーで置く。
-  - 手持ちに出ていない種類は `openTrayStock`(「＋ 在庫」の格子。8.7)を開き、在庫にない・面の上限なら揺らすだけ。種類がない面は「この面は配線だけで解きます」を出す。
-  - **置いた直後の値の選択**: `selection.ts` の `place` が `setLastUsed(key)` のあと、値のある種類で `handSwapKeys`(今の値と手持ちの値)が 2 つ以上なら交換ポップアップを手持ちの段で開く(`openSwapPopover`、見出し「抵抗の値を選ぶ」)。まとまりの部品は `canSwapFamily`(その面で使える仲間が 2 種類以上)なら種類のチップで開く。値を選ぶと交換して閉じる(履歴は「置く」と「交換」の 2 件)。外のタップ・Esc・✕ は既定の値のまま。
-  - 置く・交換(`place`・`openSwap`・`swapSelected`)は `board/selectionSwap.ts` の `createSelectionSwap(deps): { place; openSwap }`。「最後に使った値」は `ui/lastUsed.ts`(アプリを開いている間だけ。`setLastUsed`・まとまりごとの `lastFamilyType(family)`)。ツールバーの中身は `board/selectionToolbar.ts`。
+  - 置けない種類(在庫にない・面の上限)は揺らすだけ。種類がない面は「この面は配線だけで解きます」を出す。
+  - **置いた直後の値の選択**: `selection.ts` の `place` が `setLastUsed(key)` のあと、値のある種類で `allSwapCount`(「すべて」に並ぶ押せる値。今の値を含む)が 2 つ以上なら交換ポップアップを開く(実験室・自作の問題は常に。最後に選んだタブで)(`openSwapPopover`、見出し「抵抗の値を選ぶ」)。まとまりの部品は `canSwapFamily`(その面で使える仲間が 2 種類以上)なら種類のチップで開く。値を選ぶと交換して閉じる(履歴は「置く」と「交換」の 2 件)。外のタップ・Esc・✕ は既定の値のまま。
+  - 置く・交換(`place`・`openSwap`・`swapSelected`)は `board/selectionSwap.ts` の `createSelectionSwap(deps): { place; openSwap }`。「最後に使った値」は `ui/lastUsed.ts`(アプリを開いている間だけ。`setLastUsed`・まとまりごとの `lastFamilyType(family)`・交換のタブ `lastSwapTab()`)。ツールバーの中身は `board/selectionToolbar.ts`。
 - `board/interaction.ts`: `createBoardInteraction({svg, host, store, stage, viewport, draw, onArmedChange}): BoardInteraction`(`TraySink` + `render()` + `destroy()`)。部品の本体をタップで選択、ドラッグで移動(移動中は仮の盤面を `draw` に渡し、離したときに 1 回だけ履歴へ積む。外に出る位置では元のまま)。2 本目の指で 1 本指の操作を取り消す。Delete / Backspace(削除)、R(回転)、Esc(選択解除)のキー操作もある。**createViewport より後に作る**。
   - **ファイルの分け方**: `interaction.ts` は公開の型と `createBoardInteraction`(組み立てと `render`・`setTester`)だけ。`context.ts`(共有する可変の状態 `InteractionCtx`: 選択・`armed`・仮の盤面 `override`・影 `ghost`、と `present()` `render()`)、`gesture.ts`(`createGestures`: ポインタの押下・移動・離す、パン・自動パン・2 本目の指・トレイからのドラッグ。`Gesture` はここだけが持つ)、`selection.ts`(`createSelection`: 選択・ツールバー・案内・置く・回す・消す・キー操作)、`testerMode.ts`(`createTesterMode`: ピンと吹き出し・「2 点の差」)、`overlay.ts`(`drawOverlay`: 選択の枠・選択中の配線・配線のプレビュー・影、と `wirePlan`)。`gesture.ts` から `gestureTypes.ts`(操作の型)・`tapGesture.ts`(`createTapHandler`)・`trayDrag.ts`(`createTrayDrag`)・`autoPan.ts`(`createAutoPan`)を分けてある。
   - **パン**: 接続点・部品の本体の外から 6 px 以上ドラッグすると `Gesture.kind = 'pan'` で `viewport.panBy`(トレイで部品を選択中も同じ。6 px 未満のタップは置く・選択)。部品の移動中・配線中は、指が svg の端から 32 px 以内に入ると 1 フレーム 6 px ずつ自動パンし、パンのたびに仮の盤面・プレビュー線を更新する(`updateDrag`)。

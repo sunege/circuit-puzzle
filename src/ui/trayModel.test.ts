@@ -6,20 +6,20 @@ import { getStage } from '../stages';
 import type { StageDef } from '../stages/types';
 import { LAB_STAGE } from '../stages/lab';
 import { trayTypes } from './placement';
-import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, initialStockKey, initialTrayType, tabCountText, trayGroups, trayTypeReason } from './trayModel';
+import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, initialTrayType, tabCountText, trayGroups, trayTypeReason } from './trayModel';
 
 const stage4 = getStage(4);
 const stage10 = getStage(10);
 
-/** 手持ちを keys にした save(個数は見ない)。全開放で、どの値も在庫にある。 */
+/** ★ を keys にした save(個数は見ない)。全開放で、どの値も在庫にある。 */
 function withInventory(inventory: Record<string, number>): SaveData {
-  return { ...createInitialSave(), hand: Object.keys(inventory).filter((k) => inventory[k] > 0), debugUnlockAll: true };
+  return { ...createInitialSave(), favorites: Object.keys(inventory).filter((k) => inventory[k] > 0), debugUnlockAll: true };
 }
 
-describe('trayTypeReason の hand(在庫にあるが手持ちに出ていない)', () => {
-  it('手持ちが空で在庫にあれば hand、allowedValues の面は inventory、在庫にもなければ inventory', () => {
-    const save = { ...createInitialSave(), hand: [] };
-    expect(trayTypeReason(save, stage4, EMPTY_BOARD, 'resistor')).toBe('hand');
+describe('trayTypeReason(在庫)', () => {
+  it('在庫に値があれば、★ がなくても ok。在庫にも allowedValues にもなければ inventory', () => {
+    const save = { ...createInitialSave(), favorites: [] };
+    expect(trayTypeReason(save, stage4, EMPTY_BOARD, 'resistor')).toBe('ok');
     expect(trayTypeReason(save, getStage(3), EMPTY_BOARD, 'resistor')).toBe('inventory');
     expect(trayTypeReason(save, stage10, EMPTY_BOARD, 'diode')).toBe('inventory');
   });
@@ -28,8 +28,8 @@ describe('trayTypeReason の hand(在庫にあるが手持ちに出ていない)
 describe('initialTrayType', () => {
   it('手持ちから置ける品物がある最初の種類を開く', () => {
     // 面 10 のタブは コンデンサ・ダイオード の順(PART_TYPES の順)
-    expect(initialTrayType(withInventory({ diode: 2 }), stage10, EMPTY_BOARD)).toBe('diode');
-    expect(initialTrayType(withInventory({ diode: 2, 'capacitor:0.0001': 1 }), stage10, EMPTY_BOARD)).toBe('capacitor');
+    expect(initialTrayType({ ...createInitialSave(), debutsGranted: [79] }, stage10, EMPTY_BOARD)).toBe('diode'); // 在庫にあるのはダイオードだけ
+    expect(initialTrayType(withInventory({}), stage10, EMPTY_BOARD)).toBe('capacitor');
   });
 
   it('置ける品物がなければ先頭の種類', () => {
@@ -38,7 +38,7 @@ describe('initialTrayType', () => {
 });
 
 describe('trayTypeReason / tabCountText', () => {
-  it('上限に達したら stageLimit、手持ちが空なら hand', () => {
+  it('上限に達したら stageLimit', () => {
     const save = withInventory({ 'resistor:1000': 5 });
     let board = EMPTY_BOARD;
     expect(trayTypeReason(save, stage4, board, 'resistor')).toBe('ok');
@@ -46,7 +46,6 @@ describe('trayTypeReason / tabCountText', () => {
     for (let i = 0; i < 4; i++) board = addPart(board, { type: 'resistor', x: 2, y: 2 + 2 * i, value: 1000 });
     expect(trayTypeReason(save, stage4, board, 'resistor')).toBe('stageLimit');
     expect(tabCountText(stage4, board, 'resistor')).toBe('4/4');
-    expect(trayTypeReason(withInventory({}), stage4, EMPTY_BOARD, 'resistor')).toBe('hand');
   });
 });
 
@@ -61,45 +60,35 @@ describe('自由な面(T50)', () => {
     expect(tabCountText(free, board, 'resistor')).toBe('2 個');
   });
 
-  it('手持ちに出ていれば、何本置いても ok。手持ちが空なら hand(上限にはならない)', () => {
+  it('在庫にあれば何本置いても ok。在庫になければ inventory(上限にはならない)', () => {
     const save = withInventory({ 'resistor:1000': 1 });
     expect(trayTypeReason(save, free, EMPTY_BOARD, 'resistor')).toBe('ok');
     const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
     expect(trayTypeReason(save, free, board, 'resistor')).toBe('ok');
-    expect(trayTypeReason(withInventory({}), free, board, 'resistor')).toBe('hand');
-    expect(initialTrayType(withInventory({ diode: 1 }), free, EMPTY_BOARD)).toBe('diode');
+    expect(trayTypeReason(createInitialSave(), free, board, 'diode')).toBe('inventory');
+    expect(initialTrayType({ ...createInitialSave(), debutsGranted: [79] }, { ...free, limits: { diode: 1 } }, EMPTY_BOARD)).toBe('diode');
   });
 });
 
-describe('initialStockKey(「＋ 在庫」の格子で開く桁)', () => {
-  it('既定の値がこの面で使えればそれ。値のない種類は種類だけ', () => {
-    expect(initialStockKey(stage4, 'resistor')).toBe('resistor:1000');
-    expect(initialStockKey(stage10, 'diode')).toBe('diode');
-  });
-
-  it('既定の値が使えなければ、使える最初の値', () => {
-    const stage = { ...stage4, allowedValues: { resistor: [4700, 2200] } };
-    expect(initialStockKey(stage, 'resistor')).toBe('resistor:2200');
-  });
-});
-
-describe('defaultPlaceKey(T82)', () => {
-  const save = withInventory({ 'resistor:1000': 1, 'resistor:2000': 1, 'resistor:20000': 2 });
+describe('defaultPlaceKey(T82・T252)', () => {
+  const save = withInventory({ 'resistor:2000': 1, 'resistor:20000': 2 }); // ★ は 2 kΩ・20 kΩ。全開放で在庫は全部
 
   it('最後に使った値が置ければそれ', () => {
-    expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor', 'resistor:2000')).toBe('resistor:2000');
+    expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor', 'resistor:1000')).toBe('resistor:1000');
   });
 
-  it('最後に使った値が手持ちになければ、置ける最小の値', () => {
-    expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor')).toBe('resistor:1000');
+  it('最後に使った値がなければ ★ の最小の値', () => {
+    expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor')).toBe('resistor:2000');
   });
 
   it('別の種類の値は最後に使った値にしない', () => {
-    expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor', 'capacitor:0.0001')).toBe('resistor:1000');
+    expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor', 'capacitor:0.0001')).toBe('resistor:2000');
   });
 
-  it('どれも置けなければ null', () => {
-    expect(defaultPlaceKey(withInventory({}), stage4, EMPTY_BOARD, 'resistor')).toBeNull();
+  it('★ がなければ種類の既定の値、それも並ばなければ置ける最初の値', () => {
+    const none = withInventory({});
+    expect(defaultPlaceKey(none, stage4, EMPTY_BOARD, 'resistor')).toBe('resistor:1000'); // 抵抗の既定の値
+    expect(defaultPlaceKey(createInitialSave(), stage10, EMPTY_BOARD, 'diode')).toBeNull(); // 在庫になければ null
   });
 
   it('allowedValues の外は選ばない', () => {
@@ -140,8 +129,8 @@ describe('部品のまとまり(T120)', () => {
     expect(defaultFamilyMember(save, both, EMPTY_BOARD, 'transistor')).toBe('npn');
     const placedPnp = addPart(EMPTY_BOARD, { type: 'pnp', x: 3, y: 4 });
     expect(defaultFamilyMember(save, both, placedPnp, 'transistor', 'pnp')).toBe('npn');
-    expect(defaultFamilyMember(withInventory({ nmos: 1 }), both, EMPTY_BOARD, 'transistor', 'pmos')).toBe('nmos');
-    expect(defaultFamilyMember(withInventory({}), both, EMPTY_BOARD, 'transistor')).toBeNull();
+    expect(defaultFamilyMember(save, both, EMPTY_BOARD, 'transistor', 'pmos')).toBe('npn'); // pmos はこの面の仲間ではない
+    expect(defaultFamilyMember(createInitialSave(), both, EMPTY_BOARD, 'transistor')).toBeNull(); // 在庫にトランジスタがない
   });
 
   it('右肩の数は仲間の合計、理由は仲間のどれも置けないときだけ', () => {
@@ -150,7 +139,7 @@ describe('部品のまとまり(T120)', () => {
     const members = ['npn', 'pnp', 'nmos'] as const;
     expect(groupCountText(both, board, members)).toBe('1/3');
     expect(groupReason(save, both, board, members)).toBe('ok');
-    expect(groupReason(withInventory({ npn: 1 }), both, board, members)).toBe('stageLimit');
+    expect(groupReason(createInitialSave(), both, board, members)).toBe('stageLimit');
   });
 });
 

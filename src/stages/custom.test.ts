@@ -147,7 +147,7 @@ describe('customStageFromLab(T108)', () => {
 
 describe('自作の問題は手持ちを使わない(T108)', () => {
   const s = make();
-  const save = { ...createInitialSave(), hand: [] };
+  const save = { ...createInitialSave(), favorites: [] };
 
   it('在庫にない値の抵抗を上限 1 まで置ける。2 個目は上限で置けない', () => {
     expect(placeableItemCount(save, s, { parts: [], wires: [] }, 'resistor:20000')).toBe(1);

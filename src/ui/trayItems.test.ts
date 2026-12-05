@@ -1,50 +1,61 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_BOARD, addPart } from '../board/model';
 import { createInitialSave, enterStage } from '../game/progress';
+import { NO_STARS } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { LAB_STAGE } from '../stages/lab';
 import { getStage } from '../stages';
-import { isTrayItem, swapOptions, trayItems, valuesFixedByStage } from './trayItems';
+import { favoriteItems, isTrayItem, swapOptions, trayItems, valuesFixedByStage } from './trayItems';
 
 const stage2 = getStage(2);
 const stage8 = getStage(8);
 const save = createInitialSave();
 
 describe('trayItems(トレイに並べる品物)', () => {
-  it('allowedValues のない面は手持ちの品物だけを、値の小さい順に', () => {
+  it('allowedValues のない面は在庫のすべての値を、値の小さい順に(★ かどうかは見ない)', () => {
     expect(trayItems(save, stage2, 'resistor')).toEqual(['resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:20000']);
-    const s: SaveData = { ...save, hand: ['resistor:20000', 'resistor:1000'] };
-    expect(trayItems(s, stage2, 'resistor')).toEqual(['resistor:1000', 'resistor:20000']);
-    expect(trayItems({ ...save, hand: [] }, stage2, 'resistor')).toEqual([]);
+    expect(trayItems({ ...save, favorites: [] }, stage2, 'resistor')).toEqual(['resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:20000']);
+    const all = trayItems({ ...save, stages: { 2: { cleared: true, stars: NO_STARS } } }, stage2, 'resistor');
+    expect(all.length).toBeGreaterThan(100); // 抵抗を解放すると候補の全部
+    expect(all).toContain('resistor:3300');
   });
-  it('allowedValues のある種類は、手持ちではなく「使える値 ∩ 在庫」(面 3 は 1.8 kΩ だけ)', () => {
+  it('allowedValues のある種類は「使える値 ∩ 在庫」(面 3 は 1.8 kΩ だけ)', () => {
     const s = enterStage(save, getStage(3)).save;
     expect(trayItems(s, getStage(3), 'resistor')).toEqual(['resistor:1800']);
-    expect(trayItems({ ...s, hand: [] }, getStage(3), 'resistor')).toEqual(['resistor:1800']); // 手持ちが空でも並ぶ
+    expect(trayItems({ ...s, favorites: [] }, getStage(3), 'resistor')).toEqual(['resistor:1800']);
     expect(trayItems(save, getStage(3), 'resistor')).toEqual([]); // 1.8 kΩ はまだ在庫にない
   });
-  it('値のない種類は手持ちにあれば type だけ', () => {
-    const s = { ...save, hand: [...save.hand, 'switch'] };
+  it('値のない種類は在庫にあれば type だけ', () => {
+    const s = { ...save, debutsGranted: [5] };
     expect(trayItems(s, stage2, 'switch')).toEqual(['switch']);
     expect(trayItems(s, stage2, 'diode')).toEqual([]);
   });
-  it('実験室は手持ちによらず値の候補のすべて', () => {
-    expect(trayItems({ ...save, hand: [] }, LAB_STAGE, 'battery')).toEqual(['battery:1.5', 'battery:3', 'battery:5', 'battery:9']);
+  it('実験室は値の候補のすべて', () => {
+    expect(trayItems({ ...save, favorites: [] }, LAB_STAGE, 'battery')).toEqual(['battery:1.5', 'battery:3', 'battery:5', 'battery:9']);
+  });
+});
+
+describe('favoriteItems', () => {
+  it('trayItems のうち ★ のものを値の小さい順に。在庫にない ★・使えない値の ★ は出さない', () => {
+    const s: SaveData = { ...save, favorites: ['resistor:20000', 'resistor:1000', 'resistor:3300'] };
+    expect(favoriteItems(s, stage2, 'resistor')).toEqual(['resistor:1000', 'resistor:20000']);
+    expect(favoriteItems({ ...save, favorites: [] }, stage2, 'resistor')).toEqual([]);
+    expect(favoriteItems({ ...s, favorites: ['resistor:1000'] }, getStage(3), 'resistor')).toEqual([]);
   });
 });
 
 describe('isTrayItem / valuesFixedByStage', () => {
-  it('手持ち・使える値 ∩ 在庫・実験室で決まる', () => {
+  it('在庫・使える値 ∩ 在庫・実験室で決まる', () => {
     expect(valuesFixedByStage(stage2, 'resistor')).toBe(false);
     expect(valuesFixedByStage(getStage(3), 'resistor')).toBe(true);
-    expect(isTrayItem({ ...save, hand: [] }, stage2, 'resistor:1000')).toBe(false);
-    expect(isTrayItem(save, stage2, 'resistor:1000')).toBe(true);
+    expect(isTrayItem({ ...save, favorites: [] }, stage2, 'resistor:1000')).toBe(true);
+    expect(isTrayItem(save, stage2, 'resistor:3300')).toBe(false);
     expect(isTrayItem(save, LAB_STAGE, 'resistor:3300')).toBe(true);
   });
 });
 
 describe('swapOptions', () => {
-  it('同じ種類の手持ちの別の値を、値の小さい順に(盤に置いた分は引かない)', () => {
+  it('同じ種類の在庫の別の値を、値の小さい順に(盤に置いた分は引かない)', () => {
     const b = addPart(addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 20000 }), { type: 'resistor', x: 1, y: 4, value: 1000 });
     expect(swapOptions(save, stage2, b.parts[0])).toEqual(['resistor:1000', 'resistor:2000', 'resistor:10000']);
   });

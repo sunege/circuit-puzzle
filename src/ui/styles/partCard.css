@@ -50,8 +50,7 @@
   text-align: center;
 }
 
-.tray-help,
-.tray-stock {
+.tray-help {
   min-width: 0;
   padding: 2px;
   font: inherit;
@@ -64,21 +63,14 @@
   cursor: pointer;
 }
 
-.tray-stock {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-.tray-help.open,
-.tray-stock.open {
+.tray-help.open {
   color: var(--accent);
   background: var(--surface-2);
   border-style: solid;
   border-color: var(--accent);
 }
 
-.tray-help[hidden],
-.tray-stock[hidden] {
+.tray-help[hidden] {
   display: none;
 }
 

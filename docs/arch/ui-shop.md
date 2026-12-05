@@ -2,7 +2,7 @@
 
 `docs/architecture.md` から分けた節。節の番号はそのまま(チケットの「8.5」などはこの番号)。いま守る決まりは architecture.md の 10 節。
 
-### 8.7 ショップと手持ちの連携
+### 8.7 ショップと ★ の連携
 
 #### 状態と画面のつなぎ
 
@@ -21,20 +21,17 @@
 
 #### トレイ(部品の棚)
 
-- `tray.ts` / `trayButton.ts` / `trayScroll.ts` / `traySymbol.ts`: `mountTray(el, stage, getBoard, sink, { getSave, toggleHand(key), popoverHost, openCard })`。
-  - `.tray-body` > `.tray-scroller` > `.tray-types`(grid)に、種類のボタン `button.tray-type[data-type]`(理由 `.tray-reason`・盤上の数 `.tray-type-count`「1/2」(自由な面は「2 個」)・記号・名前。置けないと `data-reason` で薄くする。`aria-pressed` = 選んでいる種類)と、最後に「＋ 在庫」`.tray-stock`・「? 説明」`.tray-help`。個数は出さない。
+- `tray.ts` / `trayButton.ts` / `trayScroll.ts` / `traySymbol.ts`: `mountTray(el, stage, getBoard, sink, { getSave, openCard })`。
+  - `.tray-body` > `.tray-scroller` > `.tray-types`(grid)に、種類のボタン `button.tray-type[data-type]`(理由 `.tray-reason`・盤上の数 `.tray-type-count`「1/2」(自由な面は「2 個」)・記号・名前。置けないと `data-reason` で薄くする。`aria-pressed` = 選んでいる種類)と、最後に「? 説明」`.tray-help`。個数は出さない。
   - 置く品物は `trayModel.ts` の `defaultPlaceKey(save, stage, board, type, lastUsed?)`(純粋)が決める。トレイに並べる品物は `trayItems.ts`(下)。
-  - `REASON_LABEL`(理由の 1 語)は `trayButton.ts` で定義: 面の上限・在庫にない・手持ちなし(`hand`)。
-  - 「? 説明」と「＋ 在庫」は、押してから種類を選ぶ待ちの状態(`.tray-help-msg` に案内。同時に 1 つ)。「? 説明」は次に押した種類のカードを開く。「＋ 在庫」は次に押した種類の在庫の格子を開く。使える値が決まっている種類(`allowedValues`)だけの面・実験室・自作の問題・単元の面では「＋ 在庫」を出さない。
-  - 手持ちに出ていない種類(`trayTypeReason` が `hand`)のボタンを押すと、その種類の在庫の格子を開く(「＋ 在庫から出してください」の案内つき)。在庫にない(`inventory`)・面の上限なら揺らすだけ。
-- `trayItems.ts`(純粋): `trayItems(save, stage, type)`(トレイ・交換に並べる品物。値の小さい順。実験室・自作の問題は値の候補のすべて、`allowedValues` のある種類は「使える値 ∩ 在庫」、ほかは手持ち)、`isTrayItem(save, stage, key)`、`swapOptions(save, stage, part)`(今の値を除く `ItemKey[]`。値のない種類は null)、`valuesFixedByStage(stage, type)`。`placement.ts` から再 export する。
+  - `REASON_LABEL`(理由の 1 語)は `trayButton.ts` で定義: 面の上限・在庫にない。
+  - 「? 説明」は、押してから種類を選ぶ待ちの状態(`.tray-help-msg` に案内)。次に押した種類のカードを開く。どの仲間も置けない種類(在庫にない・面の上限)を押すと揺らすだけ。
+- `trayItems.ts`(純粋): `trayItems(save, stage, type)`(トレイ・交換に並べる品物。値の小さい順。実験室・自作の問題は値の候補のすべて、`allowedValues` のある種類は「使える値 ∩ 在庫」、ほかは在庫のすべての値 = `stockKeys`)、`favoriteItems(save, stage, type)`(`trayItems` のうち ★ のもの。値の小さい順)、`isTrayItem(save, stage, key)`、`swapOptions(save, stage, part)`(今の値を除く `ItemKey[]`。値のない種類は null)、`valuesFixedByStage(stage, type)`。`placement.ts` から再 export する。
 - `trayModel.ts`(純粋):
-  - `initialTrayType(save, stage, board)`(置ける品物がある最初の種類、なければ先頭、種類がなければ null)・`trayTypeReason(save, stage, board, type)`(`AvailabilityReason` = `ok | stageLimit | inventory | hand`。`hand` は在庫に値があるが手持ちが空で、面が使える値を決めていない種類)・`tabCountText(stage, board, type)`・`initialStockKey(stage, type)`(格子で最初に開く桁を決める品物)。
+  - `initialTrayType(save, stage, board)`(置ける品物がある最初の種類、なければ先頭、種類がなければ null)・`trayTypeReason(save, stage, board, type)`(`AvailabilityReason` = `ok | stageLimit | inventory`)・`tabCountText(stage, board, type)`。`defaultPlaceKey` は最後に使った値 → ★ の値(小さい順で最初に置けるもの)→ `defaultItemKey` → 置ける最初の値。
   - **まとまり**(T120): `TrayGroup { id; family; members }`、`trayGroups(types)`(仲間を 1 つのボタンに。members は `PART_FAMILIES` の順)、`familyMembersInStage`、`defaultFamilyMember(save, stage, board, family, lastUsed?)`(最後に使った種類が置ければそれ、なければ並びで最初に置ける種類、どれもなければ null)、`groupReason`、`groupCountText`。
   - `createTrayButton(group, handlers)` は名前が `PART_FAMILY_LABELS`、記号と `data-type` はそのとき置く仲間(置けなければ最初の仲間)、まとまりは `data-family`。長押し・右クリックのカードは置く仲間のもの。
-- `trayStock.ts`(DOM): `openTrayStock({ host, anchor, stage, type, save, toggle, ignoreOutside?, onClose }): { update(); close() }`。
-  - `popover.ts` のポップアップ(`.tray-stock-popover`、上に優先。見出し「抵抗の在庫」)に、部品代の行 `.stock-cost`・案内 `.stock-guide`・`valueGrid`。マスを押すたびに `toggle(key)` で手持ちに出す・しまうを切り替える(盤の部品は変えない)。host は `.screen.play`。トレイの `update()` のたびに中身と位置を直す。
-- `trayStockModel.ts`(純粋): `stockChipInfo(save, stage, key, current?)`(手持ちの ON/OFF のトグル `on`。在庫にないものは「未解放」で押せない、面で使えない値は薄く、`current` は交換の今の値の「いま」の札)、`partCostText(type)`(「部品代 5 コイン(コストの星の目安)」)、`stockGuide(stage, type, handCount)`(手持ちが空なら「＋ 在庫から出してください」、あれば「ON の値がトレイと交換に並びます」)。
+- `trayStockModel.ts`(純粋): `favoriteChipInfo(save, stage, key, current?)`(★ の ON/OFF のトグル `on`・ON は下段に「★」。読めないキー(実験室だけの値)は押せず title「★ を付けられない値です」、パズルで在庫にないものは「未解放」、面で使えない値は薄く、`current` は今の値の「いま」の札)、`partCostText(type)`(「部品代 5 コイン(コストの星の目安)」)。
 - `costLine.ts`: `createCostLine(stage): { el; update(board) }`。`.tray` の `.tray-cost` に「いまのコスト 25 / 想定解 15 コイン」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。純粋な `costText` も export。`showsCost(stage)`(T179)は単元の面・実験室・ブラックボックスで false(行を作らない)。単元の面ではヘッダーの所持コイン(`PlayHeader.coins`)も null。
 
 #### 面の一覧まわり
@@ -52,7 +49,7 @@
 #### ショップ画面
 
 - `screens/shop.ts`: ヘッダーと `.shop-body`(スクロール)の 2 段。説明 `.shop-intro`・パネル `.shop-panel`(中に「道具・飾り」の棚)・脚注 `.shop-foot`。素子の棚はない(素子は在庫と手持ち)。結果シートに「ショップへ」はなく、入口はヘッダーのコイン・ホームのショップ・机の空き札。
-- `valueGrid.ts`(DOM。交換の「在庫から選ぶ」とトレイの「＋ 在庫」で使う): `createValueGrid(opts): ValueGrid { el; update(); select(key | null); destroy() }`。
+- `valueGrid.ts`(DOM。交換の「すべて」と「★ を編集」で使う): `createValueGrid(opts): ValueGrid { el; update(); select(key | null); destroy() }`。
   - `opts` は `{ type; lab?; selected?; chipInfo(key) => { sub; dim?; disabled?; current?; emphasis?; title?; on? }(`on` があればマスの下段にスイッチと ON/OFF を出し、`aria-pressed` は `on`。`current` と合わせると「いま」の札); onPick(key); detail?(key) => HTMLElement | null }`。
   - 桁のタブ `.vg-decades` / `button.vg-decade`(`decadeTabs(type)`、2 つ以上のときだけ)と値のチップ `.vg-chips` / `button.vg-chip[data-key]`(`.dim` `.current` `.emphasis`、選んだものは `aria-pressed`)。押すと `onPick` だけ呼ぶ(選ぶのは呼び出し側が `select`)。
   - 選んだチップの行の最後の後ろに `.vg-detail`(`grid-column: 1 / -1`)を差し込み、`detail(key)` の要素を入れる。列数はチップの `offsetTop` から数え、ResizeObserver で直す。CSS は `styles/valueGrid.css`。

@@ -1,5 +1,5 @@
-// 交換のポップアップの最初の段(T81): 手持ちの値のチップだけを折り返して並べ、下に「在庫から選ぶ」。
-// まとまりのある部品(T120)は、種類のチップ 1 段だけ(在庫の段はない)。
+// 交換のポップアップのチップの段(T81): 値のチップを折り返して並べ(★ のタブ・単元の面)、下に「★ を編集」。
+// まとまりのある部品(T120)は、種類のチップ 1 段だけ。
 import type { ItemKey } from '../../board/items';
 import { formatValue, parseItemKey } from '../../board/items';
 import { CATALOG, FAMILY_MEMBER_LABELS } from '../../board/catalog';
@@ -13,10 +13,10 @@ export interface SwapOwnedOptions {
   keys: readonly ItemKey[];
   chipInfo(key: ItemKey): ValueGridChipInfo;
   onPick(key: ItemKey): void;
-  /** なければ「在庫から選ぶ」のボタンを出さない(単元の面。T176)。 */
-  onStock?(): void;
-  /** 出さなければ「手持ちを整える」を出さない。押すと在庫の全部の値のトグルの格子に切り替える。 */
+  /** 出さなければ「★ を編集」を出さない。押すと在庫の全部の値の ★ のトグルの格子に切り替える。 */
   onTidy?(): void;
+  /** チップの下に出す案内(★ がまだないとき)。 */
+  note?: string;
 }
 
 function swapChip(key: ItemKey, label: string, info: ValueGridChipInfo, onPick: (key: ItemKey) => void): HTMLButtonElement {
@@ -68,15 +68,9 @@ export function createSwapOwned(o: SwapOwnedOptions): HTMLElement {
   } else {
     chipsEl.append(...o.keys.map(makeChip));
   }
-  const onStock = o.onStock;
   const actions = h('div', { class: 'swap-actions' });
-  if (onStock) {
-    const stock = h('button', { class: 'swap-to-stock', type: 'button' }, '在庫から選ぶ');
-    stock.addEventListener('click', onStock);
-    actions.append(stock);
-  }
   if (o.onTidy) {
-    const tidy = h('button', { class: 'swap-to-stock swap-tidy', type: 'button' }, '手持ちを整える');
+    const tidy = h('button', { class: 'swap-to-stock swap-tidy', type: 'button' }, '★ を編集');
     tidy.addEventListener('click', o.onTidy);
     actions.append(tidy);
   }
@@ -85,7 +79,7 @@ export function createSwapOwned(o: SwapOwnedOptions): HTMLElement {
     { class: 'swap-owned' },
     tabRow,
     chipsEl,
-    onStock && o.keys.length <= 1 && o.keys[0] !== undefined && o.chipInfo(o.keys[0]).current ? h('p', { class: 'swap-owned-none' }, 'ほかの値は手持ちにありません') : null,
+    o.note ? h('p', { class: 'swap-owned-none' }, o.note) : null,
     actions.childElementCount > 0 ? actions : null,
   );
 }

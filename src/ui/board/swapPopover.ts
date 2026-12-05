@@ -1,17 +1,20 @@
-// 「交換」のポップアップ(T39): 選んだ部品の種類の手持ちの値と、最後の「在庫から選ぶ」(在庫の全部の値の格子)。
+// 「交換」のポップアップ(T39): 「★ お気に入り」「すべて」の 2 つのタブ(T252。値のある種類)。
 // まとまりのある部品(T120。トランジスタ)は、使える仲間の種類のチップ 1 段。
 import { CATALOG } from '../../board/catalog';
 import { formatValue, partItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
 import type { BoardState, PlacedPart } from '../../board/model';
+import { isFavorite } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
 import { isInventoryFree } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
 import { openPopover } from '../popover';
 import type { AnchorRect, Popover, PopoverOptions } from '../popover';
 import { h } from '../dom';
-import { partCostText, stockChipInfo, stockGuide } from '../trayStockModel';
-import { familySwapTypes, lessonSwapKeys, handSwapKeys, swapChipInfo, swapChoice } from '../swapModel';
+import { favoriteChipInfo, partCostText } from '../trayStockModel';
+import { familySwapTypes, favoriteSwapKeys, lessonSwapKeys, swapChipInfo, swapChoice } from '../swapModel';
+import { lastSwapTab, setLastSwapTab } from '../lastUsed';
+import type { SwapTab } from '../lastUsed';
 import { valuesFixedByStage } from '../trayItems';
 import { createSwapFamily, createSwapOwned } from './swapOwned';
 import { createValueGrid } from '../valueGrid';
@@ -26,10 +29,10 @@ export interface SwapPopoverOptions extends Pick<PopoverOptions, 'prefer' | 'onP
   part: PlacedPart;
   save(): SaveData;
   board(): BoardState;
-  /** 値(まとまりの部品は種類)を選んだ。fromStock なら手持ちにない在庫の値なので、手持ちにも出す。ポップアップは閉じてから呼ぶ。 */
-  onSwap(key: ItemKey, fromStock: boolean): void;
-  /** 「手持ちを整える」の格子で、手持ちに入れる・在庫に戻すを切り替える(盤の部品は変えない)。 */
-  toggleHand(key: ItemKey): void;
+  /** 値(まとまりの部品は種類)を選んだ。ポップアップは閉じてから呼ぶ。 */
+  onSwap(key: ItemKey): void;
+  /** 「★ を編集」の格子で、★ を付ける・外す(盤の部品は変えない)。 */
+  toggleFavorite(key: ItemKey): void;
 }
 
 export function openSwapPopover(o: SwapPopoverOptions): Popover {
@@ -40,58 +43,68 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
     const c = choice(key);
     if (c.kind === 'blocked') return;
     popover.close();
-    if (c.kind !== 'current') o.onSwap(key, c.kind === 'stock');
+    if (c.kind !== 'current') o.onSwap(key);
   };
   const body = h('div', { class: 'swap-body' });
-  const back = h('button', { class: 'swap-back', type: 'button' }, '‹ 手持ち');
-  const showOwned = (): void => {
+  const free = isInventoryFree(o.stage);
+  const tabButton = (tab: SwapTab, label: string, active: SwapTab): HTMLButtonElement => {
+    const b = h('button', { class: 'swap-tab', type: 'button', 'aria-pressed': String(tab === active) }, label);
+    b.addEventListener('click', () => {
+      setLastSwapTab(tab);
+      showTab(tab);
+    });
+    return b;
+  };
+  const tabRow = (active: SwapTab): HTMLElement =>
+    h('div', { class: 'swap-tabs', role: 'group', 'aria-label': '値の選び方' }, tabButton('favorite', '★ お気に入り', active), tabButton('all', 'すべて', active));
+  /** この種類で使える ★ の値(今の値は数えない)があるか。 */
+  const hasFavorite = (): boolean => favoriteSwapKeys(o.save(), o.stage, o.board(), o.part).some((k) => k !== current);
+  const showTab = (tab: SwapTab): void => {
     grid?.destroy();
     grid = null;
-    back.remove();
     done.remove();
-    body.replaceChildren(
-      createSwapOwned({
+    if (tab === 'favorite') {
+      const keys = favoriteSwapKeys(o.save(), o.stage, o.board(), o.part);
+      body.replaceChildren(
+        tabRow(tab),
+        createSwapOwned({
+          type: o.part.type,
+          keys,
+          chipInfo: (key) => swapChipInfo(choice(key)),
+          onPick: pick,
+          onTidy: showEdit,
+          ...(hasFavorite() ? {} : { note: '★ はまだありません。「★ を編集」で付けられます' }),
+        }),
+      );
+    } else {
+      grid = createValueGrid({
         type: o.part.type,
-        keys: handSwapKeys(o.save(), o.stage, o.board(), o.part),
-        chipInfo: (key) => swapChipInfo(choice(key)),
+        lab: free, // 実験室・自作の問題はコンデンサが 1 nF〜(T92・T108)
+        selected: current,
+        chipInfo: (key) => swapChipInfo(choice(key), isFavorite(o.save(), key)),
         onPick: pick,
-        onStock: showStock,
-        // 使える値が決まっている種類は手持ちを使わないので整えない
-        ...(valuesFixedByStage(o.stage, o.part.type) ? {} : { onTidy: showTidy }),
-      }),
-    );
+      });
+      const cost = free ? '' : partCostText(o.part.type);
+      body.replaceChildren(tabRow(tab), ...(cost === '' ? [] : [h('p', { class: 'stock-cost' }, cost)]), grid.el);
+    }
     popover.reposition();
   };
-  /** 「手持ちを整える」: 在庫の全部の値のトグルの格子(トレイの「＋ 在庫」と同じ)。押しても格子は作り直さず、桁のタブも動かない。 */
-  const showTidy = (): void => {
+  /** 「★ を編集」: 在庫の全部の値の ★ のトグルの格子。押しても格子は作り直さず、桁のタブも動かない。 */
+  const showEdit = (): void => {
     grid?.destroy();
-    back.remove();
     grid = createValueGrid({
       type: o.part.type,
+      lab: free,
       selected: current,
-      chipInfo: (key) => stockChipInfo(o.save(), o.stage, key, current),
+      chipInfo: (key) => favoriteChipInfo(o.save(), o.stage, key, current),
       onPick: (key) => {
-        o.toggleHand(key);
+        o.toggleFavorite(key);
         grid?.update();
       },
     });
     grid.select(null);
-    body.replaceChildren(h('p', { class: 'stock-cost' }, partCostText(o.part.type)), h('p', { class: 'stock-guide' }, stockGuide(o.stage, o.part.type, 1)), grid.el);
+    body.replaceChildren(h('p', { class: 'stock-guide' }, '押した値に ★ を付けたり外したりします'), grid.el);
     popover.el.querySelector('.popover-head')?.prepend(done);
-    popover.reposition();
-  };
-  const showStock = (): void => {
-    done.remove();
-    grid = createValueGrid({
-      type: o.part.type,
-      lab: isInventoryFree(o.stage), // 実験室・自作の問題はコンデンサが 1 nF〜(T92・T108)
-      selected: current,
-      chipInfo: (key) => swapChipInfo(choice(key)),
-      onPick: pick,
-    });
-    const cost = isInventoryFree(o.stage) ? '' : partCostText(o.part.type);
-    body.replaceChildren(...(cost === '' ? [] : [h('p', { class: 'stock-cost' }, cost)]), grid.el);
-    if (!isInventoryFree(o.stage)) popover.el.querySelector('.popover-head')?.prepend(back);
     popover.reposition();
   };
   const showLesson = (): void => {
@@ -106,8 +119,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
     popover.reposition();
   };
   const done = h('button', { class: 'swap-back', type: 'button' }, '完了');
-  done.addEventListener('click', () => showOwned());
-  back.addEventListener('click', () => showOwned());
+  done.addEventListener('click', () => showTab('favorite'));
   const label = CATALOG[o.part.type].label;
   // 遅延の IC は値で遅れの長さを選ぶので「調整」(ツールバーの「⚙ 調整」と同じ。ゲート 55 の要望)
   const verb = o.part.type === 'delay' ? '調整' : '交換';
@@ -127,8 +139,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
   if (family.length > 0) {
     body.replaceChildren(createSwapFamily({ types: family, chipInfo: (key) => swapChipInfo(choice(key)), onPick: pick }));
     popover.reposition();
-  } else if (o.stage.lesson === true) showLesson(); // 単元の面は使える値のチップだけの 1 段(T176)
-  else if (isInventoryFree(o.stage)) showStock(); // 実験室・自作の問題は手持ちの段を出さず、最初からすべての値の格子(T89・T108)
-  else showOwned();
+  } else if (o.stage.lesson === true || (!free && valuesFixedByStage(o.stage, o.part.type))) showLesson(); // 単元の面・使える値が決まっている種類(実験室は除く)は使える値のチップだけの 1 段(T176)
+  else showTab(lastSwapTab() === 'favorite' && !hasFavorite() ? 'all' : lastSwapTab()); // ★ がなければ「すべて」
   return popover;
 }

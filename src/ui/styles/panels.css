@@ -144,10 +144,9 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* 置けない種類は薄くする(押すと「＋ 在庫」の格子が開くか、揺れて理由が分かる) */
+/* 置けない種類は薄くする(押すと揺れて理由が分かる) */
 .tray-type[data-reason='stageLimit'] > :not(.tray-type-top),
-.tray-type[data-reason='inventory'] > :not(.tray-type-top),
-.tray-type[data-reason='hand'] > :not(.tray-type-top) {
+.tray-type[data-reason='inventory'] > :not(.tray-type-top) {
   opacity: 0.45;
 }
 

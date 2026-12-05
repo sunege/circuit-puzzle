@@ -3,12 +3,12 @@ import { CATALOG, PART_FAMILIES, familyOf } from '../board/catalog';
 import { hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, PlacedPart } from '../board/model';
-import { isInStock } from '../game/progress';
+import { isFavorite, isInStock } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { placedCount, trayTypeShown } from './placement';
-import { isTrayItem, trayItems } from './trayItems';
+import { trayItems } from './trayItems';
 import { decadeTabs, usableInStage } from './shopModel';
 import type { ValueGridChipInfo } from './valueGrid';
 
@@ -17,17 +17,10 @@ type StageLike = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 
 /**
  * 交換の候補 1 つの状態。
  * - current: 今の値。
- * - hand: 手持ちにある(allowedValues のある種類は「使える値 ∩ 在庫」)。押すとそのまま交換する。
- * - stock: 手持ちにはないが在庫にある。「在庫から選ぶ」で選ぶと、手持ちにも出して交換する。
- * - free: 実験室(T89)・自作の問題(T108)。手持ちを使わず、押すとそのまま交換する。
+ * - swap: 押すとそのまま交換する(在庫にある値。実験室・自作の問題は候補のすべて)。
  * - blocked: 押せない(short はチップの下の文字、title は詳しい理由)。
  */
-export type SwapChoice =
-  | { kind: 'current' }
-  | { kind: 'hand' }
-  | { kind: 'free' }
-  | { kind: 'stock' }
-  | { kind: 'blocked'; short: string; title: string };
+export type SwapChoice = { kind: 'current' } | { kind: 'swap' } | { kind: 'blocked'; short: string; title: string };
 
 export const SWAP_UNUSABLE = { short: '使えません', title: 'この面では使えません' } as const;
 
@@ -45,48 +38,47 @@ export function swapChoice(save: SaveData, stage: StageLike, board: BoardState, 
   if (otherType && placedCount(board, item.type) >= typeLimitOf(stage, item.type)) {
     return { kind: 'blocked', short: '上限', title: 'この面の上限に達しています' };
   }
-  if (isInventoryFree(stage)) return { kind: 'free' };
-  if (isTrayItem(save, stage, key)) return { kind: 'hand' };
-  if (!isInStock(save, key)) return { kind: 'blocked', short: '未解放', title: 'まだ在庫にありません' };
-  return { kind: 'stock' };
+  if (isInventoryFree(stage) || isInStock(save, key)) return { kind: 'swap' };
+  return { kind: 'blocked', short: '未解放', title: 'まだ在庫にありません' };
 }
 
-/** 値の格子のチップの中身。 */
-export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
+/** 値の格子のチップの中身。favorite なら下段に「★」を出す。 */
+export function swapChipInfo(choice: SwapChoice, favorite = false): ValueGridChipInfo {
   switch (choice.kind) {
     case 'current':
       return { sub: 'いま', current: true, title: '今の値' };
-    case 'hand':
-      return { sub: '', title: 'この値に交換' };
-    case 'free':
-      return { sub: '', title: 'この値に交換' };
-    case 'stock':
-      return { sub: '', title: '在庫から出して交換' };
+    case 'swap':
+      return { sub: favorite ? '★' : '', title: 'この値に交換' };
     case 'blocked':
       return { sub: choice.short, disabled: true, title: choice.title };
   }
 }
 
-/**
- * 交換の最初の段に並べる品物(T81): part と同じ種類で、今の値か手持ちにあるもの。値の小さい順。
- * 値のない種類は今の 1 つだけ。実験室(T89)・自作の問題(T108)は手持ちの段を出さないので、今の 1 つだけ。
- */
-export function handSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
+/** 「すべて」のタブに押せる値として並ぶ品物(T253 の ◀ ▶ もこれを使う): part と同じ種類で、今の値か交換できる値(`candidates` と今の値のうち、current または swap のもの)。値の小さい順。 */
+export function allSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
   const current = partItemKey(part);
-  if (!hasItemValue(part.type) || part.value === undefined || isInventoryFree(stage)) return [current];
+  if (!hasItemValue(part.type) || part.value === undefined) return [current];
   const values = new Set<number>(CATALOG[part.type].candidates ?? []);
   values.add(part.value);
   return [...values]
     .sort((a, b) => a - b)
     .map((v) => itemKey(part.type, v))
-    .filter((key) => {
-      const kind = swapChoice(save, stage, board, part, key).kind;
-      return kind === 'current' || kind === 'hand';
-    });
+    .filter((key) => swapChoice(save, stage, board, part, key).kind !== 'blocked');
+}
+
+/** 「すべて」のタブに押せる値がいくつ並ぶか(今の値を含む。置いた直後の「値を選ぶ」を開く条件)。 */
+export function allSwapCount(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): number {
+  return allSwapKeys(save, stage, board, part).length;
+}
+
+/** ★ のタブに並べる品物(T252): part と同じ種類の今の値と、その種類の ★ の値(交換できるもの)。値の小さい順。 */
+export function favoriteSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
+  const current = partItemKey(part);
+  return allSwapKeys(save, stage, board, part).filter((key) => key === current || isFavorite(save, key));
 }
 
 /**
- * 手持ちの値を桁のタブ(`decadeTabs`)ごとに分ける(T207)。持っている値のない桁は出さない。並びは桁の順。
+ * 値を桁のタブ(`decadeTabs`)ごとに分ける(T207)。並ぶ値のない桁は出さない。並びは桁の順。
  * 値のない種類・桁のない種類は 1 グループ(ラベルは空)。タブのどこにも入らない値は、その値以下で一番大きい先頭値の桁へ。
  */
 export function ownedDecadeGroups(type: PartType, keys: readonly ItemKey[]): { label: string; keys: ItemKey[] }[] {

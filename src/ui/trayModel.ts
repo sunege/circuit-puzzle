@@ -4,10 +4,9 @@ import type { PartFamily } from '../board/catalog';
 import { defaultItemKey, hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType } from '../board/model';
-import { stockKeys } from '../game/progress';
 import type { SaveData } from '../game/progress';
-import { valuesFixedByStage } from './trayItems';
-import { isFreeStage, isInventoryFree, typeLimitOf } from '../stages/types';
+import { favoriteItems } from './trayItems';
+import { isFreeStage, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { availableCount, placedCount, trayItems, trayTypeShown, trayTypes, typeLimitReached } from './placement';
 import type { AvailabilityReason } from './placement';
@@ -15,7 +14,7 @@ import { usableInStage } from './shopModel';
 
 type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom'> & { ground?: StageDef['ground'] };
 
-/** 最初に開くタブ: 手持ちから置ける品物がある最初の種類。なければ先頭の種類。種類がなければ null。 */
+/** 最初に開くタブ: 置ける品物がある最初の種類。なければ先頭の種類。種類がなければ null。 */
 export function initialTrayType(save: SaveData, stage: StageLike, board: BoardState): PartType | null {
   const types = trayTypes(stage, save);
   const ready = types.find((t) => trayItems(save, stage, t).some((k) => availableCount(stage, board, k, save) > 0));
@@ -23,13 +22,12 @@ export function initialTrayType(save: SaveData, stage: StageLike, board: BoardSt
 }
 
 /**
- * 種類の状態: どれか置ける(ok)、上限に達した(stageLimit)、在庫にはあるが手持ちに出ていない(hand)、置ける品物が在庫にない(inventory)。
- * 面が使える値を決めている種類(allowedValues)は手持ちを見ないので、hand にはならない。
+ * 種類の状態: どれか置ける(ok)、上限に達した(stageLimit)、置ける品物が在庫にない(inventory)。
  */
 export function trayTypeReason(save: SaveData, stage: StageLike, board: BoardState, type: PartType): AvailabilityReason {
   if (trayItems(save, stage, type).some((k) => availableCount(stage, board, k, save) > 0)) return 'ok';
   if (typeLimitReached(stage, board, type)) return 'stageLimit';
-  return !valuesFixedByStage(stage, type) && stockKeys(save, type).length > 0 ? 'hand' : 'inventory';
+  return 'inventory';
 }
 
 /** タブの右肩の「盤上の数/上限」。自由な面は上限がないので「2 個」と盤上の数だけ。 */
@@ -38,24 +36,16 @@ export function tabCountText(stage: StageLike, board: BoardState, type: PartType
   return isFreeStage(stage) ? `${n} 個` : `${n}/${typeLimitOf(stage, type)}`;
 }
 
-/** 「＋ 在庫」の格子で最初に選んでおく品物: 既定の値がこの面で使えればそれ、だめなら使える最初の値。 */
-export function initialStockKey(stage: StageLike, type: PartType): ItemKey {
-  if (!hasItemValue(type)) return type;
-  const def = CATALOG[type].defaultValue;
-  if (def !== undefined && usableInStage(stage, type, def)) return itemKey(type, def);
-  const first = (CATALOG[type].candidates ?? []).find((v) => usableInStage(stage, type, v));
-  return first === undefined ? defaultItemKey(type) : itemKey(type, first);
-}
-
 /**
- * 種類のボタンを押したときに「置く」品物(T82)。最後に使った値が置ければそれ、なければ置ける値の最小。
- * 値のない種類はその 1 つ。置けるものがなければ null。実験室(T89)・自作の問題(T108)は最後に使った値がなければ種類の既定の値(電池なら 9 V)。
+ * 種類のボタンを押したときに「置く」品物(T82)。最後に使った値 → ★ の値(小さい順で最初に置けるもの)→ 種類の既定の値(`defaultItemKey`)→ 置ける最初の値。
+ * 値のない種類はその 1 つ。置けるものがなければ null。パズルも実験室・自作の問題も同じ順。
  */
 export function defaultPlaceKey(save: SaveData, stage: StageLike, board: BoardState, type: PartType, lastUsed?: ItemKey): ItemKey | null {
   if (lastUsed !== undefined && parseItemKey(lastUsed)?.type === type && availableCount(stage, board, lastUsed, save) > 0) return lastUsed;
+  const can = (k: ItemKey): boolean => availableCount(stage, board, k, save) > 0;
   const items = trayItems(save, stage, type);
-  const first = isInventoryFree(stage) && items.includes(defaultItemKey(type)) ? defaultItemKey(type) : undefined;
-  return first !== undefined && availableCount(stage, board, first, save) > 0 ? first : (items.find((k) => availableCount(stage, board, k, save) > 0) ?? null);
+  const def = defaultItemKey(type);
+  return favoriteItems(save, stage, type).find(can) ?? (items.includes(def) && can(def) ? def : undefined) ?? items.find(can) ?? null;
 }
 
 /** トレイのボタン 1 つ(T120)。ふつうの種類は members が 1 つ。まとまりはトレイに出る仲間を `PART_FAMILIES` の順に。 */

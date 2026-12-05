@@ -1,4 +1,4 @@
-// 在庫(置ける品物の集まり。数なし)と手持ち(トレイに出しておく品物の並び。数なし)の純粋ロジック。
+// 在庫(置ける品物の集まり。数なし)と ★ お気に入り(品物の並び。数なし)の純粋ロジック。
 import { CATALOG } from '../board/catalog';
 import { itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
@@ -52,20 +52,21 @@ export function stockKeys(save: SaveData, type: PartType): ItemKey[] {
   return typeKeys(type).filter((k) => isInStock(save, k));
 }
 
-/** 手持ちに出ているか。 */
-export function inHand(save: SaveData, key: ItemKey): boolean {
-  return save.hand.includes(key);
+/** ★ お気に入りか。 */
+export function isFavorite(save: SaveData, key: ItemKey): boolean {
+  return save.favorites.includes(key);
 }
 
-/** 在庫の品物を手持ちの末尾に足す。在庫にないキーは Error、すでにあれば同じ save。 */
-export function addToHand(save: SaveData, key: ItemKey): SaveData {
-  if (!isInStock(save, key)) throw new Error(`${key} は在庫にありません`);
-  return inHand(save, key) ? save : { ...save, hand: [...save.hand, key] };
+/** ★ を末尾に足す(すでにあれば同じ save)。品物のキーとして読めないものは同じ save。在庫は見ない。 */
+export function addFavorite(save: SaveData, key: ItemKey): SaveData {
+  if (parseItemKey(key) === null || isFavorite(save, key)) return save;
+  return { ...save, favorites: [...save.favorites, key] };
 }
 
-/** 手持ちからしまう(在庫は減らない)。なければ同じ save。 */
-export function removeFromHand(save: SaveData, key: ItemKey): SaveData {
-  return inHand(save, key) ? { ...save, hand: save.hand.filter((k) => k !== key) } : save;
+/** ★ を付ける・外す。品物のキーとして読めないもの(実験室だけの値など)は同じ save。在庫は見ない。 */
+export function toggleFavorite(save: SaveData, key: ItemKey): SaveData {
+  if (parseItemKey(key) === null) return save;
+  return isFavorite(save, key) ? { ...save, favorites: save.favorites.filter((k) => k !== key) } : addFavorite(save, key);
 }
 
 /** その品物の値が面の allowedValues で許されるか(値のない種類・制限のない面は許す)。 */

@@ -111,7 +111,7 @@ describe('自作の問題の保存(T108)', () => {
   it('保存の往復。壊れた項目・同じ key の 2 つ目は捨てる', () => {
     const s0 = recordCustomResult(addCustomStage(addCustomStage(createInitialSave(), a, 1).save, b, 2).save, customKeyOf(b), { clear: true, precision: false, cost: false });
     const back = parseSave(JSON.parse(exportSave(s0)));
-    expect(back?.version).toBe(5);
+    expect(back?.version).toBe(6);
     expect(back?.custom).toEqual(s0.custom);
 
     const raw = JSON.parse(exportSave(s0)) as { custom: unknown[] };

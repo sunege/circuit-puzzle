@@ -232,13 +232,13 @@ function parseHand(v: unknown): ItemKey[] | null {
 }
 
 /**
- * 形を検証して SaveData(version 5)にする。不正なら null。
+ * 形を検証して SaveData(version 6。version 5 の hand は favorites に移す)にする。不正なら null。
  * version 4 は、持っていた品物を全部手持ちに出し、買った分(持っていた数 − 初期と debut で無料でもらった数)を
  * 種類の値段でコインに戻す。version 1〜3 は、古い手持ちをすべて値段どおりコインに換え、手持ちは初期の品物、
  * debutsGranted は空にする(面に入り直すと debut を手持ちに足す)。version 1・2 の lastBoard は捨てる。
  */
 export function parseSave(raw: unknown): SaveData | null {
-  if (!isObj(raw) || ![1, 2, 3, 4, 5].includes(raw.version as number) || !isCount(raw.coins)) return null;
+  if (!isObj(raw) || ![1, 2, 3, 4, 5, 6].includes(raw.version as number) || !isCount(raw.coins)) return null;
   const old = raw.version === 1 || raw.version === 2 || raw.version === 3;
   // version 1・2 の盤面は座標が今の配置(13×13・GND レール)と合わないので捨てる
   const keepBoard = raw.version !== 1 && raw.version !== 2;
@@ -250,24 +250,24 @@ export function parseSave(raw: unknown): SaveData | null {
   }
 
   let coins = raw.coins;
-  let hand: ItemKey[];
-  if (raw.version === 5) {
-    const parsed = parseHand(raw.hand);
+  let favorites: ItemKey[];
+  if (raw.version === 5 || raw.version === 6) {
+    const parsed = parseHand(raw.version === 6 ? raw.favorites : raw.hand);
     if (!parsed) return null;
-    hand = parsed;
+    favorites = parsed;
   } else {
     if (!isObj(raw.inventory)) return null;
     if (old) {
       const refund = oldInventoryCoins(raw.inventory);
       if (refund === null) return null;
       coins += refund;
-      hand = [...INITIAL_KEYS];
+      favorites = [...INITIAL_KEYS];
     } else {
       const inventory = parseInventory(raw.inventory);
       if (!inventory) return null;
       const moved = handFromInventory(inventory, debutsGranted);
       coins += moved.refund;
-      hand = moved.hand;
+      favorites = moved.hand;
     }
   }
   const stages: Record<number, StageProgress> = {};
@@ -278,7 +278,7 @@ export function parseSave(raw: unknown): SaveData | null {
     if (!stage) return null;
     stages[id] = stage;
   }
-  const save: SaveData = { version: 5, coins, hand, stages, debutsGranted: old ? [] : debutsGranted };
+  const save: SaveData = { version: 6, coins, favorites, stages, debutsGranted: old ? [] : debutsGranted };
   const lab = parseLab(raw.lab);
   if (lab) save.lab = lab;
   if (raw.debugUnlockAll === true) save.debugUnlockAll = true;

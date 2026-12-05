@@ -1,37 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
+import { LAB_STAGE } from '../stages/lab';
 import { getStage } from '../stages';
-import { partCostText, stockChipInfo, stockGuide } from './trayStockModel';
+import { favoriteChipInfo, partCostText } from './trayStockModel';
 
 const save = createInitialSave();
 const stage4 = getStage(4);
 
-describe('stockChipInfo', () => {
-  it('手持ちは ON、在庫にあって手持ちにないものは OFF、在庫にないものは押せない', () => {
-    expect(stockChipInfo(save, stage4, 'resistor:1000')).toMatchObject({ on: true });
-    expect(stockChipInfo({ ...save, hand: [] }, stage4, 'resistor:1000')).toMatchObject({ on: false });
-    expect(stockChipInfo(save, stage4, 'resistor:3300')).toMatchObject({ sub: '未解放', disabled: true });
-    expect(stockChipInfo(save, stage4, 'resistor:3300').on).toBeUndefined();
+describe('favoriteChipInfo', () => {
+  it('★ は ON(下段に ★)、在庫にあって ★ でないものは OFF、在庫にないものは押せない', () => {
+    expect(favoriteChipInfo(save, stage4, 'resistor:1000')).toMatchObject({ on: true, sub: '★' });
+    expect(favoriteChipInfo({ ...save, favorites: [] }, stage4, 'resistor:1000')).toMatchObject({ on: false, sub: '' });
+    expect(favoriteChipInfo(save, stage4, 'resistor:3300')).toMatchObject({ sub: '未解放', disabled: true });
+    expect(favoriteChipInfo(save, stage4, 'resistor:3300').on).toBeUndefined();
   });
   it('今の値には current を付ける(ON/OFF とは別)', () => {
-    expect(stockChipInfo(save, stage4, 'resistor:1000', 'resistor:1000')).toMatchObject({ on: true, current: true });
-    expect(stockChipInfo({ ...save, hand: [] }, stage4, 'resistor:1000', 'resistor:1000')).toMatchObject({ on: false, current: true });
-    expect(stockChipInfo(save, stage4, 'resistor:2000', 'resistor:1000').current).toBeUndefined();
+    expect(favoriteChipInfo(save, stage4, 'resistor:1000', 'resistor:1000')).toMatchObject({ on: true, current: true });
+    expect(favoriteChipInfo(save, stage4, 'resistor:2000', 'resistor:1000').current).toBeUndefined();
   });
   it('その面で使えない値は薄くする', () => {
     const s: SaveData = { ...save, debugUnlockAll: true };
-    expect(stockChipInfo(s, getStage(3), 'resistor:1000')).toMatchObject({ dim: true, title: 'この面では使えません' });
+    expect(favoriteChipInfo(s, getStage(3), 'resistor:1000')).toMatchObject({ dim: true, title: 'この面では使えません' });
+  });
+  it('実験室は在庫を見ず、読めないキーは付けられない', () => {
+    expect(favoriteChipInfo(save, LAB_STAGE, 'resistor:3300')).toMatchObject({ on: false });
+    expect(favoriteChipInfo(save, LAB_STAGE, 'capacitor:0.000000001')).toMatchObject({ disabled: true, title: '★ を付けられない値です' });
   });
 });
 
-describe('partCostText / stockGuide', () => {
+describe('partCostText', () => {
   it('種類の値段を部品代として出す', () => {
     expect(partCostText('resistor')).toBe('部品代 5 コイン(コストの星の目安)');
-  });
-  it('手持ちが空なら出し方、使える値が決まっている種類はその注意', () => {
-    expect(stockGuide(stage4, 'resistor', 0)).toBe('＋ 在庫から出してください');
-    expect(stockGuide(stage4, 'resistor', 2)).toBe('ON の値がトレイと交換に並びます');
-    expect(stockGuide(getStage(3), 'resistor', 0)).toContain('使える値が決まっています');
   });
 });

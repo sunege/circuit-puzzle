@@ -59,7 +59,7 @@
   padding: var(--space-2);
 }
 
-/* ---- トレイの「＋ 在庫」(T241)と交換の「在庫から選ぶ」。部品代の行と手持ちが空のときの案内 ---- */
+/* ---- 交換の「すべて」・「★ を編集」の部品代の行と案内 ---- */
 .stock-cost,
 .stock-guide {
   margin: 0 0 var(--space-2);
@@ -234,7 +234,33 @@
   text-align: center;
 }
 
-/* ---- 交換の手持ちの段(T81) ---- */
+/* ---- 交換の「★ お気に入り」「すべて」のタブ(T252) ---- */
+.swap-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.swap-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--tap);
+  font: inherit;
+  font-size: var(--font-s);
+  font-weight: 700;
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.swap-tab[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ---- 交換のチップの段(T81) ---- */
 .swap-owned-chips {
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
 }

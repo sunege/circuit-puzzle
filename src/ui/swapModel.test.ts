@@ -3,7 +3,7 @@ import { EMPTY_BOARD, addPart } from '../board/model';
 import { NO_STARS, createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
-import { canSwapFamily, familySwapTypes, ownedDecadeGroups, handSwapKeys, swapChipInfo, swapChoice } from './swapModel';
+import { canSwapFamily, familySwapTypes, ownedDecadeGroups, favoriteSwapKeys, allSwapCount, swapChipInfo, swapChoice } from './swapModel';
 
 const stage4 = getStage(4);
 const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
@@ -12,20 +12,20 @@ const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
 });
 
 describe('swapChoice', () => {
-  const base = cleared({ ...createInitialSave(), hand: ['resistor:1000', 'resistor:1800'] }, 1, 2, 3);
+  const base = cleared({ ...createInitialSave(), favorites: ['resistor:1000', 'resistor:1800'] }, 1, 2, 3);
   const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1000 });
   const part = board.parts[0];
 
-  it('今の値は current、手持ちにある値は hand(盤に何本置いていても hand)', () => {
+  it('今の値は current、在庫にある値は swap(盤に何本置いていても swap)', () => {
     expect(swapChoice(base, stage4, board, part, 'resistor:1000')).toEqual({ kind: 'current' });
-    expect(swapChoice(base, stage4, board, part, 'resistor:1800')).toEqual({ kind: 'hand' });
+    expect(swapChoice(base, stage4, board, part, 'resistor:1800')).toEqual({ kind: 'swap' });
     const two = addPart(board, { type: 'resistor', x: 1, y: 4, value: 1800 });
-    expect(swapChoice(base, stage4, two, part, 'resistor:1800')).toEqual({ kind: 'hand' });
+    expect(swapChoice(base, stage4, two, part, 'resistor:1800')).toEqual({ kind: 'swap' });
   });
 
-  it('手持ちにない在庫の値は stock(「在庫から選ぶ」で選ぶと手持ちにも出して交換する)。コインは見ない', () => {
-    expect(swapChoice(base, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'stock' });
-    expect(swapChoice({ ...base, coins: 0 }, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'stock' });
+  it('★ でなくても在庫の値は swap。コインは見ない', () => {
+    expect(swapChoice(base, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'swap' });
+    expect(swapChoice({ ...base, coins: 0 }, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'swap' });
   });
 
   it('在庫にない値・allowedValues にない値は押せない', () => {
@@ -44,16 +44,15 @@ describe('swapChoice', () => {
 describe('swapChipInfo', () => {
   it('状態ごとの文字', () => {
     expect(swapChipInfo({ kind: 'current' })).toMatchObject({ sub: 'いま', current: true });
-    expect(swapChipInfo({ kind: 'hand' })).toMatchObject({ sub: '' });
-    expect(swapChipInfo({ kind: 'hand' }).emphasis).toBeUndefined();
-    expect(swapChipInfo({ kind: 'stock' })).toMatchObject({ sub: '' });
-    expect(swapChipInfo({ kind: 'stock' }).disabled).toBeUndefined();
+    expect(swapChipInfo({ kind: 'swap' })).toMatchObject({ sub: '' });
+    expect(swapChipInfo({ kind: 'swap' }, true)).toMatchObject({ sub: '★' });
+    expect(swapChipInfo({ kind: 'swap' }).disabled).toBeUndefined();
   });
 });
 
-describe('handSwapKeys', () => {
+describe('favoriteSwapKeys / allSwapCount', () => {
   const save = cleared(
-    { ...createInitialSave(), hand: ['resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:3300'] },
+    { ...createInitialSave(), favorites: ['resistor:1000', 'resistor:10000', 'resistor:3300'] },
     1,
     2,
     3,
@@ -62,12 +61,14 @@ describe('handSwapKeys', () => {
   board = addPart(board, { type: 'resistor', x: 1, y: 4, value: 2000 });
   const stage = { limits: undefined, allowedValues: { resistor: [1000, 2000, 10000] } };
 
-  it('今の値と手持ちの値を、値の順に(今の値は 1 回。盤に置いた分は引かない)', () => {
-    expect(handSwapKeys(save, stage, board, board.parts[0])).toEqual(['resistor:1000', 'resistor:2000', 'resistor:10000']);
+  it('今の値と ★ の値を、値の順に(今の値は 1 回。盤に置いた分は引かない)', () => {
+    expect(favoriteSwapKeys(save, stage, board, board.parts[1])).toEqual(['resistor:1000', 'resistor:2000', 'resistor:10000']);
+    expect(favoriteSwapKeys(save, stage, board, board.parts[0])).toEqual(['resistor:1000', 'resistor:10000']);
   });
 
-  it('allowedValues の外の値は入らない', () => {
-    expect(handSwapKeys(save, stage, board, board.parts[0])).not.toContain('resistor:3300');
+  it('allowedValues の外の値(★ でも)は入らない。「すべて」の数は使える在庫の値の数(今の値を含む)', () => {
+    expect(favoriteSwapKeys(save, stage, board, board.parts[0])).not.toContain('resistor:3300');
+    expect(allSwapCount(save, stage, board, board.parts[0])).toBe(3);
   });
 });
 
@@ -75,19 +76,19 @@ describe('まとまりの種類の交換(T120)', () => {
   const stage = { ...getStage(23), limits: { npn: 1, pnp: 1, resistor: 2 } };
   const board = addPart(EMPTY_BOARD, { type: 'npn', x: 3, y: 4 });
   const part = board.parts[0];
-  const unlocked: SaveData = { ...createInitialSave(), coins: 500, debugUnlockAll: true, hand: ['npn'] };
+  const unlocked: SaveData = { ...createInitialSave(), coins: 500, debugUnlockAll: true, favorites: ['npn'] };
 
-  it('手持ちに PNP があれば hand、なく在庫にあれば stock、limits にない種類は blocked', () => {
+  it('在庫の PNP は swap、limits にない種類は blocked', () => {
     expect(swapChoice(unlocked, stage, board, part, 'npn')).toEqual({ kind: 'current' });
-    expect(swapChoice({ ...unlocked, hand: ['npn', 'pnp'] }, stage, board, part, 'pnp')).toEqual({ kind: 'hand' });
-    expect(swapChoice(unlocked, stage, board, part, 'pnp').kind).toBe('stock');
+    expect(swapChoice({ ...unlocked, favorites: ['npn', 'pnp'] }, stage, board, part, 'pnp')).toEqual({ kind: 'swap' });
+    expect(swapChoice(unlocked, stage, board, part, 'pnp').kind).toBe('swap');
     expect(swapChoice(unlocked, stage, board, part, 'nmos').kind).toBe('blocked');
     expect(swapChoice(unlocked, stage, board, part, 'resistor:1000').kind).toBe('blocked');
   });
 
   it('替える先の種類が面の上限に達していれば blocked', () => {
     const two = addPart(board, { type: 'pnp', x: 8, y: 4 });
-    expect(swapChoice({ ...unlocked, hand: ['npn', 'pnp'] }, stage, two, part, 'pnp').kind).toBe('blocked');
+    expect(swapChoice({ ...unlocked, favorites: ['npn', 'pnp'] }, stage, two, part, 'pnp').kind).toBe('blocked');
   });
 
   it('familySwapTypes / canSwapFamily: その面で使える仲間だけ。NPN だけの面は選べない', () => {

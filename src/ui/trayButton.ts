@@ -13,7 +13,6 @@ export const REASON_LABEL: Record<AvailabilityReason, string> = {
   ok: '',
   stageLimit: 'この面の上限',
   inventory: '在庫にない',
-  hand: '手持ちなし',
 };
 
 const DRAG_START_PX = 8;

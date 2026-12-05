@@ -37,12 +37,12 @@ describe('availableCount / trayTypes', () => {
     expect(availableCount(getStage(3), EMPTY_BOARD, 'resistor:1000')).toBe(0); // allowedValues にない
   });
 
-  it('save ありは在庫も見る(placeableItemCount)。手持ちには出ていなくてよい', () => {
+  it('save ありは在庫も見る(placeableItemCount)。★ でなくてよい', () => {
     const save = createInitialSave();
     expect(availableCount(stage2, EMPTY_BOARD, 'resistor:1000', save)).toBe(2);
     expect(availableCount(stage2, EMPTY_BOARD, 'resistor:20000', save)).toBe(2);
     expect(availableCount(stage2, EMPTY_BOARD, 'resistor:3000', save)).toBe(0); // 在庫にない
-    expect(availableCount(stage2, EMPTY_BOARD, 'resistor:1000', { ...save, hand: [] })).toBe(2);
+    expect(availableCount(stage2, EMPTY_BOARD, 'resistor:1000', { ...save, favorites: [] })).toBe(2);
     const one = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 20000 });
     expect(availableCount(stage2, one, 'resistor:20000', save)).toBe(1);
     expect(availableCount(stage2, one, 'resistor:10000', save)).toBe(1);

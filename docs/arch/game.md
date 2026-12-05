@@ -28,9 +28,9 @@ export const GOODS: readonly GoodDef[]; // 盤の色(board-*)・配線の色(wir
 - 交流電源・電流計は売らない。切替スイッチ(spdt)の価格はスイッチと同じ 20。
 - 面が遊べる条件(`canPlay`。並びは `stageOrder()`): 並びの最初、1 つ前がクリア済み、または「2 つ前がクリア済みで、1 つ前が初登場の面(`PART_DEBUT_STAGE` の値の id)でない」(次の 2 面まで先に遊べ、初登場の面は飛ばせない)。
   - ワールドに `opensAfter`(面の id)があれば、そのワールドの最初の面は「`opensAfter` のクリア」だけで遊べる(並びの 1 つ前は見ない)。2 面目以降の「1 つ前・2 つ前」はそのワールドの中だけで数える。`opensAfter` のないワールドはワールドをまたいで数える。
-- 部品は売り買いしない。**在庫**(置ける品物の集まり。数なし)と**手持ち**(在庫からトレイに出しておく品物の並び。数なし)がある。
-- 在庫に入る品物(`isInStock`): 初期の品物(`INITIAL_INVENTORY` のキー)、入ったことのある面(`debutsGranted`)の `debut` の品物、種類の初登場の面(`debutStageOf`)をクリア済みでキーの値がその種類の正しい値(`parseItemKey` が通る。値段のない種類は入らない)、全開放なら値段のある種類の正しい値すべて。初登場の面に初めて入ったとき(1 回だけ)、`debut` の品物を手持ちの末尾に足す。
-- 盤面に置ける数 = 種類の上限(`typeLimitOf`) − 盤上のその種類(下限 0)。在庫にない・`allowedValues` にない値の品物は 0。手持ちに出ているかは見ない。
+- 部品は売り買いしない。**在庫**(置ける品物の集まり。数なし)と**★ お気に入り**(品物に付ける印の並び。数なし。置けるかどうかには関係しない)がある。
+- 在庫に入る品物(`isInStock`): 初期の品物(`INITIAL_INVENTORY` のキー)、入ったことのある面(`debutsGranted`)の `debut` の品物、種類の初登場の面(`debutStageOf`)をクリア済みでキーの値がその種類の正しい値(`parseItemKey` が通る。値段のない種類は入らない)、全開放なら値段のある種類の正しい値すべて。初登場の面に初めて入ったとき(1 回だけ)、`debut` の品物を ★ の末尾に足す。
+- 盤面に置ける数 = 種類の上限(`typeLimitOf`) − 盤上のその種類(下限 0)。在庫にない・`allowedValues` にない値の品物は 0。★ かどうかは見ない。
 - 値段(`PRICES`)は種類ごと(値によらず同じ)。コストの星・故障の面・部品代の表示に使い、コインは動かない。
 - 報酬: 初回クリアで REWARD_FIRST_CLEAR。さらに、その面でこれまで持っていなかった星 1 つごとに REWARD_PER_STAR。単元の初回修了は `applyLearned` で +`LESSON_REWARD`(5)。
 
@@ -45,9 +45,9 @@ export const GOODS: readonly GoodDef[]; // 盤の色(board-*)・配線の色(wir
 
 ```ts
 export interface SaveData {
-  version: 5;
+  version: 6;
   coins: number;
-  hand: ItemKey[];           // 手持ち: トレイに出しておく品物(足した順・重複なし。数はない)
+  favorites: ItemKey[];      // ★ お気に入り(付けた順・重複なし。数はない。パズル・実験室で共通)
   stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
   debutsGranted: number[];   // debut を渡し済みの面 id(その debut の品物は在庫に入る)
   lab?: { board?: BoardState; source?: SourceParams; settings?: LabSettings; example?: string; favorites?: string[]; recent?: string[] };   // 実験室(source は古いセーブを読むためだけで、書かない。favorites = 回路例のお気に入りの鍵(入れた順)、recent = 最近開いた鍵(新しい順・5 つまで)。どちらも盤や設定を変えても消えず、`parseSave` は文字列の配列だけ残して重複を除く。知らない鍵は表示のときに飛ばす)
@@ -61,7 +61,7 @@ export interface SaveData {
 
 - 省ける項目を足すだけなら version は上げない(古いセーブはそのまま読める)。
 - **全開放**: `debugUnlockAll` があると、`canPlay` は並びにあるすべての id で true、`isInStock` は値段のある種類の正しい値すべてで true。クリア・星・`debutsGranted`・コインは変えず、星の合計・全面クリアの判定は本当にクリアした面だけで数える。付け外しは `state.ts` の `setUnlockAll(store, on)`。
-- **手持ちを使わない面**: `types.ts` の `isInventoryFree(stage)` = `stage.lab || stage.custom || stage.lesson`。在庫・手持ちを見ない分岐(`placeableItemCount`・`fitBoardToStock`・`trayItems`・`defaultPlaceKey`・`swapChoice`・`ownedSwapKeys`・交換のポップアップ)はこれを見る。
+- **在庫を見ない面**: `types.ts` の `isInventoryFree(stage)` = `stage.lab || stage.custom || stage.lesson`。在庫を見ない分岐(`placeableItemCount`・`fitBoardToStock`・`trayItems`・`defaultPlaceKey`・`swapChoice`・交換のポップアップ)はこれを見る。
   - 単元の面の交換は `lessonSwapKeys` の使える値のチップ 1 段(ショップなし)、トレイは `trayGroups(types, true)` の種類ごとのボタン。
   - 実験室だけの分岐(`labUnlockedTypes`・`trayTypes` の開放・`LAB_LIMITS`・測定点の足し引き・信号源の「設定」・グラフの ms 表記など)は `stage.lab` のまま。
   - 自作の問題の `placeableItemCount` = 種類の上限 − 盤上のその種類(allowedValues は見る)、`fitBoardToStock` は上限だけで外す。
@@ -88,7 +88,7 @@ isCleared(save, stageId): boolean
 canPlay(save, stageId, worlds?): boolean              // 7 の解放の規則。並びにない id は false
 unlockSources(stageId, worlds?): number[]             // 解放の条件の面の id(どれかをクリアすると遊べる。並びの順。最初の面は []、id 5 は [3, 4]、id 6 は [5]。opensAfter のワールドの最初の面は [opensAfter])
 nextPlayableId(save, stageId, worlds?): number | null  // 結果シートの「次へ」の行き先。最後の面・次がまだ遊べないときは null(「一覧へ」になる)
-enterStage(save, stage): { save; granted }            // 初めて入る面の debut を手持ちの末尾に足す(すでにあれば足さない)。granted: Record<ItemKey, number> は UI 表示用(なければ {})
+enterStage(save, stage): { save; granted }            // 初めて入る面の debut を ★ の末尾に足す(すでにあれば足さない)。granted: Record<ItemKey, number> は UI 表示用(なければ {})
 applyClear(save, stageId, stars, board): { save; coinsEarned }  // 星は論理和、lastBoard も保存
 saveStageBoard(save, stageId, board): SaveData        // 未クリアでも途中の盤面を保存
 priceOf(type) / debutStageOf(type)                    // economy.ts の再 export
@@ -98,9 +98,9 @@ fitBoardToStock(save, stage, board): BoardState       // 前回の盤面を在�
 // src/game/stock.ts(progress.ts からも再 export)
 isInStock(save, key): boolean                         // 7 の在庫
 stockKeys(save, type): ItemKey[]                      // その種類の在庫の品物(値の小さい順。値のない種類は [type] か [])
-inHand(save, key): boolean
-addToHand(save, key): SaveData                        // 在庫にないキーは Error。すでにあれば同じ save
-removeFromHand(save, key): SaveData                   // なければ同じ save(在庫は減らない)
+isFavorite(save, key): boolean
+addFavorite(save, key): SaveData                      // 末尾に足す。parseItemKey が通らないキー・すでにあれば同じ save(在庫は見ない)
+toggleFavorite(save, key): SaveData                   // 付け外し。parseItemKey が通らないキーは同じ save(在庫は見ない)
 INITIAL_KEYS / debutOfStage(stageId)                  // 初期の品物のキー / 面の debut(面がなければ {})
 
 // src/game/save.ts
@@ -109,7 +109,7 @@ SAVE_KEY = 'circuit-puzzle:save:v1'
 loadSave(storage): SaveData        // ない・壊れ・形違い・getItem の例外は createInitialSave()
 writeSave(storage, save): void
 exportSave(save): string / importSave(text): SaveData   // 不正なら Error
-parseSave(raw: unknown): SaveData | null           // 返り値は常に version 5。手持ち(hand)のキーは parseItemKey で検証し、正しいキーだけを重複なしで残す(在庫にないキーも残す。置けるかは在庫で決まる)
+parseSave(raw: unknown): SaveData | null           // 返り値は常に version 6。★(favorites。version 5 の hand を移す)のキーは parseItemKey で検証し、正しいキーだけを重複なしで残す(在庫にないキーも残す。置けるかは在庫で決まる)
 ```
 
 - `lastBoard` の扱い(`parseSave`・`gotoStage`):
@@ -117,5 +117,5 @@ parseSave(raw: unknown): SaveData | null           // 返り値は常に version
   - `markerMoves` は読み書きする(形が不正なら項目ごと捨てる。盤面は読む)。動かした固定部品は `lastBoard` の位置で戻る(`withFixedParts` は同じ id を重ねない)。`gotoStage` は `withStageFixtures` のあと `restoreFixtures` で、動かせない固定部品・OUT を面の定義に戻す。
   - 長さ 0・重複の配線は拒否せず `normalizeWires` で掃除して読む。`gotoStage` も `fitBoardToStock` のあとに `normalizeWires` を通す。
 - 移行:
-  - version 4(品物ごとの個数): 持っていた品物(個数 1 以上・正しいキーだけ)を全部 `hand` に出す。並びは初期の品物の順のあとに、`CATALOG` の種類の順・値の小さい順。コインに、買った分を戻す = 品物ごとに max(0, 持っていた数 − 無料でもらった数) × その種類の値段(無料 = 初期の数 + `debutsGranted` の面の `debut` の数)。星・クリア・`debutsGranted`・品物・見た目・実験室・自作の問題・学ぶは残す。個数が壊れていれば不正。
-  - version 1〜3(種類ごとの個数): 手持ちは `PRICES` の値段でコインに換え、`hand` は初期の品物、`debutsGranted` は空にする(面に入り直すと `debut` を手持ちに足す)。コイン・星・クリアは残す。version 1・2 の `lastBoard` は捨てる(盤の座標が変わったため)。version 3 の `lastBoard` は残す。
+  - version 4(品物ごとの個数): 持っていた品物(個数 1 以上・正しいキーだけ)を全部 `favorites` に入れる。並びは初期の品物の順のあとに、`CATALOG` の種類の順・値の小さい順。コインに、買った分を戻す = 品物ごとに max(0, 持っていた数 − 無料でもらった数) × その種類の値段(無料 = 初期の数 + `debutsGranted` の面の `debut` の数)。星・クリア・`debutsGranted`・品物・見た目・実験室・自作の問題・学ぶは残す。個数が壊れていれば不正。
+  - version 1〜3(種類ごとの個数): 古い手持ちは `PRICES` の値段でコインに換え、`favorites` は初期の品物、`debutsGranted` は空にする(面に入り直すと `debut` を ★ に足す)。コイン・星・クリアは残す。version 1・2 の `lastBoard` は捨てる(盤の座標が変わったため)。version 3 の `lastBoard` は残す。

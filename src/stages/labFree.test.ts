@@ -59,7 +59,7 @@ describe('実験室は数と値の制限なし(T89)', () => {
   it('fitBoardToStock は何もしない。交換は買わずにそのまま', () => {
     const b = addPart(EMPTY_BOARD, { type: 'capacitor', x: 2, y: 2, value: 1e-4 });
     expect(fitBoardToStock(save, LAB_STAGE, b)).toBe(b);
-    expect(swapChoice(save, LAB_STAGE, b, b.parts[0], 'capacitor:0.001')).toEqual({ kind: 'free' });
+    expect(swapChoice(save, LAB_STAGE, b, b.parts[0], 'capacitor:0.001')).toEqual({ kind: 'swap' });
   });
   it('電池 3 個・信号源 2 個の盤面が検証と評価を通る', () => {
     let b = labInitialBoard();

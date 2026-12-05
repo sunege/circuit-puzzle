@@ -72,3 +72,7 @@
 - 在庫に入る条件・部品代・コストの星
 
 ## 実装メモ
+- `hand` → `favorites`(version 6)。`stock.ts` に `isFavorite`・`addFavorite`・`toggleFavorite`、`trayItems.ts` に `favoriteItems`、`swapModel.ts` に `allSwapKeys`(「すべて」の並び)・`favoriteSwapKeys`・`allSwapCount`・`swapChipInfo(choice, favorite?)`。`SwapChoice` は `current | swap | blocked`。
+- 値が決まっている種類(`allowedValues`。実験室を除く)・単元の面の交換は、タブなしの 1 段(使える値 ∩ 在庫)のまま。そこでは「在庫から選ぶ」の格子(未解放の値を見せる)はなくなった。
+- `trayStock.ts` は削除。`trayStockModel.ts` は `favoriteChipInfo`(★ を編集の格子)と `partCostText` だけ。`initialStockKey`・`stockGuide` は使わなくなったので消した。タブの記憶は `lastUsed.ts` の `lastSwapTab`。
+- プレビュー確認済み(375 px。面 9 = id 12 のコンデンサ・抵抗、実験室)。id 3 は単体テスト(`trayItems`)で確認し、画面では見ていない。

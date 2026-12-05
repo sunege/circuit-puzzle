@@ -10,11 +10,11 @@ import type { WorldDef } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
 import { DEFAULT_LAB_SETTINGS } from '../stages/lab';
 import type { LabSettings } from '../stages/lab';
-import { INITIAL_KEYS, addToHand, isInStock, valueAllowed } from './stock';
+import { INITIAL_KEYS, addFavorite, isInStock, valueAllowed } from './stock';
 import { PART_DEBUT_STAGE, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
 
 export { debutStageOf, priceOf } from './economy';
-export { addToHand, fitBoardToStock, inHand, isInStock, removeFromHand, stockKeys } from './stock';
+export { addFavorite, fitBoardToStock, isFavorite, isInStock, stockKeys, toggleFavorite } from './stock';
 
 export interface StageStars {
   clear: boolean;
@@ -66,9 +66,9 @@ export function saveLabSettings(save: SaveData, settings: LabSettings): SaveData
 }
 
 export interface SaveData {
-  version: 5;
+  version: 6;
   coins: number;
-  hand: ItemKey[]; // 手持ち: トレイに出しておく品物(足した順・重複なし。数はない)
+  favorites: ItemKey[]; // ★ お気に入り(付けた順・重複なし。数はない)
   stages: Record<number, StageProgress>;
   debutsGranted: number[]; // debut を支給済みの面 id
   lab?: LabSave; // 実験室の盤面と信号源(T72。省ける)
@@ -88,7 +88,7 @@ export interface Look {
 export const NO_STARS: StageStars = { clear: false, precision: false, cost: false };
 
 export function createInitialSave(): SaveData {
-  return { version: 5, coins: 0, hand: [...INITIAL_KEYS], stages: {}, debutsGranted: [] };
+  return { version: 6, coins: 0, favorites: [...INITIAL_KEYS], stages: {}, debutsGranted: [] };
 }
 
 export function isCleared(save: SaveData, stageId: number): boolean {
@@ -157,14 +157,14 @@ export function nextPlayableId(save: SaveData, stageId: number, worlds: readonly
   return next !== null && canPlay(save, next, worlds) ? next : null;
 }
 
-/** 面に入る。初登場の品物があり、まだ支給していなければ、手持ちの末尾に足す(すでにあれば足さない)。 */
+/** 面に入る。初登場の品物があり、まだ支給していなければ、★ の末尾に足す(すでにあれば足さない)。 */
 export function enterStage(save: SaveData, stage: StageDef): { save: SaveData; granted: Record<ItemKey, number> } {
   if (!stage.debut || save.debutsGranted.includes(stage.id)) return { save, granted: {} };
   let next: SaveData = { ...save, debutsGranted: [...save.debutsGranted, stage.id] };
   const granted: Record<ItemKey, number> = {};
   for (const [key, n] of Object.entries(stage.debut)) {
     if (n <= 0) continue;
-    next = addToHand(next, key);
+    next = addFavorite(next, key);
     granted[key] = n;
   }
   return { save: next, granted };
@@ -209,7 +209,7 @@ type StageLimits = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' 
 
 /**
  * その品物を盤面にあと何個置けるか。在庫にない、または allowedValues にない値の品物は 0。
- * それ以外は 種類の上限 − 盤上のその種類の数(下限 0)。手持ちに出ているかは見ない。固定部品は数えない。
+ * それ以外は 種類の上限 − 盤上のその種類の数(下限 0)。★ かどうかは見ない。固定部品は数えない。
  * 実験室は、開放済みの種類(`labUnlockedTypes`)なら上限まで、そうでなければ 0。自作・単元の面は在庫も見ず、上限だけ。
  */
 export function placeableItemCount(save: SaveData, stage: StageLimits, board: BoardState, key: ItemKey): number {

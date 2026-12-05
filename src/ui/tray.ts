@@ -2,19 +2,15 @@ import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType } from '../board/model';
 import type { SaveData } from '../game/progress';
-import { isInventoryFree } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { h } from './dom';
 import { lastFamilyType, lastUsedKey } from './lastUsed';
 import { availableCount, trayTypes } from './placement';
 import { createTrayButton } from './trayButton';
 import type { TrayButton } from './trayButton';
-import { openTrayStock } from './trayStock';
-import type { TrayStock } from './trayStock';
-import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, trayGroups, trayTypeReason } from './trayModel';
+import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, trayGroups } from './trayModel';
 import type { TrayGroup } from './trayModel';
 import { repairsLeft } from '../stages/fault';
-import { valuesFixedByStage } from './trayItems';
 import { createScroller, wheelToHorizontal } from './trayScroll';
 
 export { symbolIcon } from './traySymbol';
@@ -30,30 +26,25 @@ export interface TraySink {
 }
 
 export interface Tray {
-  /** 残り個数・選択状態を描き直す。盤面の履歴・手持ち・選択状態が変わったときに呼ぶ。 */
+  /** 残り個数・選択状態を描き直す。盤面の履歴・在庫・選択状態が変わったときに呼ぶ。 */
   update(): void;
   destroy(): void;
 }
 
-/** 手持ちの参照と、「＋ 在庫」からの手持ちの出し入れ。 */
+/** セーブの参照と、部品カードを開く窓口。 */
 export interface TrayContext {
   getSave(): SaveData;
-  /** 在庫の品物を手持ちに出す・しまうを切り替える。 */
-  toggleHand(key: ItemKey): void;
-  /** 「＋ 在庫」のポップアップを重ねる要素(play の画面)。 */
-  popoverHost: HTMLElement;
   /** 部品カードを開く(T62)。長押し・右クリック・「? 説明」から。 */
   openCard(type: PartType): void;
 }
 
 const HELP_MESSAGE = '説明する種類を選んでください';
-const STOCK_MESSAGE = '在庫を開く種類を選んでください';
 
 /**
  * 部品トレイ(T82)。その面で置ける種類のボタンだけを並べる(右肩に「盤上の数/上限」・置けない理由)。
- * 押すと既定の値(最後に使った値か手持ちの最小)を選んで盤をタップで置く。値は置いた直後に選ぶ。
+ * 押すと既定の値(最後に使った値 → ★ → 種類の既定の値)を選んで盤をタップで置く。値は置いた直後に選ぶ。
  * まとまりの仲間(T120。トランジスタなど)は 1 つのボタンにまとめ、最後に使った仲間(なければ最初に置ける仲間)を置く。
- * 手持ちに出ていなければ「＋ 在庫」の格子を開く。最後の「＋ 在庫」(押してから種類を選ぶ)で手持ちの出し入れ、「? 説明」(か長押し・右クリック)で部品カード。
+ * 在庫になければ揺らして理由を出す。最後の「? 説明」(か長押し・右クリック)で部品カード。
  */
 export function mountTray(
   el: HTMLElement,
@@ -64,10 +55,7 @@ export function mountTray(
 ): Tray {
   let groups: TrayGroup[] = [];
   let buttons: TrayButton[] = [];
-  let stockPop: TrayStock | null = null;
-  let stockType: PartType | null = null;
   let helpPending = false;
-  let stockPending = false;
 
   const keyFor = (type: PartType): ItemKey | null =>
     defaultPlaceKey(ctx.getSave(), stage, getBoard(), type, lastUsedKey(type));
@@ -81,46 +69,14 @@ export function mountTray(
     return t === null ? null : keyFor(t);
   };
 
-  /** 「? 説明」「＋ 在庫」は種類を選ぶ待ちの状態。どちらかが待ちの間は案内の文を出す。 */
   const showPending = (): void => {
     helpButton.classList.toggle('open', helpPending);
     helpButton.setAttribute('aria-pressed', String(helpPending));
-    stockButton.classList.toggle('open', stockPending);
-    stockButton.setAttribute('aria-pressed', String(stockPending));
-    helpMsg.hidden = !helpPending && !stockPending;
-    helpMsg.textContent = stockPending ? STOCK_MESSAGE : HELP_MESSAGE;
+    helpMsg.hidden = !helpPending;
   };
   const setHelp = (on: boolean): void => {
     helpPending = on;
-    if (on) stockPending = false;
     showPending();
-  };
-  const setStock = (on: boolean): void => {
-    stockPending = on;
-    if (on) helpPending = false;
-    showPending();
-  };
-
-  const closeStock = (): void => stockPop?.close();
-
-  const openStock = (button: TrayButton, type: PartType): void => {
-    closeStock();
-    stockType = type;
-    stockPop = openTrayStock({
-      host: ctx.popoverHost,
-      anchor: () => (button.el.isConnected ? button.el.getBoundingClientRect() : null),
-      stage,
-      type,
-      save: ctx.getSave,
-      toggle: ctx.toggleHand,
-      ignoreOutside: (t) => el.contains(t),
-      onClose: () => {
-        stockPop = null;
-        stockType = null;
-        update();
-      },
-    });
-    update();
   };
 
   const armedIn = (g: TrayGroup, armed: ItemKey | null): boolean => {
@@ -135,26 +91,12 @@ export function mountTray(
       ctx.openCard(shownType(g));
       return;
     }
-    if (stockPending) {
-      setStock(false);
-      openStock(button, shownType(g));
-      return;
-    }
-    const save = ctx.getSave();
     const key = groupKey(g);
     if (key !== null) {
-      closeStock();
       sink.setArmed(armedIn(g, sink.getArmed()) ? null : key);
       return;
     }
-    // どの仲間も置けない: 手持ちに出ていない種類は「＋ 在庫」の格子を開き、在庫にない・上限なら揺らす
-    const type = g.members.find((t) => trayTypeReason(save, stage, getBoard(), t) === 'hand');
-    if (type !== undefined) {
-      if (stockType === type) closeStock();
-      else openStock(button, type);
-      return;
-    }
-    closeStock();
+    // どの仲間も置けない(在庫にない・上限)
     button.shake();
   };
 
@@ -167,7 +109,6 @@ export function mountTray(
         ctx.openCard(shownType(g));
       },
       onDragStart: () => {
-        closeStock();
         sink.setArmed(null);
       },
       onDrag: (key, phase, x, y) => sink.trayDrag(key, phase, x, y),
@@ -177,8 +118,6 @@ export function mountTray(
 
   const helpButton = h('button', { class: 'tray-help', type: 'button', 'aria-label': '部品の説明', 'aria-pressed': 'false' }, '? 説明');
   helpButton.addEventListener('click', () => setHelp(!helpPending));
-  const stockButton = h('button', { class: 'tray-stock', type: 'button', 'aria-label': '在庫から手持ちに出す', 'aria-pressed': 'false' }, '＋ 在庫');
-  stockButton.addEventListener('click', () => setStock(!stockPending));
   const helpMsg = h('div', { class: 'tray-help-msg', role: 'status', hidden: '' }, HELP_MESSAGE);
   const typesEl = h('div', { class: 'tray-types', role: 'group', 'aria-label': '部品の種類' });
   // 故障の面(T104)は部品を置かない(盤を編集できない)
@@ -193,7 +132,7 @@ export function mountTray(
     const board = getBoard();
     const save = ctx.getSave();
     const armed = sink.getArmed();
-    // 手持ちが変わって種類が増減したら、ボタンを作り直す
+    // 在庫が変わって種類が増減したら、ボタンを作り直す
     const nextTypes = stage.fault ? [] : trayTypes(stage, save);
     const sig = (gs: TrayGroup[]): string => gs.map((g) => `${g.id}:${g.members.join('+')}`).join();
     const nextGroups = trayGroups(nextTypes, stage.lesson === true);
@@ -201,8 +140,7 @@ export function mountTray(
       groups = nextGroups;
       const old = new Map(buttons.map((b) => [`${b.group.id}:${b.group.members.join('+')}`, b]));
       buttons = groups.map((g) => old.get(`${g.id}:${g.members.join('+')}`) ?? makeButton(g));
-      typesEl.replaceChildren(...buttons.map((b) => b.el), stockButton, helpButton);
-      if (stockType !== null && !nextTypes.includes(stockType)) closeStock();
+      typesEl.replaceChildren(...buttons.map((b) => b.el), helpButton);
     }
     for (const b of buttons) {
       const g = b.group;
@@ -214,13 +152,7 @@ export function mountTray(
       emptyEl.textContent = `この面は部品を置きません。テスターで調べて、壊れた部品を新品に交換します${left > 0 ? `(あと ${left} 回)` : '(交換できる回数を使い切りました)'}`;
     }
     helpButton.hidden = groups.length === 0;
-    // 使える値が決まっている種類だけの面は、手持ちを使わないので「＋ 在庫」を出さない
-    stockButton.hidden = isInventoryFree(stage) || nextTypes.every((t) => valuesFixedByStage(stage, t));
-    if (groups.length === 0) {
-      setHelp(false);
-      setStock(false);
-    }
-    stockPop?.update();
+    if (groups.length === 0) setHelp(false);
     scroller.refresh();
     if (armed && availableCount(stage, board, armed, save) <= 0) sink.setArmed(null);
   }
@@ -229,7 +161,6 @@ export function mountTray(
   return {
     update,
     destroy() {
-      stockPop?.close();
       scroller.destroy();
       el.replaceChildren();
     },

@@ -3,7 +3,7 @@ import { EMPTY_BOARD } from '../board/model';
 import { getStage } from '../stages';
 import { applyClear, createInitialSave, enterStage } from './progress';
 import type { SaveData, StageStars } from './progress';
-import { addToHand, inHand, isInStock, removeFromHand, stockKeys } from './stock';
+import { addFavorite, isFavorite, isInStock, stockKeys, toggleFavorite } from './stock';
 
 const ONE: StageStars = { clear: true, precision: false, cost: false };
 const cleared = (...ids: number[]): SaveData => ids.reduce((s, id) => applyClear(s, id, ONE, EMPTY_BOARD).save, createInitialSave());
@@ -64,25 +64,26 @@ describe('在庫', () => {
   });
 });
 
-describe('手持ち', () => {
-  it('在庫から足す・しまう。すでにあれば同じ save、在庫にないキーは Error', () => {
+describe('★ お気に入り', () => {
+  it('toggleFavorite で付け外しできる。在庫は見ない。読めないキーは同じ save', () => {
     const s = cleared(1, 2);
-    const a = addToHand(s, 'resistor:3000');
-    expect(a.hand.at(-1)).toBe('resistor:3000');
-    expect(inHand(a, 'resistor:3000')).toBe(true);
-    expect(addToHand(a, 'resistor:3000')).toBe(a);
-    expect(() => addToHand(s, 'diode')).toThrow(Error);
-    const b = removeFromHand(a, 'resistor:3000');
-    expect(inHand(b, 'resistor:3000')).toBe(false);
-    expect(isInStock(b, 'resistor:3000')).toBe(true); // しまっても在庫は残る
-    expect(removeFromHand(b, 'resistor:3000')).toBe(b);
+    const a = toggleFavorite(s, 'resistor:3000');
+    expect(a.favorites.at(-1)).toBe('resistor:3000');
+    expect(isFavorite(a, 'resistor:3000')).toBe(true);
+    const b = toggleFavorite(a, 'resistor:3000');
+    expect(isFavorite(b, 'resistor:3000')).toBe(false);
+    expect(isInStock(b, 'resistor:3000')).toBe(true); // 外しても在庫は残る
+    expect(toggleFavorite(s, 'laser')).toBe(s);
+    expect(toggleFavorite(s, 'resistor:1234')).toBe(s);
+    expect(isFavorite(toggleFavorite(s, 'diode'), 'diode')).toBe(true); // 在庫になくても付く
+    expect(addFavorite(a, 'resistor:3000')).toBe(a);
   });
 
   it('enterStage は debut を末尾に足し、すでにあれば足さない', () => {
-    const base = addToHand(cleared(1, 2), 'resistor:1800');
+    const base = addFavorite(cleared(1, 2), 'resistor:1800');
     const r = enterStage(base, getStage(3));
     expect(r.granted).toEqual({ 'resistor:1800': 2 });
-    expect(r.save.hand.filter((k) => k === 'resistor:1800')).toHaveLength(1);
+    expect(r.save.favorites.filter((k) => k === 'resistor:1800')).toHaveLength(1);
     expect(r.save.debutsGranted).toContain(3);
   });
 });
