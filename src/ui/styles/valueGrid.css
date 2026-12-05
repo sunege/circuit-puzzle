@@ -105,3 +105,90 @@
   grid-column: 1 / -1;
   min-width: 0;
 }
+
+/* ---- 手持ちの ON/OFF のトグル(トレイの「＋ 在庫」・交換の「手持ちを整える」) ---- */
+.vg-chip {
+  position: relative;
+}
+
+.vg-chip:not(.toggle) .vg-toggle,
+.vg-chip.toggle .vg-chip-sub {
+  display: none;
+}
+
+.vg-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 1.2em;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.vg-switch {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--border);
+}
+
+.vg-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform 0.12s;
+}
+
+.vg-chip.on .vg-switch {
+  background: var(--accent);
+}
+
+.vg-chip.on .vg-switch::after {
+  transform: translateX(10px);
+  background: var(--accent-text);
+}
+
+.vg-chip.on .vg-toggle {
+  color: var(--accent);
+}
+
+/* トグルのマスの「今の値」: 塗らずに太い枠と「いま」の札(ON の色と区別する) */
+.vg-chip.toggle.current {
+  color: var(--text);
+  background: var(--surface-2);
+  border: 2px solid var(--accent);
+}
+
+.vg-chip.toggle.current .vg-chip-value {
+  color: var(--text);
+}
+
+.vg-chip-now {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 7px;
+}
+
+.vg-chip-now[hidden] {
+  display: none;
+}
+
+.vg-chip.toggle[aria-pressed='true'] {
+  box-shadow: none;
+}

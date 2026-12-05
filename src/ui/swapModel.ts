@@ -67,16 +67,6 @@ export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
   }
 }
 
-/** 「手持ちを整える」状態のチップ: 手持ちの値(今の値以外)は「しまう」の札。今の値は盤に置いてあるのでそのまま(しまえない)。 */
-export function swapTidyChipInfo(choice: SwapChoice): ValueGridChipInfo {
-  return choice.kind === 'hand' ? { sub: 'しまう', emphasis: true, title: '手持ちから在庫に戻す' } : swapChipInfo(choice);
-}
-
-/** 手持ちから在庫に戻せるか(手持ちの値で、今の値ではないもの)。 */
-export function canStow(choice: SwapChoice): boolean {
-  return choice.kind === 'hand';
-}
-
 /**
  * 交換の最初の段に並べる品物(T81): part と同じ種類で、今の値か手持ちにあるもの。値の小さい順。
  * 値のない種類は今の 1 つだけ。実験室(T89)・自作の問題(T108)は手持ちの段を出さないので、今の 1 つだけ。

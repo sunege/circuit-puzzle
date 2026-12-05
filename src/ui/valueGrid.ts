@@ -22,6 +22,8 @@ export interface ValueGridChipInfo {
   emphasis?: boolean;
   /** ツールチップ。 */
   title?: string;
+  /** 手持ちの ON/OFF のトグル(在庫の格子)。あればマスの下段にスイッチと「ON」「OFF」を出し、`aria-pressed` はこの値になる。 */
+  on?: boolean;
 }
 
 export interface ValueGridOptions {
@@ -50,6 +52,10 @@ interface Chip {
   key: ItemKey;
   btn: HTMLButtonElement;
   sub: HTMLSpanElement;
+  /** トグルの下段(スイッチの絵と ON/OFF の文字)。トグルのマスだけ使う。 */
+  toggleText: HTMLSpanElement;
+  /** 今の値の札「いま」(トグルのマスだけ)。 */
+  now: HTMLSpanElement;
 }
 
 export function createValueGrid(opts: ValueGridOptions): ValueGrid {
@@ -84,9 +90,11 @@ export function createValueGrid(opts: ValueGridOptions): ValueGrid {
       const item = parseItemKey(key);
       const label = item?.value === undefined ? CATALOG[type].label : formatValue(type, item.value);
       const sub = h('span', { class: 'vg-chip-sub' });
-      const btn = h('button', { class: 'vg-chip', type: 'button', 'data-key': key }, h('span', { class: 'vg-chip-value' }, label), sub);
+      const toggleText = h('span', { class: 'vg-toggle-text' });
+      const now = h('span', { class: 'vg-chip-now', hidden: '' }, 'いま');
+      const btn = h('button', { class: 'vg-chip', type: 'button', 'data-key': key }, now, h('span', { class: 'vg-chip-value' }, label), sub, h('span', { class: 'vg-toggle', 'aria-hidden': 'true' }, h('span', { class: 'vg-switch' }), toggleText));
       btn.addEventListener('click', () => opts.onPick(key));
-      return { key, btn, sub };
+      return { key, btn, sub, toggleText, now };
     });
     detailWrap.remove();
     chipsEl.replaceChildren(...chips.map((c) => c.btn));
@@ -97,7 +105,12 @@ export function createValueGrid(opts: ValueGridOptions): ValueGrid {
     for (const c of chips) {
       const info = opts.chipInfo(c.key);
       c.sub.textContent = info.sub;
-      c.btn.setAttribute('aria-pressed', String(c.key === selected));
+      const toggle = info.on !== undefined;
+      c.btn.classList.toggle('toggle', toggle);
+      c.btn.classList.toggle('on', info.on === true);
+      c.toggleText.textContent = info.on === true ? 'ON' : 'OFF';
+      c.now.hidden = !(toggle && info.current === true);
+      c.btn.setAttribute('aria-pressed', String(toggle ? info.on === true : c.key === selected));
       c.btn.classList.toggle('dim', info.dim === true);
       c.btn.classList.toggle('current', info.current === true);
       c.btn.classList.toggle('emphasis', info.emphasis === true);

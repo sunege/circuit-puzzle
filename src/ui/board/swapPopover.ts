@@ -10,8 +10,8 @@ import type { StageDef } from '../../stages/types';
 import { openPopover } from '../popover';
 import type { AnchorRect, Popover, PopoverOptions } from '../popover';
 import { h } from '../dom';
-import { partCostText } from '../trayStockModel';
-import { canStow, familySwapTypes, lessonSwapKeys, handSwapKeys, swapChipInfo, swapChoice, swapTidyChipInfo } from '../swapModel';
+import { partCostText, stockChipInfo, stockGuide } from '../trayStockModel';
+import { familySwapTypes, lessonSwapKeys, handSwapKeys, swapChipInfo, swapChoice } from '../swapModel';
 import { valuesFixedByStage } from '../trayItems';
 import { createSwapFamily, createSwapOwned } from './swapOwned';
 import { createValueGrid } from '../valueGrid';
@@ -28,8 +28,8 @@ export interface SwapPopoverOptions extends Pick<PopoverOptions, 'prefer' | 'onP
   board(): BoardState;
   /** 値(まとまりの部品は種類)を選んだ。fromStock なら手持ちにない在庫の値なので、手持ちにも出す。ポップアップは閉じてから呼ぶ。 */
   onSwap(key: ItemKey, fromStock: boolean): void;
-  /** 「手持ちを整える」で値を手持ちから在庫に戻す(盤の部品は変えない)。 */
-  onStow(key: ItemKey): void;
+  /** 「手持ちを整える」の格子で、手持ちに入れる・在庫に戻すを切り替える(盤の部品は変えない)。 */
+  toggleHand(key: ItemKey): void;
 }
 
 export function openSwapPopover(o: SwapPopoverOptions): Popover {
@@ -44,10 +44,11 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
   };
   const body = h('div', { class: 'swap-body' });
   const back = h('button', { class: 'swap-back', type: 'button' }, '‹ 手持ち');
-  const showOwned = (tidy = false): void => {
+  const showOwned = (): void => {
     grid?.destroy();
     grid = null;
     back.remove();
+    done.remove();
     body.replaceChildren(
       createSwapOwned({
         type: o.part.type,
@@ -55,20 +56,32 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
         chipInfo: (key) => swapChipInfo(choice(key)),
         onPick: pick,
         onStock: showStock,
-        tidy,
         // 使える値が決まっている種類は手持ちを使わないので整えない
-        ...(valuesFixedByStage(o.stage, o.part.type) ? {} : { onTidy: (on: boolean) => showOwned(on) }),
-        tidyChipInfo: (key) => swapTidyChipInfo(choice(key)),
-        canStow: (key) => canStow(choice(key)),
-        onStow: (key) => {
-          o.onStow(key);
-          showOwned(true);
-        },
+        ...(valuesFixedByStage(o.stage, o.part.type) ? {} : { onTidy: showTidy }),
       }),
     );
     popover.reposition();
   };
+  /** 「手持ちを整える」: 在庫の全部の値のトグルの格子(トレイの「＋ 在庫」と同じ)。押しても格子は作り直さず、桁のタブも動かない。 */
+  const showTidy = (): void => {
+    grid?.destroy();
+    back.remove();
+    grid = createValueGrid({
+      type: o.part.type,
+      selected: current,
+      chipInfo: (key) => stockChipInfo(o.save(), o.stage, key, current),
+      onPick: (key) => {
+        o.toggleHand(key);
+        grid?.update();
+      },
+    });
+    grid.select(null);
+    body.replaceChildren(h('p', { class: 'stock-cost' }, partCostText(o.part.type)), h('p', { class: 'stock-guide' }, stockGuide(o.stage, o.part.type, 1)), grid.el);
+    popover.el.querySelector('.popover-head')?.prepend(done);
+    popover.reposition();
+  };
   const showStock = (): void => {
+    done.remove();
     grid = createValueGrid({
       type: o.part.type,
       lab: isInventoryFree(o.stage), // 実験室・自作の問題はコンデンサが 1 nF〜(T92・T108)
@@ -92,6 +105,8 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
     );
     popover.reposition();
   };
+  const done = h('button', { class: 'swap-back', type: 'button' }, '完了');
+  done.addEventListener('click', () => showOwned());
   back.addEventListener('click', () => showOwned());
   const label = CATALOG[o.part.type].label;
   const title = o.title ?? (o.part.value === undefined ? `${label}を交換` : `${label} ${formatValue(o.part.type, o.part.value)} を交換`);

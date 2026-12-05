@@ -34,7 +34,7 @@
   - `createTrayButton(group, handlers)` は名前が `PART_FAMILY_LABELS`、記号と `data-type` はそのとき置く仲間(置けなければ最初の仲間)、まとまりは `data-family`。長押し・右クリックのカードは置く仲間のもの。
 - `trayStock.ts`(DOM): `openTrayStock({ host, anchor, stage, type, save, toggle, ignoreOutside?, onClose }): { update(); close() }`。
   - `popover.ts` のポップアップ(`.tray-stock-popover`、上に優先。見出し「抵抗の在庫」)に、部品代の行 `.stock-cost`・案内 `.stock-guide`・`valueGrid`。マスを押すたびに `toggle(key)` で手持ちに出す・しまうを切り替える(盤の部品は変えない)。host は `.screen.play`。トレイの `update()` のたびに中身と位置を直す。
-- `trayStockModel.ts`(純粋): `stockChipInfo(save, stage, key)`(手持ちは `✓` と強調、在庫にないものは「未解放」で押せない、面で使えない値は薄く)、`partCostText(type)`(「部品代 5 コイン(コストの星の目安)」)、`stockGuide(stage, type, handCount)`(手持ちが空なら「＋ 在庫から出してください」、あれば「✓ の値を押すと在庫に戻します」)。
+- `trayStockModel.ts`(純粋): `stockChipInfo(save, stage, key, current?)`(手持ちの ON/OFF のトグル `on`。在庫にないものは「未解放」で押せない、面で使えない値は薄く、`current` は交換の今の値の「いま」の札)、`partCostText(type)`(「部品代 5 コイン(コストの星の目安)」)、`stockGuide(stage, type, handCount)`(手持ちが空なら「＋ 在庫から出してください」、あれば「ON の値がトレイと交換に並びます」)。
 - `costLine.ts`: `createCostLine(stage): { el; update(board) }`。`.tray` の `.tray-cost` に「いまのコスト 25 / 想定解 15 コイン」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。純粋な `costText` も export。`showsCost(stage)`(T179)は単元の面・実験室・ブラックボックスで false(行を作らない)。単元の面ではヘッダーの所持コイン(`PlayHeader.coins`)も null。
 
 #### 面の一覧まわり
@@ -53,7 +53,7 @@
 
 - `screens/shop.ts`: ヘッダーと `.shop-body`(スクロール)の 2 段。説明 `.shop-intro`・パネル `.shop-panel`(中に「道具・飾り」の棚)・脚注 `.shop-foot`。素子の棚はない(素子は在庫と手持ち)。結果シートに「ショップへ」はなく、入口はヘッダーのコイン・ホームのショップ・机の空き札。
 - `valueGrid.ts`(DOM。交換の「在庫から選ぶ」とトレイの「＋ 在庫」で使う): `createValueGrid(opts): ValueGrid { el; update(); select(key | null); destroy() }`。
-  - `opts` は `{ type; lab?; selected?; chipInfo(key) => { sub; dim?; disabled?; current?; emphasis?; title? }; onPick(key); detail?(key) => HTMLElement | null }`。
+  - `opts` は `{ type; lab?; selected?; chipInfo(key) => { sub; dim?; disabled?; current?; emphasis?; title?; on? }(`on` があればマスの下段にスイッチと ON/OFF を出し、`aria-pressed` は `on`。`current` と合わせると「いま」の札); onPick(key); detail?(key) => HTMLElement | null }`。
   - 桁のタブ `.vg-decades` / `button.vg-decade`(`decadeTabs(type)`、2 つ以上のときだけ)と値のチップ `.vg-chips` / `button.vg-chip[data-key]`(`.dim` `.current` `.emphasis`、選んだものは `aria-pressed`)。押すと `onPick` だけ呼ぶ(選ぶのは呼び出し側が `select`)。
   - 選んだチップの行の最後の後ろに `.vg-detail`(`grid-column: 1 / -1`)を差し込み、`detail(key)` の要素を入れる。列数はチップの `offsetTop` から数え、ResizeObserver で直す。CSS は `styles/valueGrid.css`。
 - `shopModel.ts`(純粋): `decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 4 桁 + 10 H、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`usableInStage(stage, type, value)`(種類の上限 `typeLimitOf` が 0 なら false、値は allowedValues にあるか)。
