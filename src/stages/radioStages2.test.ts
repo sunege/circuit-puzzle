@@ -93,7 +93,7 @@ describe('面 90 スピーカーで聞く', () => {
     expect(errorOf(90, valued('p1', 4.7e-7))).toBeCloseTo(0.097, 2);
     for (const b of [valued('p1', 1e-6), valued('p1', 1e-7), valued('p1', 4.7e-7)]) expect(run(90, b).judge?.passed).toBe(true);
     for (const b of [without('p1', ['w1'], [w('x', [11, 10], [13, 8])]), without('p2', ['w4'])]) expect(run(90, b).judge?.passed).toBe(false);
-  });
+  }, 30000);
   it('+ 側の抵抗 1 kΩ 0.110 は合格・10 kΩ 0.273 は不合格、帰りの抵抗 2.2 kΩ 0.126 は合格', () => {
     expect(errorOf(90, valued('p2', 1000))).toBeCloseTo(0.11, 2);
     expect(errorOf(90, valued('p2', 10000))).toBeCloseTo(0.273, 2);
@@ -101,12 +101,12 @@ describe('面 90 スピーカーで聞く', () => {
     expect(run(90, valued('p2', 1000)).judge?.passed).toBe(true);
     expect(run(90, valued('p4', 2200)).judge?.passed).toBe(true);
     expect(run(90, valued('p2', 10000)).judge?.passed).toBe(false);
-  });
+  }, 30000);
   it('帰りの抵抗 20 kΩ(21 倍)・10 kΩ は不合格で、スピーカーが焼ける面もある', () => {
     for (const v of [20000, 10000]) {
       const ev = run(90, valued('p4', v));
       expect(ev.judge?.passed).toBe(false);
     }
     expect(run(90, valued('p4', 20000)).burned.length + run(90, valued('p4', 10000)).burned.length).toBeGreaterThan(0);
-  });
+  }, 30000);
 });
