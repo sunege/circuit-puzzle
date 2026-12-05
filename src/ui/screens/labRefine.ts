@@ -1,5 +1,5 @@
 // 実験室: 拡大した区間を細かく計算し直した結果の持ち主(T129)。実験室を開いている間だけ。
-import { labDtFor } from '../../stages/lab';
+import { labStageDt } from '../../stages/lab';
 import { labRefineDt, refineLabWindow } from '../../stages/labRefine';
 import type { RefinedWindow } from '../../stages/labRefine';
 import type { StageDef } from '../../stages/types';
@@ -72,7 +72,7 @@ export function createLabRefine(o: LabRefineOptions): LabRefine {
     const w = window();
     if (!m || !w || o.getView().mode !== 'wave' || m.evaluation.probes.length === 0 || current() !== null) return false;
     const width = o.plotWidth();
-    const dt = labDtFor(d, m.board);
+    const dt = labStageDt(o.stage, m.board);
     if (!(width > 0) || labRefineDt(w.t0, w.t1) >= dt) return false;
     return (w.t1 - w.t0) / dt < width / 2;
   };

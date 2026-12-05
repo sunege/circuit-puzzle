@@ -56,7 +56,8 @@ describe('実験室の設定(T91)', () => {
 
   it('parseLabSettings は候補外を捨てる', () => {
     expect(parseLabSettings({ durationS: 0.5, cols: 21, rows: 15 })).toEqual({ durationS: 0.5, cols: 21, rows: 15 });
-    expect(parseLabSettings({ durationS: 3, cols: 15, rows: 13 })).toBeUndefined();
+    expect(parseLabSettings({ durationS: 0, cols: 15, rows: 13 })).toBeUndefined();
+    expect(parseLabSettings({ durationS: 3, cols: 15, rows: 13 })).toEqual({ durationS: 3, cols: 15, rows: 13 }); // 一覧にない観測時間も受ける(T242)
     expect(parseLabSettings({ durationS: 2, cols: 16, rows: 13 })).toBeUndefined();
     expect(parseLabSettings({ durationS: 2, cols: 15, rows: 15 })).toBeUndefined();
     expect(parseLabSettings(5)).toBeUndefined();

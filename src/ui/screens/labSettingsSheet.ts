@@ -1,6 +1,6 @@
 // 実験室の設定のシート(T92・T93): 観測時間・盤の大きさを選ぶ。
 import { saveLabBoard, saveLabSettings } from '../../game/progress';
-import { DEFAULT_LAB_SETTINGS, LAB_DURATIONS, LAB_SIZES, LAB_STAGE_ID } from '../../stages/lab';
+import { DEFAULT_LAB_SETTINGS, LAB_DURATIONS, LAB_SIZES, LAB_STAGE_ID, withCurrentValue } from '../../stages/lab';
 import type { LabSettings } from '../../stages/lab';
 import { resizeLabBoard } from '../../stages/labResize';
 import { h } from '../dom';
@@ -45,12 +45,13 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
     { class: 'lab-source' },
     choiceRow(
       '観測時間',
-      LAB_DURATIONS.map((d) => ({ value: d, label: formatDuration(d) })),
+      withCurrentValue(LAB_DURATIONS, current.durationS).map((d) => ({ value: d, label: formatDuration(d) })), // 一覧にない観測時間(回路例の 0.6 s など)も選ばれた項目に(T242)
       (d) => current.durationS === d,
       (durationS) => {
         if (durationS === current.durationS) return;
         sheet?.close();
-        applyLabSettings(store, { ...current, durationS });
+        const { dtS: _dtS, ...rest } = current; // 観測時間を選び直すと、面の刻み(dtS)は外れて今の決め方に戻る
+        applyLabSettings(store, { ...rest, durationS });
       },
     ),
     choiceRow(

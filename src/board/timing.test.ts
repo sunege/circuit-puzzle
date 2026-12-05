@@ -52,7 +52,8 @@ describe('validateBoard: timing', () => {
     expect(check({ start: 0, flips: [0] })).toHaveLength(1);
     expect(check({ start: 0, flips: [1, 1] })).toHaveLength(1);
     expect(check({ start: 0, flips: [2, 1] })).toHaveLength(1);
-    expect(check({ start: 0, flips: [0.25] })).toHaveLength(1);
+    expect(check({ start: 0, flips: [0.03] })).toHaveLength(1);
+    expect(check({ start: 0, flips: [0.05, 0.15] })).toEqual([]); // 面のスイッチの時刻(回路例。T242)
     expect(check({ start: 0, flips: [0.1, 0.2, 0.3, 0.4, 0.5] })).toHaveLength(1);
     expect(check({ start: 0, flips: [3] }, 3)).toHaveLength(1);
     expect(check({ start: 0, flips: [3] })).toEqual([]);
@@ -167,7 +168,7 @@ describe('セーブの往復', () => {
     };
     expect(parseSave(bad({ start: 1, flips: [1, 1] }))).toBeNull();
     expect(parseSave(bad({ start: 3, flips: [] }))).toBeNull();
-    expect(parseSave(bad({ start: 0, flips: [0.05] }))).toBeNull();
+    expect(parseSave(bad({ start: 0, flips: [0.03] }))).toBeNull();
     expect(parseSave(bad({ start: 0, flips: [] }, 'resistor'))).toBeNull();
   });
 });

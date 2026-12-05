@@ -46,6 +46,11 @@ export function validateStage(raw: unknown): StageDef {
     if (o.lab !== true) fail('lab', 'は省略か true でなければなりません');
     stage.lab = true;
   }
+  if (o.labDtFixed !== undefined) {
+    if (o.labDtFixed !== true) fail('labDtFixed', 'は省略か true でなければなりません');
+    if (!stage.lab) fail('labDtFixed', 'は実験室の面にだけ付けられます');
+    stage.labDtFixed = true;
+  }
   if (o.thermalNoise !== undefined) {
     if (o.thermalNoise !== true) fail('thermalNoise', 'は省略か true でなければなりません');
     if (!stage.lab) fail('thermalNoise', 'は実験室の面にだけ付けられます');

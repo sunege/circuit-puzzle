@@ -6,7 +6,7 @@ import type { JudgeResult } from '../judge/judge';
 import type { Probe } from '../sim/probe';
 import { simulate } from '../sim/transient';
 import type { NodeId, SimResult } from '../sim/types';
-import { labDtFor } from './lab';
+import { labStageDt } from './lab';
 import { partHeat, partIdOf } from './burn';
 import type { Burn, Hot } from './burn';
 import { boardCost } from './cost';
@@ -37,7 +37,7 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost, burned: [], hot: [] };
 
   const { netlist, probes, pointNodes } = boardToNetlist(full, netlistContextOf(stage, full));
-  const dt = stage.lab ? labDtFor(stage.durationS, full) : stage.dtS; // 実験室は信号源の周波数に合わせる(T124)
+  const dt = stage.lab ? labStageDt(stage, full) : stage.dtS; // 実験室は信号源の周波数に合わせる(T124)。回路例は面の刻み(T242)
   const sim = simulate(netlist, { duration: stage.durationS, dt, ...(stage.thermalNoise ? { thermalNoise: { seed: 1 } } : {}) });
   // 判定には電圧の測定点だけ(実験室の電流計は後ろに足してある。T183)
   const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes: probes.slice(0, activeProbes(stage, full).length), playerCost });

@@ -33,7 +33,7 @@ describe('labFile', () => {
     ['JSON でない', '{oops', 'JSON'],
     ['format 違い', mutate((o) => (o.format = 'x')), 'format'],
     ['版違い', mutate((o) => (o.version = 2)), 'version'],
-    ['設定が候補にない', mutate((o) => (o.settings.durationS = 3)), '観測時間'],
+    ['設定が候補にない', mutate((o) => (o.settings.durationS = -1)), '観測時間'],
     ['不明な部品', mutate((o) => (o.board.parts[0].type = 'warpdrive')), '知らない部品'],
     ['盤の外', mutate((o) => (o.board.parts[2].x = 99)), 'はみ出'],
     ['候補にない値', mutate((o) => (o.board.parts[2].value = 123)), '使えない値'],

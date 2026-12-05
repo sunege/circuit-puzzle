@@ -157,7 +157,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const labNote = (status: MeasureStatus): string | undefined => {
     const fine = status === 'fresh' ? refine()?.note() : null;
     if (fine) return fine;
-    const coarse = labCoarseNote(stage.durationS, opts.getShown?.() ?? opts.getPresent());
+    const coarse = labCoarseNote(stage.durationS, opts.getShown?.() ?? opts.getPresent(), stage.labDtFixed ? stage.dtS : undefined);
     if (!coarse) return undefined;
     return refine()?.canRefine() ? `${coarse}。拡大中は 表示 → この区間を細かく計算` : coarse;
   };

@@ -1,5 +1,5 @@
 // 実験室(T72)の信号源ポップアップ。波の形・大きさ・速さを選ぶと、選ぶたびに onPick を呼ぶ。
-import { LAB_AMPLITUDES, LAB_HZS, LAB_MOD_HZS, withExtraAmplitude, withExtraHz, withExtraMod, withMod } from '../../stages/lab';
+import { LAB_AMPLITUDES, LAB_HZS, LAB_MOD_HZS, withCurrentValue, withExtraAmplitude, withExtraHz, withExtraMod, withMod } from '../../stages/lab';
 import type { SourceParams, Wave } from '../../sim/types';
 import { h } from '../dom';
 import { formatHertz } from '../format';
@@ -56,37 +56,45 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
     modRow.hidden = noisy();
     noiseNote.hidden = !noisy();
   };
-  const modChoices = (): { value: number | null; label: string }[] => [{ value: null, label: 'なし' }, ...LAB_MOD_HZS.map((f) => ({ value: f, label: `声 ${formatHertz(f)}` }))];
-  const modRow = choiceRow<number | null>('AM', modChoices(), (f) => (cur.mod?.hz ?? null) === f, (f) => {
+  // 一覧にない今の値(回路例の 440 Hz・±9 V など)も、選ばれた項目として出す(T242)
+  const hzList = withCurrentValue(LAB_HZS, current.hz);
+  const extraHzList = withCurrentValue(LAB_HZS, current.extra?.hz);
+  const ampList = withCurrentValue(LAB_AMPLITUDES, current.amplitude);
+  const extraAmpList = withCurrentValue(LAB_AMPLITUDES, current.extra?.amplitude);
+  const modChoices = (now: number | undefined): { value: number | null; label: string }[] => [
+    { value: null, label: 'なし' },
+    ...withCurrentValue(LAB_MOD_HZS, now).map((f) => ({ value: f, label: `声 ${formatHertz(f)}` })),
+  ];
+  const modRow = choiceRow<number | null>('AM', modChoices(current.mod?.hz), (f) => (cur.mod?.hz ?? null) === f, (f) => {
     cur = withMod(cur, f);
     onPick(cur);
   });
-  const extraHzRow = choiceRow('足す波の速さ', LAB_HZS.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.extra?.hz === f, (hz) => {
+  const extraHzRow = choiceRow('足す波の速さ', extraHzList.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.extra?.hz === f, (hz) => {
     cur = withExtraHz(cur, hz);
     onPick(cur);
   });
   extraHzRow.hidden = cur.extra === undefined;
-  const extraRow = choiceRow<number | null>('足す波', [{ value: null, label: 'なし' }, ...LAB_AMPLITUDES.map((a) => ({ value: a, label: `${a} V` }))], (a) => (cur.extra?.amplitude ?? null) === a, (a) => {
+  const extraRow = choiceRow<number | null>('足す波', [{ value: null, label: 'なし' }, ...extraAmpList.map((a) => ({ value: a, label: `${a} V` }))], (a) => (cur.extra?.amplitude ?? null) === a, (a) => {
     cur = withExtraAmplitude(cur, a);
     extraHzRow.hidden = cur.extra === undefined;
     extraModRow.hidden = cur.extra === undefined;
     onPick(cur);
     syncHz();
   });
-  const extraModRow = choiceRow<number | null>('足す波の AM', modChoices(), (f) => (cur.extra?.mod?.hz ?? null) === f, (f) => {
+  const extraModRow = choiceRow<number | null>('足す波の AM', modChoices(current.extra?.mod?.hz), (f) => (cur.extra?.mod?.hz ?? null) === f, (f) => {
     cur = withExtraMod(cur, f);
     onPick(cur);
   });
   extraModRow.hidden = cur.extra === undefined;
-  const syncHz = (): void => extraHzRow.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(cur.extra?.hz === LAB_HZS[i])));
+  const syncHz = (): void => extraHzRow.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(cur.extra?.hz === extraHzList[i])));
   syncHz();
   const body = h(
     'div',
     { class: 'lab-source' },
     choiceRow('波の形', WAVE_CHOICES.map((c) => ({ value: c.wave, label: c.label })), (w) => (cur.wave ?? 'sine') === w, pickWave),
-    choiceRow('大きさ', LAB_AMPLITUDES.map((a) => ({ value: a, label: `${a} V` })), (a) => cur.amplitude === a, (amplitude) => set({ amplitude })),
+    choiceRow('大きさ', ampList.map((a) => ({ value: a, label: `${a} V` })), (a) => cur.amplitude === a, (amplitude) => set({ amplitude })),
     noiseNote,
-    choiceRow('速さ', LAB_HZS.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.hz === f, (hz) => set({ hz })),
+    choiceRow('速さ', hzList.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.hz === f, (hz) => set({ hz })),
     seedRow,
     modRow,
     extraRow,

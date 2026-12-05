@@ -46,6 +46,8 @@ export interface StageDef {
   debut?: Record<ItemKey, number>; // 初登場で無料支給する品物と個数
   /** 実験室(T72。id 900 だけ)。目標・判定・報酬がなく、allStages() には入らない */
   lab?: true;
+  /** 実験室で、dtS を信号源に合わせず、そのまま使う(回路例の設定の dtS から。lab が必要) */
+  labDtFixed?: true;
   /** 実験室の「熱雑音」(T139)。すべての抵抗に熱雑音の電流源を並べて計算する。lab が必要 */
   thermalNoise?: true;
   /** 音の面(T194)。遊ぶ画面で目標と出力を音で聞きくらべる(T196 が読む) */

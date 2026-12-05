@@ -52,6 +52,8 @@ export interface SwitchTiming {
 
 /** 切り替える時刻の刻み [s]。 */
 export const TIMING_STEP_S = 0.1;
+/** 保存・読み込みで受ける timing の時刻の刻み [s]。面のスイッチの時刻(0.05 s・0.15 s)を回路例に写すため、UI の刻みより細かい */
+export const TIMING_VALID_STEP_S = 0.05;
 /** 切り替えの最大回数。 */
 export const MAX_FLIPS = 4;
 
@@ -282,7 +284,7 @@ export function timingProblem(v: unknown, durationS?: number): string | null {
   let prev = 0;
   for (const f of t.flips as unknown[]) {
     if (typeof f !== 'number' || !Number.isFinite(f) || !(f > 0)) return '切り替えの時刻は 0 より大きい数でなければなりません';
-    if (Math.abs(f / TIMING_STEP_S - Math.round(f / TIMING_STEP_S)) > 1e-9) return `切り替えの時刻は ${TIMING_STEP_S} 秒の倍数でなければなりません`;
+    if (Math.abs(f / TIMING_VALID_STEP_S - Math.round(f / TIMING_VALID_STEP_S)) > 1e-9) return `切り替えの時刻は ${TIMING_VALID_STEP_S} 秒の倍数でなければなりません`;
     if (!(f > prev)) return '切り替えの時刻は小さい順に並べてください';
     if (durationS !== undefined && !(f < durationS)) return '切り替えの時刻が観測時間の外です';
     prev = f;

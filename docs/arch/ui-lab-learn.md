@@ -21,6 +21,7 @@
 - 盤の大きさ(小 15×13・中 21×15・大 27×19): `labSettingsSheet.ts` の `applyLabResize(store, current, to): string | null` が `stages/labResize.ts` の `resizeLabBoard(board, from, to): { board } | { error }`(純粋)を呼ぶ。
   - 下端をそろえて部品・配線・`markerMoves` を dy = to.rows − from.rows だけずらす。盤の外・レールの行に出るもの、動かしていない OUT の新しい位置(x = cols − 3)にある部品は error。最後に `validateBoard`。
   - 成功なら盤面と設定を保存して `gotoStage` で入り直す(履歴は初期化)。失敗なら理由を `.lab-error` に出して何も変えない。
+- 一覧にない値: 設定のシートの観測時間(`LAB_DURATIONS`)と信号源の設定の大きさ・速さ・AM・足す波(`LAB_AMPLITUDES`・`LAB_HZS`・`LAB_MOD_HZS`)は、いまの値が一覧になければ `withCurrentValue` でその値も項目に足し、選ばれた状態で出す(一覧から選び直せば一覧の値)。観測時間を選び直すと `LabSettings.dtS` は外す。
 - 回路のシート: 「📁 回路」→ `openLabFiles`(詳しくは docs/decisions-log.md の「名前を付けて保存」)。
   - 「ファイルに書き出す」(`<名前>.circuit.json`。`ui/download.ts` の `downloadText`・`safeFileName`)と「ファイルから読む」(`input[type=file]`)。`game/labFile.ts` の `parseLabFile` で検証し、エラーは `.lab-error` に「読み込めません: 理由」と出して何も変えない。成功なら `importLabFile` で今の盤面を「(自動退避) 日時」で slots に退避し、ファイルの回路を(名前が重なれば「 (2)」を付けて)開いて入り直す。
   - 末尾の「見本から開く」(`button[data-action=lab-sample]`)は `stages/labSamples.ts` の `LAB_SAMPLES: { title, note, file: LabFile }[]`(測定点は `markerMoves`・`markerOff` で置く)を `importLabFile` で開く。

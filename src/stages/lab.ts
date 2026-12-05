@@ -1,5 +1,5 @@
 // 実験室(T72): 目標なしで自由に組んで波形を見る面。allStages() には入れない。
-import { LAB_CAPACITOR_VALUES } from '../board/eseries';
+import { INDUCTOR_VALUES, LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { bodyPositions, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, PlacedPart } from '../board/model';
 import type { SourceParams } from '../sim/types';
@@ -18,6 +18,12 @@ export const LAB_DEFAULT_SOURCE: SourceParams = { wave: 'sine', amplitude: 5, hz
 /** 信号源の波の形・大きさ(V)・速さ(Hz)の選べる値。 */
 export const LAB_AMPLITUDES: readonly number[] = [0.1, 0.2, 0.5, 1, 2, 5, 9];
 export const LAB_HZS: readonly number[] = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+
+/** 選べる値の一覧に、今の値がなければ足したもの(大きい順に並べ直す。回路例の 440 Hz・±9 V などを選ばれた項目として出すため。T242)。 */
+export function withCurrentValue(values: readonly number[], current: number | undefined): number[] {
+  if (current === undefined || values.some((v) => Math.abs(v - current) <= 1e-12 * Math.abs(current))) return [...values];
+  return [...values, current].sort((a, b) => a - b);
+}
 
 /** 足す波の速さの初めの値(T133): hz の 10 倍以上で最小の LAB_HZS。なければ最後。 */
 export function defaultExtraHz(hz: number): number {
@@ -60,6 +66,8 @@ export interface LabSettings {
   rows: number;
   /** 熱雑音(T139)。抵抗に熱雑音の電流源を並べる。なしは持たない */
   noise?: true;
+  /** 計算の刻み [s]。回路例から開いたときだけ持つ(面の刻み)。あれば信号源に合わせず、これで解く。省くと labDtFor */
+  dtS?: number;
 }
 
 export const LAB_DURATIONS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
@@ -68,6 +76,11 @@ export const LAB_SIZES: readonly { cols: number; rows: number }[] = [
   { cols: 21, rows: 15 },
   { cols: 27, rows: 19 },
 ];
+/** 実験室で受けるインダクタの値(T242): 候補に、AM ラジオの面の固定部品 88 µH を足したもの(トレイには出さない)。 */
+export const LAB_INDUCTOR_VALUES: readonly number[] = [8.8e-5, ...INDUCTOR_VALUES];
+
+/** 回路例の刻みの下限 [s](AM ラジオの面の刻み)。 */
+export const LAB_MIN_DT = 2e-7;
 export const DEFAULT_LAB_SETTINGS: LabSettings = { durationS: 2, cols: 15, rows: 13 };
 
 /** 観測時間に対する時間刻み(1 万ステップ)。 */
@@ -96,37 +109,50 @@ export function labDtFor(durationS: number, board: BoardState): number {
 }
 
 /** 1 周期の点が 10 未満で、細かく計算しきれないときの注意。それ以外は null。 */
-export function labCoarseNote(durationS: number, board: BoardState): string | null {
+export function labCoarseNote(durationS: number, board: BoardState, fixedDtS?: number): string | null {
   const hz = labSourceHzMax(board);
   if (hz <= 0) return null;
-  const points = 1 / (hz * labDtFor(durationS, board));
+  const points = 1 / (hz * (fixedDtS ?? labDtFor(durationS, board)));
   if (points >= 10 - 1e-9) return null;
   return `観測時間 ${formatDuration(durationS)} では ${formatHertz(hz)} の波を細かく計算しきれません(1 周期 ${points.toFixed(1)} 点)。観測時間を短くしてください`;
 }
 
-/** 保存や入力から設定を読む。候補にない値・形が違うものは undefined。 */
+/** 実験室の面の計算の刻み [s]: 刻みを固定した面(`labDtFixed`)はその dtS、ほかは信号源に合わせる `labDtFor`。 */
+export function labStageDt(stage: Pick<StageDef, 'durationS' | 'dtS' | 'labDtFixed'>, board: BoardState): number {
+  return stage.labDtFixed && stage.dtS !== undefined ? stage.dtS : labDtFor(stage.durationS, board);
+}
+
+/** 保存や入力から設定を読む。観測時間は正の有限の数(一覧にない値もよい)、盤の大きさは候補のどれか、形が違うものは undefined。 */
 export function parseLabSettings(raw: unknown): LabSettings | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
   const o = raw as Record<string, unknown>;
   const { durationS, cols, rows } = o;
   if (typeof durationS !== 'number' || typeof cols !== 'number' || typeof rows !== 'number') return undefined;
-  if (!LAB_DURATIONS.includes(durationS)) return undefined;
+  if (!Number.isFinite(durationS) || !(durationS > 0)) return undefined;
   if (!LAB_SIZES.some((z) => z.cols === cols && z.rows === rows)) return undefined;
   if (o.noise !== undefined && o.noise !== true) return undefined;
-  return o.noise === true ? { durationS, cols, rows, noise: true } : { durationS, cols, rows };
+  const out: LabSettings = { durationS, cols, rows };
+  if (o.dtS !== undefined) {
+    const dt = o.dtS;
+    if (typeof dt !== 'number' || !Number.isFinite(dt) || dt < LAB_MIN_DT || Math.round(durationS / dt) > LAB_MAX_STEPS) return undefined;
+    out.dtS = dt;
+  }
+  if (o.noise === true) out.noise = true;
+  return out;
 }
 
 /** 設定から実験室の面を作る(検証済み)。 */
 export function labStageFor(settings: LabSettings): StageDef {
   const { durationS, cols, rows } = settings;
   return validateStage({
+    ...(settings.dtS !== undefined ? { labDtFixed: true } : {}),
     id: LAB_STAGE_ID,
     lab: true,
     ...(settings.noise ? { thermalNoise: true } : {}),
     title: '実験室',
     goal: '部品を自由につないで、測定点の波形を見よう(判定はありません)。電池と信号源もトレイから置けます',
     durationS,
-    dtS: labDtOf(durationS),
+    dtS: settings.dtS ?? labDtOf(durationS),
     judge: { type: 'waveform', tolerance: 0.05 },
     board: { cols, rows },
     markers: [
@@ -135,7 +161,7 @@ export function labStageFor(settings: LabSettings): StageDef {
       { label: 'OUT3', x: cols - 3, y: rows - 3 },
     ],
     ground: { y: rows - 1 },
-    allowedValues: { capacitor: [...LAB_CAPACITOR_VALUES] }, // 実験室のコンデンサは 1 nF〜(T92)
+    allowedValues: { capacitor: [...LAB_CAPACITOR_VALUES], inductor: [...LAB_INDUCTOR_VALUES] }, // 実験室のコンデンサは 1 nF〜(T92)・インダクタは AM ラジオの 88 µH も(T242)
     fixedParts: [],
     probes: [
       { kind: 'voltage', marker: 'OUT1', label: 'OUT1' },

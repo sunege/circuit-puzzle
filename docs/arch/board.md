@@ -59,7 +59,7 @@ export interface PlacedPart {
   timing?: SwitchTiming;                         // switch・spdt だけ。時刻を決められる面での最初の状態と切り替える時刻
   fixed?: boolean;                               // ステージが置いた固定部品
 }
-/** start: switch は 0 = 開・1 = 閉、spdt は 0 = a(上)・1 = b(下)。flips: 切り替える時刻 [s](強い昇順・0 より大きい・TIMING_STEP_S = 0.1 の倍数・最大 MAX_FLIPS = 4 個) */
+/** start: switch は 0 = 開・1 = 閉、spdt は 0 = a(上)・1 = b(下)。flips: 切り替える時刻 [s](強い昇順・0 より大きい・`TIMING_VALID_STEP_S` = 0.05 の倍数・最大 MAX_FLIPS = 4 個。UI で動かす刻みは `TIMING_STEP_S` = 0.1) */
 export interface SwitchTiming { start: 0 | 1; flips: number[] }
 export interface Wire { id: string; from: GridPoint; to: GridPoint; fixed?: true } // fixed: ステージが置いた固定の配線(id は fw1, fw2, …)
 export interface BoardState { parts: PlacedPart[]; wires: Wire[]; markerMoves?: Record<string, GridPoint>; markerOff?: string[]; repaired?: string[] }

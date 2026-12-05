@@ -26,8 +26,9 @@ export function checkConsistency(stage: StageDef): void {
   if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');
   if (stage.lab || stage.custom) {
     // 実験室(T91)・自作の問題(T108): 観測時間に合わせて刻みが変わるので、候補ではなく範囲で確かめる
-    if (stage.dtS !== undefined && !(stage.dtS >= 1e-6 && Math.round(stage.durationS / stage.dtS) <= 20000)) {
-      fail('dtS', 'は 1e-6 以上で、ステップ数(durationS / dtS)が 20000 以下でなければなりません');
+    const [minDt, maxSteps] = stage.lab ? [2e-7, 100000] : [1e-6, 20000]; // 実験室は回路例の刻み(2e-7 など)も受ける(T242)
+    if (stage.dtS !== undefined && !(stage.dtS >= minDt && Math.round(stage.durationS / stage.dtS) <= maxSteps)) {
+      fail('dtS', `は ${minDt} 以上で、ステップ数(durationS / dtS)が ${maxSteps} 以下でなければなりません`);
     }
   } else {
     if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4・2e-5・1e-5・1e-6・2e-7 のどれかでなければなりません');
