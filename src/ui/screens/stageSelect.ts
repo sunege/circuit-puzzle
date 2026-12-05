@@ -8,7 +8,7 @@ import { allStages } from '../../stages';
 import { LAB_STAGE_ID } from '../../stages/lab';
 import type { StageDef } from '../../stages/types';
 import { practiceTag } from '../practiceTag';
-import { displayNo, groupByWorld } from '../../stages/worlds';
+import { displayNo, groupByWorld, worldOf } from '../../stages/worlds';
 import type { WorldDef } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
 import { chaptersForWorld } from '../../learn/chapters';
@@ -24,23 +24,10 @@ import { customList } from './customList';
 import { createDesk } from './desk';
 import { homeTabs } from './homeTabs';
 import { starsView, thumbOf } from './stageCardParts';
+import { createWorldNav } from './worldNavView';
+import { worldStars, worldStarsText } from '../worldNav';
 
-const STAR_KEYS = ['clear', 'precision', 'cost'] as const;
-
-/** そのワールドで取った星の数と、取れる星の数(面の数 × 3)。 */
-export function worldStars(save: SaveData, stages: readonly StageDef[]): { got: number; total: number } {
-  let got = 0;
-  for (const stage of stages) {
-    const stars = save.stages[stage.id]?.stars;
-    got += STAR_KEYS.filter((k) => stars?.[k]).length;
-  }
-  return { got, total: stages.length * STAR_KEYS.length };
-}
-
-/** ワールドの見出しの星の文「★ 12 / 15」。 */
-export function worldStarsText(stars: { got: number; total: number }): string {
-  return `★ ${stars.got} / ${stars.total}`;
-}
+export { worldStars, worldStarsText };
 
 /** 新登場の種類(支給の品物のうち、その面が初登場の種類だけ。面 3 の 1.8 kΩ のような値の追加は出さない)。 */
 function debutTypes(stage: StageDef): PartType[] {
@@ -159,6 +146,7 @@ function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: 
 export const mountStageSelect: MountScreen = (root, store) => {
   // スクロールするのはワールドをまとめた箱(描き直しても位置を保つ)
   const list = h('div', { class: 'stage-worlds' });
+  const nav = createWorldNav(list);
   const banner = h('p', { class: 'lab-error stage-notice', role: 'alert' });
   const paintNotice = (): void => {
     banner.textContent = store.getState().notice ?? '';
@@ -171,6 +159,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
     const save = store.getState().save;
     const pick = (stage: StageDef): void => gotoStage(store, stage.id);
     list.replaceChildren(labCard(() => gotoStage(store, LAB_STAGE_ID)), ...customList(store, () => screen), ...groupByWorld(allStages()).map((g) => worldSection(store, save, g.world, g.stages, pick)));
+    nav.render(save);
     if (import.meta.env.DEV) console.debug(`一覧の描画 ${(performance.now() - t0).toFixed(1)} ms`);
   };
   renderList();
@@ -193,7 +182,8 @@ export const mountStageSelect: MountScreen = (root, store) => {
     homeTabs(store, 'puzzle'),
     desk.el,
     banner,
-    list,
+    // 目次と一覧(幅 900 px 以上は左右に、未満は目次のバーが上。T235)
+    h('div', { class: 'stage-body' }, nav.el, list),
   );
   root.append(screen);
 
@@ -201,8 +191,13 @@ export const mountStageSelect: MountScreen = (root, store) => {
   const focusId = store.getState().selectFocus;
   if (focusId !== undefined) {
     clearSelectFocus(store);
-    requestAnimationFrame(() => list.querySelector(`[data-stage-id="${focusId}"]`)?.scrollIntoView({ block: 'center' }));
-  }
+    requestAnimationFrame(() => {
+      list.querySelector(`[data-stage-id="${focusId}"]`)?.scrollIntoView({ block: 'center' });
+      const world = worldOf(focusId);
+      if (world) nav.pin(world.id);
+      else nav.sync();
+    });
+  } else requestAnimationFrame(() => nav.sync());
 
   const unsubscribe = store.subscribe((state, prev) => {
     if (state.notice !== prev.notice) paintNotice();
@@ -215,6 +210,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
     unsubscribe();
     sheet?.close();
     desk.destroy();
+    nav.destroy();
     screen.remove();
   };
 };
