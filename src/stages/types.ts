@@ -54,6 +54,8 @@ export interface StageDef {
   sound?: true;
   /** 音の面の音の大きさ。この電圧を最大(0.8)にする(正の有限の数)。省くと 2.5 V。sound が必要 */
   soundScaleV?: number;
+  /** 音の面の入力の信号源(固定の acSource の id)。あれば「🔊 入力」とグラフの「入力」の線が出る。sound が必要 */
+  inputSource?: string;
   /** 自作の問題(T108)。実験室の盤面から作る。手持ちを使わず(`isInventoryFree`)、上限は `limits` のとおり、値は実験室の候補。id は読み込んだ順に 1000 から */
   custom?: true;
   /** 単元の中の面(T141)。id は 800〜899。手持ちを使わず(`isInventoryFree`)、allStages() には入らない */

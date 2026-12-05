@@ -186,6 +186,7 @@
     "diode": 2
   },
   "sound": true,
+  "inputSource": "f1",
   "soundScaleV": 1,
   "hints": [
     "ダイオードは 0.7 V を超えると電流を通す。上を切る 1 本と、下を切る逆向きの 1 本",

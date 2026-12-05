@@ -26,6 +26,7 @@ export interface StageDef {
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(例 { "resistor:1800": 2 })。キーは parseItemKey で検証
   lab?: true;                       // 実験室(id 900 だけ。目標・判定・報酬なし。allStages() に入らない)
   soundScaleV?: number;             // 音の面だけ(sound が必要)。この電圧を最大の音量(0.8)にする。正の有限の数。省くと 2.5 V(AMP_FULL_SCALE_V)
+  inputSource?: string;             // 音の面だけ(sound が必要)。固定の acSource の id。あれば「🔊 入力」とグラフの「入力」の線が出る(エフェクターの面 id 105〜111 は "f1")。入力の波は stages/inputWave.ts の inputWave(stage)(sourceEmf を 0〜durationS・dtS 刻みで計算)・inputPeakV
   sound?: true;                     // 音の面(省くか true だけ)。観測時間(fromS があれば fromS〜終わり)は信号源の周期の整数倍にする(音のつなぎ目が切れない)
   lesson?: true;                    // 単元の中の面(T141。id は 800〜899 だけ。手持ちを使わず allStages に入らない。lab・custom とは同時に付けられない。getLessonStage は src/learn/stages.ts)
   custom?: true;                    // 自作の問題(T108。id はファイル・保存では 0、遊ぶときは customStageId(i) = 1000 + i。lab とは同時に付けられない)

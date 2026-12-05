@@ -38,6 +38,10 @@ export function checkConsistency(stage: StageDef): void {
     if (!stage.sound) fail('soundScaleV', 'は音の面(sound)にだけ付けられます');
     if (!(stage.soundScaleV > 0) || !Number.isFinite(stage.soundScaleV)) fail('soundScaleV', 'は正の有限の数でなければなりません');
   }
+  if (stage.inputSource !== undefined) {
+    if (!stage.sound) fail('inputSource', 'は音の面(sound)にだけ付けられます');
+    if (stage.fixedParts.find((p) => p.id === stage.inputSource)?.type !== 'acSource') fail('inputSource', 'は固定の信号源(acSource)の id でなければなりません');
+  }
   const fromS = stage.judge.fromS;
   if (fromS !== undefined && !(fromS >= 0 && fromS < stage.durationS)) fail('judge.fromS', 'は 0 以上 durationS 未満でなければなりません');
   if (stage.probes.length === 0) fail('probes', 'は 1 つ以上必要です');

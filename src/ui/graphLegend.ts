@@ -121,7 +121,7 @@ export function toggleItem<K extends number | string>(p: K, label: string, x: nu
 }
 
 /** 標準の凡例の項目(目標・許容幅・リップル上限・出力・試し。実験室は測定点ごと)。 */
-export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band: boolean; ripple: boolean; measured: boolean; previous?: boolean; live: boolean; probeLabels: readonly string[]; togglePrev?: boolean; liveToggle?: { hidden: boolean; toggle: () => void } }): LegendItem[] {
+export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band: boolean; ripple: boolean; measured: boolean; previous?: boolean; live: boolean; probeLabels: readonly string[]; togglePrev?: boolean; liveToggle?: { hidden: boolean; toggle: () => void }; inputToggle?: { hidden: boolean; toggle: () => void } }): LegendItem[] {
   // キャリアのある面(T219)の目標は包絡線の帯
   const target = o.envelope ? (x: number): SVGElement => s('rect', { class: 'g-target-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }) : legendLine('g-target');
   const items: LegendItem[] = o.lab ? [] : [{ sample: target, text: '目標', width: 34, short: '目標', shortWidth: 30 }];
@@ -134,5 +134,6 @@ export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band:
   if (o.previous && !o.lab) items.push({ sample: legendLine('g-prev'), text: '直前の出力', width: 80, short: '直前', shortWidth: 30, probe: o.togglePrev ? 0 : undefined }); // 押して出し隠し(T226)
   // 押して試しの線を出し隠し(「試し」ボタンを置き換え)
   if (o.live) items.push({ sample: legendLine('g-live'), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26, own: o.liveToggle && { key: 'live', ...o.liveToggle } });
+  if (o.inputToggle) items.push({ sample: legendLine('g-input'), text: '入力', width: 34, short: '入力', shortWidth: 30, own: { key: 'input', ...o.inputToggle } });
   return items;
 }

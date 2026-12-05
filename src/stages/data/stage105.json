@@ -52,6 +52,7 @@
     "resistor": 2
   },
   "sound": true,
+  "inputSource": "f1",
   "soundScaleV": 5,
   "hints": [
     "面「3 倍にする」の非反転増幅と同じ形",

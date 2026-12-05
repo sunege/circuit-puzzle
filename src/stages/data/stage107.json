@@ -197,6 +197,7 @@
     "diode": 2
   },
   "sound": true,
+  "inputSource": "f1",
   "soundScaleV": 2.5,
   "hints": [
     "ダイオードの置き場所は、GND との間ではなく帰還の抵抗(100 kΩ)と並べる",

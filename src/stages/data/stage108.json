@@ -248,6 +248,7 @@
     "capacitor": 1
   },
   "sound": true,
+  "inputSource": "f1",
   "soundScaleV": 1,
   "hints": [
     "抵抗とコンデンサのローパス(面「角を丸める」)",

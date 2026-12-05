@@ -52,6 +52,7 @@
     "resistor": 2
   },
   "sound": true,
+  "inputSource": "f1",
   "soundScaleV": 1,
   "hints": [
     "遅延の入口を OUT にし、遅延の出力を抵抗で OUT へ戻す",

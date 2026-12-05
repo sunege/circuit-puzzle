@@ -51,6 +51,7 @@
     "resistor": 2
   },
   "sound": true,
+  "inputSource": "f1",
   "soundScaleV": 1,
   "debut": {
     "delay:0.3": 1

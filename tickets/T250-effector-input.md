@@ -34,3 +34,7 @@
 - ワールド 12・13 の面への `inputSource`(付けられる形にはしておく)、実験室、学ぶの単元
 
 ## 実装メモ
+- `inputSource` は `StageDef`・検証(sound 必須・固定の acSource)・id 105〜111 の JSON。入力の波は `stages/inputWave.ts`、グラフの線は `ui/graphInput.ts`(`graph.ts` は 400 行ちょうどなので、足すときは分ける)。
+- 入力の線は紫(`--out-3`)の 1.4 px の実線。凡例は `standardLegendItems` の `inputToggle`、状態は `measureController` の `inputHidden`。
+- 「🔊 入力」は `ampSoundButtons.ts` の `kind: 'input'`。物差しは `ampSoundScaleV`(id 105 = 5、106・111 = 1.6178)。見出し行のボタン 3 つは幅 375 で収まった。
+- 想定解・通しのテストの数字は変わらない(全 2264 件)。`measureController.ts` も 400 行ちょうど。

@@ -610,6 +610,7 @@
     }
   ],
   "sound": true,
+  "inputSource": "f1",
   "soundScaleV": 0.5,
   "hints": [
     "櫛 1 本は前の面のくり返すエコー。長さを 20・30・40・50 ms と変えて 4 本並べる",

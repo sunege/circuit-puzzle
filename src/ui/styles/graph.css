@@ -734,3 +734,11 @@
   top: calc(var(--space-2) + env(safe-area-inset-top));
   z-index: 12;
 }
+
+/* 入力の線(inputSource のある音の面。凡例の「入力」で出し隠し): 目標・出力・直前・試しと見分けられる紫の細い線 */
+.graph-svg .g-input {
+  fill: none;
+  stroke: var(--out-3);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
