@@ -58,7 +58,8 @@ import { createCalcMemory, openCalc } from './calcSheet';
 import { createLabScope } from './labScope';
 import { createZoomToggle } from './zoomToggle';
 import { createPuzzleHeadButtons } from './puzzleHeadButtons';
-import { canViewPuzzle } from '../puzzleView';
+import { canScope, canViewPuzzle } from '../puzzleView';
+import { createScopeTool } from './scopeTool';
 
 const TOAST_MS = 3000;
 const ZOOM_STEP = 1.25; // ＋ / − ボタン 1 回の拡大率
@@ -179,6 +180,7 @@ export const mountPlay: MountScreen = (root, store) => {
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
   const zoom = createZoomToggle(stage, () => (measure.refresh(), puzzleHead?.sync())); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
+  const scopeTool = canScope(stage) ? createScopeTool({ refresh: () => measure.refresh(), measured: () => measure.last() !== null, setStatus: status.setScope }) : null; // オシロ(T257)
   const measure = createMeasureController({
     stage,
     labView: viewScope?.get,
@@ -186,6 +188,7 @@ export const mountPlay: MountScreen = (root, store) => {
     labSweep: lab?.sweep,
     onToggleProbe: viewScope?.toggle,
     onMoveCursor: viewScope?.moveCursor,
+    scope: scopeTool ?? undefined,
     runButton,
     infoEl: errorEl,
     onHints: (hints, m, st) => (status.setHints(hints), logic?.update(m ?? null, st ?? 'none')),
@@ -203,7 +206,7 @@ export const mountPlay: MountScreen = (root, store) => {
     tools,
     tester: toolButtons.testerGroup,
     getPresent: presentBoard,
-    onChange: () => (coach.update(), csv?.sync(), ampSound?.sync(), answer?.measured()),
+    onChange: () => (coach.update(), csv?.sync(), ampSound?.sync(), answer?.measured(), scopeTool?.sync()),
     evaluate: (b) => evals.peek(b),
     ensureGraphOpen: () => {
       if (!gtoggle.isOpen()) toggle.click();
@@ -269,14 +272,16 @@ export const mountPlay: MountScreen = (root, store) => {
     evaluate: (b) => evals.evaluateNow(b),
     onToolChange: () => boardTools.sync(),
     onTesterDiff: (text) => boardTools.setTesterDiff(text),
+    onScopeChange: () => (scopeTool?.changed(), boardTools.sync()),
     onFixedPartTap: openCard,
     onPartCard: openCard, // 動かせる固定部品の「? 説明」(T88)
     onSourceSettings: (id) => { sheet?.close(); sheet = openSourceSheet(screen, store, id); }, // 実験室の信号源の「設定」(T89)
     onRendered: (state) => coach.update(state),
   });
   coach.update();
+  scopeTool?.attach(interaction);
   // テスターの「2 点の差」と案内は状態の行に出す
-  const boardTools = attachBoardTools(toolButtons, interaction, status.setTester, () => { if (!measure.playback()) measure.stopFlow(); }); // 再生の行のテスターは流れを止めない
+  const boardTools = attachBoardTools(toolButtons, interaction, status.setTester, () => { if (!measure.playback()) measure.stopFlow(); }, () => scopeTool?.sync()); // 再生の行のテスターは流れを止めない
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
     openCard,

@@ -49,7 +49,7 @@ src/
 | 6 節 ステージ定義(src/stages) | [`docs/arch/stages.md`](arch/stages.md) |
 | 7 節 進行と経済(src/game) | [`docs/arch/game.md`](arch/game.md) |
 | 8 節 UI: 骨格・盤面・配置・配線・ツールバー(8 の前書き・8.1〜8.4・8.9) | [`docs/arch/ui-board.md`](arch/ui-board.md) |
-| 8 節 UI: グラフ・測定・結果・テスター・上限(8.5・8.5b・8.6・8.8・8.10・8.11) | [`docs/arch/ui-graph.md`](arch/ui-graph.md) |
+| 8 節 UI: グラフ・測定・結果・テスター・オシロ・上限(8.5・8.5b・8.6・8.8・8.10・8.10b・8.11) | [`docs/arch/ui-graph.md`](arch/ui-graph.md) |
 | 8 節 UI: ショップ・部品カード・はじめの案内(8.7・8.12・8.13) | [`docs/arch/ui-shop.md`](arch/ui-shop.md) |
 | 8 節 UI: 実験室・学ぶ(8.14・8.15) | [`docs/arch/ui-lab-learn.md`](arch/ui-lab-learn.md) |
 

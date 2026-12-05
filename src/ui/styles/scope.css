@@ -1,0 +1,83 @@
+/* オシロ(T257): 道具の行のボタン・盤のピン・グラフの線。色は --scope-1・--scope-2(base.css) */
+
+.board-scope {
+  font-size: var(--font-s);
+  padding: 0 var(--space-2);
+}
+
+.board-scope .scope-icon,
+.scope-clear .scope-icon {
+  font-weight: 700;
+  color: var(--scope-1);
+}
+
+.board-scope.on {
+  background: var(--scope-1);
+  border-color: var(--scope-1);
+  color: #fff;
+  font-weight: 700;
+}
+
+.board-scope.on .scope-icon {
+  color: inherit;
+}
+
+/* ピンを立てたままオフの間は枠をチャンネルの色に */
+.board-scope.has-pins {
+  border-color: var(--scope-1);
+}
+
+/* ---- 盤のピン(チャンネルの色の輪と番号の札。吹き出しは出さない) ---- */
+.board-svg .scope-pin {
+  pointer-events: none;
+}
+
+.board-svg .scope-ring {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.board-svg .scope-tag {
+  font-size: 12px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--board-fill);
+  stroke-width: 3px;
+}
+
+.board-svg .scope-pin.ch-1 .scope-ring { stroke: var(--scope-1); }
+.board-svg .scope-pin.ch-2 .scope-ring { stroke: var(--scope-2); }
+.board-svg .scope-pin.ch-1 .scope-dot,
+.board-svg .scope-pin.ch-1 .scope-tag { fill: var(--scope-1); }
+.board-svg .scope-pin.ch-2 .scope-dot,
+.board-svg .scope-pin.ch-2 .scope-tag { fill: var(--scope-2); }
+
+/* ---- グラフの線(出力より細い。直前の出力の間は薄く) ---- */
+.graph-svg .g-scope {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.graph-svg .g-scope.ch-1 { stroke: var(--scope-1); }
+.graph-svg .g-scope.ch-2 { stroke: var(--scope-2); }
+
+.graph-svg .g-scope.faded {
+  opacity: 0.55;
+}
+
+/* スマホ幅: 道具の行に 8 個(− ＋ 全体 テスター ∿ 範囲 消す 📋)を収めるため、ボタンを少し細くする */
+@media (max-width: 400px) {
+  .board-tools .btn {
+    min-width: 36px;
+  }
+
+  .board-tools .board-fit,
+  .board-tools .board-tester,
+  .board-tools .board-scope,
+  .board-tools .board-select,
+  .board-tools .board-erase,
+  .board-tools .board-paste {
+    padding: 0 5px;
+  }
+}

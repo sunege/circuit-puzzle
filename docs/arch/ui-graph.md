@@ -1,4 +1,4 @@
-# アーキテクチャ 8 節 UI: グラフ・測定・結果・テスター・上限(8.5・8.5b・8.6・8.8・8.10・8.11)
+# アーキテクチャ 8 節 UI: グラフ・測定・結果・テスター・上限(8.5・8.5b・8.6・8.8・8.10・8.10b・8.11)
 
 `docs/architecture.md` から分けた節。節の番号はそのまま(チケットの「8.5」などはこの番号)。いま守る決まりは architecture.md の 10 節。
 
@@ -73,7 +73,7 @@
   - 「出力」の直後から、測定した盤面と今の盤面が同じ(`'fresh'`)の間は、道具の行の代わりに再生の行を出す。fresh でなくなると再生を止めて道具の行に戻し、流れも止める(元に戻して fresh に戻っても、再生の行は次の「出力」まで出さない)。✕ で閉じたあとは最後の時刻の流れを流し続ける。`stopFlow()` は道具の行のテスターをオンにしたとき play.ts が呼ぶ。`flowLayer` は `renderBoard` が svg を作り直すと外れるので、play.ts の `draw` が `reattach()` を呼ぶ。
   - グラフをタップすると 1 回目を飛ばして結果へ進む。`prefers-reduced-motion` では演出なしで線を描いてすぐ結果へ(再生の行は ⏯ なしで出す)。
   - **合格**: 掃引のあと帯を `GLOW_MS`(0.6 秒)緑に光らせ(`.graph-svg.glow`)、中央に「一致!」のスタンプ(`.g-stamp`、`role=status`)を出し、掃引の終わりから `PASS_HOLD_MS` = 1200 ms 待って `onPass` を呼ぶ。待つ間にグラフをタップするとすぐ進む。reduced-motion は掃引なし・`PASS_HOLD_REDUCED_MS` = 600 ms で進む(不合格はすぐ)。`start(false)`(開発用)はスタンプなし。待つ間も `busy()` は true。不合格の手がかりは `onHints` で渡し、play が状態の行に出す。close なら誤差を `--accent` 色(`.near`)にする。ショートは手がかりなし。
-- `screens/graphStatus.ts`: `createGraphStatus({ row, overlayHost, area }): GraphStatus { setHints(hints | null); setTester(on, diff | null); destroy() }`。状態の行 `.graph-status`(高さ 22 px 固定)の中身を 手がかり > テスターの「2 点の差」/ 案内文(`.tester`)> 空 の優先順で決める。手がかりは 1 行目だけを出し(close なら先頭に「おしい!」`.hint-close`、2 行以上なら末尾に「…」)、行(`role=button`)のタップ・Enter で全文 `.graph-status-full` をグラフ本体の上に重ねる。もう一度タップ・グラフの外の pointerdown で閉じる。
+- `screens/graphStatus.ts`: `createGraphStatus({ row, overlayHost, area }): GraphStatus { setHints(hints | null); setTester(on, diff | null); setScope(on, measured); destroy() }`。状態の行 `.graph-status`(高さ 22 px 固定)の中身を 手がかり > オシロの案内(8.10b)> テスターの「2 点の差」/ 案内文(`.tester`)> 空 の優先順で決める。手がかりは 1 行目だけを出し(close なら先頭に「おしい!」`.hint-close`、2 行以上なら末尾に「…」)、行(`role=button`)のタップ・Enter で全文 `.graph-status-full` をグラフ本体の上に重ねる。もう一度タップ・グラフの外の pointerdown で閉じる。
 - `play.ts`: 評価は検証エラー・ショートの警告・試しの線・LED の光のために回す。評価が変わる・確定した盤面が変わる・グラフの大きさが変わるたびに `measure.refresh()`。ショート警告(`.short-warning`、`judge.short` で表示)は今の盤面の評価に従う。
 - `screens/evalScheduler.ts`: `createEvalScheduler({ stage, isPreview, onEvaluated, quiet?, … }): { schedule(board); evaluateNow(board); peek(board); last(); destroy() }`。1 フレーム 1 回にまとめ、同じ参照は再評価しない。仮の盤面は重いとき間引く(`SLOW_EVAL_MS`・`THROTTLE_MS`)。
 
@@ -87,7 +87,7 @@
   - `setView` は `paused` の間だけ、時刻 t の `wireFlows` から `currentPaths` を作り、|amps| ≥ `minFlow(iMax)` の道ごとに、最も長い区間の中ほどに「向きの矢印 + 数値」の札(`.cur-layer` > `.cur-label`)を出す。ほかの段階・閉じたときは消す。同じステップなら作り直さない。
   - 置き場所は `labels.ts` の `placeCalloutScored`(値の文字・鍵の印・他の札・盤の枠を避ける。`free` も返す)で、数値の大きい順。道ごとに長い区間から最大 3 本まで探し、どこも重なるなら札を出さない。
 
-- **電圧の拡大・カーソル(T256)**: `renderGraph` の電圧の拡大(`labView.volt`)は実験室と、`puzzleView.ts` の `canViewPuzzle` の面で効く(判定区間の拡大中は効かない)。縦軸の範囲は `graphLeftRange.ts` の `leftRange({ judge, view, shown, k, clipMarks, auto })`(判定区間の拡大 > 電圧の拡大 > 自動)。拡大中は軸を切らず、`.g-clip` の札はパズルでは出さない(実験室は出す)。線は枠に張り付く。水平カーソルは measureController が実験室とパズルの面で `createGraphHCursor` を使う。見出し行のボタンは `screens/puzzleHeadButtons.ts`(arch/ui-lab-learn.md)。
+- **電圧の拡大・カーソル(T256)**: `renderGraph` の電圧の拡大(`labView.volt`)は実験室と、`puzzleView.ts` の `canViewPuzzle` の面(実験室・単元・ブラックボックス・論理・キャリア・**左の軸が電圧でない(電流だけの)面**を除く waveform/ripple/oscillation)で効く(判定区間の拡大中は効かない)。縦軸の範囲は `graphLeftRange.ts` の `leftRange({ judge, view, shown, k, clipMarks, auto })`(判定区間の拡大 > 電圧の拡大 > 自動)。拡大中は軸を切らず、`.g-clip` の札はパズルでは出さない(実験室は出す)。線は枠に張り付く。水平カーソルは measureController が実験室とパズルの面で `createGraphHCursor` を使う。見出し行のボタンは `screens/puzzleHeadButtons.ts`(arch/ui-lab-learn.md)。
 - graph.ts から分けた小さな部品: `graphClipMarks.ts`(`appendClipMarks`)・`graphPaths.ts`(`tracePaths`)。measureController から分けたもの: `screens/measureViewKey.ts`(`labViewKey`・`labGraphNote`・`keepLegendFocus`・`switchMarkKey`・`reducedMotion`)。
 
 ### 8.5b 電流の流れの表示
@@ -135,7 +135,7 @@
 ### 8.10 テスター
 
 - `tester.ts`(純粋):
-  - `TesterState`・`isSteady`(変化の小さい点か)は `board/testerMode.ts` も使う。吹き出しは文字だけ(`testerMode.ts` の `calloutText`。幅は `calloutWidth`、高さは `CALLOUT_H`)。`thumb.ts` は `partCard.ts` が使う。`testerSeries` は今は使い手がなく、T257 のオシロ用に残す。
+  - `TesterState`・`isSteady`(変化の小さい点か)は `board/testerMode.ts` も使う。吹き出しは文字だけ(`testerMode.ts` の `calloutText`。幅は `calloutWidth`、高さは `CALLOUT_H`)。`thumb.ts` は `partCard.ts` が使う。`testerSeries` は使い手がない(オシロの点列は `scopeModel.ts` の `scopeSeries`)。
   - `testerReading(evaluation, point)` → `{ final, min, max } | null`(GND に対する電圧。`evaluation.pointNodes` から節点を引き、`sim.voltages` の全ステップから求める。節点がない点・`issues` がある盤・評価なしは null)、`formatReading(r)`(変化の小さい点 = max − min ≤ 0.02 V または ≤ 2% × max(|max|, |min|) は「3.00 V」、それ以外は「最後 3.00 V(0.00〜4.32 V)」、null は「—」)、`formatDifference(a, b)`(「2 点の差 1.50 V」。最後の時刻の差の絶対値)。
   - `testerSeries(evaluation, point, n = 60)` → `Float64Array | null`(電圧を観測時間で n 点に間引いた列。`testerReading` と同じ条件で null)、`togglePin(pins, p)`(`MAX_PINS` = 2 を超えたら古いほうを消す)、`testerPoints(board, markers)`(ピンを立てられる点 = 接続点 + 配線の線分上のすべての格子点)。
   - `voltageAt(evaluation, point, t)`(`sampleIndex` のステップの電圧)・`formatAtTime(v, t)`(「2.31 V (2.31 s)」)。
@@ -151,6 +151,15 @@
 - `play.ts`: `.board-tools` に「テスター」ボタン(`.board-tester`、`aria-pressed`、ピンを立てる間は `.on`。ピンを刺したままオフの間は `.has-pins` で `data-pins` の印)と「ピンを外す」(`.tester-clear`、ピンがあるときだけ)。
   - 2 つは `screens/playBoardTools.ts` の `BoardToolButtons.testerGroup`(`.tester-group`)に入れ、「ピンを外す」はテスターの真上に浮かせる。再生の行を出している間は `testerGroup` ごと再生の行に移す(`measureController`・`playbackController` の `tester` は `HTMLElement`。そこでオンにしても電流の流れは止めない。道具の行でオンにすると止める = `attachBoardTools` の第 4 引数 `onTesterOn`)。
   - 「範囲」「消す」「＋ 測定点」を押すとピンを立てる状態は切れる(ピンは残る)。読みは観測時間全体から。「2 点の差」と案内文はグラフの状態の行 `.graph-status` に出す(手がかりがあればそちらが優先。ピンを立てる間は案内か差、刺したままの間は 2 本あるときの差だけ)。クリアの判定には使わない。
+
+### 8.10b オシロ(T257)
+
+- 出す面: `puzzleView.ts` の `canScope(stage)` = `canViewPuzzle` の面 + ブラックボックスの面(左の軸が電圧なら)。実験室・単元の面には出さない。
+- `scopeModel.ts`(純粋): `ScopePins { ch: [点 | null, 点 | null]; order }`(`NO_SCOPE_PINS`)、`tapScopePin(pins, p)`(立っている点なら外す・空いたチャンネルへ CH1 → CH2・2 本なら先に立てたほうを移して番号を保つ)、`clearScopePins`、`scopePinCount`、`scopePinsKey`、`scopeSeries(evaluation, point, win, n) → Series | null`(`pointNodes` の節点の電圧を窓 win の n 点で。節点なし・評価なし・検証エラーは null)。
+- 盤: `board/scopeMode.ts` の `createScopeMode(ctx)`(ピンを立てる状態・ピン・絵 `.scope-pin.ch-N` = チャンネルの色の輪と「1」「2」の札。吹き出しなし。ピンは面を開いている間だけ)。`BoardInteraction` に `setScope(on)`・`isScope()`・`scopePins()`・`clearScopePins()`、`InteractionOptions.onScopeChange?()`(ピンが変わるたび)。テスターとオシロの立てる状態は同時に 1 つだけ(`setPinTool`)。gesture・tapGesture は `PinTool`(`testerMode.ts`。オンのほうに立てる。立てられる点はテスターと同じ)を受け取る。
+- グラフ: `GraphInput.scopeLines?: ScopeLine[]`(`{ ch; evaluation; point; hidden; toggle; faded }`)。`graphScope.ts` の `scopeTraces(lines, win, n)`(線が取れたチャンネルだけ。点は出力と同じ窓・点の数)・`scopeRangeSeries`(出している線だけ。左の軸の範囲に入れる)・`scopeLegendItems`(「オシロ1」「オシロ2」。`OwnToggle` の key `scope1`/`scope2`、隠すと `.off`)・`appendScopeLines`(`.g-scope.ch-N`、出力の線の上、太さ 1.5、`faded` は `.faded` = 不透明度 0.55)。色は `--scope-1`・`--scope-2`(`styles/scope.css`)。演出中(reserve)は描かない。判定・🔊・CSV・再生の輝点には入れない。
+- 画面: `screens/scopeTool.ts` の `createScopeTool({ refresh, measured, setStatus }): ScopeTool { attach(interaction); lines(evaluation, faded); key(); changed(); sync() }`(チャンネルの出し隠しを持つ)。`MeasureControllerOptions.scope` に渡し、measureController は `measure.last()` の評価(`status !== 'none'`)から `lines(ev, trace === 'ghost')` を作り、`key()` を描き直しの鍵に入れる(ピンを立てるとすぐ描き直す)。
+- 状態の行: ピンを立てる間は `setScope(true, measured)` で「点をタップすると、その電圧の波形がグラフに重なります(2 本まで)」、まだ出力していなければ「「出力」を押すと波形が出ます」。
 
 ### 8.11 上限の見せ方と想定解
 

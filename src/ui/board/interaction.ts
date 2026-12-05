@@ -14,6 +14,9 @@ import { drawOverlay } from './overlay';
 import { createSelection } from './selection';
 import { selectableForRepair } from './repair';
 import { createTesterMode } from './testerMode';
+import type { PinTool } from './testerMode';
+import { createScopeMode } from './scopeMode';
+import type { ScopePins } from '../scopeModel';
 import { lastClip } from '../lastClip';
 import type { Viewport } from './viewport';
 
@@ -40,6 +43,8 @@ export interface InteractionOptions {
   onToolChange(): void;
   /** テスターのピンが 2 本のときの「2 点の差」の文字(それ以外は null)。変わったときだけ呼ばれる。 */
   onTesterDiff(text: string | null): void;
+  /** オシロのピンが変わったとき(T257。グラフの線と「オシロのピンを外す」を直す)。 */
+  onScopeChange?(): void;
   /** 動かせない固定部品の本体をタップしたとき(部品カードを開く。T62)。 */
   onFixedPartTap?(type: PartType): void;
   /** 動かせる固定部品のツールバーの「? 説明」(部品カードを開く。T88)。 */
@@ -61,6 +66,13 @@ export interface BoardInteraction extends TraySink {
   testerPins(): number;
   /** 「ピンを外す」: テスターのピンを全部外す。 */
   clearTesterPins(): void;
+  /** オシロの「ピンを立てる」状態の入り切り(T257)。テスターとは同時に 1 つだけ。切ってもピンは残る。 */
+  setScope(on: boolean): void;
+  isScope(): boolean;
+  /** オシロのピン(チャンネルごとの点)。 */
+  scopePins(): ScopePins;
+  /** 「オシロのピンを外す」。 */
+  clearScopePins(): void;
   /** 再生の段階と時刻(再生の行を閉じたら null)。一時停止の間、テスターは止めた時刻の電圧を読む(T86)。 */
   setPlayback(view: PlaybackView | null): void;
   /** 「範囲」(select)・「消す」(erase)の入り切り。入れると選択・トレイの選択は外れる。null で切る。 */
@@ -120,8 +132,21 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   };
   const selection = createSelection(ctx);
   const tester = createTesterMode(ctx);
+  const scope = createScopeMode(ctx);
+  // 盤のタップは、オンのほう(テスターかオシロ)にピンを立てる。立てられる点はどちらも同じ
+  const pinTool: PinTool = {
+    isOn: () => tester.isOn() || scope.isOn(),
+    setOn(on) {
+      tester.setOn(on && tester.isOn());
+      scope.setOn(on && scope.isOn());
+    },
+    pinAt: tester.pinAt,
+    pinOnPart: tester.pinOnPart,
+    hiddenAt: tester.hiddenAt,
+    toggle: (p) => (scope.isOn() ? scope.toggle(p) : tester.toggle(p)),
+  };
   const probes = createProbeEdit(ctx, selection.flash);
-  const gestures = createGestures(ctx, selection, tester, probes);
+  const gestures = createGestures(ctx, selection, pinTool, probes);
 
   function render(): void {
     const board = ctx.present();
@@ -140,6 +165,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       board,
       shown,
     );
+    scope.draw();
     tester.draw(shown);
     gestures.drawHover();
     selection.sync(board, gestures.moving());
@@ -147,10 +173,14 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     opts.onRendered?.({ armed: ctx.armed !== null, wiring: gestures.wiring() !== null });
   }
 
-  function setTester(on: boolean): void {
-    if (tester.isOn() === on) return;
-    tester.setOn(on);
+  /** テスター・オシロのピンを立てる状態の入り切り。片方をオンにすると、もう片方は切れる(ピンは残る)。 */
+  function setPinTool(which: 'tester' | 'scope', on: boolean): void {
+    const mode = which === 'tester' ? tester : scope;
+    const other = which === 'tester' ? scope : tester;
+    if (mode.isOn() === on) return;
+    mode.setOn(on);
     if (on) {
+      other.setOn(false);
       // テスター中は選択とツールバーを出さない
       ctx.selected = null;
       ctx.selectedWire = null;
@@ -171,8 +201,8 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
 
   /** ピンを立てる状態で置く・道具を使い始めたら、ピンを残してオフにする(T123)。 */
   function leavePlacing(): void {
-    if (!tester.isOn()) return;
-    tester.setOn(false);
+    if (!pinTool.isOn()) return;
+    pinTool.setOn(false);
     opts.onToolChange();
   }
 
@@ -194,7 +224,14 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
 
   return {
     render,
-    setTester,
+    setTester: (on) => setPinTool('tester', on),
+    setScope: (on) => setPinTool('scope', on),
+    isScope: () => scope.isOn(),
+    scopePins: () => scope.pins(),
+    clearScopePins() {
+      scope.clear();
+      render();
+    },
     setPlayback,
     isTester: () => tester.isOn(),
     testerPins: () => tester.pinCount(),

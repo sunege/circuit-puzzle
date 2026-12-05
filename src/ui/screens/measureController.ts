@@ -182,6 +182,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       labView: opts.labView?.(), // 実験室と、単元の面の凡例の出し隠し(T177)
       onToggleProbe: opts.onToggleProbe,
       inputLine: inputs ? { band: inputs, hidden: inputHidden, toggle: toggleInput } : undefined,
+      scopeLines: status !== 'none' && measurement ? opts.scope?.lines(measurement.evaluation, trace === 'ghost') : undefined, // オシロ(T257)
       hidePrevious: previousHidden,
       onTogglePrevious: stage.lab ? undefined : togglePrevious,
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,
@@ -224,7 +225,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const probeN = (measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'voltage').length ?? 0; // XY は電圧の測定点だけ(T183)
     if (probeN > 0) opts.mode?.setCount(probeN);
     if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
-    const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, inputHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, switchMarkKey(stage, opts.getShown?.() ?? opts.getPresent()), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
+    const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, inputHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, switchMarkKey(stage, opts.getShown?.() ?? opts.getPresent()), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? '', opts.scope?.key() ?? ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       playback.redrawn(draw(trace, status));

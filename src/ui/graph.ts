@@ -24,6 +24,7 @@ import type { AutoRange, AxisSide } from './graphAxes';
 import type { LabGraphView } from './labView';
 import type { BodeInput } from './graphBode';
 import { inputOutlines, type InputLine } from './graphInput';
+import { appendScopeLines, scopeLegendItems, scopeRangeSeries, scopeTraces, type ScopeLine } from './graphScope';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
@@ -75,6 +76,8 @@ export interface GraphInput {
   onTogglePrevious?: () => void;
   /** 音の面の入力の線(inputSource のある面)。凡例の「入力」で出し隠しする(隠していても項目は残す)。 */
   inputLine?: InputLine;
+  /** オシロの線(T257。最後に「出力」した評価のピンの点の電圧)。線が取れたチャンネルだけ描き、凡例に出す。 */
+  scopeLines?: readonly ScopeLine[];
   /** 実験室の細かく計算し直した窓(T129)。出力の線だけをこれで描く。 */
   refined?: RefinedTrace | null;
   /** 実験室の周波数特性(T131)。renderBodeGraph が使う。 */
@@ -162,6 +165,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const onSide = <T>(items: readonly T[], side: AxisSide, ps: ProbeSet): T[] => items.filter((_, p) => !ps.hidden(p) && ps.side(p) === side);
   const inp = input.inputLine;
   const inputShown = inp && !inp.hidden ? [inp.band.hi, inp.band.lo] : [];
+  const scopes = scopeTraces(input.trace === 'reserve' ? [] : input.scopeLines, win, judgeZoom ? JUDGE_POINTS : N); // オシロ(T257)
+  inputShown.push(...scopeRangeSeries(scopes));
   const shownOn = (side: AxisSide): ArrayLike<number>[] => [...onSide(outputs, side, pr.out), ...onSide(prevs, side, pr.out), ...onSide(lives, side, pr.live), ...(side === 'left' ? inputShown : [])].flatMap(rangeValues);
   const rangeOf = (side: AxisSide, scale: number): AutoRange =>
     autoRange({
@@ -204,7 +209,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   };
   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
-  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle } });
+  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle } }).concat(scopeLegendItems(scopes));
   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true);
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
@@ -289,6 +294,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
     });
   }
+  appendScopeLines(svg, scopes, (series) => pts(series, 0, (v) => Math.min(y0, Math.max(y1, Y(v))))); // オシロの線(出力の上)
   if (inp && !inp.hidden) svg.append(...inputOutlines(inp.band, (series) => pts(series, 0))); // 入力の包絡線の輪郭(出力の上。塗りなし)
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {

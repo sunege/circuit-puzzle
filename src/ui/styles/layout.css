@@ -182,7 +182,7 @@
 
 .board-tools {
   display: flex;
-  gap: var(--space-1); /* 375 px で 7 個(− ＋ 全体 テスター 範囲 消す 貼り付け)が収まる幅 */
+  gap: var(--space-1); /* 375 px で 8 個(− ＋ 全体 テスター オシロ 範囲 消す 貼り付け)が収まる幅(scope.css で細くする) */
   opacity: 0.92;
   pointer-events: auto;
 }
@@ -290,9 +290,11 @@
   position: relative;
   display: flex;
   flex: none;
+  gap: var(--space-1); /* テスターとオシロ(T257) */
 }
 
-.board-corner:has(.tester-clear:not([hidden])) {
+.board-corner:has(.tester-clear:not([hidden])),
+.board-corner:has(.scope-clear:not([hidden])) {
   padding-top: calc(var(--tap) + var(--space-2));
 }
 
@@ -319,10 +321,17 @@
   pointer-events: none;
 }
 
-.tester-clear {
+/* テスターとオシロ(T257)の「ピンを外す」を横に並べて、入れ物の右端にそろえて浮かせる */
+.pin-clears {
   position: absolute;
   bottom: calc(100% + var(--space-2));
   right: 0;
+  display: flex;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+
+.tester-clear {
   font-size: var(--font-s);
   padding: 0 var(--space-2);
   white-space: nowrap;

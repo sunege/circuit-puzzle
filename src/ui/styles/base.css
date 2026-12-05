@@ -30,6 +30,8 @@
   --led-core: #fff3c4;
   --ghost: #1f6feb;
   --prev: #8a93a3; /* グラフの「直前の出力」(T226) */
+  --scope-1: #1c7ed6; /* オシロの CH1・CH2(T257。出力の橙・測定点の緑青・入力の紫・目標と見分ける) */
+  --scope-2: #5c940d;
   --flow: #fff; /* 電流の流れの破線(配線の上) */
   --pot-high: #e5322d; /* 電位の色(T85): 高い = 赤、低い = 青、不定 = 灰色 */
   --pot-low: #1f5fe0;
@@ -66,6 +68,8 @@
     --led-core: #fffbe8;
     --ghost: #5b9bff;
     --prev: #8b95a7;
+    --scope-1: #4dabf7;
+    --scope-2: #a9e34b;
     --part-fixed: #7d8798;
     --wire: #5b9bff;
     --grid-dot: #4a5365;

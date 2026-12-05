@@ -39,6 +39,9 @@ export interface TesterMode {
   draw(shown: BoardState): void;
 }
 
+/** 盤のタップでピンを立てる道具(テスター・オシロ。T257)。gesture・tapGesture はこれだけを使う。 */
+export type PinTool = Pick<TesterMode, 'isOn' | 'setOn' | 'pinAt' | 'pinOnPart' | 'hiddenAt' | 'toggle'>;
+
 /**
  * テスターのピンと吹き出し。値は今の(移動中・スライダ操作中は仮の)盤面の評価から読む。
  * ピンを立てる状態を抜けてもピンは残り、描き直すたびに今の盤面で読み直す(T123)。

@@ -8,7 +8,7 @@ import type { InteractionCtx } from './context';
 import { tapFixedPart } from './fixedTap';
 import type { ProbeEdit } from './probeEdit';
 import type { Selection } from './selection';
-import type { TesterMode } from './testerMode';
+import type { PinTool } from './testerMode';
 
 /** 押した位置にあったもの(押して動かさずに離したときの処理に要る分)。 */
 export interface PressTarget {
@@ -23,7 +23,7 @@ export interface PressTarget {
  * 盤を押して動かさずに離した(タップ)ときの処理: ピン・測定点・品物の配置・固定部品のカード・選択・ダブルタップ。
  * ダブルタップの検出用に直前のタップを覚える。
  */
-export function createTapHandler(ctx: InteractionCtx, selection: Selection, tester: TesterMode, probes: ProbeEdit): (g: PressTarget, w: { x: number; y: number }, timeStamp: number) => void {
+export function createTapHandler(ctx: InteractionCtx, selection: Selection, tester: PinTool, probes: ProbeEdit): (g: PressTarget, w: { x: number; y: number }, timeStamp: number) => void {
   const { stage, viewport } = ctx.opts;
   const placing = (): boolean => ctx.armed !== null || ctx.probeArmed;
   let lastTap: { id: string; time: number } | null = null;

@@ -17,7 +17,7 @@ import { attachRightClickErase, commitErase, moveErase, startErase } from './era
 import { wirePlan } from './overlay';
 import type { Gesture, WireGesture } from './gestureTypes';
 import type { Selection } from './selection';
-import type { TesterMode } from './testerMode';
+import type { PinTool } from './testerMode';
 import type { ProbeEdit } from './probeEdit';
 import { createTrayDrag } from './trayDrag';
 import { createTapHandler } from './tapGesture';
@@ -43,7 +43,7 @@ export interface Gestures {
  * 盤面のポインタ操作: 押下・移動・離す、パン・自動パン、2 本目の指の検出、トレイからのドラッグ。
  * 作ったときにイベントを登録する(createViewport より後であること)。
  */
-export function createGestures(ctx: InteractionCtx, selection: Selection, tester: TesterMode, probes: ProbeEdit): Gestures {
+export function createGestures(ctx: InteractionCtx, selection: Selection, tester: PinTool, probes: ProbeEdit): Gestures {
   const { svg, host, store, stage, viewport } = ctx.opts;
   const render = (): void => ctx.render();
   const movable = movableFixedPartIds(stage);

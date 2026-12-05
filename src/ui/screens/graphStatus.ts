@@ -16,10 +16,14 @@ export interface GraphStatus {
   setHints(hints: MeasureHints | null): void;
   /** テスターの入り切りと「2 点の差」(ピンが 2 本でなければ null)。 */
   setTester(on: boolean, diff: string | null): void;
+  /** オシロのピンを立てる状態か(T257)と、もう「出力」したか。 */
+  setScope(on: boolean, measured: boolean): void;
   destroy(): void;
 }
 
 const TESTER_GUIDE = 'ピンを 2 本立てると 2 点の差が出ます';
+const SCOPE_GUIDE = '点をタップすると、その電圧の波形がグラフに重なります(2 本まで)';
+const SCOPE_NEED_RUN = '「出力」を押すと波形が出ます';
 
 /** 1 行の手がかり(先頭に「おしい!」を付けることがある)。 */
 function hintLine(hints: MeasureHints, line: string, first: boolean): Node[] {
@@ -28,7 +32,7 @@ function hintLine(hints: MeasureHints, line: string, first: boolean): Node[] {
 }
 
 /**
- * グラフの見出し行の下の 1 行(外れたときの手がかり > テスターの 2 点の差・案内 > 空)。
+ * グラフの見出し行の下の 1 行(外れたときの手がかり > オシロの案内 > テスターの 2 点の差・案内 > 空)。
  * 行の高さは中身によらず一定で、手がかりの全文はタップでグラフ本体の上に重ねて出す(レイアウトの高さは変えない)。
  */
 export function createGraphStatus(opts: GraphStatusOptions): GraphStatus {
@@ -39,6 +43,7 @@ export function createGraphStatus(opts: GraphStatusOptions): GraphStatus {
   let hints: MeasureHints | null = null;
   let testerOn = false;
   let diff: string | null = null;
+  let scope: string | null = null; // オシロの案内(ピンを立てる間だけ)
 
   const expandable = (): boolean => hints !== null;
   const isOpen = (): boolean => !full.hidden;
@@ -78,7 +83,10 @@ export function createGraphStatus(opts: GraphStatusOptions): GraphStatus {
       row.removeAttribute('tabindex');
       row.removeAttribute('aria-label');
       row.removeAttribute('aria-expanded');
-      if (testerOn) {
+      if (scope !== null) {
+        row.replaceChildren(h('span', { class: 'status-text' }, scope));
+        row.classList.add('tester', 'dim');
+      } else if (testerOn) {
         row.replaceChildren(h('span', { class: 'status-text' }, diff ?? TESTER_GUIDE));
         row.classList.add('tester');
         row.classList.toggle('dim', diff === null);
@@ -120,6 +128,10 @@ export function createGraphStatus(opts: GraphStatusOptions): GraphStatus {
     setTester(on, d) {
       testerOn = on;
       diff = on ? d : null;
+      render();
+    },
+    setScope(on, measured) {
+      scope = on ? (measured ? SCOPE_GUIDE : SCOPE_NEED_RUN) : null;
       render();
     },
     destroy() {
