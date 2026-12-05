@@ -18,7 +18,7 @@ import type { ProbeSet } from './graphProbes';
 import type { AutoRange, AxisSide } from './graphAxes';
 import type { LabGraphView } from './labView';
 import type { BodeInput } from './graphBode';
-import { inputPolyline, type InputLine } from './graphInput';
+import { inputOutlines, type InputLine } from './graphInput';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
@@ -155,7 +155,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   /** その軸のプローブの、見えている出力・試しの値(内部値)。 */
   const onSide = <T>(items: readonly T[], side: AxisSide, ps: ProbeSet): T[] => items.filter((_, p) => !ps.hidden(p) && ps.side(p) === side);
   const inp = input.inputLine;
-  const inputShown = inp && !inp.hidden ? [inp.series] : [];
+  const inputShown = inp && !inp.hidden ? [inp.band.hi, inp.band.lo] : [];
   const shownOn = (side: AxisSide): ArrayLike<number>[] => [...onSide(outputs, side, pr.out), ...onSide(prevs, side, pr.out), ...onSide(lives, side, pr.live), ...(side === 'left' ? inputShown : [])].flatMap(rangeValues);
   const rangeOf = (side: AxisSide, scale: number): AutoRange =>
     autoRange({
@@ -250,7 +250,6 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const pts = (series: Series, offset: number, y: (v: number) => number = Y): string[] =>
     envelopePoints(series, (i) => XS(series, i), y) ??
     Array.from({ length: series.values.length }, (_, i) => `${XS(series, i).toFixed(1)},${y(series.values[i] + offset).toFixed(1)}`);
-  for (const series of inputShown) svg.append(inputPolyline(pts(series, 0))); // 入力の線は最背面(目標・出力が読めるように薄く)
   prevs.forEach((o, p) => {
     if (!hide(p)) svg.append(s('polyline', { class: `g-prev probe-${p}`, points: pts(o, 0, ycOf(p)).join(' ') }));
   });
@@ -306,6 +305,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
     });
   }
+  if (inp && !inp.hidden) svg.append(...inputOutlines(inp.band, (series) => pts(series, 0))); // 入力の包絡線の輪郭(出力の上。塗りなし)
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {
     if (pr.live.hidden(p)) return;

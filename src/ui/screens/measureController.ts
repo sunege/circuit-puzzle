@@ -26,7 +26,7 @@ import { attachGraphScrub } from './graphScrub';
 import { renderHead } from './measureHead';
 import { createPlaybackController } from './playbackController';
 import { createPotentialController } from './potentialController';
-import { inputSeries } from '../graphInput';
+import { inputBand } from '../graphInput';
 import { isLiveOn, toggleLiveOn } from './liveState';
 import type { MeasureController, MeasureControllerOptions } from './measureTypes';
 
@@ -69,7 +69,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const flow = createFlowLayer(opts.boardSvg);
   const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
   let burnsOn = false;
-  let inputHidden = true; const inputs = inputSeries(stage); // 音の面の「入力」の線(初めは隠す。この面を開いている間だけ)
+  let inputHidden = true; const inputs = inputBand(stage); // 音の面の「入力」の線(初めは隠す。この面を開いている間だけ)
   let previousHidden = false; // 「直前の出力」を凡例で隠している(この面を開いている間だけ。測定しても保つ)
   let burnT = Infinity; // 盤と同じ時刻。グラフの焼けた印を出すかどうか(T136)
   let flowOn = false;
@@ -208,7 +208,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       bode: stage.lab ? opts.labSweep?.input() : undefined,
       labView: opts.labView?.(), // 実験室と、単元の面の凡例の出し隠し(T177)
       onToggleProbe: opts.onToggleProbe,
-      inputLine: inputs ? { series: inputs, hidden: inputHidden, toggle: toggleInput } : undefined,
+      inputLine: inputs ? { band: inputs, hidden: inputHidden, toggle: toggleInput } : undefined,
       hidePrevious: previousHidden,
       onTogglePrevious: stage.lab ? undefined : togglePrevious,
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,
