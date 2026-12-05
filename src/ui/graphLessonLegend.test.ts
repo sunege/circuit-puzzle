@@ -39,3 +39,11 @@ describe('lessonLegendLayout', () => {
     expect(r.cells[0].map((c) => c.row)).toEqual([0, 1]);
   });
 });
+
+describe('styleSamples の「試し」', () => {
+  it('liveToggle があれば押せる見本になる', () => {
+    const toggle = (): void => {};
+    expect(styleSamples({ band: false, out: false, live: true, liveToggle: { hidden: true, toggle } }).find((st) => st.kind === 'live')?.own).toEqual({ key: 'live', hidden: true, toggle });
+    expect(styleSamples({ band: false, out: false, live: true }).find((st) => st.kind === 'live')?.own).toBeUndefined();
+  });
+});

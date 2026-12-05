@@ -43,7 +43,6 @@ import { createLogicPanel } from '../logicTable';
 import { hintBody } from './hintSheet';
 import { openPartCard } from './partCard';
 import { createEvalScheduler } from './evalScheduler';
-import { createLiveToggle } from './liveToggle';
 import { createMeasureController } from './measureController';
 import { attachBoardTools } from './playBoardTools';
 import { announcePlayback } from './playbackHint';
@@ -174,8 +173,6 @@ export const mountPlay: MountScreen = (root, store) => {
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
   const zoom = createZoomToggle(stage, () => measure.refresh()); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
-  const live = createLiveToggle(() => measure.refresh()); // 試し(いまの回路の点線)のオン・オフ(T67)
-  graphBody.append(live.el);
   const measure = createMeasureController({
     stage,
     labView: viewScope?.get,
@@ -192,10 +189,7 @@ export const mountPlay: MountScreen = (root, store) => {
     lockEls: [header, board, trayEl],
     getZoom: zoom.get,
     zoomButton: zoom.el,
-    liveButton: live.el,
     mode: csv?.mode, // 実験室のグラフの種類(T98・T130)
-    getLive: live.get,
-    getLiveInset: live.legendInset,
     getShown: () => drawnBoard ?? presentBoard(),
     onSwitchTime: (t) => boardTime.setSwitchTime(t),
     onPlayback: (v) => (boardTime.setPlayback(v), announcePlayback(v, banner), interaction.setPlayback(v), v && v.phase !== 'first' && v.phase !== 'ended' && labScope?.follow(v.t)), // 拡大の窓のページ送り(T126)

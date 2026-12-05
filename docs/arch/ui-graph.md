@@ -14,7 +14,7 @@
 - 戻り値 `GraphGeometry { n; paths; xAt(t); box; win?; yRange?; yAt?; vAt?; kind? }`: `paths` はプローブごとの出力の点(画面座標 `[x0, y0, x1, y1, …]`。演出が輝点を走らせるのに使う)、`xAt(t)` は時刻 → 画面の x、`box { x0; x1; y0; y1 }` は描画の枠。
 - 純粋なヘルパ `niceTicks` `bandHalfWidth` `unitOf` `clipLabel`(`graphAxis.ts`)、`switchMarks` `rippleSummary` `rippleParts` も graph.ts から export。
 - **直前の出力(T226。T225 の出力の出し隠しを置き換え)**: パズルの面(実験室・単元の測定点つきの凡例でないもの)は `graphPrevious.ts` の純粋な `splitOutputs({ legacy, trace, measured })` で出し分ける。測定中(`'reserve'`)・測った直後(`'solid'`)は「あなたの出力」(実線)= `measured` だけで、直前の出力は出さない。`trace: 'ghost'` のときは実線を出さず、`measured` を「直前の出力」(`.g-prev`。どの測定点も灰色 `--prev`・太さ 3・不透明度 0.55)に出す。重ね順は 直前の出力(格子のすぐ上・判定しない区間の塗りより下)→ 帯・目標 → 出力・試しの線。凡例の「直前の出力」(狭いと「直前」。出すものがなければ項目なし)は `onTogglePrevious` があれば `toggleItem`(`role=button`・`aria-pressed`・隠すと `.off`。`data-probe="0"`)で、押すと直前の出力の線を全プローブまとめて隠す・出す(`hidePrevious`)。縦軸の範囲は出している線だけで決める。`measureController` は `previousHidden`(面を開いている間だけ。保存しない・測定しても保つ)を持つ。実験室・単元の凡例・xy・スペクトル・ボードは対象外(ghost は従来どおり `.g-out.ghost`)。
-- **ghost にする条件(`measureController.refresh`)**: 盤が測定した盤面と違う(`status !== 'fresh'`)とき、または試しの線を出している(`liveShown()`: 試しオン・グラフが開いている・描いている盤 `getShown()` が測定した盤面と違う)とき。つまり試しオンで部品・つまみ(「調整」のスライダ)を動かしている途中(盤はまだ測定のまま)も「いまの回路」+「直前の出力」に切り替わり、再生の行も閉じる。試しオフならドラッグ中は実線のまま。
+- **ghost にする条件(`measureController.refresh`)**: 盤が測定した盤面と違う(`status !== 'fresh'`)とき、または試しの線を出している(`liveShown()` = `liveAvailable()`(グラフが開いている・描いている盤 `getShown()` が測定した盤面と違う)かつ「いまの回路」がオン)とき。つまり試しオンで部品・つまみ(「調整」のスライダ)を動かしている途中(盤はまだ測定のまま)も「いまの回路」+「直前の出力」に切り替わり、再生の行も閉じる。試しオフならドラッグ中は実線のまま。
 - **判定区間の拡大**: `zoom: 'full' | 'judge'`(省略は full)。judge は ripple の面だけ効き、横軸 `fromS`〜`durationS`・縦軸は `judgeYRange` で絞り(0 は含めない)、目盛りは `niceTicks(lo, hi, JUDGE_TICKS = 7)`。目標は判定区間の点だけ、出力は判定区間を 400 点で取り直す。`legendReserve`(px)は凡例の右端に空ける幅で、入らなければ凡例を短い表記にする。
 - `graphGrid.ts` の `appendGrid`(目盛りの格子。graph.ts が使う)、`graphSummary.ts` の `formatRippleSummary`(graph.ts が使う)。
 - `graphRange.ts`(純粋): `fitOutputRange(base, values)`(縦軸を切る。`CLIP_SPAN` = 2)・`GraphZoom`・`canZoomJudge(stage)`・`timeWindow(stage, zoom)`・`judgeYRange(…)`・`clipSeries`・`sampleWindow`。
@@ -25,9 +25,10 @@
 
 #### 試し表示・実験室の帯
 
-- **試し表示**: `renderGraph` の `live?: Evaluation | null`(いまの盤面の評価)があれば、プローブごとに点線 `.g-live` を出力の線の上に重ね、凡例に「いまの回路」(狭ければ「試し」)を足す。縦軸の範囲と切り方は live の値も含める。`issues`・ショート・シミュレーションなしの評価は描かない。`legendLeft?` は凡例の左端。
-  - `measureController` は `getLive()`(オン)・グラフが開いている・`measurement` が `getShown()`(盤に出している盤面。調整や移動の途中の仮の盤面を含む)と別の盤面(または未測定)のときだけ `live` を渡し、演出中(`reserve`)は渡さない。見出し行・状態の行・誤差・手がかりは出力の結果だけ。
-  - `screens/liveToggle.ts`: `createLiveToggle(onChange): { el; legendInset(); get() }`。`.graph-body` の上の行の `button.graph-live`(`aria-pressed`、ラベル「試し」。札の左端は枠の左端 `PLOT_LEFT` にそろえる。`legendInset()` は札の右 + 8 px)。状態はモジュールの変数(既定オン。面を移っても保つ)。演出中は押せない。
+- **試し表示**: `renderGraph` の `live?: Evaluation | null`(いまの盤面の評価)があれば、プローブごとに点線 `.g-live` を出力の線の上に重ね、凡例に「いまの回路」(狭ければ「試し」)を足す。縦軸の範囲と切り方は描いた live の値も含める。`issues`・ショート・シミュレーションなしの評価は描かない(凡例の項目も出さない)。`legendLeft?` は凡例の左端(いまは誰も渡さない)。
+  - **出し隠しは凡例で**(「試し」ボタンを置き換え): `onToggleLive` があれば凡例の「いまの回路」は `toggleItem`(`data-probe="live"`・`aria-pressed`・隠すと `.off` の取り消し線)。`hideLive` のときは線を描かず縦軸の範囲にも入れないが、項目は残す(押して出し直せる)。単元の凡例(`styleSamples` の「試し」)・実験室の凡例も同じ。`LegendItem.own` / `StyleSample.own`(`OwnToggle { key; hidden; toggle }`)がその項目だけのトグル。xy は凡例がなく `hideLive` に従うだけ(波形の凡例で切り替える)。
+  - `measureController` は `liveAvailable()`(グラフが開いている・`measurement` が `getShown()`(盤に出している盤面。調整や移動の途中の仮の盤面を含む)と別の盤面、または未測定)のときだけ `live` を渡し(オフでも渡して `hideLive: true`)、演出中(`reserve`)は渡さない。見出し行・状態の行・誤差・手がかりは出力の結果だけ。
+  - `screens/liveState.ts`: `isLiveOn()`・`toggleLiveOn()`。状態はモジュールの変数(既定オン。面を移っても保つ。保存しない)。`measureController` の `toggleLive` が切り替えて描き直す。
 - **実験室の帯**: `graphLab.ts` の `envelope(times, values, t0, t1, cols): { min; max; mid }`(列ごとの最小・最大。ステップが入らない列は補間)・`traceSeries(sim, probes, opts)`(実験室は枠の幅 px の列で取り `EnvSeries` = `Series` + `min`・`max`、values は `mid`)・`rangeValues`・`envelopePoints`。実験室の出力・試しの線はこれで描き、縦軸の範囲は min・max の両方を入れ、`GraphGeometry.paths` は `mid`。ふつうの面・箱の面は 200 点のまま。
 - **キャリアのある面**(judge が envelope。T219。`graphEnvelope.ts`): 目標は `envelopeBand(Target.envelope[p], durationS)`(区間の中央に並べた上下の包絡線と、縦軸の範囲用の `range`)を `envelopeBandPolygon` で上下の包絡線の間を塗った帯 `.g-target-band`(目標の線の色。凡例の「目標」の見本も帯)。許容幅の帯は描かない。
   - 出力・試しの線は `traceSeries` の `envCols` を判定と同じ `ENVELOPE_BINS`(200)にして、実験室と同じ縦の線の束(列ごとの最小〜最大)で描く(列の値は判定の `envelopeBins` と同じ)。縦軸の範囲は目標の hi・lo と出力の min・max を入れる。判定区間(fromS)の印は今と同じ。

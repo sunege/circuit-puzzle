@@ -59,6 +59,9 @@ export interface GraphInput {
   labView?: LabGraphView;
   /** 実験室の凡例を押したとき(測定点 p の表示・非表示。current は実験室の電流計の名前。T184)。あれば凡例の項目がボタンになる。 */
   onToggleProbe?: (p: number, current?: string) => void;
+  /** 試しの線(live)を隠している。onToggleLive があれば凡例の「いまの回路」が押せるボタンになる(隠していても項目は残す)。 */
+  hideLive?: boolean;
+  onToggleLive?: () => void;
   /** 「直前の出力」(パズルの面で trace が ghost のときの measured。T226)を隠している。onTogglePrevious があれば凡例の項目が押せるボタンになる。 */
   hidePrevious?: boolean;
   onTogglePrevious?: () => void;
@@ -154,8 +157,12 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const prevHidden = input.hidePrevious === true;
   const prevs: Series[] = prev?.sim && !prevHidden ? traceSeries(prev.sim, prev.probes, trace) : [];
   // 試しの線(T67)。出力と同じ取り方
+  // 隠していても(hideLive)凡例の項目は残す(押して出し直せるように)
   const lv = input.live;
-  const lives: Series[] = lv?.sim && issues.length === 0 && lv.judge?.short !== true ? traceSeries(lv.sim, lv.probes, trace) : [];
+  const liveOk = lv != null && lv.sim != null && issues.length === 0 && lv.judge?.short !== true;
+  const liveHidden = input.hideLive === true;
+  const lives: Series[] = lv?.sim && liveOk && !liveHidden ? traceSeries(lv.sim, lv.probes, trace) : [];
+  const liveToggle = input.onToggleLive ? { hidden: liveHidden, toggle: input.onToggleLive } : undefined;
   const halves = target.samples.map((t) => (tolerance === null ? 0 : bandHalfWidth(t.subarray(bandFrom), tolerance)));
   const rippleHalf = ripple ? ripple.rippleMaxV / 2 : 0;
   const rippleBand = ripple && avg !== undefined ? ripple.tolerance * Math.abs(avg) : 0;
@@ -220,12 +227,12 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const y0 = H - MARGIN.bottom; // 下端
   // 凡例(単元の面で測定点が複数なら、線種の行 + 測定点の行。入りきらなければ行を増やし、枠の上を広げる)
   const lessonInput = {
-    styles: styleSamples({ band: tolerance !== null || ripple !== null, out: main !== null, live: lives.length > 0 }),
+    styles: styleSamples({ band: tolerance !== null || ripple !== null, out: main !== null, live: liveOk, liveToggle }),
     probes: target.samples.map((_, p) => ({ p, label: labelOf(p) })),
   };
   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
-  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: lives.length > 0, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined });
+  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle });
   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true);
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端

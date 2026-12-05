@@ -9,6 +9,15 @@ export interface LegendItem {
   shortWidth: number;
   /** 実験室: 測定点の番号(押して隠す・出す。T125) */
   probe?: number;
+  /** この項目だけのトグル(「いまの回路」)。あれば appendLegend の toggle によらず押せるボタンにする(data-probe は key)。 */
+  own?: OwnToggle;
+}
+
+/** 凡例の項目ひとつの出し隠し。 */
+export interface OwnToggle {
+  key: string;
+  hidden: boolean;
+  toggle: () => void;
 }
 
 export const LEGEND_Y = 8;
@@ -73,7 +82,8 @@ export function appendLegend(svg: SVGSVGElement, items: readonly LegendItem[], x
     const sample = it.sample(lx);
     if (row > 0) shiftY(sample, row * ROW);
     const parts = [sample, s('text', { x: lx + 22, y, 'dominant-baseline': 'central' }, compact ? it.short : it.text)];
-    if (toggle?.toggle && it.probe !== undefined) legend.append(toggleItem(it.probe, it.text, lx, w, parts, toggle.hidden(it.probe), toggle.toggle, y, layout.rows > 1 ? ROW : 24));
+    if (it.own) legend.append(toggleItem(it.own.key, it.text, lx, w, parts, it.own.hidden, it.own.toggle, y, layout.rows > 1 ? ROW : 24));
+    else if (toggle?.toggle && it.probe !== undefined) legend.append(toggleItem(it.probe, it.text, lx, w, parts, toggle.hidden(it.probe), toggle.toggle, y, layout.rows > 1 ? ROW : 24));
     else legend.append(...parts);
   });
   svg.append(legend);
@@ -93,7 +103,7 @@ export interface LegendToggle {
 }
 
 /** 押せる範囲(幅 w × 高さ height。既定 24)の透明な rect を敷いた、凡例の 1 項目のボタン。 */
-export function toggleItem(p: number, label: string, x: number, w: number, parts: SVGElement[], hidden: boolean, toggle: (p: number) => void, y = LEGEND_Y, height = 24): SVGElement {
+export function toggleItem<K extends number | string>(p: K, label: string, x: number, w: number, parts: SVGElement[], hidden: boolean, toggle: (p: K) => void, y = LEGEND_Y, height = 24): SVGElement {
   const g = s('g', { class: `g-legend-item${hidden ? ' off' : ''}`, 'data-probe': String(p), role: 'button', tabindex: '0', 'aria-pressed': String(!hidden), 'aria-label': `${label} を${hidden ? '出す' : '隠す'}` });
   g.append(s('rect', { class: 'g-legend-hit', x: x - 2, y: y - height / 2, width: w + 2, height }), ...parts);
   g.addEventListener('pointerdown', (e) => e.stopPropagation()); // グラフをなぞる操作(graphScrub)を始めない
@@ -111,7 +121,7 @@ export function toggleItem(p: number, label: string, x: number, w: number, parts
 }
 
 /** 標準の凡例の項目(目標・許容幅・リップル上限・出力・試し。実験室は測定点ごと)。 */
-export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band: boolean; ripple: boolean; measured: boolean; previous?: boolean; live: boolean; probeLabels: readonly string[]; togglePrev?: boolean }): LegendItem[] {
+export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band: boolean; ripple: boolean; measured: boolean; previous?: boolean; live: boolean; probeLabels: readonly string[]; togglePrev?: boolean; liveToggle?: { hidden: boolean; toggle: () => void } }): LegendItem[] {
   // キャリアのある面(T219)の目標は包絡線の帯
   const target = o.envelope ? (x: number): SVGElement => s('rect', { class: 'g-target-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }) : legendLine('g-target');
   const items: LegendItem[] = o.lab ? [] : [{ sample: target, text: '目標', width: 34, short: '目標', shortWidth: 30 }];
@@ -122,6 +132,7 @@ export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band:
   if (o.measured && o.lab) o.probeLabels.forEach((label, p) => items.push(probeLegendItem(p, label)));
   else if (o.measured) items.push({ sample: legendLine('g-out'), text: 'あなたの出力', width: 80, short: '出力', shortWidth: 30 });
   if (o.previous && !o.lab) items.push({ sample: legendLine('g-prev'), text: '直前の出力', width: 80, short: '直前', shortWidth: 30, probe: o.togglePrev ? 0 : undefined }); // 押して出し隠し(T226)
-  if (o.live) items.push({ sample: legendLine('g-live'), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26 });
+  // 押して試しの線を出し隠し(「試し」ボタンを置き換え)
+  if (o.live) items.push({ sample: legendLine('g-live'), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26, own: o.liveToggle && { key: 'live', ...o.liveToggle } });
   return items;
 }

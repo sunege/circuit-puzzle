@@ -46,7 +46,7 @@ export function renderXyGraph(svg: SVGSVGElement, input: GraphInput): GraphGeome
 
   const main = pathOf(measured, k);
   const lv = input.live;
-  const live = lv && input.issues.length === 0 && lv.judge?.short !== true ? pathOf(lv, k) : null;
+  const live = lv && !input.hideLive && input.issues.length === 0 && lv.judge?.short !== true ? pathOf(lv, k) : null;
   const base = main ?? live;
   const xa = axis(base ? joinRange(base.xRange, main && live ? live.xRange : undefined) : [-1, 1]);
   const ya = axis(base ? joinRange(base.yRange, main && live ? live.yRange : undefined) : [-1, 1]);

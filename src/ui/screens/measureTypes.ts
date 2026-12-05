@@ -40,12 +40,6 @@ export interface MeasureControllerOptions {
   zoomButton?: HTMLButtonElement | null;
   /** 実験室のグラフの種類の切り替え(T98・T130)。 */
   mode?: GraphModeButton;
-  /** 試しの切り替えボタン(T67)。演出中は押せなくする。 */
-  liveButton?: HTMLButtonElement | null;
-  /** 試し(いまの回路の点線)を出す設定か。 */
-  getLive?(): boolean;
-  /** 凡例の左端をずらす幅(px。試しの札の右から始める)。 */
-  getLiveInset?(): number;
   /** いま盤に出している盤面(調整・移動の途中の仮の盤面を含む)。測定した盤面と同じなら試しの線は出さない。 */
   getShown?(): BoardState;
   /** 回路図のスイッチ記号を描く時刻が変わった(再生の行を出している間は再生の時刻、測定した盤面のままなら観測時間の最後、それ以外は 0。T71・T83)。 */

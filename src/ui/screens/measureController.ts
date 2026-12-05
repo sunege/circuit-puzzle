@@ -26,6 +26,7 @@ import { attachGraphScrub } from './graphScrub';
 import { renderHead } from './measureHead';
 import { createPlaybackController } from './playbackController';
 import { createPotentialController } from './potentialController';
+import { isLiveOn, toggleLiveOn } from './liveState';
 import type { MeasureController, MeasureControllerOptions } from './measureTypes';
 
 /** 合格したとき、帯を光らせる時間(CSS の band-glow と同じ)。 */
@@ -132,18 +133,18 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const blocked = busy() || live === null || live.issues.length > 0;
     runButton.disabled = blocked;
     if (opts.zoomButton) opts.zoomButton.disabled = busy();
-    if (opts.liveButton) opts.liveButton.disabled = busy();
     if (opts.mode) opts.mode.el.disabled = busy();
     dot.hidden = status !== 'stale';
     runButton.setAttribute('aria-label', status === 'stale' ? '出力(回路が変わりました)' : '出力');
   };
 
-  /** 試しの線を描くか。オン・グラフが開いている・今の盤面が測定した盤面と違う(同じなら実線と重なるだけ)ときだけ。 */
-  const liveShown = (): boolean =>
+  /** 試しの線を出せるか。グラフが開いている・今の盤面が測定した盤面と違う(同じなら実線と重なるだけ)ときだけ。凡例の「いまの回路」もこのときだけ出る。 */
+  const liveAvailable = (): boolean =>
     live !== null &&
-    (opts.getLive?.() ?? false) &&
     graphSvg.clientWidth > 0 &&
     (measurement === null || measurement.board !== (opts.getShown?.() ?? opts.getPresent()));
+  /** 試しの線を描くか(出せる・凡例の「いまの回路」がオン)。 */
+  const liveShown = (): boolean => liveAvailable() && isLiveOn();
 
   /** 縦の点線(時刻を決められる面で、スイッチの timing が変わったら描き直す)。 */
   const markKey = (): string =>
@@ -175,6 +176,11 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     return g;
   };
 
+  const toggleLive = (): void => {
+    toggleLiveOn();
+    refresh();
+  };
+
   const togglePrevious = (): void => {
     previousHidden = !previousHidden;
     refresh();
@@ -188,8 +194,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       issues,
       measured: status === 'none' ? null : (measurement?.evaluation ?? null),
       trace,
-      live: trace !== 'reserve' && liveShown() ? live : null,
-      legendLeft: opts.getLiveInset?.() ?? 0,
+      live: trace !== 'reserve' && liveAvailable() ? live : null,
+      hideLive: !isLiveOn(),
+      onToggleLive: toggleLive,
       board: opts.getShown?.() ?? opts.getPresent(),
       zoom: opts.getZoom(),
       note: stage.lab ? labNote(status) : undefined,
@@ -239,9 +246,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const probeN = (measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'voltage').length ?? 0; // XY は電圧の測定点だけ(T183)
     if (probeN > 0) opts.mode?.setCount(probeN);
     if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
-    // スペクトル・周波数特性は試しの線を描かないので「試し」の札を隠す(T133)
-    if (opts.liveButton && opts.mode) opts.liveButton.hidden = opts.mode.get() === 'spectrum' || opts.mode.get() === 'bode';
-    const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, liveShown() ? liveSerial : 0, markKey(), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
+    const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, markKey(), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       playback.redrawn(draw(trace, status));

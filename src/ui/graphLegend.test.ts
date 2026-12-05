@@ -42,3 +42,15 @@ describe('standardLegendItems の直前の出力(T226)', () => {
     expect(standardLegendItems({ ...base, previous: true, togglePrev: true }).find((i) => i.text === 'あなたの出力')?.probe).toBeUndefined();
   });
 });
+
+describe('standardLegendItems の「いまの回路」', () => {
+  const base = { lab: false, band: true, ripple: false, measured: false, live: true, probeLabels: [] };
+  const find = (o: object) => standardLegendItems({ ...base, ...o }).find((i) => i.text === 'いまの回路');
+  it('liveToggle があれば押せる項目(key live・隠しているか)になる。実験室でも同じ', () => {
+    const toggle = (): void => {};
+    expect(find({ liveToggle: { hidden: true, toggle } })?.own).toEqual({ key: 'live', hidden: true, toggle });
+    expect(find({ lab: true, liveToggle: { hidden: false, toggle } })?.own?.hidden).toBe(false);
+    expect(find({})?.own).toBeUndefined();
+    expect(find({ live: false, liveToggle: { hidden: false, toggle } })).toBeUndefined();
+  });
+});

@@ -2,6 +2,7 @@
 // 並べ方(layoutLegend)は DOM に触れない純粋な関数。
 import { s } from './board/svg';
 import { LEGEND_Y, textWidth, toggleItem } from './graphLegend';
+import type { OwnToggle } from './graphLegend';
 export { textWidth } from './graphLegend';
 
 /** 凡例の 1 行の高さ。 */
@@ -66,14 +67,16 @@ export const legendTop = (rows: number): number => TOP_BASE + LEGEND_ROW * (rows
 export interface StyleSample {
   kind: 'target' | 'out' | 'live' | 'band';
   text: string;
+  /** 押して出し隠しする(試しの線)。 */
+  own?: OwnToggle;
 }
 
 /** 見えている線種の見本。出力・試し・許容幅は、あるときだけ。 */
-export function styleSamples(o: { band: boolean; out: boolean; live: boolean }): StyleSample[] {
+export function styleSamples(o: { band: boolean; out: boolean; live: boolean; liveToggle?: { hidden: boolean; toggle: () => void } }): StyleSample[] {
   const list: StyleSample[] = [{ kind: 'target', text: '目標' }];
   if (o.band) list.push({ kind: 'band', text: '許容幅' });
   if (o.out) list.push({ kind: 'out', text: '出力' });
-  if (o.live) list.push({ kind: 'live', text: '試し' });
+  if (o.live) list.push({ kind: 'live', text: '試し', own: o.liveToggle && { key: 'live', ...o.liveToggle } });
   return list;
 }
 
@@ -98,7 +101,9 @@ export function appendLessonLegend(svg: SVGSVGElement, input: LessonLegendInput,
       st.kind === 'band'
         ? s('rect', { class: 'g-sample g-sample-band', x, y: y - 5, width: 18, height: 10 })
         : s('line', { class: `g-sample g-sample-${st.kind}`, x1: x, x2: x + 18, y1: y, y2: y });
-    legend.append(sample, s('text', { x: x + SAMPLE, y, 'dominant-baseline': 'central' }, st.text));
+    const parts = [sample, s('text', { x: x + SAMPLE, y, 'dominant-baseline': 'central' }, st.text)];
+    if (st.own) legend.append(toggleItem(st.own.key, st.text, x, cellWidth(st.text) - GAP / 2, parts, st.own.hidden, st.own.toggle, y, LEGEND_ROW));
+    else legend.append(...parts);
   });
   input.probes.forEach((pr, i) => {
     const { row, x } = layout.cells[1][i];
