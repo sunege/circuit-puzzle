@@ -48,6 +48,13 @@ describe('在庫', () => {
     expect(isInStock(on, 'acSource')).toBe(false);
   });
 
+  it('実験室だけのコンデンサの値(1 nF)は、クリア済みでも全開放でも在庫に入らない', () => {
+    expect(isInStock(cleared(1, 2, 3, 4, 5, 6), 'capacitor:1e-9')).toBe(false);
+    expect(isInStock({ ...createInitialSave(), debugUnlockAll: true }, 'capacitor:1e-9')).toBe(false);
+    expect(isInStock(cleared(1, 2, 3, 4, 5, 6), 'capacitor:0.0001')).toBe(true);
+    expect(stockKeys({ ...createInitialSave(), debugUnlockAll: true }, 'capacitor')).not.toContain('capacitor:1e-9');
+  });
+
   it('stockKeys は値の小さい順。値のない種類は 1 つ', () => {
     expect(stockKeys(createInitialSave(), 'resistor')).toEqual(['resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:20000']);
     expect(stockKeys(createInitialSave(), 'diode')).toEqual([]);

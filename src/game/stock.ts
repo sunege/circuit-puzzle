@@ -1,6 +1,5 @@
 // 在庫(置ける品物の集まり。数なし)と手持ち(トレイに出しておく品物の並び。数なし)の純粋ロジック。
 import { CATALOG } from '../board/catalog';
-import { LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, ValuedType } from '../board/model';
@@ -30,9 +29,7 @@ function stockable(type: PartType): boolean {
 /** その種類の品物のキーの全部(値の小さい順)。値のない種類は 1 つ。 */
 function typeKeys(type: PartType): ItemKey[] {
   if (CATALOG[type].valueKind === null) return [type];
-  const values = new Set<number>(CATALOG[type].candidates ?? []);
-  if (type === 'capacitor') for (const v of LAB_CAPACITOR_VALUES) values.add(v);
-  return [...values].sort((a, b) => a - b).map((v) => itemKey(type, v));
+  return [...(CATALOG[type].candidates ?? [])].sort((a, b) => a - b).map((v) => itemKey(type, v));
 }
 
 /**
@@ -45,6 +42,7 @@ export function isInStock(save: SaveData, key: ItemKey): boolean {
   if (INITIAL_KEYS.includes(key)) return true;
   if (save.debutsGranted.some((id) => key in debutOfStage(id))) return true;
   if (!stockable(item.type)) return false;
+  if (item.value !== undefined && !(CATALOG[item.type].candidates ?? []).includes(item.value)) return false; // 実験室だけの値は入れない
   if (save.debugUnlockAll === true) return true;
   return save.stages[debutStageOf(item.type) ?? -1]?.cleared === true;
 }
