@@ -1,6 +1,7 @@
 // 実験室のグラフの「表示」ボタンとポップアップ(時間・電圧の拡大。T126)、グラフの上のマウスホイール。
 import { h } from '../dom';
 import type { GraphGeometry } from '../graph';
+import { holdRepeat } from '../holdRepeat';
 import { formatDiv, panTime, selectableTimeDivs, shiftVolt, timeWindow, VOLT_DIVS, zoomTime, zoomVolt } from '../labView';
 import type { GraphMode, LabGraphView } from '../labView';
 import { openPopover } from '../popover';
@@ -76,8 +77,10 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   const vMinus = btn('−', '電圧を粗く', () => set(zoomVolt(view(), -1, autoSpan())));
   const vPlus = btn('＋', '電圧を細かく', () => set(zoomVolt(view(), 1, autoSpan())));
   const vText = h('span', { class: 'lab-view-value', 'aria-live': 'polite' });
-  const vUp = btn('▲', '上の電圧を見る', () => set(shiftVolt(view(), 1)));
-  const vDown = btn('▼', '下の電圧を見る', () => set(shiftVolt(view(), -1)));
+  const vUp = btn('▲', '上の電圧を見る', () => undefined);
+  const vDown = btn('▼', '下の電圧を見る', () => undefined);
+  holdRepeat(vUp, () => set(shiftVolt(view(), 1)));
+  holdRepeat(vDown, () => set(shiftVolt(view(), -1)));
   const reset = h('button', { class: 'btn lab-view-reset', type: 'button' }, '全体に戻す');
   reset.addEventListener('click', () => set({ ...view(), time: null, volt: null }));
   const refineBtn = h('button', { class: 'btn lab-view-refine', type: 'button', 'data-action': 'lab-refine' }, 'この区間を細かく計算');
