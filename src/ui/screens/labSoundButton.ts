@@ -2,25 +2,29 @@
 import { h } from '../dom';
 import type { Measurement } from '../measure';
 import { toSoundSamples } from '../soundBuffer';
-import { speakerSeries } from '../speakerSound';
+import { labSoundSeries } from '../speakerSound';
 
 const VOLUME = 0.3;
 const NOTE = 'スピーカーの電圧を音にします。観測時間を短くして、100 Hz〜5 kHz の波で試してください';
 const LABEL = 'スピーカーの音を聞く';
+const OUT_NOTE = 'OUT1 の電圧を音にします(盤にスピーカーはありません)。観測時間が短い音の面の回路例で試してください';
+const OUT_LABEL = 'OUT1 の電圧を音にして聞く';
 
-export function createSoundButton(getMeasurement: () => Measurement | null, toast: (text: string) => void): { el: HTMLButtonElement; sync(): void; stop(): void } {
+export function createSoundButton(getMeasurement: () => Measurement | null, toast: (text: string) => void, outFallback: () => boolean = () => false): { el: HTMLButtonElement; sync(): void; stop(): void } {
   const el = h('button', { class: 'btn graph-sound', type: 'button', 'data-action': 'lab-sound', 'aria-label': LABEL, title: LABEL, hidden: '' }, '🔊');
-  const seriesOf = (): ReturnType<typeof speakerSeries> => {
+  const seriesOf = (): ReturnType<typeof labSoundSeries> => {
     const m = getMeasurement();
-    return m ? speakerSeries(m.board, m.evaluation) : null;
+    return m ? labSoundSeries(m.board, m.evaluation, outFallback()) : null;
   };
   let ctx: AudioContext | null = null;
   let source: AudioBufferSourceNode | null = null;
   let told = false;
+  const labelNow = (): string => (seriesOf()?.source === 'out1' ? OUT_LABEL : LABEL);
   const idle = (): void => {
     source = null;
     el.textContent = '🔊';
-    el.setAttribute('aria-label', LABEL);
+    el.setAttribute('aria-label', labelNow());
+    el.title = labelNow();
   };
   const stop = (): void => {
     const s = source;
@@ -37,7 +41,7 @@ export function createSoundButton(getMeasurement: () => Measurement | null, toas
     if (!series) return;
     if (!told) {
       told = true;
-      toast(NOTE);
+      toast(series.source === 'out1' ? OUT_NOTE : NOTE);
     }
     try {
       ctx ??= new AudioContext();
@@ -66,6 +70,7 @@ export function createSoundButton(getMeasurement: () => Measurement | null, toas
     sync() {
       el.hidden = !seriesOf();
       if (el.hidden) stop();
+      else if (!source) idle();
     },
     stop() {
       stop();

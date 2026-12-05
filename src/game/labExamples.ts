@@ -64,6 +64,11 @@ export function stageExampleOpen(save: SaveData, stageId: number): boolean {
   return save.debugUnlockAll === true || isCleared(save, stageId);
 }
 
+/** 開いている回路例が音の面か(盤にスピーカーがなくても 🔊 で OUT1 を鳴らす)。 */
+export function labExampleIsSound(key: string | undefined): boolean {
+  return key !== undefined && stageOfKey(key)?.sound === true;
+}
+
 /** 一覧の欄: 見本 → ワールドの順。 */
 export function labExampleGroups(save: SaveData): LabExampleGroup[] {
   const samples: LabExampleGroup = {

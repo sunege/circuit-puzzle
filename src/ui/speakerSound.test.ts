@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, addWire, type BoardState } from '../board/model';
 import { evaluateBoard } from '../stages/evaluate';
 import { LAB_STAGE } from '../stages/lab';
-import { speakerSeries } from './speakerSound';
+import { labSoundSeries, out1Series, speakerSeries } from './speakerSound';
 
 const EMPTY: BoardState = { parts: [], wires: [] };
 const ROWS = LAB_STAGE.board.rows;
@@ -30,5 +30,24 @@ describe('speakerSeries(T208)', () => {
     const board = circuit(false);
     expect(speakerSeries(board, evaluateBoard(LAB_STAGE, board))).toBeNull();
     expect(speakerSeries(circuit(true), null)).toBeNull();
+  });
+});
+
+describe('labSoundSeries(T243)', () => {
+  it('スピーカーがなければ、outFallback のときだけ OUT1 の電圧を鳴らす', () => {
+    const board = circuit(false);
+    const ev = evaluateBoard(LAB_STAGE, board);
+    expect(labSoundSeries(board, ev, false)).toBeNull();
+    const r = labSoundSeries(board, ev, true);
+    expect(r?.source).toBe('out1');
+    expect(r!.values.length).toBe(out1Series(ev)!.values.length);
+  });
+  it('スピーカーがあればスピーカーが先', () => {
+    const board = circuit(true);
+    const r = labSoundSeries(board, evaluateBoard(LAB_STAGE, board), true);
+    expect(r?.source).toBe('speaker');
+  });
+  it('測定がなければ null', () => {
+    expect(labSoundSeries(circuit(false), null, true)).toBeNull();
   });
 });

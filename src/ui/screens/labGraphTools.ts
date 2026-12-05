@@ -17,6 +17,8 @@ export interface LabGraphToolsOptions {
   getPresent(): BoardState;
   getName(): string;
   toast(text: string): void;
+  /** 盤にスピーカーがなくても OUT1 を鳴らすか(音の面の回路例を開いているとき。T243)。 */
+  outSound?(): boolean;
   host(): HTMLElement;
   anchor(): HTMLElement;
   keepOpen(target: Node): boolean;
@@ -46,6 +48,6 @@ export function createLabGraphTools(o: LabGraphToolsOptions): LabGraphTools {
     scope, durationS: stage.durationS, host: o.host, anchor: o.anchor, keepOpen: o.keepOpen,
     graphBody: o.graphBody, graphSvg: o.graphSvg, mode: () => csv?.mode.get() ?? 'wave',
     playTime: () => o.measure().playback()?.t ?? null, geometry: () => o.measure().geometry(), refine, sweep,
-  }); // T95・T99・T126
+  }, o.outSound); // T95・T99・T126
   return { scope, refine, sweep, csv };
 }

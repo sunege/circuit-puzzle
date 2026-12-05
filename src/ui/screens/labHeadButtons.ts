@@ -25,9 +25,10 @@ export function createLabHeadButtons(
   getName: () => string,
   toast: (text: string) => void,
   viewOptions: LabViewControlsOptions,
+  outFallback: () => boolean = () => false,
 ): LabHeadButtons {
   const csv = createCsvButton(getMeasurement, getName);
-  const sound = createSoundButton(getMeasurement, toast);
+  const sound = createSoundButton(getMeasurement, toast, outFallback);
   const view = createLabViewControls(viewOptions);
   const mode = createGraphModeButton(viewOptions);
   const measureBtn = createLabMeasureButton(getMeasurement, viewOptions); // 自動測定(T128)

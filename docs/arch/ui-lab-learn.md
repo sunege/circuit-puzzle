@@ -70,7 +70,7 @@
 
 #### 音
 
-- **スピーカーの音**: グラフの見出し行の「🔊」(`button[data-action=lab-sound]`。`screens/labSoundButton.ts` の `createSoundButton(getMeasurement, toast)`: `{ el, sync(), stop() }`)。**盤にスピーカーがあり、測定したあとだけ**出る(`speakerSeries` が非 null のとき)。
+- **スピーカーの音**: グラフの見出し行の「🔊」(`button[data-action=lab-sound]`。`screens/labSoundButton.ts` の `createSoundButton(getMeasurement, toast)`: `{ el, sync(), stop() }`)。**盤にスピーカーがあり、測定したあとだけ**出る(`speakerSeries` が非 null のとき)。例外: 音の面の回路例を開いている間(`labExampleIsSound(save.lab.example)`)は、スピーカーがなければ OUT1 の電圧(`out1Series`)を鳴らす(`labSoundSeries(board, evaluation, outFallback)`。スピーカーが先。ボタンの title・トースト文言は「OUT1 の電圧を音にします」)。
   - 鳴らす値は `ui/speakerSound.ts` の純粋関数 `speakerSeries(board, evaluation): { times; values } | null`(盤の最初のスピーカーの 2 端子の電圧の差。節点は `testerReading` と同じ `pointNodes`)。
   - 押すと `ui/soundBuffer.ts` の `toSoundSamples(times, values, sampleRate, minSeconds = 1, fullScaleV?): Float32Array`(平均を引き、最大の絶対値 0.8 にそろえ、実時間に線形補間で並べ、minSeconds 以上になるまで丸ごとくり返し(`soundRepeats(duration, minSeconds)` 回。最後の回を途中で切らない)、最初と最後の 5 ms はランプ)を `AudioContext` で音量 0.3 で鳴らす。鳴っている間は「■」で止められる。最初に 1 回だけバナーで説明。
   - 「CSV」と合わせて `screens/labHeadButtons.ts` の `createLabHeadButtons(getMeasurement, getName, toast, viewOptions): { el, sync(), syncView(), destroy() }` が play.ts に渡す(「表示」ボタンも持つ)。
