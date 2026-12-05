@@ -68,3 +68,4 @@ T240 で素子の売買をやめ、数のない在庫と手持ちにした。画
 - `trayItems`・`swapOptions` を `src/ui/trayItems.ts` へ移した(placement.ts から再 export)。`swapOptions` は `ItemKey[]`、`SwapChoice` は `hand`/`stock`(旧 spare/buy)。
 - 新規: `trayStock.ts`(格子のポップアップ)・`trayStockModel.ts`(文言とマス)。消した: `handBridge.ts`・`trayBuy.ts`・`shopStepper.ts`・`sellableCount`・`stepperState`・ショップの種類タブと手持ちの一覧。結果シートの「ショップへ」(`onShop`)も外した。
 - プレビュー(新しいセーブ + 全開放): 面 4 で 3 kΩ を出して置ける・交換の「在庫から選ぶ」で 1.1 kΩ が手持ちに増える・しまっても盤の部品は残る・ショップは道具・飾りだけ・375 px で格子が崩れない。
+- 面に入ったときの支給の知らせ(`granted.ts`)も個数をやめ、「抵抗 1 kΩ・2 kΩ、コンデンサ 10 µF が在庫と手持ちに入った」の形にした。

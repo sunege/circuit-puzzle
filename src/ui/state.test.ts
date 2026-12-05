@@ -94,18 +94,16 @@ describe('面に入る・ショップの行き来', () => {
 });
 
 describe('grantedMessage', () => {
-  it('品物ごとに「抵抗 1.8 kΩ を 2 個、もらった」「スイッチを 1 個、もらった」の形にする', () => {
-    expect(grantedMessage({ 'resistor:1800': 2 })).toBe('抵抗 1.8 kΩ を 2 個、もらった');
-    expect(grantedMessage({ switch: 1 })).toBe('スイッチを 1 個、もらった');
-    expect(grantedMessage({ 'battery:1.5': 1, 'resistor:1800': 2 })).toBe('電池 1.5 V を 1 個、抵抗 1.8 kΩ を 2 個、もらった');
+  it('個数は言わず「抵抗 1.8 kΩ が在庫と手持ちに入った」の形にする。値のない品物は名前だけ', () => {
+    expect(grantedMessage({ 'resistor:1800': 2 })).toBe('抵抗 1.8 kΩ が在庫と手持ちに入った');
+    expect(grantedMessage({ switch: 1 })).toBe('スイッチが在庫と手持ちに入った');
+    expect(grantedMessage({ 'battery:1.5': 1, 'resistor:1800': 2 })).toBe('電池 1.5 V、抵抗 1.8 kΩ が在庫と手持ちに入った');
     expect(grantedMessage({})).toBe('');
   });
 
-  it('同じ種類・同じ個数は値をまとめて「1 個ずつ」', () => {
-    expect(grantedMessage({ 'capacitor:0.00001': 1, 'capacitor:0.0001': 1, 'capacitor:0.001': 1 })).toBe(
-      'コンデンサ 10 µF・100 µF・1 mF を 1 個ずつ、もらった', // 1000 µF は formatValue の書式で 1 mF
-    );
-    expect(grantedMessage({ 'resistor:1000': 1, 'resistor:2000': 2 })).toBe('抵抗 1 kΩ を 1 個、抵抗 2 kΩ を 2 個、もらった');
+  it('同じ種類の値は「・」でつなぎ、値の小さい順', () => {
+    expect(grantedMessage({ 'capacitor:0.001': 1, 'capacitor:0.00001': 1, 'capacitor:0.0001': 1 })).toBe('コンデンサ 10 µF・100 µF・1 mF が在庫と手持ちに入った');
+    expect(grantedMessage({ 'resistor:2000': 2, 'resistor:1000': 1, 'capacitor:0.00001': 1 })).toBe('抵抗 1 kΩ・2 kΩ、コンデンサ 10 µF が在庫と手持ちに入った');
   });
 });
 
