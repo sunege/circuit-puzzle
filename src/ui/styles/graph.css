@@ -322,6 +322,45 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 点にマウスを合わせたときの札(時刻と値)。当たりは点より大きい透明の丸 */
+.graph-svg .g-cursor-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.graph-svg .g-cursor-tip-layer {
+  pointer-events: none;
+}
+
+.graph-svg .g-cursor-tip-bg {
+  fill: var(--bg);
+  stroke: var(--out);
+  stroke-width: 1.2;
+  opacity: 0.95;
+}
+
+.graph-svg .g-cursor-tip-bg.probe-1 {
+  stroke: var(--out-2);
+}
+
+.graph-svg .g-cursor-tip-bg.probe-2 {
+  stroke: var(--out-3);
+}
+
+.graph-svg .g-cursor-tip-bg.probe-3 {
+  stroke: var(--out-4);
+}
+
+.graph-svg .g-cursor-tip-bg.probe-4 {
+  stroke: var(--out-5);
+}
+
+.graph-svg .g-cursor-tip {
+  fill: var(--text);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* 合格: 許容幅の帯を緑に光らせる */
 .graph-svg.glow .g-band {
   animation: band-glow 0.6s ease-out;

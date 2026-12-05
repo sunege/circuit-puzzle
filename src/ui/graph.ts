@@ -25,9 +25,11 @@ export type { SwitchMark } from './graphMarks';
 import { clipSeries, JUDGE_TICKS, judgeYRange, labBaseRange, timeWindow } from './graphRange';
 import { envelopePoints, rangeValues, traceSeries } from './graphLab';
 import type { RefinedTrace } from './graphLab';
-import type { GraphZoom, Series, TimeWindow } from './graphRange';
+import type { GraphZoom, Series } from './graphRange';
 import { measuresOnly } from '../stages/blackBox';
 import { splitOutputs } from './graphPrevious';
+import { seriesValueAt } from './graphGeometry';
+import type { GraphGeometry } from './graphGeometry';
 
 /** 判定区間を拡大したときの出力の点数(判定区間 0.5 s を約 1.25 ms 刻み)。 */
 const JUDGE_POINTS = 400;
@@ -71,26 +73,7 @@ export interface GraphInput {
   bode?: BodeInput;
 }
 
-/** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
-export interface GraphGeometry {
-  /** 横方向の点数(目標・出力とも)。 */
-  n: number;
-  /** プローブごとの出力の点(画面座標 [x0, y0, x1, y1, …])。測定がなければ空。 */
-  paths: Float64Array[];
-  /** 時刻 [s] → 画面の x(T83。時刻の線を重ねるのに使う)。 */
-  xAt(t: number): number;
-  /** グラフの種類(T130。省略は 'wave')。'xy' のとき paths[0] は時刻順の点の列(時刻の線は出さず、丸だけ)。'spectrum'・'bode' は時刻の線・水平カーソルなし(paths は空)。 */
-  kind?: 'wave' | 'xy' | 'spectrum' | 'bode';
-  /** 描画の枠(画面座標。y0 が下端、y1 が上端)。 */
-  box: { x0: number; x1: number; y0: number; y1: number };
-  /** 横軸の範囲 [s](実験室の拡大中は窓。T126)。グラフをなぞる操作はこの中の時刻を選ぶ。 */
-  win?: TimeWindow;
-  /** 縦軸の範囲(表示の単位)。電圧の拡大を自動から始めるときに使う(T126)。 */
-  yRange?: { lo: number; hi: number };
-  /** 電圧(表示の単位)→ 画面の y と、その逆(T127。水平カーソル)。XY のときは枠の中の目安だけ。 */
-  yAt(v: number): number;
-  vAt(y: number): number;
-}
+export type { GraphGeometry, GraphReading } from './graphGeometry';
 
 export { axisUnit, isMixedUnits, kindsOf, probeAxes, unitOf } from './graphAxes';
 export type { AxisSide, Unit } from './graphAxes';
@@ -387,6 +370,12 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (lessonLayout) appendLessonLegend(svg, lessonInput, lessonLayout, hide, onToggle);
   else if (stdLayout) appendLegend(svg, items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, lab ? { hidden: hide, toggle: onToggle && ((p) => onToggle(p, pr.out.current(p))) } : input.onTogglePrevious && { hidden: () => prevHidden, toggle: input.onTogglePrevious }, stdLayout);
 
+  // 時刻の線の点の読み(線と同じ点列を補う。キャリアの面は縦の線の束なので出さない)
+  const valueAt = (p: number, t: number): { value: number; unit: string } | null => {
+    const v = !envBands && outputs[p] && !hide(p) && input.trace !== 'reserve' ? seriesValueAt(outputs[p], t) : null;
+    const u = sideOf(p) === 'right' ? rightUnit : unit;
+    return v === null ? null : { value: v * u.scale, unit: u.label };
+  };
   const paths = outputs.map((o, p) => {
     if (hide(p)) return new Float64Array(0);
     const yc = ycOf(p);
@@ -400,5 +389,5 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     }
     return xy;
   });
-  return { n: envBands && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi) };
+  return { n: envBands && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
 }

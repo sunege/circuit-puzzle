@@ -1,9 +1,11 @@
-import type { GraphGeometry } from './graph';
+import type { GraphGeometry, GraphReading } from './graph';
 import { s } from './board/svg';
+import { formatCursorVolts } from './labView';
 import { formatPlayTime } from './playback';
 import { spotAt } from './scope';
 
 // グラフの時刻の線(T83)。縦線 .g-cursor・プローブごとの線の上の点 .g-cursor-dot・上端の時刻の札。
+// 点にマウスを合わせると、その点の時刻と値を小さな札 .g-cursor-tip で出す(当たりは点より大きい透明の丸 .g-cursor-hit)。
 // renderGraph が svg を作り直すと外れるので、描き直すたびに show で付け直す(位置だけ変える)。
 
 export interface GraphCursor {
@@ -32,6 +34,24 @@ export function pathYAt(xy: ArrayLike<number>, x: number): number | null {
 }
 
 const LABEL_H = 15;
+const TIP_H = 16;
+const HIT_R = 9;
+
+/** 点の読みの文字(「2.31 V」「−0.52 mA」。V は水平カーソルの読みと同じ書き方)。 */
+export function formatReading(r: GraphReading): string {
+  if (r.unit === 'V') return formatCursorVolts(r.value);
+  const x = Math.abs(r.value) < 1e-9 ? 0 : r.value;
+  const abs = Math.abs(x);
+  const body = `${abs >= 1000 ? abs.toFixed(0) : abs.toPrecision(3)} ${r.unit}`;
+  return x < 0 ? `−${body}` : body;
+}
+
+/** 点の札の左上。点の右上に出し、枠の右端を越えるなら左、上端(時刻の札)にかかるなら下に出す。 */
+export function tipPlace(box: GraphGeometry['box'], cx: number, cy: number, w: number): { x: number; y: number } {
+  const x = cx + 8 + w > box.x1 ? cx - 8 - w : cx + 8;
+  const y = cy - 8 - TIP_H < box.y1 + LABEL_H + 2 ? cy + 8 : cy - 8 - TIP_H;
+  return { x: Math.max(box.x0, x), y };
+}
 
 export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
   const line = s('line', { class: 'g-cursor' });
@@ -39,9 +59,62 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
   const label = s('text', { class: 'g-cursor-label', 'dominant-baseline': 'central' });
   const layer = s('g', { class: 'g-cursor-layer', 'aria-hidden': 'true' }, line, labelBg, label);
   let dots: SVGCircleElement[] = [];
+  let hits: SVGCircleElement[] = [];
+  const tipBg = s('rect', { class: 'g-cursor-tip-bg', height: TIP_H, rx: 3 });
+  const tipText = s('text', { class: 'g-cursor-tip', 'dominant-baseline': 'central' });
+  const tip = s('g', { class: 'g-cursor-tip-layer' }, tipBg, tipText);
+  let hover: number | null = null;
+  let last: { geometry: GraphGeometry; t: number; durationS: number; lab: boolean } | null = null;
+
+  /** マウスを合わせている点の札を、今の点の位置と値で置く(なければ隠す)。 */
+  const placeTip = (): void => {
+    const dot = hover === null ? undefined : dots[hover];
+    const r = last && hover !== null && dot && dot.style.display !== 'none' ? (last.geometry.valueAt?.(hover, last.t) ?? null) : null;
+    tip.style.display = r && last ? '' : 'none';
+    if (!r || !last || !dot) return;
+    tipText.textContent = `${formatPlayTime(last.t, last.durationS, last.lab)}・${formatReading(r)}`;
+    layer.append(tip); // いちばん上。幅を測るために先に付ける
+    const w = (tipText.getComputedTextLength?.() || tipText.textContent.length * 6.2) + 8;
+    const at = tipPlace(last.geometry.box, Number(dot.getAttribute('cx')), Number(dot.getAttribute('cy')), w);
+    tipBg.setAttribute('class', `g-cursor-tip-bg probe-${hover}`);
+    tipBg.setAttribute('x', at.x.toFixed(1));
+    tipBg.setAttribute('y', at.y.toFixed(1));
+    tipBg.setAttribute('width', w.toFixed(1));
+    tipText.setAttribute('x', (at.x + 4).toFixed(1));
+    tipText.setAttribute('y', (at.y + TIP_H / 2).toFixed(1));
+  };
+  /** p 本目の点(と当たりの丸)を作る。マウスを合わせている間だけ札を出す(タッチでは出さない)。 */
+  const addDot = (): void => {
+    const p = dots.length;
+    const dot = s('circle', { class: `g-cursor-dot probe-${p}`, r: 4 });
+    const hit = s('circle', { class: 'g-cursor-hit', r: HIT_R });
+    hit.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      hover = p;
+      placeTip();
+    });
+    hit.addEventListener('pointerleave', () => {
+      if (hover !== p) return;
+      hover = null;
+      placeTip();
+    });
+    dots.push(dot);
+    hits.push(hit);
+    layer.append(dot, hit);
+  };
+  /** 点(と当たりの丸)を置くか隠す。 */
+  const putDot = (p: number, x: number | null, y: number | null): void => {
+    for (const el of [dots[p], hits[p]]) {
+      el.style.display = x === null || y === null ? 'none' : '';
+      if (x === null || y === null) continue;
+      el.setAttribute('cx', x.toFixed(1));
+      el.setAttribute('cy', y.toFixed(1));
+    }
+  };
 
   return {
     show(geometry, t, durationS, lab = false) {
+      last = { geometry, t, durationS, lab };
       const { box } = geometry;
       const x = geometry.xAt(t);
       if (!layer.isConnected) svg.append(layer);
@@ -53,18 +126,12 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
       }
       if (geometry.kind === 'xy') {
         layer.style.display = '';
-        while (dots.length < 1) {
-          const dot = s('circle', { class: 'g-cursor-dot probe-0', r: 4 });
-          dots.push(dot);
-          layer.append(dot);
-        }
-        dots.forEach((dot, p) => {
-          dot.style.display = p === 0 && geometry.paths[0] ? '' : 'none';
-          if (p !== 0 || !geometry.paths[0]) return;
-          const spot = spotAt(geometry.paths[0], durationS > 0 ? t / durationS : 0);
-          dot.setAttribute('cx', spot.x.toFixed(1));
-          dot.setAttribute('cy', spot.y.toFixed(1));
+        while (dots.length < 1) addDot();
+        dots.forEach((_, p) => {
+          const spot = p === 0 && geometry.paths[0] ? spotAt(geometry.paths[0], durationS > 0 ? t / durationS : 0) : null;
+          putDot(p, spot?.x ?? null, spot?.y ?? null);
         });
+        placeTip();
         return;
       }
       const inside = x >= box.x0 - 0.5 && x <= box.x1 + 0.5;
@@ -84,23 +151,18 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
       label.setAttribute('x', (left + 4).toFixed(1));
       label.setAttribute('y', String(box.y1 + 1 + LABEL_H / 2));
       // プローブごとの点
-      while (dots.length < geometry.paths.length) {
-        const dot = s('circle', { class: `g-cursor-dot probe-${dots.length}`, r: 4 });
-        dots.push(dot);
-        layer.append(dot);
-      }
-      dots.forEach((dot, p) => {
-        const y = p < geometry.paths.length ? pathYAt(geometry.paths[p], x) : null;
-        dot.style.display = y === null ? 'none' : '';
-        if (y === null) return;
-        dot.setAttribute('cx', x.toFixed(1));
-        dot.setAttribute('cy', y.toFixed(1));
-      });
+      while (dots.length < geometry.paths.length) addDot();
+      dots.forEach((_, p) => putDot(p, x, p < geometry.paths.length ? pathYAt(geometry.paths[p], x) : null));
+      placeTip();
     },
     hide() {
       layer.remove();
-      for (const d of dots) d.remove();
+      for (const d of [...dots, ...hits]) d.remove();
       dots = [];
+      hits = [];
+      hover = null;
+      last = null;
+      tip.style.display = 'none';
     },
   };
 }
