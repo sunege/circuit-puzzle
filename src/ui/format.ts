@@ -20,7 +20,8 @@ export const formatHertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1
 export function formatSource(p: SourceParams): string {
   const wave = p.wave ?? 'sine';
   const name = p.mod ? (wave === 'sine' ? 'AM' : `${WAVE_NAMES[wave]} AM`) : p.extra && wave === 'sine' ? '混ざった波' : WAVE_NAMES[wave];
-  const first = `${name} ${volts(p.amplitude, p.offset ?? 0)}・${formatHertz(p.hz)}`;
+  const swing = wave === 'pluck' ? `${short(Math.abs(p.amplitude))} V` : volts(p.amplitude, p.offset ?? 0); // はじいた音は片側の大きさだけ(T247)
+  const first = `${name} ${swing}・${formatHertz(p.hz)}`;
   const lines = [first];
   if (p.mod) lines.push(`声 ${formatHertz(p.mod.hz)}`);
   if (p.extra) {

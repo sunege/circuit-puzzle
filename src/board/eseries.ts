@@ -39,5 +39,8 @@ export const POT_VALUES: readonly number[] = [1000, 10000, 100000];
 /** 可変コンデンサの最大の容量: 1・10・100・1000 µF。単位 F(T45)。 */
 export const VARCAP_VALUES: readonly number[] = [1e-6, 1e-5, 1e-4, 1e-3];
 
+/** 遅延の IC の遅れの長さ [s](響き用 20〜50 ms・全域通過用 2・5 ms・エコー用 100〜500 ms。T247)。 */
+export const DELAY_VALUES: readonly number[] = [0.002, 0.005, 0.01, 0.02, 0.03, 0.04, 0.05, 0.1, 0.2, 0.3, 0.5];
+
 /** トランスの巻数比 n(一次 : 二次 = n : 1。T189)。既定 10。 */
 export const TRANSFORMER_RATIOS: readonly number[] = [1, 2, 5, 10, 20];

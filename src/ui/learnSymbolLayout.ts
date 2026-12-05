@@ -79,6 +79,8 @@ export function symbolBox(item: SymbolItem): Box {
   switch (item.part) {
     case 'multiplier':
       return { x0: 0, y0: -50, x1: 120, y1: 50 }; // T231
+    case 'delay':
+      return { x0: 0, y0: -40, x1: 120, y1: 40 }; // T247
     case 'opamp':
       return { x0: 0, y0: -58, x1: 120, y1: 58 };
     case 'transformer':

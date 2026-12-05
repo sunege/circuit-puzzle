@@ -42,6 +42,7 @@ describe('formatValue', () => {
 describe('formatSource', () => {
   it('種類・電圧の範囲・周波数', () => {
     expect(formatSource({ amplitude: 5, hz: 10 })).toBe('交流 ±5 V・10 Hz');
+    expect(formatSource({ amplitude: 1, hz: 440, wave: 'pluck' })).toBe('はじいた音 1 V・440 Hz'); // T247
     expect(formatSource({ amplitude: 2.5, hz: 1, wave: 'square', offset: 2.5 })).toBe('方形波 0〜5 V・1 Hz');
     expect(formatSource({ amplitude: 1, hz: 2, wave: 'triangle' })).toBe('三角波 ±1 V・2 Hz');
     expect(formatSource({ amplitude: 1, hz: 1500, wave: 'sine', offset: -1 })).toBe('交流 -2〜0 V・1.5 kHz');

@@ -27,7 +27,7 @@ import {
   ZENER_BREAKDOWN_OHMS,
 } from '../sim/stamps';
 import { XF_COUPLING, XF_PRIMARY_H, XF_PRIMARY_OHMS } from '../sim/transformer';
-import { TRANSFORMER_RATIOS } from '../board/eseries';
+import { DELAY_VALUES, TRANSFORMER_RATIOS } from '../board/eseries';
 
 export interface SpecRow {
   label: string;
@@ -336,6 +336,18 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
       { label: '遅れ', value: '1 ステップ', note: '計算は 1 ステップ前の入力で決まる' },
     ],
     real: '実物のアナログ乗算器(IC)は、入力の範囲が決まっていて、直流の誤差(オフセット)や周波数による低下があります。',
+  },
+  delay: {
+    rows: [
+      { label: '式', value: 'OUT = IN(t − τ)', note: 'τ は遅れの長さ。τ より前は 0 V' },
+      { label: '遅れの長さ τ', value: DELAY_VALUES.map((v) => `${v * 1000} ms`).join('・') },
+      { label: '出力', value: `−${OPAMP_VSAT}〜+${OPAMP_VSAT} V`, note: '電源は中に入っているとみなす' },
+      { label: '出力抵抗', value: ohmsText(OPAMP_OUT_OHMS) },
+      { label: '入力電流', value: '0' },
+      { label: '出力の電流', value: `${BURN_LIMITS.opampOutA * 1e3} mA まで`, note: '超えると焼ける' },
+      { label: '丸め', value: '計算の刻みの整数倍', note: '遅れは計算の刻みの整数倍に丸める' },
+    ],
+    real: '実物の BBD は、遅らせるほど高い音が減り、ざらつきも入ります。',
   },
   transformer: {
     rows: [

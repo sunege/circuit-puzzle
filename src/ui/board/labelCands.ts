@@ -60,7 +60,7 @@ export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy:
   // 1・2. 記号の両側(1 行の版、続いて分けた版)
   for (const t of texts) {
     const size = labelSize(t);
-    const dist = (xf ? 54 : round ? 28 : part.type === 'varcap' ? 27 : 22) + (size.h - LABEL_H) / 2; // 可変コンデンサは斜めの矢印を避ける
+    const dist = (xf ? 54 : part.type === 'delay' ? 46 : round ? 28 : part.type === 'varcap' ? 27 : 22) + (size.h - LABEL_H) / 2; // 可変コンデンサは斜めの矢印を避ける
     // 可変抵抗は中点 w(局所 y = −40)の側に文字を置かない
     const sides = part.type === 'pot' ? [dist] : [-dist, dist];
     for (const ly of sides) {
@@ -95,7 +95,7 @@ export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy:
   const far = labelSize(texts[texts.length - 1]);
   for (let k = 1; k <= 6; k++) {
     for (const sg of part.type === 'pot' ? [1] : [-1, 1]) {
-      const ly = sg * ((xf ? 54 : round ? 28 : 22) + (far.h - LABEL_H) / 2 + k * 20);
+      const ly = sg * ((xf ? 54 : part.type === 'delay' ? 46 : round ? 28 : 22) + (far.h - LABEL_H) / 2 + k * 20);
       const off = rotatePx(0, ly, part.rot);
       const rect = labelRect(mid, off, far, gap);
       const [dx, dy] = off;

@@ -34,6 +34,7 @@
 | `opamp` | minus (0,−1)、plus (0,1)、out (3,0) | なし(基準点は端子でない。回転の中心は (1,0)) |
 | `gateAnd` / `gateOr` / `gateNand` / `gateNor` / `gateXor` | a (0,−1)、b (0,1)、y (3,0) | なし(オペアンプと同じ形。ネットリストは kind `gate`、op は `GATE_OPS`) |
 | `gateNot` | a (0,0)、y (3,0)(本体は他のゲートと同じ 4 点) | なし(ネットリストの inputs は [a]) |
+| `delay` | inp (0,0)、out (3,0) | 遅れの長さ [s](`DELAY_VALUES` = 0.002・0.005・0.01・0.02・0.03・0.04・0.05・0.1・0.2・0.3・0.5、既定 0.3。`ValueKind` は `'seconds'`、表示は ms、品物のキーは `delay:0.3`。まとまりには入れない)(NOT ゲートと同じ本体の点。ネットリストは `{ kind: 'delay', id, inp, out, seconds }`。電流は inp が 0、out が `<id>:out`。出力は GND に対して決まる。記号は四角い箱に時計(針は回し戻す)。`isTriangleShaped` に含む。50 mA 超で焼ける。値段 80・初登場 109) |
 | `multiplier` | x (0,−1)、y (0,1)、out (3,0) | なし(論理ゲートと同じ形・同じ本体の点。ネットリストは `{ kind: 'multiplier', id, x, y, out }`。OUT = X × Y ÷ 10。電流は x・y が 0、out が `<id>:out`。出力は GND に対して決まる。記号は四角い箱に丸と ×、X・Y の印は回し戻す。`isTriangleShaped` に含む。値段 80・初登場 99) |
 | `transformer` | p1 (0,−1)、p2 (0,1)、s1 (3,−1)、s2 (3,1) | 巻数比 n(一次 : 二次 = n : 1。基準点は端子でない。回転の中心は (1,0)。p1・s1 が巻き始め) |
 | `acSource` | pos (0,0)、neg (2,0) | なし(params に `SourceParams`) |
@@ -45,7 +46,7 @@
 ### 5.2 型
 
 ```ts
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor' | 'transformer' | 'multiplier' | 'acSource' | 'ammeter' | 'speaker';
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor' | 'transformer' | 'multiplier' | 'delay' | 'acSource' | 'ammeter' | 'speaker';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint { x: number; y: number }
 
@@ -114,7 +115,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - `catalog.ts`: `CATALOG: Record<PartType, PartDef>`(`label`、`terminals`、`valueKind`、`placeable`、`adjustable`、`defaultValue`、`candidates`)、`PART_TYPES`。まとまり関連は 5.2。
 - `eseries.ts`: `RESISTOR_VALUES`、`CAPACITOR_VALUES`、`INDUCTOR_VALUES`、`POT_VALUES`、`VARCAP_VALUES`、`ZENER_VALUES`、`TRANSFORMER_RATIOS`、`BATTERY_VALUES`(値は 5.3)。
 - `model.ts`:
-  - `ValuedType`(値を持つ種類 = `allowedValues` で絞れる種類)は `'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'zener' | 'transformer'`、判定は `isValuedType(type)`。`ValueKind` は `'volts' | 'ohms' | 'farads' | 'henries' | 'ratio'`。`validateBoard` の値の検証はこのすべての種類が対象。
+  - `ValuedType`(値を持つ種類 = `allowedValues` で絞れる種類)は `'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'zener' | 'transformer' | 'delay'`、判定は `isValuedType(type)`。`ValueKind` は `'volts' | 'ohms' | 'farads' | 'henries' | 'ratio' | 'seconds'`。`validateBoard` の値の検証はこのすべての種類が対象。
   - `BoardConstraints { cols; rows; limits; allowedValues?; durationS?; markers?: MarkerRules; blackBox? }`(StageDef からは `constraintsOf` で作る)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`。
   - `addPart(board, {type,x,y,rot?,value?,setting?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`。adjustable の部品は `setting` 省略時 0.5)、`movePart(board, id, x, y, opts?)`(**絶対座標**)、`rotatePart(board, id, shift?, opts?)`(shift は回したあとの基準点のずらし)。`opts: MoveOptions { allowFixed? }` が true なら固定部品も動かす・回す(固定の配線は動かさない)。
   - `removePart`、`setPartValue`、`setPartType`、`setPartTiming`・`defaultTiming`・`timingProblem`・`TIMING_STEP_S`・`MAX_FLIPS`、`setPartSetting(board, id, s)`(0〜1・0.001 刻みに丸める `roundSetting`)、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`normalizeWires`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。

@@ -11,7 +11,7 @@ export interface ParsedItem {
   value?: number;
 }
 
-/** 値を持つ種類か(battery / resistor / capacitor / inductor / pot / varcap / zener / transformer)。 */
+/** 値を持つ種類か(battery / resistor / capacitor / inductor / pot / varcap / zener / transformer / delay)。 */
 export function hasItemValue(type: PartType): boolean {
   return CATALOG[type].valueKind !== null;
 }
@@ -83,6 +83,8 @@ export function formatValue(type: PartType, value: number | undefined): string {
       return `${num(value * 1e6)} µH`; // ワールド 11 の 88 µH(T223)
     case 'transformer':
       return `${num(value)}:1`; // 巻数比(一次 : 二次。T189)
+    case 'delay':
+      return `${num(value * 1000)} ms`; // 遅れの長さ(T247)
     default:
       return '';
   }

@@ -11,6 +11,7 @@ const WAVE_CHOICES: readonly { wave: Wave; label: string }[] = [
   { wave: 'square', label: '方形' },
   { wave: 'triangle', label: '三角' },
   { wave: 'noise', label: '雑音' },
+  { wave: 'pluck', label: 'はじいた音' },
 ];
 
 /** 1 行ぶんの選択肢(見出し + 横に並んだボタン)。選ばれているものに aria-pressed を付ける。 */
@@ -43,6 +44,7 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
     } else {
       const { seed: _seed, ...rest } = cur;
       cur = { ...rest, wave };
+      if (wave === 'pluck') cur = withMod(cur, null); // はじいた音には AM を付けられない(T247)
       onPick(cur);
     }
     syncNoise();
@@ -51,10 +53,12 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
   seedBtn.addEventListener('click', () => set({ seed: newSeed() }));
   const seedRow = h('div', { class: 'lab-row' }, h('span', { class: 'lab-row-title' }, '雑音の種'), h('div', { class: 'lab-chips' }, seedBtn));
   const noiseNote = h('p', { class: 'lab-note' }, '雑音はほとんどが ±大きさ に入ります(実効値はその 1/3)。速さは含まれる成分の上限の目安です');
+  const pluckNote = h('p', { class: 'lab-note' }, 't = 0 に 1 回はじくと、音が鳴って小さくなって消えます(くり返しません。速さは音の高さ、AM は付けられません)');
   const syncNoise = (): void => {
     seedRow.hidden = !noisy();
-    modRow.hidden = noisy();
+    modRow.hidden = noisy() || cur.wave === 'pluck';
     noiseNote.hidden = !noisy();
+    pluckNote.hidden = cur.wave !== 'pluck';
   };
   // 一覧にない今の値(回路例の 440 Hz・±9 V など)も、選ばれた項目として出す(T242)
   const hzList = withCurrentValue(LAB_HZS, current.hz);
@@ -94,6 +98,7 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
     choiceRow('波の形', WAVE_CHOICES.map((c) => ({ value: c.wave, label: c.label })), (w) => (cur.wave ?? 'sine') === w, pickWave),
     choiceRow('大きさ', ampList.map((a) => ({ value: a, label: `${a} V` })), (a) => cur.amplitude === a, (amplitude) => set({ amplitude })),
     noiseNote,
+    pluckNote,
     choiceRow('速さ', hzList.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.hz === f, (hz) => set({ hz })),
     seedRow,
     modRow,

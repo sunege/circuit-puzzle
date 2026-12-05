@@ -250,6 +250,15 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         signGlyph('M33 27 l4 5 l4 -5 M37 32 v6', 37, 32, rot), // Y
         line(96, 0, 120, 0),
       ];
+    case 'delay':
+      // 遅延の IC(T247): 四角い箱の中に時計(丸と 2 本の針)。入力は左の端 (0, 0) から、出力は右の端から。針は回しても読める向きに回し戻す
+      return [
+        line(0, 0, 24, 0),
+        s('rect', { x: 24, y: -36, width: 72, height: 72 }),
+        s('circle', { cx: 60, cy: 0, r: 22 }),
+        signGlyph('M60 0 v-14 M60 0 h10', 60, 0, rot),
+        line(96, 0, 120, 0),
+      ];
     case 'acSource':
       return [
         line(0, 0, 22, 0),

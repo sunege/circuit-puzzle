@@ -1,6 +1,7 @@
 import {
   BATTERY_VALUES,
   CAPACITOR_VALUES,
+  DELAY_VALUES,
   INDUCTOR_VALUES,
   POT_VALUES,
   RESISTOR_VALUES,
@@ -8,9 +9,10 @@ import {
   VARCAP_VALUES,
   ZENER_VALUES,
 } from './eseries';
+import { gate } from './catalogGate';
 import type { PartType } from './model';
 
-export type ValueKind = 'volts' | 'ohms' | 'farads' | 'henries' | 'ratio';
+export type ValueKind = 'volts' | 'ohms' | 'farads' | 'henries' | 'ratio' | 'seconds';
 
 export interface TerminalDef {
   name: string;
@@ -42,28 +44,6 @@ const two = (a: string, b: string): TerminalDef[] => [
   { name: b, dx: 2, dy: 0 },
 ];
 
-/** 論理ゲート(T116): オペアンプと同じ形。入力 a が上・b が下、出力 y が右。電源は内蔵。値なし */
-function gate(type: PartType, label: string, [a, b, y] = ['a', 'b', 'y']): PartDef {
-  return {
-    type,
-    label,
-    terminals: [
-      { name: a, dx: 0, dy: -1 },
-      { name: b, dx: 0, dy: 1 },
-      { name: y, dx: 3, dy: 0 },
-    ],
-    body: [
-      { dx: 1, dy: -1 },
-      { dx: 1, dy: 0 },
-      { dx: 1, dy: 1 },
-      { dx: 2, dy: 0 },
-    ],
-    valueKind: null,
-    placeable: true,
-    adjustable: false,
-  };
-}
-
 export const PART_TYPES: readonly PartType[] = [
   'battery',
   'resistor',
@@ -89,6 +69,7 @@ export const PART_TYPES: readonly PartType[] = [
   'gateXor',
   'transformer',
   'multiplier',
+  'delay',
   'acSource',
   'ammeter',
   'speaker',
@@ -321,6 +302,14 @@ export const CATALOG: Record<PartType, PartDef> = {
   gateXor: gate('gateXor', 'XOR'),
   // 乗算器(T231): 論理ゲートと同じ形。X が上・Y が下の入力、OUT が右。OUT = X × Y ÷ 10 V。値なし
   multiplier: gate('multiplier', '乗算器', ['x', 'y', 'out']),
+  // 遅延の IC(T247): NOT ゲートと同じ形。IN が左・OUT が右。OUT = τ 秒前の IN。値は遅れの長さ [s]
+  delay: {
+    ...gate('delay', '遅延'),
+    terminals: [{ name: 'inp', dx: 0, dy: 0 }, { name: 'out', dx: 3, dy: 0 }],
+    valueKind: 'seconds',
+    defaultValue: 0.3,
+    candidates: DELAY_VALUES,
+  },
   transformer: {
     // トランス(T189): 左が一次 p1(上)・p2(下)、右が二次 s1(上)・s2(下)。p1・s1 が巻き始め。値は巻数比 n(n : 1)
     type: 'transformer',

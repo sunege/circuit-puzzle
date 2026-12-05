@@ -9,6 +9,7 @@ import { simulate } from '../sim/transient';
 import type { GateOp, Netlist } from '../sim/types';
 import { getStage } from '../stages';
 import { displayNo, nextStageId } from '../stages/worlds';
+import { DELAY_CARD } from './partCardDelay';
 
 /** 部品カードの中の小さな波形。シミュレータでその場で解く。 */
 export interface DemoSpec {
@@ -347,6 +348,8 @@ export const PART_CARDS: Record<PartType, PartCard> = {
       caption: '三角波 X(±9 V・20 Hz)に、上がって下がる Y(薄い線)を掛けた出力。Y が大きいほど出力が大きい',
     },
   },
+  delay: DELAY_CARD,
+
 };
 
 /** デモの波形(等間隔 n 点)。数値は手で書かず、その場で解く。 */

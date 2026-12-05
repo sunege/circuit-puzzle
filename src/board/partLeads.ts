@@ -54,6 +54,7 @@ export const PART_LEADS: Record<PartType, Record<string, Lead>> = {
   acSource: hor(22, 58, 'pos', 'neg'),
   ammeter: hor(22, 58),
   speaker: hor(22, 58),
+  delay: { inp: line(0, 0, 24, 0), out: line(120, 0, 106, 0) },
   transformer: { p1: line(0, -40, 40, -40), p2: line(0, 40, 40, 40), s1: line(120, -40, 80, -40), s2: line(120, 40, 80, 40) },
 };
 

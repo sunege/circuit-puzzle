@@ -28,6 +28,7 @@ export const PRICES = {
   gateXor: 40,
   transformer: 60, // T189
   multiplier: 80, // T231
+  delay: 80, // T247
 } as const;
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5; // 新しく取った星 1 つごと(クリアの星も含む)
@@ -64,6 +65,7 @@ export const PART_DEBUT_STAGE = {
   gateXor: 70,
   transformer: 72, // 面 72(電圧を下げる。T190)
   multiplier: 100, // 面 100(ポーンと鳴らす。T233。99 の乗算器は固定部品)
+  delay: 109, // 面 109(エコー。T249 で面ができるまでは実験室・全開放でだけ出る)
 } as const;
 
 /** 初登場ではないが、この面をクリアすると在庫に入り、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
