@@ -121,7 +121,7 @@ export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band:
   if (o.ripple) items.push({ sample: legendLine('g-ripple-limit'), text: 'リップル上限', width: 66, short: '上限', shortWidth: 30 });
   if (o.measured && o.lab) o.probeLabels.forEach((label, p) => items.push(probeLegendItem(p, label)));
   else if (o.measured) items.push({ sample: legendLine('g-out'), text: 'あなたの出力', width: 80, short: '出力', shortWidth: 30 });
-  if (o.previous && !o.lab) items.push({ sample: legendLine('g-out ghost'), text: '直前の出力', width: 80, short: '直前', shortWidth: 30, probe: o.togglePrev ? 0 : undefined }); // 押して出し隠し(T226)
+  if (o.previous && !o.lab) items.push({ sample: legendLine('g-prev'), text: '直前の出力', width: 80, short: '直前', shortWidth: 30, probe: o.togglePrev ? 0 : undefined }); // 押して出し隠し(T226)
   if (o.live) items.push({ sample: legendLine('g-live'), text: 'いまの回路', width: 62, short: '試し', shortWidth: 26 });
   return items;
 }

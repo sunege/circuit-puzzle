@@ -249,6 +249,15 @@
   opacity: 0.35;
 }
 
+/* 直前の出力(T226): 試しの線(出力の色の点線)と見分けられるよう、どの測定点も灰色で最背面に */
+.graph-svg .g-prev {
+  fill: none;
+  stroke: var(--prev);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
 /* オシロスコープの輝点と、直近の明るい部分 */
 .graph-svg .g-out-hot {
   fill: none;

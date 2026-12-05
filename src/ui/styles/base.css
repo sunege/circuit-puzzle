@@ -29,6 +29,7 @@
   --led-glow: #ff3b30;
   --led-core: #fff3c4;
   --ghost: #1f6feb;
+  --prev: #8a93a3; /* グラフの「直前の出力」(T226) */
   --flow: #fff; /* 電流の流れの破線(配線の上) */
   --pot-high: #e5322d; /* 電位の色(T85): 高い = 赤、低い = 青、不定 = 灰色 */
   --pot-low: #1f5fe0;
@@ -64,6 +65,7 @@
     --led-glow: #ff6b5e;
     --led-core: #fffbe8;
     --ghost: #5b9bff;
+    --prev: #8b95a7;
     --part-fixed: #7d8798;
     --wire: #5b9bff;
     --grid-dot: #4a5365;

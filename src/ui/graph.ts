@@ -59,9 +59,7 @@ export interface GraphInput {
   labView?: LabGraphView;
   /** 実験室の凡例を押したとき(測定点 p の表示・非表示。current は実験室の電流計の名前。T184)。あれば凡例の項目がボタンになる。 */
   onToggleProbe?: (p: number, current?: string) => void;
-  /** パズルの面(T226): 1 つ前の測定(測った直後に「直前の出力」として薄く出す。盤を変えたあとは measured がその役)。 */
-  previous?: Evaluation | null;
-  /** 「直前の出力」を隠している。onTogglePrevious があれば凡例の項目が押せるボタンになる。 */
+  /** 「直前の出力」(パズルの面で trace が ghost のときの measured。T226)を隠している。onTogglePrevious があれば凡例の項目が押せるボタンになる。 */
   hidePrevious?: boolean;
   onTogglePrevious?: () => void;
   /** 実験室の細かく計算し直した窓(T129)。出力の線だけをこれで描く。 */
@@ -150,8 +148,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 右の余白は、実験室はいつも(電流を出し隠ししても電流計を足しても枠の幅を変えない)、ほかの面は混ぜた面だけ
   const marginRight = stage.lab === true || mixed ? MARGIN_RIGHT_MIXED : MARGIN.right;
   const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - marginRight)) : envBands ? ENVELOPE_BINS : null };
-  // あなたの出力(実線)と直前の出力(薄い線)に出す測定(T226)
-  const { main, prev } = splitOutputs({ legacy: lab || lessonLegend, trace: input.trace, measured, previous: input.previous });
+  // あなたの出力(実線)と直前の出力(灰色の線)に出す測定(T226)
+  const { main, prev } = splitOutputs({ legacy: lab || lessonLegend, trace: input.trace, measured });
   const outputs: Series[] = main?.sim ? traceSeries(main.sim, main.probes, { ...trace, refined: input.refined }) : [];
   const prevHidden = input.hidePrevious === true;
   const prevs: Series[] = prev?.sim && !prevHidden ? traceSeries(prev.sim, prev.probes, trace) : [];
@@ -253,6 +251,14 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const firstRight = (ps: ProbeSet): number => ps.desc.findIndex((_, p) => ps.side(p) === 'right' && !ps.hidden(p));
   if (right) appendRightAxis(svg, { x1, y0, y1, lo: right.lo, hi: right.hi, ticks: right.ticks, unitLabel: rightUnit.label, probe: Math.max(0, firstRight(pr.out) >= 0 ? firstRight(pr.out) : firstRight(pr.live)) });
 
+  // 直前の出力(灰色)は最背面: 直前の出力 → 帯・目標 → 出力・試しの線
+  const pts = (series: Series, offset: number, y: (v: number) => number = Y): string[] =>
+    envelopePoints(series, (i) => XS(series, i), y) ??
+    Array.from({ length: series.values.length }, (_, i) => `${XS(series, i).toFixed(1)},${y(series.values[i] + offset).toFixed(1)}`);
+  prevs.forEach((o, p) => {
+    if (!hide(p)) svg.append(s('polyline', { class: `g-prev probe-${p}`, points: pts(o, 0, ycOf(p)).join(' ') }));
+  });
+
   // 判定しない区間(fromS より前)を薄く塗る(ripple・oscillation・fromS 付きの waveform)
   if (skipUntil !== null) {
     const xf = Math.min(x1, Math.max(x0, XT(skipUntil)));
@@ -283,9 +289,6 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   }
 
   // 許容幅の帯 → 目標(破線) → 出力(実線)
-  const pts = (series: Series, offset: number, y: (v: number) => number = Y): string[] =>
-    envelopePoints(series, (i) => XS(series, i), y) ??
-    Array.from({ length: series.values.length }, (_, i) => `${XS(series, i).toFixed(1)},${y(series.values[i] + offset).toFixed(1)}`);
   targets.forEach((t, p) => {
     if (tolerance !== null && !hide(p)) {
       const b = bandFrom > 0 ? clipSeries(target.samples[p], stage.durationS, skipUntil ?? 0) : t;
@@ -307,9 +310,6 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
     });
   }
-  prevs.forEach((o, p) => {
-    if (!hide(p)) svg.append(s('polyline', { class: `g-out probe-${p} ghost`, points: pts(o, 0, ycOf(p)).join(' ') }));
-  });
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {
     if (pr.live.hidden(p)) return;

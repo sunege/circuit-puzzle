@@ -67,7 +67,6 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const flow = createFlowLayer(opts.boardSvg);
   const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
   let burnsOn = false;
-  let previous: Evaluation | null = null; // 1 つ前の測定(「直前の出力」。保存しない。T226)
   let previousHidden = false; // 「直前の出力」を凡例で隠している(この面を開いている間だけ。測定しても保つ)
   let burnT = Infinity; // 盤と同じ時刻。グラフの焼けた印を出すかどうか(T136)
   let flowOn = false;
@@ -198,7 +197,6 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       bode: stage.lab ? opts.labSweep?.input() : undefined,
       labView: opts.labView?.(), // 実験室と、単元の面の凡例の出し隠し(T177)
       onToggleProbe: opts.onToggleProbe,
-      previous,
       hidePrevious: previousHidden,
       onTogglePrevious: stage.lab ? undefined : togglePrevious,
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,
@@ -226,7 +224,10 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       syncButton(status);
       return;
     }
-    if (status !== 'fresh') deactivate();
+    // 試しオンで部品・つまみを動かしている間(盤は測定のまま、描いている盤だけ違う)も、盤を変えたあとと同じく
+    // 「いまの回路」と「直前の出力」に切り替える(再生の行も閉じる)
+    const trace = status === 'fresh' && !liveShown() ? 'solid' : 'ghost';
+    if (trace === 'ghost') deactivate();
     opts.onSwitchTime?.(playback.view()?.t ?? (status === 'fresh' ? stage.durationS : 0));
     if (flowOn) {
       if (status === 'fresh') {
@@ -240,10 +241,10 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
     // スペクトル・周波数特性は試しの線を描かないので「試し」の札を隠す(T133)
     if (opts.liveButton && opts.mode) opts.liveButton.hidden = opts.mode.get() === 'spectrum' || opts.mode.get() === 'bode';
-    const key = [status, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, liveShown() ? liveSerial : 0, markKey(), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
+    const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, liveShown() ? liveSerial : 0, markKey(), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
-      playback.redrawn(draw(status === 'fresh' ? 'solid' : 'ghost', status));
+      playback.redrawn(draw(trace, status));
     }
     setHead(null, status);
     syncButton(status);
@@ -299,7 +300,6 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     if (!canMeasure(ev)) return;
     const next: Measurement = { board: present, evaluation: ev };
     trend = measureTrend(stage, measurement, next);
-    previous = measurement?.evaluation ?? null;
     measurement = next;
     ran = true;
     opts.onChange?.();
