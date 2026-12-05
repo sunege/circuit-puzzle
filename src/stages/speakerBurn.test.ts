@@ -70,7 +70,7 @@ describe('オペアンプの出力電流で焼ける(T194)', () => {
       const ev = evaluateBoard(stage, stage.reference);
       expect([...ev.burned, ...ev.hot].filter((x) => x.kind === 'opamp'), `面 ${stage.id}`).toEqual([]);
     }
-  });
+  }, 30000);
 });
 
 describe('音の面の印 sound(T194)', () => {

@@ -31,7 +31,7 @@ export function checkConsistency(stage: StageDef): void {
       fail('dtS', `は ${minDt} 以上で、ステップ数(durationS / dtS)が ${maxSteps} 以下でなければなりません`);
     }
   } else {
-    if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4・2e-5・1e-5・1e-6・2e-7 のどれかでなければなりません');
+    if (stage.dtS !== undefined && !ALLOWED_DT_S.includes(stage.dtS)) fail('dtS', 'は 1e-3・5e-4・2e-4・1e-4・4e-5・2e-5・1e-5・1e-6・2e-7 のどれかでなければなりません');
     if (Math.round(stage.durationS / (stage.dtS ?? 1e-3)) > MAX_STAGE_STEPS) fail('durationS', `はステップ数(durationS / dtS)が ${MAX_STAGE_STEPS} 以下でなければなりません`);
   }
   if (stage.soundScaleV !== undefined) {

@@ -11,7 +11,7 @@ export interface StageDef {
   goal: string;                     // プレイヤーに見せる目標文(全文。遊ぶ画面の「詳細」のシートに出す)。「面 N」と書くと validateStage が拒否する(題名で言い換える)
   brief?: string;                   // 遊ぶ画面の上に常に出す短い目標。BRIEF_MAX(40)字まで・「面 N」は不可。目標だけを書き、作り方の説明は goal に残す。省くと goal を出す
   durationS: number;
-  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・2e-5・1e-5・1e-6・2e-7 のどれか(ALLOWED_DT_S)。省くと 1e-3。ステップ数 durationS/dtS ≤ 30000(MAX_STAGE_STEPS)。lab・custom は 1e-6 以上かつ ≤ 20000
+  dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・4e-5・2e-5・1e-5・1e-6・2e-7 のどれか(ALLOWED_DT_S)。省くと 1e-3。ステップ数 durationS/dtS ≤ 30000(MAX_STAGE_STEPS)。lab・custom は 1e-6 以上かつ ≤ 20000
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[];                // OUT・OUT1・OUT2 など。GND は書かない
@@ -107,6 +107,7 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
   - AM ラジオ(面 86〜91。ワールド 11。面 56 のクリアで開く): 刻み 2e-7・観測 0.006 s・`fromS: 0.002`(86・87 は envelope、88 は waveform + `sound`)。アンテナ(信号源)の端子は GND の列に直接置く。コイル 88 µH は品物の候補(1 mH〜)にないので固定。アンテナの札は長く、左に 3 マス以上ないと盤の外に出る。テストは `stages/radioStages.test.ts`・`radioStages2.test.ts`(89・90)・`radioBoss.test.ts`(91)。一覧の小さな図は envelope の面だけ上下の包絡線の帯(`thumbBand`)。
   - シンセサイザー 1(面 92〜97。ワールド 12。面 30 のクリアで開く): 刻み 1e-5・`sound`。92・93 は oscillation(関数発生器を固定、OUT は固定の配線の上で動かせない)、94〜97 は waveform(`fromS: 0.012`・`precision: 0.08`)。テストは `stages/synthStages.test.ts`(92〜94)・`synthFilterStages.test.ts`(95〜97)。
   - シンセサイザー 2(面 98〜104。ワールド 13。面 30 のクリアで開く): 98 は刻み 1e-5・0.3 s・envelope・`sound` なし(PWM で乗算器を自作)。99〜104 は刻み 2e-5・envelope・`sound`(鍵盤 = 固定の電池 + スイッチ、`switchEvents`)。乗算器の初登場は 100、104 は乗算器 2 個(2 個目はショップ)。テストは `stages/synthMotionStages.test.ts`(98)・`synthEnvelopeStages.test.ts`(99〜101)・`synthPlayStages.test.ts`(102〜104)。
+  - エフェクター 1(面 105〜108。ワールド 14。面 30 のクリアで開く): 刻み 4e-5・1.2 s・envelope(fromS なし)・`sound`。固定の信号源は `{ amplitude: 1, hz: 440, wave: 'pluck' }`。105 ブースター(許容 0.015・精度 0.004)は固定の信号源だけ、106 ファズ(0.03)・107 オーバードライブ(0.03)・108 トーン(0.015・精度 0.004)は固定の ×11 の非反転増幅つき(106 は 1 kΩ + ダイオード、108 はさらにファズを固定)。テストは `stages/effectorStages.test.ts`。
   - **面を作るときの注意**(ワールド 13 で分かったこと): ① 固定の信号源・電池は名前札(「±5 V・440 Hz」など)が重ならないよう 3 マス以上あける(盤は 17 列が目安)。② ショート判定(電池・信号源の電流が 1 刻みでも 1 A 超、`SHORT_AMPS`)は誤差と別に不合格にする。コンデンサが直列に電池へつながる形は突入電流で引っかかるので、想定解と「合格するもの」で `judge.short` を確かめる(面 101 は鍵盤の先に固定の 100 Ω)。③ 名前の印(マーカー)は OUT の位置の規則(stages.test)に合わないことがあり、X・Y などは目標の文で示す。④ 固定の電池・信号源は動かせる部品で、位置がブラウザの保存(`lastBoard`)に残るので、プレビューで JSON の変更を見るときは保存を消すか作り直す。
   - オーディオアンプ(面 80〜85)は `sound: true`・判定 waveform・観測 0.01 s 以上。テストは `stages/ampStages*.test.ts`。
   - キャリアのある面(T219〜。AM ラジオ)は dtS 1e-6 以下(AM ラジオは 2e-7・0.006 s)・判定 envelope(AM ラジオは fromS 0.002)。`stages/carrierTestStage.ts` の `carrierTestRaw()` はテスト用の仮の面(一覧に入れない。テストは `stages/carrierStage.test.ts`)。

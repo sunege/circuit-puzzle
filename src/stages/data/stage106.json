@@ -1,0 +1,268 @@
+{
+  "id": 106,
+  "title": "ファズ",
+  "goal": "ファズは、大きくした音の頭をダイオードで切って、ジャリジャリした音にする箱。増幅は組んである(11 倍)。抵抗を通してから、ダイオードで上も下も 0.7 V くらいで切る",
+  "brief": "増幅した音の頭をダイオードで切って OUT に出す",
+  "durationS": 1.2,
+  "dtS": 4e-05,
+  "judge": {
+    "type": "envelope",
+    "tolerance": 0.03
+  },
+  "board": {
+    "cols": 17,
+    "rows": 13
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 14,
+      "y": 7
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "f1",
+      "type": "acSource",
+      "x": 4,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 1,
+        "hz": 440,
+        "wave": "pluck"
+      },
+      "fixed": true
+    },
+    {
+      "id": "f2",
+      "type": "opamp",
+      "x": 5,
+      "y": 7,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "f3",
+      "type": "resistor",
+      "x": 6,
+      "y": 5,
+      "rot": 0,
+      "value": 100000,
+      "fixed": true
+    },
+    {
+      "id": "f4",
+      "type": "resistor",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 4,
+        "y": 10
+      },
+      "to": {
+        "x": 4,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 4,
+        "y": 8
+      },
+      "to": {
+        "x": 5,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 5,
+        "y": 6
+      },
+      "to": {
+        "x": 2,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 2,
+        "y": 6
+      },
+      "to": {
+        "x": 2,
+        "y": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 5,
+        "y": 6
+      },
+      "to": {
+        "x": 5,
+        "y": 5
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 5,
+        "y": 5
+      },
+      "to": {
+        "x": 6,
+        "y": 5
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 8,
+        "y": 7
+      },
+      "to": {
+        "x": 10,
+        "y": 7
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 8,
+        "y": 5
+      },
+      "to": {
+        "x": 10,
+        "y": 5
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 10,
+        "y": 5
+      },
+      "to": {
+        "x": 10,
+        "y": 7
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "resistor": 1,
+    "diode": 2
+  },
+  "sound": true,
+  "soundScaleV": 1,
+  "hints": [
+    "ダイオードは 0.7 V を超えると電流を通す。上を切る 1 本と、下を切る逆向きの 1 本",
+    "抵抗なしで出力に直接ダイオードをつなぐと、オペアンプが焼ける",
+    "A → 1 kΩ → OUT、OUT と GND の間にダイオードを向きを逆にして 2 本"
+  ],
+  "circuitName": "ファズ(ダイオードのクリップ)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p4",
+        "type": "resistor",
+        "x": 11,
+        "y": 7,
+        "rot": 0,
+        "value": 1000
+      },
+      {
+        "id": "p5",
+        "type": "diode",
+        "x": 13,
+        "y": 10,
+        "rot": 90
+      },
+      {
+        "id": "p6",
+        "type": "diode",
+        "x": 15,
+        "y": 12,
+        "rot": 270
+      }
+    ],
+    "wires": [
+      {
+        "id": "w10",
+        "from": {
+          "x": 10,
+          "y": 7
+        },
+        "to": {
+          "x": 11,
+          "y": 7
+        }
+      },
+      {
+        "id": "w11",
+        "from": {
+          "x": 13,
+          "y": 7
+        },
+        "to": {
+          "x": 14,
+          "y": 7
+        }
+      },
+      {
+        "id": "w12",
+        "from": {
+          "x": 13,
+          "y": 7
+        },
+        "to": {
+          "x": 13,
+          "y": 10
+        }
+      },
+      {
+        "id": "w13",
+        "from": {
+          "x": 13,
+          "y": 10
+        },
+        "to": {
+          "x": 15,
+          "y": 10
+        }
+      }
+    ]
+  }
+}

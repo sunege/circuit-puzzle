@@ -28,7 +28,7 @@ export interface StageDef {
   /** 遊ぶ画面の上に常に出す短い目標(40 字まで)。作り方の説明は入れない。省くと goal を出す */
   brief?: string;
   durationS: number;
-  dtS?: number; // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・2e-5・1e-5・1e-6・2e-7 のどれか。省くと 1e-3
+  dtS?: number; // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・4e-5・2e-5・1e-5・1e-6・2e-7 のどれか。省くと 1e-3
   judge: JudgeSpec;
   board: { cols: number; rows: number };
   markers: Marker[]; // OUT など。GND は書かない(ground のレールに展開する)
@@ -76,7 +76,7 @@ export type { BlackBoxDef, BlackBoxChoice } from './blackBox';
 export type { FaultDef } from '../board/netlist';
 
 /** 面の時間刻みとして書ける値 [s]。1e-6 はキャリアのある面(T219) */
-export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4, 2e-5, 1e-5, 1e-6, 2e-7];
+export const ALLOWED_DT_S: readonly number[] = [1e-3, 5e-4, 2e-4, 1e-4, 4e-5, 2e-5, 1e-5, 1e-6, 2e-7];
 
 /** パズルの面のステップ数(durationS / dtS)の上限(T219)。 */
 export const MAX_STAGE_STEPS = 30000;
