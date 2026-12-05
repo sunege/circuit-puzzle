@@ -60,6 +60,7 @@ import { createZoomToggle } from './zoomToggle';
 import { createPuzzleHeadButtons } from './puzzleHeadButtons';
 import { canScope, canViewPuzzle } from '../puzzleView';
 import { createScopeTool } from './scopeTool';
+import { createTargetToggle } from './targetToggle';
 import { resetVolt } from '../labView';
 
 const TOAST_MS = 3000;
@@ -181,6 +182,7 @@ export const mountPlay: MountScreen = (root, store) => {
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
   const zoom = createZoomToggle(stage, () => (measure.refresh(), puzzleHead?.sync())); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
+  const targetToggle = stage.lab || stage.lesson ? undefined : createTargetToggle(() => measure.refresh()); // 目標・許容幅の出し隠し(パズルの面だけ)
   const scopeTool = canScope(stage) ? createScopeTool({ refresh: () => measure.refresh(), measured: () => measure.last() !== null, setStatus: status.setScope, evaluate: (b) => evals.evaluateNow(b), present: presentBoard }) : null; // オシロ(T257)
   const measure = createMeasureController({
     stage,
@@ -190,6 +192,7 @@ export const mountPlay: MountScreen = (root, store) => {
     onToggleProbe: viewScope?.toggle,
     onMoveCursor: viewScope?.moveCursor,
     scope: scopeTool ?? undefined,
+    targetToggle,
     runButton,
     infoEl: errorEl,
     onHints: (hints, m, st) => (status.setHints(hints), logic?.update(m ?? null, st ?? 'none')),
@@ -221,6 +224,7 @@ export const mountPlay: MountScreen = (root, store) => {
   );
   setMeasureHook(() => measure.start(false));
   // パズルの面は「出力」で電圧の拡大を「全体」に戻す(上下の移動も消える。実験室は変えない)
+  if (targetToggle) runButton.addEventListener('click', () => void (targetToggle.show() && measure.refresh()), true); // 「出力」で目標・許容幅を表示に戻す
   if (puzzleHead && viewScope) runButton.addEventListener('click', () => { viewScope.set(resetVolt(viewScope.get())); puzzleHead.sync(); }, true);
   measure.refresh();
 

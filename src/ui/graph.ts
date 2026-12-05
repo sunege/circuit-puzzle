@@ -1,5 +1,6 @@
 import type { Evaluation } from '../stages/evaluate';
 import { ENVELOPE_BINS, errorDenominator, windowStartIndex } from '../judge/judge';
+import type { TargetView } from './screens/targetToggle';
 import { envelopeBand, envelopeBandPolygon } from './graphEnvelope';
 import type { Target } from '../judge/judge';
 import type { BoardState } from '../board/model';
@@ -77,6 +78,8 @@ export interface GraphInput {
   onTogglePrevious?: () => void;
   /** 音の面の入力の線(inputSource のある面)。凡例の「入力」で出し隠しする(隠していても項目は残す)。 */
   inputLine?: InputLine;
+  /** 凡例の「目標」「許容幅」の出し隠し(パズルの面の標準の凡例だけ) */
+  targetView?: TargetView;
   /** オシロの線(T257。最後に「出力」した評価のピンの点の電圧)。線が取れたチャンネルだけ描き、凡例に出す。 */
   scopeLines?: readonly ScopeLine[];
   /** 実験室の細かく計算し直した窓(T129)。出力の線だけをこれで描く。 */
@@ -165,6 +168,9 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   /** その軸のプローブの、見えている出力・試しの値(内部値)。 */
   const onSide = <T>(items: readonly T[], side: AxisSide, ps: ProbeSet): T[] => items.filter((_, p) => !ps.hidden(p) && ps.side(p) === side);
   const inp = input.inputLine;
+  const tv = !lab && !lessonLegend ? input.targetView : undefined; // 目標・許容幅の出し隠し(隠しても縦軸の範囲は変えない)
+  const hideTarget = tv?.targetHidden === true;
+  const hideBand = tv?.bandHidden === true;
   const inputShown = inp && !inp.hidden ? [inp.band.hi, inp.band.lo] : [];
   const scopes = scopeTraces(input.trace === 'reserve' ? [] : input.scopeLines, win, judgeZoom ? JUDGE_POINTS : N); // オシロ(T257)
   inputShown.push(...scopeRangeSeries(scopes));
@@ -210,7 +216,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   };
   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
-  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle } }).concat(scopeLegendItems(scopes));
+  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle }, targetToggle: tv && { hidden: tv.targetHidden, toggle: tv.toggleTarget }, bandToggle: tv && { hidden: tv.bandHidden, toggle: tv.toggleBand } }).concat(scopeLegendItems(scopes));
   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true);
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
@@ -257,7 +263,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     }
   }
   // ripple の面: 判定区間に「平均 ± 許容」の帯とリップルの上限線を描く
-  if (ripple && avg !== undefined) {
+  if (ripple && avg !== undefined && !hideBand) {
     const xf = Math.min(x1, Math.max(x0, XT(ripple.fromS)));
     data.append(
       s('rect', {
@@ -276,14 +282,14 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
 
   // 許容幅の帯 → 目標(破線) → 出力(実線)
   targets.forEach((t, p) => {
-    if (tolerance !== null && !hide(p)) {
+    if (tolerance !== null && !hide(p) && !hideBand) {
       const b = bandFrom > 0 ? clipSeries(target.samples[p], stage.durationS, skipUntil ?? 0) : t;
       const upper = pts(b, halves[p], yOf(p));
       const lower = pts(b, -halves[p], yOf(p)).reverse();
       data.append(s('polygon', { class: `g-band probe-${p}`, points: [...upper, ...lower].join(' ') }));
     }
   });
-  if (!lab) {
+  if (!lab && !hideTarget) {
     targets.forEach((t, p) => {
       if (hide(p)) return;
       const band = envBands?.[p];

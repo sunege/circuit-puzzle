@@ -121,12 +121,12 @@ export function toggleItem<K extends number | string>(p: K, label: string, x: nu
 }
 
 /** 標準の凡例の項目(目標・許容幅・リップル上限・出力・試し。実験室は測定点ごと)。 */
-export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band: boolean; ripple: boolean; measured: boolean; previous?: boolean; live: boolean; probeLabels: readonly string[]; togglePrev?: boolean; liveToggle?: { hidden: boolean; toggle: () => void }; inputToggle?: { hidden: boolean; toggle: () => void } }): LegendItem[] {
+export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band: boolean; ripple: boolean; measured: boolean; previous?: boolean; live: boolean; probeLabels: readonly string[]; togglePrev?: boolean; liveToggle?: { hidden: boolean; toggle: () => void }; inputToggle?: { hidden: boolean; toggle: () => void }; targetToggle?: { hidden: boolean; toggle: () => void }; bandToggle?: { hidden: boolean; toggle: () => void } }): LegendItem[] {
   // キャリアのある面(T219)の目標は包絡線の帯
   const target = o.envelope ? (x: number): SVGElement => s('rect', { class: 'g-target-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }) : legendLine('g-target');
-  const items: LegendItem[] = o.lab ? [] : [{ sample: target, text: '目標', width: 34, short: '目標', shortWidth: 30 }];
+  const items: LegendItem[] = o.lab ? [] : [{ sample: target, text: '目標', width: 34, short: '目標', shortWidth: 30, own: o.targetToggle && { key: 'target', ...o.targetToggle } }];
   if (o.band) {
-    items.push({ sample: (x) => s('rect', { class: 'g-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }), text: '許容幅', width: 46, short: '許容幅', shortWidth: 40 });
+    items.push({ sample: (x) => s('rect', { class: 'g-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }), text: '許容幅', width: 46, short: '許容幅', shortWidth: 40, own: o.bandToggle && { key: 'band', ...o.bandToggle } });
   }
   if (o.ripple) items.push({ sample: legendLine('g-ripple-limit'), text: 'リップル上限', width: 66, short: '上限', shortWidth: 30 });
   if (o.measured && o.lab) o.probeLabels.forEach((label, p) => items.push(probeLegendItem(p, label)));

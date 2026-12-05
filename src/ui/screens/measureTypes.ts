@@ -11,6 +11,7 @@ import type { PlaybackView } from '../playback';
 import type { PlaybackKey } from '../playbackKeys';
 import type { GraphModeButton } from './graphModeButton';
 import type { LabSweep } from './labSweep';
+import type { TargetToggle } from './targetToggle';
 
 export interface MeasureControllerOptions {
   stage: StageDef;
@@ -63,6 +64,7 @@ export interface MeasureControllerOptions {
   /** 水平カーソルをドラッグ・キーで動かした(i 本目を電圧 v へ。T127)。 */
   onMoveCursor?(i: number, v: number): void;
   /** オシロ(T257): 最後に「出力」した評価からグラフに重ねる線と、描き直しの判定の文字(ピン・出し隠し)。 */
+  targetToggle?: TargetToggle; // 凡例の「目標」「許容幅」の出し隠し(パズルの面)
   scope?: { lines(evaluation: Evaluation, faded: boolean): ScopeLine[]; early(): ScopeLine[]; key(): string };
 }
 
