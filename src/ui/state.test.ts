@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import { LAB_STAGE_ID } from '../stages/lab';
-import { clearLearnFocus, clearSelectFocus, createAppStore, addCoins, finishLesson, gotoLearn, gotoLessonStage, markCardDone, returnToLesson, setLearnCard, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
+import { clearLearnFocus, clearSelectFocus, createAppStore, addCoins, finishLesson, gotoLearn, gotoLessonStage, markCardDone, returnToLesson, returnToStage, setLearnCard, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
 import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
@@ -258,5 +258,64 @@ describe('学ぶの一覧へ来たときの位置(T236)', () => {
     gotoLearn(store, null, 2);
     gotoLearn(store, 'c1-voltage');
     expect(store.getState().learn).toEqual({ lessonId: 'c1-voltage', card: 0, done: [] });
+  });
+});
+
+describe('ヒントから開いた単元の戻り先(T237)', () => {
+  it('ヒントから来ると returnStage を覚え、カードを進めても保つ', () => {
+    const store = createAppStore();
+    gotoStage(store, 1);
+    gotoLearn(store, 'c1-voltage', undefined, 1);
+    expect(store.getState().learn).toEqual({ lessonId: 'c1-voltage', card: 0, done: [], returnStage: 1 });
+    markCardDone(store, 0);
+    setLearnCard(store, 1);
+    expect(store.getState().learn?.returnStage).toBe(1);
+    finishLesson(store);
+    expect(store.getState().learn?.returnStage).toBe(1);
+  });
+
+  it('単元の面へ行って戻っても保つ', () => {
+    const store = createAppStore();
+    gotoLearn(store, 'c1-voltage', undefined, 1);
+    setLearnCard(store, 5);
+    gotoLessonStage(store, 801);
+    expect(store.getState().learn?.returnStage).toBe(1);
+    returnToLesson(store, true);
+    expect(store.getState().learn).toEqual({ lessonId: 'c1-voltage', card: 5, done: [5], returnStage: 1 });
+  });
+
+  it('次の単元へ引き継げ、一覧へ行くと消える', () => {
+    const store = createAppStore();
+    gotoLearn(store, 'c1-voltage', undefined, 1);
+    gotoLearn(store, 'c1-current', undefined, store.getState().learn?.returnStage);
+    expect(store.getState().learn?.returnStage).toBe(1);
+    gotoLearn(store);
+    expect(store.getState().learn?.returnStage).toBeUndefined();
+    // 一覧から開いた単元(ホームのタブから)は戻り先なし
+    gotoLearn(store, 'c1-voltage');
+    expect(store.getState().learn?.returnStage).toBeUndefined();
+  });
+
+  it('returnToStage で元の面が開き、learn は null。保存した盤面から始まる', () => {
+    const store = createAppStore();
+    gotoStage(store, 1);
+    const board = store.getState().play?.history.present ?? EMPTY_BOARD;
+    saveBoardNow(store, 1, board);
+    gotoLearn(store, 'c1-voltage', undefined, 1);
+    setLearnCard(store, 2);
+    returnToStage(store);
+    const s = store.getState();
+    expect(s.screen).toBe('play');
+    expect(s.play?.stageId).toBe(1);
+    expect(s.play?.restored).toBe(true);
+    expect(s.learn).toBeNull();
+  });
+
+  it('戻り先がなければ returnToStage は一覧へ', () => {
+    const store = createAppStore();
+    gotoLearn(store, 'c1-voltage');
+    returnToStage(store);
+    expect(store.getState().screen).toBe('learn');
+    expect(store.getState().learn?.lessonId).toBeNull();
   });
 });

@@ -31,6 +31,8 @@ export interface LearnState {
   done: number[];
   /** 一覧で合わせる位置(一覧が使ったら消す。T236)。 */
   focus?: LearnFocus;
+  /** パズルの面のヒントから来たとき、戻る先の面(T237)。単元の中・次の単元では保ち、一覧へ行くと消える。 */
+  returnStage?: number;
 }
 
 /** プレイ中の状態。history.present は固定部品込みの盤面。 */
@@ -83,14 +85,27 @@ export function clearSelectFocus(store: AppStore): void {
 /**
  * 「学ぶ」を開く。lessonId が null なら単元の一覧、あればその単元の最初のカードから(T142)。
  * 一覧へ行くとき、focusChapter があればその章の見出しへ、単元から戻るならその単元の行へ合わせる(T236)。
+ * returnStage は単元を開くときだけ覚える(ヒントから来た面・次の単元へ引き継ぐ面。T237)。一覧へ行くと消える。
  */
-export function gotoLearn(store: AppStore, lessonId: string | null = null, focusChapter?: number): void {
+export function gotoLearn(store: AppStore, lessonId: string | null = null, focusChapter?: number, returnStage?: number): void {
   store.setState((s) => {
     const from = s.learn?.lessonId;
     const focus: LearnFocus | undefined =
       lessonId !== null ? undefined : focusChapter !== undefined ? { chapter: focusChapter } : from ? { lesson: from } : undefined;
-    return { ...s, screen: 'learn', play: null, shopFrom: null, learn: { lessonId, card: 0, done: [], ...(focus ? { focus } : {}) } };
+    const back = lessonId !== null && returnStage !== undefined ? { returnStage } : {};
+    return { ...s, screen: 'learn', play: null, shopFrom: null, learn: { lessonId, card: 0, done: [], ...(focus ? { focus } : {}), ...back } };
   });
+}
+
+/** 単元から、ヒントで来た元の面へ戻る(盤面は来る前に保存済みなので gotoStage が戻す)。learn は null に。戻る先がなければ一覧へ(T237)。 */
+export function returnToStage(store: AppStore): void {
+  const id = store.getState().learn?.returnStage;
+  if (id === undefined) {
+    gotoLearn(store);
+    return;
+  }
+  gotoStage(store, id);
+  store.setState((s) => (s.learn ? { ...s, learn: null } : s));
 }
 
 /** 一覧が learn.focus を使い終わったら消す(T236)。 */

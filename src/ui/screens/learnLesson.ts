@@ -4,7 +4,7 @@ import { canPlay } from '../../game/progress';
 import { getStage } from '../../stages';
 import { displayNo } from '../../stages/worlds';
 import { h } from '../dom';
-import { finishLesson, gotoLearn, gotoLessonStage, gotoStage, markCardDone, setLearnCard } from '../state';
+import { finishLesson, gotoLearn, gotoLessonStage, gotoStage, markCardDone, returnToStage, setLearnCard } from '../state';
 import type { AppStore } from '../state';
 import { renderCard } from './learnCards';
 import { inline } from './learnText';
@@ -16,9 +16,11 @@ export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string
   const total = lesson.cards.length;
   const learn = (): { card: number; done: number[] } => store.getState().learn ?? { card: 0, done: [] };
   let earned = 0;
+  // ヒントから来たなら、← とまとめで元の面へ戻る(T237)
+  const returnStage = store.getState().learn?.returnStage;
 
-  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '一覧へ' }, '←');
-  back.addEventListener('click', () => gotoLearn(store));
+  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': returnStage !== undefined ? 'パズルへ戻る' : '一覧へ' }, '←');
+  back.addEventListener('click', () => (returnStage !== undefined ? returnToStage(store) : gotoLearn(store)));
   const counter = h('span', { class: 'learn-counter' });
   const bar = h('div', { class: 'learn-progress-bar' });
   const progress = h('div', { class: 'learn-progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total) }, bar);
@@ -66,7 +68,9 @@ export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string
     const toList = h('button', { class: 'btn', type: 'button' }, '一覧へ');
     toList.addEventListener('click', () => gotoLearn(store));
     const nextBtn = nextId ? h('button', { class: 'btn learn-next', type: 'button' }, '次の単元へ') : null;
-    nextBtn?.addEventListener('click', () => gotoLearn(store, nextId));
+    nextBtn?.addEventListener('click', () => gotoLearn(store, nextId, undefined, returnStage));
+    const toStage = returnStage !== undefined ? h('button', { class: 'btn learn-return-stage', type: 'button' }, 'パズルに戻る') : null;
+    toStage?.addEventListener('click', () => returnToStage(store));
     body.replaceChildren(
       h(
         'div',
@@ -75,7 +79,7 @@ export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string
         h('ul', {}, ...lesson.summary.map((s) => h('li', {}, ...inline(s)))),
         earned > 0 ? h('p', { class: 'learn-reward' }, `+${earned} コイン`) : null,
         stageButtons.length > 0 ? h('div', { class: 'learn-stages' }, h('h3', {}, 'これで解ける'), ...stageButtons) : null,
-        h('div', { class: 'learn-summary-nav' }, nextBtn, toList),
+        h('div', { class: 'learn-summary-nav' }, nextBtn, toStage, toList),
       ),
     );
   };

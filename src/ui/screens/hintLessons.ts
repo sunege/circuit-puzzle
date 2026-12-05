@@ -26,7 +26,7 @@ export function hintLessons(store: AppStore, stageId: number, beforeLeave: () =>
       );
       b.addEventListener('click', () => {
         beforeLeave();
-        gotoLearn(store, l.id);
+        gotoLearn(store, l.id, undefined, stageId);
       });
       return b;
     }),

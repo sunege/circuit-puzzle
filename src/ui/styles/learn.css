@@ -293,6 +293,7 @@
 
 .learn-summary-nav {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-3);
   margin-top: var(--space-4);
