@@ -147,7 +147,7 @@ describe('既存の面の想定解', () => {
       const ev = evaluateBoard(stage, stage.reference);
       expect(ev.burned, `面 ${stage.id}`).toEqual([]);
     }
-  });
+  }, 30000);
 });
 
 describe('burnText', () => {

@@ -1,0 +1,147 @@
+{
+  "id": 110,
+  "title": "くり返すエコー",
+  "goal": "出力を少し遅延の入口へ戻すと、こだまがこだまを呼んで、だんだん小さくなりながら何度も返ってくる。0.2 秒ごとに、前の半分の大きさで返す。戻す量が 1 より小さければ、いつかは消える",
+  "brief": "出力を遅延で戻して、0.2 秒ごとに半分になるこだまを作る",
+  "durationS": 1.2,
+  "dtS": 4e-05,
+  "judge": {
+    "type": "envelope",
+    "tolerance": 0.012,
+    "precision": 0.004
+  },
+  "board": {
+    "cols": 17,
+    "rows": 13
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 14,
+      "y": 7
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "f1",
+      "type": "acSource",
+      "x": 4,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 1,
+        "hz": 440,
+        "wave": "pluck"
+      },
+      "fixed": true
+    }
+  ],
+  "fixedWires": [],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "delay": 1,
+    "resistor": 2
+  },
+  "sound": true,
+  "soundScaleV": 1,
+  "hints": [
+    "遅延の入口を OUT にし、遅延の出力を抵抗で OUT へ戻す",
+    "2 本の抵抗で混ぜると、戻す量 = 信号源側の抵抗 ÷ (2 本の和)",
+    "10 kΩ と 10 kΩ、遅延 200 ms"
+  ],
+  "circuitName": "くり返すエコー(帰還つき遅延)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 5,
+        "y": 7,
+        "rot": 0,
+        "value": 10000
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 7,
+        "y": 4,
+        "rot": 0,
+        "value": 10000
+      },
+      {
+        "id": "p3",
+        "type": "delay",
+        "x": 12,
+        "y": 4,
+        "rot": 180,
+        "value": 0.2
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 4,
+          "y": 10
+        },
+        "to": {
+          "x": 4,
+          "y": 7
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 4,
+          "y": 7
+        },
+        "to": {
+          "x": 5,
+          "y": 7
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 7,
+          "y": 7
+        },
+        "to": {
+          "x": 14,
+          "y": 7
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 7,
+          "y": 4
+        },
+        "to": {
+          "x": 7,
+          "y": 7
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 12,
+          "y": 4
+        },
+        "to": {
+          "x": 12,
+          "y": 7
+        }
+      }
+    ]
+  }
+}

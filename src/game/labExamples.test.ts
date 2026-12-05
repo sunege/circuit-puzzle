@@ -31,7 +31,7 @@ const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
 });
 
 describe('回路例の並び', () => {
-  it('先頭は見本、あとはワールド 1〜14 の順で、全 105 面と見本が並ぶ', () => {
+  it('先頭は見本、あとはワールド 1〜14 の順で、全 108 面と見本が並ぶ', () => {
     const groups = labExampleGroups(createInitialSave());
     expect(groups.map((g) => g.id)).toEqual([0, ...Array.from({ length: 14 }, (_, i) => i + 1)]);
     expect(groups[0].items).toHaveLength(LAB_SAMPLES.length);

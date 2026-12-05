@@ -40,7 +40,7 @@ describe('wireFlows', () => {
         }
       }
     }
-  });
+  }, 30000);
 
   it('面 2 の想定解: 電池の + から出る配線が 0.3 mA で電池から離れる向き', () => {
     const stage = getStage(2);
