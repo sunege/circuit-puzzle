@@ -1,5 +1,7 @@
 // 実験室の回路例の画面(T243): 見本とクリアした面の想定回路を、面の一覧と同じ並び・目次で選んで実験室に開く。
 import { CATALOG } from '../../board/catalog';
+import { isFavorite, pinnedGroups, toggleFavorite } from '../../game/labExamplePins';
+import { filterGroups, usedPartTypes } from '../../game/labExamplesFilter';
 import { canOpenExample, labExampleGroups, labExampleParts, labHasWork, openLabExample, partChips } from '../../game/labExamples';
 import type { LabExampleGroup, LabExampleItem } from '../../game/labExamples';
 import type { SaveData } from '../../game/progress';
@@ -11,10 +13,12 @@ import type { AppStore, MountScreen } from '../state';
 import { symbolIcon } from '../tray';
 import type { SectionNavItem } from '../sectionNav';
 import { sumItems } from '../sectionNav';
+import { createFilterBar } from './labExamplesFilterBar';
 import { createSectionNav } from './sectionNavView';
 import { thumbOf } from './stageCardParts';
 
 const HEAD_ID = 'lab-ex-world-';
+const PIN_HEAD_ID = 'lab-ex-pin-';
 export const REPLACE_MESSAGE = '今の盤面は置き換わります(保存した回路は残ります)';
 
 const openCount = (g: LabExampleGroup): number => g.items.filter((i) => i.open).length;
@@ -50,7 +54,7 @@ function partsEl(key: string): HTMLElement | null {
   );
 }
 
-function card(item: LabExampleItem, onPick: () => void): HTMLElement {
+function card(item: LabExampleItem, fav: boolean, onPick: () => void, onStar: () => void): HTMLElement {
   const stage = item.stageId === undefined ? undefined : allStages().find((s) => s.id === item.stageId);
   const cls = ['stage-card', 'lab-ex-card', item.open ? '' : 'locked', item.kind === 'sample' ? 'sample' : ''].filter(Boolean).join(' ');
   const button = h(
@@ -74,11 +78,19 @@ function card(item: LabExampleItem, onPick: () => void): HTMLElement {
   );
   if (item.open) button.addEventListener('click', onPick);
   else button.disabled = true;
-  return h('li', {}, button);
+  if (!item.open) return h('li', { class: 'lab-ex-item' }, button);
+  const star = h(
+    'button',
+    { class: 'lab-ex-star', type: 'button', 'data-star-key': item.key, 'aria-pressed': String(fav), 'aria-label': `${item.name}をお気に入り${fav ? 'から外す' : 'に入れる'}`, title: fav ? 'お気に入りから外す' : 'お気に入りに入れる' },
+    fav ? '★' : '☆',
+  );
+  star.addEventListener('click', onStar);
+  return h('li', { class: 'lab-ex-item' }, button, star);
 }
 
-function section(group: LabExampleGroup, onPick: (item: LabExampleItem) => void): HTMLElement {
-  const headId = `${HEAD_ID}${group.id}`;
+function section(group: LabExampleGroup, favs: (key: string) => boolean, onPick: (item: LabExampleItem) => void, onStar: (item: LabExampleItem) => void): HTMLElement {
+  const pinned = group.id < 0;
+  const headId = `${pinned ? PIN_HEAD_ID : HEAD_ID}${pinned ? -group.id : group.id}`;
   const nos = group.items.map((i) => i.no).filter((n): n is number => n !== null);
   return h(
     'section',
@@ -86,12 +98,12 @@ function section(group: LabExampleGroup, onPick: (item: LabExampleItem) => void)
     h(
       'h2',
       { class: 'stage-world-head', id: headId },
-      group.id === 0 ? null : h('span', { class: 'stage-world-no' }, String(group.id)),
+      group.id <= 0 ? null : h('span', { class: 'stage-world-no' }, String(group.id)),
       h('span', { class: 'stage-world-title' }, group.title),
-      h('span', { class: 'stage-world-range' }, group.id === 0 ? `${group.items.length} 件` : `面 ${nos[0]}〜${nos[nos.length - 1]}`),
-      h('span', { class: 'stage-world-stars' }, `開ける ${statText({ got: openCount(group), total: group.items.length })}`),
+      h('span', { class: 'stage-world-range' }, group.id <= 0 ? `${group.items.length} 件` : `面 ${nos[0]}〜${nos[nos.length - 1]}`),
+      pinned ? null : h('span', { class: 'stage-world-stars' }, `開ける ${statText({ got: openCount(group), total: group.items.length })}`),
     ),
-    h('ul', { class: 'stage-grid' }, ...group.items.map((item) => card(item, () => onPick(item)))),
+    h('ul', { class: 'stage-grid' }, ...group.items.map((item) => card(item, favs(item.key), () => onPick(item), () => onStar(item)))),
   );
 }
 
@@ -113,18 +125,40 @@ export const mountLabExamples: MountScreen = (root, store) => {
     label: (it) => `${it.id === 0 ? '' : 'ワールド '}${it.id === 0 ? '' : `${it.id} `}${it.title} ${it.sub} 開ける ${statText(it)}${it.locked ? '(まだ開けない)' : ''}`,
     statText,
   });
-  const groups = labExampleGroups(store.getState().save);
   const screen = h('div', { class: 'screen stage-select lab-examples' });
-  list.replaceChildren(...groups.map((g) => section(g, (item) => void pickLabExample(store, screen, item.key))));
-  const items = labExampleNavItems(groups);
-  const sum = sumItems(items);
-  nav.render(items, { text: `開ける ${statText(sum)}`, label: `開ける回路例 ${sum.got} / ${sum.total}` });
+  const types = usedPartTypes(labExampleGroups(store.getState().save));
+  const bar = createFilterBar(types, () => refresh());
+  const onStar = (item: LabExampleItem, sectionHead: string): void => {
+    updateSave(store, (s) => toggleFavorite(s, item.key));
+    refresh();
+    list.querySelector<HTMLElement>(`#${sectionHead} ~ ul [data-star-key="${CSS.escape(item.key)}"]`)?.focus();
+  };
+  const empty = h('p', { class: 'lab-ex-empty' }, '合う回路例がありません');
+  function refresh(): void {
+    const save = store.getState().save;
+    const query = bar.query();
+    const groups = labExampleGroups(save);
+    const shown = filterGroups(groups, query);
+    const pinned = filterGroups(pinnedGroups(groups, save), query);
+    const favs = (key: string): boolean => isFavorite(save, key);
+    const heads = (g: LabExampleGroup): string => (g.id < 0 ? `${PIN_HEAD_ID}${-g.id}` : `${HEAD_ID}${g.id}`);
+    list.replaceChildren(
+      ...[...pinned, ...shown].map((g) => section(g, favs, (item) => void pickLabExample(store, screen, item.key), (item) => onStar(item, heads(g)))),
+      ...(pinned.length + shown.length === 0 ? [empty] : []),
+    );
+    const items = labExampleNavItems(shown);
+    const sum = sumItems(items);
+    nav.render(items, { text: `開ける ${statText(sum)}`, label: `開ける回路例 ${sum.got} / ${sum.total}` });
+    nav.sync();
+  }
+  refresh();
 
   const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '実験室へ戻る', 'data-action': 'lab-examples-back' }, '←');
   back.addEventListener('click', () => leaveLabExamples(store));
   screen.append(
     h('header', { class: 'header' }, back, h('h1', { class: 'header-title' }, '回路例')),
     h('p', { class: 'lab-ex-lead' }, '見本と、クリアした面の想定回路です。開くと実験室の盤に写り、値を変えたり部品を足したりして遊べます。'),
+    bar.el,
     h('div', { class: 'stage-body' }, nav.el, list),
   );
   root.append(screen);

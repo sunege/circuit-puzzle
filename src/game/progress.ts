@@ -35,6 +35,8 @@ export interface LabSave {
   settings?: LabSettings; // 観測時間・盤の大きさ(T91。省くと既定)
   slots?: LabSlot[]; // 名前を付けて保存した回路(T94。新しい順、最大 LAB_SLOT_MAX)
   currentName?: string; // 今開いている・保存した回路の名前(T94。なければ「名前なし」)
+  favorites?: string[]; // 回路例のお気に入りの鍵(入れた順。盤や設定を変えても消えない。省ける)
+  recent?: string[]; // 最近開いた回路例の鍵(新しい順・5 つまで。省ける)
   example?: string; // 開いた回路例の鍵(`sample:<題>` / `stage:<id>`。T243。ほかの回路を開く・設定を変える・盤を空にすると消える)
 }
 

@@ -10,6 +10,7 @@ import type { StageDef } from '../stages/types';
 import { displayNo, groupByWorld, stageOrder } from '../stages/worlds';
 import type { LabFile } from './labFile';
 import { uniqueLabName } from './labFile';
+import { pushRecent } from './labExamplePins';
 import { openLabSlot, saveLabSlot } from './labSlots';
 import { isCleared } from './progress';
 import type { SaveData } from './progress';
@@ -171,7 +172,7 @@ export function openLabExample(save: SaveData, key: string, now: number): SaveDa
   }
   const name = uniqueLabName(s, file.name);
   const opened = openLabSlot(saveLabSlot(s, name, file.settings, file.board, now), name);
-  return { ...opened, lab: { ...opened.lab, example: key } };
+  return pushRecent({ ...opened, lab: { ...opened.lab, example: key } }, key);
 }
 
 /** 札の「元に戻す」: 盤と設定を回路例の最初の形に戻す(名前・保存した回路はそのまま)。 */

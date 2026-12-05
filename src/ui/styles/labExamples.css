@@ -86,3 +86,100 @@
     font-size: var(--font-s);
   }
 }
+
+/* 探す欄と絞るチップ(T244) */
+.lab-ex-filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-2);
+  min-width: 0;
+}
+
+.lab-ex-search {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.lab-ex-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.lab-ex-chip-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lab-ex-clear {
+  min-height: 32px;
+  font-size: var(--font-s);
+}
+
+.lab-ex-clear[hidden] {
+  display: none;
+}
+
+.lab-ex-empty {
+  margin: var(--space-4) 0;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+/* ★(お気に入り)はカードの右上 */
+.lab-ex-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-ex-item > .stage-card {
+  flex: 1;
+}
+
+.lab-ex-item:has(.lab-ex-star) .stage-card-head {
+  padding-right: 34px;
+}
+
+.lab-ex-star {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.lab-ex-star[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.lab-ex-chip {
+  flex: none;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+  white-space: nowrap;
+}
+
+.lab-ex-chip .tray-symbol {
+  flex: none;
+  width: 26px;
+  height: 14px;
+}

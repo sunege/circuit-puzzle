@@ -9,6 +9,7 @@ import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY, priceOf } from './economy';
 import { INITIAL_KEYS, debutOfStage } from './stock';
 import { parseLabSettings } from '../stages/lab';
+import { cleanKeyList, RECENT_MAX } from './labExamplePins';
 import { isLabExampleKey } from './labExamples';
 import { parseCustomEntries } from './customStages';
 import { parseGoods, parseLook } from './goods';
@@ -160,7 +161,11 @@ function parseLab(v: unknown): LabSave | undefined {
   if (slots.length > 0) lab.slots = slots;
   if (typeof v.currentName === 'string' && v.currentName !== '') lab.currentName = v.currentName;
   if (typeof v.example === 'string' && isLabExampleKey(v.example)) lab.example = v.example;
-  return lab.board || lab.source || lab.settings || lab.slots || lab.currentName || lab.example ? lab : undefined;
+  const favorites = cleanKeyList(v.favorites);
+  if (favorites.length > 0) lab.favorites = favorites;
+  const recent = cleanKeyList(v.recent, RECENT_MAX);
+  if (recent.length > 0) lab.recent = recent;
+  return lab.board || lab.source || lab.settings || lab.slots || lab.currentName || lab.example || lab.favorites || lab.recent ? lab : undefined;
 }
 
 /** 名前を付けた回路(T94)。壊れた項目・同じ名前の 2 つ目は捨てる。 */

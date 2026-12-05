@@ -50,7 +50,7 @@ export interface SaveData {
   hand: ItemKey[];           // 手持ち: トレイに出しておく品物(足した順・重複なし。数はない)
   stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
   debutsGranted: number[];   // debut を渡し済みの面 id(その debut の品物は在庫に入る)
-  lab?: { board?: BoardState; source?: SourceParams; settings?: LabSettings };   // 実験室(source は古いセーブを読むためだけで、書かない)
+  lab?: { board?: BoardState; source?: SourceParams; settings?: LabSettings; example?: string; favorites?: string[]; recent?: string[] };   // 実験室(source は古いセーブを読むためだけで、書かない。favorites = 回路例のお気に入りの鍵(入れた順)、recent = 最近開いた鍵(新しい順・5 つまで)。どちらも盤や設定を変えても消えず、`parseSave` は文字列の配列だけ残して重複を除く。知らない鍵は表示のときに飛ばす)
   debugUnlockAll?: true;     // デバッグ用の全開放(parseSave は true のときだけ残す)
   learned?: string[];        // 修了した単元の id(修了した順。形違いならこの項目だけ捨てる)
   custom?: CustomEntry[];    // 自作の問題(読み込んだ順)。CustomEntry = { key; stage(id 0); addedAt; cleared?: true; best?: StageStars }
