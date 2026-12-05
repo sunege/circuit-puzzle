@@ -38,11 +38,12 @@
 
 #### 面の一覧まわり
 
-- `screens/customList.ts`(T110): `customList(store, host): HTMLElement[]`。一覧の実験室カードの下の「自作の問題」の欄(いつでも出す。`.custom-section`)。
+- `screens/customList.ts`(T110): `customList(store, host): HTMLElement[]`。一覧の実験室カードの下の「自作の問題」の欄(問題が 1 つ以上あるときだけ出す。なければ空の配列。`.custom-section`)。
   - カード(`data-action=custom-play`)は `ui/customPlay.ts` の `playCustomStage(store, key)`(`customStageId` をふり、`setDynamicStage` → `gotoStage`。盤面は保存しない)。
-  - 「⋯」(`custom-more`)で URL をコピー(`#stage=`)・ファイルに書き出す(`<題>.stage.json`)・消す(確認つき)。見出しの「ファイルから読む」は `parseStageFile` → `addCustomStage`(失敗は `setNotice`)。
+  - 「⋯」(`custom-more`)で URL をコピー(`#stage=`)・ファイルに書き出す(`<題>.stage.json`)・消す(確認つき)。
   - サムネイルと星は `screens/stageCardParts.ts`(`thumbOf`・`starsView`)。
-- `screens/stageSelect.ts`: 面のカードのグリッド・コイン・ショップ・設定(⚙)。設定のシート(題名「データ」)`screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)に、書き出し・読み込み・「データの消去」(いつでも出す。確認のあと `resetSave` してシートを閉じる。`.wipe-section`)。
+  - ファイルからの読み込みは設定のシートの `screens/customImportSection.ts`(T238)の `customImportSection(store, onSaveChanged?)`(`.custom-import-section`)。`parseStageFile` → `addCustomStage`。成功・失敗(`.error`)は欄の中の `.data-status` に出す。
+- `screens/stageSelect.ts`: 面のカードのグリッド・コイン・ショップ・設定(⚙)。設定のシート(題名「データ」)`screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)に、書き出し・読み込み・「自作の問題」の読み込み・「データの消去」(いつでも出す。確認のあと `resetSave` してシートを閉じる。`.wipe-section`)。
   - デバッグの欄は `screens/debugSection.ts` の `debugSection(store, hooks)`(全開放・コイン +1000)。出す条件は純粋な `debugEnabled(search, dev)`(`dev` か、クエリに `debug`)。
 
 #### ショップ画面

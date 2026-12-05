@@ -4,10 +4,11 @@ import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 import { resetSave, updateSave } from '../state';
+import { customImportSection } from './customImportSection';
 import { debugEnabled, debugSection } from './debugSection';
 import type { AppStore } from '../state';
 
-/** 設定のシート。進行データの書き出し(コピー)・読み込み(確認ダイアログ、失敗はエラー文)・消去。 */
+/** 設定のシート。進行データの書き出し(コピー)・読み込み(確認ダイアログ、失敗はエラー文)・自作の問題の読み込み・消去。 */
 export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
   const exportBox = h('textarea', {
     class: 'data-text',
@@ -114,6 +115,9 @@ export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
     importBox,
     load,
     status,
+    customImportSection(store, () => {
+      exportBox.value = exportSave(store.getState().save);
+    }),
     wipeSection(),
   );
   if (debugEnabled(location.search, import.meta.env.DEV)) {

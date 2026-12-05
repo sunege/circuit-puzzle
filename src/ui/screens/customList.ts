@@ -1,13 +1,13 @@
-// 面の一覧の「自作の問題」の欄(T110): カード・「⋯」(URL をコピー・ファイルに書き出す・消す)・ファイルから読む。
-import { addCustomStage, customEntriesOf, removeCustomStage } from '../../game/customStages';
+// 面の一覧の「自作の問題」の欄(T110): カード・「⋯」(URL をコピー・ファイルに書き出す・消す)。問題があるときだけ出す(T238)。読み込みは設定のシート(customImportSection.ts)。
+import { customEntriesOf, removeCustomStage } from '../../game/customStages';
 import type { CustomEntry } from '../../game/progress';
 import { LAB_SHARE_LONG } from '../../game/labShare';
-import { encodeStageShare, parseStageFile, stageShareUrl, stringifyStageFile, toStageFile } from '../../game/stageFile';
+import { encodeStageShare, stageShareUrl, stringifyStageFile, toStageFile } from '../../game/stageFile';
 import { playCustomStage } from '../customPlay';
 import { confirmDialog } from '../dialog';
 import { h } from '../dom';
 import { downloadText, safeFileName } from '../download';
-import { setNotice, updateSave } from '../state';
+import { updateSave } from '../state';
 import type { AppStore } from '../state';
 import { starsView, thumbOf } from './stageCardParts';
 
@@ -65,32 +65,16 @@ function card(store: AppStore, entry: CustomEntry, host: () => HTMLElement): HTM
   return h('li', { class: 'custom-item' }, play, more, menu);
 }
 
-/** 「自作の問題」の欄。`host` は確認ダイアログを重ねる画面。 */
+/** 「自作の問題」の欄。問題が 1 つもなければ空の配列。`host` は確認ダイアログを重ねる画面。 */
 export function customList(store: AppStore, host: () => HTMLElement): HTMLElement[] {
-  const save = store.getState().save;
-  const entries = customEntriesOf(save);
-  const input = h('input', { type: 'file', accept: '.json,application/json', hidden: '', 'data-action': 'custom-import-file' });
-  input.addEventListener('change', () => {
-    const f = input.files?.[0];
-    input.value = '';
-    if (!f) return;
-    void f.text().then((text) => {
-      const r = parseStageFile(text);
-      if ('error' in r) return setNotice(store, `問題のファイルを読めません: ${r.error}`);
-      setNotice(store, null);
-      updateSave(store, (s) => addCustomStage(s, r.file.stage, Date.now()).save);
-    });
-  });
-  const load = h('button', { class: 'btn', type: 'button', 'data-action': 'custom-import' }, 'ファイルから読む');
-  load.addEventListener('click', () => input.click());
+  const entries = customEntriesOf(store.getState().save);
+  if (entries.length === 0) return [];
   return [
     h(
       'section',
       { class: 'stage-world custom-section', 'aria-label': '自作の問題' },
-      h('h2', { class: 'stage-world-head' }, h('span', { class: 'stage-world-title' }, '自作の問題'), load, input),
-      entries.length === 0
-        ? h('p', { class: 'custom-empty' }, '実験室の「📝 問題にする」で作るか、ファイルや URL でもらった問題がここに並びます')
-        : h('ul', { class: 'stage-grid' }, ...entries.map((e) => card(store, e, host))),
+      h('h2', { class: 'stage-world-head' }, h('span', { class: 'stage-world-title' }, '自作の問題')),
+      h('ul', { class: 'stage-grid' }, ...entries.map((e) => card(store, e, host))),
     ),
   ];
 }

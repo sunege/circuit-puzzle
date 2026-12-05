@@ -3,16 +3,6 @@
   gap: var(--space-2);
 }
 
-.custom-section .stage-world-head .btn {
-  margin-left: auto;
-}
-
-.custom-empty {
-  margin: 0;
-  font-size: var(--font-s);
-  color: var(--text-dim);
-}
-
 .custom-item {
   position: relative;
 }
@@ -48,52 +38,15 @@
   color: var(--text-dim);
 }
 
-/* 面の一覧の「自作の問題」の欄(T110) */
-.custom-section .stage-world-head {
+/* 設定のシートの「自作の問題」の欄(T238) */
+.custom-import-section {
+  display: grid;
   gap: var(--space-2);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-2);
 }
 
-.custom-section .stage-world-head .btn {
-  margin-left: auto;
-}
-
-.custom-empty {
+.custom-import-section .data-note {
   margin: 0;
-  font-size: var(--font-s);
-  color: var(--text-dim);
-}
-
-.custom-item {
-  position: relative;
-}
-
-.custom-item > .stage-card {
-  width: 100%;
-}
-
-.custom-more {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-1);
-}
-
-.custom-menu {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin-top: var(--space-1);
-  padding: var(--space-2);
-  background: var(--surface);
-  border: 1px solid var(--border, currentColor);
-  border-radius: var(--radius, 6px);
-}
-
-.custom-menu[hidden] {
-  display: none;
-}
-
-.custom-status {
-  margin: 0;
-  font-size: var(--font-s);
-  color: var(--text-dim);
+  font-size: 0.85rem;
 }
