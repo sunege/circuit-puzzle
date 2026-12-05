@@ -12,6 +12,10 @@ export interface SelectionToolbarHandlers {
   swap(): void;
   /** 種類を選べるまとまりの部品か(T120。使える仲間が 2 種類以上)。値のない部品でも「交換」を出す。 */
   canSwapType(part: PlacedPart): boolean;
+  /** 隣の値へ(T253)。 */
+  step(dir: 1 | -1): void;
+  /** その向きに動かせない理由(動かせるなら null)。 */
+  stepReason(part: PlacedPart, dir: 1 | -1): string | null;
   adjust(): void;
   timing(): void;
   delete(): void;
@@ -52,6 +56,14 @@ export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolba
       visible: (t) => playerPart(t) && t.kind === 'part' && (hasItemValue(t.part.type) || on.canSwapType(t.part)),
       onClick: on.swap,
     },
+    ...([-1, 1] as const).map((dir) => ({
+      id: dir === -1 ? 'step-down' : 'step-up',
+      icon: dir === -1 ? '◀' : '▶',
+      label: dir === -1 ? '小さい値へ' : '大きい値へ',
+      visible: (t: ToolbarTarget) => playerPart(t) && t.kind === 'part' && hasItemValue(t.part.type) && t.part.value !== undefined,
+      disabledReason: (t: ToolbarTarget) => (t.kind === 'part' ? on.stepReason(t.part, dir) : null),
+      onClick: () => on.step(dir),
+    })),
     {
       id: 'adjust',
       icon: '⚙',

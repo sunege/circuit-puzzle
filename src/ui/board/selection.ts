@@ -73,6 +73,8 @@ export function createSelection(ctx: InteractionCtx): Selection {
     rotate: () => rotateSelected(),
     swap: () => togglePop('swap'),
     canSwapType: (part) => canSwapFamily(store.getState().save, stage, part),
+    step: (dir) => step(dir),
+    stepReason: (part, dir) => stepReason(part, dir),
     adjust: () => togglePop('adjust'),
     timing: () => togglePop('timing'),
     delete: () => deleteSelected(),
@@ -215,7 +217,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
   const commitSetting = (id: string, setting: number): void => commitEdit((b) => setPartSetting(b, id, setting));
   const stopViewport = opts.viewport.onChange(layoutToolbar);
 
-  const { place, openSwap } = createSelectionSwap({
+  const { place, openSwap, step, stepReason } = createSelectionSwap({
     ctx,
     selectedPart,
     flash: flashHint,
@@ -333,6 +335,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     rotateSelected,
     selectedPart,
     commitSetting,
+    step,
   });
 
   return {

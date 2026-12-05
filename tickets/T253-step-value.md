@@ -40,3 +40,6 @@
 - 可変抵抗・可変コンデンサの調整のスライダ
 
 ## 実装メモ
+- `stepValueKey` は board 引数を足した形(`allSwapKeys` が盤を要る)。並びは `stepKeys`(単元の面・値が決まっている種類は `lessonSwapKeys`、それ以外は `allSwapKeys`)。
+- ツールバーは `step-down`/`step-up`、理由は `SelectionSwap.stepReason`。鍵は元から値を含む。
+- 確認: 実験室でコンデンサの ▶・`.`・`,`・↶ が 1 件ずつ動く。375 px でツールバーは収まるが、ボタンの小さな文字(「小さい値へ」)は少しはみ出す。

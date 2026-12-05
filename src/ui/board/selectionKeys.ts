@@ -11,9 +11,11 @@ export interface SelectionKeyDeps {
   rotateSelected(): void;
   selectedPart(): PlacedPart | undefined;
   commitSetting(id: string, setting: number): void;
+  /** 隣の値へ(T253)。 */
+  step(dir: 1 | -1): void;
 }
 
-/** 盤面のキー操作(Esc・Delete / Backspace・R・[ ])。 */
+/** 盤面のキー操作(Esc・Delete / Backspace・R・[ ]・, .)。 */
 export function createSelectionKeys(d: SelectionKeyDeps): (e: KeyboardEvent) => void {
   const { ctx, opts } = { ctx: d.ctx, opts: d.ctx.opts };
   return (e) => {
@@ -31,6 +33,10 @@ export function createSelectionKeys(d: SelectionKeyDeps): (e: KeyboardEvent) => 
       d.deleteSelected();
     } else if (ctx.selected && !opts.stage.fault && (e.key === 'r' || e.key === 'R')) {
       d.rotateSelected();
+    } else if (ctx.selected && !e.ctrlKey && !e.metaKey && !e.altKey && [',', '.', '<', '>'].includes(e.key)) {
+      // 値を隣へ(T253)。`,` `<` は小さい値、`.` `>` は大きい値
+      e.preventDefault();
+      d.step(e.key === ',' || e.key === '<' ? -1 : 1);
     } else if (ctx.selected && ['[', ']', '{', '}'].includes(e.key)) {
       // 調整を 1 段(Shift で 10 段)動かす。US 配列の Shift+[ は {
       const part = d.selectedPart();

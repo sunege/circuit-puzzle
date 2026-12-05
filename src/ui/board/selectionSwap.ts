@@ -12,6 +12,7 @@ import { placeTurned } from '../autoTurn';
 import { swapOptions } from '../placement';
 import { pushBoard, updateSave } from '../state';
 import { allSwapCount, canSwapFamily, swapChoice } from '../swapModel';
+import { stepValueKey } from '../valueStep';
 import type { InteractionCtx } from './context';
 import type { OpenPop } from './selectionPop';
 import { openSwapPopover } from './swapPopover';
@@ -37,6 +38,10 @@ export interface SelectionSwap {
   place(key: ItemKey, x: number, y: number): boolean;
   /** 「交換」: 選んだ部品の値の格子(まとまりの部品は種類のチップ)。title は置いた直後の「値を選ぶ」「種類を選ぶ」のとき。 */
   openSwap(title?: string): void;
+  /** 「◀ ▶」: 選んだ部品の値を隣の値へ(T253)。動かせなければ何もしない。 */
+  step(dir: 1 | -1): void;
+  /** その向きに動かせない理由(動かせるなら null)。 */
+  stepReason(part: PlacedPart, dir: 1 | -1): string | null;
 }
 
 export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
@@ -120,5 +125,17 @@ export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
     pushBoard(store, setPartValue(board, part.id, item.value));
   }
 
-  return { place, openSwap };
+  const stepReason = (part: PlacedPart, dir: 1 | -1): string | null =>
+    stepValueKey(save(), stage, ctx.present(), part, dir) === null ? `これより${dir === 1 ? '大きい' : '小さい'}値はありません` : null;
+
+  function step(dir: 1 | -1): void {
+    const part = d.selectedPart();
+    if (!part) return;
+    const key = stepValueKey(save(), stage, ctx.present(), part, dir);
+    if (key === null) return;
+    swapSelected(key);
+    setLastUsed(key);
+  }
+
+  return { place, openSwap, step, stepReason };
 }
