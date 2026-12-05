@@ -1,10 +1,9 @@
 import { terminalPositions } from '../../board/model';
 import { stageMarkers } from '../../stages/types';
 import type { BoardState, GridPoint } from '../../board/model';
-import { clearPins, formatAtTime, formatDifference, formatReading, isSteady, NO_PINS, pointKey, setPlacing, tapPin, testerPoints, testerReading, testerSeries, testerState, voltageAt } from '../tester';
+import { clearPins, formatAtTime, formatDifference, formatReading, NO_PINS, pointKey, setPlacing, tapPin, testerPoints, testerReading, testerState, voltageAt } from '../tester';
 import type { Evaluation } from '../../stages/evaluate';
 import type { TesterPins, TesterReading, TesterState } from '../tester';
-import { thumbPath, thumbY } from '../thumb';
 import { hitConnection } from '../wiring';
 import type { InteractionCtx } from './context';
 import { CELL } from './geometry';
@@ -13,46 +12,9 @@ import type { Rect } from './labels';
 import { s } from './svg';
 import { boxHiddenAt } from './blackBoxMark';
 
-/** ミニ波形の大きさ(ワールド座標。吹き出しの文字と同じく盤といっしょに拡大縮小する)。 */
-const SPARK_W = 96;
-const SPARK_H = 28;
-const SPARK_PAD = 2; // 線が枠に触れないための余白
-const SPARK_BOTTOM = 6; // 折れ線の下の余白
-const CALLOUT_PAD_X = 10;
-
-/** 吹き出しの中身: 文字と、変化する点ならミニ波形。 */
-interface CalloutBody {
-  text: string;
-  w: number;
-  h: number;
-  spark: SVGElement | null;
-}
-
-/** 変化する点のミニ波形(左上を原点にした g)。縦は その点の min〜max、0 V が範囲に入れば薄い基準線。 */
-function sparkline(series: Float64Array, r: TesterReading): SVGElement {
-  const range = { lo: r.min, hi: r.max };
-  const g = s('g', { class: 'tester-spark' });
-  if (r.min <= 0 && r.max >= 0) {
-    const y = thumbY(0, range, SPARK_H, SPARK_PAD);
-    g.append(s('line', { x1: 0, x2: SPARK_W, y1: y, y2: y, class: 'tester-spark-zero' }));
-  }
-  g.append(s('path', { d: thumbPath(series, range, SPARK_W, SPARK_H, SPARK_PAD), class: 'tester-spark-line' }));
-  return g;
-}
-
-/** at = 一時停止の時刻(あれば、その時刻の電圧と時刻の文字を出し、ミニ波形に縦線を引く。T86)。 */
-function calloutBody(ev: Evaluation | null, p: GridPoint, r: TesterReading | null, at: number | null, durationS: number, lab: boolean): CalloutBody {
-  const text = at === null ? formatReading(r) : formatAtTime(r ? voltageAt(ev, p, at) : null, at, durationS, lab);
-  const textW = calloutWidth(text);
-  const series = r && !isSteady(r) ? testerSeries(ev, p) : null;
-  if (!r || !series) return { text, w: textW, h: CALLOUT_H, spark: null };
-  const spark = sparkline(series, r);
-  const end = ev?.sim?.times[ev.sim.times.length - 1] ?? 0;
-  if (at !== null && end > 0) {
-    const x = SPARK_W * Math.min(1, Math.max(0, at / end));
-    spark.append(s('line', { x1: x, x2: x, y1: 0, y2: SPARK_H, class: 'tester-spark-now' }));
-  }
-  return { text, w: Math.max(textW, SPARK_W + CALLOUT_PAD_X * 2), h: CALLOUT_H + SPARK_H + SPARK_BOTTOM, spark };
+/** at = 一時停止の時刻(あれば、その時刻の電圧と時刻の文字を出す。T86)。吹き出しは文字だけ(波形はオシロへ。T255)。 */
+function calloutText(ev: Evaluation | null, p: GridPoint, r: TesterReading | null, at: number | null, durationS: number, lab: boolean): string {
+  return at === null ? formatReading(r) : formatAtTime(r ? voltageAt(ev, p, at) : null, at, durationS, lab);
 }
 
 export interface TesterMode {
@@ -114,12 +76,13 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
         taken.push({ x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height });
       }
       pins.forEach((p, i) => {
-        const { text, w, h, spark } = calloutBody(ev, p, readings[i], pausedAt, stage.durationS, stage.lab === true);
+        const text = calloutText(ev, p, readings[i], pausedAt, stage.durationS, stage.lab === true);
+        const w = calloutWidth(text);
+        const h = CALLOUT_H;
         const at = { x: p.x * CELL, y: p.y * CELL };
         const r = placeCallout(shown, stageMarkers(stage, shown), at, w, taken, visible, h, boardRect(stage.board.cols, stage.board.rows));
         taken.push(r);
         const cx = (r.x0 + r.x1) / 2;
-        if (spark) spark.setAttribute('transform', `translate(${cx - SPARK_W / 2},${r.y0 + CALLOUT_H})`);
         svg.append(
           s(
             'g',
@@ -134,7 +97,6 @@ export function createTesterMode(ctx: InteractionCtx): TesterMode {
             }),
             s('rect', { x: r.x0, y: r.y0, width: w, height: h, rx: 6, class: 'tester-callout' }),
             s('text', { x: cx, y: r.y0 + CALLOUT_H / 2 + 4.5, 'text-anchor': 'middle', class: 'tester-text' }, text),
-            spark,
             s('circle', { cx: at.x, cy: at.y, r: 9, class: 'tester-ring' }),
             s('circle', { cx: at.x, cy: at.y, r: 4, class: 'tester-dot' }),
           ),

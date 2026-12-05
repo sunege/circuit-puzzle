@@ -49,7 +49,7 @@ export function formatAtTime(v: number | null, t: number, durationS = 1, lab = f
 }
 
 /**
- * その点の電圧を観測時間で n 点に間引いた列(テスターのミニ波形用)。最初と最後のステップを含む等間隔。
+ * その点の電圧を観測時間で n 点に間引いた列(今は使い手なし。グラフに重ねるオシロ(T257)用に残す)。最初と最後のステップを含む等間隔。
  * ステップが n 以下ならそのまま写す。読めない条件は testerReading と同じ(null)。
  */
 export function testerSeries(evaluation: Evaluation | null, point: GridPoint, n = 60): Float64Array | null {

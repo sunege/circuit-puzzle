@@ -132,7 +132,7 @@
 ### 8.10 テスター
 
 - `tester.ts`(純粋):
-  - `TesterState`・`isSteady`(変化の小さい点か)は `board/testerMode.ts` も使う。`thumb.ts` の `thumbPath` / `thumbY` はテスターのミニ波形(`testerMode.ts`)と `partCard.ts` も使う。
+  - `TesterState`・`isSteady`(変化の小さい点か)は `board/testerMode.ts` も使う。吹き出しは文字だけ(`testerMode.ts` の `calloutText`。幅は `calloutWidth`、高さは `CALLOUT_H`)。`thumb.ts` は `partCard.ts` が使う。`testerSeries` は今は使い手がなく、T257 のオシロ用に残す。
   - `testerReading(evaluation, point)` → `{ final, min, max } | null`(GND に対する電圧。`evaluation.pointNodes` から節点を引き、`sim.voltages` の全ステップから求める。節点がない点・`issues` がある盤・評価なしは null)、`formatReading(r)`(変化の小さい点 = max − min ≤ 0.02 V または ≤ 2% × max(|max|, |min|) は「3.00 V」、それ以外は「最後 3.00 V(0.00〜4.32 V)」、null は「—」)、`formatDifference(a, b)`(「2 点の差 1.50 V」。最後の時刻の差の絶対値)。
   - `testerSeries(evaluation, point, n = 60)` → `Float64Array | null`(電圧を観測時間で n 点に間引いた列。`testerReading` と同じ条件で null)、`togglePin(pins, p)`(`MAX_PINS` = 2 を超えたら古いほうを消す)、`testerPoints(board, markers)`(ピンを立てられる点 = 接続点 + 配線の線分上のすべての格子点)。
   - `voltageAt(evaluation, point, t)`(`sampleIndex` のステップの電圧)・`formatAtTime(v, t)`(「2.31 V (2.31 s)」)。

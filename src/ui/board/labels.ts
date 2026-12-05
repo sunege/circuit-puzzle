@@ -241,7 +241,7 @@ export const calloutWidth = (text: string): number => text.length * CALLOUT_CHAR
  * テスターのピン (px, py)(ワールド座標)の吹き出しの位置。右・左・上・下の候補から、
  * 配線・端子・部品・マーカー・すでに置いた吹き出し(taken)に最も重ならない側を選ぶ。
  * visible(今の表示範囲。ワールド座標)があれば、はみ出さない側を優先する。
- * height は吹き出しの高さ(ミニ波形を描く吹き出しは文字だけのものより高い)。
+ * height は吹き出しの高さ(既定は文字だけの高さ)。
  */
 export function placeCallout(
   board: BoardState,

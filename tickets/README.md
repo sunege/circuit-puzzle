@@ -15,7 +15,7 @@
 | T252 | [★ お気に入りと「すべての値」](T252-favorites-all-values.md) | — | 完了 |
 | T253 | [隣の値へ「◀ ▶」](T253-step-value.md) | T252 | 完了 |
 | T254 | [コピーと貼り付け](T254-copy-paste.md) | T253 | 完了 |
-| T255 | [テスターを数値だけにする](T255-tester-numbers.md) | — | 未着手 |
+| T255 | [テスターを数値だけにする](T255-tester-numbers.md) | — | 完了 |
 | T256 | [パズルのグラフに電圧の拡大・上下の移動・カーソル](T256-puzzle-graph-zoom.md) | — | 未着手 |
 | T257 | [オシロ](T257-oscilloscope.md) | T255・T256 | 未着手 |
 

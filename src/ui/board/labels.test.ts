@@ -42,7 +42,7 @@ describe('placeCallout', () => {
     expect(overlaps).toBe(false);
   });
 
-  it('高さを渡すと、その高さの吹き出しになる(ミニ波形つき)', () => {
+  it('高さを渡すと、その高さの吹き出しになる(任意の高さ)', () => {
     const board = { parts: [], wires: [] };
     const r = placeCallout(board, [], { x: 200, y: 200 }, 116, [], undefined, 56);
     expect(r.x1 - r.x0).toBe(116);
