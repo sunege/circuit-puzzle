@@ -3,7 +3,7 @@ import { EMPTY_BOARD, addPart } from '../board/model';
 import { NO_STARS, createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
-import { canSwapFamily, familySwapTypes, ownedDecadeGroups, ownedSwapKeys, swapChipInfo, swapChoice } from './swapModel';
+import { canSwapFamily, familySwapTypes, ownedDecadeGroups, handSwapKeys, swapChipInfo, swapChoice } from './swapModel';
 
 const stage4 = getStage(4);
 const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
@@ -16,16 +16,16 @@ describe('swapChoice', () => {
   const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1000 });
   const part = board.parts[0];
 
-  it('今の値は current、手持ちにあり盤に置いていない値は spare(T241 で見直す)', () => {
+  it('今の値は current、手持ちにある値は hand(盤に何本置いていても hand)', () => {
     expect(swapChoice(base, stage4, board, part, 'resistor:1000')).toEqual({ kind: 'current' });
-    expect(swapChoice(base, stage4, board, part, 'resistor:1800')).toEqual({ kind: 'spare', left: 1 });
+    expect(swapChoice(base, stage4, board, part, 'resistor:1800')).toEqual({ kind: 'hand' });
     const two = addPart(board, { type: 'resistor', x: 1, y: 4, value: 1800 });
-    expect(swapChoice(base, stage4, two, part, 'resistor:1800')).toEqual({ kind: 'buy' });
+    expect(swapChoice(base, stage4, two, part, 'resistor:1800')).toEqual({ kind: 'hand' });
   });
 
-  it('手持ちにない在庫の値は buy(押すと手持ちに出して交換する)。コインは見ない', () => {
-    expect(swapChoice(base, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'buy' });
-    expect(swapChoice({ ...base, coins: 0 }, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'buy' });
+  it('手持ちにない在庫の値は stock(「在庫から選ぶ」で選ぶと手持ちにも出して交換する)。コインは見ない', () => {
+    expect(swapChoice(base, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'stock' });
+    expect(swapChoice({ ...base, coins: 0 }, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'stock' });
   });
 
   it('在庫にない値・allowedValues にない値は押せない', () => {
@@ -44,13 +44,13 @@ describe('swapChoice', () => {
 describe('swapChipInfo', () => {
   it('状態ごとの文字', () => {
     expect(swapChipInfo({ kind: 'current' })).toMatchObject({ sub: 'いま', current: true });
-    expect(swapChipInfo({ kind: 'spare', left: 2 })).toMatchObject({ sub: '×2', emphasis: true });
-    expect(swapChipInfo({ kind: 'buy' })).toMatchObject({ sub: '在庫' });
-    expect(swapChipInfo({ kind: 'buy' }).disabled).toBeUndefined();
+    expect(swapChipInfo({ kind: 'hand' })).toMatchObject({ sub: '✓', emphasis: true });
+    expect(swapChipInfo({ kind: 'stock' })).toMatchObject({ sub: '' });
+    expect(swapChipInfo({ kind: 'stock' }).disabled).toBeUndefined();
   });
 });
 
-describe('ownedSwapKeys', () => {
+describe('handSwapKeys', () => {
   const save = cleared(
     { ...createInitialSave(), hand: ['resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:3300'] },
     1,
@@ -61,12 +61,12 @@ describe('ownedSwapKeys', () => {
   board = addPart(board, { type: 'resistor', x: 1, y: 4, value: 2000 });
   const stage = { limits: undefined, allowedValues: { resistor: [1000, 2000, 10000] } };
 
-  it('今の値と余りのある値だけを、値の順に(今の値は 1 回)', () => {
-    expect(ownedSwapKeys(save, stage, board, board.parts[0])).toEqual(['resistor:1000', 'resistor:10000']);
+  it('今の値と手持ちの値を、値の順に(今の値は 1 回。盤に置いた分は引かない)', () => {
+    expect(handSwapKeys(save, stage, board, board.parts[0])).toEqual(['resistor:1000', 'resistor:2000', 'resistor:10000']);
   });
 
   it('allowedValues の外の値は入らない', () => {
-    expect(ownedSwapKeys(save, stage, board, board.parts[0])).not.toContain('resistor:3300');
+    expect(handSwapKeys(save, stage, board, board.parts[0])).not.toContain('resistor:3300');
   });
 });
 
@@ -76,10 +76,10 @@ describe('まとまりの種類の交換(T120)', () => {
   const part = board.parts[0];
   const unlocked: SaveData = { ...createInitialSave(), coins: 500, debugUnlockAll: true, hand: ['npn'] };
 
-  it('手持ちに PNP があれば spare、なく在庫にあれば buy、limits にない種類は blocked', () => {
+  it('手持ちに PNP があれば hand、なく在庫にあれば stock、limits にない種類は blocked', () => {
     expect(swapChoice(unlocked, stage, board, part, 'npn')).toEqual({ kind: 'current' });
-    expect(swapChoice({ ...unlocked, hand: ['npn', 'pnp'] }, stage, board, part, 'pnp')).toEqual({ kind: 'spare', left: 1 });
-    expect(swapChoice(unlocked, stage, board, part, 'pnp').kind).toBe('buy');
+    expect(swapChoice({ ...unlocked, hand: ['npn', 'pnp'] }, stage, board, part, 'pnp')).toEqual({ kind: 'hand' });
+    expect(swapChoice(unlocked, stage, board, part, 'pnp').kind).toBe('stock');
     expect(swapChoice(unlocked, stage, board, part, 'nmos').kind).toBe('blocked');
     expect(swapChoice(unlocked, stage, board, part, 'resistor:1000').kind).toBe('blocked');
   });

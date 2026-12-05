@@ -1,5 +1,5 @@
-// 交換のポップアップの最初の段(T81): 手持ちの値のチップだけを折り返して並べ、下に「ショップ(ほかの値)」。
-// まとまりのある部品(T120)は、種類のチップ 1 段だけ(ショップの段はない)。
+// 交換のポップアップの最初の段(T81): 手持ちの値のチップだけを折り返して並べ、下に「在庫から選ぶ」。
+// まとまりのある部品(T120)は、種類のチップ 1 段だけ(在庫の段はない)。
 import type { ItemKey } from '../../board/items';
 import { formatValue, parseItemKey } from '../../board/items';
 import { CATALOG, FAMILY_MEMBER_LABELS } from '../../board/catalog';
@@ -13,8 +13,8 @@ export interface SwapOwnedOptions {
   keys: readonly ItemKey[];
   chipInfo(key: ItemKey): ValueGridChipInfo;
   onPick(key: ItemKey): void;
-  /** なければ「ショップ(ほかの値)」のボタンを出さない(単元の面。T176)。 */
-  onShop?(): void;
+  /** なければ「在庫から選ぶ」のボタンを出さない(単元の面。T176)。 */
+  onStock?(): void;
 }
 
 function swapChip(key: ItemKey, label: string, info: ValueGridChipInfo, onPick: (key: ItemKey) => void): HTMLButtonElement {
@@ -66,19 +66,19 @@ export function createSwapOwned(o: SwapOwnedOptions): HTMLElement {
   } else {
     chipsEl.append(...o.keys.map(makeChip));
   }
-  const onShop = o.onShop;
-  let shop: HTMLButtonElement | null = null;
-  if (onShop) {
-    shop = h('button', { class: 'swap-to-shop', type: 'button' }, '🛒 ショップ(ほかの値)');
-    shop.addEventListener('click', onShop);
+  const onStock = o.onStock;
+  let stock: HTMLButtonElement | null = null;
+  if (onStock) {
+    stock = h('button', { class: 'swap-to-stock', type: 'button' }, '在庫から選ぶ');
+    stock.addEventListener('click', onStock);
   }
   return h(
     'div',
     { class: 'swap-owned' },
     tabRow,
     chipsEl,
-    onShop && o.keys.length <= 1 && o.keys[0] !== undefined && o.chipInfo(o.keys[0]).current ? h('p', { class: 'swap-owned-none' }, 'ほかの値は持っていません') : null,
-    shop,
+    onStock && o.keys.length <= 1 && o.keys[0] !== undefined && o.chipInfo(o.keys[0]).current ? h('p', { class: 'swap-owned-none' }, 'ほかの値は手持ちにありません') : null,
+    stock,
   );
 }
 

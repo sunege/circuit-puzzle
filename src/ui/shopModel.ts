@@ -1,17 +1,10 @@
-// ショップの画面で使う、DOM に触れない計算(T33)。桁のタブ・手持ちの一覧・面から来たときの既定のタブ。
-import { CATALOG, PART_TYPES } from '../board/catalog';
+// 値の格子で使う、DOM に触れない計算(T33)。桁のタブ・その面で使える値か。
+import { CATALOG } from '../board/catalog';
 import { LAB_CAPACITOR_VALUES } from '../board/eseries';
-import { formatValue, hasItemValue, itemKey, parseItemKey } from '../board/items';
-import type { ItemKey } from '../board/items';
+import { hasItemValue } from '../board/items';
 import type { PartType, ValuedType } from '../board/model';
-import { PRICES } from '../game/economy';
-import { ownedCount } from './handBridge';
-import type { SaveData } from '../game/progress';
 import { typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
-
-/** ショップで売る種類(電池・抵抗・コンデンサ・スイッチ・切替スイッチ・ダイオードの順)。 */
-export const SHOP_TYPES: readonly PartType[] = PART_TYPES.filter((t) => t in PRICES);
 
 /** 桁のタブ 1 つ。 */
 export interface DecadeTab {
@@ -39,35 +32,6 @@ export function decadeIndexOf(type: PartType, value: number, lab = false): numbe
   return Math.max(0, i);
 }
 
-/** 手持ちの一覧の 1 行(種類ごと)。品物は値の小さい順。 */
-export interface OwnedGroup {
-  type: PartType;
-  items: { key: ItemKey; value?: number; count: number }[];
-}
-
-/** 持っている品物を種類ごとにまとめる(ショップの種類の順)。数が 0 の品物・読めないキーは出さない。 */
-export function ownedGroups(save: SaveData): OwnedGroup[] {
-  const groups: OwnedGroup[] = [];
-  for (const type of SHOP_TYPES) {
-    const items: OwnedGroup['items'] = [];
-    for (const key of save.hand) {
-      const item = parseItemKey(key);
-      if (!item || item.type !== type) continue;
-      items.push(item.value === undefined ? { key, count: 1 } : { key, value: item.value, count: 1 });
-    }
-    if (items.length === 0) continue;
-    items.sort((a, b) => (a.value ?? 0) - (b.value ?? 0));
-    groups.push({ type, items });
-  }
-  return groups;
-}
-
-/** 手持ちの一覧のチップの文言(「1 kΩ ×2」、値のない種類は「×1」)。 */
-export function ownedChipText(type: PartType, value: number | undefined, count: number): string {
-  const v = formatValue(type, value);
-  return v === '' ? `×${count}` : `${v} ×${count}`;
-}
-
 type StageUse = Pick<StageDef, 'limits' | 'allowedValues' | 'lab'>;
 
 /**
@@ -78,27 +42,4 @@ export function usableInStage(stage: StageUse, type: PartType, value: number | u
   if (value === undefined || !hasItemValue(type)) return true;
   const allowed = stage.allowedValues?.[type as ValuedType];
   return allowed === undefined || allowed.includes(value);
-}
-
-/**
- * 面から来たときに最初に開く種類: その面で使える品物の手持ちの合計が、種類の上限に届かない最初の種類。
- * なければ先頭の種類。自由な面は上限が Infinity なので、電池を除く最初の売り物の種類(抵抗)になる。
- */
-export function initialShopType(save: SaveData, stage: StageUse | null): PartType {
-  const first = SHOP_TYPES[0] as PartType;
-  if (!stage) return first;
-  for (const type of SHOP_TYPES) {
-    const limit = typeLimitOf(stage, type);
-    if (limit <= 0) continue;
-    let owned = 0;
-    if (hasItemValue(type)) {
-      for (const v of CATALOG[type].candidates ?? []) {
-        if (usableInStage(stage, type, v)) owned += ownedCount(save, itemKey(type, v));
-      }
-    } else {
-      owned = ownedCount(save, type);
-    }
-    if (owned < limit) return type;
-  }
-  return first;
 }

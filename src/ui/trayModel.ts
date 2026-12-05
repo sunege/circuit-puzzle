@@ -4,11 +4,12 @@ import type { PartFamily } from '../board/catalog';
 import { defaultItemKey, hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType } from '../board/model';
-import { ownedCount } from './handBridge';
+import { stockKeys } from '../game/progress';
 import type { SaveData } from '../game/progress';
+import { valuesFixedByStage } from './trayItems';
 import { isFreeStage, isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
-import { availableCount, placedCount, placedItemCount, trayItems, trayTypeShown, trayTypes, typeLimitReached } from './placement';
+import { availableCount, placedCount, trayItems, trayTypeShown, trayTypes, typeLimitReached } from './placement';
 import type { AvailabilityReason } from './placement';
 import { usableInStage } from './shopModel';
 
@@ -21,10 +22,14 @@ export function initialTrayType(save: SaveData, stage: StageLike, board: BoardSt
   return ready ?? types[0] ?? null;
 }
 
-/** 種類の状態: どれか置ける(ok)、上限に達した(stageLimit)、手持ちが尽きた(inventory)。 */
+/**
+ * 種類の状態: どれか置ける(ok)、上限に達した(stageLimit)、在庫にはあるが手持ちに出ていない(hand)、置ける品物が在庫にない(inventory)。
+ * 面が使える値を決めている種類(allowedValues)は手持ちを見ないので、hand にはならない。
+ */
 export function trayTypeReason(save: SaveData, stage: StageLike, board: BoardState, type: PartType): AvailabilityReason {
   if (trayItems(save, stage, type).some((k) => availableCount(stage, board, k, save) > 0)) return 'ok';
-  return typeLimitReached(stage, board, type) ? 'stageLimit' : 'inventory';
+  if (typeLimitReached(stage, board, type)) return 'stageLimit';
+  return !valuesFixedByStage(stage, type) && stockKeys(save, type).length > 0 ? 'hand' : 'inventory';
 }
 
 /** タブの右肩の「盤上の数/上限」。自由な面は上限がないので「2 個」と盤上の数だけ。 */
@@ -33,13 +38,8 @@ export function tabCountText(stage: StageLike, board: BoardState, type: PartType
   return isFreeStage(stage) ? `${n} 個` : `${n}/${typeLimitOf(stage, type)}`;
 }
 
-/** 売れる数(手持ち − 盤上のその品物)。盤に置いた分は売らない。 */
-export function sellableCount(save: SaveData, board: BoardState, key: ItemKey): number {
-  return Math.max(0, ownedCount(save, key) - placedItemCount(board, key));
-}
-
-/** 「＋ 買う」で最初に選んでおく品物: 既定の値がこの面で使えればそれ、だめなら使える最初の値。 */
-export function initialBuyKey(stage: StageLike, type: PartType): ItemKey {
+/** 「＋ 在庫」の格子で最初に選んでおく品物: 既定の値がこの面で使えればそれ、だめなら使える最初の値。 */
+export function initialStockKey(stage: StageLike, type: PartType): ItemKey {
   if (!hasItemValue(type)) return type;
   const def = CATALOG[type].defaultValue;
   if (def !== undefined && usableInStage(stage, type, def)) return itemKey(type, def);

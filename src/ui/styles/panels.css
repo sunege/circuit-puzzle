@@ -144,9 +144,10 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* 置けない種類は薄くする(押すと「買う」か、揺れて理由が分かる) */
+/* 置けない種類は薄くする(押すと「＋ 在庫」の格子が開くか、揺れて理由が分かる) */
 .tray-type[data-reason='stageLimit'] > :not(.tray-type-top),
-.tray-type[data-reason='inventory'] > :not(.tray-type-top) {
+.tray-type[data-reason='inventory'] > :not(.tray-type-top),
+.tray-type[data-reason='hand'] > :not(.tray-type-top) {
   opacity: 0.45;
 }
 
@@ -261,7 +262,7 @@
   border-color: var(--accent);
 }
 
-/* 上限に達した種類は薄くする(押してカードや「＋ 買う」は見られる) */
+/* 上限に達した種類は薄くする(押してカードは見られる) */
 .tray-tab.full > :not(.tray-reason) {
   opacity: 0.45;
 }
@@ -296,6 +297,10 @@
 }
 
 .tray-cards.full .tray-item {
+  opacity: 0.4;
+}
+
+.tray-item {
   opacity: 0.4;
 }
 

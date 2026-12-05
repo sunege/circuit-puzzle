@@ -59,16 +59,22 @@
   padding: var(--space-2);
 }
 
-/* ---- トレイから買う(T40)。play の画面に重ねる。幅が狭いので −/＋ はどの画面幅でも 2 段 ---- */
-.tray-buy-popover .shop-step {
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: var(--space-1);
+/* ---- トレイの「＋ 在庫」(T241)と交換の「在庫から選ぶ」。部品代の行と手持ちが空のときの案内 ---- */
+.stock-cost,
+.stock-guide {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  line-height: 1.5;
 }
 
-.tray-buy-popover .shop-step-info {
-  justify-content: center;
-  text-align: center;
+.stock-guide {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.stock-guide[hidden] {
+  display: none;
 }
 
 /* ---- 調整のスライダ(T45)。可変抵抗・可変コンデンサ ---- */
@@ -239,7 +245,7 @@
   color: var(--text-dim);
 }
 
-.swap-to-shop {
+.swap-to-stock {
   width: 100%;
   min-height: var(--tap);
   margin-top: var(--space-2);

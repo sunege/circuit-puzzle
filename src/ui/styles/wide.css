@@ -239,48 +239,8 @@
     box-shadow: 0 -8px 24px rgb(0 0 0 / 0.25);
   }
 
-  /* ---- ショップ: 種類のタブ・値のパネル・手持ちを横に 3 列 ---- */
+  /* ---- ショップ: 道具・飾りの棚を広く ---- */
   #app:has(> .shop) {
     max-width: 1100px;
-  }
-
-  .shop-body {
-    display: grid;
-    grid-template-columns: 200px minmax(0, 1fr) minmax(240px, 320px);
-    grid-template-areas:
-      'intro intro intro'
-      'types panel owned'
-      'foot  foot  foot';
-    align-items: start;
-    align-content: start;
-    column-gap: var(--space-3);
-    padding: 0 var(--space-3);
-  }
-
-  .shop-intro {
-    grid-area: intro;
-    padding-left: var(--space-1);
-    padding-right: var(--space-1);
-  }
-
-  .shop-types {
-    grid-area: types;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: var(--space-3) 0 0;
-  }
-
-  .shop-panel {
-    grid-area: panel;
-    margin: var(--space-3) 0 0;
-  }
-
-  .shop-owned {
-    grid-area: owned;
-    margin: var(--space-3) 0 0;
-  }
-
-  .shop-foot {
-    grid-area: foot;
-    padding-left: var(--space-1);
   }
 }

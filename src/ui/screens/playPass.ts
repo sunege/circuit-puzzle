@@ -9,7 +9,7 @@ import { nextStageId } from '../../stages/worlds';
 import type { Measurement } from '../measure';
 import { nextPreview } from '../partCards';
 import type { Sheet } from '../sheet';
-import { gotoShop, gotoStage, gotoStageSelect, updateSave } from '../state';
+import { gotoStage, gotoStageSelect, updateSave } from '../state';
 import type { AppStore } from '../state';
 import { CUSTOM_PREVIEW_ID } from '../../stages/customDraft';
 import { reenterLab } from './customMaker';
@@ -40,7 +40,7 @@ export interface ClearHandler {
   answered(board: BoardState, answer: AnswerClear): void;
 }
 
-/** クリアを記録して、結果シート(想定解を見る・次の面へ・ショップ)を出す関数を作る。 */
+/** クリアを記録して、結果シート(想定解を見る・次の面へ)を出す関数を作る。 */
 export function createClearHandler({ store, stage, screen, openOverlay }: PassDeps): ClearHandler {
   const isLast = (stage.lab ? null : nextStageId(stage.id)) === null;
   const preview = stage.id === CUSTOM_PREVIEW_ID; // 問題を作る途中の試し: 記録せず、問題を作る画面へ戻る(T109)
@@ -85,7 +85,6 @@ export function createClearHandler({ store, stage, screen, openOverlay }: PassDe
           coinsEarned,
           nextLabel: preview ? '問題を作る画面へ' : undefined,
           onNext,
-          onShop: () => gotoShop(store, stage.id),
           onReference: () => openOverlay(() => showReference(screen, { stage, board: measured, onBack: openResult })),
         }),
       );

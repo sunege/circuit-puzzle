@@ -6,7 +6,7 @@ import { getStage } from '../stages';
 import type { StageDef } from '../stages/types';
 import { LAB_STAGE } from '../stages/lab';
 import { trayTypes } from './placement';
-import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, initialBuyKey, initialTrayType, sellableCount, tabCountText, trayGroups, trayTypeReason } from './trayModel';
+import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, initialStockKey, initialTrayType, tabCountText, trayGroups, trayTypeReason } from './trayModel';
 
 const stage4 = getStage(4);
 const stage10 = getStage(10);
@@ -15,6 +15,15 @@ const stage10 = getStage(10);
 function withInventory(inventory: Record<string, number>): SaveData {
   return { ...createInitialSave(), hand: Object.keys(inventory).filter((k) => inventory[k] > 0), debugUnlockAll: true };
 }
+
+describe('trayTypeReason の hand(在庫にあるが手持ちに出ていない)', () => {
+  it('手持ちが空で在庫にあれば hand、allowedValues の面は inventory、在庫にもなければ inventory', () => {
+    const save = { ...createInitialSave(), hand: [] };
+    expect(trayTypeReason(save, stage4, EMPTY_BOARD, 'resistor')).toBe('hand');
+    expect(trayTypeReason(save, getStage(3), EMPTY_BOARD, 'resistor')).toBe('inventory');
+    expect(trayTypeReason(save, stage10, EMPTY_BOARD, 'diode')).toBe('inventory');
+  });
+});
 
 describe('initialTrayType', () => {
   it('手持ちから置ける品物がある最初の種類を開く', () => {
@@ -29,7 +38,7 @@ describe('initialTrayType', () => {
 });
 
 describe('trayTypeReason / tabCountText', () => {
-  it('上限に達したら stageLimit、手持ちが尽きたら inventory', () => {
+  it('上限に達したら stageLimit、手持ちが空なら hand', () => {
     const save = withInventory({ 'resistor:1000': 5 });
     let board = EMPTY_BOARD;
     expect(trayTypeReason(save, stage4, board, 'resistor')).toBe('ok');
@@ -37,7 +46,7 @@ describe('trayTypeReason / tabCountText', () => {
     for (let i = 0; i < 4; i++) board = addPart(board, { type: 'resistor', x: 2, y: 2 + 2 * i, value: 1000 });
     expect(trayTypeReason(save, stage4, board, 'resistor')).toBe('stageLimit');
     expect(tabCountText(stage4, board, 'resistor')).toBe('4/4');
-    expect(trayTypeReason(withInventory({}), stage4, EMPTY_BOARD, 'resistor')).toBe('inventory');
+    expect(trayTypeReason(withInventory({}), stage4, EMPTY_BOARD, 'resistor')).toBe('hand');
   });
 });
 
@@ -52,35 +61,25 @@ describe('自由な面(T50)', () => {
     expect(tabCountText(free, board, 'resistor')).toBe('2 個');
   });
 
-  it('手持ちに出ていれば、何本置いても ok。手持ちが空なら inventory(上限にはならない)', () => {
+  it('手持ちに出ていれば、何本置いても ok。手持ちが空なら hand(上限にはならない)', () => {
     const save = withInventory({ 'resistor:1000': 1 });
     expect(trayTypeReason(save, free, EMPTY_BOARD, 'resistor')).toBe('ok');
     const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
     expect(trayTypeReason(save, free, board, 'resistor')).toBe('ok');
-    expect(trayTypeReason(withInventory({}), free, board, 'resistor')).toBe('inventory');
+    expect(trayTypeReason(withInventory({}), free, board, 'resistor')).toBe('hand');
     expect(initialTrayType(withInventory({ diode: 1 }), free, EMPTY_BOARD)).toBe('diode');
   });
 });
 
-describe('sellableCount(T241 で消える)', () => {
-  it('手持ちに出ていて盤に置いていなければ 1、置いていれば 0', () => {
-    const save = withInventory({ 'resistor:1000': 3 });
-    const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
-    expect(sellableCount(save, EMPTY_BOARD, 'resistor:1000')).toBe(1);
-    expect(sellableCount(save, board, 'resistor:1000')).toBe(0);
-    expect(sellableCount(save, EMPTY_BOARD, 'resistor:3000')).toBe(0);
-  });
-});
-
-describe('initialBuyKey', () => {
+describe('initialStockKey(「＋ 在庫」の格子で開く桁)', () => {
   it('既定の値がこの面で使えればそれ。値のない種類は種類だけ', () => {
-    expect(initialBuyKey(stage4, 'resistor')).toBe('resistor:1000');
-    expect(initialBuyKey(stage10, 'diode')).toBe('diode');
+    expect(initialStockKey(stage4, 'resistor')).toBe('resistor:1000');
+    expect(initialStockKey(stage10, 'diode')).toBe('diode');
   });
 
   it('既定の値が使えなければ、使える最初の値', () => {
     const stage = { ...stage4, allowedValues: { resistor: [4700, 2200] } };
-    expect(initialBuyKey(stage, 'resistor')).toBe('resistor:2200');
+    expect(initialStockKey(stage, 'resistor')).toBe('resistor:2200');
   });
 });
 

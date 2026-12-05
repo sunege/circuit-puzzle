@@ -1,5 +1,5 @@
 // 値の格子(T37): 桁のタブ + 値のチップ。選んだチップの行のすぐ下に、呼び出し側の要素を差し込める。
-// ショップ・交換のポップアップ(T39)・トレイからの購入(T40)で共通に使う。
+// 交換のポップアップ(T39)・トレイの「＋ 在庫」(T40)で共通に使う。
 import { CATALOG } from '../board/catalog';
 import { formatValue, hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';

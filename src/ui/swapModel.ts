@@ -3,11 +3,12 @@ import { CATALOG, PART_FAMILIES, familyOf } from '../board/catalog';
 import { hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, PlacedPart } from '../board/model';
-import { isPurchasable, ownedCount } from './handBridge';
+import { isInStock } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
-import { placedCount, placedItemCount, trayItems, trayTypeShown } from './placement';
+import { placedCount, trayTypeShown } from './placement';
+import { isTrayItem, trayItems } from './trayItems';
 import { decadeTabs, usableInStage } from './shopModel';
 import type { ValueGridChipInfo } from './valueGrid';
 
@@ -16,16 +17,16 @@ type StageLike = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 
 /**
  * 交換の候補 1 つの状態。
  * - current: 今の値。
- * - spare: 手持ちに余りがある(手持ち − 盤上のその品物 ≥ 1)。押すとそのまま交換する。
- * - buy: 手持ちに余りはないが在庫にある。押すと手持ちに出して交換する(T241 で見直す)。
+ * - hand: 手持ちにある(allowedValues のある種類は「使える値 ∩ 在庫」)。押すとそのまま交換する。
+ * - stock: 手持ちにはないが在庫にある。「在庫から選ぶ」で選ぶと、手持ちにも出して交換する。
  * - free: 実験室(T89)・自作の問題(T108)。手持ちを使わず、押すとそのまま交換する。
  * - blocked: 押せない(short はチップの下の文字、title は詳しい理由)。
  */
 export type SwapChoice =
   | { kind: 'current' }
-  | { kind: 'spare'; left: number }
+  | { kind: 'hand' }
   | { kind: 'free' }
-  | { kind: 'buy' }
+  | { kind: 'stock' }
   | { kind: 'blocked'; short: string; title: string };
 
 export const SWAP_UNUSABLE = { short: '使えません', title: 'この面では使えません' } as const;
@@ -45,10 +46,9 @@ export function swapChoice(save: SaveData, stage: StageLike, board: BoardState, 
     return { kind: 'blocked', short: '上限', title: 'この面の上限に達しています' };
   }
   if (isInventoryFree(stage)) return { kind: 'free' };
-  const left = ownedCount(save, key) - placedItemCount(board, key);
-  if (left > 0) return { kind: 'spare', left };
-  if (!isPurchasable(save, key)) return { kind: 'blocked', short: '在庫なし', title: 'まだ在庫にありません' };
-  return { kind: 'buy' };
+  if (isTrayItem(save, stage, key)) return { kind: 'hand' };
+  if (!isInStock(save, key)) return { kind: 'blocked', short: '未解放', title: 'まだ在庫にありません' };
+  return { kind: 'stock' };
 }
 
 /** 値の格子のチップの中身。 */
@@ -56,22 +56,22 @@ export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
   switch (choice.kind) {
     case 'current':
       return { sub: 'いま', current: true, title: '今の値' };
-    case 'spare':
-      return { sub: `×${choice.left}`, emphasis: true, title: 'この値に交換' };
+    case 'hand':
+      return { sub: '✓', emphasis: true, title: 'この値に交換' };
     case 'free':
       return { sub: '', title: 'この値に交換' };
-    case 'buy':
-      return { sub: '在庫', title: '在庫から出して交換' };
+    case 'stock':
+      return { sub: '', title: '在庫から出して交換' };
     case 'blocked':
       return { sub: choice.short, disabled: true, title: choice.title };
   }
 }
 
 /**
- * 交換の最初の段に並べる品物(T81): part と同じ種類で、今の値か手持ちに余りのあるもの。値の小さい順。
+ * 交換の最初の段に並べる品物(T81): part と同じ種類で、今の値か手持ちにあるもの。値の小さい順。
  * 値のない種類は今の 1 つだけ。実験室(T89)・自作の問題(T108)は手持ちの段を出さないので、今の 1 つだけ。
  */
-export function ownedSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
+export function handSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
   const current = partItemKey(part);
   if (!hasItemValue(part.type) || part.value === undefined || isInventoryFree(stage)) return [current];
   const values = new Set<number>(CATALOG[part.type].candidates ?? []);
@@ -81,7 +81,7 @@ export function ownedSwapKeys(save: SaveData, stage: StageLike, board: BoardStat
     .map((v) => itemKey(part.type, v))
     .filter((key) => {
       const kind = swapChoice(save, stage, board, part, key).kind;
-      return kind === 'current' || kind === 'spare';
+      return kind === 'current' || kind === 'hand';
     });
 }
 

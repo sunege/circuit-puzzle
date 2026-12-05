@@ -3,8 +3,7 @@ import { createBoardTime } from './boardTime';
 import { EMPTY_BOARD } from '../../board/model';
 import { gateRingWarning } from '../../board/gates';
 import type { BoardState, PartType } from '../../board/model';
-import { isCleared } from '../../game/progress';
-import { buy, sell } from '../handBridge';
+import { addToHand, inHand, isCleared, removeFromHand } from '../../game/progress';
 import { getStage } from '../../stages';
 import type { Evaluation } from '../../stages/evaluate';
 import { h } from '../dom';
@@ -270,13 +269,8 @@ export const mountPlay: MountScreen = (root, store) => {
   const boardTools = attachBoardTools(toolButtons, interaction, status.setTester, () => { if (!measure.playback()) measure.stopFlow(); }); // 再生の行のテスターは流れを止めない
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
-    // トレイの「＋ 買う」(T40)。ショップと同じく押すたびにすぐ売り買いする
-    trade: (key, n) =>
-      updateSave(store, (save) => {
-        let next = save;
-        for (let i = 0; i < Math.abs(n); i++) next = n > 0 ? buy(next, key) : sell(next, key);
-        return next;
-      }),
+    // トレイの「＋ 在庫」: 在庫の品物を手持ちに出す・しまう(盤に置いた部品は変えない)
+    toggleHand: (key) => updateSave(store, (save) => (inHand(save, key) ? removeFromHand(save, key) : addToHand(save, key))),
     popoverHost: screen,
     openCard,
   });

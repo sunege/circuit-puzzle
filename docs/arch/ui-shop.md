@@ -14,26 +14,27 @@
 - `app.ts`: `startApp(root, storage)`。起動時に `loadSave`、`save` が変わるたびに `writeSave`(例外は握りつぶして続行)。`browserStorage()` は localStorage が使えなければ null。
 - `play.ts`:
   - ヘッダーのコインは `coins.ts` の `createCoinChip(coins, onClick?)`。onClick があれば `button.coin-chip`(`aria-label`「ショップを開く(N コイン)」)で、押すと `gotoShop(store, stage.id)`。結果シートの `onShop` も同じ。
-  - 面から来たショップは戻るボタンの `aria-label` が「面 N に戻る」(実験室は「実験室に戻る」)。`sellableCount` で盤上の品物を売れなくし、手持ちのチップに「盤上 N」を添える。測定結果のグラフはショップを往復すると消える。
+  - 面から来たショップは戻るボタンの `aria-label` が「面 N に戻る」(実験室は「実験室に戻る」)。測定結果のグラフはショップを往復すると消える。
   - 面に入ると支給のトースト(`granted.ts` の `grantedMessage`、3 秒。同じ種類・同じ個数はまとめる)。
   - 盤面が変わって 500 ms 後に `saveBoardNow`(画面を離れる・`pagehide` では即座。`screens/boardSaver.ts` の `createBoardSaver(store, stageId)`)。
   - クリアの瞬間に `applyClear`(結果シートに `+N コイン`)。復元した盤面が最初からクリア圏内でも結果シートは出さない。
 
 #### トレイ(部品の棚)
 
-- `tray.ts` / `trayButton.ts` / `trayScroll.ts` / `traySymbol.ts`: `mountTray(el, stage, getBoard, sink, { getSave, trade(key, n), popoverHost, openCard })`。
-  - `.tray-body` > `.tray-scroller` > `.tray-types`(grid)に、種類のボタン `button.tray-type[data-type]`(理由 `.tray-reason`・盤上の数 `.tray-type-count`「1/2」(自由な面は「2 個」)・記号・名前。置けないと `data-reason` で薄くする。`aria-pressed` = 選んでいる種類)と、最後に「? 説明」`.tray-help`。
-  - 置く品物は `trayModel.ts` の `defaultPlaceKey(save, stage, board, type, lastUsed?)`(純粋)が決める。
-  - `REASON_LABEL`(理由の 1 語)は `trayButton.ts` で定義し `tray.ts` が使う。
-  - 「? 説明」を押すと `.tray-help-msg`「説明する種類を選んでください」を出し、次に押した種類のカードを開く。
-  - 「買う」のポップアップ(`trayBuy.ts`)は置けない種類を押したときだけ開き、押した種類のボタンに付く。
+- `tray.ts` / `trayButton.ts` / `trayScroll.ts` / `traySymbol.ts`: `mountTray(el, stage, getBoard, sink, { getSave, toggleHand(key), popoverHost, openCard })`。
+  - `.tray-body` > `.tray-scroller` > `.tray-types`(grid)に、種類のボタン `button.tray-type[data-type]`(理由 `.tray-reason`・盤上の数 `.tray-type-count`「1/2」(自由な面は「2 個」)・記号・名前。置けないと `data-reason` で薄くする。`aria-pressed` = 選んでいる種類)と、最後に「＋ 在庫」`.tray-stock`・「? 説明」`.tray-help`。個数は出さない。
+  - 置く品物は `trayModel.ts` の `defaultPlaceKey(save, stage, board, type, lastUsed?)`(純粋)が決める。トレイに並べる品物は `trayItems.ts`(下)。
+  - `REASON_LABEL`(理由の 1 語)は `trayButton.ts` で定義: 面の上限・在庫にない・手持ちなし(`hand`)。
+  - 「? 説明」と「＋ 在庫」は、押してから種類を選ぶ待ちの状態(`.tray-help-msg` に案内。同時に 1 つ)。「? 説明」は次に押した種類のカードを開く。「＋ 在庫」は次に押した種類の在庫の格子を開く。使える値が決まっている種類(`allowedValues`)だけの面・実験室・自作の問題・単元の面では「＋ 在庫」を出さない。
+  - 手持ちに出ていない種類(`trayTypeReason` が `hand`)のボタンを押すと、その種類の在庫の格子を開く(「＋ 在庫から出してください」の案内つき)。在庫にない(`inventory`)・面の上限なら揺らすだけ。
+- `trayItems.ts`(純粋): `trayItems(save, stage, type)`(トレイ・交換に並べる品物。値の小さい順。実験室・自作の問題は値の候補のすべて、`allowedValues` のある種類は「使える値 ∩ 在庫」、ほかは手持ち)、`isTrayItem(save, stage, key)`、`swapOptions(save, stage, part)`(今の値を除く `ItemKey[]`。値のない種類は null)、`valuesFixedByStage(stage, type)`。`placement.ts` から再 export する。
 - `trayModel.ts`(純粋):
-  - `initialTrayType(save, stage, board)`(置ける品物がある最初の種類、なければ先頭、種類がなければ null)・`trayTypeReason(save, stage, board, type)`(`AvailabilityReason`)・`tabCountText(stage, board, type)`・`sellableCount(save, board, key)`(手持ち − 盤上のその品物)・`initialBuyKey(stage, type)`。
+  - `initialTrayType(save, stage, board)`(置ける品物がある最初の種類、なければ先頭、種類がなければ null)・`trayTypeReason(save, stage, board, type)`(`AvailabilityReason` = `ok | stageLimit | inventory | hand`。`hand` は在庫に値があるが手持ちが空で、面が使える値を決めていない種類)・`tabCountText(stage, board, type)`・`initialStockKey(stage, type)`(格子で最初に開く桁を決める品物)。
   - **まとまり**(T120): `TrayGroup { id; family; members }`、`trayGroups(types)`(仲間を 1 つのボタンに。members は `PART_FAMILIES` の順)、`familyMembersInStage`、`defaultFamilyMember(save, stage, board, family, lastUsed?)`(最後に使った種類が置ければそれ、なければ並びで最初に置ける種類、どれもなければ null)、`groupReason`、`groupCountText`。
   - `createTrayButton(group, handlers)` は名前が `PART_FAMILY_LABELS`、記号と `data-type` はそのとき置く仲間(置けなければ最初の仲間)、まとまりは `data-family`。長押し・右クリックのカードは置く仲間のもの。
-- `trayBuy.ts`(DOM): `openTrayBuy({ host, anchor, stage, type, save, board, trade, ignoreOutside?, onClose }): { update(); close() }`。
-  - `popover.ts` のポップアップ(`.tray-buy-popover`、上に優先)に `valueGrid` と、選んだチップの下の `shopStepper` の −/＋。押すたびに `trade` ですぐ売り買い。
-  - **売れるのは盤に置いていない分だけ**(`StepperView.sellable?`)。host は `.screen.play`。トレイの `update()` のたびに中身と位置を直す。タブを替える・「＋ 買う」が隠れると閉じる。
+- `trayStock.ts`(DOM): `openTrayStock({ host, anchor, stage, type, save, toggle, ignoreOutside?, onClose }): { update(); close() }`。
+  - `popover.ts` のポップアップ(`.tray-stock-popover`、上に優先。見出し「抵抗の在庫」)に、部品代の行 `.stock-cost`・案内 `.stock-guide`・`valueGrid`。マスを押すたびに `toggle(key)` で手持ちに出す・しまうを切り替える(盤の部品は変えない)。host は `.screen.play`。トレイの `update()` のたびに中身と位置を直す。
+- `trayStockModel.ts`(純粋): `stockChipInfo(save, stage, key)`(手持ちは `✓` と強調、在庫にないものは「未解放」で押せない、面で使えない値は薄く)、`partCostText(type)`(「部品代 5 コイン(コストの星の目安)」)、`stockGuide(stage, type, handCount)`。
 - `costLine.ts`: `createCostLine(stage): { el; update(board) }`。`.tray` の `.tray-cost` に「いまのコスト 25 / 想定解 15 コイン」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。純粋な `costText` も export。`showsCost(stage)`(T179)は単元の面・実験室・ブラックボックスで false(行を作らない)。単元の面ではヘッダーの所持コイン(`PlayHeader.coins`)も null。
 
 #### 面の一覧まわり
@@ -50,17 +51,15 @@
 
 #### ショップ画面
 
-- `screens/shop.ts`: ヘッダーと `.shop-body`(スクロール)の 2 段。
-  - 説明 `.shop-intro`、種類のタブ `.shop-types`(`button.shop-type[data-type]`。狭い画面は 3 列 × 2 段・640 px 以上は 6 列。未解放は `.locked` と 🔒)、値のパネル `.shop-panel`(`valueGrid`。チップは「1 kΩ ×2」)、手持ちの欄 `.shop-owned`(`button.shop-owned-chip[data-key]`。押すとその種類・桁のタブを開いてその品物を選ぶ)。
-  - チップを押すと、その行の下に `screens/shopStepper.ts` の `.shop-step`「[−5] [−1] 手持ち N [＋1] [＋5]」と「抵抗 10 kΩ ・ 5 コイン」を差し込む。押すたびにすぐ売り買い(確認なし)。＋N は N 個分のコイン、−N は N 個以上の手持ちで押せる(未解放は全部無効)。±1 は長押し 400 ms で 120 ms ごとに繰り返す。
-- `valueGrid.ts`(DOM): `createValueGrid(opts): ValueGrid { el; update(); select(key | null); destroy() }`。
-  - `opts` は `{ type; selected?; chipInfo(key) => { sub; dim?; disabled?; current?; emphasis?; title? }; onPick(key); detail?(key) => HTMLElement | null }`。
+- `screens/shop.ts`: ヘッダーと `.shop-body`(スクロール)の 2 段。説明 `.shop-intro`・パネル `.shop-panel`(中に「道具・飾り」の棚)・脚注 `.shop-foot`。素子の棚はない(素子は在庫と手持ち)。結果シートに「ショップへ」はなく、入口はヘッダーのコイン・ホームのショップ・机の空き札。
+- `valueGrid.ts`(DOM。交換の「在庫から選ぶ」とトレイの「＋ 在庫」で使う): `createValueGrid(opts): ValueGrid { el; update(); select(key | null); destroy() }`。
+  - `opts` は `{ type; lab?; selected?; chipInfo(key) => { sub; dim?; disabled?; current?; emphasis?; title? }; onPick(key); detail?(key) => HTMLElement | null }`。
   - 桁のタブ `.vg-decades` / `button.vg-decade`(`decadeTabs(type)`、2 つ以上のときだけ)と値のチップ `.vg-chips` / `button.vg-chip[data-key]`(`.dim` `.current` `.emphasis`、選んだものは `aria-pressed`)。押すと `onPick` だけ呼ぶ(選ぶのは呼び出し側が `select`)。
   - 選んだチップの行の最後の後ろに `.vg-detail`(`grid-column: 1 / -1`)を差し込み、`detail(key)` の要素を入れる。列数はチップの `offsetTop` から数え、ResizeObserver で直す。CSS は `styles/valueGrid.css`。
-- `shopModel.ts`(純粋): `SHOP_TYPES`、`decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 4 桁 + 10 H、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`ownedGroups(save)`、`ownedChipText`、`usableInStage(stage, type, value)`(種類の上限 `typeLimitOf` が 0 なら false、値は allowedValues にあるか)、`initialShopType(save, stage | null)`。
-- **道具・飾りの棚**(T185): 種類のタブの最後の `button.shop-type.shop-type-goods`「🎨 道具・飾り」。
+- `shopModel.ts`(純粋): `decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 4 桁 + 10 H、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`usableInStage(stage, type, value)`(種類の上限 `typeLimitOf` が 0 なら false、値は allowedValues にあるか)。
+- **道具・飾りの棚**(T185):
   - パネルは `screens/shopGoods.ts` の `createGoodsShelf(store): { el; render() }`(`.goods-shelf`。見出し「見た目」(`.good-reset`「元の見た目に戻す」)・「道具」・「飾り」)。カード `article.good-card[data-good]` に見本 `svg.good-swatch[data-look]`・名前・説明・主ボタン `.good-main`・札 `.good-tag`・`.good-sell`。
-  - カードの状態は純粋な `ui/shopGoodsModel.ts` の `goodCardState(save, good): { action: 'buy' | 'use' | 'using' | 'owned'; disabled; label; note; sell; tag }`(全開放で買っていなければ tag「全開放」を付けて売れない)。手持ちの欄には品物を出さない。
+  - カードの状態は純粋な `ui/shopGoodsModel.ts` の `goodCardState(save, good): { action: 'buy' | 'use' | 'using' | 'owned'; disabled; label; note; sell; tag }`(全開放で買っていなければ tag「全開放」を付けて売れない)。
 - **見た目を当てる**(T185): `ui/looks.ts` の `applyLooks(el, save)` が `activeLook` から `<html>` に `data-board-look`・`data-wire-look` を付け外しする(`app.ts` が起動時と save が変わったときに呼ぶ)。`styles/looks.css` が `.board-svg` の中だけの `--board-fill`・`--board-edge`・`--grid-dot`・`--wire` を上書きする(面のカードのサムネイルにも当たる。グラフ・パネルの `--wire` は変えない)。
 
 #### 作業机の飾り

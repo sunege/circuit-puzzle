@@ -5,7 +5,7 @@ import type { BoardState } from '../board/model';
 import { getStage } from '../stages';
 import type { StageDef } from '../stages/types';
 import { CELL } from './board/geometry';
-import { applyClear, createInitialSave, enterStage } from '../game/progress';
+import { applyClear, createInitialSave } from '../game/progress';
 import {
   availabilityReason,
   availableCount,
@@ -15,8 +15,6 @@ import {
   placeCheck,
   rotateCheck,
   snapPlacement,
-  swapOptions,
-  trayItems,
   trayTypes,
   typeLimitReached,
   tryMove,
@@ -53,23 +51,6 @@ describe('availableCount / trayTypes', () => {
   it('トレイには limits にある置ける部品だけが並ぶ', () => {
     expect(trayTypes(stage2)).toEqual(['resistor']); // 面 2 の電池は固定部品
     expect(trayTypes(stage8)).toEqual(['diode']); // 交流電源は固定部品なので並ばない
-  });
-});
-
-describe('trayItems', () => {
-  const save = createInitialSave();
-  it('手持ちの品物を値の小さい順に。面 2 は 1 kΩ・2 kΩ・10 kΩ・20 kΩ', () => {
-    expect(trayItems(save, stage2, 'resistor')).toEqual(['resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:20000']);
-  });
-  it('allowedValues にない値は出さない(面 3 は 1.8 kΩ だけ)', () => {
-    const s = enterStage(save, getStage(3)).save;
-    expect(trayItems(s, getStage(3), 'resistor')).toEqual(['resistor:1800']);
-    expect(trayItems(save, getStage(3), 'resistor')).toEqual([]);
-  });
-  it('値のない種類は手持ちにあれば type だけ', () => {
-    const s = { ...save, hand: [...save.hand, 'switch'] };
-    expect(trayItems(s, stage2, 'switch')).toEqual(['switch']);
-    expect(trayItems(s, stage2, 'diode')).toEqual([]);
   });
 });
 
@@ -127,25 +108,6 @@ describe('自由な面(T50)', () => {
     expect(trayTypes(free)).not.toContain('battery');
     expect(trayTypes(free)).toContain('opamp');
     expect(trayTypes(free)).not.toContain('acSource');
-  });
-});
-
-describe('swapOptions', () => {
-  const save = createInitialSave();
-  it('同じ種類で手持ちにあり、盤に置いていない別の値を、値の小さい順に(T241 で見直す)', () => {
-    const b = addPart(addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 20000 }), { type: 'resistor', x: 1, y: 4, value: 1000 });
-    const part = b.parts[0];
-    expect(swapOptions(save, stage2, b, part)).toEqual([
-      { key: 'resistor:2000', left: 1 },
-      { key: 'resistor:10000', left: 1 },
-    ]);
-  });
-  it('余りがなければ空、値のない部品は null', () => {
-    const s = enterStage(save, getStage(3)).save;
-    const b = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1800 });
-    expect(swapOptions(s, getStage(3), b, b.parts[0])).toEqual([]);
-    const d = addPart(EMPTY_BOARD, { type: 'diode', x: 1, y: 1 });
-    expect(swapOptions(save, stage8, d, d.parts[0])).toBeNull();
   });
 });
 

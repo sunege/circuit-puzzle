@@ -1,21 +1,22 @@
 import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
 import { placementConflict } from '../board/layout';
 import { BOX_INSIDE, boxBlocks, partBoxProblem } from '../board/blackBox';
-import { defaultItemKey, hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
+import { parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { addPart, defaultTiming, movePart, rotatePart, terminalPositions } from '../board/model';
-import type { BoardState, GridPoint, NewPart, PartType, PlacedPart, Rot, ValuedType } from '../board/model';
+import type { BoardState, GridPoint, NewPart, PartType, PlacedPart, Rot } from '../board/model';
 import { MARKER_LAST, MARKER_MAX, addMarker, firstOffMarker, markerMoveProblem, moveMarker, removeMarker } from '../board/markers';
 import { labUnlockedTypes, placeableItemCount, stockKeys } from '../game/progress';
-import { ownedCount } from './handBridge';
+import { valueAllowed } from '../game/stock';
 import type { SaveData } from '../game/progress';
 import { LAB_DEFAULT_SOURCE } from '../stages/lab';
 import { markerRulesOf } from '../stages/fixtures';
-import { isFreeStage, isInventoryFree, isTimingLocked, typeLimitOf } from '../stages/types';
+import { isFreeStage, isTimingLocked, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { CELL, isForkShaped, isWideShaped, partBox, rotatePx } from './board/geometry';
 
 // 盤面の編集で使う純粋な計算。DOM には触れない。
+export { swapOptions, trayItems } from './trayItems';
 
 type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson' | 'blackBox'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
 
@@ -40,13 +41,6 @@ export function placedItemCount(board: BoardState, key: ItemKey): number {
   return board.parts.filter((p) => !p.fixed && partItemKey(p) === key).length;
 }
 
-/** その値が面の allowedValues で許されるか(値のない種類・制限のない面は許す)。 */
-function valueAllowed(stage: StageLike, type: PartType, value: number | undefined): boolean {
-  if (value === undefined) return true;
-  const allowed = stage.allowedValues?.[type as ValuedType];
-  return allowed === undefined || allowed.includes(value);
-}
-
 /**
  * その品物をあと何個置けるか。save があれば品物ごとの手持ちも見る(placeableItemCount)、
  * なければ「種類の上限 − 置いたその種類の数」。キーが不正・allowedValues にない値は 0。
@@ -58,8 +52,8 @@ export function availableCount(stage: StageLike, board: BoardState, key: ItemKey
   return Math.max(0, typeLimitOf(stage, item.type) - placedCount(board, item.type));
 }
 
-/** 置けるか(ok)、面の上限で置けない(stageLimit)、手持ち不足で置けない(inventory)。 */
-export type AvailabilityReason = 'ok' | 'stageLimit' | 'inventory';
+/** 置けるか(ok)、面の上限で置けない(stageLimit)、在庫にない・手持ちに出ていなくて置けない(inventory)。トレイの種類のボタンだけ、在庫にはあるが手持ちに出ていない(hand)を分ける。 */
+export type AvailabilityReason = 'ok' | 'stageLimit' | 'inventory' | 'hand';
 
 /** その種類を盤に置いた数が、面の上限に達しているか(上限 0 の種類も true)。 */
 export function typeLimitReached(stage: StageLike, board: BoardState, type: PartType): boolean {
@@ -68,7 +62,7 @@ export function typeLimitReached(stage: StageLike, board: BoardState, type: Part
 
 /**
  * その品物をあと置けるか、置けないなら理由は何か。
- * その種類を置いた数が面の上限に達していれば「面の上限」(買い足しても増えない)、そうでなければ「手持ち不足」。
+ * その種類を置いた数が面の上限に達していれば「面の上限」(在庫を増やしても増えない)、そうでなければ「在庫にない」。
  */
 export function availabilityReason(save: SaveData, stage: StageLike, board: BoardState, key: ItemKey): AvailabilityReason {
   if (availableCount(stage, board, key, save) > 0) return 'ok';
@@ -78,7 +72,7 @@ export function availabilityReason(save: SaveData, stage: StageLike, board: Boar
 
 /**
  * トレイに並べる部品の種類(プレイヤーが置けるもの)。上限のある面は limits が 1 以上の種類。
- * 自由な面は、電池を除く置ける種類のうち、手持ちが 1 個以上あるか、ショップで買える種類(save がなければ全部)。
+ * 自由な面は、電池を除く置ける種類のうち、在庫に値が 1 つ以上ある種類(save がなければ全部)。
  * 実験室(T89)は電池・信号源を含み、開放済みの種類(`labUnlockedTypes`。save がなければ全部)。
  */
 export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
@@ -91,49 +85,6 @@ export function trayTypeShown(stage: Pick<StageDef, 'limits' | 'lab'>, t: PartTy
   if (stage.lab && save) return labUnlockedTypes().includes(t);
   if (!isFreeStage(stage) || !save) return true;
   return stockKeys(save, t).length > 0;
-}
-
-/**
- * トレイにカードを出す、その種類の品物(手持ちが 1 個以上で、allowedValues で許される値)。値の小さい順。
- * 値のない種類は、持っていれば type だけ。実験室(T89)・自作の問題(T108)は手持ちによらず、値の候補のすべて(allowedValues で許される値)。
- */
-export function trayItems(save: SaveData, stage: StageLike, type: PartType): ItemKey[] {
-  if (isInventoryFree(stage)) {
-    if (!hasItemValue(type)) return [type];
-    const values = stage.allowedValues?.[type as ValuedType] ?? CATALOG[type].candidates ?? []; // 実験室のコンデンサは allowedValues が 1 nF〜(T92)
-    return [...values].sort((a, b) => a - b).map((v) => itemKey(type, v));
-  }
-  const items: { key: ItemKey; value: number }[] = [];
-  // 使える値が決まっている種類は「使える値 ∩ 在庫」、そのほかは手持ち(T241 で画面を直す)
-  const keys = stage.allowedValues?.[type as ValuedType] ? stockKeys(save, type) : save.hand;
-  for (const key of keys) {
-    const item = parseItemKey(key);
-    if (!item || item.type !== type || !valueAllowed(stage, type, item.value)) continue;
-    items.push({ key, value: item.value ?? 0 });
-  }
-  return items.sort((a, b) => a.value - b.value).map((i) => i.key);
-}
-
-/** 「交換」で差し替えられる品物と、その余りの数。 */
-export interface SwapOption {
-  key: ItemKey;
-  left: number;
-}
-
-/**
- * 置いた部品と差し替えられる、同じ種類の別の値の品物(手持ち − 盤上のその品物 が 1 以上)。値の小さい順。
- * 値を持たない種類は null(「交換」を出さない)。種類の数は変わらないので面の上限は見ない。
- */
-export function swapOptions(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): SwapOption[] | null {
-  if (!hasItemValue(part.type)) return null;
-  const current = partItemKey(part);
-  const options: SwapOption[] = [];
-  for (const key of trayItems(save, stage, part.type)) {
-    if (key === current) continue;
-    const left = ownedCount(save, key) - placedItemCount(board, key);
-    if (left > 0) options.push({ key, left });
-  }
-  return options;
 }
 
 /** 端子がすべて盤面の中にあるか。 */

@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StageDef } from '../stages/types';
-import { createInitialSave } from '../game/progress';
-import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
-import { decadeIndexOf, decadeTabs, initialShopType, ownedChipText, ownedGroups, SHOP_TYPES, usableInStage } from './shopModel';
+import { decadeIndexOf, decadeTabs, usableInStage } from './shopModel';
 
 describe('decadeTabs', () => {
   it('抵抗は 24 個ずつ 5 桁と 1 MΩ', () => {
@@ -39,18 +37,7 @@ describe('decadeTabs', () => {
   });
 });
 
-describe('ownedGroups', () => {
-  it('種類ごと・値の小さい順にまとめる', () => {
-    const save: SaveData = { ...createInitialSave(), hand: ['resistor:20000', 'resistor:1000', 'switch', 'battery:9', 'bogus'] };
-    const groups = ownedGroups(save);
-    expect(groups.map((g) => g.type)).toEqual(['battery', 'resistor', 'switch']);
-    expect(groups[1]?.items.map((i) => i.key)).toEqual(['resistor:1000', 'resistor:20000']);
-    expect(ownedChipText('resistor', 1000, 2)).toBe('1 kΩ ×2'); // T241 で消える
-    expect(ownedChipText('switch', undefined, 1)).toBe('×1');
-  });
-});
-
-describe('面から来たとき(自由な面。T50)', () => {
+describe('使える値(自由な面。T50)', () => {
   const free: StageDef = { ...getStage(2) };
   delete free.limits;
 
@@ -58,26 +45,14 @@ describe('面から来たとき(自由な面。T50)', () => {
     expect(usableInStage(free, 'battery', 9)).toBe(false);
     expect(usableInStage(free, 'resistor', 1800)).toBe(true);
     expect(usableInStage(free, 'opamp', undefined)).toBe(true);
-    expect(initialShopType(createInitialSave(), free)).toBe('resistor');
   });
 });
 
-describe('面から来たとき', () => {
+describe('使える値', () => {
   it('面 3 では 1.8 kΩ の抵抗だけ使える', () => {
     const s3 = getStage(3);
     expect(usableInStage(s3, 'resistor', 1800)).toBe(true);
     expect(usableInStage(s3, 'resistor', 1000)).toBe(false);
     expect(usableInStage(s3, 'battery', 9)).toBe(false);
-  });
-
-  it('手持ちの足りない種類を最初に開く', () => {
-    const save = createInitialSave();
-    expect(initialShopType(save, null)).toBe(SHOP_TYPES[0]);
-    // 面 3: 1.8 kΩ を持っていない → 抵抗
-    expect(initialShopType(save, getStage(3))).toBe('resistor');
-    // 面 4: 抵抗 4 個まで、手持ちは 5 個 → 不足なし → 先頭
-    expect(initialShopType(save, getStage(4))).toBe('battery');
-    // 面 6: 抵抗は足りる、コンデンサ 0 → コンデンサ
-    expect(initialShopType(save, getStage(6))).toBe('capacitor');
   });
 });

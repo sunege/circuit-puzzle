@@ -64,3 +64,7 @@ T240 で素子の売買をやめ、数のない在庫と手持ちにした。画
 - 品物の値段・棚の中身
 
 ## 実装メモ
+- トレイは種類のボタンだけの作りなので、「タブ」の「＋ 在庫」は「? 説明」と同じ待ちのボタン(押してから種類を選ぶ)にした。手持ちが空の種類(新しい理由 `hand`「手持ちなし」)は押すと格子を開く。在庫にない種類の理由は「在庫にない」。
+- `trayItems`・`swapOptions` を `src/ui/trayItems.ts` へ移した(placement.ts から再 export)。`swapOptions` は `ItemKey[]`、`SwapChoice` は `hand`/`stock`(旧 spare/buy)。
+- 新規: `trayStock.ts`(格子のポップアップ)・`trayStockModel.ts`(文言とマス)。消した: `handBridge.ts`・`trayBuy.ts`・`shopStepper.ts`・`sellableCount`・`stepperState`・ショップの種類タブと手持ちの一覧。結果シートの「ショップへ」(`onShop`)も外した。
+- プレビュー(新しいセーブ + 全開放): 面 4 で 3 kΩ を出して置ける・交換の「在庫から選ぶ」で 1.1 kΩ が手持ちに増える・しまっても盤の部品は残る・ショップは道具・飾りだけ・375 px で格子が崩れない。
