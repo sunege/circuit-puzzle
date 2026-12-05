@@ -250,6 +250,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const pts = (series: Series, offset: number, y: (v: number) => number = Y): string[] =>
     envelopePoints(series, (i) => XS(series, i), y) ??
     Array.from({ length: series.values.length }, (_, i) => `${XS(series, i).toFixed(1)},${y(series.values[i] + offset).toFixed(1)}`);
+  for (const series of inputShown) svg.append(inputPolyline(pts(series, 0))); // 入力の線は最背面(目標・出力が読めるように薄く)
   prevs.forEach((o, p) => {
     if (!hide(p)) svg.append(s('polyline', { class: `g-prev probe-${p}`, points: pts(o, 0, ycOf(p)).join(' ') }));
   });
@@ -305,8 +306,6 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
     });
   }
-  // 入力の線(細い線)
-  for (const series of inputShown) svg.append(inputPolyline(pts(series, 0)));
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {
     if (pr.live.hidden(p)) return;
