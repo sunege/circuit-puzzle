@@ -7,8 +7,8 @@ export interface LabGraphView {
   hiddenCurrents: readonly string[];
   /** T126。null = 全体 */
   time: { center: number; div: number } | null;
-  /** T126。null = 自動 */
-  volt: { div: number } | null;
+  /** T126。null = 自動。shift は上下の移動(整数。1 目盛り = div ずつ。+ が上。T256) */
+  volt: { div: number; shift: number } | null;
   /** T127。0〜2 本 [V] */
   cursors: readonly number[];
   /** T130。グラフの種類 */
@@ -152,14 +152,19 @@ export function zoomVolt(view: LabGraphView, dir: 1 | -1, autoSpan: number): Lab
     if (dir === -1) return view;
     const want = autoSpan / VOLT_GRID;
     const div = divs.find((d) => d >= want * (1 - 1e-9)) ?? divs[divs.length - 1];
-    return { ...view, volt: { div } };
+    return { ...view, volt: { div, shift: 0 } };
   }
   const cur = divs.findIndex((d) => Math.abs(d - volt.div) < d * 1e-6);
-  if (dir === 1) return cur <= 0 ? view : { ...view, volt: { div: divs[cur - 1] } };
-  return cur + 1 < divs.length && cur !== -1 ? { ...view, volt: { div: divs[cur + 1] } } : { ...view, volt: null };
+  if (dir === 1) return cur <= 0 ? view : { ...view, volt: { ...volt, div: divs[cur - 1] } };
+  return cur + 1 < divs.length && cur !== -1 ? { ...view, volt: { ...volt, div: divs[cur + 1] } } : { ...view, volt: null };
 }
 
-/** 縦軸の範囲。volt が null なら auto。固定なら見えている値の (最小 + 最大)/2 を div の倍数に丸めて ±4·div。 */
+/** 電圧の拡大中に、中心を 1 目盛り上げる(+1)・下げる(−1)(T256)。自動のときは何もしない。 */
+export function shiftVolt(view: LabGraphView, dir: 1 | -1): LabGraphView {
+  return view.volt === null ? view : { ...view, volt: { ...view.volt, shift: view.volt.shift + dir } };
+}
+
+/** 縦軸の範囲。volt が null なら auto。固定なら見えている値の (最小 + 最大)/2 を div の倍数に丸め、shift 目盛りずらして ±4·div。 */
 export function voltRange(view: LabGraphView, values: readonly ArrayLike<number>[], auto: { lo: number; hi: number }): { lo: number; hi: number } {
   const volt = view.volt;
   if (volt === null) return auto;
@@ -174,7 +179,7 @@ export function voltRange(view: LabGraphView, values: readonly ArrayLike<number>
     }
   }
   const mid = lo <= hi ? (lo + hi) / 2 : 0;
-  const center = Math.round(mid / volt.div) * volt.div;
+  const center = (Math.round(mid / volt.div) + volt.shift) * volt.div;
   const half = (VOLT_GRID / 2) * volt.div;
   return { lo: center - half, hi: center + half };
 }

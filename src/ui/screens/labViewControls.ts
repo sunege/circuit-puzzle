@@ -1,7 +1,7 @@
 // 実験室のグラフの「表示」ボタンとポップアップ(時間・電圧の拡大。T126)、グラフの上のマウスホイール。
 import { h } from '../dom';
 import type { GraphGeometry } from '../graph';
-import { formatDiv, panTime, selectableTimeDivs, timeWindow, VOLT_DIVS, zoomTime, zoomVolt } from '../labView';
+import { formatDiv, panTime, selectableTimeDivs, shiftVolt, timeWindow, VOLT_DIVS, zoomTime, zoomVolt } from '../labView';
 import type { GraphMode, LabGraphView } from '../labView';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
@@ -33,6 +33,10 @@ export interface LabViewControlsOptions {
   refine?: LabRefine;
   /** 周波数特性(T131)。 */
   sweep?: LabSweep;
+  /** パズルの面(T256): 「時間」の行・スペクトル・細かく計算は出さず、ホイールの時間の拡大も使わない。 */
+  puzzle?: boolean;
+  /** 電圧の拡大を今は使えない(判定区間を拡大している間。T256)。「表示」が押せなくなる。 */
+  blocked?(): boolean;
 }
 
 export interface LabViewControls {
@@ -72,6 +76,8 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   const vMinus = btn('−', '電圧を粗く', () => set(zoomVolt(view(), -1, autoSpan())));
   const vPlus = btn('＋', '電圧を細かく', () => set(zoomVolt(view(), 1, autoSpan())));
   const vText = h('span', { class: 'lab-view-value', 'aria-live': 'polite' });
+  const vUp = btn('▲', '上の電圧を見る', () => set(shiftVolt(view(), 1)));
+  const vDown = btn('▼', '下の電圧を見る', () => set(shiftVolt(view(), -1)));
   const reset = h('button', { class: 'btn lab-view-reset', type: 'button' }, '全体に戻す');
   reset.addEventListener('click', () => set({ ...view(), time: null, volt: null }));
   const refineBtn = h('button', { class: 'btn lab-view-refine', type: 'button', 'data-action': 'lab-refine' }, 'この区間を細かく計算');
@@ -97,16 +103,18 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     'div',
     { class: 'lab-view-body' },
     ...(bodeRows ? [bodeRows.el] : []),
-    row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight)),
-    row('電圧', vMinus, vText, vPlus),
-    freqRow,
-    vAxisRow,
+    ...(o.puzzle ? [] : [row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight))]),
+    row('電圧', vMinus, vText, vPlus, h('span', { class: 'lab-view-pan' }, vUp, vDown)),
+    ...(o.puzzle ? [] : [freqRow, vAxisRow]),
     reset,
-    refineBtn,
+    ...(o.puzzle ? [] : [refineBtn]),
   );
 
   let pop: Popover | null = null;
   const sync = (): void => {
+    const blocked = o.blocked?.() ?? false;
+    el.disabled = blocked;
+    if (blocked) pop?.close();
     el.setAttribute('aria-expanded', String(pop !== null));
     if (!pop) return;
     const v = view();
@@ -133,6 +141,8 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     tRight.disabled = noTime || v.time === null;
     vText.textContent = v.volt ? formatDiv(v.volt.div, 'V') : '自動';
     vMinus.disabled = xy || v.volt === null;
+    vUp.disabled = xy || v.volt === null;
+    vDown.disabled = xy || v.volt === null;
     vPlus.disabled = xy || (v.volt !== null && v.volt.div <= VOLT_DIVS[0] * (1 + 1e-9));
     reset.disabled = v.time === null && v.volt === null;
     const running = o.refine?.running() ?? false;
@@ -178,7 +188,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     const t = geom.kind === 'spectrum' ? (win.t0 + win.t1) / 2 : xToTime(e.clientX - o.graphSvg.getBoundingClientRect().left, geom.xAt, d);
     set(zoomTime(view(), dir, d, Math.min(win.t1, Math.max(win.t0, t))));
   };
-  o.graphBody.addEventListener('wheel', onWheel, { passive: false });
+  if (!o.puzzle) o.graphBody.addEventListener('wheel', onWheel, { passive: false });
 
   return {
     el,

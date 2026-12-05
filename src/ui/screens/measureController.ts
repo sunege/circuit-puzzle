@@ -2,14 +2,15 @@ import type { BoardState } from '../../board/model';
 import type { Evaluation } from '../../stages/evaluate';
 import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
-import { labCoarseNote } from '../../stages/lab';
 import { createBurnMarks } from '../board/burnMarks';
 import { createFlowLayer } from '../board/flowLayer';
 import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
-import { renderGraph, switchMarks } from '../graph';
+import { renderGraph } from '../graph';
 import type { GraphGeometry } from '../graph';
 import { showBurnMarksAt } from '../graphMarks';
+import { keepLegendFocus, labGraphNote, labViewKey, reducedMotion, switchMarkKey } from './measureViewKey';
+import { canViewPuzzle } from '../puzzleView';
 import { createGraphHCursor } from '../graphHCursor';
 import { renderBodeGraph } from '../graphBode';
 import { renderSpectrumGraph } from '../graphSpectrum';
@@ -39,13 +40,7 @@ export const PASS_HOLD_REDUCED_MS = 600;
 
 export type { MeasureController, MeasureControllerOptions } from './measureTypes';
 
-/** 描き直しの判定に使う、実験室の表示の状態の文字列(T125・T126)。 */
 const RENDERERS = { wave: renderGraph, xy: renderXyGraph, spectrum: renderSpectrumGraph, bode: renderBodeGraph } as const;
-
-const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.mode}${v.freqAxis}${v.vAxis}${v.sweepInput}${v.sweepRange}${v.bodeAxis}${v.bodePhase}/${v.hidden.join('')}/${v.hiddenCurrents.join(',')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt?.div ?? ''}/${v.cursors.length}` : '');
-
-const reducedMotion = (): boolean =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** 「出力」で測定し、結果を見せる流れ(測定前のグラフ・演出・合格の光・前回の線)を受け持つ。 */
 export function createMeasureController(opts: MeasureControllerOptions): MeasureController {
@@ -65,7 +60,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let lastKey = '';
   let geometry: GraphGeometry | null = null; // 直前に描いたグラフ(実験室の「表示」が使う。T126)
   let liveSerial = 0; // 試しの線の元の評価が変わるたびに増える(描き直しの判定用)
-  const hcursor = createGraphHCursor(graphSvg, { onMove: (i, v) => opts.onMoveCursor?.(i, v) }); // 実験室の水平カーソル(T127)
+  const hcursor = createGraphHCursor(graphSvg, { onMove: (i, v) => opts.onMoveCursor?.(i, v) }); // 実験室・パズルの水平カーソル(T127・T256)
   const flow = createFlowLayer(opts.boardSvg);
   const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
   let burnsOn = false;
@@ -148,35 +143,13 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   /** 試しの線を描くか(出せる・凡例の「いまの回路」がオン)。 */
   const liveShown = (): boolean => liveAvailable() && isLiveOn();
 
-  /** 縦の点線(時刻を決められる面で、スイッチの timing が変わったら描き直す)。 */
-  const markKey = (): string =>
-    switchMarks(stage, opts.getShown?.() ?? opts.getPresent())
-      .map((m) => `${m.t}${m.label}`)
-      .join(',');
-
   const refine = (): LabRefine | undefined => opts.labRefine;
-  /** 実験室のグラフの左下の注意(細かく計算した区間 > 粗い計算の注意。T124・T129)。 */
-  const labNote = (status: MeasureStatus): string | undefined => {
-    const fine = status === 'fresh' ? refine()?.note() : null;
-    if (fine) return fine;
-    const coarse = labCoarseNote(stage.durationS, opts.getShown?.() ?? opts.getPresent(), stage.labDtFixed ? stage.dtS : undefined);
-    if (!coarse) return undefined;
-    return refine()?.canRefine() ? `${coarse}。拡大中は 表示 → この区間を細かく計算` : coarse;
-  };
-
   const setBurnTime = (t: number): void => {
     burnT = t;
     showBurnMarksAt(graphSvg, t);
   };
 
-  const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
-    // 凡例の項目に焦点があれば、描き直したあとに戻す(T133)
-    const active = document.activeElement;
-    const focusProbe = active instanceof Element && graphSvg.contains(active) ? active.closest('.g-legend-item')?.getAttribute('data-probe') : null;
-    const g = drawGraph(trace, status);
-    if (focusProbe != null) graphSvg.querySelector<SVGElement>(`.g-legend-item[data-probe="${focusProbe}"]`)?.focus();
-    return g;
-  };
+  const draw = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => keepLegendFocus(graphSvg, () => drawGraph(trace, status));
 
   const toggleLive = (): void => {
     toggleLiveOn();
@@ -203,7 +176,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       onToggleLive: toggleLive,
       board: opts.getShown?.() ?? opts.getPresent(),
       zoom: opts.getZoom(),
-      note: stage.lab ? labNote(status) : undefined,
+      note: stage.lab ? labGraphNote(stage, opts.getShown?.() ?? opts.getPresent(), status === 'fresh', refine()) : undefined,
       refined: stage.lab && status === 'fresh' ? refine()?.current() : undefined,
       bode: stage.lab ? opts.labSweep?.input() : undefined,
       labView: opts.labView?.(), // 実験室と、単元の面の凡例の出し隠し(T177)
@@ -214,7 +187,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,
     });
     showBurnMarksAt(graphSvg, burnT);
-    if (stage.lab) hcursor.show(geometry, opts.labView?.().cursors ?? []);
+    if (stage.lab || canViewPuzzle(stage)) hcursor.show(geometry, opts.labView?.().cursors ?? []);
     return geometry;
   };
 
@@ -251,7 +224,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const probeN = (measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'voltage').length ?? 0; // XY は電圧の測定点だけ(T183)
     if (probeN > 0) opts.mode?.setCount(probeN);
     if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
-    const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, inputHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, markKey(), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
+    const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, inputHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, switchMarkKey(stage, opts.getShown?.() ?? opts.getPresent()), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       playback.redrawn(draw(trace, status));

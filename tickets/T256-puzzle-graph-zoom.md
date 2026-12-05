@@ -49,3 +49,8 @@
 - 右の軸(電流)の拡大
 
 ## 実装メモ
+- graph.ts を `graphLeftRange.ts`・`graphClipMarks.ts`・`graphPaths.ts` へ、measureController を `measureViewKey.ts` へ分けた(いま 363 行・372 行)。T257 は `puzzleView.ts` の `canViewPuzzle`・`createPuzzleHeadButtons`(見出し行の「表示」「カーソル」)につなぐ。
+- `LabGraphView.volt` は `{ div; shift }`。`shiftVolt`・[▲][▼] は実験室にも入った。カーソルのボタンは `labCursorButton.ts` に共通化。
+- パズルの拡大中は `.g-clip` の札を出さない(実験室は従来どおり出す)。線は実験室と同じく枠の端に張り付く(切り取りではない)。
+- 受け入れ基準は面 24(id 24)・id 10・実験室で確認済み(375 px で見出し行は 1 行、カーソルのドラッグで読みが変わる)。
+

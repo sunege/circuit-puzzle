@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cursorReadout, cycleCursors, moveCursor, voltToY, yToVolt, DEFAULT_LAB_VIEW, followTime, formatDiv, isHidden, panTime, TIME_DIVS, timeWindow, toggleHidden, visibleItems, VOLT_DIVS, voltRange, zoomTime, zoomVolt } from './labView';
+import { cursorReadout, cycleCursors, moveCursor, voltToY, yToVolt, DEFAULT_LAB_VIEW, followTime, formatDiv, isHidden, panTime, TIME_DIVS, timeWindow, toggleHidden, visibleItems, VOLT_DIVS, voltRange, shiftVolt, zoomTime, zoomVolt } from './labView';
 import type { LabGraphView } from './labView';
 
 describe('toggleHidden', () => {
@@ -72,15 +72,32 @@ describe('時間・電圧の拡大(T126)', () => {
     expect(v.volt?.div).toBe(2);
     expect(zoomVolt(v, 1, 10).volt?.div).toBe(1);
     expect(zoomVolt(v, -1, 10).volt?.div).toBe(5);
-    expect(zoomVolt({ ...DEFAULT_LAB_VIEW, volt: { div: 5 } }, -1, 10).volt).toBeNull();
+    expect(zoomVolt({ ...DEFAULT_LAB_VIEW, volt: { div: 5, shift: 0 } }, -1, 10).volt).toBeNull();
     expect(zoomVolt(DEFAULT_LAB_VIEW, -1, 10)).toBe(DEFAULT_LAB_VIEW);
-    expect(zoomVolt({ ...DEFAULT_LAB_VIEW, volt: { div: 0.001 } }, 1, 10).volt?.div).toBe(0.001);
+    expect(zoomVolt({ ...DEFAULT_LAB_VIEW, volt: { div: 0.001, shift: 0 } }, 1, 10).volt?.div).toBe(0.001);
   });
   it('voltRange: div 0.5・値 2.3〜2.7 → 中心 2.5、0.5〜4.5', () => {
-    const r = voltRange({ ...DEFAULT_LAB_VIEW, volt: { div: 0.5 } }, [[2.3, 2.7]], { lo: -1, hi: 1 });
+    const r = voltRange({ ...DEFAULT_LAB_VIEW, volt: { div: 0.5, shift: 0 } }, [[2.3, 2.7]], { lo: -1, hi: 1 });
     expect(r.lo).toBeCloseTo(0.5, 9);
     expect(r.hi).toBeCloseTo(4.5, 9);
     expect(voltRange(DEFAULT_LAB_VIEW, [[2.3, 2.7]], { lo: -1, hi: 1 })).toEqual({ lo: -1, hi: 1 });
+  });
+  it('voltRange: shift で中心が 1 目盛りずつ動く(+ が上)', () => {
+    const r = voltRange({ ...DEFAULT_LAB_VIEW, volt: { div: 0.5, shift: 2 } }, [[2.3, 2.7]], { lo: -1, hi: 1 });
+    expect(r.lo).toBeCloseTo(1.5, 9);
+    expect(r.hi).toBeCloseTo(5.5, 9);
+    expect(voltRange({ ...DEFAULT_LAB_VIEW, volt: { div: 0.5, shift: -1 } }, [[2.3, 2.7]], { lo: -1, hi: 1 }).lo).toBeCloseTo(0, 9);
+  });
+  it('shiftVolt: 拡大中だけ動く。auto では何もしない。拡大を切ると shift は消え、目盛りを変えても残る', () => {
+    expect(shiftVolt(DEFAULT_LAB_VIEW, 1)).toBe(DEFAULT_LAB_VIEW);
+    const z = zoomVolt(DEFAULT_LAB_VIEW, 1, 10);
+    expect(z.volt?.shift).toBe(0);
+    const up = shiftVolt(shiftVolt(z, 1), 1);
+    expect(up.volt?.shift).toBe(2);
+    expect(shiftVolt(up, -1).volt?.shift).toBe(1);
+    expect(zoomVolt(up, 1, 10).volt).toEqual({ div: 1, shift: 2 });
+    expect(zoomVolt(up, -1, 10).volt).toEqual({ div: 5, shift: 2 });
+    expect(zoomVolt({ ...DEFAULT_LAB_VIEW, volt: { div: 5, shift: 3 } }, -1, 10).volt).toBeNull();
   });
   it('formatDiv', () => {
     expect(formatDiv(1e-2, 's')).toBe('10 ms/div');

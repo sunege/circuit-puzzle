@@ -57,6 +57,8 @@ import { createPlayHeader } from './playHeader';
 import { createCalcMemory, openCalc } from './calcSheet';
 import { createLabScope } from './labScope';
 import { createZoomToggle } from './zoomToggle';
+import { createPuzzleHeadButtons } from './puzzleHeadButtons';
+import { canViewPuzzle } from '../puzzleView';
 
 const TOAST_MS = 3000;
 const ZOOM_STEP = 1.25; // ＋ / − ボタン 1 回の拡大率
@@ -86,12 +88,15 @@ export const mountPlay: MountScreen = (root, store) => {
       })
     : null; // 実験室のグラフの表示・拡大・周波数特性・見出しのボタン(T95〜T131)
   const labScope = lab?.scope;
-  const viewScope = labScope ?? (stage.lesson ? createLabScope(() => measure.refresh(), stage.durationS) : undefined); // 単元の面の凡例の出し隠し。盤を開いている間だけ(T177)
+  const puzzleHead = canViewPuzzle(stage)
+    ? createPuzzleHeadButtons({ durationS: stage.durationS, refresh: () => measure.refresh(), host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t), graphBody, graphSvg, geometry: () => measure.geometry(), blocked: () => zoom.get() === 'judge' })
+    : null; // パズルの面の「表示」「カーソル」(T256)
+  const viewScope = labScope ?? puzzleHead?.scope ?? (stage.lesson ? createLabScope(() => measure.refresh(), stage.durationS) : undefined); // 単元の面の凡例の出し隠し。盤を開いている間だけ(T177)
   const csv: LabHeadButtons | null = lab?.csv ?? null;
   // 実験室は見出し行に測定の結果を出さない(値はカーソルやテスターで読む。結果の文字でボタンの段がずれないように)
   const graphInfo = stage.lab ? null : h('div', { class: 'graph-info' }, errorEl);
   const ampSound = showsAmpSound(stage) ? createAmpSoundButtons(stage, () => measure.last(), (t) => banner.toast(t, 8000)) : null; // 音の面の「🔊 目標」「🔊 出力」(T196)
-  const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, graphInfo, csv?.el, ampSound?.el, toggle);
+  const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, graphInfo, csv?.el, puzzleHead?.el, ampSound?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
   const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
   const logic = createLogicPanel(stage); // 論理の面の真理値表(T113)
@@ -172,7 +177,7 @@ export const mountPlay: MountScreen = (root, store) => {
   });
 
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
-  const zoom = createZoomToggle(stage, () => measure.refresh()); // ripple の面だけ「判定区間を拡大」(T35)
+  const zoom = createZoomToggle(stage, () => (measure.refresh(), puzzleHead?.sync())); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
   const measure = createMeasureController({
     stage,
@@ -180,7 +185,7 @@ export const mountPlay: MountScreen = (root, store) => {
     labRefine: lab?.refine,
     labSweep: lab?.sweep,
     onToggleProbe: viewScope?.toggle,
-    onMoveCursor: labScope?.moveCursor,
+    onMoveCursor: viewScope?.moveCursor,
     runButton,
     infoEl: errorEl,
     onHints: (hints, m, st) => (status.setHints(hints), logic?.update(m ?? null, st ?? 'none')),
@@ -340,7 +345,7 @@ export const mountPlay: MountScreen = (root, store) => {
     detachKeys();
     stopWide();
     frame?.destroy();
-    banner.destroy(), csv?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
+    banner.destroy(), csv?.destroy(), puzzleHead?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
     status.destroy(), goalBar.destroy();
     unsubscribe();
     exampleBar?.destroy();

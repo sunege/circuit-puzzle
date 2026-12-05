@@ -87,6 +87,9 @@
   - `setView` は `paused` の間だけ、時刻 t の `wireFlows` から `currentPaths` を作り、|amps| ≥ `minFlow(iMax)` の道ごとに、最も長い区間の中ほどに「向きの矢印 + 数値」の札(`.cur-layer` > `.cur-label`)を出す。ほかの段階・閉じたときは消す。同じステップなら作り直さない。
   - 置き場所は `labels.ts` の `placeCalloutScored`(値の文字・鍵の印・他の札・盤の枠を避ける。`free` も返す)で、数値の大きい順。道ごとに長い区間から最大 3 本まで探し、どこも重なるなら札を出さない。
 
+- **電圧の拡大・カーソル(T256)**: `renderGraph` の電圧の拡大(`labView.volt`)は実験室と、`puzzleView.ts` の `canViewPuzzle` の面で効く(判定区間の拡大中は効かない)。縦軸の範囲は `graphLeftRange.ts` の `leftRange({ judge, view, shown, k, clipMarks, auto })`(判定区間の拡大 > 電圧の拡大 > 自動)。拡大中は軸を切らず、`.g-clip` の札はパズルでは出さない(実験室は出す)。線は枠に張り付く。水平カーソルは measureController が実験室とパズルの面で `createGraphHCursor` を使う。見出し行のボタンは `screens/puzzleHeadButtons.ts`(arch/ui-lab-learn.md)。
+- graph.ts から分けた小さな部品: `graphClipMarks.ts`(`appendClipMarks`)・`graphPaths.ts`(`tracePaths`)。measureController から分けたもの: `screens/measureViewKey.ts`(`labViewKey`・`labGraphNote`・`keepLegendFocus`・`switchMarkKey`・`reducedMotion`)。
+
 ### 8.5b 電流の流れの表示
 
 - `ui/board/flowModel.ts`(純粋): `flowSource(stage, board, evaluation): FlowSource | null`。`FlowSource { segments; iMax; at(t); wiresAt(t) }`: 固定部品込みの盤面と `stageMarkers` で、`at(t)` は `sampleIndex(sim, t)` のステップの `wireFlows` をその場で求め、同じステップは使い回す。`iMax` は `terminalCurrentMax`(全ステップから最大 `FLOW_SCALE_SAMPLES` = 2000 個を等間隔に見る)。

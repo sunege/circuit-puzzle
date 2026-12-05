@@ -16,7 +16,7 @@
 | T253 | [隣の値へ「◀ ▶」](T253-step-value.md) | T252 | 完了 |
 | T254 | [コピーと貼り付け](T254-copy-paste.md) | T253 | 完了 |
 | T255 | [テスターを数値だけにする](T255-tester-numbers.md) | — | 完了 |
-| T256 | [パズルのグラフに電圧の拡大・上下の移動・カーソル](T256-puzzle-graph-zoom.md) | — | 未着手 |
+| T256 | [パズルのグラフに電圧の拡大・上下の移動・カーソル](T256-puzzle-graph-zoom.md) | — | 完了 |
 | T257 | [オシロ](T257-oscilloscope.md) | T255・T256 | 未着手 |
 
 表の順に 1 枚ずつ進める(T252〜T254 はツールバー・`selection.ts`・`lastUsed.ts` を、T255〜T257 は `testerMode.ts`・`graph.ts`・`measureController.ts`・`play.ts` を共通で触るため)。

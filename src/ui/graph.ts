@@ -1,16 +1,21 @@
 import type { Evaluation } from '../stages/evaluate';
 import { ENVELOPE_BINS, errorDenominator, windowStartIndex } from '../judge/judge';
-import { envelopeBand, envelopeBandPolygon, zigzagPath } from './graphEnvelope';
+import { envelopeBand, envelopeBandPolygon } from './graphEnvelope';
 import type { Target } from '../judge/judge';
 import type { BoardState } from '../board/model';
 import { appendBurnMark, burnMark, switchMarks } from './graphMarks';
-import { bandHalfWidth, clipLabel, niceTicks } from './graphAxis';
+import { bandHalfWidth } from './graphAxis';
+import { leftRange } from './graphLeftRange';
+import { canViewPuzzle } from './puzzleView';
+import { tracePaths } from './graphPaths';
+import { appendClipMarks } from './graphClipMarks';
+import type { ClipMark } from './graphClipMarks';
 import type { StageDef } from '../stages/types';
 import { s } from './board/svg';
 import { formatQuantity } from './format';
 import { appendLegend, placeLegend, standardLegendItems } from './graphLegend';
 import { appendLessonLegend, legendTop, lessonLegendLayout, styleSamples, TOP_BASE } from './graphLessonLegend';
-import { timeWindow as labTimeWindow, VOLT_GRID, voltRange, voltToY, yToVolt } from './labView';
+import { timeWindow as labTimeWindow, voltToY, yToVolt } from './labView';
 import { appendGrid, appendRightAxis } from './graphGrid';
 import { alignZeroAxes, autoRange } from './graphAxes';
 import { graphProbes } from './graphProbes';
@@ -23,7 +28,7 @@ export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary'
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
 export type { SwitchMark } from './graphMarks';
-import { clipSeries, JUDGE_TICKS, judgeYRange, labBaseRange, timeWindow } from './graphRange';
+import { clipSeries, labBaseRange, timeWindow } from './graphRange';
 import { envelopePoints, rangeValues, traceSeries } from './graphLab';
 import type { RefinedTrace } from './graphLab';
 import type { GraphZoom, Series } from './graphRange';
@@ -125,7 +130,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const win = labZoom && view ? labTimeWindow(view, stage.durationS) : timeWindow(stage, judgeZoom ? 'judge' : 'full');
   // キャリアのある面(T219): 目標は包絡線の帯、出力・試しは区間ごとの最小〜最大(判定と同じ 200 区間)
   const envBands = !lab && stage.judge.type === 'envelope' && target.envelope ? target.envelope.map((e) => envelopeBand(e, stage.durationS)) : null;
-  const voltDiv = stage.lab === true && unit.label === 'V' ? (view?.volt?.div ?? null) : null; // 電圧の拡大は左の V の軸だけ(T184)
+  // 電圧の拡大は左の V の軸だけ(T184)。実験室とパズルの面(T256。判定区間を拡大している間は使わない)
+  const voltDiv = (stage.lab === true || (canViewPuzzle(stage) && !judgeZoom)) && unit.label === 'V' ? (view?.volt?.div ?? null) : null;
 
   // 目標と出力の点列(全体なら 200 点、拡大なら判定区間の中だけ)
   const targets: Series[] = target.samples.map((t) =>
@@ -168,37 +174,15 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       outputs: shownOn(side),
     });
 
-  let lo = 0;
-  let hi = 0;
-  let yTicks: number[];
-  let clip: { over: number | null; under: number | null } = { over: null, under: null };
-  if (judgeZoom && ripple && avg !== undefined) {
-    // 判定区間の拡大: 平均のまわりに絞る(0 は含めない)
-    const r = judgeYRange({
-      average: avg,
-      rippleMaxV: ripple.rippleMaxV,
-      tolerance: ripple.tolerance,
-      ripple: measured?.judge?.ripple ?? null,
-      values: [...targets.flatMap(rangeValues), ...shownOn('left')],
-    });
-    lo = r.lo * k;
-    hi = r.hi * k;
-    yTicks = niceTicks(lo, hi, JUDGE_TICKS);
-  } else if (voltDiv !== null && view) {
-    // 実験室の電圧の拡大(T126): 見えている値の中ほどのまわりに 8 目盛り。はみ出す値は端の札で示す
-    const shown = shownOn('left');
-    const r = voltRange(view, shown, { lo: 0, hi: 1 });
-    lo = r.lo * k;
-    hi = r.hi * k;
-    yTicks = Array.from({ length: VOLT_GRID + 1 }, (_, i) => lo + ((hi - lo) * i) / VOLT_GRID);
-    const ext = shown.flatMap((v) => Array.from(v)).filter(Number.isFinite);
-    const vmax = Math.max(...ext) * k;
-    const vmin = Math.min(...ext) * k;
-    clip = { over: ext.length > 0 && vmax > hi ? vmax : null, under: ext.length > 0 && vmin < lo ? vmin : null };
-  } else {
-    // 縦軸の範囲: 目標・帯・出力が収まり、0 を含む。出力が大きく外れるときは軸を切る(T49)
-    ({ lo, hi, ticks: yTicks, clip } = rangeOf('left', k));
-  }
+  // 縦軸の範囲: 判定区間の拡大 > 電圧の拡大(実験室・パズル) > 自動
+  let { lo, hi, ticks: yTicks, clip } = leftRange({
+    judge: judgeZoom && ripple && avg !== undefined ? { average: avg, rippleMaxV: ripple.rippleMaxV, tolerance: ripple.tolerance, ripple: measured?.judge?.ripple ?? null, values: [...targets.flatMap(rangeValues), ...shownOn('left')] } : null,
+    view: voltDiv !== null ? view : undefined,
+    shown: shownOn('left'),
+    k,
+    clipMarks: stage.lab === true,
+    auto: () => rangeOf('left', k),
+  });
   // 右の mA の軸(混ぜた面だけ)。範囲と目盛りは電流の値だけから(0 を含む)
   // 右の軸のプローブを全部隠したら、右の軸は出さない
   let right = rightShown ? rangeOf('right', rightUnit.scale) : null;
@@ -314,17 +298,9 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 縦軸を切ったときの札(「↑ 1.2 kV」)。測定があれば演出中も出す
   if (outputs.length > 0 || lives.length > 0) {
     // 右の軸の札は左の軸の札の 1 行内側(T155)
-    const clips: { c: typeof clip; scale: number; unitKey: 'V' | 'mA'; dy: number }[] = [{ c: clip, scale: k, unitKey: unit.label === 'mA' ? 'mA' : 'V', dy: 0 }];
-    if (right) clips.push({ c: right.clip, scale: rightUnit.scale, unitKey: 'mA', dy: 13 });
-    for (const { c, scale, unitKey, dy } of clips) {
-      for (const [v, y, mark] of [
-        [c.over, y1 + 10 + dy, '↑'],
-        [c.under, y0 - 8 - dy, '↓'],
-      ] as const) {
-        if (v === null) continue;
-        svg.append(s('text', { class: 'g-clip', x: x1 - 4, y, 'text-anchor': 'end', 'dominant-baseline': 'central' }, `${mark} ${clipLabel(v / scale, unitKey)}`));
-      }
-    }
+    const clips: ClipMark[] = [{ clip, scale: k, unitKey: unit.label === 'mA' ? 'mA' : 'V', dy: 0 }];
+    if (right) clips.push({ clip: right.clip, scale: rightUnit.scale, unitKey: 'mA', dy: 13 });
+    appendClipMarks(svg, clips, { x1, y0, y1 });
   }
 
   // スイッチの時刻(縦の点線とラベル)
@@ -382,18 +358,6 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     const u = sideOf(p) === 'right' ? rightUnit : unit;
     return v === null ? null : { value: v * u.scale, unit: u.label };
   };
-  const paths = outputs.map((o, p) => {
-    if (hide(p)) return new Float64Array(0);
-    const yc = ycOf(p);
-    const zig = envBands ? zigzagPath(o, (i) => XS(o, i), yc) : null; // 演出は縦の線の束を左から描く
-    if (zig) return zig;
-    const n = o.values.length;
-    const xy = new Float64Array(n * 2);
-    for (let i = 0; i < n; i++) {
-      xy[i * 2] = XS(o, i);
-      xy[i * 2 + 1] = yc(o.values[i]);
-    }
-    return xy;
-  });
+  const paths = tracePaths({ outputs, hidden: hide, xs: XS, yc: (p) => ycOf(p), envelope: envBands !== null });
   return { n: envBands && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
 }
