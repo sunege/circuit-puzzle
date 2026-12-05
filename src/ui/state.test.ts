@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import { LAB_STAGE_ID } from '../stages/lab';
-import { clearLearnFocus, clearSelectFocus, createAppStore, addCoins, finishLesson, gotoLearn, gotoLessonStage, markCardDone, returnToLesson, returnToStage, setLearnCard, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
+import { clearLearnFocus, clearSelectFocus, createAppStore, addCoins, finishLesson, gotoLearn, gotoLessonStage, markCardDone, returnToLesson, returnToStage, setLearnCard, gotoShop, gotoStage, gotoStageSelect, gotoHome, leaveShop, reenterStage, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
 import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
@@ -317,5 +317,59 @@ describe('ヒントから開いた単元の戻り先(T237)', () => {
     returnToStage(store);
     expect(store.getState().screen).toBe('learn');
     expect(store.getState().learn?.lessonId).toBeNull();
+  });
+});
+
+describe('ホームのタブへ戻る(T239)', () => {
+  it('学ぶの一覧から開いた実験室は学ぶへ、パズルの一覧からならパズルへ戻る', () => {
+    const store = createAppStore();
+    expect(store.getState().home).toBe('puzzle');
+    gotoLearn(store);
+    gotoStage(store, LAB_STAGE_ID);
+    expect(store.getState().home).toBe('learn');
+    gotoHome(store);
+    expect(store.getState().screen).toBe('learn');
+    expect(store.getState().learn?.lessonId).toBeNull();
+    gotoStageSelect(store);
+    gotoStage(store, LAB_STAGE_ID);
+    gotoHome(store);
+    expect(store.getState().screen).toBe('stageSelect');
+    expect(store.getState().home).toBe('puzzle');
+  });
+
+  it('実験室からパズルの一覧へ戻っても selectFocus に入れない', () => {
+    const store = createAppStore();
+    gotoStage(store, LAB_STAGE_ID);
+    gotoHome(store);
+    expect(store.getState().selectFocus).toBeUndefined();
+  });
+
+  it('一覧から来たショップは来たタブへ戻る。面から来たショップは面へ', () => {
+    const store = createAppStore();
+    gotoLearn(store);
+    gotoShop(store);
+    leaveShop(store);
+    expect(store.getState().screen).toBe('learn');
+    gotoStageSelect(store);
+    gotoShop(store);
+    leaveShop(store);
+    expect(store.getState().screen).toBe('stageSelect');
+    gotoLearn(store);
+    gotoStage(store, LAB_STAGE_ID);
+    gotoShop(store, LAB_STAGE_ID);
+    leaveShop(store);
+    expect(store.getState().screen).toBe('play');
+    gotoHome(store);
+    expect(store.getState().screen).toBe('learn');
+  });
+
+  it('実験室を入り直してもホームのタブは変わらない', () => {
+    const store = createAppStore();
+    gotoLearn(store);
+    gotoStage(store, LAB_STAGE_ID);
+    reenterStage(store, LAB_STAGE_ID);
+    expect(store.getState().screen).toBe('play');
+    expect(store.getState().play?.stageId).toBe(LAB_STAGE_ID);
+    expect(store.getState().home).toBe('learn');
   });
 });

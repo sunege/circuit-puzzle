@@ -5,7 +5,7 @@ import { createCoinChip } from '../coins';
 import { h } from '../dom';
 import { practiceTag } from '../practiceTag';
 import { CUSTOM_PREVIEW_ID } from '../../stages/customDraft';
-import { gotoShop, gotoStageSelect, returnToLesson } from '../state';
+import { gotoHome, gotoShop, gotoStageSelect, returnToLesson } from '../state';
 import { reenterLab } from './customMaker';
 import type { AppStore } from '../state';
 import { SHORTCUTS } from './playKeys';
@@ -42,6 +42,7 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
   back.addEventListener('click', () => {
     if (stage.id === CUSTOM_PREVIEW_ID) reenterLab(store); // 試しの面からは問題を作る実験室へ(T109)
     else if (lesson) returnToLesson(store, false);
+    else if (stage.lab) gotoHome(store); // 実験室は来たホームのタブ(パズル・学ぶ)へ(T239)
     else gotoStageSelect(store);
   });
   const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');

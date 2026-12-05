@@ -205,30 +205,6 @@
   font-weight: 700;
 }
 
-.stage-lab-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-3);
-  text-align: left;
-  background: var(--surface);
-}
-
-.stage-lab-card:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.stage-lab-name {
-  font-weight: 700;
-}
-
-.stage-lab-sub {
-  font-size: var(--font-s);
-  color: var(--text-dim);
-}
-
 /* たたんだ結果シートは盤・グラフ・再生の行をふさがない(T84)。バーとシート自身は押せる */
 .sheet-overlay.peek,
 .sheet-overlay.docked.peek {

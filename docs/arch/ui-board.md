@@ -15,9 +15,10 @@
 ### 8.1 骨格
 
 - `store.ts`: `createStore<T>(initial)` → `Store<T> { getState; setState(updater); subscribe(listener(state, prev)) → unsubscribe }`。updater が同じ参照を返したら通知しない。
-- `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop' | 'learn'; play: PlayState | null; learn; save: SaveData; shopFrom: number | null; notice?; selectFocus? }`、`PlayState { stageId; history: History<BoardState>; granted; restored }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。
+- `state.ts`: `AppState { screen: 'stageSelect' | 'play' | 'shop' | 'learn'; play: PlayState | null; learn; save: SaveData; shopFrom: number | null; notice?; selectFocus?; home: 'puzzle' | 'learn' }`、`PlayState { stageId; history: History<BoardState>; granted; restored }`(`history.present` は固定部品込み)。`MountScreen = (root, store) => unmount` が各画面モジュールの形。
   - 遷移は `gotoStage(store, id)`(固定部品だけの盤面から始める)・`gotoStageSelect`・`gotoShop`(面から来たときは `play` を残す)・`gotoLearn`。
-  - `gotoStageSelect` は `selectFocus`(直前の面の id。実験室は 900。自作・単元の面は入れない)に覚え、一覧(`stageSelect.ts`)が mount 時に該当カードを `scrollIntoView({ block: 'center' })` してから `clearSelectFocus` で消す(T205)。
+  - `home` は最後に開いたホームのタブ(`gotoStageSelect` で `'puzzle'`、`gotoLearn` で `'learn'`)。`gotoHome(store)` がそこへ戻る。`reenterStage(store, id)` は一覧を通して同じ面を入り直し、`home` を保つ(T239)。
+  - `gotoStageSelect` は `selectFocus`(直前の面の id。実験室・自作・単元の面は入れない)に覚え、一覧(`stageSelect.ts`)が mount 時に該当カードを `scrollIntoView({ block: 'center' })` してから `clearSelectFocus` で消す(T205)。
 - `app.ts`: `startApp(root, storage): AppStore`。`screen` か `play.stageId` が変わるたびに現在の画面を unmount して新しい画面を mount する(同じ面の中の `play.history` の変化では作り直さない。盤面などの再描画は各画面が `subscribe` で行う)。
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
 - `screens/play.ts` のクラス名:

@@ -7,7 +7,7 @@ import { h } from '../dom';
 import { formatDuration } from '../format';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { gotoStage, gotoStageSelect, saveBoardNow, updateSave } from '../state';
+import { reenterStage, saveBoardNow, updateSave } from '../state';
 import type { AppStore } from '../state';
 import { choiceRow } from './labMode';
 
@@ -19,8 +19,7 @@ export function applyLabSettings(store: AppStore, settings: LabSettings): void {
   const play = store.getState().play;
   if (play?.stageId === LAB_STAGE_ID) saveBoardNow(store, LAB_STAGE_ID, play.history.present);
   updateSave(store, (save) => saveLabSettings(save, settings));
-  gotoStageSelect(store); // 同じ画面のままでは作り直されないので、いったん離れる
-  gotoStage(store, LAB_STAGE_ID);
+  reenterStage(store, LAB_STAGE_ID); // 同じ画面のままでは作り直されないので、いったん離れる
 }
 
 /**
@@ -33,8 +32,7 @@ export function applyLabResize(store: AppStore, current: LabSettings, to: LabSet
   const r = resizeLabBoard(play.history.present, current, to);
   if ('error' in r) return r.error;
   updateSave(store, (save) => saveLabSettings(saveLabBoard(save, r.board), to));
-  gotoStageSelect(store);
-  gotoStage(store, LAB_STAGE_ID);
+  reenterStage(store, LAB_STAGE_ID);
   return null;
 }
 

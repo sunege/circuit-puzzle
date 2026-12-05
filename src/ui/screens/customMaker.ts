@@ -9,7 +9,7 @@ import { addCustomStage } from '../../game/customStages';
 import { endDraft } from '../customDraftStore';
 import { h } from '../dom';
 import { dockOverlay } from '../layout';
-import { gotoStage, gotoStageSelect, saveBoardNow, updateSave } from '../state';
+import { reenterStage, saveBoardNow, updateSave } from '../state';
 import type { AppStore } from '../state';
 import { choiceRow } from './labMode';
 import type { BoardBanner } from './boardBanner';
@@ -29,8 +29,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** 実験室を入り直す(問題を作る状態は下書きが残っていれば続く)。 */
 export function reenterLab(store: AppStore): void {
-  gotoStageSelect(store);
-  gotoStage(store, LAB_STAGE_ID);
+  reenterStage(store, LAB_STAGE_ID);
 }
 
 /** 問題を作る状態を画面に重ねる。戻り値は後片付け。 */
@@ -112,8 +111,7 @@ export function mountCustomMaker({ store, draft, screen, boardArea, svg, banner 
     }
     setDynamicStage({ ...r.stage, id: CUSTOM_PREVIEW_ID });
     saveBoardNow(store, LAB_STAGE_ID, board());
-    gotoStageSelect(store);
-    gotoStage(store, CUSTOM_PREVIEW_ID);
+    reenterStage(store, CUSTOM_PREVIEW_ID);
   });
   save.addEventListener('click', () => {
     const r = make();

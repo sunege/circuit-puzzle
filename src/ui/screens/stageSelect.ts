@@ -5,22 +5,19 @@ import type { PartType } from '../../board/model';
 import { canPlay, isCleared, unlockSources } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
-import { LAB_STAGE_ID } from '../../stages/lab';
 import type { StageDef } from '../../stages/types';
 import { practiceTag } from '../practiceTag';
 import { displayNo, groupByWorld, worldOf } from '../../stages/worlds';
 import type { WorldDef } from '../../stages/worlds';
-import { createCoinChip } from '../coins';
 import { chaptersForWorld } from '../../learn/chapters';
 import { worldLearnTarget } from '../../learn/progress';
 import { h } from '../dom';
-import type { Sheet } from '../sheet';
-import { clearSelectFocus, gotoLearn, gotoShop, gotoStage, setNotice } from '../state';
+import { clearSelectFocus, gotoLearn, gotoStage, setNotice } from '../state';
 import type { AppStore, MountScreen } from '../state';
 import { symbolIcon } from '../tray';
-import { openDataSheet } from './dataSheet';
 import { customList } from './customList';
 import { createDesk } from './desk';
+import { homeHeader } from './homeHeader';
 import { homeTabs } from './homeTabs';
 import { starsView, thumbOf } from './stageCardParts';
 import { createSectionNav } from './sectionNavView';
@@ -80,18 +77,6 @@ function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLEle
   if (playable) button.addEventListener('click', onPick);
   else button.disabled = true;
   return h('li', {}, button);
-}
-
-/** 一覧の先頭の「実験室」のカード(T72)。いつでも開ける。 */
-function labCard(onPick: () => void): HTMLElement {
-  const button = h(
-    'button',
-    { class: 'stage-card stage-lab-card', 'data-stage-id': String(LAB_STAGE_ID) },
-    h('span', { class: 'stage-lab-name' }, '🔬 実験室'),
-    h('span', { class: 'stage-lab-sub' }, '目標なしで、自由に組んで波形を見る'),
-  );
-  button.addEventListener('click', onPick);
-  return h('section', { class: 'stage-lab', 'aria-label': '実験室' }, button);
 }
 
 /** 見出しの「学ぶ」。学ぶの一覧のその章の見出しへ送る(T145・T153・T236)。 */
@@ -160,7 +145,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
     const save = store.getState().save;
     const pick = (stage: StageDef): void => gotoStage(store, stage.id);
     const groups = groupByWorld(allStages());
-    list.replaceChildren(labCard(() => gotoStage(store, LAB_STAGE_ID)), ...customList(store, () => screen), ...groups.map((g) => worldSection(store, save, g.world, g.stages, pick)));
+    list.replaceChildren(...customList(store, () => screen), ...groups.map((g) => worldSection(store, save, g.world, g.stages, pick)));
     const items = worldNavItems(save, groups);
     const sum = totalStars(items);
     nav.render(items, { text: worldStarsText(sum), label: `星の合計 ${sum.got} / ${sum.total}` });
@@ -168,21 +153,12 @@ export const mountStageSelect: MountScreen = (root, store) => {
   };
   renderList();
 
-  const coins = createCoinChip(store.getState().save.coins);
-  const shop = h('button', { class: 'btn', type: 'button' }, 'ショップ');
-  shop.addEventListener('click', () => gotoShop(store));
-  const settings = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '設定' }, '⚙');
-  let sheet: Sheet | null = null;
-  settings.addEventListener('click', () => {
-    sheet?.close();
-    sheet = openDataSheet(screen, store);
-  });
-
+  const header = homeHeader(store, () => screen);
   const desk = createDesk(store, () => screen);
   const screen = h(
     'div',
     { class: 'screen stage-select' },
-    h('header', { class: 'header' }, h('h1', { class: 'header-title' }, '回路パズル'), coins.el, shop, settings),
+    header.el,
     homeTabs(store, 'puzzle'),
     desk.el,
     banner,
@@ -206,13 +182,13 @@ export const mountStageSelect: MountScreen = (root, store) => {
   const unsubscribe = store.subscribe((state, prev) => {
     if (state.notice !== prev.notice) paintNotice();
     if (state.save === prev.save) return;
-    coins.set(state.save.coins);
+    header.setCoins(state.save.coins);
     desk.render(state.save);
     renderList();
   });
   return () => {
     unsubscribe();
-    sheet?.close();
+    header.destroy();
     desk.destroy();
     nav.destroy();
     screen.remove();

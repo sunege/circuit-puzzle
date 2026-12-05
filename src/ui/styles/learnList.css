@@ -1,5 +1,16 @@
 /* 「学ぶ」: ホームの切り替えと、単元の一覧(T142・T236)。単元の画面は learn.css */
 
+/* ---- ホームのヘッダーの実験室(T239)。狭い画面は「🔬」だけにして 1 行に収める ---- */
+.header .home-lab {
+  white-space: nowrap;
+}
+
+@media (max-width: 559px) {
+  .header .home-lab-label {
+    display: none;
+  }
+}
+
 /* ---- パズル | 学ぶ ---- */
 .home-tabs {
   display: flex;

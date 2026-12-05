@@ -1,0 +1,38 @@
+import { LAB_STAGE_ID } from '../../stages/lab';
+import { createCoinChip } from '../coins';
+import { h } from '../dom';
+import type { Sheet } from '../sheet';
+import { gotoShop, gotoStage } from '../state';
+import type { AppStore } from '../state';
+import { openDataSheet } from './dataSheet';
+
+export interface HomeHeader {
+  el: HTMLElement;
+  /** コインの表示を変える。 */
+  setCoins(coins: number): void;
+  /** 開いている設定のシートを閉じる(画面の後片付け)。 */
+  destroy(): void;
+}
+
+/**
+ * パズルの一覧と学ぶの一覧のヘッダー(T239): 「回路パズル」・コイン・🔬 実験室・ショップ・⚙。
+ * host は設定のシートを重ねる画面。
+ */
+export function homeHeader(store: AppStore, host: () => HTMLElement): HomeHeader {
+  const coins = createCoinChip(store.getState().save.coins);
+  const lab = h('button', { class: 'btn home-lab', type: 'button', 'data-action': 'open-lab', 'aria-label': '実験室' }, '🔬', h('span', { class: 'home-lab-label' }, ' 実験室'));
+  lab.addEventListener('click', () => gotoStage(store, LAB_STAGE_ID));
+  const shop = h('button', { class: 'btn', type: 'button' }, 'ショップ');
+  shop.addEventListener('click', () => gotoShop(store));
+  const settings = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '設定' }, '⚙');
+  let sheet: Sheet | null = null;
+  settings.addEventListener('click', () => {
+    sheet?.close();
+    sheet = openDataSheet(host(), store);
+  });
+  return {
+    el: h('header', { class: 'header' }, h('h1', { class: 'header-title' }, '回路パズル'), coins.el, lab, shop, settings),
+    setCoins: (n) => coins.set(n),
+    destroy: () => sheet?.close(),
+  };
+}

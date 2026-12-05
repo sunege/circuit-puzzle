@@ -9,7 +9,7 @@ import { confirmDialog } from '../dialog';
 import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
-import { gotoStage, gotoStageSelect, saveBoardNow, updateSave } from '../state';
+import { reenterStage, saveBoardNow, updateSave } from '../state';
 import type { AppStore } from '../state';
 import type { BoardState } from '../../board/model';
 import { startDraft } from '../customDraftStore';
@@ -30,8 +30,7 @@ function partCount(board: BoardState): number {
 /** 保存を適用して、実験室を入り直す(履歴は開いた盤面から始め直す)。 */
 function reenter(store: AppStore, update: Parameters<typeof updateSave>[1]): void {
   updateSave(store, update);
-  gotoStageSelect(store);
-  gotoStage(store, LAB_STAGE_ID);
+  reenterStage(store, LAB_STAGE_ID);
 }
 
 export function openLabFiles(host: HTMLElement, store: AppStore): Sheet {

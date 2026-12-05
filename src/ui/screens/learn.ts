@@ -2,13 +2,11 @@
 import { allChapters, chapterOf, lessonNo } from '../../learn/chapters';
 import { isLearned, learnedCount } from '../../learn/progress';
 import { chapterNavItems, learnedText } from '../chapterNav';
-import { createCoinChip } from '../coins';
 import { h } from '../dom';
-import type { Sheet } from '../sheet';
 import { sumItems } from '../sectionNav';
-import { clearLearnFocus, gotoLearn, gotoShop } from '../state';
+import { clearLearnFocus, gotoLearn } from '../state';
 import type { AppStore, MountScreen } from '../state';
-import { openDataSheet } from './dataSheet';
+import { homeHeader } from './homeHeader';
 import { homeTabs } from './homeTabs';
 import { chapterCountText } from './learnModel';
 import { mountLesson } from './learnLesson';
@@ -65,19 +63,11 @@ function mountList(root: HTMLElement, store: AppStore): () => void {
   };
   renderList();
 
-  const coins = createCoinChip(store.getState().save.coins);
-  const shop = h('button', { class: 'btn', type: 'button' }, 'ショップ');
-  shop.addEventListener('click', () => gotoShop(store));
-  const settings = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '設定' }, '⚙');
-  let sheet: Sheet | null = null;
-  settings.addEventListener('click', () => {
-    sheet?.close();
-    sheet = openDataSheet(screen, store);
-  });
+  const header = homeHeader(store, () => screen);
   const screen = h(
     'div',
     { class: 'screen learn-screen learn-list-screen' },
-    h('header', { class: 'header' }, h('h1', { class: 'header-title' }, '回路パズル'), coins.el, shop, settings),
+    header.el,
     homeTabs(store, 'learn'),
     // 目次と一覧(幅 900 px 以上は左右に、未満は目次のバーが上。T236)
     h('div', { class: 'stage-body' }, nav.el, list),
@@ -99,12 +89,12 @@ function mountList(root: HTMLElement, store: AppStore): () => void {
 
   const unsubscribe = store.subscribe((state, prev) => {
     if (state.save === prev.save) return;
-    coins.set(state.save.coins);
+    header.setCoins(state.save.coins);
     renderList();
   });
   return () => {
     unsubscribe();
-    sheet?.close();
+    header.destroy();
     nav.destroy();
     screen.remove();
   };

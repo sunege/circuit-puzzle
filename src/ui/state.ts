@@ -58,7 +58,11 @@ export interface AppState {
   notice?: string;
   /** 一覧に戻ったとき、中ほどに見せるカードの面の id(直前に遊んだ面。T205)。一覧が使ったら消す。 */
   selectFocus?: number;
+  /** 最後に開いていたホームのタブ。実験室・一覧から来たショップの「←」はここへ戻る(T239)。 */
+  home: HomeTab;
 }
+
+export type HomeTab = 'puzzle' | 'learn';
 
 export type AppStore = Store<AppState>;
 
@@ -66,15 +70,30 @@ export type AppStore = Store<AppState>;
 export type MountScreen = (root: HTMLElement, store: AppStore) => () => void;
 
 export const createAppStore = (save: SaveData = createInitialSave()): AppStore =>
-  createStore<AppState>({ screen: 'stageSelect', play: null, learn: null, save, shopFrom: null });
+  createStore<AppState>({ screen: 'stageSelect', play: null, learn: null, save, shopFrom: null, home: 'puzzle' });
 
-/** 一覧に戻る。play から来たときは、その面(実験室を含む。自作・単元の面は除く)を selectFocus に覚える(T205)。 */
+/** 一覧に戻る。play から来たときは、その面(実験室・自作・単元の面は除く)を selectFocus に覚える(T205・T239)。 */
 export function gotoStageSelect(store: AppStore): void {
   store.setState((s) => {
     const id = s.play?.stageId;
-    const focus = id !== undefined && s.screen === 'play' && id !== CUSTOM_PREVIEW_ID && customIndexOf(id) === null && !isLessonStageId(id) ? id : undefined;
-    return { ...s, screen: 'stageSelect', play: null, learn: null, shopFrom: null, selectFocus: focus };
+    const focus =
+      id !== undefined && s.screen === 'play' && id !== LAB_STAGE_ID && id !== CUSTOM_PREVIEW_ID && customIndexOf(id) === null && !isLessonStageId(id) ? id : undefined;
+    return { ...s, screen: 'stageSelect', play: null, learn: null, shopFrom: null, selectFocus: focus, home: 'puzzle' };
   });
+}
+
+/** 最後に開いていたホームのタブ(パズルの一覧か学ぶの一覧)へ戻る(T239)。 */
+export function gotoHome(store: AppStore): void {
+  if (store.getState().home === 'learn') gotoLearn(store);
+  else gotoStageSelect(store);
+}
+
+/** 同じ面を入り直す(実験室の設定・回路の読み込みなど)。いったん一覧を通すが、ホームのタブは変えない(T239)。 */
+export function reenterStage(store: AppStore, stageId: number): void {
+  const home = store.getState().home;
+  gotoStageSelect(store);
+  gotoStage(store, stageId);
+  store.setState((s) => (s.home === home ? s : { ...s, home }));
 }
 
 /** 一覧が selectFocus を使い終わったら消す(T205)。 */
@@ -93,7 +112,7 @@ export function gotoLearn(store: AppStore, lessonId: string | null = null, focus
     const focus: LearnFocus | undefined =
       lessonId !== null ? undefined : focusChapter !== undefined ? { chapter: focusChapter } : from ? { lesson: from } : undefined;
     const back = lessonId !== null && returnStage !== undefined ? { returnStage } : {};
-    return { ...s, screen: 'learn', play: null, shopFrom: null, learn: { lessonId, card: 0, done: [], ...(focus ? { focus } : {}), ...back } };
+    return { ...s, screen: 'learn', play: null, shopFrom: null, home: 'learn', learn: { lessonId, card: 0, done: [], ...(focus ? { focus } : {}), ...back } };
   });
 }
 
@@ -149,10 +168,10 @@ export function gotoShop(store: AppStore, from: number | null = null): void {
   }));
 }
 
-/** ショップの戻るボタン: 来た面か、一覧へ。 */
+/** ショップの戻るボタン: 来た面か、来たときのホームのタブへ(T239)。 */
 export function leaveShop(store: AppStore): void {
   const { shopFrom: from, play } = store.getState();
-  if (from === null) gotoStageSelect(store);
+  if (from === null) gotoHome(store);
   else if (play && play.stageId === from) {
     // 盤面と履歴はそのまま。支給のトーストはもう出さない。
     store.setState((s) => (s.play ? { ...s, screen: 'play', shopFrom: null, play: { ...s.play, granted: {} } } : s));
@@ -182,6 +201,7 @@ export function gotoStage(store: AppStore, stageId: number): void {
     return {
       screen: 'play',
       shopFrom: null,
+      home: s.home,
       learn: s.learn, // 単元の面から単元へ戻れるように残す(T144)
       save,
       play: {
@@ -262,7 +282,7 @@ export function setUnlockAll(store: AppStore, on: boolean): void {
 
 /** 開発用: 進行データを初期状態に戻して一覧へ。 */
 export function resetSave(store: AppStore): void {
-  store.setState(() => ({ screen: 'stageSelect', play: null, learn: null, shopFrom: null, save: createInitialSave() }));
+  store.setState(() => ({ screen: 'stageSelect', play: null, learn: null, shopFrom: null, home: 'puzzle', save: createInitialSave() }));
 }
 
 /** 盤面の編集を履歴に積む(1 操作 = 1 回)。同じ盤面なら何もしない。 */

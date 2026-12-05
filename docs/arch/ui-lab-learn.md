@@ -6,7 +6,8 @@
 
 #### 入口・状態・play 画面
 
-- 入口: 面の一覧の先頭の `section.stage-lab` > `button.stage-lab-card`「🔬 実験室」。いつでも開ける。押すと `gotoStage(store, LAB_STAGE_ID)`。
+- 入口: パズル・学ぶの一覧のヘッダー(`homeHeader`)の `button[data-action="open-lab"]`「🔬 実験室」(`aria-label="実験室"`。幅 559 px 以下は「🔬」だけ)。いつでも開ける。押すと `gotoStage(store, LAB_STAGE_ID)`。
+  - 実験室の「←」は `gotoHome`(開いたときのホームのタブへ)。設定・回路のファイル・問題にする・試しから戻るの入り直しは `reenterStage(store, id)`(`home` を変えない)。
 - `state.ts`: `gotoStage` は実験室のとき `save.lab.board` を `migrateLabBoard(board, save.lab.source)` と `fitLabBoard` に通して復元し(手持ちには合わせない)、保存がなければ `labInitialBoard()` で始める。`saveBoardNow` は `stageId === LAB_STAGE_ID` なら `saveLabBoard`。`replaceBoard(store, board)` は履歴に積まず今の盤面を差し替える。
 - `play.ts` は `stage.lab` で分ける: ヘッダーは「実験室」・「ヒント」・コストの目安なし。
   - 信号源は盤の部品で、選ぶとツールバーに「設定」(`data-action="source"`。`InteractionOptions.onSourceSettings(partId)`)。`screens/sourceSheet.ts` の `openSourceSheet(host, store, partId)` が `screens/labMode.ts` の `openLabSource(host, current, onPick)`(波の形・大きさ・速さ。`.lab-chip` の `aria-pressed`)を開き、選ぶたびに `setPartParams`。開いている間の変更は履歴 1 件にまとめる(最初の変更で `pushBoard`、あとは `replaceBoard`)。 「AM」の行(なし / 声 100・150・200 Hz。深さは `LAB_MOD_DEPTH` = 0.5 固定。雑音のときは隠す)と、足す波があるときの「足す波の AM」の行(T218。`withMod`・`withExtraMod`・`LAB_MOD_HZS` は `stages/lab.ts`)。
