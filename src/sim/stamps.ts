@@ -168,6 +168,11 @@ export function multiplierEmf(vx: number, vy: number): number {
   return Math.max(-OPAMP_VSAT, Math.min(OPAMP_VSAT, (vx * vy) / MULTIPLIER_SCALE_V));
 }
 
+/** 遅延の起電力: D ステップ前の入力電圧(上限で切る) */
+export function delayEmf(vPast: number): number {
+  return Math.max(-OPAMP_VSAT, Math.min(OPAMP_VSAT, vPast));
+}
+
 /** 乗算器の出力: out–GND に 1/MULTIPLIER_OUT_OHMS S と、GND → out に emf/ohms A。入力には何も書かない */
 export function stampMultiplier(sys: System, out: NodeId, emf: number): void {
   stampConductance(sys, out, 0, 1 / MULTIPLIER_OUT_OHMS);

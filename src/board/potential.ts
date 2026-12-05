@@ -56,6 +56,8 @@ function edgesOf(el: ElementSpec, t: number): [number, number][] {
       return [[el.out, 0]]; // 出力は GND に対して出す。+ と − は辺にしない
     case 'multiplier':
       return [[el.out, 0]]; // 乗算器(T230)も同じ。X・Y は辺にしない
+    case 'delay':
+      return [[el.out, 0]]; // 遅延(T246)も同じ。入力は辺にしない
     case 'gate':
       return [[el.out, 0]]; // 論理ゲート(T116)も同じ。入力は辺にしない
   }

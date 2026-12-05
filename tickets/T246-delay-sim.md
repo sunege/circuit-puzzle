@@ -41,3 +41,7 @@
 - 遅れの長さを電圧で変えること(コーラス・フランジャー)
 
 ## 実装メモ
+- 試作の数値はすべて本物の実装で通った(値の変更なし)。遅延は `transient.ts` の `delayBuf`(Map)で持ち、起電力は `stamps.ts` の `delayEmf`、はじいた音は `source.ts` の `pluckShape`。
+- 型の網羅のため `board/potential.ts`(`edgesOf` に delay = 出力は GND への辺)、`ui/format.ts`(波の名前「はじいた音」)、`ui/board/symbols.ts`(信号源の丸の中の仮の印 `wavePath`)を最小限だけ触った。盤の部品・記号・設定の UI は T247。
+- 遅延のネットリスト化(`board/netlist.ts`)は未対応(T247)。
+

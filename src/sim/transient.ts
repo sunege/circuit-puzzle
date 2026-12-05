@@ -11,6 +11,7 @@ import {
   SWITCH_CLOSED_OHMS,
   SWITCH_OPEN_OHMS,
   createSystem,
+  delayEmf,
   multiplierEmf,
   stampAmmeter,
   stampCapacitor,
@@ -63,6 +64,8 @@ function terminals(el: ElementSpec): NodeId[] {
       return [el.plus, el.minus, el.out];
     case 'multiplier':
       return [el.x, el.y, el.out];
+    case 'delay':
+      return [el.inp, el.out];
     case 'gate':
       return [...el.inputs, el.out];
   }
@@ -120,7 +123,7 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
     } else if (el.kind === 'spdt') {
       currents[`${el.id}:a`] = new Float64Array(len); // common → a
       currents[`${el.id}:b`] = new Float64Array(len); // common → b
-    } else if (el.kind === 'multiplier') {
+    } else if (el.kind === 'multiplier' || el.kind === 'delay') {
       currents[`${el.id}:out`] = new Float64Array(len);
     } else if (el.kind === 'transformer') {
       currents[`${el.id}:p`] = new Float64Array(len);
@@ -140,6 +143,9 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
   for (const el of elements) if (el.kind === 'transformer') xfModel.set(el.id, transformerModel(el.ratio, dt));
   // 乗算器(T230): 次のステップの起電力(直前の v_x·v_y/10)。n = 0 は 0 V
   const mulEmf = new Map<string, number>();
+  // 遅延(T246): 長さ D の輪のバッファ(初めは 0)。D = max(1, round(τ/dt))
+  const delayBuf = new Map<string, Float64Array>();
+  for (const el of elements) if (el.kind === 'delay') delayBuf.set(el.id, new Float64Array(Math.max(1, Math.round(el.seconds / dt))));
   // 状態を持つ素子(ダイオードなど)。状態はステップ間で引き継ぐ
   const devices = new DeviceBank(elements);
   for (const id of devices.currentIds()) currents[id] = new Float64Array(len);
@@ -190,6 +196,11 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
           case 'multiplier':
             stampMultiplier(sys, el.out, mulEmf.get(el.id) ?? 0);
             break;
+          case 'delay': {
+            const buf = delayBuf.get(el.id) as Float64Array;
+            stampMultiplier(sys, el.out, delayEmf(buf[n % buf.length]));
+            break;
+          }
           case 'diode':
           case 'led':
           case 'zener':
@@ -253,6 +264,10 @@ export function simulate(netlist: Netlist, options: SimOptions): SimResult {
       } else if (el.kind === 'multiplier') {
         currents[`${el.id}:out`][r] = ((mulEmf.get(el.id) ?? 0) - v(el.out)) / MULTIPLIER_OUT_OHMS;
         mulEmf.set(el.id, multiplierEmf(v(el.x), v(el.y)));
+      } else if (el.kind === 'delay') {
+        const buf = delayBuf.get(el.id) as Float64Array;
+        currents[`${el.id}:out`][r] = (delayEmf(buf[n % buf.length]) - v(el.out)) / MULTIPLIER_OUT_OHMS;
+        buf[n % buf.length] = v(el.inp);
       } else if (el.kind === 'inductor') {
         const amps = inductorCurrent(el.henries, dt, indCurrent.get(el.id) ?? 0, v(el.a) - v(el.b));
         indCurrent.set(el.id, amps);

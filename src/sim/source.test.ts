@@ -211,3 +211,28 @@ describe('雑音の信号源', () => {
     }
   });
 });
+
+describe('はじいた音(pluck)', () => {
+  const near = (a: number, e: number): void => expect(Math.abs(a - e)).toBeLessThanOrEqual(Math.max(1e-6, Math.abs(e) * 1e-3));
+  it('波形の値', () => {
+    const p: SourceParams = { amplitude: 1, hz: 440, wave: 'pluck' };
+    near(sourceEmf(p, 0), 0);
+    near(sourceEmf(p, 0.0005), 0.976923);
+    near(sourceEmf(p, 0.0013), -0.210106);
+    near(sourceEmf(p, 0.0371), 0.380172);
+    near(sourceEmf(p, 0.2003), 0.131233);
+    near(sourceEmf({ amplitude: 2, hz: 220, wave: 'pluck' }, 0.0013), 1.220247);
+  });
+  it('0〜1.2 s の最大', () => {
+    let m = 0;
+    for (let i = 0; i <= 30000; i++) m = Math.max(m, Math.abs(sourceEmf({ amplitude: 1, hz: 440, wave: 'pluck' }, i * 4e-5)));
+    near(m, 1.6178);
+  });
+  it('読み込み: pluck は読めて、mod は拒む', () => {
+    const fail = (path: string, msg: string): never => {
+      throw new Error(`${path} ${msg}`);
+    };
+    expect(readSourceParams({ amplitude: 1, hz: 440, wave: 'pluck' }, 'p', fail).wave).toBe('pluck');
+    expect(() => readSourceParams({ amplitude: 1, hz: 440, wave: 'pluck', mod: { depth: 0.5, hz: 5 } }, 'p', fail)).toThrow();
+  });
+});

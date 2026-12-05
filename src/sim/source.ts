@@ -1,7 +1,7 @@
 import { bandNoise } from './noise';
 import type { AmMod, PeriodicWave, SourceParams, Wave } from './types';
 
-export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'noise'];
+export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'noise', 'pluck'];
 
 /** 雑音の種の最大(2^31 − 1) */
 export const SEED_MAX = 2147483647;
@@ -28,10 +28,27 @@ export function waveShape(wave: PeriodicWave, x: number): number {
   }
 }
 
+/** はじいた音の倍音の数と、基本の減衰の時定数 [s](k 倍音の時定数は PLUCK_DECAY_S/√k) */
+export const PLUCK_HARMONICS = 6;
+export const PLUCK_DECAY_S = 0.1;
+
+/** はじいた音の波形(振れ幅 1)。t = 0 に 1 回はじくだけ。t < 0 は 0。 */
+export function pluckShape(hz: number, t: number): number {
+  if (t < 0) return 0;
+  let sum = 0;
+  for (let k = 1; k <= PLUCK_HARMONICS; k++) sum += (Math.exp((-t * Math.sqrt(k)) / PLUCK_DECAY_S) * Math.sin(2 * Math.PI * k * hz * t)) / k;
+  return sum;
+}
+
 /** 信号源の時刻 t [s] の起電力 [V]。 */
 export function sourceEmf(p: SourceParams, t: number): number {
   const wave = p.wave ?? 'sine';
-  const main = wave === 'noise' ? bandNoise(p.seed ?? 1, p.amplitude, p.hz, t) : p.amplitude * waveShape(wave, p.hz * t) * envelope(p.mod, t);
+  const main =
+    wave === 'noise'
+      ? bandNoise(p.seed ?? 1, p.amplitude, p.hz, t)
+      : wave === 'pluck'
+        ? p.amplitude * pluckShape(p.hz, t)
+        : p.amplitude * waveShape(wave, p.hz * t) * envelope(p.mod, t);
   let v = (p.offset ?? 0) + main;
   if (p.extra) v += p.extra.amplitude * envelope(p.extra.mod, t) * Math.sin(2 * Math.PI * p.extra.hz * t);
   return v;
@@ -87,6 +104,7 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
   }
   if (o.mod !== undefined) {
     if (p.wave === 'noise') fail(`${path}.mod`, 'は雑音には付けられません');
+    if (p.wave === 'pluck') fail(`${path}.mod`, 'ははじいた音には付けられません');
     p.mod = readMod(o.mod, `${path}.mod`);
   }
   return p;

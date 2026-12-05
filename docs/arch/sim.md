@@ -19,6 +19,7 @@
 - スイッチの状態は、時刻 tₙ + 1e-9 以下のイベントをすべて適用した状態。
 - 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ)·(1 + mod.depth·sin(2π·mod.hz·tₙ)) + extra.amplitude·(1 + extra.mod.depth·sin(2π·extra.mod.hz·tₙ))·sin(2π·extra.hz·tₙ)`(mod・extra.mod がなければ括弧は 1。AM は T218。雑音には mod を付けない)(`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1。wave 省略は sine、offset 省略は 0。
 - 雑音(T138): `wave: 'noise'` のとき主な波は `bandNoise(seed ?? 1, amplitude, hz, t)`(`src/sim/noise.ts`。`mix32`・`noiseGauss(stream, k)`・`NOISE_POINTS_PER_HZ` = 4 も export。t と seed だけで決まる)。offset・extra は足す。
+- はじいた音(`wave: 'pluck'`): 主な波は `amplitude·Σ_{k=1..6} (1/k)·e^(−t·√k/0.1)·sin(2π·k·hz·t)`(`pluckShape(hz, t)`、`PLUCK_HARMONICS` = 6・`PLUCK_DECAY_S` = 0.1。t < 0 は 0。t = 0 に 1 回はじくだけ)。offset・extra は足す。mod は付けない。
 - 熱雑音(T139): `SimOptions.thermalNoise` があると、各抵抗に電流源(標準偏差 √(2kT/(R·dt)))を並列に足す。
 
 ### 3.3 素子モデル
@@ -41,6 +42,7 @@
 | `opamp` | plus, minus, out | 区分線形の 3 状態。電源は内蔵とみなし、出力は GND に対して出す。入力に電流は流れない。線形: out–GND に 1 Ω と GND → out に A·(v₊ − v₋)/1 Ω の電流源(A = 1e5)。上: out–GND に 1 Ω と +9 V/1 Ω の電流源。下: −9 V。out へ流れ出る電流 (目標 − v_out)/1 Ω を `<id>:out` に記録 |
 | `gate` | inputs[], out | 論理ゲート(`src/sim/gate.ts`)。`op` は `GateOp` = `'and' \| 'or' \| 'not' \| 'nand' \| 'nor' \| 'xor'`(`not` は入力 1 本)。電源は内蔵 5 V、出力は GND に対して出す。入力に電流は流れない(つないでいない入力は gmin で 0 V)。low・high: out–GND に 1/10 Ω、high なら GND → out に 5/10 A の電流源。out へ流れ出る電流を `<id>:out` に記録 |
 | `multiplier` | x, y, out | 乗算器(`src/sim/stamps.ts` の `stampMultiplier`)。OUT = X·Y ÷ `MULTIPLIER_SCALE_V`(10)、上限 ±`OPAMP_VSAT`(9 V)、出力抵抗 `MULTIPLIER_OUT_OHMS`(1 Ω)。出力は GND に対して出す。入力に電流は流れない。**陽に解く**(`DeviceBank` には入れない): ステップ n の起電力 = `multiplierEmf`(直前のステップの v_x, v_y)(n = 0 は 0 V)なので、出力は入力より 1 ステップ遅れる。out–GND に 1 S と GND → out に e A。`transient.ts` が次の e を持つ。out へ流れ出る電流 (e − v_out)/1 Ω を `<id>:out` に記録。負帰還の中に入れると 1 ステップ遅れで暴れることがある |
+| `delay` | inp, out, seconds | 遅延の IC。OUT = τ 秒前の入力、上限 ±`OPAMP_VSAT`、出力抵抗 1 Ω、出力は GND に対して出す(入力に電流は流れない)。**陽に解く**: 遅れのステップ数 D = max(1, round(seconds / dt))(割り切れないときは丸める)。長さ D の輪のバッファ(初めは 0)を素子ごとに持ち、ステップ n の起電力 = `delayEmf(buf[n mod D])`(n < D は 0 V)、解いたあと buf[n mod D] = v_inp。スタンプは `stampMultiplier` と同じ。`<id>:out` に (e − v_out)/1 Ω を記録 |
 | `transformer` | p1, p2, s1, s2, ratio | 結合コイル(`src/sim/transformer.ts`)。p1–p2 が一次・s1–s2 が二次、**p1 と s1 が巻き始め(点)**。`ratio` = 巻数比 n(一次 : 二次 = n : 1)。L1 = `XF_PRIMARY_H` = 10 H、L2 = L1/n²、結合 k = `XF_COUPLING` = 0.999、巻線抵抗 `XF_PRIMARY_OHMS` = 100 Ω(二次は /n²)。係数は `simulate` の始めに素子ごと 1 回(`transformerModel`)、スタンプは `stampTransformer`。状態は `transient.ts` が持つ(`DeviceBank` には入れない)。p1・s1 へ流れ込む電流を `<id>:p`・`<id>:s`(負荷へ出しているときは負)に記録。直流は通らず、一次と二次は電気的につながらない |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
@@ -88,8 +90,8 @@ class DeviceBank {                   // constructor(elements, models: Partial<Mo
 export type NodeId = number; // 0 = 接地
 export type SwitchEvent = { t: number; closed: boolean };
 export type SpdtEvent = { t: number; to: 'a' | 'b' };
-export type Wave = 'sine' | 'square' | 'triangle' | 'noise';
-export type PeriodicWave = Exclude<Wave, 'noise'>;   // waveShape の引数
+export type Wave = 'sine' | 'square' | 'triangle' | 'noise' | 'pluck';
+export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck'>;   // waveShape の引数
 export interface AmMod { depth: number; hz: number } // 振れ幅 × (1 + depth·sin(2π·hz·t))
 export interface SourceParams {
   amplitude: number;                  // V
@@ -97,7 +99,7 @@ export interface SourceParams {
   wave?: Wave;                        // 省略は sine
   seed?: number;                      // 0〜2147483647 の整数、省略は 1。noise のときだけ意味を持つ
   offset?: number;                    // V。省略は 0
-  mod?: AmMod;                        // 主の波の振れ幅の変調(AM)。{ depth: 0〜1, hz: 声 }。noise には付けない
+  mod?: AmMod;                        // 主の波の振れ幅の変調(AM)。{ depth: 0〜1, hz: 声 }。noise・pluck には付けない
   extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す。mod は足す波の AM
 }
 export type ElementSpec = /* kind ごとの union。kind と端子名は 3.3 の表のとおり(型の全文は types.ts)。各要素に id: string */;
@@ -129,7 +131,7 @@ export const WAVES: readonly Wave[];
 export function waveShape(wave: PeriodicWave, x: number): number;  // x は周期を単位にした位相
 export function sourceEmf(p: SourceParams, t: number): number;
 export function readSourceParams(v: unknown, path: string, fail: (path: string, msg: string) => never): SourceParams;
-// 有限の数・hz > 0・wave は WAVES のどれか・seed・extra・mod(depth は 0 以上 1 以下、hz は正、noise に mod は不可)も調べる。不正なら fail(場所, 理由)。validateStage とセーブの読み込みが使う
+// 有限の数・hz > 0・wave は WAVES のどれか・seed・extra・mod(depth は 0 以上 1 以下、hz は正、noise・pluck に mod は不可)も調べる。不正なら fail(場所, 理由)。validateStage とセーブの読み込みが使う
 ```
 
 ```ts
@@ -163,7 +165,7 @@ export const LED_VF = 2.0, LED_ON_OHMS = 10, ZENER_BREAKDOWN_OHMS = 2, MOS_VTH =
 export interface System { G: Float64Array[]; b: Float64Array }
 export function createSystem(nodeCount: number): System;
 // stampConductance・stampCurrent(from から引いて to へ)・stampVccs(from, to, p, q, gm。電流 gm·(v_p − v_q)。行列は非対称)・stampDrop(from, to, vf, ohms)・stampGmin
-// stampResistor・stampSource・stampAmmeter・stampCapacitor・stampInductor(+ inductorCurrent)・stampSwitch・stampSpdt・stampDiode(+ diodeCurrent)・stampMultiplier(sys, out, emf)・multiplierEmf(vx, vy)(÷10 して ±9 V で切る。陽に解く素子は `transient.ts` が直前の値を Map で持つ)
+// stampResistor・stampSource・stampAmmeter・stampCapacitor・stampInductor(+ inductorCurrent)・stampSwitch・stampSpdt・stampDiode(+ diodeCurrent)・stampMultiplier(sys, out, emf)・delayEmf(v)・multiplierEmf(vx, vy)(÷10 して ±9 V で切る。陽に解く素子は `transient.ts` が直前の値を Map で持つ)
 ```
 
 `simulate` は最初に全素子を検証し(節点の範囲外は `Error`、未実装の kind は `Error('not implemented: <kind>')`)、ステップごとに `createSystem` → スタンプ → `solveLinear` で解く。スイッチのイベントは配列の順序によらず時刻の昇順に適用する。
