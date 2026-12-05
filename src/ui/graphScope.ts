@@ -60,7 +60,7 @@ export function scopeLegendItems(traces: readonly ScopeTrace[]): LegendItem[] {
 }
 
 /** 出している線を描く(出力の線の上)。pts は点列 → 座標の文字列。 */
-export function appendScopeLines(svg: SVGSVGElement, traces: readonly ScopeTrace[], pts: (series: Series) => string[]): void {
+export function appendScopeLines(svg: SVGElement, traces: readonly ScopeTrace[], pts: (series: Series) => string[]): void {
   for (const t of shownScopeTraces(traces)) {
     svg.append(s('polyline', { class: `g-scope ch-${t.ch + 1}${t.faded ? ' faded' : ''}`, points: pts(t.series).join(' ') }));
   }

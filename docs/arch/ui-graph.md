@@ -88,6 +88,7 @@
   - 置き場所は `labels.ts` の `placeCalloutScored`(値の文字・鍵の印・他の札・盤の枠を避ける。`free` も返す)で、数値の大きい順。道ごとに長い区間から最大 3 本まで探し、どこも重なるなら札を出さない。
 
 - **電圧の拡大・カーソル(T256)**: `renderGraph` の電圧の拡大(`labView.volt`)は実験室と、`puzzleView.ts` の `canViewPuzzle` の面(実験室・単元・ブラックボックス・論理・キャリア・**左の軸が電圧でない(電流だけの)面**を除く waveform/ripple/oscillation)で効く(判定区間の拡大中は効かない)。縦軸の範囲は `graphLeftRange.ts` の `leftRange({ judge, view, shown, k, clipMarks, auto })`(判定区間の拡大 > 電圧の拡大 > 自動)。拡大中は軸を切らず、`.g-clip` の札はパズルでは出さない(実験室は出す)。線は枠に張り付く。水平カーソルは measureController が実験室とパズルの面で `createGraphHCursor` を使う。見出し行のボタンは `screens/puzzleHeadButtons.ts`(arch/ui-lab-learn.md)。
+- **データの線は枠で clip する**: `graphClip.ts` の `appendDataLayer(svg, box)` が枠の `clipPath`(id は呼ぶたびに連番)付きの `<g class="g-data">` を返し、直前の出力・帯・目標・出力・オシロ・入力・試しの線はその中に描く。軸・目盛り・凡例・札・カーソルは clip しない。
 - graph.ts から分けた小さな部品: `graphClipMarks.ts`(`appendClipMarks`)・`graphPaths.ts`(`tracePaths`)。measureController から分けたもの: `screens/measureViewKey.ts`(`labViewKey`・`labGraphNote`・`keepLegendFocus`・`switchMarkKey`・`reducedMotion`)。
 
 ### 8.5b 電流の流れの表示

@@ -8,6 +8,7 @@ import { bandHalfWidth } from './graphAxis';
 import { leftRange } from './graphLeftRange';
 import { canViewPuzzle } from './puzzleView';
 import { tracePaths } from './graphPaths';
+import { appendDataLayer } from './graphClip';
 import { appendClipMarks } from './graphClipMarks';
 import type { ClipMark } from './graphClipMarks';
 import type { StageDef } from '../stages/types';
@@ -236,18 +237,19 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (right) appendRightAxis(svg, { x1, y0, y1, lo: right.lo, hi: right.hi, ticks: right.ticks, unitLabel: rightUnit.label, probe: Math.max(0, firstRight(pr.out) >= 0 ? firstRight(pr.out) : firstRight(pr.live)) });
 
   // 直前の出力(灰色)は最背面: 直前の出力 → 帯・目標 → 出力・試しの線
+  const data = appendDataLayer(svg, { x0, x1, y0, y1 }); // データの線は枠で切る(拡大してもはみ出さない)
   const pts = (series: Series, offset: number, y: (v: number) => number = Y): string[] =>
     envelopePoints(series, (i) => XS(series, i), y) ??
     Array.from({ length: series.values.length }, (_, i) => `${XS(series, i).toFixed(1)},${y(series.values[i] + offset).toFixed(1)}`);
   prevs.forEach((o, p) => {
-    if (!hide(p)) svg.append(s('polyline', { class: `g-prev probe-${p}`, points: pts(o, 0, ycOf(p)).join(' ') }));
+    if (!hide(p)) data.append(s('polyline', { class: `g-prev probe-${p}`, points: pts(o, 0, ycOf(p)).join(' ') }));
   });
 
   // 判定しない区間(fromS より前)を薄く塗る(ripple・oscillation・fromS 付きの waveform)
   if (skipUntil !== null) {
     const xf = Math.min(x1, Math.max(x0, XT(skipUntil)));
     if (xf - x0 > 1) {
-      svg.append(
+      data.append(
         s('rect', { class: 'g-skip', x: x0, y: y1, width: xf - x0, height: y0 - y1 }),
         // スイッチのラベル(下端)と重なるなら上端に出す
         s('text', { class: 'g-skip-text', x: (x0 + xf) / 2, y: marks.some((m) => m.t < skipUntil) ? y1 + 12 : y0 - 6, 'text-anchor': 'middle' }, '判定しない区間'),
@@ -257,7 +259,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // ripple の面: 判定区間に「平均 ± 許容」の帯とリップルの上限線を描く
   if (ripple && avg !== undefined) {
     const xf = Math.min(x1, Math.max(x0, XT(ripple.fromS)));
-    svg.append(
+    data.append(
       s('rect', {
         class: 'g-band probe-0',
         x: xf,
@@ -268,7 +270,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     );
     for (const sign of [1, -1]) {
       const y = Y(avg + sign * rippleHalf);
-      svg.append(s('line', { class: 'g-ripple-limit', x1: xf, x2: x1, y1: y, y2: y }));
+      data.append(s('line', { class: 'g-ripple-limit', x1: xf, x2: x1, y1: y, y2: y }));
     }
   }
 
@@ -278,28 +280,28 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       const b = bandFrom > 0 ? clipSeries(target.samples[p], stage.durationS, skipUntil ?? 0) : t;
       const upper = pts(b, halves[p], yOf(p));
       const lower = pts(b, -halves[p], yOf(p)).reverse();
-      svg.append(s('polygon', { class: `g-band probe-${p}`, points: [...upper, ...lower].join(' ') }));
+      data.append(s('polygon', { class: `g-band probe-${p}`, points: [...upper, ...lower].join(' ') }));
     }
   });
   if (!lab) {
     targets.forEach((t, p) => {
       if (hide(p)) return;
       const band = envBands?.[p];
-      svg.append(band ? envelopeBandPolygon(band, p, XS, yOf(p)) : s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0, yOf(p)).join(' ') }));
+      data.append(band ? envelopeBandPolygon(band, p, XS, yOf(p)) : s('polyline', { class: `g-target probe-${p}`, points: pts(t, 0, yOf(p)).join(' ') }));
     });
   }
   if (input.trace !== 'reserve') {
     outputs.forEach((o, p) => {
       if (hide(p)) return;
-      svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
+      data.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
     });
   }
-  appendScopeLines(svg, scopes, (series) => pts(series, 0, (v) => Math.min(y0, Math.max(y1, Y(v))))); // オシロの線(出力の上)
-  if (inp && !inp.hidden) svg.append(...inputOutlines(inp.band, (series) => pts(series, 0))); // 入力の包絡線の輪郭(出力の上。塗りなし)
+  appendScopeLines(data, scopes, (series) => pts(series, 0, (v) => Math.min(y0, Math.max(y1, Y(v))))); // オシロの線(出力の上)
+  if (inp && !inp.hidden) data.append(...inputOutlines(inp.band, (series) => pts(series, 0))); // 入力の包絡線の輪郭(出力の上。塗りなし)
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {
     if (pr.live.hidden(p)) return;
-    svg.append(s('polyline', { class: `g-live probe-${p}`, points: pts(o, 0, ycOf(p, pr.live)).join(' ') }));
+    data.append(s('polyline', { class: `g-live probe-${p}`, points: pts(o, 0, ycOf(p, pr.live)).join(' ') }));
   });
   // 縦軸を切ったときの札(「↑ 1.2 kV」)。測定があれば演出中も出す
   if (outputs.length > 0 || lives.length > 0) {
