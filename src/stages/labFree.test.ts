@@ -3,7 +3,7 @@ import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
 import { LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { addPart, EMPTY_BOARD, setPartParams, validateBoard } from '../board/model';
 import type { BoardState } from '../board/model';
-import { applyClear, createInitialSave, fitBoardToInventory, labUnlockedTypes, placeableItemCount } from '../game/progress';
+import { applyClear, createInitialSave, fitBoardToStock, labUnlockedTypes, placeableItemCount } from '../game/progress';
 import { availabilityReason, placeCheck, trayItems, trayTypes } from '../ui/placement';
 import { swapChoice } from '../ui/swapModel';
 import { evaluateBoard } from './evaluate';
@@ -56,9 +56,9 @@ describe('実験室は数と値の制限なし(T89)', () => {
     expect(s.ok && s.board.parts[s.board.parts.length - 1].params).toEqual(LAB_DEFAULT_SOURCE);
     expect(placeCheck(EMPTY_BOARD, getStage(8), 'acSource', 1, 1, save).ok).toBe(false);
   });
-  it('fitBoardToInventory は何もしない。交換は買わずにそのまま', () => {
+  it('fitBoardToStock は何もしない。交換は買わずにそのまま', () => {
     const b = addPart(EMPTY_BOARD, { type: 'capacitor', x: 2, y: 2, value: 1e-4 });
-    expect(fitBoardToInventory(save, LAB_STAGE, b)).toBe(b);
+    expect(fitBoardToStock(save, LAB_STAGE, b)).toBe(b);
     expect(swapChoice(save, LAB_STAGE, b, b.parts[0], 'capacitor:0.001')).toEqual({ kind: 'free' });
   });
   it('電池 3 個・信号源 2 個の盤面が検証と評価を通る', () => {

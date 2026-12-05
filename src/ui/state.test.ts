@@ -6,14 +6,14 @@ import { clearLearnFocus, clearSelectFocus, createAppStore, addCoins, finishLess
 import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
-  it('初登場の素子を 1 回だけ支給し、granted に入れる', () => {
+  it('初登場の素子を 1 回だけ手持ちに足し、granted に入れる', () => {
     const store = createAppStore();
     gotoStage(store, 5);
     expect(store.getState().play?.granted).toEqual({ switch: 1 });
-    expect(store.getState().save.inventory.switch).toBe(1);
+    expect(store.getState().save.hand.filter((k) => k === 'switch')).toHaveLength(1);
     gotoStage(store, 5);
     expect(store.getState().play?.granted).toEqual({});
-    expect(store.getState().save.inventory.switch).toBe(1);
+    expect(store.getState().save.hand.filter((k) => k === 'switch')).toHaveLength(1);
   });
 
   it('前回の盤面を復元する(restored)。なければ固定部品だけ', () => {

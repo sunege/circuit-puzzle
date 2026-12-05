@@ -1,5 +1,6 @@
 // 進行と経済の定数(初期案。プレイテストで調整する)。
 import type { ItemKey } from '../board/items';
+import type { PartType } from '../board/model';
 
 /** 種類ごとの値段(値によらず同じ。T31)。 */
 export const PRICES = {
@@ -30,7 +31,7 @@ export const PRICES = {
 } as const;
 export const REWARD_FIRST_CLEAR = 20;
 export const REWARD_PER_STAR = 5; // 新しく取った星 1 つごと(クリアの星も含む)
-/** 初期の手持ち(品物ごと): 電池 1.5 V・9 V、抵抗 1 kΩ ×2・2 kΩ・10 kΩ・20 kΩ。 */
+/** 初期の品物(最初から在庫にあり、手持ちに出ている): 電池 1.5 V・9 V、抵抗 1 kΩ・2 kΩ・10 kΩ・20 kΩ。数は初期のセーブを移すときの「無料でもらった数」にだけ使う。 */
 export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {
   'battery:1.5': 1,
   'battery:9': 1,
@@ -39,9 +40,9 @@ export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {
   'resistor:10000': 1,
   'resistor:20000': 1,
 };
-export const SELL_RATE = 1.0; // 買値と同額で売り戻せる
+export const SELL_RATE = 1.0; // 品物(goods)を買った値段で売り戻す割合
 
-/** 素子が初登場する面。この面をクリアするとショップで買える(交流電源・電流計は売らない)。 */
+/** 素子が初登場する面。この面をクリアすると、その種類のすべての値が在庫に入る(交流電源・電流計は入らない)。 */
 export const PART_DEBUT_STAGE = {
   battery: 1,
   resistor: 2,
@@ -65,7 +66,7 @@ export const PART_DEBUT_STAGE = {
   multiplier: 100, // 面 100(ポーンと鳴らす。T233。99 の乗算器は固定部品)
 } as const;
 
-/** 初登場ではないが、この面をクリアするとショップで買え、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
+/** 初登場ではないが、この面をクリアすると在庫に入り、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
 export const PART_UNLOCK_STAGE = { gateAnd: 68, gateOr: 68, gateNot: 68, gateNor: 68 } as const;
 
 /** ショップの品物の種類(T185): 盤の色・配線の色・道具・作業机の飾り(T186)。 */
@@ -98,3 +99,12 @@ export const GOODS: readonly GoodDef[] = [
   { id: 'desk-scope', kind: 'desk', name: 'オシロスコープ', price: 250, note: '波形を見る計測器', fact: '電圧の変わり方を波形で見る計測器。このゲームのグラフもその仲間です。' },
   { id: 'desk-trophy', kind: 'desk', name: '金のトロフィー', price: 500, note: '机の主役', fact: '腕のいい回路の作り手のしるし。' },
 ];
+
+export function priceOf(type: PartType): number | undefined {
+  return (PRICES as Partial<Record<PartType, number>>)[type];
+}
+
+/** 在庫に入る面(初登場の面。なければ `PART_UNLOCK_STAGE`)。 */
+export function debutStageOf(type: PartType): number | undefined {
+  return (PART_DEBUT_STAGE as Partial<Record<PartType, number>>)[type] ?? (PART_UNLOCK_STAGE as Partial<Record<PartType, number>>)[type];
+}

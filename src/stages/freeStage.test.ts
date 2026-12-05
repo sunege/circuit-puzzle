@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_BOARD, addPart, validateBoard, withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
-import { createInitialSave, fitBoardToInventory, placeableItemCount } from '../game/progress';
+import { createInitialSave, fitBoardToStock, placeableItemCount } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
@@ -24,7 +24,7 @@ function resistors(n: number, value = 1000): BoardState {
   return board;
 }
 
-const rich: SaveData = { ...createInitialSave(), inventory: { 'resistor:1000': 20, 'battery:9': 3 } };
+const rich: SaveData = createInitialSave();
 
 describe('自由な面(T50)', () => {
   it('limits を省いた面だけが自由な面', () => {
@@ -47,12 +47,12 @@ describe('自由な面(T50)', () => {
     expect(typeLimitOf(getStage(2), 'resistor')).toBe(2);
   });
 
-  it('抵抗は何本でも置ける(手持ちの分だけ)', () => {
+  it('抵抗は何本でも置ける(在庫の値なら)', () => {
     const stage = freeStage();
     const board = resistors(9);
     expect(validateBoard(board, constraintsOf(stage))).toEqual([]);
-    expect(placeableItemCount(rich, stage, board, 'resistor:1000')).toBe(11);
-    expect(fitBoardToInventory(rich, stage, board)).toBe(board);
+    expect(placeableItemCount(rich, stage, board, 'resistor:1000')).toBe(Infinity);
+    expect(fitBoardToStock(rich, stage, board)).toBe(board);
   });
 
   it('電池は置けず、validateBoard が電池を弾く', () => {
@@ -64,7 +64,7 @@ describe('自由な面(T50)', () => {
     const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, withBattery));
     expect(ev.judge).toBeNull();
     // 前回の盤面からは電池だけ外す(抵抗は残す)
-    const fitted = fitBoardToInventory(rich, stage, withBattery);
+    const fitted = fitBoardToStock(rich, stage, withBattery);
     expect(fitted.parts.map((p) => p.type)).toEqual(['resistor', 'resistor']);
   });
 

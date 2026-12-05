@@ -5,7 +5,7 @@ import { hasItemValue, parseItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
 import { setPartType, setPartValue } from '../../board/model';
 import type { PlacedPart } from '../../board/model';
-import { buy } from '../../game/progress';
+import { buy } from '../handBridge';
 import { isInventoryFree } from '../../stages/types';
 import { setLastUsed } from '../lastUsed';
 import { placeTurned } from '../autoTurn';

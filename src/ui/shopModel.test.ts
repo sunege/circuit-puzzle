@@ -41,11 +41,11 @@ describe('decadeTabs', () => {
 
 describe('ownedGroups', () => {
   it('種類ごと・値の小さい順にまとめる', () => {
-    const save: SaveData = { ...createInitialSave(), inventory: { 'resistor:20000': 1, 'resistor:1000': 2, switch: 1, 'battery:9': 1, bogus: 3 } };
+    const save: SaveData = { ...createInitialSave(), hand: ['resistor:20000', 'resistor:1000', 'switch', 'battery:9', 'bogus'] };
     const groups = ownedGroups(save);
     expect(groups.map((g) => g.type)).toEqual(['battery', 'resistor', 'switch']);
     expect(groups[1]?.items.map((i) => i.key)).toEqual(['resistor:1000', 'resistor:20000']);
-    expect(ownedChipText('resistor', 1000, 2)).toBe('1 kΩ ×2');
+    expect(ownedChipText('resistor', 1000, 2)).toBe('1 kΩ ×2'); // T241 で消える
     expect(ownedChipText('switch', undefined, 1)).toBe('×1');
   });
 });

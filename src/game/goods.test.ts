@@ -98,7 +98,7 @@ describe('setLook', () => {
 });
 
 describe('parseSave の品物', () => {
-  const base = { version: 4, coins: 0, inventory: {}, stages: {}, debutsGranted: [] };
+  const base = { version: 5, coins: 0, hand: [], stages: {}, debutsGranted: [] };
   it('知らない id・重複の goods を捨てる', () => {
     const s = parseSave({ ...base, goods: ['wire-red', 'nope', 'wire-red', 3, 'calc'] });
     expect(s?.goods).toEqual(['wire-red', 'calc']);

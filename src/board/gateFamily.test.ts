@@ -1,6 +1,6 @@
 // T121: AND・OR・NOT・NOR(論理ゲートのまとまり)。
 import { describe, expect, it } from 'vitest';
-import { applyClear, createInitialSave, debutStageOf, isPurchasable, labUnlockedTypes } from '../game/progress';
+import { applyClear, createInitialSave, debutStageOf, isInStock, labUnlockedTypes } from '../game/progress';
 import { simulate } from '../sim/transient';
 import type { ElementSpec, SimResult } from '../sim/types';
 import { getStage } from '../stages';
@@ -77,13 +77,13 @@ describe('論理ゲートのまとまり', () => {
 });
 
 describe('開放', () => {
-  it('面 68 のクリアで買え、トレイに出る。面 68 の limits では使えない', () => {
+  it('面 68 のクリアで在庫に入り、トレイに出る。面 68 の limits では使えない', () => {
     const s0 = createInitialSave();
-    expect(isPurchasable(s0, 'gateAnd')).toBe(false);
+    expect(isInStock(s0, 'gateAnd')).toBe(false);
         const s1 = applyClear(s0, 68, { clear: true, precision: false, cost: false }, { parts: [], wires: [] }).save;
     expect(debutStageOf('gateNor')).toBe(68);
     for (const t of ['gateAnd', 'gateOr', 'gateNot', 'gateNor'] as const) {
-      expect(isPurchasable(s1, t)).toBe(true);
+      expect(isInStock(s1, t)).toBe(true);
       expect(labUnlockedTypes()).toContain(t);
     }
     const lim = getStage(68).limits as Record<string, number> | undefined;

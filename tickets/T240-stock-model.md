@@ -69,3 +69,8 @@
 - 実験室・自作の問題・単元の面の分岐
 
 ## 実装メモ
+- `src/game/stock.ts` を新設(在庫・手持ち・`fitBoardToStock`)。`priceOf`・`debutStageOf` は economy.ts へ移し progress.ts から再 export。`placeableItemCount` は progress.ts に残した。キーの全部は `CATALOG` の候補 + 実験室の小さいコンデンサ(`parseItemKey` と同じ判定)。
+- v4 の移し替えは、正しくないキーを捨てる(個数が壊れていれば従来どおり不正)。通しのテストは 3535・2525・3290・2350 でそのまま通り、各面に入った時点の在庫を確かめる。
+- 画面は `src/ui/handBridge.ts` のつなぎ(旧 `ownedCount` = 手持ちにあれば 1、`buy`/`sell` = 手持ちに出す・しまう、`isPurchasable` = 在庫)。T241 で消す。`trayItems` は allowedValues のある種類で「使える値 ∩ 在庫」、ほかは手持ち。交換の `buy` は在庫から手持ちに出して交換(コインは見ない)。
+- T241 が触る UI のテスト(placement・trayModel・swapModel・shopModel・state)は、つなぎの動きに合わせて直してある。画面は崩れていてよい。
+

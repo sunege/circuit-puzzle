@@ -12,26 +12,23 @@ const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
 });
 
 describe('swapChoice', () => {
-  const base = cleared({ ...createInitialSave(), coins: 20, inventory: { 'resistor:1000': 1, 'resistor:1800': 2 } }, 1, 2, 3);
+  const base = cleared({ ...createInitialSave(), hand: ['resistor:1000', 'resistor:1800'] }, 1, 2, 3);
   const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1000 });
   const part = board.parts[0];
 
-  it('今の値は current、余りのある値は spare(盤上の分を引く)', () => {
+  it('今の値は current、手持ちにあり盤に置いていない値は spare(T241 で見直す)', () => {
     expect(swapChoice(base, stage4, board, part, 'resistor:1000')).toEqual({ kind: 'current' });
-    expect(swapChoice(base, stage4, board, part, 'resistor:1800')).toEqual({ kind: 'spare', left: 2 });
+    expect(swapChoice(base, stage4, board, part, 'resistor:1800')).toEqual({ kind: 'spare', left: 1 });
     const two = addPart(board, { type: 'resistor', x: 1, y: 4, value: 1800 });
-    expect(swapChoice(base, stage4, two, part, 'resistor:1800')).toEqual({ kind: 'spare', left: 1 });
+    expect(swapChoice(base, stage4, two, part, 'resistor:1800')).toEqual({ kind: 'buy' });
   });
 
-  it('持っていない値は値段、コインが足りなければ押せない', () => {
-    expect(swapChoice(base, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'buy', price: 5 });
-    const poor = { ...base, coins: 4 };
-    const c = swapChoice(poor, stage4, board, part, 'resistor:3300');
-    expect(c.kind).toBe('blocked');
-    expect(swapChipInfo(c).disabled).toBe(true);
+  it('手持ちにない在庫の値は buy(押すと手持ちに出して交換する)。コインは見ない', () => {
+    expect(swapChoice(base, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'buy' });
+    expect(swapChoice({ ...base, coins: 0 }, stage4, board, part, 'resistor:3300')).toEqual({ kind: 'buy' });
   });
 
-  it('まだ買えない種類・allowedValues にない値は押せない', () => {
+  it('在庫にない値・allowedValues にない値は押せない', () => {
     const fresh = { ...base, stages: {} };
     expect(swapChoice(fresh, stage4, board, part, 'resistor:3300').kind).toBe('blocked');
     const b3 = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1800 });
@@ -48,14 +45,14 @@ describe('swapChipInfo', () => {
   it('状態ごとの文字', () => {
     expect(swapChipInfo({ kind: 'current' })).toMatchObject({ sub: 'いま', current: true });
     expect(swapChipInfo({ kind: 'spare', left: 2 })).toMatchObject({ sub: '×2', emphasis: true });
-    expect(swapChipInfo({ kind: 'buy', price: 5 })).toMatchObject({ sub: '5 コイン' });
-    expect(swapChipInfo({ kind: 'buy', price: 5 }).disabled).toBeUndefined();
+    expect(swapChipInfo({ kind: 'buy' })).toMatchObject({ sub: '在庫' });
+    expect(swapChipInfo({ kind: 'buy' }).disabled).toBeUndefined();
   });
 });
 
 describe('ownedSwapKeys', () => {
   const save = cleared(
-    { ...createInitialSave(), coins: 20, inventory: { 'resistor:1000': 2, 'resistor:2000': 1, 'resistor:10000': 1, 'resistor:3300': 1 } },
+    { ...createInitialSave(), hand: ['resistor:1000', 'resistor:2000', 'resistor:10000', 'resistor:3300'] },
     1,
     2,
     3,
@@ -77,11 +74,11 @@ describe('まとまりの種類の交換(T120)', () => {
   const stage = { ...getStage(23), limits: { npn: 1, pnp: 1, resistor: 2 } };
   const board = addPart(EMPTY_BOARD, { type: 'npn', x: 3, y: 4 });
   const part = board.parts[0];
-  const unlocked: SaveData = { ...createInitialSave(), coins: 500, debugUnlockAll: true, inventory: { npn: 1 } };
+  const unlocked: SaveData = { ...createInitialSave(), coins: 500, debugUnlockAll: true, hand: ['npn'] };
 
-  it('手持ちに PNP があれば spare、なく買えれば buy、limits にない種類は blocked', () => {
+  it('手持ちに PNP があれば spare、なく在庫にあれば buy、limits にない種類は blocked', () => {
     expect(swapChoice(unlocked, stage, board, part, 'npn')).toEqual({ kind: 'current' });
-    expect(swapChoice({ ...unlocked, inventory: { npn: 1, pnp: 2 } }, stage, board, part, 'pnp')).toEqual({ kind: 'spare', left: 2 });
+    expect(swapChoice({ ...unlocked, hand: ['npn', 'pnp'] }, stage, board, part, 'pnp')).toEqual({ kind: 'spare', left: 1 });
     expect(swapChoice(unlocked, stage, board, part, 'pnp').kind).toBe('buy');
     expect(swapChoice(unlocked, stage, board, part, 'nmos').kind).toBe('blocked');
     expect(swapChoice(unlocked, stage, board, part, 'resistor:1000').kind).toBe('blocked');
@@ -89,7 +86,7 @@ describe('まとまりの種類の交換(T120)', () => {
 
   it('替える先の種類が面の上限に達していれば blocked', () => {
     const two = addPart(board, { type: 'pnp', x: 8, y: 4 });
-    expect(swapChoice({ ...unlocked, inventory: { npn: 1, pnp: 2 } }, stage, two, part, 'pnp').kind).toBe('blocked');
+    expect(swapChoice({ ...unlocked, hand: ['npn', 'pnp'] }, stage, two, part, 'pnp').kind).toBe('blocked');
   });
 
   it('familySwapTypes / canSwapFamily: その面で使える仲間だけ。NPN だけの面は選べない', () => {

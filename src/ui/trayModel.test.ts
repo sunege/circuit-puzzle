@@ -11,8 +11,9 @@ import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, init
 const stage4 = getStage(4);
 const stage10 = getStage(10);
 
+/** 手持ちを keys にした save(個数は見ない)。全開放で、どの値も在庫にある。 */
 function withInventory(inventory: Record<string, number>): SaveData {
-  return { ...createInitialSave(), inventory };
+  return { ...createInitialSave(), hand: Object.keys(inventory).filter((k) => inventory[k] > 0), debugUnlockAll: true };
 }
 
 describe('initialTrayType', () => {
@@ -51,20 +52,22 @@ describe('自由な面(T50)', () => {
     expect(tabCountText(free, board, 'resistor')).toBe('2 個');
   });
 
-  it('手持ちがあれば ok、尽きたら inventory(上限にはならない)', () => {
+  it('手持ちに出ていれば、何本置いても ok。手持ちが空なら inventory(上限にはならない)', () => {
     const save = withInventory({ 'resistor:1000': 1 });
     expect(trayTypeReason(save, free, EMPTY_BOARD, 'resistor')).toBe('ok');
     const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
-    expect(trayTypeReason(save, free, board, 'resistor')).toBe('inventory');
+    expect(trayTypeReason(save, free, board, 'resistor')).toBe('ok');
+    expect(trayTypeReason(withInventory({}), free, board, 'resistor')).toBe('inventory');
     expect(initialTrayType(withInventory({ diode: 1 }), free, EMPTY_BOARD)).toBe('diode');
   });
 });
 
-describe('sellableCount', () => {
-  it('盤に置いた分は売れない', () => {
+describe('sellableCount(T241 で消える)', () => {
+  it('手持ちに出ていて盤に置いていなければ 1、置いていれば 0', () => {
     const save = withInventory({ 'resistor:1000': 3 });
     const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
-    expect(sellableCount(save, board, 'resistor:1000')).toBe(2);
+    expect(sellableCount(save, EMPTY_BOARD, 'resistor:1000')).toBe(1);
+    expect(sellableCount(save, board, 'resistor:1000')).toBe(0);
     expect(sellableCount(save, EMPTY_BOARD, 'resistor:3000')).toBe(0);
   });
 });
@@ -88,9 +91,7 @@ describe('defaultPlaceKey(T82)', () => {
     expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor', 'resistor:2000')).toBe('resistor:2000');
   });
 
-  it('最後に使った値が置けなければ、置ける最小の値', () => {
-    const board = addPart(EMPTY_BOARD, { type: 'resistor', x: 2, y: 2, value: 1000 });
-    expect(defaultPlaceKey(save, stage4, board, 'resistor', 'resistor:1000')).toBe('resistor:2000');
+  it('最後に使った値が手持ちになければ、置ける最小の値', () => {
     expect(defaultPlaceKey(save, stage4, EMPTY_BOARD, 'resistor')).toBe('resistor:1000');
   });
 

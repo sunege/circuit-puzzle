@@ -6,7 +6,8 @@ import type { ItemKey } from '../board/items';
 import { addPart, defaultTiming, movePart, rotatePart, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, NewPart, PartType, PlacedPart, Rot, ValuedType } from '../board/model';
 import { MARKER_LAST, MARKER_MAX, addMarker, firstOffMarker, markerMoveProblem, moveMarker, removeMarker } from '../board/markers';
-import { isPurchasable, labUnlockedTypes, ownedCount, ownedTypeCount, placeableItemCount } from '../game/progress';
+import { labUnlockedTypes, placeableItemCount, stockKeys } from '../game/progress';
+import { ownedCount } from './handBridge';
 import type { SaveData } from '../game/progress';
 import { LAB_DEFAULT_SOURCE } from '../stages/lab';
 import { markerRulesOf } from '../stages/fixtures';
@@ -89,7 +90,7 @@ export function trayTypeShown(stage: Pick<StageDef, 'limits' | 'lab'>, t: PartTy
   if ((!CATALOG[t].placeable && !LAB_ONLY_TYPES.includes(t)) || typeLimitOf(stage, t) <= 0) return false;
   if (stage.lab && save) return labUnlockedTypes().includes(t);
   if (!isFreeStage(stage) || !save) return true;
-  return ownedTypeCount(save, t) > 0 || isPurchasable(save, defaultItemKey(t));
+  return stockKeys(save, t).length > 0;
 }
 
 /**
@@ -103,8 +104,9 @@ export function trayItems(save: SaveData, stage: StageLike, type: PartType): Ite
     return [...values].sort((a, b) => a - b).map((v) => itemKey(type, v));
   }
   const items: { key: ItemKey; value: number }[] = [];
-  for (const [key, n] of Object.entries(save.inventory)) {
-    if (n <= 0) continue;
+  // 使える値が決まっている種類は「使える値 ∩ 在庫」、そのほかは手持ち(T241 で画面を直す)
+  const keys = stage.allowedValues?.[type as ValuedType] ? stockKeys(save, type) : save.hand;
+  for (const key of keys) {
     const item = parseItemKey(key);
     if (!item || item.type !== type || !valueAllowed(stage, type, item.value)) continue;
     items.push({ key, value: item.value ?? 0 });

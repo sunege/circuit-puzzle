@@ -5,7 +5,7 @@ import { formatValue, hasItemValue, itemKey, parseItemKey } from '../board/items
 import type { ItemKey } from '../board/items';
 import type { PartType, ValuedType } from '../board/model';
 import { PRICES } from '../game/economy';
-import { ownedCount } from '../game/progress';
+import { ownedCount } from './handBridge';
 import type { SaveData } from '../game/progress';
 import { typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
@@ -50,10 +50,10 @@ export function ownedGroups(save: SaveData): OwnedGroup[] {
   const groups: OwnedGroup[] = [];
   for (const type of SHOP_TYPES) {
     const items: OwnedGroup['items'] = [];
-    for (const [key, count] of Object.entries(save.inventory)) {
+    for (const key of save.hand) {
       const item = parseItemKey(key);
-      if (!item || item.type !== type || count <= 0) continue;
-      items.push(item.value === undefined ? { key, count } : { key, value: item.value, count });
+      if (!item || item.type !== type) continue;
+      items.push(item.value === undefined ? { key, count: 1 } : { key, value: item.value, count: 1 });
     }
     if (items.length === 0) continue;
     items.sort((a, b) => (a.value ?? 0) - (b.value ?? 0));

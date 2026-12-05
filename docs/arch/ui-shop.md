@@ -10,7 +10,7 @@
   - `createAppStore(save?)`、`updateSave(store, fn)`、`saveBoardNow(store, stageId, board)`、開発用の `addCoins` `resetSave`、デバッグ用の `setUnlockAll`(T79)。
   - `gotoShop(store, from?)`: `from` が今の `play.stageId` なら `play` を残して `screen: 'shop'`、それ以外は `play: null`。
   - `leaveShop(store)`(T80): `play` が残っていて `play.stageId === shopFrom` なら `screen: 'play'` に戻すだけ(盤面・履歴は同じ参照、`granted` は `{}`)。なければ `gotoStage` か一覧へ。
-  - `gotoStage` は `enterStage` で支給し、`lastBoard` があれば `fitBoardToInventory` を通して復元する(`PlayState.granted` = 支給の内訳、`restored` = 復元したか)。
+  - `gotoStage` は `enterStage` で支給し、`lastBoard` があれば `fitBoardToStock` を通して復元する(`PlayState.granted` = 支給の内訳、`restored` = 復元したか)。
 - `app.ts`: `startApp(root, storage)`。起動時に `loadSave`、`save` が変わるたびに `writeSave`(例外は握りつぶして続行)。`browserStorage()` は localStorage が使えなければ null。
 - `play.ts`:
   - ヘッダーのコインは `coins.ts` の `createCoinChip(coins, onClick?)`。onClick があれば `button.coin-chip`(`aria-label`「ショップを開く(N コイン)」)で、押すと `gotoShop(store, stage.id)`。結果シートの `onShop` も同じ。

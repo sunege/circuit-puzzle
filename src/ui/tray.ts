@@ -1,7 +1,7 @@
 import { defaultItemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType } from '../board/model';
-import { isPurchasable } from '../game/progress';
+import { isPurchasable } from './handBridge';
 import type { SaveData } from '../game/progress';
 import type { StageDef } from '../stages/types';
 import { h } from './dom';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addPart } from '../board/model';
 import type { BoardState } from '../board/model';
-import { createInitialSave, fitBoardToInventory, placeableItemCount } from '../game/progress';
+import { createInitialSave, fitBoardToStock, placeableItemCount } from '../game/progress';
 import { trayItems, trayTypes } from '../ui/placement';
 import { customStageFromLab, customStageId } from './custom';
 import type { CustomStageInput } from './custom';
@@ -147,9 +147,9 @@ describe('customStageFromLab(T108)', () => {
 
 describe('自作の問題は手持ちを使わない(T108)', () => {
   const s = make();
-  const save = { ...createInitialSave(), inventory: {} };
+  const save = { ...createInitialSave(), hand: [] };
 
-  it('手持ち 0 の抵抗を上限 1 まで置ける。2 個目は上限で置けない', () => {
+  it('在庫にない値の抵抗を上限 1 まで置ける。2 個目は上限で置けない', () => {
     expect(placeableItemCount(save, s, { parts: [], wires: [] }, 'resistor:20000')).toBe(1);
     expect(placeableItemCount(save, s, { parts: [], wires: [] }, 'resistor:47')).toBe(1);
     const one = addPart({ parts: [], wires: [] }, { type: 'resistor', x: 6, y: 7, rot: 90, value: 20000 });
@@ -163,10 +163,10 @@ describe('自作の問題は手持ちを使わない(T108)', () => {
     expect(trayItems(save, s, 'resistor').length).toBeGreaterThan(10);
   });
 
-  it('fitBoardToInventory は手持ちを見ず、上限だけで外す', () => {
+  it('fitBoardToStock は在庫を見ず、上限だけで外す', () => {
     let b = addPart({ parts: [], wires: [] }, { type: 'resistor', x: 6, y: 7, rot: 90, value: 20000 });
-    expect(fitBoardToInventory(save, s, b)).toBe(b);
+    expect(fitBoardToStock(save, s, b)).toBe(b);
     b = addPart(b, { type: 'resistor', x: 9, y: 7, rot: 90, value: 20000 });
-    expect(fitBoardToInventory(save, s, b).parts.length).toBe(1);
+    expect(fitBoardToStock(save, s, b).parts.length).toBe(1);
   });
 });

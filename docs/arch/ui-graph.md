@@ -149,7 +149,7 @@
 
 ### 8.11 上限の見せ方と想定解
 
-- `placement.ts`: `availabilityReason(save, stage, board, key)` → `'ok' | 'stageLimit' | 'inventory'`(`AvailabilityReason`)。置けるなら ok、その種類を置いた数が面の上限に達していれば stageLimit、そうでなくその品物が足りなければ inventory。自由な面では電池だけが stageLimit になり、ほかは手持ちが尽きると inventory。
+- `placement.ts`: `availabilityReason(save, stage, board, key)` → `'ok' | 'stageLimit' | 'inventory'`(`AvailabilityReason`)。置けるなら ok、その種類を置いた数が面の上限に達していれば stageLimit、そうでなくその品物が在庫にない(trayItems に出ない)なら inventory。自由な面では電池だけが stageLimit になる。
 - `screens/result.ts`: `ResultOptions.onReference`(結果シートの「想定解を見る」)と、一覧用の `remainingStarsText(cleared, stars)`(「あと: 精度・コスト」。クリア済みで星が欠けている面だけ。それ以外は null)。`screens/stageSelect.ts` が星の下に `.stage-rest` で出す。
 - **面の一覧**: `screens/stageSelect.ts` はスクロールする箱 `.stage-worlds` に、ワールド(`stages/worlds.ts` の `groupByWorld`)ごとの `section.stage-world` を並べる。
   - 見出し `h2.stage-world-head` は 番号・題・表示の番号の範囲(`displayNo` の最初〜最後)・右端に `worldStarsText(worldStars(save, stages))`(`.stage-world-stars`、全部取ると `.complete`)。

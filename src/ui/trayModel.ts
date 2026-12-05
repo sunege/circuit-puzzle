@@ -4,7 +4,7 @@ import type { PartFamily } from '../board/catalog';
 import { defaultItemKey, hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType } from '../board/model';
-import { ownedCount } from '../game/progress';
+import { ownedCount } from './handBridge';
 import type { SaveData } from '../game/progress';
 import { isFreeStage, isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';

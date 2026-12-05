@@ -3,7 +3,7 @@ import { CATALOG, PART_FAMILIES, familyOf } from '../board/catalog';
 import { hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, PlacedPart } from '../board/model';
-import { isPurchasable, ownedCount, priceOf } from '../game/progress';
+import { isPurchasable, ownedCount } from './handBridge';
 import type { SaveData } from '../game/progress';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
@@ -17,7 +17,7 @@ type StageLike = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 
  * 交換の候補 1 つの状態。
  * - current: 今の値。
  * - spare: 手持ちに余りがある(手持ち − 盤上のその品物 ≥ 1)。押すとそのまま交換する。
- * - buy: 持っていない(余りがない)が買える。押すと 1 個買って交換する。
+ * - buy: 手持ちに余りはないが在庫にある。押すと手持ちに出して交換する(T241 で見直す)。
  * - free: 実験室(T89)・自作の問題(T108)。手持ちを使わず、押すとそのまま交換する。
  * - blocked: 押せない(short はチップの下の文字、title は詳しい理由)。
  */
@@ -25,7 +25,7 @@ export type SwapChoice =
   | { kind: 'current' }
   | { kind: 'spare'; left: number }
   | { kind: 'free' }
-  | { kind: 'buy'; price: number }
+  | { kind: 'buy' }
   | { kind: 'blocked'; short: string; title: string };
 
 export const SWAP_UNUSABLE = { short: '使えません', title: 'この面では使えません' } as const;
@@ -47,14 +47,8 @@ export function swapChoice(save: SaveData, stage: StageLike, board: BoardState, 
   if (isInventoryFree(stage)) return { kind: 'free' };
   const left = ownedCount(save, key) - placedItemCount(board, key);
   if (left > 0) return { kind: 'spare', left };
-  const price = priceOf(item.type);
-  if (price === undefined || !isPurchasable(save, key)) {
-    return { kind: 'blocked', short: '買えません', title: 'まだショップで買えません' };
-  }
-  if (save.coins < price) {
-    return { kind: 'blocked', short: `${price} コイン`, title: `コインが足りません(${price} コイン必要)` };
-  }
-  return { kind: 'buy', price };
+  if (!isPurchasable(save, key)) return { kind: 'blocked', short: '在庫なし', title: 'まだ在庫にありません' };
+  return { kind: 'buy' };
 }
 
 /** 値の格子のチップの中身。 */
@@ -67,7 +61,7 @@ export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
     case 'free':
       return { sub: '', title: 'この値に交換' };
     case 'buy':
-      return { sub: `${choice.price} コイン`, title: `1 個買って交換(${choice.price} コイン)` };
+      return { sub: '在庫', title: '在庫から出して交換' };
     case 'blocked':
       return { sub: choice.short, disabled: true, title: choice.title };
   }

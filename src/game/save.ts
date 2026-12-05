@@ -6,11 +6,12 @@ import { normalizeWires, timingProblem } from '../board/model';
 import type { BoardState, GridPoint, PartType, PlacedPart, Rot, SwitchTiming, Wire } from '../board/model';
 import { readSourceParams } from '../sim/source';
 import type { SourceParams } from '../sim/types';
-import { INITIAL_INVENTORY } from './economy';
+import { INITIAL_INVENTORY, priceOf } from './economy';
+import { INITIAL_KEYS, debutOfStage } from './stock';
 import { parseLabSettings } from '../stages/lab';
 import { parseCustomEntries } from './customStages';
 import { parseGoods, parseLook } from './goods';
-import { createInitialSave, priceOf, type LabSave, type LabSlot, type SaveData, type StageProgress } from './progress';
+import { createInitialSave, type LabSave, type LabSlot, type SaveData, type StageProgress } from './progress';
 
 export const SAVE_KEY = 'circuit-puzzle:save:v1';
 
@@ -185,39 +186,81 @@ function oldInventoryCoins(v: Obj): number | null {
   return coins;
 }
 
-/** version 4 の手持ち(品物ごと)を検証する。不正なら null。0 の項目は落とす。 */
+/** version 4 の手持ち(品物ごとの個数)を検証する。個数が不正なら null、正しくないキー・0 の項目は捨てる。 */
 function parseInventory(v: Obj): Record<ItemKey, number> | null {
   const out: Record<ItemKey, number> = {};
   for (const [k, n] of Object.entries(v)) {
-    if (!parseItemKey(k) || !isCount(n)) return null;
-    if (n > 0) out[k] = n;
+    if (!isCount(n)) return null;
+    if (n > 0 && parseItemKey(k)) out[k] = n;
   }
   return out;
 }
 
+/** version 4 の品物ごとの個数から、手持ちの並び(初期の品物 → `CATALOG` の種類の順・値の小さい順)と、買った分のコインを求める。 */
+function handFromInventory(inventory: Record<ItemKey, number>, debutsGranted: readonly number[]): { hand: ItemKey[]; refund: number } {
+  const free: Record<ItemKey, number> = { ...INITIAL_INVENTORY };
+  for (const id of debutsGranted) for (const [k, n] of Object.entries(debutOfStage(id))) free[k] = (free[k] ?? 0) + n;
+  let refund = 0;
+  for (const [k, n] of Object.entries(inventory)) {
+    const type = parseItemKey(k)?.type;
+    refund += Math.max(0, n - (free[k] ?? 0)) * (type ? (priceOf(type) ?? 0) : 0);
+  }
+  const rest = Object.keys(inventory)
+    .filter((k) => !INITIAL_KEYS.includes(k))
+    .sort((a, b) => {
+      const ia = parseItemKey(a);
+      const ib = parseItemKey(b);
+      const ta = PART_TYPES.indexOf(ia?.type ?? '');
+      const tb = PART_TYPES.indexOf(ib?.type ?? '');
+      return ta - tb || (ia?.value ?? 0) - (ib?.value ?? 0);
+    });
+  return { hand: [...INITIAL_KEYS.filter((k) => k in inventory), ...rest], refund };
+}
+
+/** version 5 の手持ち(キーの配列)を検証する。正しいキーだけを重複なしで残す。配列でなければ null。 */
+function parseHand(v: unknown): ItemKey[] | null {
+  if (!Array.isArray(v)) return null;
+  return [...new Set(v.filter((k): k is string => typeof k === 'string' && parseItemKey(k) !== null))];
+}
+
 /**
- * 形を検証して SaveData(version 4)にする。不正なら null。
- * version 1〜3 も受け付けて移行する: 古い手持ちはすべて値段どおりコインに換え、手持ちは初期の詰め合わせ、
- * debutsGranted は空にする(面に入り直すと新しい支給を受け取る)。version 1・2 の lastBoard は捨てる。
+ * 形を検証して SaveData(version 5)にする。不正なら null。
+ * version 4 は、持っていた品物を全部手持ちに出し、買った分(持っていた数 − 初期と debut で無料でもらった数)を
+ * 種類の値段でコインに戻す。version 1〜3 は、古い手持ちをすべて値段どおりコインに換え、手持ちは初期の品物、
+ * debutsGranted は空にする(面に入り直すと debut を手持ちに足す)。version 1・2 の lastBoard は捨てる。
  */
 export function parseSave(raw: unknown): SaveData | null {
-  if (!isObj(raw) || ![1, 2, 3, 4].includes(raw.version as number) || !isCount(raw.coins)) return null;
-  const old = raw.version !== 4;
+  if (!isObj(raw) || ![1, 2, 3, 4, 5].includes(raw.version as number) || !isCount(raw.coins)) return null;
+  const old = raw.version === 1 || raw.version === 2 || raw.version === 3;
   // version 1・2 の盤面は座標が今の配置(13×13・GND レール)と合わないので捨てる
-  const keepBoard = raw.version === 3 || raw.version === 4;
-  if (!isObj(raw.inventory) || !isObj(raw.stages) || !Array.isArray(raw.debutsGranted)) return null;
+  const keepBoard = raw.version !== 1 && raw.version !== 2;
+  if (!isObj(raw.stages) || !Array.isArray(raw.debutsGranted)) return null;
+  const debutsGranted: number[] = [];
+  for (const id of raw.debutsGranted) {
+    if (!isCount(id)) return null;
+    debutsGranted.push(id);
+  }
 
   let coins = raw.coins;
-  let inventory: Record<ItemKey, number>;
-  if (old) {
-    const refund = oldInventoryCoins(raw.inventory);
-    if (refund === null) return null;
-    coins += refund;
-    inventory = { ...INITIAL_INVENTORY };
-  } else {
-    const parsed = parseInventory(raw.inventory);
+  let hand: ItemKey[];
+  if (raw.version === 5) {
+    const parsed = parseHand(raw.hand);
     if (!parsed) return null;
-    inventory = parsed;
+    hand = parsed;
+  } else {
+    if (!isObj(raw.inventory)) return null;
+    if (old) {
+      const refund = oldInventoryCoins(raw.inventory);
+      if (refund === null) return null;
+      coins += refund;
+      hand = [...INITIAL_KEYS];
+    } else {
+      const inventory = parseInventory(raw.inventory);
+      if (!inventory) return null;
+      const moved = handFromInventory(inventory, debutsGranted);
+      coins += moved.refund;
+      hand = moved.hand;
+    }
   }
   const stages: Record<number, StageProgress> = {};
   for (const [k, s] of Object.entries(raw.stages)) {
@@ -227,12 +270,7 @@ export function parseSave(raw: unknown): SaveData | null {
     if (!stage) return null;
     stages[id] = stage;
   }
-  const debutsGranted: number[] = [];
-  for (const id of raw.debutsGranted) {
-    if (!isCount(id)) return null;
-    debutsGranted.push(id);
-  }
-  const save: SaveData = { version: 4, coins, inventory, stages, debutsGranted: old ? [] : debutsGranted };
+  const save: SaveData = { version: 5, coins, hand, stages, debutsGranted: old ? [] : debutsGranted };
   const lab = parseLab(raw.lab);
   if (lab) save.lab = lab;
   if (raw.debugUnlockAll === true) save.debugUnlockAll = true;

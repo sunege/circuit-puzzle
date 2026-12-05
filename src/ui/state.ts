@@ -2,7 +2,7 @@ import { withoutFixedWires } from '../board/fixed';
 import { EMPTY_BOARD, clearBoard, normalizeWires } from '../board/model';
 import type { ItemKey } from '../board/items';
 import type { BoardState } from '../board/model';
-import { createInitialSave, enterStage, fitBoardToInventory, saveLabBoard, saveStageBoard } from '../game/progress';
+import { createInitialSave, enterStage, fitBoardToStock, saveLabBoard, saveStageBoard } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { createHistory, push, redo, undo } from '../board/history';
 import type { History } from '../board/history';
@@ -194,7 +194,7 @@ export function gotoStage(store: AppStore, stageId: number): void {
     // 実験室の古い盤面(固定の電池・信号源)はふつうの部品に移す。保存がなければ初めの盤面(T89)。盤に入らない物は捨てる(T91)
     const kept = last && stage.lab ? fitLabBoard(migrateLabBoard(last, save.lab?.source), labSettings ?? DEFAULT_LAB_SETTINGS) : last;
     const base = kept
-      ? normalizeWires(withoutFixedWires(fitBoardToInventory(save, stage, kept)))
+      ? normalizeWires(withoutFixedWires(fitBoardToStock(save, stage, kept)))
       : stage.lab ? labInitialBoard(labSettings) : EMPTY_BOARD;
     // 動かせない固定部品・OUT が面の定義と違えば戻す(T87)
     const board = restoreFixtures(stage, withPlayerFixtures(stage, base));

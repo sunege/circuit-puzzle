@@ -1,15 +1,19 @@
 // 進行と経済の純粋ロジック。SaveData を受け取り、新しい SaveData を返す。
-import { parseItemKey, partItemKey } from '../board/items';
+import { parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
-import type { BoardState, PartType, ValuedType } from '../board/model';
+import type { BoardState, PartType } from '../board/model';
 import type { SourceParams } from '../sim/types';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import { nextStageId, orderIndex, stageOrder, WORLDS, worldOf } from '../stages/worlds';
 import type { WorldDef } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
 import type { LabSettings } from '../stages/lab';
-import { INITIAL_INVENTORY, PART_DEBUT_STAGE, PART_UNLOCK_STAGE, PRICES, REWARD_FIRST_CLEAR, REWARD_PER_STAR, SELL_RATE } from './economy';
+import { INITIAL_KEYS, addToHand, isInStock, valueAllowed } from './stock';
+import { PART_DEBUT_STAGE, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
+
+export { debutStageOf, priceOf } from './economy';
+export { addToHand, fitBoardToStock, inHand, isInStock, removeFromHand, stockKeys } from './stock';
 
 export interface StageStars {
   clear: boolean;
@@ -55,9 +59,9 @@ export function saveLabSettings(save: SaveData, settings: LabSettings): SaveData
 }
 
 export interface SaveData {
-  version: 4;
+  version: 5;
   coins: number;
-  inventory: Record<ItemKey, number>; // 品物ごとの個数(0 の項目はなくてよい)
+  hand: ItemKey[]; // 手持ち: トレイに出しておく品物(足した順・重複なし。数はない)
   stages: Record<number, StageProgress>;
   debutsGranted: number[]; // debut を支給済みの面 id
   lab?: LabSave; // 実験室の盤面と信号源(T72。省ける)
@@ -76,17 +80,8 @@ export interface Look {
 
 export const NO_STARS: StageStars = { clear: false, precision: false, cost: false };
 
-export function priceOf(type: PartType): number | undefined {
-  return (PRICES as Partial<Record<PartType, number>>)[type];
-}
-
-/** 買えるようになる面(初登場の面。なければ `PART_UNLOCK_STAGE`)。 */
-export function debutStageOf(type: PartType): number | undefined {
-  return (PART_DEBUT_STAGE as Partial<Record<PartType, number>>)[type] ?? (PART_UNLOCK_STAGE as Partial<Record<PartType, number>>)[type];
-}
-
 export function createInitialSave(): SaveData {
-  return { version: 4, coins: 0, inventory: { ...INITIAL_INVENTORY }, stages: {}, debutsGranted: [] };
+  return { version: 5, coins: 0, hand: [...INITIAL_KEYS], stages: {}, debutsGranted: [] };
 }
 
 export function isCleared(save: SaveData, stageId: number): boolean {
@@ -154,29 +149,17 @@ export function nextPlayableId(save: SaveData, stageId: number, worlds: readonly
   return next !== null && canPlay(save, next, worlds) ? next : null;
 }
 
-/** その品物の手持ちの数。 */
-export function ownedCount(save: SaveData, key: ItemKey): number {
-  return save.inventory[key] ?? 0;
-}
-
-/** その種類の品物の手持ちの合計(値を問わない)。 */
-export function ownedTypeCount(save: SaveData, type: PartType): number {
-  let n = 0;
-  for (const [key, count] of Object.entries(save.inventory)) if (parseItemKey(key)?.type === type) n += count;
-  return n;
-}
-
-/** 面に入る。初登場の品物があり、まだ支給していなければ手持ちに足す。 */
+/** 面に入る。初登場の品物があり、まだ支給していなければ、手持ちの末尾に足す(すでにあれば足さない)。 */
 export function enterStage(save: SaveData, stage: StageDef): { save: SaveData; granted: Record<ItemKey, number> } {
   if (!stage.debut || save.debutsGranted.includes(stage.id)) return { save, granted: {} };
-  const inventory = { ...save.inventory };
+  let next: SaveData = { ...save, debutsGranted: [...save.debutsGranted, stage.id] };
   const granted: Record<ItemKey, number> = {};
   for (const [key, n] of Object.entries(stage.debut)) {
     if (n <= 0) continue;
-    inventory[key] = (inventory[key] ?? 0) + n;
+    next = addToHand(next, key);
     granted[key] = n;
   }
-  return { save: { ...save, inventory, debutsGranted: [...save.debutsGranted, stage.id] }, granted };
+  return { save: next, granted };
 }
 
 /** クリアを記録する。初回は REWARD_FIRST_CLEAR、新しく取った星 1 つごとに REWARD_PER_STAR。 */
@@ -214,94 +197,18 @@ export function saveStageBoard(save: SaveData, stageId: number, board: BoardStat
   return { ...save, stages: { ...save.stages, [stageId]: { ...prev, lastBoard: board } } };
 }
 
-/** 品物の種類の初登場の面をクリア済みで、値段がつき、キーが正しければショップで買える。 */
-export function isPurchasable(save: SaveData, key: ItemKey): boolean {
-  const item = parseItemKey(key);
-  if (!item) return false;
-  const debut = debutStageOf(item.type);
-  if (debut === undefined || priceOf(item.type) === undefined) return false;
-  return save.debugUnlockAll === true || isCleared(save, debut);
-}
-
-export function buy(save: SaveData, key: ItemKey): SaveData {
-  const item = parseItemKey(key);
-  const price = item ? priceOf(item.type) : undefined;
-  if (price === undefined || !isPurchasable(save, key)) throw new Error(`${key} はまだ買えません`);
-  if (save.coins < price) throw new Error(`コインが足りません(${price} 必要、持っているのは ${save.coins})`);
-  return {
-    ...save,
-    coins: save.coins - price,
-    inventory: { ...save.inventory, [key]: ownedCount(save, key) + 1 },
-  };
-}
-
-export function sell(save: SaveData, key: ItemKey): SaveData {
-  const item = parseItemKey(key);
-  const price = item ? priceOf(item.type) : undefined;
-  if (price === undefined) throw new Error(`${key} は売れません`);
-  const have = ownedCount(save, key);
-  if (have <= 0) throw new Error(`${key} を持っていません`);
-  const inventory = { ...save.inventory };
-  if (have === 1) delete inventory[key];
-  else inventory[key] = have - 1;
-  return { ...save, coins: save.coins + Math.floor(price * SELL_RATE), inventory };
-}
-
-type StageLimits = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom'>;
-
-/** その品物の値が面の allowedValues で許されるか(値のない種類・制限のない面は許す)。 */
-function valueAllowed(stage: StageLimits, type: PartType, value: number | undefined): boolean {
-  if (value === undefined) return true;
-  const allowed = stage.allowedValues?.[type as ValuedType];
-  return allowed === undefined || allowed.includes(value);
-}
+type StageLimits = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson'>;
 
 /**
- * その品物を盤面にあと何個置けるか。面の上限は種類ごと(自由な面は電池 0・ほかは無制限)、手持ちは品物ごとにかかる:
- * min(種類の上限 − 盤上のその種類の数, 手持ちのその品物 − 盤上のその品物の数)、下限 0。
- * 固定部品は数えない。キーが不正、または allowedValues にない値の品物は 0。
- * 実験室(T89)は手持ちを見ない: 開放済みの種類(`labUnlockedTypes`)なら無制限、そうでなければ 0。
- * 自作の問題(T108)も手持ちを見ず、種類の上限 − 盤上のその種類の数。
+ * その品物を盤面にあと何個置けるか。在庫にない、または allowedValues にない値の品物は 0。
+ * それ以外は 種類の上限 − 盤上のその種類の数(下限 0)。手持ちに出ているかは見ない。固定部品は数えない。
+ * 実験室は、開放済みの種類(`labUnlockedTypes`)なら上限まで、そうでなければ 0。自作・単元の面は在庫も見ず、上限だけ。
  */
 export function placeableItemCount(save: SaveData, stage: StageLimits, board: BoardState, key: ItemKey): number {
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
-  if (stage.lab) {
-    if (!labUnlockedTypes().includes(item.type)) return 0;
-    const placed = board.parts.filter((p) => !p.fixed && p.type === item.type).length;
-    return Math.max(0, typeLimitOf(stage, item.type) - placed); // 電流計は 2 個まで(T183)
-  }
-  const free = isInventoryFree(stage); // 自作の問題(T108)
-  let sameType = 0;
-  let sameItem = 0;
-  for (const p of board.parts) {
-    if (p.fixed || p.type !== item.type) continue;
-    sameType++;
-    if (partItemKey(p) === key) sameItem++;
-  }
-  const byLimit = typeLimitOf(stage, item.type) - sameType;
-  const byOwned = free ? Infinity : ownedCount(save, key) - sameItem;
-  return Math.max(0, Math.min(byLimit, byOwned));
-}
-
-/**
- * 前回の盤面を手持ちに合わせる。品物ごとの手持ちと種類ごとの上限のどちらかを超える部品は、
- * 後ろのものから外す(固定部品は触らない。配線はそのまま残す)。実験室は何もしない。自作の問題(T108)は種類の上限だけを見る。
- */
-export function fitBoardToInventory(save: SaveData, stage: StageDef, board: BoardState): BoardState {
-  if (stage.lab) return board; // 実験室は手持ちを使わない(T89)
-  const free = isInventoryFree(stage);
-  const byType: Partial<Record<PartType, number>> = {};
-  const byItem: Record<ItemKey, number> = {};
-  const parts = board.parts.filter((p) => {
-    if (p.fixed) return true;
-    const key = partItemKey(p);
-    const t = byType[p.type] ?? 0;
-    const k = byItem[key] ?? 0;
-    if (t >= typeLimitOf(stage, p.type) || (!free && k >= ownedCount(save, key))) return false;
-    byType[p.type] = t + 1;
-    byItem[key] = k + 1;
-    return true;
-  });
-  return parts.length === board.parts.length ? board : { ...board, parts };
+  if (stage.lab && !labUnlockedTypes().includes(item.type)) return 0;
+  if (!isInventoryFree(stage) && !isInStock(save, key)) return 0;
+  const placed = board.parts.filter((p) => !p.fixed && p.type === item.type).length;
+  return Math.max(0, typeLimitOf(stage, item.type) - placed);
 }
