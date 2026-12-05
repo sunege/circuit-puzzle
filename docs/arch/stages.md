@@ -8,7 +8,8 @@
 export interface StageDef {
   id: number;                       // 1..
   title: string;
-  goal: string;                     // プレイヤーに見せる目標文。「面 N」と書くと validateStage が拒否する(題名で言い換える)
+  goal: string;                     // プレイヤーに見せる目標文(全文。遊ぶ画面の「詳細」のシートに出す)。「面 N」と書くと validateStage が拒否する(題名で言い換える)
+  brief?: string;                   // 遊ぶ画面の上に常に出す短い目標。BRIEF_MAX(40)字まで・「面 N」は不可。目標だけを書き、作り方の説明は goal に残す。省くと goal を出す
   durationS: number;
   dtS?: number;                     // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・2e-5・1e-5・1e-6・2e-7 のどれか(ALLOWED_DT_S)。省くと 1e-3。ステップ数 durationS/dtS ≤ 30000(MAX_STAGE_STEPS)。lab・custom は 1e-6 以上かつ ≤ 20000
   judge: JudgeSpec;

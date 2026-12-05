@@ -24,6 +24,7 @@ export function validateStage(raw: unknown): StageDef {
     circuitName: str(o.circuitName, 'circuitName'),
     reference: board(o.reference, 'reference'),
   };
+  if (o.brief !== undefined) stage.brief = str(o.brief, 'brief');
   if (o.fixedWires !== undefined) {
     stage.fixedWires = arr(o.fixedWires, 'fixedWires').map((w, i): Wire => ({ ...wire(w, `fixedWires[${i}]`), fixed: true }));
   }

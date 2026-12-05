@@ -4,6 +4,7 @@
  */
 @import './base.css';
 @import './layout.css';
+@import './goal.css';
 @import './board.css';
 @import './graph.css';
 @import './graphEnvelope.css';

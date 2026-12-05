@@ -1,0 +1,46 @@
+/* ---- play 画面の目標の帯(screens/goalBar.ts) ---- */
+/* 短い目標を常に出す(2 行まで。はみ出すと末尾に …)。右端の「詳細」で全文をシートに */
+.goal {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.goal-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-s);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.goal.has-more {
+  padding-block: 2px;
+}
+
+.goal.has-more .goal-text {
+  cursor: pointer;
+}
+
+/* 帯が高くならないよう小さめ。指で押せる大きさは保つ */
+.goal-more {
+  flex: none;
+  min-height: 28px;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+  color: var(--accent);
+}
+
+.goal-more[hidden] {
+  display: none;
+}

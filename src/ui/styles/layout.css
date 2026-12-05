@@ -132,28 +132,6 @@
 }
 
 /* ---- play 画面 ---- */
-/* 目標文は常に出す。2 行まで(はみ出すと末尾に …)、タップで全文 */
-.goal {
-  flex: none;
-  margin: 0;
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--font-s);
-  line-height: 1.4;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-.goal:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
 .board-area {
   flex: 1;
   min-height: 0;

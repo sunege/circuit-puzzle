@@ -24,7 +24,9 @@ export interface SlotDef {
 export interface StageDef {
   id: number; // 1..
   title: string; // 例: "電池をつなぐ"
-  goal: string; // プレイヤーに見せる目標文
+  goal: string; // プレイヤーに見せる目標文(全文。遊ぶ画面の「詳細」で出す)
+  /** 遊ぶ画面の上に常に出す短い目標(40 字まで)。作り方の説明は入れない。省くと goal を出す */
+  brief?: string;
   durationS: number;
   dtS?: number; // 時間刻み [s]。1e-3・5e-4・2e-4・1e-4・2e-5・1e-5・1e-6・2e-7 のどれか。省くと 1e-3
   judge: JudgeSpec;

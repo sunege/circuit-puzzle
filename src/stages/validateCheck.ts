@@ -8,13 +8,19 @@ import { ALLOWED_DT_S, constraintsOf, isTimingLocked, MAX_STAGE_STEPS } from './
 import type { StageDef } from './types';
 import { fail } from './validateParse';
 
+/** 短い目標(brief)の字数の上限。狭い画面の 2 行に収まる長さ */
+export const BRIEF_MAX = 40;
+
 export function checkConsistency(stage: StageDef): void {
   const { cols, rows } = stage.board;
   const inside = (x: number, y: number): boolean => x >= 0 && x < cols && y >= 0 && y < rows;
   const where = `ステージ ${stage.id}`;
 
+  if (stage.brief !== undefined && [...stage.brief].length > BRIEF_MAX) fail('brief', `は ${BRIEF_MAX} 字まで`);
   // 面の番号は並びで変わるので、文に「面 N」と書かない(T73。題名で言い換える)
-  for (const [path, text] of [['goal', stage.goal], ...stage.hints.map((t, i): [string, string] => [`hints[${i}]`, t])]) {
+  const texts: [string, string][] = [['goal', stage.goal], ...stage.hints.map((t, i): [string, string] => [`hints[${i}]`, t])];
+  if (stage.brief !== undefined) texts.push(['brief', stage.brief]);
+  for (const [path, text] of texts) {
     if (/面 ?[0-9]/.test(text)) fail(path, 'に「面 N」と書けません(題名で言い換える)');
   }
   if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');

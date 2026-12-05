@@ -47,6 +47,7 @@ import { createMeasureController } from './measureController';
 import { attachBoardTools } from './playBoardTools';
 import { announcePlayback } from './playbackHint';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
+import { createGoalBar } from './goalBar';
 import { createClearHandler } from './playPass';
 import { createAnswerFlow } from './answerSheet';
 import { createPlayHeader } from './playHeader';
@@ -64,8 +65,9 @@ export const mountPlay: MountScreen = (root, store) => {
 
   const { header, undo, redo, clear, hintButton, settingsButton, filesButton, answerButton, measureCount, calcButton, coins } = createPlayHeader(stage, store);
 
-  // 目標文は常に出す(2 行まで。タップで全文をシートに)
-  const goal = h('p', { class: 'goal', role: 'button', tabindex: '0', 'aria-label': `目標: ${stage.goal}(タップで全文)` }, stage.goal);
+  // 目標の帯: 短い目標を常に出し、「詳細」で全文をシートに(openGoal は下で決める)
+  const goalBar = createGoalBar(stage, () => openGoal());
+  const goal = goalBar.el;
   const { svg, fit, zoomOut, zoomIn, toolButtons, helpButton, tools, corner, banner, ghost, board, setWarning } = createBoardTop(stage);
 
   // グラフ(折りたたみ可)。見出し行に「出力」ボタン(左)・測定の結果・開閉ボタン(右端)、その下にグラフ本体の svg
@@ -125,12 +127,6 @@ export const mountPlay: MountScreen = (root, store) => {
   const openInfo = (title: string, body: Node[], className?: string): void =>
     openOverlay(() => openSheet(screen, { title, className, body, actions: [{ label: '閉じる', primary: true, onClick: () => {} }] }));
   const openGoal = (): void => openInfo('目標', [h('p', { class: 'sheet-text' }, stage.goal)]);
-  goal.addEventListener('click', openGoal);
-  goal.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    openGoal();
-  });
   let hintsShown = 1; // 何段目まで開いたか(T36)。面を出たら戻る
   const showGhost = (): void => (sheet?.close(), ghost.show());
   const hints = (): Node[] => [
@@ -338,7 +334,7 @@ export const mountPlay: MountScreen = (root, store) => {
     stopWide();
     frame?.destroy();
     banner.destroy(), csv?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
-    status.destroy();
+    status.destroy(), goalBar.destroy();
     unsubscribe();
     saver.destroy();
     sheet?.close();

@@ -28,7 +28,7 @@
   }
 
   /* 目標の文は単元で唯一の指示なので、全文を折り返して出す */
-  .screen.lesson .goal {
+  .screen.lesson .goal-text {
     display: block;
     -webkit-line-clamp: unset;
     line-clamp: unset;
