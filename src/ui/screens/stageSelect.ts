@@ -19,13 +19,12 @@ import { clearSelectFocus, gotoLearn, gotoShop, gotoStage, setNotice } from '../
 import type { AppStore, MountScreen } from '../state';
 import { symbolIcon } from '../tray';
 import { openDataSheet } from './dataSheet';
-import { openChapter } from './learn';
 import { customList } from './customList';
 import { createDesk } from './desk';
 import { homeTabs } from './homeTabs';
 import { starsView, thumbOf } from './stageCardParts';
-import { createWorldNav } from './worldNavView';
-import { worldStars, worldStarsText } from '../worldNav';
+import { createSectionNav } from './sectionNavView';
+import { totalStars, worldNavItems, worldStars, worldStarsText } from '../worldNav';
 
 export { worldStars, worldStarsText };
 
@@ -95,14 +94,10 @@ function labCard(onPick: () => void): HTMLElement {
   return h('section', { class: 'stage-lab', 'aria-label': '実験室' }, button);
 }
 
-/** 見出しの「学ぶ」。学ぶの一覧でその章を開いて、そこへ送る(T145・T153)。 */
+/** 見出しの「学ぶ」。学ぶの一覧のその章の見出しへ送る(T145・T153・T236)。 */
 export function learnButton(chapterId: number, title: string, store: AppStore): HTMLElement {
   const b = h('button', { class: 'stage-world-learn', type: 'button', 'aria-label': `第 ${chapterId} 章 ${title} を学ぶ` }, '学ぶ');
-  b.addEventListener('click', () => {
-    openChapter(store, chapterId);
-    gotoLearn(store);
-    requestAnimationFrame(() => document.getElementById(`learn-chapter-${chapterId}`)?.scrollIntoView({ block: 'start' }));
-  });
+  b.addEventListener('click', () => gotoLearn(store, null, chapterId));
   return b;
 }
 
@@ -146,7 +141,13 @@ function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: 
 export const mountStageSelect: MountScreen = (root, store) => {
   // スクロールするのはワールドをまとめた箱(描き直しても位置を保つ)
   const list = h('div', { class: 'stage-worlds' });
-  const nav = createWorldNav(list);
+  const nav = createSectionNav(list, {
+    ariaLabel: 'ワールドの目次',
+    headSelector: '.stage-world-head[id^="world-"]',
+    idOfHead: (head) => Number(head.id.slice('world-'.length)),
+    label: (it) => `ワールド ${it.id} ${it.title} ${it.sub} ${worldStarsText(it)}${it.locked ? '(鍵)' : it.complete ? '(全部取った)' : ''}`,
+    statText: worldStarsText,
+  });
   const banner = h('p', { class: 'lab-error stage-notice', role: 'alert' });
   const paintNotice = (): void => {
     banner.textContent = store.getState().notice ?? '';
@@ -158,8 +159,11 @@ export const mountStageSelect: MountScreen = (root, store) => {
     const t0 = performance.now();
     const save = store.getState().save;
     const pick = (stage: StageDef): void => gotoStage(store, stage.id);
-    list.replaceChildren(labCard(() => gotoStage(store, LAB_STAGE_ID)), ...customList(store, () => screen), ...groupByWorld(allStages()).map((g) => worldSection(store, save, g.world, g.stages, pick)));
-    nav.render(save);
+    const groups = groupByWorld(allStages());
+    list.replaceChildren(labCard(() => gotoStage(store, LAB_STAGE_ID)), ...customList(store, () => screen), ...groups.map((g) => worldSection(store, save, g.world, g.stages, pick)));
+    const items = worldNavItems(save, groups);
+    const sum = totalStars(items);
+    nav.render(items, { text: worldStarsText(sum), label: `星の合計 ${sum.got} / ${sum.total}` });
     if (import.meta.env.DEV) console.debug(`一覧の描画 ${(performance.now() - t0).toFixed(1)} ms`);
   };
   renderList();

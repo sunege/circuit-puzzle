@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import { LAB_STAGE_ID } from '../stages/lab';
-import { clearSelectFocus, createAppStore, addCoins, finishLesson, gotoLearn, gotoLessonStage, markCardDone, returnToLesson, setLearnCard, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
+import { clearLearnFocus, clearSelectFocus, createAppStore, addCoins, finishLesson, gotoLearn, gotoLessonStage, markCardDone, returnToLesson, setLearnCard, gotoShop, gotoStage, gotoStageSelect, leaveShop, pushBoard, resetSave, saveBoardNow, undoBoard } from './state';
 import { grantedMessage } from './granted';
 
 describe('面に入る・ショップの行き来', () => {
@@ -224,5 +224,39 @@ describe('単元の面(T144)', () => {
     expect(store.getState().play?.stageId).toBe(1);
     gotoStageSelect(store);
     expect(store.getState().learn).toBeNull();
+  });
+});
+
+describe('学ぶの一覧へ来たときの位置(T236)', () => {
+  it('ホームのタブから(learn なし)は focus なし', () => {
+    const store = createAppStore();
+    gotoLearn(store);
+    expect(store.getState().learn).toEqual({ lessonId: null, card: 0, done: [] });
+  });
+
+  it('パズルの「学ぶ」からは章の見出しへ', () => {
+    const store = createAppStore();
+    gotoLearn(store, null, 3);
+    expect(store.getState().learn?.focus).toEqual({ chapter: 3 });
+  });
+
+  it('単元から一覧へ戻ると、その単元を覚える。使ったら消える', () => {
+    const store = createAppStore();
+    gotoLearn(store, 'c1-voltage');
+    setLearnCard(store, 2);
+    gotoLearn(store);
+    expect(store.getState().learn).toEqual({ lessonId: null, card: 0, done: [], focus: { lesson: 'c1-voltage' } });
+    clearLearnFocus(store);
+    expect(store.getState().learn).toEqual({ lessonId: null, card: 0, done: [] });
+    // 一覧から一覧(タブ)は focus なし
+    gotoLearn(store);
+    expect(store.getState().learn?.focus).toBeUndefined();
+  });
+
+  it('単元を開くときは focus を持たない', () => {
+    const store = createAppStore();
+    gotoLearn(store, null, 2);
+    gotoLearn(store, 'c1-voltage');
+    expect(store.getState().learn).toEqual({ lessonId: 'c1-voltage', card: 0, done: [] });
   });
 });

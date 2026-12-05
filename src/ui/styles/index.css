@@ -26,7 +26,9 @@
 @import './maker.css';
 @import './customList.css';
 @import './blackbox.css';
+@import './learnList.css';
 @import './learn.css';
+@import './learnFigure.css';
 @import './learnCircuit.css';
 @import './learnIllust.css';
 @import './learnWave.css';
@@ -36,4 +38,4 @@
 @import './looks.css';
 @import './desk.css';
 @import './calc.css';
-@import './worldNav.css';
+@import './sectionNav.css';

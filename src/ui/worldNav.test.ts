@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createInitialSave } from '../game/progress';
 import { allStages } from '../stages';
 import { groupByWorld } from '../stages/worlds';
-import { activeWorldId, totalStars, worldNavItems } from './worldNav';
+import { activeSectionId } from './sectionNav';
+import { totalStars, worldNavItems } from './worldNav';
 
 const groups = groupByWorld(allStages());
 const all = { clear: true, precision: true, cost: true };
@@ -11,8 +12,8 @@ describe('worldNavItems(T235)', () => {
   it('ワールドごとに 番号・題・面の範囲・星。はじめはワールド 1 だけ鍵がない', () => {
     const items = worldNavItems(createInitialSave(), groups);
     expect(items).toHaveLength(groups.length);
-    expect(items[0]).toEqual({ id: 1, title: '直流と時間', range: '面 1〜15', got: 0, total: 45, complete: false, locked: false });
-    expect(items[1]).toMatchObject({ id: 2, range: '面 16〜20', total: 15, locked: true });
+    expect(items[0]).toEqual({ id: 1, title: '直流と時間', sub: '面 1〜15', got: 0, total: 45, complete: false, locked: false });
+    expect(items[1]).toMatchObject({ id: 2, sub: '面 16〜20', total: 15, locked: true });
     expect(items.filter((it) => !it.locked).map((it) => it.id)).toEqual([1]);
   });
 
@@ -38,26 +39,26 @@ describe('worldNavItems(T235)', () => {
   });
 });
 
-describe('activeWorldId(T235)', () => {
+describe('activeSectionId(T235・T236)', () => {
   const tops = [
     { id: 1, top: 100 },
     { id: 2, top: 500 },
     { id: 3, top: 900 },
   ];
   it('先頭: どの見出しもまだ上にないときは最初のワールド', () => {
-    expect(activeWorldId(tops, 0, 50)).toBe(1);
+    expect(activeSectionId(tops, 0, 50)).toBe(1);
   });
   it('途中: 見出しが scrollTop + threshold より上にある最後のワールド', () => {
-    expect(activeWorldId(tops, 600, 50)).toBe(2);
+    expect(activeSectionId(tops, 600, 50)).toBe(2);
   });
   it('最後: 一番下までスクロールすると最後のワールド', () => {
-    expect(activeWorldId(tops, 2000, 50)).toBe(3);
+    expect(activeSectionId(tops, 2000, 50)).toBe(3);
   });
   it('見出しちょうどの位置はそのワールドに入る', () => {
-    expect(activeWorldId(tops, 450, 50)).toBe(2);
-    expect(activeWorldId(tops, 449, 50)).toBe(1);
+    expect(activeSectionId(tops, 450, 50)).toBe(2);
+    expect(activeSectionId(tops, 449, 50)).toBe(1);
   });
   it('見出しがなければ undefined', () => {
-    expect(activeWorldId([], 0, 50)).toBeUndefined();
+    expect(activeSectionId([], 0, 50)).toBeUndefined();
   });
 });

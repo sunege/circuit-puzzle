@@ -1,0 +1,216 @@
+/* 「学ぶ」: 単元のカードの図・「動かす」・選択肢の図のタイル(T143・T149)。learn.css から分けた */
+
+/* ---- 図と「動かす」カード(T143) ---- */
+.learn-figure {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.learn-figure .board-svg.static-board {
+  position: static;
+  display: block;
+  margin: 0 auto;
+  width: min(100%, calc(300px * var(--fig-ratio, 1)));
+  height: auto;
+  max-height: 300px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .learn-figure .board-svg.static-board {
+    width: min(100%, calc(360px * var(--fig-ratio, 1)));
+    max-height: 360px;
+  }
+}
+
+.learn-tweak-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.learn-tweak-option {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.learn-tweak-option[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.learn-readings {
+  position: relative;
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.learn-readings .learn-reading {
+  margin: 0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-readings.hot {
+  border-color: var(--hot);
+}
+
+.learn-readings.burned {
+  border-color: var(--danger);
+}
+
+.learn-heat {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+  font-weight: 700;
+  color: #1a1a1a;
+  background: var(--hot);
+  border-radius: var(--radius);
+}
+
+.learn-heat.burned {
+  color: #fff;
+  background: #6b3b2a;
+}
+
+.learn-tweak-hint {
+  color: var(--text-dim);
+}
+
+/* ワールドの見出しの「学ぶ」と、ヒントのシートの単元(T145) */
+.stage-world-learn {
+  font: inherit;
+  font-size: var(--font-s);
+  font-weight: 600;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.stage-world-learn + .stage-world-stars {
+  margin-left: 0;
+}
+
+.hint-lessons {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.hint-lessons-head {
+  margin: 0;
+  font-size: var(--font-s);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.hint-lesson .learn-check {
+  margin-left: var(--space-1);
+}
+
+/* ---- 選択肢の図のタイル(T149) ---- */
+.learn-choice-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* スマホは 1 列(2 列だと図の文字が 8〜9 px になる) */
+  gap: var(--space-2);
+}
+
+@media (min-width: 560px) {
+  .learn-choice-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 720px) {
+  .learn-choice-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+
+.learn-choice.has-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  text-align: center;
+}
+
+.learn-choice-fig {
+  display: block;
+  max-height: 220px;
+  min-width: 0;
+}
+
+.learn-choice-fig .learn-figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.learn-choice-fig .learn-figure .board-svg.static-board,
+.learn-choice-fig .learn-figure svg {
+  width: min(100%, calc(220px * var(--fig-ratio, 1)));
+  height: auto;
+  max-height: 220px;
+}
+
+.learn-choice-label {
+  padding-top: 2px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.learn-choice-tiles + .learn-why {
+  margin-top: var(--space-2);
+}
+
+/* PC 幅は図のタイルの図を少し大きくする(160 → 200 px。小さい文字が読めるように) */
+@media (min-width: 768px) {
+  .learn-choice-fig,
+  .learn-choice-fig .learn-figure .board-svg.static-board,
+  .learn-choice-fig .learn-figure svg {
+    max-height: 200px;
+  }
+
+  .learn-choice-fig .learn-figure .board-svg.static-board,
+  .learn-choice-fig .learn-figure svg {
+    width: min(100%, calc(200px * var(--fig-ratio, 1)));
+  }
+}
+
+.learn-answer-figure {
+  margin-top: 12px;
+}
+.learn-answer-label {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  color: var(--muted, inherit);
+}

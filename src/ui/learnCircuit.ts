@@ -147,7 +147,7 @@ const FIG_MIN_CELLS = 4;
 function fitView(svg: SVGSVGElement, view: BoxRect): void {
   svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
   svg.style.aspectRatio = `${view.w} / ${view.h}`;
-  svg.style.setProperty('--fig-ratio', (view.w / view.h).toFixed(4)); // 高さの上限から幅を決める(learn.css)
+  svg.style.setProperty('--fig-ratio', (view.w / view.h).toFixed(4)); // 高さの上限から幅を決める(learnFigure.css)
 }
 
 /** PC 幅で横長の図が広がって文字が大きくなりすぎないよう、文字が MAX_SHOWN_PX を超える幅にはしない。 */
