@@ -233,3 +233,6 @@ export const voltToY = (v: number, y0: number, y1: number, lo: number, hi: numbe
 
 /** 画面の y → 電圧(voltToY の逆)。 */
 export const yToVolt = (y: number, y0: number, y1: number, lo: number, hi: number): number => lo + ((y0 - y) * (hi - lo)) / (y0 - y1);
+
+/** 電圧の拡大を「全体」に戻す(上下の移動も消える。パズルの面の「出力」。T257)。変わらなければ同じ参照。 */
+export const resetVolt = (view: LabGraphView): LabGraphView => (view.volt === null ? view : { ...view, volt: null });

@@ -16,14 +16,13 @@ export interface GraphStatus {
   setHints(hints: MeasureHints | null): void;
   /** テスターの入り切りと「2 点の差」(ピンが 2 本でなければ null)。 */
   setTester(on: boolean, diff: string | null): void;
-  /** オシロのピンを立てる状態か(T257)と、もう「出力」したか。 */
-  setScope(on: boolean, measured: boolean): void;
+  /** オシロのピンを立てる状態か(T257)。 */
+  setScope(on: boolean): void;
   destroy(): void;
 }
 
 const TESTER_GUIDE = 'ピンを 2 本立てると 2 点の差が出ます';
 const SCOPE_GUIDE = '点をタップすると、その電圧の波形がグラフに重なります(2 本まで)';
-const SCOPE_NEED_RUN = '「出力」を押すと波形が出ます';
 
 /** 1 行の手がかり(先頭に「おしい!」を付けることがある)。 */
 function hintLine(hints: MeasureHints, line: string, first: boolean): Node[] {
@@ -130,8 +129,8 @@ export function createGraphStatus(opts: GraphStatusOptions): GraphStatus {
       diff = on ? d : null;
       render();
     },
-    setScope(on, measured) {
-      scope = on ? (measured ? SCOPE_GUIDE : SCOPE_NEED_RUN) : null;
+    setScope(on) {
+      scope = on ? SCOPE_GUIDE : null;
       render();
     },
     destroy() {

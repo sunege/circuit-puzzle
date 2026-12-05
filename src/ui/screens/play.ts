@@ -60,6 +60,7 @@ import { createZoomToggle } from './zoomToggle';
 import { createPuzzleHeadButtons } from './puzzleHeadButtons';
 import { canScope, canViewPuzzle } from '../puzzleView';
 import { createScopeTool } from './scopeTool';
+import { resetVolt } from '../labView';
 
 const TOAST_MS = 3000;
 const ZOOM_STEP = 1.25; // ＋ / − ボタン 1 回の拡大率
@@ -180,7 +181,7 @@ export const mountPlay: MountScreen = (root, store) => {
   // 測定: 結果の通りに合格したら、クリアの記録と結果シートを出す
   const zoom = createZoomToggle(stage, () => (measure.refresh(), puzzleHead?.sync())); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
-  const scopeTool = canScope(stage) ? createScopeTool({ refresh: () => measure.refresh(), measured: () => measure.last() !== null, setStatus: status.setScope }) : null; // オシロ(T257)
+  const scopeTool = canScope(stage) ? createScopeTool({ refresh: () => measure.refresh(), measured: () => measure.last() !== null, setStatus: status.setScope, evaluate: (b) => evals.evaluateNow(b), present: presentBoard }) : null; // オシロ(T257)
   const measure = createMeasureController({
     stage,
     labView: viewScope?.get,
@@ -219,6 +220,8 @@ export const mountPlay: MountScreen = (root, store) => {
     !isCleared(store.getState().save, stage.id),
   );
   setMeasureHook(() => measure.start(false));
+  // パズルの面は「出力」で電圧の拡大を「全体」に戻す(上下の移動も消える。実験室は変えない)
+  if (puzzleHead && viewScope) runButton.addEventListener('click', () => { viewScope.set(resetVolt(viewScope.get())); puzzleHead.sync(); }, true);
   measure.refresh();
 
   const showEvaluation = (ev: Evaluation): void => {

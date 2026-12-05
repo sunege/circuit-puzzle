@@ -182,7 +182,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       labView: opts.labView?.(), // 実験室と、単元の面の凡例の出し隠し(T177)
       onToggleProbe: opts.onToggleProbe,
       inputLine: inputs ? { band: inputs, hidden: inputHidden, toggle: toggleInput } : undefined,
-      scopeLines: status !== 'none' && measurement ? opts.scope?.lines(measurement.evaluation, trace === 'ghost') : undefined, // オシロ(T257)
+      scopeLines: status !== 'none' && measurement ? opts.scope?.lines(measurement.evaluation, trace === 'ghost') : opts.scope?.early(), // オシロ(T257)
       hidePrevious: previousHidden,
       onTogglePrevious: stage.lab ? undefined : togglePrevious,
       legendReserve: opts.zoomButton?.offsetWidth ?? 0,

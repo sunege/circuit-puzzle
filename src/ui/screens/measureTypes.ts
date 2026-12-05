@@ -63,7 +63,7 @@ export interface MeasureControllerOptions {
   /** 水平カーソルをドラッグ・キーで動かした(i 本目を電圧 v へ。T127)。 */
   onMoveCursor?(i: number, v: number): void;
   /** オシロ(T257): 最後に「出力」した評価からグラフに重ねる線と、描き直しの判定の文字(ピン・出し隠し)。 */
-  scope?: { lines(evaluation: Evaluation, faded: boolean): ScopeLine[]; key(): string };
+  scope?: { lines(evaluation: Evaluation, faded: boolean): ScopeLine[]; early(): ScopeLine[]; key(): string };
 }
 
 export interface MeasureController {

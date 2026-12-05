@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cursorReadout, cycleCursors, moveCursor, voltToY, yToVolt, DEFAULT_LAB_VIEW, followTime, formatDiv, isHidden, panTime, TIME_DIVS, timeWindow, toggleHidden, visibleItems, VOLT_DIVS, voltRange, shiftVolt, zoomTime, zoomVolt } from './labView';
+import { cursorReadout, cycleCursors, moveCursor, voltToY, yToVolt, DEFAULT_LAB_VIEW, followTime, formatDiv, isHidden, panTime, TIME_DIVS, timeWindow, toggleHidden, visibleItems, VOLT_DIVS, voltRange, shiftVolt, resetVolt, zoomTime, zoomVolt } from './labView';
 import type { LabGraphView } from './labView';
 
 describe('toggleHidden', () => {
@@ -135,5 +135,13 @@ describe('水平カーソル(T127)', () => {
     }
     expect(voltToY(-5, 176, 22, -5, 5)).toBe(176);
     expect(voltToY(5, 176, 22, -5, 5)).toBe(22);
+  });
+});
+
+describe('resetVolt(T257)', () => {
+  it('電圧の拡大と上下の移動を消し、全体のときは同じ参照', () => {
+    const zoomed: LabGraphView = { ...DEFAULT_LAB_VIEW, volt: { div: 0.01, shift: 2 } };
+    expect(resetVolt(zoomed).volt).toBeNull();
+    expect(resetVolt(DEFAULT_LAB_VIEW)).toBe(DEFAULT_LAB_VIEW);
   });
 });
