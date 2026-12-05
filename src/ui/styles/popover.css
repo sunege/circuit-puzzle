@@ -245,10 +245,16 @@
   color: var(--text-dim);
 }
 
-.swap-to-stock {
-  width: 100%;
-  min-height: var(--tap);
+.swap-actions {
+  display: flex;
+  gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+.swap-to-stock {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--tap);
   font: inherit;
   font-size: var(--font-s);
   color: var(--text);

@@ -3,7 +3,7 @@ import { EMPTY_BOARD, addPart } from '../board/model';
 import { NO_STARS, createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
-import { canSwapFamily, familySwapTypes, ownedDecadeGroups, handSwapKeys, swapChipInfo, swapChoice } from './swapModel';
+import { canSwapFamily, familySwapTypes, ownedDecadeGroups, handSwapKeys, swapChipInfo, swapChoice, swapTidyChipInfo, canStow } from './swapModel';
 
 const stage4 = getStage(4);
 const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
@@ -44,9 +44,20 @@ describe('swapChoice', () => {
 describe('swapChipInfo', () => {
   it('状態ごとの文字', () => {
     expect(swapChipInfo({ kind: 'current' })).toMatchObject({ sub: 'いま', current: true });
-    expect(swapChipInfo({ kind: 'hand' })).toMatchObject({ sub: '✓', emphasis: true });
+    expect(swapChipInfo({ kind: 'hand' })).toMatchObject({ sub: '' });
+    expect(swapChipInfo({ kind: 'hand' }).emphasis).toBeUndefined();
     expect(swapChipInfo({ kind: 'stock' })).toMatchObject({ sub: '' });
     expect(swapChipInfo({ kind: 'stock' }).disabled).toBeUndefined();
+  });
+});
+
+describe('手持ちを整える', () => {
+  it('手持ちの値だけ「しまう」の札が出てしまえる。今の値・在庫だけの値はしまえない', () => {
+    expect(swapTidyChipInfo({ kind: 'hand' })).toMatchObject({ sub: 'しまう' });
+    expect(swapTidyChipInfo({ kind: 'current' })).toMatchObject({ sub: 'いま' });
+    expect(canStow({ kind: 'hand' })).toBe(true);
+    expect(canStow({ kind: 'current' })).toBe(false);
+    expect(canStow({ kind: 'stock' })).toBe(false);
   });
 });
 

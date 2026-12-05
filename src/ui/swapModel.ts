@@ -57,7 +57,7 @@ export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
     case 'current':
       return { sub: 'いま', current: true, title: '今の値' };
     case 'hand':
-      return { sub: '✓', emphasis: true, title: 'この値に交換' };
+      return { sub: '', title: 'この値に交換' };
     case 'free':
       return { sub: '', title: 'この値に交換' };
     case 'stock':
@@ -65,6 +65,16 @@ export function swapChipInfo(choice: SwapChoice): ValueGridChipInfo {
     case 'blocked':
       return { sub: choice.short, disabled: true, title: choice.title };
   }
+}
+
+/** 「手持ちを整える」状態のチップ: 手持ちの値(今の値以外)は「しまう」の札。今の値は盤に置いてあるのでそのまま(しまえない)。 */
+export function swapTidyChipInfo(choice: SwapChoice): ValueGridChipInfo {
+  return choice.kind === 'hand' ? { sub: 'しまう', emphasis: true, title: '手持ちから在庫に戻す' } : swapChipInfo(choice);
+}
+
+/** 手持ちから在庫に戻せるか(手持ちの値で、今の値ではないもの)。 */
+export function canStow(choice: SwapChoice): boolean {
+  return choice.kind === 'hand';
 }
 
 /**

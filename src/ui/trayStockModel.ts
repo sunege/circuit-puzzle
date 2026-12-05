@@ -31,8 +31,8 @@ export function stockChipInfo(save: SaveData, stage: Pick<StageDef, 'limits' | '
   return { sub: hand ? '✓' : '', ...(hand ? { emphasis: true } : {}), ...(ok ? {} : { dim: true }), title };
 }
 
-/** 格子の上の案内: 使える値が決まっている種類ならその注意、手持ちが空なら出し方。なければ空。 */
+/** 格子の上の案内: 使える値が決まっている種類ならその注意、手持ちが空なら出し方、あれば戻し方。 */
 export function stockGuide(stage: Pick<StageDef, 'allowedValues'>, type: PartType, handCount: number): string {
   if (valuesFixedByStage(stage, type)) return 'この面は使える値が決まっています。在庫の値が自動で並びます。';
-  return handCount === 0 ? '＋ 在庫から出してください' : '';
+  return handCount === 0 ? '＋ 在庫から出してください' : '✓ の値を押すと在庫に戻します';
 }

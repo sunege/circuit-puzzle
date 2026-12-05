@@ -25,7 +25,7 @@ describe('partCostText / stockGuide', () => {
   });
   it('手持ちが空なら出し方、使える値が決まっている種類はその注意', () => {
     expect(stockGuide(stage4, 'resistor', 0)).toBe('＋ 在庫から出してください');
-    expect(stockGuide(stage4, 'resistor', 2)).toBe('');
+    expect(stockGuide(stage4, 'resistor', 2)).toBe('✓ の値を押すと在庫に戻します');
     expect(stockGuide(getStage(3), 'resistor', 0)).toContain('使える値が決まっています');
   });
 });

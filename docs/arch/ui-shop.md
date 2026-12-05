@@ -34,7 +34,7 @@
   - `createTrayButton(group, handlers)` は名前が `PART_FAMILY_LABELS`、記号と `data-type` はそのとき置く仲間(置けなければ最初の仲間)、まとまりは `data-family`。長押し・右クリックのカードは置く仲間のもの。
 - `trayStock.ts`(DOM): `openTrayStock({ host, anchor, stage, type, save, toggle, ignoreOutside?, onClose }): { update(); close() }`。
   - `popover.ts` のポップアップ(`.tray-stock-popover`、上に優先。見出し「抵抗の在庫」)に、部品代の行 `.stock-cost`・案内 `.stock-guide`・`valueGrid`。マスを押すたびに `toggle(key)` で手持ちに出す・しまうを切り替える(盤の部品は変えない)。host は `.screen.play`。トレイの `update()` のたびに中身と位置を直す。
-- `trayStockModel.ts`(純粋): `stockChipInfo(save, stage, key)`(手持ちは `✓` と強調、在庫にないものは「未解放」で押せない、面で使えない値は薄く)、`partCostText(type)`(「部品代 5 コイン(コストの星の目安)」)、`stockGuide(stage, type, handCount)`。
+- `trayStockModel.ts`(純粋): `stockChipInfo(save, stage, key)`(手持ちは `✓` と強調、在庫にないものは「未解放」で押せない、面で使えない値は薄く)、`partCostText(type)`(「部品代 5 コイン(コストの星の目安)」)、`stockGuide(stage, type, handCount)`(手持ちが空なら「＋ 在庫から出してください」、あれば「✓ の値を押すと在庫に戻します」)。
 - `costLine.ts`: `createCostLine(stage): { el; update(board) }`。`.tray` の `.tray-cost` に「いまのコスト 25 / 想定解 15 コイン」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。純粋な `costText` も export。`showsCost(stage)`(T179)は単元の面・実験室・ブラックボックスで false(行を作らない)。単元の面ではヘッダーの所持コイン(`PlayHeader.coins`)も null。
 
 #### 面の一覧まわり

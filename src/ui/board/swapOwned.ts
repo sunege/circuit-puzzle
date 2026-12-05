@@ -15,6 +15,16 @@ export interface SwapOwnedOptions {
   onPick(key: ItemKey): void;
   /** なければ「在庫から選ぶ」のボタンを出さない(単元の面。T176)。 */
   onStock?(): void;
+  /** 「手持ちを整える」の状態。true なら「しまう」の札を出し、押すと onStow。 */
+  tidy?: boolean;
+  /** 出さなければ「手持ちを整える」を出さない。on で整える状態に入る・出る。 */
+  onTidy?(on: boolean): void;
+  /** 整える状態のチップの中身(今の値は札なし)。 */
+  tidyChipInfo?(key: ItemKey): ValueGridChipInfo;
+  /** 整える状態でチップを押した(しまえる値だけ呼ぶ)。 */
+  onStow?(key: ItemKey): void;
+  /** その値をしまえるか。 */
+  canStow?(key: ItemKey): boolean;
 }
 
 function swapChip(key: ItemKey, label: string, info: ValueGridChipInfo, onPick: (key: ItemKey) => void): HTMLButtonElement {
@@ -36,6 +46,12 @@ export function createSwapOwned(o: SwapOwnedOptions): HTMLElement {
   const makeChip = (key: ItemKey): HTMLButtonElement => {
     const item = parseItemKey(key);
     const label = item?.value === undefined ? CATALOG[o.type].label : formatValue(o.type, item.value);
+    if (o.tidy === true) {
+      const stowable = o.canStow?.(key) === true;
+      return swapChip(key, label, (o.tidyChipInfo ?? o.chipInfo)(key), () => {
+        if (stowable) o.onStow?.(key);
+      });
+    }
     return swapChip(key, label, o.chipInfo(key), o.onPick);
   };
   // 桁のタブ(T207): 持っている値のある桁が 2 つ以上のときだけ。最初は今の値の桁。
@@ -67,18 +83,30 @@ export function createSwapOwned(o: SwapOwnedOptions): HTMLElement {
     chipsEl.append(...o.keys.map(makeChip));
   }
   const onStock = o.onStock;
-  let stock: HTMLButtonElement | null = null;
-  if (onStock) {
-    stock = h('button', { class: 'swap-to-stock', type: 'button' }, '在庫から選ぶ');
-    stock.addEventListener('click', onStock);
+  const actions = h('div', { class: 'swap-actions' });
+  if (o.tidy === true) {
+    const done = h('button', { class: 'swap-to-stock swap-tidy', type: 'button' }, '完了');
+    done.addEventListener('click', () => o.onTidy?.(false));
+    actions.append(done);
+  } else {
+    if (onStock) {
+      const stock = h('button', { class: 'swap-to-stock', type: 'button' }, '在庫から選ぶ');
+      stock.addEventListener('click', onStock);
+      actions.append(stock);
+    }
+    if (o.onTidy && o.keys.length > 1) {
+      const tidy = h('button', { class: 'swap-to-stock swap-tidy', type: 'button' }, '手持ちを整える');
+      tidy.addEventListener('click', () => o.onTidy?.(true));
+      actions.append(tidy);
+    }
   }
   return h(
     'div',
     { class: 'swap-owned' },
     tabRow,
     chipsEl,
-    onStock && o.keys.length <= 1 && o.keys[0] !== undefined && o.chipInfo(o.keys[0]).current ? h('p', { class: 'swap-owned-none' }, 'ほかの値は手持ちにありません') : null,
-    stock,
+    onStock && o.tidy !== true && o.keys.length <= 1 && o.keys[0] !== undefined && o.chipInfo(o.keys[0]).current ? h('p', { class: 'swap-owned-none' }, 'ほかの値は手持ちにありません') : null,
+    actions.childElementCount > 0 ? actions : null,
   );
 }
 

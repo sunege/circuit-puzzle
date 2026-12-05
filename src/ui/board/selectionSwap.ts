@@ -5,7 +5,7 @@ import { hasItemValue, parseItemKey } from '../../board/items';
 import type { ItemKey } from '../../board/items';
 import { setPartType, setPartValue } from '../../board/model';
 import type { PlacedPart } from '../../board/model';
-import { addToHand } from '../../game/progress';
+import { addToHand, removeFromHand } from '../../game/progress';
 import { isInventoryFree } from '../../stages/types';
 import { setLastUsed } from '../lastUsed';
 import { placeTurned } from '../autoTurn';
@@ -54,6 +54,7 @@ export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
       part,
       save,
       board: ctx.present,
+      onStow: (key) => updateSave(store, (s) => removeFromHand(s, key)),
       onSwap: (key, fromStock) => {
         if (fromStock) updateSave(store, (s) => addToHand(s, key));
         swapSelected(key);

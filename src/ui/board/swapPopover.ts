@@ -11,7 +11,8 @@ import { openPopover } from '../popover';
 import type { AnchorRect, Popover, PopoverOptions } from '../popover';
 import { h } from '../dom';
 import { partCostText } from '../trayStockModel';
-import { familySwapTypes, lessonSwapKeys, handSwapKeys, swapChipInfo, swapChoice } from '../swapModel';
+import { canStow, familySwapTypes, lessonSwapKeys, handSwapKeys, swapChipInfo, swapChoice, swapTidyChipInfo } from '../swapModel';
+import { valuesFixedByStage } from '../trayItems';
 import { createSwapFamily, createSwapOwned } from './swapOwned';
 import { createValueGrid } from '../valueGrid';
 
@@ -27,6 +28,8 @@ export interface SwapPopoverOptions extends Pick<PopoverOptions, 'prefer' | 'onP
   board(): BoardState;
   /** 値(まとまりの部品は種類)を選んだ。fromStock なら手持ちにない在庫の値なので、手持ちにも出す。ポップアップは閉じてから呼ぶ。 */
   onSwap(key: ItemKey, fromStock: boolean): void;
+  /** 「手持ちを整える」で値を手持ちから在庫に戻す(盤の部品は変えない)。 */
+  onStow(key: ItemKey): void;
 }
 
 export function openSwapPopover(o: SwapPopoverOptions): Popover {
@@ -41,7 +44,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
   };
   const body = h('div', { class: 'swap-body' });
   const back = h('button', { class: 'swap-back', type: 'button' }, '‹ 手持ち');
-  const showOwned = (): void => {
+  const showOwned = (tidy = false): void => {
     grid?.destroy();
     grid = null;
     back.remove();
@@ -52,6 +55,15 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
         chipInfo: (key) => swapChipInfo(choice(key)),
         onPick: pick,
         onStock: showStock,
+        tidy,
+        // 使える値が決まっている種類は手持ちを使わないので整えない
+        ...(valuesFixedByStage(o.stage, o.part.type) ? {} : { onTidy: (on: boolean) => showOwned(on) }),
+        tidyChipInfo: (key) => swapTidyChipInfo(choice(key)),
+        canStow: (key) => canStow(choice(key)),
+        onStow: (key) => {
+          o.onStow(key);
+          showOwned(true);
+        },
       }),
     );
     popover.reposition();
@@ -80,7 +92,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
     );
     popover.reposition();
   };
-  back.addEventListener('click', showOwned);
+  back.addEventListener('click', () => showOwned());
   const label = CATALOG[o.part.type].label;
   const title = o.title ?? (o.part.value === undefined ? `${label}を交換` : `${label} ${formatValue(o.part.type, o.part.value)} を交換`);
   const popover = openPopover(o.host, o.anchor, body, {
