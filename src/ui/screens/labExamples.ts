@@ -117,7 +117,8 @@ export async function pickLabExample(store: AppStore, host: HTMLElement, key: st
 }
 
 export const mountLabExamples: MountScreen = (root, store) => {
-  const list = h('div', { class: 'stage-worlds' });
+  const sections = h('div', { class: 'lab-ex-sections' }); // 描き直す欄だけを入れる(探す欄は作り直さない)
+  const list = h('div', { class: 'stage-worlds' }); // スクロールする箱。説明・探す欄も一緒に流れる
   const nav = createSectionNav(list, {
     ariaLabel: '回路例の目次',
     headSelector: `.stage-world-head[id^="${HEAD_ID}"]`,
@@ -142,7 +143,7 @@ export const mountLabExamples: MountScreen = (root, store) => {
     const pinned = filterGroups(pinnedGroups(groups, save), query);
     const favs = (key: string): boolean => isFavorite(save, key);
     const heads = (g: LabExampleGroup): string => (g.id < 0 ? `${PIN_HEAD_ID}${-g.id}` : `${HEAD_ID}${g.id}`);
-    list.replaceChildren(
+    sections.replaceChildren(
       ...[...pinned, ...shown].map((g) => section(g, favs, (item) => void pickLabExample(store, screen, item.key), (item) => onStar(item, heads(g)))),
       ...(pinned.length + shown.length === 0 ? [empty] : []),
     );
@@ -151,14 +152,16 @@ export const mountLabExamples: MountScreen = (root, store) => {
     nav.render(items, { text: `開ける ${statText(sum)}`, label: `開ける回路例 ${sum.got} / ${sum.total}` });
     nav.sync();
   }
+  list.append(
+    h('p', { class: 'lab-ex-lead' }, '見本と、クリアした面の想定回路です。開くと実験室の盤に写り、値を変えたり部品を足したりして遊べます。'),
+    bar.el,
+    sections,
+  );
   refresh();
-
   const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '実験室へ戻る', 'data-action': 'lab-examples-back' }, '←');
   back.addEventListener('click', () => leaveLabExamples(store));
   screen.append(
     h('header', { class: 'header' }, back, h('h1', { class: 'header-title' }, '回路例')),
-    h('p', { class: 'lab-ex-lead' }, '見本と、クリアした面の想定回路です。開くと実験室の盤に写り、値を変えたり部品を足したりして遊べます。'),
-    bar.el,
     h('div', { class: 'stage-body' }, nav.el, list),
   );
   root.append(screen);

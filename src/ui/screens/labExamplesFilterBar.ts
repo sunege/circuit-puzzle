@@ -36,8 +36,17 @@ export function createFilterBar(types: readonly PartType[], onChange: () => void
   const soundChip = chip('♪ 音', 'sound', () => query.sound, () => {
     query = { ...query, sound: !query.sound };
   });
+  const toggle = h('button', { class: 'lab-chip lab-ex-chip lab-ex-parts-toggle', type: 'button', 'aria-expanded': 'false', 'data-action': 'lab-ex-parts-toggle' });
+  const partsRow = h('div', { class: 'lab-ex-chips lab-ex-parts-row' }, ...partChips);
+  partsRow.hidden = true;
+  toggle.addEventListener('click', () => {
+    partsRow.hidden = !partsRow.hidden;
+    sync();
+  });
   const sync = (): void => {
     for (const f of chipOn) f();
+    toggle.setAttribute('aria-expanded', String(!partsRow.hidden));
+    toggle.textContent = `部品で絞る${query.parts.length > 0 ? `(${query.parts.length})` : ''} ${partsRow.hidden ? '▾' : '▴'}`;
     clear.hidden = query.text.trim() === '' && query.parts.length === 0 && !query.sound;
   };
   input.addEventListener('input', () => {
@@ -51,6 +60,7 @@ export function createFilterBar(types: readonly PartType[], onChange: () => void
     sync();
     onChange();
   });
-  const el = h('div', { class: 'lab-ex-filter' }, input, h('div', { class: 'lab-ex-chips' }, soundChip, ...partChips, clear));
+  const el = h('div', { class: 'lab-ex-filter' }, input, h('div', { class: 'lab-ex-chips' }, soundChip, toggle, clear), partsRow);
+  sync();
   return { el, query: () => query };
 }

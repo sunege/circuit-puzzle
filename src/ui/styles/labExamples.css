@@ -1,7 +1,6 @@
 /* ---- 実験室の回路例の画面(T243)。一覧は面の一覧(stage-select)と同じ見た目 ---- */
 .lab-ex-lead {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
   font-size: var(--font-s);
   color: var(--text-dim);
 }
@@ -92,7 +91,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: 0 var(--space-3) var(--space-2);
   min-width: 0;
 }
 
@@ -182,4 +180,12 @@
   flex: none;
   width: 26px;
   height: 14px;
+}
+
+.lab-ex-sections {
+  display: contents;
+}
+
+.lab-ex-chips[hidden] {
+  display: none;
 }
