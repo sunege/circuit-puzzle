@@ -188,7 +188,7 @@ export function board(v: unknown, path: string): BoardState {
 export function fault(v: unknown, path: string): FaultDef {
   const o = obj(v, path);
   if (o.mode !== 'open' && o.mode !== 'short' && o.mode !== 'value') fail(`${path}.mode`, 'は open・short・value のどれかでなければなりません');
-  const f: FaultDef = { partId: str(o.partId, `${path}.partId`), mode: o.mode as FaultDef['mode'] };
+  const f: FaultDef = { partId: str(o.partId, `${path}.partId`), mode: o.mode as FaultDef['mode'], maxRepairs: int(o.maxRepairs, `${path}.maxRepairs`, 1) };
   if (o.value !== undefined) f.value = num(o.value, `${path}.value`);
   return f;
 }

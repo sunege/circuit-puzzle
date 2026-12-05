@@ -49,7 +49,8 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
   });
   const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');
   const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
-  const clear = h('button', { class: 'btn', type: 'button' }, '全消去');
+  const fault = stage.fault !== undefined; // 故障の面は「↺ 最初から」(T245)
+  const clear = h('button', fault ? { class: 'btn', type: 'button', 'aria-label': '最初から', title: '交換をすべて元に戻して最初からやり直す' } : { class: 'btn', type: 'button' }, fault ? '↺ 最初から' : '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
   const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings', 'aria-label': '設定' }, '⚙', h('span', { class: 'header-label' }, ' 設定')) : null;
   const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files', 'aria-label': '回路' }, '📁', h('span', { class: 'header-label' }, ' 回路')) : null;

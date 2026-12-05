@@ -76,3 +76,8 @@
 - 学ぶ(第 8 章)の文
 
 ## 実装メモ
+- `FaultDef.maxRepairs`(4 面とも 2)と `BoardState.repairsUsed`、`repairsLeft`・`repairsUsedOf`・`unrepairPart`・`resetRepairs` を追加。`repairPart` は `(stage, board, id)` に変えた。
+- 交換・戻す・最初からは `replaceBoard` / 新設の `resetFaultRepairs(store)`(`state.ts`)で履歴に積まない。ヘッダーの ↶ ↷ は故障の面で hidden、キーの元に戻す・やり直すも何もしない。
+- 逸脱: 学ぶ(第 8 章)の面 884・887 も `fault` を持つので `lesson884.json`・`lesson887.json` に `maxRepairs: 2` を足した(文は変えていない)。
+- 「↩ 元の部品に戻す」は 44 px 角に収まらないため、`toolbar.css` で repair ボタンだけ横に広げた。
+- プレビュー(面 40・面 46=id 43・スマホ幅・面 1)で受け入れ基準を確認。`npm run check` は 217 ファイル 2209 テストが通る。

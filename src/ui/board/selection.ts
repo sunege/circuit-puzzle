@@ -18,6 +18,7 @@ import { createSelectionSwap } from './selectionSwap';
 import { canSwapFamily } from '../swapModel';
 import { openPartTimingPopover } from './timingPopover';
 import { createSelectionToolbar } from './selectionToolbar';
+import { repairsUsedOf } from '../../stages/fault';
 import { repairHandlers } from './repair';
 import { partAvoidRects, wireAnchor, worldRectToScreen } from './toolbarPlace';
 
@@ -303,7 +304,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     const key = multi
       ? `m|${multi.parts.join(',')}|${multi.wires.join(',')}`
       : base
-        ? `p|${base.id}|${base.type}|${base.value ?? ''}|${board.repaired?.length ?? 0}`
+        ? `p|${base.id}|${base.type}|${base.value ?? ''}|${board.repaired?.includes(base.id) ?? false}|${repairsUsedOf(board)}`
         : selWire
           ? `w|${selWire.id}`
           : '';

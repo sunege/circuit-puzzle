@@ -5,7 +5,7 @@ import type { BoardState } from '../board/model';
 import { parseBoard } from '../game/save';
 import { boardCost } from './cost';
 import { evaluateBoard } from './evaluate';
-import { isRepairable, repairPart } from './fault';
+import { isRepairable, repairPart, repairsLeft, repairsUsedOf, resetRepairs, unrepairPart } from './fault';
 import { movableFixedPartIds, movableMarkerLabels } from './fixtures';
 import { getTarget } from './target';
 import { netlistContextOf, withStageFixtures } from './types';
@@ -16,7 +16,7 @@ const resistor = (id: string, x: number, y: number, value: number) => ({ id, typ
 const wire = (id: string, a: [number, number], b: [number, number]) => ({ id, from: { x: a[0], y: a[1] }, to: { x: b[0], y: b[1] }, fixed: true });
 
 /** 9 V → 4.7 kΩ(r1)→ 4.7 kΩ(r2・故障)→ OUT → 10 kΩ(r3)→ GND。r1 と r2 の間は (10,4)。 */
-function rawStage(fault: unknown = { partId: 'r2', mode: 'open' }, repaired: unknown = ['r2']): Record<string, unknown> {
+function rawStage(fault: unknown = { partId: 'r2', mode: 'open', maxRepairs: 2 }, repaired: unknown = ['r2']): Record<string, unknown> {
   return {
     id: 990,
     title: '試しの故障',
@@ -61,7 +61,7 @@ describe('故障の面の判定(試しの面)', () => {
   });
 
   it('2 つ目を交換すると OUT 4.639 V で合格、コストの星あり', () => {
-    const board = repairPart(start(), 'r2');
+    const board = repairPart(stage, start(), 'r2');
     expect(board.repaired).toEqual(['r2']);
     expect(Math.abs(voltAt(stage, board, '10,6') - 4.639)).toBeLessThan(0.01);
     const ev = evaluateBoard(stage, board);
@@ -71,7 +71,7 @@ describe('故障の面の判定(試しの面)', () => {
   });
 
   it('1 つ目と 2 つ目を交換すると合格だがコストの星なし', () => {
-    const board = repairPart(repairPart(start(), 'r1'), 'r2');
+    const board = repairPart(stage, repairPart(stage, start(), 'r1'), 'r2');
     const ev = evaluateBoard(stage, board);
     expect(ev.judge?.passed).toBe(true);
     expect(ev.judge?.stars.cost).toBe(false);
@@ -79,7 +79,7 @@ describe('故障の面の判定(試しの面)', () => {
   });
 
   it('1 つ目だけ交換すると不合格', () => {
-    expect(evaluateBoard(stage, repairPart(start(), 'r1')).judge?.passed).toBe(false);
+    expect(evaluateBoard(stage, repairPart(stage, start(), 'r1')).judge?.passed).toBe(false);
   });
 
   it('目標は直した回路の出力。想定解のコストは交換した部品の値段', () => {
@@ -95,24 +95,24 @@ describe('ネットリストの置き換え', () => {
 
   it('open は 1 GΩ、short は 1 mΩ の抵抗(id はそのまま)。交換すると元の部品', () => {
     expect(r2Of(stage, start())).toMatchObject({ kind: 'resistor', ohms: FAULT_OPEN_OHMS });
-    const short = validateStage(rawStage({ partId: 'r2', mode: 'short' }));
+    const short = validateStage(rawStage({ partId: 'r2', mode: 'short', maxRepairs: 2 }));
     expect(r2Of(short, start(short))).toMatchObject({ kind: 'resistor', ohms: FAULT_SHORT_OHMS });
-    expect(r2Of(short, repairPart(start(short), 'r2'))).toMatchObject({ kind: 'resistor', ohms: 4700 });
+    expect(r2Of(short, repairPart(short, start(short), 'r2'))).toMatchObject({ kind: 'resistor', ohms: 4700 });
   });
 
   it('short では OUT = 9 × 10 / 14.7 = 6.12 V', () => {
-    const short = validateStage(rawStage({ partId: 'r2', mode: 'short' }));
+    const short = validateStage(rawStage({ partId: 'r2', mode: 'short', maxRepairs: 2 }));
     expect(voltAt(short, start(short), '10,6')).toBeCloseTo((9 * 10) / 14.7, 2);
   });
 
   it('value は同じ種類の別の値。OUT = 9 × 10 / 61.7 = 1.46 V', () => {
-    const v = validateStage(rawStage({ partId: 'r2', mode: 'value', value: 47000 }));
+    const v = validateStage(rawStage({ partId: 'r2', mode: 'value', value: 47000, maxRepairs: 2 }));
     expect(r2Of(v, start(v))).toMatchObject({ kind: 'resistor', ohms: 47000 });
     expect(voltAt(v, start(v), '10,6')).toBeCloseTo((9 * 10) / 61.7, 2);
   });
 
   it('ダイオードの open も 2 つの端子の間の抵抗になる', () => {
-    const raw = rawStage({ partId: 'd1', mode: 'open' }, ['d1']);
+    const raw = rawStage({ partId: 'd1', mode: 'open', maxRepairs: 2 }, ['d1']);
     (raw.fixedParts as unknown[]).push({ id: 'd1', type: 'diode', x: 2, y: 4, rot: 0, fixed: true });
     const s = validateStage(raw);
     const d = boardToNetlist(start(s), netlistContextOf(s, start(s))).netlist.elements.find((e) => e.id === 'd1');
@@ -125,9 +125,9 @@ describe('交換と編集できない盤', () => {
     const board = start();
     expect(isRepairable(board.parts.find((p) => p.id === 'r2')!)).toBe(true);
     expect(isRepairable(board.parts.find((p) => p.id === 'b1')!)).toBe(false);
-    expect(repairPart(board, 'b1')).toBe(board);
-    const once = repairPart(board, 'r2');
-    expect(repairPart(once, 'r2')).toBe(once);
+    expect(repairPart(stage, board, 'b1')).toBe(board);
+    const once = repairPart(stage, board, 'r2');
+    expect(repairPart(stage, once, 'r2')).toBe(once);
   });
 
   it('故障の面では電源も OUT も動かせない', () => {
@@ -137,7 +137,7 @@ describe('交換と編集できない盤', () => {
 });
 
 describe('validateStage の検証', () => {
-  const bad = (fault: unknown, repaired: unknown = ['r2']) => () => validateStage(rawStage(fault, repaired));
+  const bad = (fault: unknown, repaired: unknown = ['r2']) => () => validateStage(rawStage(typeof fault === 'object' && fault && !('maxRepairs' in fault) ? { ...fault, maxRepairs: 2 } : fault, repaired));
   it('部品がない・2 端子でない・電池・value の抜け・候補にない値を拒否する', () => {
     expect(bad({ partId: 'zz', mode: 'open' })).toThrow(/fault.partId/);
     expect(bad({ partId: 'b1', mode: 'open' })).toThrow(/電池・信号源/);
@@ -148,7 +148,7 @@ describe('validateStage の検証', () => {
   });
 
   it('3 端子の部品を拒否する', () => {
-    const raw = rawStage({ partId: 'q1', mode: 'open' }, ['q1']);
+    const raw = rawStage({ partId: 'q1', mode: 'open', maxRepairs: 2 }, ['q1']);
     (raw.fixedParts as unknown[]).push({ id: 'q1', type: 'npn', x: 2, y: 4, rot: 0, fixed: true });
     expect(() => validateStage(raw)).toThrow(/2 端子/);
   });
@@ -163,10 +163,59 @@ describe('validateStage の検証', () => {
 
 describe('repaired の保存', () => {
   it('lastBoard の読み込みで repaired を残す(往復)。空や不正な形は省く', () => {
-    const board = repairPart(start(), 'r2');
+    const board = repairPart(stage, start(), 'r2');
     const back = parseBoard(JSON.parse(JSON.stringify(board)));
     expect(back?.repaired).toEqual(['r2']);
     expect(parseBoard({ parts: [], wires: [], repaired: [] })?.repaired).toBeUndefined();
     expect(parseBoard({ parts: [], wires: [], repaired: [1] })?.repaired).toBeUndefined();
+  });
+});
+
+describe('交換できる回数(T245)', () => {
+  it('交換のたびに数え、使い切ると交換できない。元に戻しても回数は戻らない', () => {
+    const b0 = start();
+    expect(repairsLeft(stage, b0)).toBe(2);
+    const b1 = repairPart(stage, b0, 'r1');
+    expect([repairsUsedOf(b1), repairsLeft(stage, b1)]).toEqual([1, 1]);
+    const b2 = unrepairPart(b1, 'r1');
+    expect(b2.repaired).toBeUndefined();
+    expect([repairsUsedOf(b2), repairsLeft(stage, b2)]).toEqual([1, 1]);
+    const b3 = repairPart(stage, b2, 'r2');
+    expect(repairsLeft(stage, b3)).toBe(0);
+    expect(b3.repaired).toEqual(['r2']);
+    expect(repairPart(stage, b3, 'r1')).toBe(b3);
+    expect(repairPart(stage, unrepairPart(b3, 'r2'), 'r3')).toEqual(unrepairPart(b3, 'r2'));
+    expect(unrepairPart(b3, 'r3')).toBe(b3);
+  });
+
+  it('最初からで交換も回数も 0 に戻る。元に戻すとコストの星も戻る', () => {
+    const used = repairPart(stage, repairPart(stage, start(), 'r1'), 'r2'); // 2 回
+    const reset = resetRepairs(used);
+    expect(reset.repaired).toBeUndefined();
+    expect(reset.repairsUsed).toBeUndefined();
+    expect(repairsLeft(stage, reset)).toBe(2);
+    expect(evaluateBoard(stage, unrepairPart(used, 'r1')).judge?.stars.cost).toBe(true);
+  });
+
+  it('repairsUsed がない古い盤は repaired の数を使った回数とする', () => {
+    expect(repairsUsedOf({ repaired: ['r1'] })).toBe(1);
+    expect(repairsLeft(stage, { repaired: ['r1', 'r2'] })).toBe(0);
+  });
+
+  it('maxRepairs の抜け・0・小数・想定解より少ない値を拒否する', () => {
+    const raw = (f: Record<string, unknown>, repaired: unknown = ['r2']) => () => validateStage(rawStage({ partId: 'r2', mode: 'open', maxRepairs: 2, ...f }, repaired));
+    expect(raw({ maxRepairs: undefined })).toThrow(/fault.maxRepairs/);
+    expect(raw({ maxRepairs: 0 })).toThrow(/fault.maxRepairs/);
+    expect(raw({ maxRepairs: 1.5 })).toThrow(/fault.maxRepairs/);
+    expect(raw({ maxRepairs: 1 }, ['r1', 'r2'])).toThrow(/想定解の交換の数/);
+    expect(raw({ maxRepairs: 1 })).not.toThrow();
+  });
+
+  it('repairsUsed を保存して読み直す。ない・不正なら省く', () => {
+    const board = unrepairPart(repairPart(stage, start(), 'r1'), 'r1');
+    expect(parseBoard(JSON.parse(JSON.stringify(board)))?.repairsUsed).toBe(1);
+    expect(parseBoard({ parts: [], wires: [], repaired: ['r1'] })?.repairsUsed).toBeUndefined();
+    expect(parseBoard({ parts: [], wires: [], repairsUsed: -1 })?.repairsUsed).toBeUndefined();
+    expect(parseBoard({ parts: [], wires: [], repairsUsed: 1.5 })?.repairsUsed).toBeUndefined();
   });
 });

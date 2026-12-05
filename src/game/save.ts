@@ -129,6 +129,7 @@ export function parseBoard(v: unknown): BoardState | null {
   if (off) board.markerOff = off;
   // 新品に交換した固定部品(故障の面。T104)。文字列の配列でなければ捨てる。空なら省く
   if (Array.isArray(v.repaired) && v.repaired.length > 0 && v.repaired.every((x) => typeof x === 'string')) board.repaired = [...new Set(v.repaired as string[])];
+  if (typeof v.repairsUsed === 'number' && Number.isInteger(v.repairsUsed) && v.repairsUsed > 0) board.repairsUsed = v.repairsUsed;
   // 長さ 0・重複の配線は掃除して受け入れる(詰んだ盤面の救済)
   return normalizeWires(board);
 }

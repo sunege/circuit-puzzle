@@ -1,9 +1,9 @@
-// 故障の面(T104)の盤の操作: 交換できる固定部品を選び、ツールバーの「🔧 新品に交換」で `repaired` に足す。
+// 故障の面(T104)の盤の操作: 交換できる固定部品を選び、ツールバーの「🔧 新品に交換」で `repaired` に足す(交換済みなら「元の部品に戻す」。T245)。
 import type { PlacedPart } from '../../board/model';
-import { isFaultStage, isRepairable, isRepaired, repairPart, repairableIds } from '../../stages/fault';
+import { isFaultStage, isRepairable, isRepaired, repairPart, repairableIds, repairsLeft, unrepairPart } from '../../stages/fault';
 import { movableFixedPartIds } from '../../stages/fixtures';
 import type { StageDef } from '../../stages/types';
-import { pushBoard } from '../state';
+import { replaceBoard } from '../state';
 import type { InteractionCtx } from './context';
 import type { SelectionToolbarHandlers } from './selectionToolbar';
 
@@ -18,13 +18,17 @@ export function pickableFixedIds(stage: StageDef): ReadonlySet<string> {
 }
 
 /** ツールバーの「新品に交換」の中身。故障の面でなければ空(ボタンを出さない)。 */
-export function repairHandlers(ctx: InteractionCtx): Pick<SelectionToolbarHandlers, 'repair' | 'isRepaired'> {
+export function repairHandlers(ctx: InteractionCtx): Pick<SelectionToolbarHandlers, 'repair' | 'isRepaired' | 'repairsLeft'> {
   if (!isFaultStage(ctx.opts.stage)) return {};
   return {
-    // 交換は履歴に 1 件(元に戻すで戻る)。交換済みなら同じ盤面なので何も積まない
+    // 交換・元に戻すは履歴に積まず置き換える(履歴で戻すと回数まで戻ってしまうため。T245)
     repair: () => {
-      if (ctx.selected) pushBoard(ctx.opts.store, repairPart(ctx.present(), ctx.selected));
+      const id = ctx.selected;
+      if (!id) return;
+      const board = ctx.present();
+      replaceBoard(ctx.opts.store, isRepaired(board, id) ? unrepairPart(board, id) : repairPart(ctx.opts.stage, board, id));
     },
     isRepaired: (id) => isRepaired(ctx.present(), id),
+    repairsLeft: () => repairsLeft(ctx.opts.stage, ctx.present()),
   };
 }

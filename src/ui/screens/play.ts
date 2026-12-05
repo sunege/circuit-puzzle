@@ -292,7 +292,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const saver = createBoardSaver(store, stage.id);
 
   // 元に戻す・やり直す・全消去
-  const history = attachHistoryButtons(screen, store, { undo, redo, clear });
+  const history = attachHistoryButtons(screen, store, stage, { undo, redo, clear });
 
   // キー操作: 元に戻す・やり直す・テスター・拡大縮小・回路に合わせる・出力(シートやダイアログが開いている間は効かない)
   const detachKeys = attachPlayKeys({
@@ -301,8 +301,12 @@ export const mountPlay: MountScreen = (root, store) => {
     playbackActive: () => measure.playback() !== null,
     playback: (k) => measure.playbackKey(k),
     hasSelection: interaction.hasSelection,
-    undo: () => undoBoard(store),
-    redo: () => redoBoard(store),
+    undo: () => {
+      if (!stage.fault) undoBoard(store); // 故障の面は履歴で戻さない(T245)
+    },
+    redo: () => {
+      if (!stage.fault) redoBoard(store);
+    },
     toggleTester: () => toolButtons.tester.click(),
     zoomIn: () => viewport.zoomBy(ZOOM_STEP),
     zoomOut: () => viewport.zoomBy(1 / ZOOM_STEP),

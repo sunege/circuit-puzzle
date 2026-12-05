@@ -169,7 +169,8 @@
   "fault": {
     "partId": "r1",
     "mode": "value",
-    "value": 1000
+    "value": 1000,
+    "maxRepairs": 2
   },
   "hints": [
     "閉じた直後の電流を見ます(再生を止めて、電流計の札)。",

@@ -87,6 +87,8 @@ export interface BoardState {
   markerOff?: string[];
   /** 故障の面で新品に交換した固定部品の id(T104)。交換していなければ省く */
   repaired?: string[];
+  /** 故障の面で「新品に交換」を押した回数(T245)。元に戻しても減らない。0 なら省く。ないときは `repaired` の数 */
+  repairsUsed?: number;
 }
 
 export interface Marker {

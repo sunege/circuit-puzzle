@@ -240,7 +240,8 @@
   },
   "fault": {
     "partId": "c1",
-    "mode": "open"
+    "mode": "open",
+    "maxRepairs": 2
   },
   "hints": [
     "入力 → 抵抗の前 → OUT の順に、テスターの小さな波形を見ます。",

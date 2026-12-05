@@ -212,7 +212,8 @@
   "limits": {},
   "fault": {
     "partId": "c2",
-    "mode": "open"
+    "mode": "open",
+    "maxRepairs": 2
   },
   "hints": [
     "テスターの小さな波形で、回路のどこから揺れが大きくなるかを見てみましょう。ダイオードの先、抵抗の前後、OUT を測ります。",

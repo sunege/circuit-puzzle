@@ -1,4 +1,5 @@
 import { withoutFixedWires } from '../board/fixed';
+import { resetRepairs } from '../stages/fault';
 import { EMPTY_BOARD, clearBoard, normalizeWires } from '../board/model';
 import type { ItemKey } from '../board/items';
 import type { BoardState } from '../board/model';
@@ -324,6 +325,12 @@ export function clearAll(store: AppStore): void {
   const board = store.getState().play?.history.present;
   if (!board || (board.wires.length === 0 && board.parts.every((p) => p.fixed))) return;
   pushBoard(store, clearBoard(board));
+}
+
+/** 故障の面の「最初から」: 交換をすべて元に戻し、回数も 0 に戻す(履歴には積まない。T245)。 */
+export function resetFaultRepairs(store: AppStore): void {
+  const board = store.getState().play?.history.present;
+  if (board) replaceBoard(store, resetRepairs(board));
 }
 
 /** 一覧の知らせを出す・消す(T96)。 */

@@ -34,7 +34,7 @@ export interface StageDef {
   hints: string[];                  // 段階ヒント 1〜3 個(方針 → 並べ方 → 値の目安)。空の配列・空文字・4 個以上は拒否
   circuitName: string;              // クリア後に明かす回路の名前
   reference: BoardState;            // 想定解(固定部品は含めない)。故障の面は { parts: [], wires: [], repaired: [故障の id] }
-  fault?: FaultDef;                 // 故障の面(T104)。{ partId(固定の 2 端子の部品。電池・信号源以外); mode: 'open' | 'short' | 'value'; value? }
+  fault?: FaultDef;                 // 故障の面(T104)。{ partId(固定の 2 端子の部品。電池・信号源以外); mode: 'open' | 'short' | 'value'; value?; maxRepairs(新品に交換できる回数。1 以上の整数で必須。想定解の交換の数以上) }
   blackBox?: BlackBoxDef;           // ブラックボックスの面(T106)。judge は { type: 'answer' }
 }
 
@@ -130,7 +130,7 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
 
 ### 故障の面(`stages/fault.ts`、純粋)
 
-- `isFaultStage(stage)`・`isRepairable(part)`(固定・2 端子・電池と信号源以外)・`repairableIds(stage)`(メモ化)・`isRepaired(board, id)`・`repairPart(board, id)`(`repaired` に足す。交換できない・交換済みなら同じ盤面)・`checkFault(stage, fail)`(`validateStage` が使う。部品がない・2 端子でない・電池/信号源・value の抜けや候補外・元と同じ値などを拒否)。
+- `isFaultStage(stage)`・`isRepairable(part)`(固定・2 端子・電池と信号源以外)・`repairableIds(stage)`(メモ化)・`isRepaired(board, id)`・`repairsUsedOf(board)`・`repairsLeft(stage, board)`(0 未満にしない)・`repairPart(stage, board, id)`(`repaired` に足して `repairsUsed` を 1 増やす。交換できない・交換済み・残り 0 なら同じ盤面)・`unrepairPart(board, id)`(`repaired` から外す。`repairsUsed` は変えない)・`resetRepairs(board)`(`repaired` と `repairsUsed` を外す)・`checkFault(stage, fail)`(`validateStage` が使う。部品がない・2 端子でない・電池/信号源・value の抜けや候補外・元と同じ値などを拒否)。
 
 ### 盤面の評価
 

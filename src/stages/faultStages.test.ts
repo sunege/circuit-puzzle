@@ -29,7 +29,7 @@ function range(stage: StageDef, board: BoardState, point: string, fromS: number)
   return [Math.min(...v), Math.max(...v)];
 }
 
-const repairedBoard = (stage: StageDef, ...ids: string[]): BoardState => ids.reduce(repairPart, start(stage));
+const repairedBoard = (stage: StageDef, ...ids: string[]): BoardState => ids.reduce((b, id) => repairPart(stage, b, id), start(stage));
 
 describe('故障の面 40〜43 の共通', () => {
   for (const [id, fix, others] of [

@@ -1,6 +1,8 @@
 import { canRedo, canUndo } from '../../board/history';
 import { confirmDialog } from '../dialog';
-import { clearAll, redoBoard, undoBoard } from '../state';
+import { isFaultStage } from '../../stages/fault';
+import type { StageDef } from '../../stages/types';
+import { clearAll, redoBoard, resetFaultRepairs, undoBoard } from '../state';
 import type { AppStore } from '../state';
 
 export interface HistoryButtons {
@@ -10,10 +12,11 @@ export interface HistoryButtons {
   confirming(): boolean;
 }
 
-/** 元に戻す・やり直す・全消去のボタンをつなぐ。 */
+/** 元に戻す・やり直す・全消去(故障の面は「最初から」)のボタンをつなぐ。 */
 export function attachHistoryButtons(
   screen: HTMLElement,
   store: AppStore,
+  stage: StageDef,
   els: { undo: HTMLButtonElement; redo: HTMLButtonElement; clear: HTMLButtonElement },
 ): HistoryButtons {
   const sync = (): void => {
@@ -22,15 +25,20 @@ export function attachHistoryButtons(
     els.redo.disabled = !history || !canRedo(history);
   };
   sync();
+  const fault = isFaultStage(stage); // 故障の面は履歴を使わない(戻すと交換の回数まで戻るため)。全消去は「最初から」(T245)
+  if (fault) {
+    els.undo.hidden = true;
+    els.redo.hidden = true;
+  }
   els.undo.addEventListener('click', () => undoBoard(store));
   els.redo.addEventListener('click', () => redoBoard(store));
   let confirming = false;
   els.clear.addEventListener('click', () => {
     if (confirming) return;
     confirming = true;
-    void confirmDialog(screen, '固定部品以外をすべて消します。元に戻すで復元できます。', '全消去')
+    void confirmDialog(screen, fault ? '交換した部品をすべて元に戻し、交換できる回数も戻します。' : '固定部品以外をすべて消します。元に戻すで復元できます。', fault ? '最初から' : '全消去')
       .then((ok) => {
-        if (ok) clearAll(store);
+        if (ok) (fault ? resetFaultRepairs : clearAll)(store);
       })
       .finally(() => {
         confirming = false;

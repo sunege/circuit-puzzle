@@ -70,6 +70,13 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
+/* 「↩ 元の部品に戻す」は文字が長いので、44 px 角から横へ広げる */
+.tool-btn[data-action='repair'] {
+  width: auto;
+  min-width: var(--tap);
+  padding: 0 var(--space-2);
+}
+
 .tool-btn[data-action='delete'] .tool-icon {
   color: var(--danger);
 }

@@ -13,6 +13,7 @@ import { openTrayStock } from './trayStock';
 import type { TrayStock } from './trayStock';
 import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, trayGroups, trayTypeReason } from './trayModel';
 import type { TrayGroup } from './trayModel';
+import { repairsLeft } from '../stages/fault';
 import { valuesFixedByStage } from './trayItems';
 import { createScroller, wheelToHorizontal } from './trayScroll';
 
@@ -182,7 +183,7 @@ export function mountTray(
   const typesEl = h('div', { class: 'tray-types', role: 'group', 'aria-label': '部品の種類' });
   // 故障の面(T104)は部品を置かない(盤を編集できない)
   const emptyEl = stage.fault
-    ? h('span', { class: 'tray-empty tray-fault', hidden: '' }, 'この面は部品を置きません。テスターで調べて、壊れた部品を新品に交換します')
+    ? h('span', { class: 'tray-empty tray-fault', hidden: '' }, '')
     : h('span', { class: 'tray-empty', hidden: '' }, 'この面は配線だけで解きます');
   const scroller = createScroller(typesEl, 'types-scroller');
   wheelToHorizontal(typesEl);
@@ -208,6 +209,10 @@ export function mountTray(
       b.update(groupCountText(stage, board, g.members), groupReason(save, stage, board, g.members), armedIn(g, armed), shownType(g));
     }
     emptyEl.hidden = groups.length > 0;
+    if (stage.fault) {
+      const left = repairsLeft(stage, board);
+      emptyEl.textContent = `この面は部品を置きません。テスターで調べて、壊れた部品を新品に交換します${left > 0 ? `(あと ${left} 回)` : '(交換できる回数を使い切りました)'}`;
+    }
     helpButton.hidden = groups.length === 0;
     // 使える値が決まっている種類だけの面は、手持ちを使わないので「＋ 在庫」を出さない
     stockButton.hidden = isInventoryFree(stage) || nextTypes.every((t) => valuesFixedByStage(stage, t));

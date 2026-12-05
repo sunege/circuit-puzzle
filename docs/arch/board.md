@@ -62,8 +62,8 @@ export interface PlacedPart {
 /** start: switch は 0 = 開・1 = 閉、spdt は 0 = a(上)・1 = b(下)。flips: 切り替える時刻 [s](強い昇順・0 より大きい・`TIMING_VALID_STEP_S` = 0.05 の倍数・最大 MAX_FLIPS = 4 個。UI で動かす刻みは `TIMING_STEP_S` = 0.1) */
 export interface SwitchTiming { start: 0 | 1; flips: number[] }
 export interface Wire { id: string; from: GridPoint; to: GridPoint; fixed?: true } // fixed: ステージが置いた固定の配線(id は fw1, fw2, …)
-export interface BoardState { parts: PlacedPart[]; wires: Wire[]; markerMoves?: Record<string, GridPoint>; markerOff?: string[]; repaired?: string[] }
-// markerMoves: 面の定義から動かした OUT の位置(キーはラベル。動かしていなければ省く)。markerOff: 実験室で消した測定点のラベル(ふつうの面は持たない。実験室は空でも持つ)。repaired: 故障の面で新品に交換した固定部品の id(空なら省く)
+export interface BoardState { parts: PlacedPart[]; wires: Wire[]; markerMoves?: Record<string, GridPoint>; markerOff?: string[]; repaired?: string[]; repairsUsed?: number }
+// markerMoves: 面の定義から動かした OUT の位置(キーはラベル。動かしていなければ省く)。markerOff: 実験室で消した測定点のラベル(ふつうの面は持たない。実験室は空でも持つ)。repaired: 故障の面で新品に交換した固定部品の id(空なら省く)。repairsUsed: 「新品に交換」を押した回数(元に戻しても減らない。0 なら省く。ないときは `repaired` の数)。セーブにも持つ
 
 export interface Marker { label: string; x: number; y: number; rail?: boolean } // 'GND', 'OUT', 'OUT1', 'OUT2' など。rail は GND レールの点
 ```
@@ -75,7 +75,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
   - `BoardConstraints.blackBox?` があれば `validateBoard` が `boxAreaIssues(board, box)` で、箱の中(端子の点を除く)の端子・配線の点・本体を `BOX_INSIDE`「箱の中には置けません」(1 件)にする。id が `BOX_ID_PREFIX` = `box-` の部品・配線(箱の中身)は除く(`isBoxId`)。
   - `inBoxRect(box, p)`(点が箱の長方形の中か。`ui/board/blackBoxMark.ts`・`stages/blackBox.ts` も使う)。
   - UI の `placeCheck`・`moveCheck`・`rotateCheck`・`markerCheck`・`tryWirePath`・`planBlocked` は `partBoxProblem`・`wireBoxProblem`・`boxBlocks` などを使う。
-- **故障**: `NetlistContext.fault?: FaultDef`(`{ partId; mode: 'open' | 'short' | 'value'; value? }`。`netlist.ts` に定義、`stages/types.ts` から再エクスポート)。`boardToNetlist` はその id の部品を、open → `FAULT_OPEN_OHMS` = 1 GΩ・short → `FAULT_SHORT_OHMS` = 1 mΩ の抵抗、value → 値を変えた同じ部品で作る。`netlistContextOf(stage, board)` が「`stage.fault` があり `board.repaired` にその id がない」ときだけ `ctx.fault` を入れる。
+- **故障**: `NetlistContext.fault?: FaultDef`(`{ partId; mode: 'open' | 'short' | 'value'; value?; maxRepairs }`。`netlist.ts` に定義、`stages/types.ts` から再エクスポート)。`boardToNetlist` はその id の部品を、open → `FAULT_OPEN_OHMS` = 1 GΩ・short → `FAULT_SHORT_OHMS` = 1 mΩ の抵抗、value → 値を変えた同じ部品で作る。`netlistContextOf(stage, board)` が「`stage.fault` があり `board.repaired` にその id がない」ときだけ `ctx.fault` を入れる。
 - **調整**: `setting` は adjustable の部品(pot・varcap)だけが持ち、置いたときは `DEFAULT_SETTING` = 0.5。交換しても残る。`validateBoard` とセーブの読み込み(`save.ts`)は、adjustable なのに setting がない・0〜1 の外、adjustable でないのに setting がある盤面を拒否する。
   - `board/adjustable.ts`(純粋): `potResistances(total, s)` → `{ aw, wb }`(各 max(…, 1 mΩ))、`varcapFarads(max, s)` = 最大 × 10^(s−1)、`adjustedText(part)`・`adjustDetail(part)`(部品の文字・スライダの補足)。
   - 可変抵抗の文字はいつも w の反対側(`layoutAnnotations`)。`selectionFrame` は可変抵抗だけ上に w まで広い。

@@ -45,6 +45,8 @@ export interface FaultDef {
   partId: string;
   mode: 'open' | 'short' | 'value';
   value?: number;
+  /** 新品に交換できる回数(T245)。1 以上 */
+  maxRepairs: number;
 }
 
 /** 壊れた部品の代わりの抵抗の値 [Ω](T104)。 */
