@@ -174,6 +174,18 @@ export function itemCounts(v: unknown, path: string): Record<ItemKey, number> {
   return out;
 }
 
+/** 部品セット(T258): 品物のキー → 個数(1 以上の整数)。1 つ以上。 */
+export function kitCounts(v: unknown, path: string): Record<ItemKey, number> {
+  const o = obj(v, path);
+  const out: Record<ItemKey, number> = {};
+  for (const [k, n] of Object.entries(o)) {
+    if (!parseItemKey(k)) fail(`${path}.${k}`, 'は品物のキー(resistor:1000、npn など)でなければなりません');
+    out[k] = int(n, `${path}.${k}`, 1);
+  }
+  if (Object.keys(out).length === 0) fail(path, 'は 1 つ以上の品物が必要です');
+  return out;
+}
+
 export function board(v: unknown, path: string): BoardState {
   const o = obj(v, path);
   const out: BoardState = {

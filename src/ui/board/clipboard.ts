@@ -5,6 +5,7 @@ import type { BoardState, GridPoint, PartType, PlacedPart, Wire } from '../../bo
 import { labUnlockedTypes } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
 import { valueAllowed } from '../../game/stock';
+import { kitRemaining } from '../../stages/kit';
 import { typeLimitOf } from '../../stages/types';
 import { availableCount, placedCount } from '../placement';
 import type { MultiSelection } from './multiSelect';
@@ -50,6 +51,13 @@ export function pasteProblem(board: BoardState, stage: PasteStage, clip: Clip, s
     const placeable = CATALOG[type].placeable || LAB_ONLY_TYPES.includes(type);
     const locked = stage.lab === true && save !== undefined && !labUnlockedTypes().includes(type);
     if (!placeable || locked || typeLimitOf(stage, type) <= 0) return unusable(type);
+  }
+  if (stage.kit) {
+    // 部品セットの面は品物ごとに「貼る数 ≤ 残り」(T258)
+    const byKey = new Map<string, number>();
+    for (const p of clip.parts) byKey.set(partItemKey(p), (byKey.get(partItemKey(p)) ?? 0) + 1);
+    for (const [key, n] of byKey) if (n > kitRemaining(stage.kit, board, key)) return `${itemLabel(key)} が部品セットの残りを超えます`;
+    return null;
   }
   for (const [type, n] of counts) {
     const limit = typeLimitOf(stage, type);

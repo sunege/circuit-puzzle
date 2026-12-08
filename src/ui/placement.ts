@@ -11,6 +11,7 @@ import { valueAllowed } from '../game/stock';
 import type { SaveData } from '../game/progress';
 import { LAB_DEFAULT_SOURCE } from '../stages/lab';
 import { markerRulesOf } from '../stages/fixtures';
+import { kitRemaining } from '../stages/kit';
 import { isFreeStage, isTimingLocked, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { CELL, isForkShaped, isWideShaped, partBox, rotatePx } from './board/geometry';
@@ -18,7 +19,7 @@ import { CELL, isForkShaped, isWideShaped, partBox, rotatePx } from './board/geo
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 export { swapOptions, trayItems } from './trayItems';
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson' | 'blackBox'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson' | 'blackBox' | 'kit'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
 
 /** 部品の本体(端子を除く中央部)の当たり判定の、中心からの半長(ワールド px)。端子は ±40 にある。 */
 const BODY_HALF_LENGTH = 24;
@@ -47,6 +48,7 @@ export function placedItemCount(board: BoardState, key: ItemKey): number {
  */
 export function availableCount(stage: StageLike, board: BoardState, key: ItemKey, save?: SaveData): number {
   if (save) return placeableItemCount(save, stage, board, key);
+  if (stage.kit) return kitRemaining(stage.kit, board, key);
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
   return Math.max(0, typeLimitOf(stage, item.type) - placedCount(board, item.type));
@@ -80,7 +82,7 @@ export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
 }
 
 /** その種類がトレイに出るか(`trayTypes` の 1 種類分。まとまりの仲間を絞るのにも使う。T120)。 */
-export function trayTypeShown(stage: Pick<StageDef, 'limits' | 'lab'>, t: PartType, save?: SaveData): boolean {
+export function trayTypeShown(stage: Pick<StageDef, 'limits' | 'lab' | 'kit'>, t: PartType, save?: SaveData): boolean {
   if ((!CATALOG[t].placeable && !LAB_ONLY_TYPES.includes(t)) || typeLimitOf(stage, t) <= 0) return false;
   if (stage.lab && save) return labUnlockedTypes().includes(t);
   if (!isFreeStage(stage) || !save) return true;

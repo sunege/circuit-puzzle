@@ -7,6 +7,7 @@ import type { FaultDef, NetlistContext } from '../board/netlist';
 import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { labCurrentProbes } from './labCurrent';
+import { kitAllowedValues, kitLimits, kitTypeTotal } from './kit';
 import { markerRulesOf } from './fixtures';
 import { blackBoxParts, blackBoxWires } from './blackBox';
 import type { BlackBoxDef } from './blackBox';
@@ -42,6 +43,8 @@ export interface StageDef {
   /** 種類ごとの上限(書いていない種類は 0 個)。省くと「自由な面」: 電池は 0、ほかの置ける種類は無制限(T50) */
   limits?: Partial<Record<PartType, number>>;
   allowedValues?: Partial<Record<ValuedType, number[]>>;
+  /** 部品セット(T258)。品物のキー → 個数(正の整数)。あれば部品セットの面: 置ける部品はこれだけで、在庫と ★ は見ない。limits・allowedValues・lab・custom・lesson とは同時に書けない */
+  kit?: Record<ItemKey, number>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
   debut?: Record<ItemKey, number>; // 初登場で無料支給する品物と個数
   /** 実験室(T72。id 900 だけ)。目標・判定・報酬がなく、allStages() には入らない */
@@ -88,9 +91,14 @@ export function isTimingLocked(stage: Pick<StageDef, 'switchEvents'>): boolean {
   return stage.switchEvents !== undefined;
 }
 
-/** `limits` を省いた面(自由な面)か。 */
-export function isFreeStage(stage: Pick<StageDef, 'limits'>): boolean {
-  return stage.limits === undefined;
+/** 部品セットの面か(T258)。 */
+export function isKitStage(stage: Pick<StageDef, 'kit'>): boolean {
+  return stage.kit !== undefined;
+}
+
+/** `limits` も `kit` も省いた面(自由な面)か。 */
+export function isFreeStage(stage: Pick<StageDef, 'limits' | 'kit'>): boolean {
+  return stage.limits === undefined && stage.kit === undefined;
 }
 
 /** 自由な面の上限: 電池と置けない種類は 0、ほかの置ける種類は Infinity。 */
@@ -108,16 +116,21 @@ export function isInventoryFree(stage: Pick<StageDef, 'lab' | 'custom' | 'lesson
   return stage.lab === true || stage.custom === true || stage.lesson === true;
 }
 
-/** その種類の面の上限。`limits` がある面は書いていない種類が 0、自由な面は FREE_LIMITS、実験室は LAB_LIMITS。 */
-export function typeLimitOf(stage: Pick<StageDef, 'limits' | 'lab'>, type: PartType): number {
+/** その種類の面の上限。部品セットの面はその種類の個数の合計、`limits` がある面は書いていない種類が 0、自由な面は FREE_LIMITS、実験室は LAB_LIMITS。 */
+export function typeLimitOf(stage: Pick<StageDef, 'limits' | 'lab' | 'kit'>, type: PartType): number {
   if (stage.lab) return LAB_LIMITS[type];
+  if (stage.kit) return kitTypeTotal(stage.kit, type);
   return stage.limits ? (stage.limits[type] ?? 0) : FREE_LIMITS[type];
 }
 
 /** `validateBoard` に渡す制約。StageDef は board.cols / board.rows を持つので組み替える。自由な面は全種類の上限を入れる。 */
 export function constraintsOf(stage: StageDef): BoardConstraints {
-  const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits: stage.lab ? { ...LAB_LIMITS } : (stage.limits ?? { ...FREE_LIMITS }) };
-  if (stage.allowedValues) c.allowedValues = stage.allowedValues;
+  const limits = stage.lab ? { ...LAB_LIMITS } : stage.kit ? kitLimits(stage.kit) : (stage.limits ?? { ...FREE_LIMITS });
+  const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits };
+  if (stage.kit) {
+    c.allowedValues = kitAllowedValues(stage.kit);
+    c.kit = stage.kit; // 品物ごとの個数(T258)
+  } else if (stage.allowedValues) c.allowedValues = stage.allowedValues;
   c.durationS = stage.durationS;
   c.markers = markerRulesOf(stage);
   if (stage.blackBox) c.blackBox = stage.blackBox; // 箱の中には置けない(T106)

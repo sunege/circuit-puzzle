@@ -2,7 +2,7 @@ import type { Wire } from '../board/model';
 import type { StageDef } from './types';
 import { checkConsistency } from './validateCheck';
 import {
-  allowed, arr, blackBox, board, fail, fault, hints, int, itemCounts, judgeSpec, marker, num, obj, part, probe, slot, str, switchEvents, wire, counts,
+  allowed, arr, blackBox, board, fail, fault, hints, int, itemCounts, judgeSpec, kitCounts, marker, num, obj, part, probe, slot, str, switchEvents, wire, counts,
 } from './validateParse';
 
 /** JSON から読んだ値を検証して StageDef にする。不正なら理由つきの Error。 */
@@ -32,6 +32,10 @@ export function validateStage(raw: unknown): StageDef {
   if (o.limits !== undefined) stage.limits = counts(o.limits, 'limits');
   if (o.dtS !== undefined) stage.dtS = num(o.dtS, 'dtS');
   if (o.allowedValues !== undefined) stage.allowedValues = allowed(o.allowedValues, 'allowedValues');
+  if (o.kit !== undefined) {
+    stage.kit = kitCounts(o.kit, 'kit');
+    if (o.limits !== undefined || o.allowedValues !== undefined) fail('kit', 'は limits・allowedValues と同時に書けません');
+  }
   if (o.switchEvents !== undefined) stage.switchEvents = switchEvents(o.switchEvents, 'switchEvents');
   if (o.debut !== undefined) stage.debut = itemCounts(o.debut, 'debut');
   if (o.coach !== undefined) {
@@ -67,10 +71,12 @@ export function validateStage(raw: unknown): StageDef {
     if (stage.lab) fail('custom', 'は実験室の面には付けられません');
     stage.custom = true;
   }
+  if (stage.kit && (stage.lab || stage.custom)) fail('kit', 'は実験室・自作の問題には付けられません');
   if (o.lesson !== undefined) {
     if (o.lesson !== true) fail('lesson', 'は省略か true でなければなりません');
     if (stage.lab || stage.custom) fail('lesson', 'は実験室・自作の問題には付けられません');
     if (stage.id < 800 || stage.id > 899) fail('lesson', 'の面の id は 800〜899 でなければなりません');
+    if (stage.kit) fail('lesson', 'の面には kit を付けられません');
     stage.lesson = true;
   } else if (stage.id >= 800 && stage.id <= 899) {
     fail('id', 'の 800〜899 は単元の面(lesson)だけです');

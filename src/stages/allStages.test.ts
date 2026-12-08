@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { allStages } from './index';
+import { kitSpacingProblem } from './kit';
 
 describe('全面の想定解', () => {
   it('109 面ある', () => {
@@ -21,4 +22,8 @@ describe('全面の想定解', () => {
       else expect(ev.judge?.passed).toBe(true);
     });
   }
+
+  it('部品セットの面は値が 2 倍以上離れている(T258)', () => {
+    for (const stage of allStages()) if (stage.kit) expect(kitSpacingProblem(stage.kit), `面 ${stage.id}`).toBeNull();
+  });
 });

@@ -12,7 +12,7 @@ import { availableCount, placedCount, trayItems, trayTypeShown, trayTypes, typeL
 import type { AvailabilityReason } from './placement';
 import { usableInStage } from './shopModel';
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom'> & { ground?: StageDef['ground'] };
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'kit'> & { ground?: StageDef['ground'] };
 
 /** 最初に開くタブ: 置ける品物がある最初の種類。なければ先頭の種類。種類がなければ null。 */
 export function initialTrayType(save: SaveData, stage: StageLike, board: BoardState): PartType | null {
@@ -44,6 +44,7 @@ export function defaultPlaceKey(save: SaveData, stage: StageLike, board: BoardSt
   if (lastUsed !== undefined && parseItemKey(lastUsed)?.type === type && availableCount(stage, board, lastUsed, save) > 0) return lastUsed;
   const can = (k: ItemKey): boolean => availableCount(stage, board, k, save) > 0;
   const items = trayItems(save, stage, type);
+  if (stage.kit) return items.find(can) ?? null; // 部品セットの面: 値の小さい順で最初に残りのあるもの(T258)
   const def = defaultItemKey(type);
   return favoriteItems(save, stage, type).find(can) ?? (items.includes(def) && can(def) ? def : undefined) ?? items.find(can) ?? null;
 }
@@ -72,7 +73,7 @@ export function trayGroups(types: readonly PartType[], separate = false): TrayGr
 }
 
 /** その面で使えるまとまりの仲間(トレイに出る種類。`PART_FAMILIES` の順)。 */
-export function familyMembersInStage(save: SaveData | undefined, stage: Pick<StageDef, 'limits' | 'lab'>, family: PartFamily): PartType[] {
+export function familyMembersInStage(save: SaveData | undefined, stage: Pick<StageDef, 'limits' | 'lab' | 'kit'>, family: PartFamily): PartType[] {
   return PART_FAMILIES[family].filter((t) => trayTypeShown(stage, t, save));
 }
 

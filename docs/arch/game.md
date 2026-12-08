@@ -64,6 +64,7 @@ export interface SaveData {
 - **在庫を見ない面**: `types.ts` の `isInventoryFree(stage)` = `stage.lab || stage.custom || stage.lesson`。在庫を見ない分岐(`placeableItemCount`・`fitBoardToStock`・`trayItems`・`defaultPlaceKey`・`swapChoice`・交換のポップアップ)はこれを見る。
   - 単元の面の交換は `lessonSwapKeys` の使える値のチップ 1 段(ショップなし)、トレイは `trayGroups(types, true)` の種類ごとのボタン。
   - 実験室だけの分岐(`labUnlockedTypes`・`trayTypes` の開放・`LAB_LIMITS`・測定点の足し引き・信号源の「設定」・グラフの ms 表記など)は `stage.lab` のまま。
+  - 部品セットの面(`stage.kit`。T258)も在庫と ★ を見ない: `placeableItemCount` = 部品セットの個数 − 盤上の固定でない同じ品物の数(下限 0。部品セットにないキーは 0)、`fitBoardToStock` は部品セットの個数を超える部品(と部品セットにない品物)を後ろから外す。`isInventoryFree` は false のまま(`kit` を別に見る)。
   - 自作の問題の `placeableItemCount` = 種類の上限 − 盤上のその種類(allowedValues は見る)、`fitBoardToStock` は上限だけで外す。
 - **実験室の進行**: 実験室はいつでも開け、置ける種類はすべて出る。盤面は `save.lab.board` に保存する(`saveLabBoard` は盤面だけを書き、古い `source` は消し、`settings` は残す。設定は `saveLabSettings(save, settings)`)。
   - `labUnlockedTypes()` = 電池・実験室だけの種類と、置ける種類のすべて(`CATALOG` の順)。

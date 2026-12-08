@@ -75,3 +75,8 @@
 - 部品セットをトレイの上に常に一覧で見せる UI(要るかはゲートで決める)
 
 ## 実装メモ
+- `stages/kit.ts`(純粋な計算)・`board/kitIssues.ts`(`validateBoard` 用。`model.ts` が 400 行に収まるよう分けた)・`stages/kitFixture.ts`(テスト用の面 `kitStage54`)を新設。`isInventoryFree` は変えず、各分岐が `stage.kit` を別に見る。
+- 交換の 1 段は単元の面の `lessonSwapKeys` を使い、`createSwapOwned` に `flat`(桁のタブに分けない)を足した(部品セットの値が少ないので全部を 1 段に)。
+- `SwapChoice` の swap に `left`(残り個数)を足し、`swapChipInfo` が「残り n」を出す。◀ ▶ は `stepKeys` の kit 分岐で、今の値と残りのある値だけ。
+- プレビューは id 54 に `kit`(想定解 + 1 kΩ・1 µF)を一時的に入れて確かめ、`git checkout` で戻した(`git diff src/stages/data` は空)。セーブは元に戻した。
+- 次のチケット(T259〜)は面の JSON の `kit` を書き、`limits`・`allowedValues`・`slots`・`debut` 以外の整理をする。`kitSpacingProblem` は `allStages.test.ts` が全部品セットの面で確かめる。

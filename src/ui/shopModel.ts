@@ -32,7 +32,7 @@ export function decadeIndexOf(type: PartType, value: number, lab = false): numbe
   return Math.max(0, i);
 }
 
-type StageUse = Pick<StageDef, 'limits' | 'allowedValues' | 'lab'>;
+type StageUse = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'kit'>;
 
 /**
  * その面でその品物を使えるか。種類の上限が 0 なら使えない。値を持つ品物は allowedValues があればそれに含まれるか。

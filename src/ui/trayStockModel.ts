@@ -25,7 +25,7 @@ export function partCostText(type: PartType): string {
  */
 export function favoriteChipInfo(
   save: SaveData,
-  stage: Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom'>,
+  stage: Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 'kit'>,
   key: ItemKey,
   current?: ItemKey,
 ): ValueGridChipInfo {

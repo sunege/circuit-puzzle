@@ -17,6 +17,8 @@ export interface SwapOwnedOptions {
   onTidy?(): void;
   /** チップの下に出す案内(★ がまだないとき)。 */
   note?: string;
+  /** true なら桁のタブに分けず、全部を 1 段に並べる(部品セットの面。T258)。 */
+  flat?: boolean;
 }
 
 function swapChip(key: ItemKey, label: string, info: ValueGridChipInfo, onPick: (key: ItemKey) => void): HTMLButtonElement {
@@ -41,7 +43,7 @@ export function createSwapOwned(o: SwapOwnedOptions): HTMLElement {
     return swapChip(key, label, o.chipInfo(key), o.onPick);
   };
   // 桁のタブ(T207): 持っている値のある桁が 2 つ以上のときだけ。最初は今の値の桁。
-  const groups = ownedDecadeGroups(o.type, o.keys);
+  const groups = o.flat === true ? [] : ownedDecadeGroups(o.type, o.keys);
   const chipsEl = h('div', { class: 'vg-chips swap-owned-chips' });
   let tabRow: HTMLElement | null = null;
   if (groups.length >= 2) {

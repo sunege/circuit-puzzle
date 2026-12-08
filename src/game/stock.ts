@@ -82,6 +82,7 @@ export function valueAllowed(stage: Pick<StageDef, 'allowedValues'>, type: PartT
  */
 export function fitBoardToStock(save: SaveData, stage: StageDef, board: BoardState): BoardState {
   if (stage.lab) return board;
+  if (stage.kit) return fitBoardToKit(stage.kit, board);
   const free = isInventoryFree(stage);
   const byType: Partial<Record<PartType, number>> = {};
   const parts = board.parts.filter((p) => {
@@ -89,6 +90,20 @@ export function fitBoardToStock(save: SaveData, stage: StageDef, board: BoardSta
     const t = byType[p.type] ?? 0;
     if (t >= typeLimitOf(stage, p.type) || (!free && !isInStock(save, partItemKey(p)))) return false;
     byType[p.type] = t + 1;
+    return true;
+  });
+  return parts.length === board.parts.length ? board : { ...board, parts };
+}
+
+/** 部品セットの個数を超える部品(と部品セットにない品物の部品)を後ろから外す。固定部品・配線は残す。 */
+function fitBoardToKit(kit: Record<ItemKey, number>, board: BoardState): BoardState {
+  const used = new Map<ItemKey, number>();
+  const parts = board.parts.filter((p) => {
+    if (p.fixed) return true;
+    const key = partItemKey(p);
+    const n = used.get(key) ?? 0;
+    if (n >= (kit[key] ?? 0)) return false;
+    used.set(key, n + 1);
     return true;
   });
   return parts.length === board.parts.length ? board : { ...board, parts };

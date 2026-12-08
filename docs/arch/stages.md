@@ -22,6 +22,7 @@ export interface StageDef {
   probes: StageProbe[];
   limits?: Partial<Record<PartType, number>>;          // 書いていない種類は 0 個。省くと自由な面
   allowedValues?: Partial<Record<'battery' | 'resistor' | 'capacitor', number[]>>;
+  kit?: Record<ItemKey, number>;                       // 部品セット(品物のキー → 個数。正の整数)。あれば部品セットの面。limits・allowedValues・lab・custom・lesson と同時に書けない
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };  // あれば「時刻が決まっている面」(部品の timing は使わない)。なければ時刻を決められる面(`isTimingLocked(stage)`)
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(例 { "resistor:1800": 2 })。キーは parseItemKey で検証
   lab?: true;                       // 実験室(id 900 だけ。目標・判定・報酬なし。allStages() に入らない)
@@ -55,6 +56,7 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
 ### 面の決まり
 
 - **自由な面**(T50): `limits` を省いた面。電池は 0 個(電源は固定部品で支給)、ほかの置ける種類は無制限。`isFreeStage(stage)`・`typeLimitOf(stage, type)`(`types.ts`)。**上限は `stage.limits[type]` を直接読まず `typeLimitOf` を使う**。
+- **部品セットの面**(T258): `kit` がある面(`isKitStage(stage)`。`isFreeStage` は false)。置ける部品は部品セットだけで、在庫と ★ は見ない。`typeLimitOf` = その種類の個数の合計(なければ 0)。`constraintsOf` の `limits` はその合計、`allowedValues` は部品セットの値、`BoardConstraints.kit` に部品セットを入れ、`validateBoard` が品物ごとの個数を調べる(`board/kitIssues.ts`)。`validateStage` は `reference` の固定でない部品が部品セットに収まらなければ拒否する。`stages/kit.ts`(純粋): `kitTypeTotal`・`kitTypeKeys`(値の小さい順)・`kitRemaining(kit, board, key)`・`kitLines(stage)`(「抵抗 10 kΩ × 2」)・`kitSpacingProblem(kit)`(抵抗・コンデンサ・インダクタの同じ種類の値の比が 2 未満の組の文。なければ null。`allStages.test.ts` が部品セットの面すべてで確かめる)。テスト用の面は `stages/kitFixture.ts` の `kitStage54`。
 - **電池の支給**: 電圧を指定する面 2〜7 は、電池を固定部品(id `b1`、(6,8) rot 90)にする。`limits.battery`・`allowedValues.battery` は持たず、`reference` に電池は入れない。面 1 だけ手持ちの電池から選ぶ。
 - **配置の目安**: OUT は右端から 2〜3 列目、レールから 4 マス以上上。2 つの OUT は 3 マス以上離す。
 - データは `src/stages/data/stageNN.json`。`index.ts` で import し、`validate.ts` で検証してから返す。
@@ -114,7 +116,7 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
   - オーディオアンプ(面 80〜85)は `sound: true`・判定 waveform・観測 0.01 s 以上。テストは `stages/ampStages*.test.ts`。
   - キャリアのある面(T219〜。AM ラジオ)は dtS 1e-6 以下(AM ラジオは 2e-7・0.006 s)・判定 envelope(AM ラジオは fromS 0.002)。`stages/carrierTestStage.ts` の `carrierTestRaw()` はテスト用の仮の面(一覧に入れない。テストは `stages/carrierStage.test.ts`)。
 - `cost.ts`: `boardCost(board)`。固定部品を除く部品の `PRICES` の合計(ない種類は 0)。`board.repaired` の固定部品は値段を足す。`getTarget` の `referenceCost` と「想定解を見る」は `withStageFixtures(stage, stage.reference)` で数える。
-- `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形。自由な面は全種類の上限を入れる。`blackBox` と `durationS` も渡す)、`isFreeStage`・`typeLimitOf`・`isTimingLocked`。
+- `types.ts`: `StageDef`、`constraintsOf(stage): BoardConstraints`(`validateBoard` に渡す形。自由な面は全種類の上限を入れる。`blackBox` と `durationS` も渡す)、`isFreeStage`・`isKitStage`・`typeLimitOf`・`isTimingLocked`。
 
 ### ブラックボックス(`stages/blackBox.ts`、純粋)
 

@@ -5,10 +5,11 @@ import type { ItemKey } from '../board/items';
 import type { PartType, PlacedPart, ValuedType } from '../board/model';
 import { isFavorite, isInStock, stockKeys, valueAllowed } from '../game/stock';
 import type { SaveData } from '../game/progress';
+import { kitTypeKeys } from '../stages/kit';
 import { isInventoryFree } from '../stages/types';
 import type { StageDef } from '../stages/types';
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom'>;
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'kit'>;
 
 /** その種類の値が面の allowedValues で決められているか(決まっている種類は「使える値 ∩ 在庫」、決まっていない種類は在庫のすべての値を並べる)。 */
 export function valuesFixedByStage(stage: Pick<StageDef, 'allowedValues'>, type: PartType): boolean {
@@ -19,7 +20,8 @@ export function valuesFixedByStage(stage: Pick<StageDef, 'allowedValues'>, type:
  * その品物がトレイ・交換に並ぶか。実験室・自作の問題は値の候補のすべて。
  * ふつうの面は、allowedValues のある種類なら「使える値 ∩ 在庫」、そのほかは在庫にあるもの(★ かどうかは見ない)。allowedValues にない値は並ばない。
  */
-export function isTrayItem(save: SaveData, stage: Pick<StageDef, 'allowedValues' | 'lab' | 'custom'>, key: ItemKey): boolean {
+export function isTrayItem(save: SaveData, stage: Pick<StageDef, 'allowedValues' | 'lab' | 'custom' | 'kit'>, key: ItemKey): boolean {
+  if (stage.kit) return (stage.kit[key] ?? 0) > 0;
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return false;
   if (isInventoryFree(stage)) return true;
@@ -28,10 +30,11 @@ export function isTrayItem(save: SaveData, stage: Pick<StageDef, 'allowedValues'
 
 /**
  * トレイにカードを出す、その種類の品物。値の小さい順。値のない種類は type だけ。
- * 実験室(T89)・自作の問題(T108)は値の候補のすべて(allowedValues で許される値)。
+ * 部品セットの面(T258)は部品セットの品物。実験室(T89)・自作の問題(T108)は値の候補のすべて(allowedValues で許される値)。
  * そのほかは `isTrayItem`(allowedValues のある種類は「使える値 ∩ 在庫」、ない種類は在庫のすべての値)。
  */
 export function trayItems(save: SaveData, stage: StageLike, type: PartType): ItemKey[] {
+  if (stage.kit) return kitTypeKeys(stage.kit, type); // 部品セットの面は部品セットだけ(在庫・★ は見ない。T258)
   if (isInventoryFree(stage)) {
     if (!hasItemValue(type)) return [type];
     const values = stage.allowedValues?.[type as ValuedType] ?? CATALOG[type].candidates ?? []; // 実験室のコンデンサは allowedValues が 1 nF〜(T92)
@@ -42,6 +45,7 @@ export function trayItems(save: SaveData, stage: StageLike, type: PartType): Ite
 
 /** `trayItems` のうち ★ のもの(値の小さい順)。実験室・自作の問題は候補のうち ★ のもの。 */
 export function favoriteItems(save: SaveData, stage: StageLike, type: PartType): ItemKey[] {
+  if (stage.kit) return [];
   return trayItems(save, stage, type).filter((key) => isFavorite(save, key));
 }
 

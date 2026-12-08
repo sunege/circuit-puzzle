@@ -112,6 +112,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
       createSwapOwned({
         type: o.part.type,
         keys: lessonSwapKeys(o.save(), o.stage, o.part),
+        flat: o.stage.kit !== undefined,
         chipInfo: (key) => swapChipInfo(choice(key)),
         onPick: pick,
       }),
@@ -139,7 +140,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
   if (family.length > 0) {
     body.replaceChildren(createSwapFamily({ types: family, chipInfo: (key) => swapChipInfo(choice(key)), onPick: pick }));
     popover.reposition();
-  } else if (o.stage.lesson === true || (!free && valuesFixedByStage(o.stage, o.part.type))) showLesson(); // 単元の面・使える値が決まっている種類(実験室は除く)は使える値のチップだけの 1 段(T176)
+  } else if (o.stage.lesson === true || o.stage.kit !== undefined || (!free && valuesFixedByStage(o.stage, o.part.type))) showLesson(); // 単元の面・部品セットの面(T258)・使える値が決まっている種類(実験室は除く)は使える値のチップだけの 1 段(T176)
   else showTab(lastSwapTab() === 'favorite' && !hasFavorite() ? 'all' : lastSwapTab()); // ★ がなければ「すべて」
   return popover;
 }

@@ -4,6 +4,7 @@ import type { ItemKey } from '../board/items';
 import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
 import type { BoardState, PartType } from '../board/model';
 import type { SourceParams } from '../sim/types';
+import { kitRemaining } from '../stages/kit';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import { nextStageId, orderIndex, stageOrder, WORLDS, worldOf } from '../stages/worlds';
 import type { WorldDef } from '../stages/worlds';
@@ -205,14 +206,16 @@ export function saveStageBoard(save: SaveData, stageId: number, board: BoardStat
   return { ...save, stages: { ...save.stages, [stageId]: { ...prev, lastBoard: board } } };
 }
 
-type StageLimits = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson'>;
+type StageLimits = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson' | 'kit'>;
 
 /**
  * その品物を盤面にあと何個置けるか。在庫にない、または allowedValues にない値の品物は 0。
  * それ以外は 種類の上限 − 盤上のその種類の数(下限 0)。★ かどうかは見ない。固定部品は数えない。
+ * 部品セットの面は、在庫も ★ も見ず、部品セットの個数 − 盤上の同じ品物の数(下限 0。部品セットにないキーは 0)。
  * 実験室は、開放済みの種類(`labUnlockedTypes`)なら上限まで、そうでなければ 0。自作・単元の面は在庫も見ず、上限だけ。
  */
 export function placeableItemCount(save: SaveData, stage: StageLimits, board: BoardState, key: ItemKey): number {
+  if (stage.kit) return kitRemaining(stage.kit, board, key);
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
   if (stage.lab && !labUnlockedTypes().includes(item.type)) return 0;
