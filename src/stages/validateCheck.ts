@@ -22,7 +22,7 @@ export function checkConsistency(stage: StageDef): void {
   const texts: [string, string][] = [['goal', stage.goal], ...stage.hints.map((t, i): [string, string] => [`hints[${i}]`, t])];
   if (stage.brief !== undefined) texts.push(['brief', stage.brief]);
   for (const [path, text] of texts) {
-    if (/面 ?[0-9]/.test(text)) fail(path, 'に「面 N」と書けません(題名で言い換える)');
+    if (/(?:面|ステージ) ?[0-9]/.test(text)) fail(path, 'に「ステージ N」と書けません(題名で言い換える)');
   }
   if (stage.durationS <= 0) fail('durationS', 'は正でなければなりません');
   if (stage.lab || stage.custom) {
@@ -36,26 +36,26 @@ export function checkConsistency(stage: StageDef): void {
     if (Math.round(stage.durationS / (stage.dtS ?? 1e-3)) > MAX_STAGE_STEPS) fail('durationS', `はステップ数(durationS / dtS)が ${MAX_STAGE_STEPS} 以下でなければなりません`);
   }
   if (stage.soundScaleV !== undefined) {
-    if (!stage.sound) fail('soundScaleV', 'は音の面(sound)にだけ付けられます');
+    if (!stage.sound) fail('soundScaleV', 'は音のステージ(sound)にだけ付けられます');
     if (!(stage.soundScaleV > 0) || !Number.isFinite(stage.soundScaleV)) fail('soundScaleV', 'は正の有限の数でなければなりません');
   }
   if (stage.inputSource !== undefined) {
-    if (!stage.sound) fail('inputSource', 'は音の面(sound)にだけ付けられます');
+    if (!stage.sound) fail('inputSource', 'は音のステージ(sound)にだけ付けられます');
     if (stage.fixedParts.find((p) => p.id === stage.inputSource)?.type !== 'acSource') fail('inputSource', 'は固定の信号源(acSource)の id でなければなりません');
   }
   const fromS = stage.judge.fromS;
   if (fromS !== undefined && !(fromS >= 0 && fromS < stage.durationS)) fail('judge.fromS', 'は 0 以上 durationS 未満でなければなりません');
   if (stage.probes.length === 0) fail('probes', 'は 1 つ以上必要です');
   if (stage.judge.type === 'logic') checkLogicShape(stage, stage.judge, fail);
-  if (stage.judge.type === 'ripple' && stage.probes.length !== 1) fail('probes', 'は ripple の面では 1 つだけです');
+  if (stage.judge.type === 'ripple' && stage.probes.length !== 1) fail('probes', 'は ripple のステージでは 1 つだけです');
 
-  if (stage.ground.y >= rows) fail('ground.y', 'が盤面の外です');
+  if (stage.ground.y >= rows) fail('ground.y', 'がボードの外です');
   if (stage.markers.some((m) => m.label === 'GND')) fail('markers', 'に GND を書いてはいけません(ground のレールが GND です)');
   const labels = new Set<string>();
   for (const m of stage.markers) {
     if (labels.has(m.label)) fail('markers', `のラベル ${m.label} が重複しています`);
     labels.add(m.label);
-    if (!inside(m.x, m.y)) fail('markers', `の ${m.label} が盤面の外です`);
+    if (!inside(m.x, m.y)) fail('markers', `の ${m.label} がボードの外です`);
     if (m.y === stage.ground.y) fail('markers', `の ${m.label} が GND レールの上にあります`);
   }
 
@@ -64,7 +64,7 @@ export function checkConsistency(stage: StageDef): void {
     if (!p.fixed) fail('fixedParts', `の ${p.id} に fixed: true がありません`);
     if (fixedIds.has(p.id)) fail('fixedParts', `の id ${p.id} が重複しています`);
     fixedIds.add(p.id);
-    if (terminalPositions(p).some((t) => !inside(t.x, t.y))) fail('fixedParts', `の ${p.id} が盤面の外にはみ出しています`);
+    if (terminalPositions(p).some((t) => !inside(t.x, t.y))) fail('fixedParts', `の ${p.id} がボードの外にはみ出しています`);
     if (bodyPositions(p).some((b) => b.y === stage.ground.y)) fail('fixedParts', `の ${p.id} の本体が GND レールの上にあります`);
   }
 
@@ -85,7 +85,7 @@ export function checkConsistency(stage: StageDef): void {
     if (p.fixed || fixedIds.has(p.id)) fail('reference', `に固定部品 ${p.id} を入れてはいけません`);
   }
   if (isTimingLocked(stage) && stage.reference.parts.some((p) => p.timing !== undefined)) {
-    fail('reference', 'は、スイッチの時刻が決まっている面(switchEvents がある面)では timing を持てません');
+    fail('reference', 'は、スイッチの時刻が決まっているステージ(switchEvents があるステージ)では timing を持てません');
   }
   if (stage.kit) {
     const over = kitMisfits(stage.kit, stage.reference);

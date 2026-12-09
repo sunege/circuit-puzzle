@@ -30,7 +30,7 @@ export function checkFixtures(stage: StageDef, fail: Fail): void {
     if (w.fixed !== true) fail('fixedWires', `の ${w.id} に fixed: true がありません`);
     if (ids.has(w.id)) fail('fixedWires', `の id ${w.id} が重複しています`);
     ids.add(w.id);
-    if (!inside(w.from) || !inside(w.to)) fail('fixedWires', `の ${w.id} が盤面の外にはみ出しています`);
+    if (!inside(w.from) || !inside(w.to)) fail('fixedWires', `の ${w.id} がボードの外にはみ出しています`);
     if (w.from.x === w.to.x && w.from.y === w.to.y) fail('fixedWires', `の ${w.id} の長さが 0 です`);
     if (w.from.x !== w.to.x && w.from.y !== w.to.y) fail('fixedWires', `の ${w.id} は縦か横の線でなければなりません`);
     const k = pairKey(w.from, w.to);
@@ -45,7 +45,7 @@ export function checkFixtures(stage: StageDef, fail: Fail): void {
     const path = `slots[${i}]`;
     // 自作の問題(T108)は実験室と同じく信号源も置ける
     if (!CATALOG[slot.type].placeable && !(stage.custom && slot.type === 'acSource')) fail(path, `の ${slot.type} は置ける種類ではありません`);
-    if (terminalPositions(slot).some((t) => !inside(t))) fail(path, 'が盤面の外にはみ出しています');
+    if (terminalPositions(slot).some((t) => !inside(t))) fail(path, 'がボードの外にはみ出しています');
     if (placementConflict(withWires, slot, undefined, stage.ground.y)) fail(path, 'が固定部品・固定の配線・GND レールと重なっています');
   });
 }

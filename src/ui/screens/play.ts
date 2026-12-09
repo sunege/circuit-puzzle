@@ -144,7 +144,7 @@ export const mountPlay: MountScreen = (root, store) => {
     const kit = kitLines(stage); // 部品セットの面は、目標文の下に部品の一覧(T258)
     openInfo('目標', [
       h('p', { class: 'sheet-text' }, stage.goal),
-      ...(kit.length === 0 ? [] : [h('h3', { class: 'sheet-kit-head' }, 'この面の部品'), h('ul', { class: 'sheet-kit' }, ...kit.map((t) => h('li', {}, t)))]),
+      ...(kit.length === 0 ? [] : [h('h3', { class: 'sheet-kit-head' }, 'このステージの部品'), h('ul', { class: 'sheet-kit' }, ...kit.map((t) => h('li', {}, t)))]),
     ]);
   };
   let hintsShown = 1; // 何段目まで開いたか(T36)。面を出たら戻る

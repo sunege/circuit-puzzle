@@ -127,13 +127,13 @@ function notesOf(stage: StageDef, fig: CircuitFigure, board: BoardState, markers
   const notes: FigureNote[] = [];
   for (const c of fig.callouts ?? []) {
     const pin = anchorPin(board, markers, c);
-    if (!pin) throw new Error(`面 ${stage.id} の図の吹き出し「${c.text}」の付け先がありません`);
+    if (!pin) throw new Error(`ステージ ${stage.id} の図の吹き出し「${c.text}」の付け先がありません`);
     notes.push({ kind: 'callout', text: c.text, pin });
   }
   if (fig.readings && ev) {
     for (const r of figureReadings(stage, board, ev, fig.atS)) {
       const pin = anchorPin(board, markers, r.anchor);
-      if (!pin) throw new Error(`面 ${stage.id} の図の札「${r.label}」の付け先がありません`);
+      if (!pin) throw new Error(`ステージ ${stage.id} の図の札「${r.label}」の付け先がありません`);
       notes.push({ kind: 'reading', text: `${r.label} ${r.text}`, pin });
     }
   }
@@ -248,7 +248,7 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   let ev: Evaluation | null = null;
   if (figureNeedsEvaluation(fig)) {
     ev = figureEvaluation(stage, fig);
-    if (ev.issues.length > 0 || !ev.sim) throw new Error(`単元の面 ${stage.id} の図の盤が不正です: ${ev.issues.join(' / ')}`);
+    if (ev.issues.length > 0 || !ev.sim) throw new Error(`単元のステージ ${stage.id} の図のボードが不正です: ${ev.issues.join(' / ')}`);
   }
   const sim = ev?.sim ?? null;
   const tEnd = sim ? (sim.times[sim.times.length - 1] ?? 0) : 0;

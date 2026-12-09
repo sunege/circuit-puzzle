@@ -25,7 +25,7 @@ export function hintBody(
   const counter = h('p', { class: 'hint-count', 'aria-live': 'polite' });
   const list = h('ol', { class: 'hint-list' });
   const next = h('button', { class: 'btn hint-next', type: 'button' }, '次のヒントを見る');
-  const ghost = h('button', { class: 'btn hint-ghost-on', type: 'button' }, '盤に置き場所を出す');
+  const ghost = h('button', { class: 'btn hint-ghost-on', type: 'button' }, 'ボードに置き場所を出す');
   ghost.addEventListener('click', () => onGhost?.());
   const root = h('div', { class: 'hint-body' }, counter, list, next);
 

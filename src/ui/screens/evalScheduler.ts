@@ -62,7 +62,7 @@ export function createEvalScheduler(opts: EvalSchedulerOptions): EvalScheduler {
     last = ev;
     lastAt = now();
     lastMs = lastAt - t0;
-    if (import.meta.env.DEV && !opts.quiet) console.log(`[eval] 面 ${stage.id}: ${lastMs.toFixed(1)} ms`);
+    if (import.meta.env.DEV && !opts.quiet) console.log(`[eval] ステージ ${stage.id}: ${lastMs.toFixed(1)} ms`);
     opts.onEvaluated(ev, b);
     return ev;
   };

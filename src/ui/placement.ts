@@ -104,8 +104,8 @@ export function snapPlacement(wx: number, wy: number): { x: number; y: number } 
 export type EditResult = { ok: true; board: BoardState } | { ok: false; reason: string };
 
 const fail = (reason: string): EditResult => ({ ok: false, reason });
-const REASON_OUTSIDE = '盤面の外には置けません';
-const REASON_ROTATE_OUTSIDE = '回せません(盤面の外)';
+const REASON_OUTSIDE = 'ボードの外には置けません';
+const REASON_ROTATE_OUTSIDE = '回せません(ボードの外)';
 const REASON_LIMIT = 'これ以上は置けません';
 
 /** 置けるか調べて、置けたら部品を足した盤面を返す。値はキーの品物のもの。 */

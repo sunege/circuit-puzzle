@@ -22,7 +22,7 @@ export function costVerdict(referenceCost: number, playerCost: number): string {
 
 /** 想定解の回路図(固定部品込み)を、操作できない小さな SVG に描く。表示範囲は回路の範囲。 */
 export function createReferenceSvg(stage: StageDef): SVGSVGElement {
-  const svg = staticBoardSvg(stage, withStageFixtures(stage, stage.reference), `面 ${displayNo(stage.id)} の想定解の回路図`);
+  const svg = staticBoardSvg(stage, withStageFixtures(stage, stage.reference), `ステージ ${displayNo(stage.id)} の想定解の回路図`);
   svg.classList.add('reference-svg');
   return svg;
 }

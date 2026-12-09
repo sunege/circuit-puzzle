@@ -49,7 +49,7 @@ function debutEl(stage: StageDef): HTMLElement | null {
 
 /** 鍵の文: 「面 4 をクリアすると解放」、条件が 2 つなら「面 3 か面 4 をクリアすると解放」。 */
 export function lockText(stageId: number): string {
-  return `${unlockSources(stageId).map((id) => `面 ${displayNo(id)}`).join(' か')} をクリアすると解放`;
+  return `${unlockSources(stageId).map((id) => `ステージ ${displayNo(id)}`).join(' か ')} をクリアすると解放`;
 }
 
 function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLElement {
@@ -105,9 +105,9 @@ function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: 
       { class: 'stage-world-head', id: headId },
       h('span', { class: 'stage-world-no' }, String(world.id)),
       h('span', { class: 'stage-world-title' }, world.title),
-      h('span', { class: 'stage-world-range' }, `面 ${displayNo(world.stages[0])}〜${displayNo(world.stages[world.stages.length - 1])}`),
+      h('span', { class: 'stage-world-range' }, `ステージ ${displayNo(world.stages[0])}〜${displayNo(world.stages[world.stages.length - 1])}`),
       ...(world.opensAfter !== undefined && !canPlay(save, world.stages[0])
-        ? [h('span', { class: 'stage-world-opens' }, `面 ${displayNo(world.opensAfter)} をクリアで開く`)]
+        ? [h('span', { class: 'stage-world-opens' }, `ステージ ${displayNo(world.opensAfter)} をクリアで開く`)]
         : []),
       ...worldLearnButtons(world.id, save, store),
       h(

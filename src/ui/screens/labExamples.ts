@@ -19,7 +19,7 @@ import { thumbOf } from './stageCardParts';
 
 const HEAD_ID = 'lab-ex-world-';
 const PIN_HEAD_ID = 'lab-ex-pin-';
-export const REPLACE_MESSAGE = '今の盤面は置き換わります(保存した回路は残ります)';
+export const REPLACE_MESSAGE = '今のボードは置き換わります(保存した回路は残ります)';
 
 const openCount = (g: LabExampleGroup): number => g.items.filter((i) => i.open).length;
 
@@ -32,7 +32,7 @@ export function labExampleNavItems(groups: readonly LabExampleGroup[]): SectionN
       id: g.id,
       no: g.id === 0 ? '見' : String(g.id),
       title: g.title,
-      sub: g.id === 0 ? `${g.items.length} 件` : `面 ${stageNos[0]}〜${stageNos[stageNos.length - 1]}`,
+      sub: g.id === 0 ? `${g.items.length} 件` : `ステージ ${stageNos[0]}〜${stageNos[stageNos.length - 1]}`,
       got,
       total: g.items.length,
       complete: got === g.items.length,
@@ -72,9 +72,9 @@ function card(item: LabExampleItem, fav: boolean, onPick: () => void, onStar: ()
           'span',
           { class: 'stage-thumb' },
           stage ? thumbOf(stage) : null,
-          item.open ? null : h('span', { class: 'stage-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), `面 ${item.no} をクリアすると並びます`),
+          item.open ? null : h('span', { class: 'stage-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), `ステージ ${item.no} をクリアすると並びます`),
         ),
-    h('span', { class: 'stage-card-foot' }, item.open ? partsEl(item.key) : null, item.sound ? h('span', { class: 'lab-ex-sound', title: '音の面', 'aria-label': '音の面' }, '♪') : null),
+    h('span', { class: 'stage-card-foot' }, item.open ? partsEl(item.key) : null, item.sound ? h('span', { class: 'lab-ex-sound', title: '音のステージ', 'aria-label': '音のステージ' }, '♪') : null),
   );
   if (item.open) button.addEventListener('click', onPick);
   else button.disabled = true;
@@ -100,7 +100,7 @@ function section(group: LabExampleGroup, favs: (key: string) => boolean, onPick:
       { class: 'stage-world-head', id: headId },
       group.id <= 0 ? null : h('span', { class: 'stage-world-no' }, String(group.id)),
       h('span', { class: 'stage-world-title' }, group.title),
-      h('span', { class: 'stage-world-range' }, group.id <= 0 ? `${group.items.length} 件` : `面 ${nos[0]}〜${nos[nos.length - 1]}`),
+      h('span', { class: 'stage-world-range' }, group.id <= 0 ? `${group.items.length} 件` : `ステージ ${nos[0]}〜${nos[nos.length - 1]}`),
       pinned ? null : h('span', { class: 'stage-world-stars' }, `開ける ${statText({ got: openCount(group), total: group.items.length })}`),
     ),
     h('ul', { class: 'stage-grid' }, ...group.items.map((item) => card(item, favs(item.key), () => onPick(item), () => onStar(item)))),
@@ -153,7 +153,7 @@ export const mountLabExamples: MountScreen = (root, store) => {
     nav.sync();
   }
   list.append(
-    h('p', { class: 'lab-ex-lead' }, '見本と、クリアした面の想定回路です。開くと実験室の盤に写り、値を変えたり部品を足したりして遊べます。'),
+    h('p', { class: 'lab-ex-lead' }, '見本と、クリアしたステージの想定回路です。開くと実験室のボードに写り、値を変えたり部品を足したりして遊べます。'),
     bar.el,
     sections,
   );

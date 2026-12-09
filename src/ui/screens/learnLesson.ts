@@ -58,7 +58,7 @@ export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string
       const b = h(
         'button',
         { class: playable ? 'btn learn-stage' : 'btn learn-stage locked', type: 'button' },
-        h('span', { class: 'learn-stage-name' }, `面 ${displayNo(id)} ${getStage(id).title}`),
+        h('span', { class: 'learn-stage-name' }, `ステージ ${displayNo(id)} ${getStage(id).title}`),
         playable ? null : h('span', { class: 'learn-stage-lock' }, `🔒 ${lockText(id)}`),
       );
       if (playable) b.addEventListener('click', () => gotoStage(store, id));

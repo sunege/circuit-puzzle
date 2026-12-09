@@ -182,7 +182,7 @@ describe('tryMove / tryRotate', () => {
     const tiny = { ...stage2, board: { ...stage2.board, cols: 3, rows: 1 } };
     const flat = addPart(EMPTY_BOARD, { type: 'resistor', x: 0, y: 0 });
     const out = rotateCheck(flat, tiny, 'p1');
-    expect(out.ok ? '' : out.reason).toContain('盤面の外');
+    expect(out.ok ? '' : out.reason).toContain('ボードの外');
     const small = { ...stage2, board: { ...stage2.board, cols: 3, rows: 3 } };
     let a = addPart(EMPTY_BOARD, { type: 'resistor', x: 0, y: 1 });
     for (let x = 0; x < 3; x++) a = addWire(a, { x, y: 0 }, { x, y: 2 }); // 盤の全列に縦線
@@ -320,7 +320,7 @@ describe('GND レール', () => {
 });
 
 describe('オペアンプ(T48)・トランス(T189)の回転', () => {
-  it.each(['opamp', 'transformer', 'multiplier'] as const)('%s: 空の盤で、置けるどの位置・向きからでも回せる(端や GND レールのそばでも)', (type) => {
+  it.each(['opamp', 'transformer', 'multiplier'] as const)('%s: 空のボードで、置けるどの位置・向きからでも回せる(端や GND レールのそばでも)', (type) => {
     const rots = [0, 90, 180, 270] as const;
     const { cols, rows } = stage8.board;
     let tried = 0;

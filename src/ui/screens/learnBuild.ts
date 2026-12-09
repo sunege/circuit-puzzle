@@ -9,7 +9,7 @@ export function build(card: Extract<LessonCard, { kind: 'build' }>, ctx: CardCon
   const figure = figureEl({ kind: 'circuit', stage: card.stage, show: 'fixed' });
   const button = ctx.done
     ? h('button', { class: 'btn learn-build-again', type: 'button' }, 'もう一度組む')
-    : h('button', { class: 'btn btn-primary learn-build', type: 'button' }, '盤で組む');
+    : h('button', { class: 'btn btn-primary learn-build', type: 'button' }, 'ボードで組む');
   button.addEventListener('click', () => ctx.onBuild(card.stage));
   const action = ctx.done
     ? h('div', { class: 'learn-build-done' }, h('p', { class: 'learn-why right', role: 'status' }, 'できた!'), button)

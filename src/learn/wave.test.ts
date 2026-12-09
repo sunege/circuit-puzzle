@@ -203,7 +203,7 @@ describe('wave・flips の検証の拒否', () => {
     expect(() => parseChapter(tw({ view: 'wave' }))).not.toThrow();
   });
   it('wave', () => {
-    expect(() => parseChapter(wave({ stage: 6 }))).toThrow('単元の面ではありません');
+    expect(() => parseChapter(wave({ stage: 6 }))).toThrow('単元のステージではありません');
     expect(() => parseChapter(wave({ probes: ['nothing'] }))).toThrow('測定点');
     expect(() => parseChapter(wave({ stage: 812 }))).toThrow('混ぜ');
     expect(() => parseChapter(wave({ marks: Array.from({ length: 5 }, () => ({ t: 1, text: 'x' })) }))).toThrow('4 個');

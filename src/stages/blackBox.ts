@@ -78,13 +78,13 @@ export function checkBlackBox(stage: StageDef, fail: (path: string, msg: string)
   const box = stage.blackBox;
   const answer = stage.judge.type === 'answer';
   if (!box) {
-    if (answer) fail('judge.type', 'の answer は blackBox のある面でだけ使えます');
+    if (answer) fail('judge.type', 'の answer は blackBox のあるステージでだけ使えます');
     return;
   }
-  if (!answer) fail('judge.type', 'は blackBox のある面では answer でなければなりません');
+  if (!answer) fail('judge.type', 'は blackBox のあるステージでは answer でなければなりません');
   const { cols, rows } = stage.board;
   if (box.w < 2 || box.h < 2) fail('blackBox', 'の w・h は 2 以上でなければなりません');
-  if (box.x + box.w > cols || box.y + box.h > rows) fail('blackBox', 'が盤面の外にはみ出しています');
+  if (box.x + box.w > cols || box.y + box.h > rows) fail('blackBox', 'がボードの外にはみ出しています');
   if (box.y + box.h - 1 >= stage.ground.y) fail('blackBox', 'が GND レールの行にかかっています');
   if (box.terminals.length < 2) fail('blackBox.terminals', 'は 2 つ以上必要です');
   const seen = new Set<string>();

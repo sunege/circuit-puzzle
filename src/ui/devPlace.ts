@@ -33,7 +33,7 @@ export function devPlaceBoard(
   if (!Number.isInteger(x) || !Number.isInteger(y)) return { ok: false, reason: `座標は整数です: (${x}, ${y})` };
   if (value !== undefined && !(Number.isFinite(value) && value > 0)) return { ok: false, reason: `値は正の数です: ${value}` };
   const shape = { type: partType, x, y, rot: rot as Rot };
-  if (!insideBoard(shape, stage.board.cols, stage.board.rows)) return { ok: false, reason: '盤面の外には置けません' };
+  if (!insideBoard(shape, stage.board.cols, stage.board.rows)) return { ok: false, reason: 'ボードの外には置けません' };
   const conflict = placementConflict(board, shape, undefined, stage.ground.y);
   if (conflict) return { ok: false, reason: conflict };
   const spec: NewPart = { ...shape };

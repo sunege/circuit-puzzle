@@ -23,7 +23,7 @@ type StageLike = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 
  */
 export type SwapChoice = { kind: 'current' } | { kind: 'swap' } | { kind: 'blocked'; short: string; title: string };
 
-export const SWAP_UNUSABLE = { short: '使えません', title: 'この面では使えません' } as const;
+export const SWAP_UNUSABLE = { short: '使えません', title: 'このステージでは使えません' } as const;
 
 /**
  * 置いた部品 part を key の品物に替えるとき、その品物はどの状態か。
@@ -42,7 +42,7 @@ export function swapChoice(save: SaveData, stage: StageLike, board: BoardState, 
     return { kind: 'swap' };
   }
   if (otherType && placedCount(board, item.type) >= typeLimitOf(stage, item.type)) {
-    return { kind: 'blocked', short: '上限', title: 'この面の上限に達しています' };
+    return { kind: 'blocked', short: '上限', title: 'このステージの上限に達しています' };
   }
   if (isInventoryFree(stage) || isInStock(save, key)) return { kind: 'swap' };
   return { kind: 'blocked', short: '未解放', title: 'まだ在庫にありません' };

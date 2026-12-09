@@ -111,14 +111,14 @@ describe('固定の配線・置き場所の検証(validateStage)', () => {
   });
 
   it.each([
-    ['盤の外', { fixedWires: [{ id: 'fw1', from: p(1, 1), to: p(20, 1) }] }, '盤面の外'],
+    ['ボードの外', { fixedWires: [{ id: 'fw1', from: p(1, 1), to: p(20, 1) }] }, 'ボードの外'],
     ['長さ 0', { fixedWires: [{ id: 'fw1', from: p(1, 1), to: p(1, 1) }] }, '長さが 0'],
     ['重複', { fixedWires: [{ id: 'fw1', from: p(1, 1), to: p(3, 1) }, { id: 'fw2', from: p(3, 1), to: p(1, 1) }] }, '重なって'],
     ['id の形', { fixedWires: [{ id: 'w1', from: p(1, 1), to: p(3, 1) }] }, 'fw1'],
     ['部品の本体', { fixedWires: [{ id: 'fw1', from: p(bat.x, bat.y - 3), to: p(bat.x, bat.y + 3) }] }, '本体'],
     ['想定解と同じ 2 点', { fixedWires: [{ id: 'fw1', from: stage02.reference.wires[0].from, to: stage02.reference.wires[0].to }] }, 'reference.wires'],
     ['置けない種類', { slots: [{ type: 'acSource', x: 1, y: 3, rot: 0 }] }, '置ける種類'],
-    ['置き場所が盤の外', { slots: [{ type: 'resistor', x: 12, y: 3, rot: 0 }] }, '盤面の外'],
+    ['置き場所がボードの外', { slots: [{ type: 'resistor', x: 12, y: 3, rot: 0 }] }, 'ボードの外'],
     ['置き場所が固定部品と重なる', { slots: [{ type: 'resistor', x: bat.x, y: bat.y, rot: bat.rot }] }, '重なって'],
   ])('%s は不正', (_name, extra, msg) => {
     expect(() => validateStage(raw(extra))).toThrow(msg);

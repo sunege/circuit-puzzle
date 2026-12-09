@@ -123,7 +123,7 @@ export function mountTray(
   // 故障の面(T104)は部品を置かない(盤を編集できない)
   const emptyEl = stage.fault
     ? h('span', { class: 'tray-empty tray-fault', hidden: '' }, '')
-    : h('span', { class: 'tray-empty', hidden: '' }, 'この面は配線だけで解きます');
+    : h('span', { class: 'tray-empty', hidden: '' }, 'このステージは配線だけで解きます');
   const scroller = createScroller(typesEl, 'types-scroller');
   wheelToHorizontal(typesEl);
   el.replaceChildren(scroller.el, emptyEl, helpMsg);
@@ -149,7 +149,7 @@ export function mountTray(
     emptyEl.hidden = groups.length > 0;
     if (stage.fault) {
       const left = repairsLeft(stage, board);
-      emptyEl.textContent = `この面は部品を置きません。テスターで調べて、壊れた部品を新品に交換します${left > 0 ? `(あと ${left} 回)` : '(交換できる回数を使い切りました)'}`;
+      emptyEl.textContent = `このステージは部品を置きません。テスターで調べて、壊れた部品を新品に交換します${left > 0 ? `(あと ${left} 回)` : '(交換できる回数を使い切りました)'}`;
     }
     helpButton.hidden = groups.length === 0;
     if (groups.length === 0) setHelp(false);

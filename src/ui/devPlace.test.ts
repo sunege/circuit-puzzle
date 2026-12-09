@@ -32,7 +32,7 @@ describe('devPlaceBoard(開発用の部品置き)', () => {
     };
     expect(fail('transistor', 0, 1)).toMatch(/知らない種類/);
     expect(fail('resistor', 0, 1, 45)).toMatch(/向き/);
-    expect(fail('resistor', 12, 1)).toMatch(/盤面の外/);
+    expect(fail('resistor', 12, 1)).toMatch(/ボードの外/);
     expect(fail('resistor', 0, stage.ground.y)).not.toBeNull();
     const p = start.parts[0];
     expect(fail(p.type, p.x, p.y, p.rot)).not.toBeNull();

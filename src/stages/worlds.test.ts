@@ -139,13 +139,13 @@ describe('ワールドと面の並び(T55、T73)', () => {
 
 describe('面の文に「面 N」を書かない(T73)', () => {
   it('goal と hints に「面 N」が残っていない', () => {
-    for (const s of allStages()) for (const t of [s.goal, ...s.hints]) expect(t, `面 id ${s.id}`).not.toMatch(/面 ?[0-9]/);
+    for (const s of allStages()) for (const t of [s.goal, ...s.hints]) expect(t, `ステージ id ${s.id}`).not.toMatch(/面 ?[0-9]/);
   });
 
   it('validateStage は goal の「面 N」を拒否する', () => {
     const base = JSON.parse(JSON.stringify(allStages()[0])) as Record<string, unknown>;
-    expect(() => validateStage({ ...base, goal: '面 2 と同じ' })).toThrow(/面/);
-    expect(() => validateStage({ ...base, hints: ['面2を見る'] })).toThrow(/面/);
+    expect(() => validateStage({ ...base, goal: 'ステージ 2 と同じ' })).toThrow(/ステージ N/);
+    expect(() => validateStage({ ...base, hints: ['ステージ2を見る'] })).toThrow(/ステージ N/);
     expect(() => validateStage(base)).not.toThrow();
   });
 });

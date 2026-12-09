@@ -125,7 +125,7 @@ describe('回路例を開く・戻す', () => {
     expect(labHasWork(edited)).toBe(true);
     const opened = openLabExample(edited, stageKey(30), 1);
     expect(labSlotsOf(opened).map((s) => s.name).some((n) => n.startsWith('(自動退避)'))).toBe(true);
-    expect(labSlotsOf(opened).some((s) => s.name.startsWith('面 '))).toBe(true);
+    expect(labSlotsOf(opened).some((s) => s.name.startsWith('ステージ '))).toBe(true);
   });
   it('セーブを通してキーの順が変わった初めの盤は、置き換わる盤ではない', () => {
     const board = labInitialBoard(DEFAULT_LAB_SETTINGS);
@@ -148,7 +148,7 @@ describe('札が消える条件', () => {
   const settings = opened.lab!.settings!;
 
   it('開いた直後は札が出て、盤が空なら出ない', () => {
-    expect(labExampleBarText(opened, board)).toMatch(/^回路例: 面 \d+ /);
+    expect(labExampleBarText(opened, board)).toMatch(/^回路例: ステージ \d+ /);
     expect(labExampleBarText(opened, EMPTY_BOARD)).toBeNull();
     expect(labExampleBarText(createInitialSave(), board)).toBeNull();
   });

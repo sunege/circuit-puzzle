@@ -9,7 +9,7 @@ import type { StageDef } from '../stages/types';
 import { usableInStage } from './shopModel';
 import type { ValueGridChipInfo } from './valueGrid';
 
-export const STOCK_UNUSABLE = 'この面では使えません';
+export const STOCK_UNUSABLE = 'このステージでは使えません';
 export const FAVORITE_IMPOSSIBLE = '★ を付けられない値です';
 
 /** 種類の値段を「部品代」として出す文(値段のない種類は空)。 */

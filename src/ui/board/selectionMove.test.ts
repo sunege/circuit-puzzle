@@ -49,8 +49,8 @@ describe('moveSelection', () => {
   });
 
   it('盤の外に出ると失敗して理由を返す', () => {
-    expect(moveSelection(board, stage, sel, -3, 0)).toEqual({ ok: false, reason: '盤面の外には置けません' });
-    expect(moveSelection(board, stage, { parts: [], wires: ['w2'] }, 0, 4)).toEqual({ ok: false, reason: '盤面の外には置けません' });
+    expect(moveSelection(board, stage, sel, -3, 0)).toEqual({ ok: false, reason: 'ボードの外には置けません' });
+    expect(moveSelection(board, stage, { parts: [], wires: ['w2'] }, 0, 4)).toEqual({ ok: false, reason: 'ボードの外には置けません' });
   });
 
   it('GND の行に本体が乗ると失敗する', () => {

@@ -19,7 +19,7 @@ export interface MarkerRules {
 }
 
 export const MARKER_NOT_MOVABLE = 'この測定点は動かせません';
-export const MARKER_OUTSIDE = '盤面の外には置けません';
+export const MARKER_OUTSIDE = 'ボードの外には置けません';
 export const MARKER_ON_RAIL = 'GND レールの上には置けません';
 export const MARKER_ON_BODY = '部品の本体の上には置けません';
 export const MARKER_ON_MARKER = 'ほかの測定点と重なります';
@@ -116,7 +116,7 @@ export function markerMovesIssues(board: BoardState, rules: MarkerRules | undefi
 export function markerOffIssues(board: BoardState, rules: MarkerRules | undefined): string[] {
   const off = board.markerOff;
   if (off === undefined) return [];
-  if (!rules?.lab) return ['この面では測定点を消せません'];
+  if (!rules?.lab) return ['このステージでは測定点を消せません'];
   const labels = rules.home.filter((m) => !m.rail).map((m) => m.label);
   const issues: string[] = [];
   for (const l of off) if (!labels.includes(l)) issues.push(`測定点 ${l} はありません`);

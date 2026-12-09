@@ -84,16 +84,16 @@ export interface GoodDef {
 }
 /** 部品のほかの品物(T185)。1 つずつ買え、買った値段で売り戻せる。全開放では全部持っている扱い。 */
 export const GOODS: readonly GoodDef[] = [
-  { id: 'board-green', kind: 'board', name: '基板の緑', price: 120, note: '盤を緑の基板の色にする' },
-  { id: 'board-paper', kind: 'board', name: '方眼紙', price: 120, note: '盤を方眼紙の色にする' },
-  { id: 'board-navy', kind: 'board', name: '夜の紺', price: 120, note: '盤を紺色にする' },
+  { id: 'board-green', kind: 'board', name: '基板の緑', price: 120, note: 'ボードを緑の基板の色にする' },
+  { id: 'board-paper', kind: 'board', name: '方眼紙', price: 120, note: 'ボードを方眼紙の色にする' },
+  { id: 'board-navy', kind: 'board', name: '夜の紺', price: 120, note: 'ボードを紺色にする' },
   { id: 'wire-red', kind: 'wire', name: '赤い配線', price: 60, note: '配線を赤にする' },
   { id: 'wire-orange', kind: 'wire', name: 'だいだいの配線', price: 60, note: '配線をだいだい色にする' },
   { id: 'wire-green', kind: 'wire', name: '緑の配線', price: 60, note: '配線を緑にする' },
   { id: 'calc', kind: 'tool', name: '回路の電卓', price: 200, note: '分圧・合成抵抗・時定数・LC の周期・LED の抵抗を計算する' },
   // 作業机の飾り(T186)。値段の順(机に並ぶ順もこれ)
   { id: 'desk-mug', kind: 'desk', name: 'マグカップ', price: 30, note: '机に置くマグカップ', fact: 'コーヒーは机の奥へ。こぼすと回路がショートします。' },
-  { id: 'desk-plant', kind: 'desk', name: '観葉植物', price: 60, note: '机に置く小さな鉢', fact: '緑を見ると目が休まります。水やりは盤から離れた所で。' },
+  { id: 'desk-plant', kind: 'desk', name: '観葉植物', price: 60, note: '机に置く小さな鉢', fact: '緑を見ると目が休まります。水やりはボードから離れた所で。' },
   { id: 'desk-tester', kind: 'desk', name: 'テスター', price: 80, note: '電圧・電流・抵抗を測る道具', fact: '電流を測るときは、回路の途中に入れて(直列に)つなぎます。' },
   { id: 'desk-iron', kind: 'desk', name: 'はんだごて', price: 100, note: '部品をつなぐ道具', fact: '先は 300 ℃ 以上。はんだを溶かして、部品と導線をつなぎます。' },
   { id: 'desk-breadboard', kind: 'desk', name: 'ブレッドボード', price: 120, note: '差すだけで回路を組める板', fact: '縦に並んだ 5 つの穴は、中でつながっています。' },

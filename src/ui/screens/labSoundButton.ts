@@ -6,7 +6,7 @@ import { labSoundSeries } from '../speakerSound';
 
 const NOTE = 'スピーカーの電圧を音にします。観測時間を短くして、100 Hz〜5 kHz の波で試してください';
 const LABEL = 'スピーカーの音を聞く';
-const OUT_NOTE = 'OUT1 の電圧を音にします(盤にスピーカーはありません)。観測時間が短い音の面の回路例で試してください';
+const OUT_NOTE = 'OUT1 の電圧を音にします(ボードにスピーカーはありません)。観測時間が短い音のステージの回路例で試してください';
 const OUT_LABEL = 'OUT1 の電圧を音にして聞く';
 
 export function createSoundButton(getMeasurement: () => Measurement | null, toast: (text: string) => void, outFallback: () => boolean = () => false, hidden: () => boolean = () => false): { el: HTMLButtonElement; sync(): void; stop(): void } {

@@ -11,7 +11,7 @@ import type { MultiSelection } from './multiSelect';
 
 export type StageLike = Pick<StageDef, 'board' | 'blackBox'> & { ground?: StageDef['ground'] };
 
-const REASON_OUTSIDE = '盤面の外には置けません';
+const REASON_OUTSIDE = 'ボードの外には置けません';
 
 /**
  * 選んだ部品(固定でないもの)と配線(固定でないもの)を (dx, dy) マスずらす。

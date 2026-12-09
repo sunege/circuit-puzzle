@@ -32,7 +32,7 @@ function timesOf(durationS: number, startS: number): Float64Array {
 }
 
 function evaluated(stage: StageDef, ev: Evaluation, what: string): NonNullable<Evaluation['sim']> {
-  if (ev.issues.length > 0 || !ev.sim) throw new Error(`${what}の盤が不正です: ${ev.issues.join(' / ')}`);
+  if (ev.issues.length > 0 || !ev.sim) throw new Error(`${what}のボードが不正です: ${ev.issues.join(' / ')}`);
   return ev.sim;
 }
 
@@ -58,7 +58,7 @@ export function waveFigureData(stage: StageDef, fig: WaveFigure): WaveData {
   let data = figCache.get(fig);
   if (!data) {
     const ev = evaluateBoard(stage, figureBoard(stage, fig));
-    const sim = evaluated(stage, ev, `単元の面 ${stage.id} の図`);
+    const sim = evaluated(stage, ev, `単元のステージ ${stage.id} の図`);
     const labels = fig.probes ?? ev.probeLabels;
     const startS = fig.fromS ?? 0;
     data = { durationS: stage.durationS, startS, times: timesOf(stage.durationS, startS), lines: labels.map((l) => lineOf(stage, ev, sim, l, startS)) };
@@ -74,11 +74,11 @@ export function tweakWaveData(stage: StageDef, card: TweakCard): WaveData {
   let data = tweakCache.get(card);
   if (!data) {
     const probe = card.probe ?? stage.probes[0]?.label;
-    if (probe === undefined) throw new Error(`単元の面 ${stage.id} に測定点がありません`);
+    if (probe === undefined) throw new Error(`単元のステージ ${stage.id} に測定点がありません`);
     const startS = card.fromS ?? 0;
     const lines = card.options.map((opt, i) => {
       const ev = evaluateBoard(stage, tweakBoard(stage, card, i));
-      return lineOf(stage, ev, evaluated(stage, ev, `単元の面 ${stage.id} の選択肢 ${opt.label}`), probe, startS, opt.label);
+      return lineOf(stage, ev, evaluated(stage, ev, `単元のステージ ${stage.id} の選択肢 ${opt.label}`), probe, startS, opt.label);
     });
     data = { durationS: stage.durationS, startS, times: timesOf(stage.durationS, startS), lines };
     tweakCache.set(card, data);

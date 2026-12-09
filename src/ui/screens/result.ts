@@ -143,8 +143,8 @@ export function finaleText(
   clearedAfter: number,
   stageCount: number,
 ): string | null {
-  if (clearedBefore < stageCount && clearedAfter >= stageCount) return `全 ${stageCount} 面クリア! おめでとうございます`;
-  if (isLast && clearedAfter < stageCount) return `最後の面をクリア! まだクリアしていない面が ${stageCount - clearedAfter} 面あります`;
+  if (clearedBefore < stageCount && clearedAfter >= stageCount) return `全 ${stageCount} ステージをクリア! おめでとうございます`;
+  if (isLast && clearedAfter < stageCount) return `最後のステージをクリア! まだクリアしていないステージが ${stageCount - clearedAfter} 個あります`;
   return null;
 }
 
@@ -233,7 +233,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
     actions: [
       { label: '続ける', onClick: () => {} },
       { label: '想定解を見る', onClick: opts.onReference },
-      { label: opts.nextLabel ?? (isLast ? '一覧へ' : '次の面へ'), primary: true, onClick: opts.onNext },
+      { label: opts.nextLabel ?? (isLast ? '一覧へ' : '次のステージへ'), primary: true, onClick: opts.onNext },
     ],
   });
   sheet.el.append(bar);
@@ -246,7 +246,7 @@ function nextLine(next: NextPreview): HTMLElement {
   return h(
     'p',
     { class: 'result-next' },
-    h('span', {}, `次は: 面 ${next.no}『${next.title}』`),
+    h('span', {}, `次は: ステージ ${next.no}『${next.title}』`),
     next.newPart
       ? h('span', { class: 'result-next-new' }, symbolIcon(next.newPart), `新しい部品: ${CATALOG[next.newPart].label}`)
       : null,

@@ -47,7 +47,7 @@ export function copiedText(clip: Clip): string {
 export function pasteProblem(board: BoardState, stage: PasteStage, clip: Clip, save?: SaveData): string | null {
   const counts = new Map<PartType, number>();
   for (const p of clip.parts) counts.set(p.type, (counts.get(p.type) ?? 0) + 1);
-  const unusable = (type: PartType): string => `この面では使えない部品が入っています(${CATALOG[type].label})`;
+  const unusable = (type: PartType): string => `このステージでは使えない部品が入っています(${CATALOG[type].label})`;
   for (const type of counts.keys()) {
     const placeable = CATALOG[type].placeable || LAB_ONLY_TYPES.includes(type);
     const locked = stage.lab === true && save !== undefined && !labUnlockedTypes().includes(type);
@@ -64,13 +64,13 @@ export function pasteProblem(board: BoardState, stage: PasteStage, clip: Clip, s
     for (const { type, n } of byUnit.values()) {
       const limit = typeLimitOf(stage, type);
       const family = familyOf(type);
-      if (kitPlaced(board, type) + n > limit) return `${family ? PART_FAMILY_LABELS[family] : CATALOG[type].label}が面の上限(${limit} 個)を超えます`;
+      if (kitPlaced(board, type) + n > limit) return `${family ? PART_FAMILY_LABELS[family] : CATALOG[type].label}がステージの上限(${limit} 個)を超えます`;
     }
     return null;
   }
   for (const [type, n] of counts) {
     const limit = typeLimitOf(stage, type);
-    if (placedCount(board, type) + n > limit) return `${CATALOG[type].label}が面の上限(${limit} 個)を超えます`;
+    if (placedCount(board, type) + n > limit) return `${CATALOG[type].label}がステージの上限(${limit} 個)を超えます`;
   }
   // 品物ごとに、置くときと同じ availableCount で調べる(上限はここまでで済んでいるので、残るのは値と在庫)
   for (const p of clip.parts) {

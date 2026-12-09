@@ -22,7 +22,7 @@ export function logicCellText(c: LogicCell): string {
  */
 export function buildLogicTable(stage: StageDef, cells: LogicCell[][] | null, dim = false): HTMLTableElement {
   const spec = logicSpecOf(stage);
-  if (!spec) throw new Error('buildLogicTable: logic の面ではありません');
+  if (!spec) throw new Error('buildLogicTable: logic のステージではありません');
   const outs = stage.probes.map((p, k) => p.label || `OUT${k + 1}`);
   const head = h('tr', {}, ...spec.inputs.map((n) => h('th', { class: 'lt-in' }, n)), ...outs.map((n) => h('th', { class: 'lt-out' }, n)));
   const body = spec.rows.map((row, r) =>

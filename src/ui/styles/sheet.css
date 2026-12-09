@@ -168,6 +168,20 @@
   font-size: var(--font-s);
 }
 
+/* 「ステージ N」は題の上に小さく置く(T272) */
+.header-title .header-no {
+  display: block;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--text-dim);
+}
+
+.header-title:has(.header-no) {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
 /* ---- コイン・トースト ---- */
 .coins {
   flex: none;

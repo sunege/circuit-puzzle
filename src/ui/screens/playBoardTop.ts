@@ -9,7 +9,7 @@ import { SHORTCUTS } from './playKeys';
 import { canScope } from '../puzzleView';
 
 export function createBoardTop(stage: StageDef) {
-  const svg = s('svg', { class: 'board-svg', role: 'img', 'aria-label': '回路の盤面' });
+  const svg = s('svg', { class: 'board-svg', role: 'img', 'aria-label': '回路のボード' });
   const fit = h('button', { class: 'btn board-fit', type: 'button', 'aria-label': '回路が収まる表示に合わせる', title: `回路に合わせる (${SHORTCUTS.fit})` }, '全体');
   const zoomOut = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '縮小', title: `縮小 (${SHORTCUTS.zoomOut})` }, '−');
   const zoomIn = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '拡大', title: `拡大 (${SHORTCUTS.zoomIn})` }, '＋');

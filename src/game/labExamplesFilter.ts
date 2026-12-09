@@ -35,7 +35,7 @@ function matchesText(item: LabExampleItem, text: string): boolean {
   if (item.open && item.stageId !== undefined) names.push(titleOf(item.stageId)); // 開けるカードは題名でも探せる
   if (names.some((n) => normalizeText(n).includes(q))) return true;
   if (item.no === null) return false;
-  const m = /^面?(\d+)$/.exec(q);
+  const m = /^(?:ステージ|面)?\s*(\d+)$/.exec(q);
   return m !== null && String(item.no).startsWith(String(Number(m[1])));
 }
 

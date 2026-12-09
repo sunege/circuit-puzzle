@@ -335,10 +335,10 @@ export function validateBoard(board: BoardState, constraints: BoardConstraints):
 
   for (const part of board.parts) {
     const out = terminalPositions(part).some((t) => !inside(t));
-    if (out) issues.push(`${CATALOG[part.type].label}(${part.id})が盤面の外にはみ出しています`);
+    if (out) issues.push(`${CATALOG[part.type].label}(${part.id})がボードの外にはみ出しています`);
   }
   for (const w of board.wires) {
-    if (!inside(w.from) || !inside(w.to)) issues.push(`配線(${w.id})が盤面の外にはみ出しています`);
+    if (!inside(w.from) || !inside(w.to)) issues.push(`配線(${w.id})がボードの外にはみ出しています`);
   }
 
   issues.push(...limitIssues(board, limits, familyLimits));

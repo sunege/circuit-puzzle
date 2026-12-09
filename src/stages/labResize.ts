@@ -25,15 +25,15 @@ export function resizeLabBoard(board: BoardState, from: LabSettings, to: LabSett
   const railY = to.rows - 1;
   const badParts = parts.filter((p) => !terminalPositions(p).every(inside) || !bodyPositions(p).every((b) => inside(b) && b.y !== railY));
   if (badParts.length > 0) {
-    return { error: `盤の外に出る部品が ${badParts.length} 個あります。左上に寄せてから小さくしてください` };
+    return { error: `ボードの外に出る部品が ${badParts.length} 個あります。左上に寄せてから小さくしてください` };
   }
   const badWires = wires.filter((w) => !inside(w.from) || !inside(w.to));
   if (badWires.length > 0) {
-    return { error: `盤の外に出る配線が ${badWires.length} 本あります。左上に寄せてから小さくしてください` };
+    return { error: `ボードの外に出る配線が ${badWires.length} 本あります。左上に寄せてから小さくしてください` };
   }
   const badMarkers = Object.entries(next.markerMoves ?? {}).filter(([, p]) => !inside(p));
   if (badMarkers.length > 0) {
-    return { error: `盤の外に出る測定点が ${badMarkers.length} 個あります(${badMarkers.map(([k]) => k).join('・')})。内側へ動かしてから小さくしてください` };
+    return { error: `ボードの外に出る測定点が ${badMarkers.length} 個あります(${badMarkers.map(([k]) => k).join('・')})。内側へ動かしてから小さくしてください` };
   }
 
   // 動かしていない OUT は新しい大きさの位置に置き直される。部品の本体と重なるなら変えられない

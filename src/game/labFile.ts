@@ -40,7 +40,7 @@ export function parseLabFile(text: string): { file: LabFile } | { error: string 
   if (!isObj(raw) || raw.format !== FORMAT) return { error: '実験室の回路ファイルではありません(format が違います)' };
   if (raw.version !== 1) return { error: `対応していない版のファイルです(version ${String(raw.version)})` };
   const settings = parseLabSettings(raw.settings);
-  if (!settings) return { error: '観測時間か盤の大きさが、選べる値にありません' };
+  if (!settings) return { error: '観測時間かボードの大きさが、選べる値にありません' };
   if (!isObj(raw.board) || !Array.isArray(raw.board.parts) || !Array.isArray(raw.board.wires)) return { error: '回路(board)の形が正しくありません' };
   for (const p of raw.board.parts) {
     if (!isObj(p) || typeof p.type !== 'string' || !(PART_TYPES as readonly string[]).includes(p.type)) {

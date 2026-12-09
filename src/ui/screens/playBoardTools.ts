@@ -56,7 +56,7 @@ export function createBoardToolButtons(lab = false, locked = false, withScope = 
   if (!lab) return { tester, testerClear, testerGroup, select, erase, paste, scope: scope?.button, scopeClear: scope?.clear };
   const probe = h(
     'button',
-    { class: 'btn board-probe', type: 'button', 'aria-pressed': 'false', 'aria-label': '測定点を足す(盤面をタップして置く)', title: '測定点を足す(3 つまで)' },
+    { class: 'btn board-probe', type: 'button', 'aria-pressed': 'false', 'aria-label': '測定点を足す(ボードをタップして置く)', title: '測定点を足す(3 つまで)' },
     '＋ 測定点',
   );
   return { tester, testerClear, testerGroup, select, erase, paste, probe };

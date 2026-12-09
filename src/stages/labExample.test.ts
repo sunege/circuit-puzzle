@@ -13,7 +13,7 @@ import { displayNo } from './worlds';
 /** 面の想定解の測定点ごとの波形(面の probes の並び)。 */
 function stageSeries(stage: StageDef): Float64Array[] {
   const ev = evaluateBoard(stage, stage.reference);
-  if (!ev.sim) throw new Error(`面 ${stage.id}: ${ev.issues.join(' / ')}`);
+  if (!ev.sim) throw new Error(`ステージ ${stage.id}: ${ev.issues.join(' / ')}`);
   return ev.probes.map((p) => readProbe(ev.sim!, p));
 }
 
@@ -21,13 +21,13 @@ function stageSeries(stage: StageDef): Float64Array[] {
 function labSeries(stage: StageDef, file: LabFile): Float64Array[] {
   const lab = labStageFor(file.settings);
   const ev = evaluateBoard(lab, file.board);
-  if (!ev.sim) throw new Error(`面 ${stage.id}: 実験室で解けません: ${ev.issues.join(' / ')}`);
+  if (!ev.sim) throw new Error(`ステージ ${stage.id}: 実験室で解けません: ${ev.issues.join(' / ')}`);
   const names = labAmmeterNames(file.board);
   const labels = exampleMarkerLabels(stage);
   return stage.probes.map((p) => {
     const label = p.kind === 'voltage' ? labels.find((l) => l.stage === p.marker)?.lab : names.find((n) => n.id === p.fixedPartId)?.label;
     const i = ev.probeLabels.indexOf(label ?? '');
-    if (i < 0) throw new Error(`面 ${stage.id}: 測定点 ${p.label} が実験室にありません`);
+    if (i < 0) throw new Error(`ステージ ${stage.id}: 測定点 ${p.label} が実験室にありません`);
     return readProbe(ev.sim!, ev.probes[i]);
   });
 }
@@ -57,7 +57,7 @@ describe('stageExampleFile', () => {
       } catch (e) {
         why = e instanceof Error ? e.message : String(e);
       }
-      if (why) bad.push(`面 ${displayNo(s.id)}(id ${s.id}): ${why}`);
+      if (why) bad.push(`ステージ ${displayNo(s.id)}(id ${s.id}): ${why}`);
     }
     expect(bad).toEqual([]);
   }, 600000);
@@ -67,7 +67,7 @@ describe('stageExampleFile の写し方', () => {
   it('名前は「面 N 回路の名前」。固定の印はすべて外れ、設定は面の観測時間と刻み', () => {
     const s = getStage(30);
     const f = stageExampleFile(s);
-    expect(f.name).toBe(`面 ${displayNo(30)} ${s.circuitName}`);
+    expect(f.name).toBe(`ステージ ${displayNo(30)} ${s.circuitName}`);
     expect(f.board.parts.some((p) => p.fixed)).toBe(false);
     expect(f.board.wires.some((w) => w.fixed)).toBe(false);
     expect(f.settings.durationS).toBe(s.durationS);

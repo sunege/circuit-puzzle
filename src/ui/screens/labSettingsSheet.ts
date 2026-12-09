@@ -95,7 +95,7 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
         ]
       : []),
     choiceRow(
-      '盤の大きさ',
+      'ボードの大きさ',
       LAB_SIZES.map((z, i) => ({ value: z, label: `${['小', '中', '大'][i]} ${z.cols}×${z.rows}` })),
       (z) => current.cols === z.cols && current.rows === z.rows,
       (z) => {

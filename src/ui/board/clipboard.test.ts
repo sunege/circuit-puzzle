@@ -79,18 +79,18 @@ describe('pasteClip', () => {
     b = addPart(b, { type: 'resistor', x: 6, y: 1, value: 100 });
     b = addPart(b, { type: 'resistor', x: 11, y: 1, value: 100 });
     const r = pasteClip(b, limited, clip);
-    expect(r).toEqual({ ok: false, reason: '抵抗が面の上限(3 個)を超えます' });
+    expect(r).toEqual({ ok: false, reason: '抵抗がステージの上限(3 個)を超えます' });
   });
 
   it('その面で置けない種類が入っていると断る', () => {
     const r = pasteClip(EMPTY_BOARD, { board: { cols: 16, rows: 10 }, limits: { resistor: 3 } }, clip);
-    expect(r).toEqual({ ok: false, reason: 'この面では使えない部品が入っています(コンデンサ)' });
+    expect(r).toEqual({ ok: false, reason: 'このステージでは使えない部品が入っています(コンデンサ)' });
   });
 
   it('allowedValues にない値は断る', () => {
     const stage = { board: { cols: 16, rows: 10 }, limits: { resistor: 3, capacitor: 1 }, allowedValues: { resistor: [1000] } };
     const r = pasteClip(EMPTY_BOARD, stage, clip, createInitialSave());
-    expect(r).toMatchObject({ ok: false, reason: 'この面では使えない部品が入っています(抵抗)' });
+    expect(r).toMatchObject({ ok: false, reason: 'このステージでは使えない部品が入っています(抵抗)' });
   });
 
   it('在庫にない値は断る(在庫を見る面)', () => {
@@ -156,6 +156,6 @@ describe('pasteClipAt(右クリックで近くに貼る)', () => {
     b = addPart(b, { type: 'resistor', x: 6, y: 1, value: 100 });
     b = addPart(b, { type: 'resistor', x: 11, y: 1, value: 100 });
     const r = pasteClipAt(b, limited, clip, { x: 8, y: 7 });
-    expect(r).toEqual({ ok: false, reason: '抵抗が面の上限(3 個)を超えます' });
+    expect(r).toEqual({ ok: false, reason: '抵抗がステージの上限(3 個)を超えます' });
   });
 });

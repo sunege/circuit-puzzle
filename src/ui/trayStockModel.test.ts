@@ -22,7 +22,7 @@ describe('favoriteChipInfo', () => {
   });
   it('その面で使えない値は薄くする', () => {
     const s: SaveData = { ...save, debugUnlockAll: true };
-    expect(favoriteChipInfo(s, legacyLimitStage(getStage(3)), 'resistor:1000')).toMatchObject({ dim: true, title: 'この面では使えません' });
+    expect(favoriteChipInfo(s, legacyLimitStage(getStage(3)), 'resistor:1000')).toMatchObject({ dim: true, title: 'このステージでは使えません' });
   });
   it('実験室は在庫を見ず、読めないキーは付けられない', () => {
     expect(favoriteChipInfo(save, LAB_STAGE, 'resistor:3300')).toMatchObject({ on: false });

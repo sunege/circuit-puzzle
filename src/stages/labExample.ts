@@ -59,7 +59,7 @@ export function exampleMarkerLabels(stage: StageDef): { stage: string; lab: stri
  */
 export function stageExampleFile(stage: StageDef): LabFile {
   const size = labSizeFor(stage);
-  if (!size) throw new Error(`面 ${stage.id}: 実験室の盤に入りません`);
+  if (!size) throw new Error(`ステージ ${stage.id}: 実験室のボードに入りません`);
   const dy = size.rows - stage.board.rows;
   const full = withStageFixtures(stage, stage.reference);
   const timings = stage.switchEvents ? switchTimings(stage.switchEvents) : {};
@@ -94,5 +94,5 @@ export function stageExampleFile(stage: StageDef): LabFile {
   const board: BoardState = { parts, wires };
   if (Object.keys(moves).length > 0) board.markerMoves = moves;
   board.markerOff = off;
-  return toLabFile(`面 ${displayNo(stage.id)} ${stage.circuitName}`, settings, board);
+  return toLabFile(`ステージ ${displayNo(stage.id)} ${stage.circuitName}`, settings, board);
 }

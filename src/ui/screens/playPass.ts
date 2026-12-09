@@ -52,7 +52,7 @@ export function createClearHandler({ store, stage, screen, openOverlay }: PassDe
         showLessonPassBanner({
           stage,
           screen,
-          onReference: () => openOverlay(() => showReference(screen, { stage, board: measured, onBack: () => {}, backLabel: '盤にもどる' })),
+          onReference: () => openOverlay(() => showReference(screen, { stage, board: measured, onBack: () => {}, backLabel: 'ボードにもどる' })),
           onReturn: () => leaveLessonPass(store),
         }),
       );

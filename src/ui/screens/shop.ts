@@ -11,7 +11,7 @@ import { createGoodsShelf } from './shopGoods';
 export const mountShop: MountScreen = (root, store) => {
   const fromId = store.getState().shopFrom;
   const stage = fromId === null ? null : getStage(fromId);
-  const backLabel = !stage ? '戻る' : stage.lab ? '実験室に戻る' : stage.custom ? '問題に戻る' : `面 ${displayNo(stage.id)} に戻る`;
+  const backLabel = !stage ? '戻る' : stage.lab ? '実験室に戻る' : stage.custom ? '問題に戻る' : `ステージ ${displayNo(stage.id)} に戻る`;
   const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': backLabel }, '←');
   back.addEventListener('click', () => leaveShop(store));
   const coins = createCoinChip(store.getState().save.coins);
@@ -24,9 +24,9 @@ export const mountShop: MountScreen = (root, store) => {
     h(
       'div',
       { class: 'shop-body' },
-      h('p', { class: 'shop-intro' }, '見た目・道具・飾りを買えます。買った値段で売り戻せます。素子は買わずに、クリアした面から在庫に入ります。'),
+      h('p', { class: 'shop-intro' }, '見た目・道具・飾りを買えます。買った値段で売り戻せます。素子は買わずに、クリアしたステージから在庫に入ります。'),
       h('section', { class: 'shop-panel' }, shelf.el),
-      h('p', { class: 'shop-foot' }, '素子の出し入れは、面のトレイの「＋ 在庫」で行います。'),
+      h('p', { class: 'shop-foot' }, '素子の出し入れは、ステージのトレイの「＋ 在庫」で行います。'),
     ),
   );
   root.append(screen);

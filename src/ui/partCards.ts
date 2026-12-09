@@ -29,7 +29,7 @@ export interface PartCard {
 }
 
 /** 論理ゲートのカードの共通の一文(面の番号は表示の番号。id 64・67 が NAND を組んだ面) */
-const GATE_INSIDE = `中は面 ${displayNo(64)}・${displayNo(67)} で作った回路。電源は中に入っている。`;
+const GATE_INSIDE = `中はステージ ${displayNo(64)}・${displayNo(67)} で作った回路。電源は中に入っている。`;
 
 /** 論理ゲートのデモ: A = 0/5 V・0.5 Hz、B = 1 Hz の方形波を入れた出力 */
 function gateDemo(op: GateOp, caption: string): DemoSpec {
@@ -117,11 +117,11 @@ export const PART_CARDS: Record<PartType, PartCard> = {
   },
   switch: {
     lead: '回路をつないだり切ったりする部品。',
-    points: ['閉じているときだけ電流が通る。', '開け閉めする時刻は、面で決まっているか、「タイミング」で決める。グラフの縦の点線で分かる。'],
+    points: ['閉じているときだけ電流が通る。', '開け閉めする時刻は、ステージで決まっているか、「タイミング」で決める。グラフの縦の点線で分かる。'],
   },
   spdt: {
     lead: '左の端子を、右の 2 つの端子のどちらかにつなぎ替える部品。',
-    points: ['最初は上側、決めた時刻に下側へ切り替わる。時刻は、面で決まっているか、「タイミング」で決める。'],
+    points: ['最初は上側、決めた時刻に下側へ切り替わる。時刻は、ステージで決まっているか、「タイミング」で決める。'],
   },
   diode: {
     lead: '記号の ▶ の向きにだけ電流を通す部品。',

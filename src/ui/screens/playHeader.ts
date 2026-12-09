@@ -32,9 +32,11 @@ export interface PlayHeader {
 }
 
 /** ヘッダーの題。単元の面は「練習: 〜」(T144)、実験室・自作は題だけ、ほかは面の番号つき。 */
-function headerTitle(stage: StageDef): string {
-  if (stage.lesson) return stage.blackBox ? stage.title : `練習: ${stage.title}`; // 箱の面はボタンが多く、題に幅を残すため「練習: 」を付けない(T179)
-  return stage.lab || stage.custom ? stage.title : `面 ${displayNo(stage.id)} ${stage.title}`;
+function headerTitle(stage: StageDef): (string | HTMLElement)[] {
+  if (stage.lesson) return [stage.blackBox ? stage.title : `練習: ${stage.title}`]; // 箱の面はボタンが多く、題に幅を残すため「練習: 」を付けない(T179)
+  if (stage.lab || stage.custom) return [stage.title];
+  // 「ステージ N」は小さな札にして題の上の行に置く(T272。ヘッダーの題は幅が約 100 px で、同じ行に置くと題が切れる)
+  return [h('span', { class: 'header-no' }, `ステージ ${displayNo(stage.id)}`), ` ${stage.title}`];
 }
 
 /** ヘッダーを作る。戻るボタン(一覧へ)とコイン(ショップへ)はここでつなぐ。 */
@@ -65,7 +67,7 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     'header',
     { class: 'header' },
     back,
-    h('h1', { class: 'header-title' }, headerTitle(stage), stage.practice ? practiceTag() : null),
+    h('h1', { class: 'header-title' }, ...headerTitle(stage), stage.practice ? practiceTag() : null),
     coins?.el,
     measureCount,
     undo,

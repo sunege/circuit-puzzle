@@ -14,7 +14,7 @@ export interface FilterBar {
 /** `types` は回路例に出てくる部品の種類。変わるたびに `onChange`(一覧を描き直す側)が呼ばれる。 */
 export function createFilterBar(types: readonly PartType[], onChange: () => void): FilterBar {
   let query: ExampleQuery = NO_QUERY;
-  const input = h('input', { class: 'lab-ex-search', type: 'search', placeholder: '名前・面の番号で探す', 'aria-label': '回路例を探す', autocomplete: 'off' });
+  const input = h('input', { class: 'lab-ex-search', type: 'search', placeholder: '名前・ステージの番号で探す', 'aria-label': '回路例を探す', autocomplete: 'off' });
   const clear = h('button', { class: 'btn lab-ex-clear', type: 'button', 'data-action': 'lab-ex-clear' }, '絞り込みを消す');
   clear.hidden = true;
   const chip = (label: Node | string, name: string, isOn: () => boolean, toggle: () => void): HTMLButtonElement => {

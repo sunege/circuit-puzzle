@@ -64,7 +64,7 @@ export function checkFault(stage: StageDef, fail: (path: string, msg: string) =>
   const repaired = stage.reference.repaired;
   const f = stage.fault;
   if (!f) {
-    if (repaired !== undefined) fail('reference.repaired', 'は故障の面(fault がある面)でだけ書けます');
+    if (repaired !== undefined) fail('reference.repaired', 'は故障のステージ(fault があるステージ)でだけ書けます');
     return;
   }
   if (!Number.isInteger(f.maxRepairs) || f.maxRepairs < 1) fail('fault.maxRepairs', 'は 1 以上の整数でなければなりません');

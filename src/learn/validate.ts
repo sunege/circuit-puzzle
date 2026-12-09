@@ -53,11 +53,11 @@ export function richList(v: unknown, path: string, min: number, max: number): st
 
 export function lessonStage(v: unknown, path: string): StageDef {
   const id = num(v, path);
-  if (!isLessonStageId(id)) fail(path, `の ${id} は単元の面ではありません`);
+  if (!isLessonStageId(id)) fail(path, `の ${id} は単元のステージではありません`);
   try {
     return getLessonStage(id);
   } catch {
-    return fail(path, `の単元の面 ${id} がありません`);
+    return fail(path, `の単元のステージ ${id} がありません`);
   }
 }
 
@@ -94,7 +94,7 @@ function baseBoard(stage: StageDef, show: 'fixed' | 'reference'): BoardState {
 function idList(v: unknown, path: string, ids: Set<string>): string[] {
   return arr(v, path).map((x, i) => {
     const id = str(x, `${path}[${i}]`);
-    if (!ids.has(id)) fail(`${path}[${i}]`, `の ${id} が図の盤にありません`);
+    if (!ids.has(id)) fail(`${path}[${i}]`, `の ${id} が図のボードにありません`);
     return id;
   });
 }
@@ -107,15 +107,15 @@ function callout(v: unknown, path: string, stage: StageDef, ids: Set<string>): F
   if (kinds !== 1) fail(path, 'は part・marker・(x と y)のどれか 1 つだけを持ちます');
   if (o.part !== undefined) {
     out.part = str(o.part, `${path}.part`);
-    if (!ids.has(out.part)) fail(`${path}.part`, `の ${out.part} が図の盤にありません`);
+    if (!ids.has(out.part)) fail(`${path}.part`, `の ${out.part} が図のボードにありません`);
   } else if (o.marker !== undefined) {
     out.marker = str(o.marker, `${path}.marker`);
-    if (!stageMarkers(stage).some((m) => m.label === out.marker)) fail(`${path}.marker`, `の ${out.marker} が面 ${stage.id} の印にありません`);
+    if (!stageMarkers(stage).some((m) => m.label === out.marker)) fail(`${path}.marker`, `の ${out.marker} がステージ ${stage.id} の印にありません`);
   } else {
     const x = num(o.x, `${path}.x`);
     const y = num(o.y, `${path}.y`);
     for (const [k, n, max] of [['x', x, stage.board.cols], ['y', y, stage.board.rows]] as const) {
-      if (!Number.isInteger(n) || n < 0 || n > max) fail(`${path}.${k}`, `は盤の中の整数でなければなりません(0〜${max})`);
+      if (!Number.isInteger(n) || n < 0 || n > max) fail(`${path}.${k}`, `はボードの中の整数でなければなりません(0〜${max})`);
     }
     out.x = x;
     out.y = y;
@@ -132,12 +132,12 @@ function editFields(o: Obj, path: string, stage: StageDef, parts: BoardState['pa
     for (const [id, raw] of Object.entries(set)) {
       const p = `${path}.set.${id}`;
       const part = parts.find((x) => x.id === id);
-      if (!part) fail(p, `の ${id} が図の盤にありません`);
+      if (!part) fail(p, `の ${id} が図のボードにありません`);
       const value = num(raw, p);
       if (!(value > 0)) fail(p, 'は 0 より大きい数でなければなりません');
       if (!part.fixed) {
         const list = (stage.allowedValues as Record<string, number[] | undefined> | undefined)?.[part.type];
-        if (!list || !list.includes(value)) fail(p, `の ${value} が面 ${stage.id} の allowedValues(${part.type})にありません`);
+        if (!list || !list.includes(value)) fail(p, `の ${value} がステージ ${stage.id} の allowedValues(${part.type})にありません`);
       }
       out.set[id] = value;
     }
@@ -187,7 +187,7 @@ function wave(o: Obj, path: string): WaveFigure {
     chosen = labels.flatMap((l, i) => {
       const p = stage.probes.find((q) => q.label === l);
       if (p) return [p];
-      if (!stageMarkers(stage).some((m) => m.label === l)) return fail(`${path}.probes[${i}]`, `の ${l} が面 ${stage.id} の測定点にも印にもありません`);
+      if (!stageMarkers(stage).some((m) => m.label === l)) return fail(`${path}.probes[${i}]`, `の ${l} がステージ ${stage.id} の測定点にも印にもありません`);
       return []; // 印は電圧
     });
     out.probes = labels;

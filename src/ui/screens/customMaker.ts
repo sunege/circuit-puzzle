@@ -122,7 +122,7 @@ export function mountCustomMaker({ store, draft, screen, boardArea, svg, banner 
     const added = addCustomStage(store.getState().save, r.stage, Date.now());
     updateSave(store, () => added.save);
     message.classList.add('ok');
-    message.textContent = added.added ? '保存しました。面の一覧の『自作の問題』から遊べます' : '同じ問題がもう保存されています。面の一覧の『自作の問題』から遊べます';
+    message.textContent = added.added ? '保存しました。ステージの一覧の『自作の問題』から遊べます' : '同じ問題がもう保存されています。ステージの一覧の『自作の問題』から遊べます';
   });
   quit.addEventListener('click', () => {
     endDraft();

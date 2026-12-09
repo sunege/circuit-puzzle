@@ -25,7 +25,7 @@ describe('想定解のつながり(T69)', () => {
       // 面 80 は、使わない信号源 v1 の + をわざとどこにもつながない(スピーカーの面 T195)
       // 面 93・96 は、可変抵抗の片側 b を使わない(片側と真ん中の足で足す抵抗を作る。T228・T229)
       const rest = stage.id === 80 ? open.filter((o) => o.partId !== 'v1') : stage.id === 93 ? open.filter((o) => o.partId !== 'p1') : stage.id === 96 ? open.filter((o) => o.partId !== 'p2') : open;
-      expect(rest, `面 ${stage.id}`).toEqual([]);
+      expect(rest, `ステージ ${stage.id}`).toEqual([]);
     }
   });
 });
@@ -35,7 +35,7 @@ describe('想定解の重なり', () => {
     for (const stage of allStages()) {
       const board = solution(stage);
       for (const part of board.parts) {
-        expect(placementConflict(board, part, part.id, stage.ground.y), `面 ${stage.id} の ${part.id}`).toBeNull();
+        expect(placementConflict(board, part, part.id, stage.ground.y), `ステージ ${stage.id} の ${part.id}`).toBeNull();
       }
     }
   });
@@ -71,8 +71,8 @@ describe('ステージ定義の検証', () => {
 
   it('hints は 1〜3 個の空でない文字列で、空の配列・空文字・4 個以上は拒否する', () => {
     for (const stage of allStages()) {
-      expect(stage.hints.length, `面 ${stage.id}`).toBeGreaterThanOrEqual(1);
-      expect(stage.hints.length, `面 ${stage.id}`).toBeLessThanOrEqual(3);
+      expect(stage.hints.length, `ステージ ${stage.id}`).toBeGreaterThanOrEqual(1);
+      expect(stage.hints.length, `ステージ ${stage.id}`).toBeLessThanOrEqual(3);
     }
     expect(getStage(1).hints).toHaveLength(2);
     expect(getStage(6).hints).toHaveLength(3);
@@ -109,9 +109,9 @@ describe('ステージ定義の検証', () => {
       const names = stage.judge.type === 'logic' ? stage.judge.inputs : [];
       const outs = stage.markers.filter((k) => !names.includes(k.label));
       for (const m of outs) {
-        expect(stage.ground.y - m.y, `面 ${stage.id} の ${m.label}`).toBeGreaterThanOrEqual(4);
+        expect(stage.ground.y - m.y, `ステージ ${stage.id} の ${m.label}`).toBeGreaterThanOrEqual(4);
         // 面 96 は、オペアンプを 180 度回して出力を左に向ける(− から GND への配線が入力の鎖と交わらないため。T229)
-        if (stage.id !== 96) expect([stage.board.cols - 3, stage.board.cols - 2], `面 ${stage.id} の ${m.label}`).toContain(m.x);
+        if (stage.id !== 96) expect([stage.board.cols - 3, stage.board.cols - 2], `ステージ ${stage.id} の ${m.label}`).toContain(m.x);
       }
       for (const a of outs) {
         for (const b of outs) {
@@ -124,14 +124,14 @@ describe('ステージ定義の検証', () => {
   it('盤面の外のマーカーは拒否する', () => {
     const bad = clone(stage02);
     bad.markers[0].x = 13;
-    expect(() => validateStage(bad)).toThrow(/盤面の外/);
+    expect(() => validateStage(bad)).toThrow(/ボードの外/);
   });
 
   it('固定の信号源の params を検証する(T43)', () => {
     const withParams = (params: unknown): unknown => {
       const raw = clone(stage08) as unknown as { fixedParts: { type: string; params?: unknown }[] };
       const src = raw.fixedParts.find((p) => p.type === 'acSource');
-      if (!src) throw new Error('面 8 に信号源がありません');
+      if (!src) throw new Error('ステージ 8 に信号源がありません');
       src.params = params;
       return raw;
     };
@@ -288,10 +288,10 @@ describe('抜け道と上限', () => {
     for (const id of [2, 3, 4, 5, 6, 7]) {
       const stage = getStage(id);
       const battery = stage.fixedParts.filter((p) => p.type === 'battery');
-      expect(battery, `面 ${id}`).toHaveLength(1);
-      expect(battery[0].value, `面 ${id}`).toBe(id <= 5 ? 9 : 5);
-      expect(stage.kit && kitTypeTotal(stage.kit, 'battery'), `面 ${id}`).toBe(0);
-      expect(stage.reference.parts.some((p) => p.type === 'battery'), `面 ${id}`).toBe(false);
+      expect(battery, `ステージ ${id}`).toHaveLength(1);
+      expect(battery[0].value, `ステージ ${id}`).toBe(id <= 5 ? 9 : 5);
+      expect(stage.kit && kitTypeTotal(stage.kit, 'battery'), `ステージ ${id}`).toBe(0);
+      expect(stage.reference.parts.some((p) => p.type === 'battery'), `ステージ ${id}`).toBe(false);
       const board = solution(stage);
       expect(setPartValue(board, battery[0].id, 3)).toBe(board);
     }
@@ -304,9 +304,9 @@ describe('抜け道と上限', () => {
     for (const id of [2, 3, 4, 5, 6, 7]) {
       const stage = getStage(id);
       const ev = evaluateBoard(stage, addPart(solution(stage), { type: 'battery', x: 1, y: 1, value: 3 }));
-      expect(ev.issues.some((m) => m.includes('電池')), `面 ${id}`).toBe(true);
-      expect(ev.judge, `面 ${id}`).toBeNull();
-      expect(ev.sim, `面 ${id}`).toBeNull();
+      expect(ev.issues.some((m) => m.includes('電池')), `ステージ ${id}`).toBe(true);
+      expect(ev.judge, `ステージ ${id}`).toBeNull();
+      expect(ev.sim, `ステージ ${id}`).toBeNull();
     }
   });
 

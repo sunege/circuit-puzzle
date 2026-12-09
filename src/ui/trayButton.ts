@@ -11,7 +11,7 @@ import { symbolIcon } from './traySymbol';
 /** 置けないときに 1 語で添える理由。 */
 export const REASON_LABEL: Record<AvailabilityReason, string> = {
   ok: '',
-  stageLimit: 'この面の上限',
+  stageLimit: 'このステージの上限',
   inventory: '在庫にない',
 };
 

@@ -115,6 +115,6 @@ export function lessonStages(): StageDef[] {
 
 export function getLessonStage(id: number): StageDef {
   const s = lessonStages().find((x) => x.id === id);
-  if (!s) throw new Error(`単元の面 ${id} はありません`);
+  if (!s) throw new Error(`単元のステージ ${id} はありません`);
   return s;
 }

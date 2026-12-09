@@ -52,7 +52,7 @@ function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: st
   }
   const value = num(o.value, `${path}.value`);
   const list = (stage.allowedValues as Record<string, number[] | undefined> | undefined)?.[part.type];
-  if (!list || !list.includes(value)) fail(`${path}.value`, `の ${value} が面 ${stage.id} の allowedValues(${part.type})にありません`);
+  if (!list || !list.includes(value)) fail(`${path}.value`, `の ${value} がステージ ${stage.id} の allowedValues(${part.type})にありません`);
   return { label, value };
 }
 
@@ -109,7 +109,7 @@ function card(v: unknown, path: string): LessonCard {
       const stage = lessonStage(o.stage, `${path}.stage`);
       const partId = str(o.part, `${path}.part`);
       const part = [...stage.fixedParts, ...stage.reference.parts].find((p) => p.id === partId);
-      if (!part) fail(`${path}.part`, `の ${partId} が面 ${stage.id} にありません`);
+      if (!part) fail(`${path}.part`, `の ${partId} がステージ ${stage.id} にありません`);
       const opts = arr(o.options, `${path}.options`);
       if (opts.length < 2 || opts.length > 6) fail(`${path}.options`, 'は 2〜6 個でなければなりません');
       const out: Extract<LessonCard, { kind: 'tweak' }> = {
@@ -127,7 +127,7 @@ function card(v: unknown, path: string): LessonCard {
       if (o.probe !== undefined) {
         if (o.view !== 'wave') fail(`${path}.probe`, "は view が 'wave' のときだけ付けられます");
         out.probe = str(o.probe, `${path}.probe`);
-        if (!stage.probes.some((p) => p.label === out.probe)) fail(`${path}.probe`, `の ${out.probe} が面 ${stage.id} の測定点にありません`);
+        if (!stage.probes.some((p) => p.label === out.probe)) fail(`${path}.probe`, `の ${out.probe} がステージ ${stage.id} の測定点にありません`);
       }
       if (o.fromS !== undefined) {
         if (o.view !== 'wave') fail(`${path}.fromS`, "は view が 'wave' のときだけ付けられます");
@@ -153,7 +153,7 @@ function lesson(v: unknown, path: string, seen: Set<string>, puzzleIds: Set<numb
   if (cards.length === 0) fail(`${path}.cards`, 'は 1 つ以上必要です');
   const stages = arr(o.stages, `${path}.stages`).map((s, i) => {
     const n = num(s, `${path}.stages[${i}]`);
-    if (!puzzleIds.has(n)) fail(`${path}.stages[${i}]`, `の ${n} は面にありません`);
+    if (!puzzleIds.has(n)) fail(`${path}.stages[${i}]`, `の ${n} はステージにありません`);
     return n;
   });
   return {

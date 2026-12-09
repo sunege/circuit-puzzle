@@ -32,7 +32,7 @@ export { currentText, voltageText } from './figure';
 
 export function tweakReadings(stage: StageDef, card: TweakCard, board: BoardState): TweakResult {
   const ev = evaluateBoard(stage, board);
-  if (ev.issues.length > 0 || !ev.sim) throw new Error(`単元の面 ${stage.id} の盤が不正です: ${ev.issues.join(' / ')}`);
+  if (ev.issues.length > 0 || !ev.sim) throw new Error(`単元のステージ ${stage.id} のボードが不正です: ${ev.issues.join(' / ')}`);
   const readings = figureReadings(stage, board, ev).map(({ label, text }) => ({ label, text }));
   const heat = ev.burned.length > 0 ? 'burned' : ev.hot.length > 0 ? 'hot' : 'ok';
   return { readings, heat };

@@ -36,7 +36,7 @@ describe('swapChoice', () => {
     expect(swapChoice(base, legacyLimitStage(getStage(3)), b3, b3.parts[0], 'resistor:1000')).toEqual({
       kind: 'blocked',
       short: '使えません',
-      title: 'この面では使えません',
+      title: 'このステージでは使えません',
     });
     expect(swapChoice(base, stage4, board, part, 'capacitor:0.0001').kind).toBe('blocked');
   });

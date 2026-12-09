@@ -35,7 +35,7 @@ export function worldNavItems(save: SaveData, groups: readonly { world: WorldDef
     return {
       id: world.id,
       title: world.title,
-      sub: `面 ${displayNo(first)}〜${displayNo(last)}`,
+      sub: `ステージ ${displayNo(first)}〜${displayNo(last)}`,
       got,
       total,
       complete: got === total,

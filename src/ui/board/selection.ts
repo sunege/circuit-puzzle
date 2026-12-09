@@ -44,7 +44,7 @@ export interface Selection {
   destroy(): void;
 }
 
-const HINT_TEXT = '盤面をタップして置く';
+const HINT_TEXT = 'ボードをタップして置く';
 
 /** 選択(部品・配線)と、そばのツールバー(回転・交換・調整・削除)・交換と調整のポップアップ・案内・キー操作。 */
 export function createSelection(ctx: InteractionCtx): Selection {

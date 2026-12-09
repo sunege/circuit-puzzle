@@ -118,7 +118,7 @@ export function createTimingView(o: TimingViewOptions): TimingView {
   const cleanups: (() => void)[] = [];
 
   if (o.readOnly) {
-    root.append(h('div', { class: 'timing-note' }, 'この面では時刻が決まっています'));
+    root.append(h('div', { class: 'timing-note' }, 'このステージでは時刻が決まっています'));
     return {
       el: root,
       show(next) {

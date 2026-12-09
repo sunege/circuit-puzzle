@@ -86,7 +86,7 @@ export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
     wipe.addEventListener('click', () => {
       if (wiping) return;
       wiping = true;
-      void confirmDialog(sheet.el, '進行・手持ち・コイン・実験室の盤面・自作の問題がすべて消えます。元に戻せません', '消す')
+      void confirmDialog(sheet.el, '進行・手持ち・コイン・実験室のボード・自作の問題がすべて消えます。元に戻せません', '消す')
         .then((ok) => {
           if (!ok) return;
           resetSave(store);
@@ -100,7 +100,7 @@ export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
       'div',
       { class: 'wipe-section' },
       h('p', { class: 'data-label' }, 'データの消去'),
-      h('p', { class: 'data-note' }, '進行・手持ち・コイン・実験室の盤面・自作の問題がすべて消えます。元に戻せません。消す前に、上の書き出しで控えておけます。'),
+      h('p', { class: 'data-note' }, '進行・手持ち・コイン・実験室のボード・自作の問題がすべて消えます。元に戻せません。消す前に、上の書き出しで控えておけます。'),
       wipe,
     );
   }

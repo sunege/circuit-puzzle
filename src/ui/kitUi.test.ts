@@ -98,7 +98,7 @@ describe('部品セットの面の貼り付け', () => {
   });
   it('種類の数に収まれば貼れ、超えると全体を断る', () => {
     expect(pasteProblem(EMPTY_BOARD, stage, clip(7), save)).toBeNull();
-    expect(pasteProblem(EMPTY_BOARD, stage, clip(8), save)).toBe('抵抗が面の上限(7 個)を超えます');
+    expect(pasteProblem(EMPTY_BOARD, stage, clip(8), save)).toBe('抵抗がステージの上限(7 個)を超えます');
     expect(pasteProblem(put(EMPTY_BOARD, 1000, 1), stage, clip(7), save)).not.toBeNull(); // 盤上の分を引く
     expect(pasteClip(EMPTY_BOARD, stage, clip(2), save).ok).toBe(true);
   });
@@ -106,8 +106,8 @@ describe('部品セットの面の貼り付け', () => {
     const two = { ...stage, kit: { ...stage.kit, transistor: { count: 2, types: ['npn', 'pnp'] } } } as typeof stage;
     const tr = (...types: ('npn' | 'pnp')[]): Clip => ({ parts: types.map((type, i) => ({ type, x: 2, y: 1 + i * 3, rot: 0 as const })), wires: [] });
     expect(pasteProblem(EMPTY_BOARD, two, tr('npn', 'pnp'), save)).toBeNull();
-    expect(pasteProblem(EMPTY_BOARD, two, tr('npn', 'pnp', 'npn'), save)).toBe('トランジスタが面の上限(2 個)を超えます');
-    expect(pasteProblem(addPart(EMPTY_BOARD, { type: 'pnp', x: 8, y: 8 }), two, tr('npn', 'npn'), save)).toBe('トランジスタが面の上限(2 個)を超えます');
+    expect(pasteProblem(EMPTY_BOARD, two, tr('npn', 'pnp', 'npn'), save)).toBe('トランジスタがステージの上限(2 個)を超えます');
+    expect(pasteProblem(addPart(EMPTY_BOARD, { type: 'pnp', x: 8, y: 8 }), two, tr('npn', 'npn'), save)).toBe('トランジスタがステージの上限(2 個)を超えます');
   });
   it('values にない値は断る', () => {
     expect(pasteProblem(EMPTY_BOARD, stage, clip(1, 2200), save)).not.toBeNull();

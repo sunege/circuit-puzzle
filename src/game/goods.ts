@@ -47,7 +47,7 @@ export function sellGood(save: SaveData, id: string): SaveData {
 export function setLook(save: SaveData, kind: LookKind, id: string | undefined): SaveData {
   if (id !== undefined) {
     const good = goodOf(id);
-    if (!good || good.kind !== kind) throw new Error(`${id} は${kind === 'board' ? '盤の色' : '配線の色'}ではありません`);
+    if (!good || good.kind !== kind) throw new Error(`${id} は${kind === 'board' ? 'ボードの色' : '配線の色'}ではありません`);
     if (!ownsGood(save, id)) throw new Error(`${good.name} を持っていません`);
   }
   const look: Look = { ...save.look };

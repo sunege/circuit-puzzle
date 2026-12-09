@@ -11,7 +11,7 @@ export interface LabExampleBar {
   destroy(): void;
 }
 
-export const RESET_MESSAGE = '盤を回路例の最初の形に戻します。今の変更は失われます。';
+export const RESET_MESSAGE = 'ボードを回路例の最初の形に戻します。今の変更は失われます。';
 
 /** host は確かめのダイアログを重ねる画面(あとで作られるので関数)。 */
 export function createLabExampleBar(store: AppStore, host: () => HTMLElement): LabExampleBar {

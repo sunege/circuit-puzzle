@@ -12,8 +12,8 @@ describe('worldNavItems(T235)', () => {
   it('ワールドごとに 番号・題・面の範囲・星。はじめはワールド 1 だけ鍵がない', () => {
     const items = worldNavItems(createInitialSave(), groups);
     expect(items).toHaveLength(groups.length);
-    expect(items[0]).toEqual({ id: 1, title: '直流と時間', sub: '面 1〜15', got: 0, total: 45, complete: false, locked: false });
-    expect(items[1]).toMatchObject({ id: 2, sub: '面 16〜20', total: 15, locked: true });
+    expect(items[0]).toEqual({ id: 1, title: '直流と時間', sub: 'ステージ 1〜15', got: 0, total: 45, complete: false, locked: false });
+    expect(items[1]).toMatchObject({ id: 2, sub: 'ステージ 16〜20', total: 15, locked: true });
     expect(items.filter((it) => !it.locked).map((it) => it.id)).toEqual([1]);
   });
 

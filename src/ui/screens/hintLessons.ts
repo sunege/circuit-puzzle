@@ -15,7 +15,7 @@ export function hintLessons(store: AppStore, stageId: number, beforeLeave: () =>
   return h(
     'div',
     { class: 'hint-lessons' },
-    h('p', { class: 'hint-lessons-head' }, 'この面に効く単元'),
+    h('p', { class: 'hint-lessons-head' }, 'このステージに効く単元'),
     ...lessons.map((l) => {
       const learned = isLearned(save, l.id);
       const b = h(
