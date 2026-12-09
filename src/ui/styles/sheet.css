@@ -294,3 +294,43 @@ button.coin-chip:active {
   color: var(--text-dim);
   text-align: center;
 }
+
+/* 案内が説明している場所の強調(T279)。暗い幕より手前に出し、枠をゆっくり脈打たせる。押せないようにする */
+.intro-spot {
+  position: relative;
+  z-index: 21;
+  pointer-events: none;
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  animation: intro-spot-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes intro-spot-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-spot {
+    animation: none;
+  }
+}
+
+/* 広い画面では、案内のカードを画面の中ほどに出す(下すぎて見づらい) */
+@media (min-aspect-ratio: 1/1) and (min-width: 640px) {
+  .sheet-overlay:has(> .intro-sheet) {
+    align-items: center;
+  }
+
+  .intro-sheet {
+    border-radius: var(--radius);
+    padding-bottom: var(--space-4);
+  }
+}
