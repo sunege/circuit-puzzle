@@ -60,6 +60,10 @@
     }
   ],
   "fixedWires": [],
+  "partNames": {
+    "f1": "音",
+    "f2": "LFO"
+  },
   "probes": [
     {
       "kind": "voltage",

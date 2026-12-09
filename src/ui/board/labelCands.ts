@@ -49,13 +49,15 @@ export interface LabelCand {
 
 
 /** 部品の局所座標の中央 mid・原点 (ox, oy)・丸い記号か(round)から、文字 text の置き場所の候補(優先順)を作る。 */
-export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy: number; mid: { x: number; y: number }; round: boolean }): LabelCand[] {
-  const { ox, oy, mid, round } = at;
+export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy: number; mid: { x: number; y: number }; round: boolean; tag?: string }): LabelCand[] {
+  const { ox, oy, mid, round, tag } = at;
   const xf = part.type === 'transformer'; // トランス(T189)は高さ 2 マスの記号の上下(縦向きなら左右)に置く
   const gap = xf ? 48 : round ? 24 : 20;
   const texts = part.type === 'speaker' ? [`スピーカー ${text}`, text] : [text]; // スピーカーは広ければ名前つき、狭ければ「8 Ω」だけ(T194)
   const split = splitText(part, text);
   if (split) texts.push(split);
+  // 信号源の名札(T276): 名前を 1 行目の頭に付ける(「X: 交流 ±5 V・10 Hz」)
+  if (tag) texts.forEach((t, i) => (texts[i] = `${tag}: ${t}`));
   const cands: LabelCand[] = [];
   // 1・2. 記号の両側(1 行の版、続いて分けた版)
   for (const t of texts) {

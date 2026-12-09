@@ -86,6 +86,14 @@ export function validateStage(raw: unknown): StageDef {
   } else if (stage.id >= 800 && stage.id <= 899) {
     fail('id', 'の 800〜899 は単元のステージ(lesson)だけです');
   }
+  if (o.partNames !== undefined) {
+    const names: Record<string, string> = {};
+    for (const [id, v] of Object.entries(obj(o.partNames, 'partNames'))) {
+      if (!stage.fixedParts.some((p) => p.id === id)) fail(`partNames.${id}`, 'は固定部品の id にありません');
+      names[id] = str(v, `partNames.${id}`);
+    }
+    stage.partNames = names;
+  }
   if (o.fault !== undefined) stage.fault = fault(o.fault, 'fault');
   if (o.blackBox !== undefined) stage.blackBox = blackBox(o.blackBox, 'blackBox');
   checkConsistency(stage);

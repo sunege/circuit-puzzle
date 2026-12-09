@@ -41,6 +41,8 @@ export interface StageDef {
   fixedWires?: Wire[];
   /** 置き場所の印(T74)。盤に薄い破線の記号を出す。置くのは自由 */
   slots?: SlotDef[];
+  /** 固定部品の名札(T276)。固定部品の id → 名前。ボードの札が「名前: 値」になる(目標・ヒントが X・Y などで説明する信号源用) */
+  partNames?: Record<string, string>;
   probes: StageProbe[];
   /** 種類ごとの上限(書いていない種類は 0 個)。省くと「自由な面」: 電池は 0、ほかの置ける種類は無制限(T50) */
   limits?: Partial<Record<PartType, number>>;

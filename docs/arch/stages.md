@@ -18,6 +18,7 @@ export interface StageDef {
   ground: { y: number };            // この行のすべての格子点が GND(GND レール)。全面 y = rows − 1
   fixedParts: PlacedPart[];         // fixed: true
   fixedWires?: Wire[];              // 固定の配線(T74)。fixed: true・id は fw1, fw2, …。reference.wires には入れない
+  partNames?: Record<string, string>; // 固定部品の名札(T276)。固定部品の id → 名前。ボードの札が「名前: 値」になる(目標・ヒントが X・Y などで言う信号源用)。validateStage は固定部品にない id・空の名前を拒否する。実験室の電流計の名前(`names`)が先。札の組み立ては `layoutAnnotations(..., names, tags)` の tags → `labelCands` の `tag`(2 行に分けた版は 1 行目の頭に付く)
   slots?: SlotDef[];                // 置き場所の印(T74)。{ type: PartType; x; y; rot }
   probes: StageProbe[];
   limits?: Partial<Record<PartType, number>>;          // 書いていない種類は 0 個。省くと自由な面

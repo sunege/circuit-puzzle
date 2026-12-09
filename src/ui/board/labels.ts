@@ -177,9 +177,9 @@ function pick<T>(cands: T[], rectOf: (c: T) => Rect, obstacles: Obstacle[], owne
  * 4. 記号の両側を少しずつ遠ざけた位置(ほかが全部ふさがっているときの逃げ場)
  * で、ほかの配線・端子・部品の記号・マーカー・先に置いた文字と重ならず、盤の枠(bounds)の内側に
  * 入るものを選ぶ(同点なら前の候補)。部品の記号との重なりは配線との重なりより重く数える。
- * 部品 id → 位置。値も鍵もない部品は含まない。names があれば、その部品の文字は値の代わりに names の文字にする。
+ * 部品 id → 位置。値も鍵もない部品は含まない。names があれば、その部品の文字は値の代わりに names の文字にする。tags があれば、その部品の文字の頭に「名前: 」を付ける(ステージの partNames。T276)。
  */
-export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?: Rect, names?: ReadonlyMap<string, string>): Map<string, Annotation> {
+export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?: Rect, names?: ReadonlyMap<string, string>, tags?: ReadonlyMap<string, string>): Map<string, Annotation> {
   const obstacles = obstaclesOf(board, markers, true);
   const result = new Map<string, Annotation>();
 
@@ -195,7 +195,7 @@ export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?:
     let labelSign = -1; // 局所 y の符号。-1 が「上」
 
     if (text) {
-      const cands = labelCands(part, text, { ox, oy, mid, round });
+      const cands = labelCands(part, text, { ox, oy, mid, round, tag: names?.has(part.id) ? undefined : tags?.get(part.id) });
       const { cand, rect } = pick(cands, (c) => c.rect, obstacles, part.id, bounds);
       ann.label = cand.placement;
       labelSign = cand.sign;

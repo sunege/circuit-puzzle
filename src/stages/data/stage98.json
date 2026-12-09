@@ -65,6 +65,11 @@
     }
   ],
   "fixedWires": [],
+  "partNames": {
+    "x1": "X",
+    "y1": "Y",
+    "c1": "刻み"
+  },
   "probes": [
     {
       "kind": "voltage",

@@ -246,6 +246,11 @@
       "fixed": true
     }
   ],
+  "partNames": {
+    "sig": "SIG",
+    "phi1": "φ1",
+    "phi2": "φ2"
+  },
   "probes": [
     {
       "kind": "voltage",

@@ -210,7 +210,8 @@ export function renderBoard(
   }
 
   const names = stage?.lab ? new Map(labAmmeterNames(shown).map((n) => [n.id, n.label])) : undefined; // 実験室の電流計の名前(T183)
-  const notes = layoutAnnotations(shown, markers, boardRect(view.cols, view.rows), names);
+  const partNames = stage?.partNames ? new Map(Object.entries(stage.partNames)) : undefined; // 信号源の名札(T276)
+  const notes = layoutAnnotations(shown, markers, boardRect(view.cols, view.rows), names, partNames);
   const parts = shown.parts.flatMap((p) => renderPart(p, notes.get(p.id), p.fixed === true && !movableParts?.has(p.id), switchAt, board.repaired?.includes(p.id)));
   const dots = junctionPoints(solved, markers).filter((p) => outsideBox(box, p)).map(junctionDot);
   // つながっていない端子の印(動かしている部品のぶんは出さない)
