@@ -1,6 +1,7 @@
 import type { SourceParams } from '../sim/types';
-import { CATALOG, PART_FAMILY_LABELS, familyOf } from './catalog';
+import { CATALOG, familyOf } from './catalog';
 import type { PartFamily } from './catalog';
+import { limitIssues } from './limits';
 import { normalizeWires } from './fixed';
 import { boxAreaIssues } from './blackBox';
 import type { BoxArea } from './blackBox';
@@ -340,25 +341,7 @@ export function validateBoard(board: BoardState, constraints: BoardConstraints):
     if (!inside(w.from) || !inside(w.to)) issues.push(`配線(${w.id})が盤面の外にはみ出しています`);
   }
 
-  const counts = new Map<PartType, number>();
-  for (const part of board.parts) {
-    if (!part.fixed) counts.set(part.type, (counts.get(part.type) ?? 0) + 1);
-  }
-  for (const [type, n] of counts) {
-    const limit = limits[type] ?? 0;
-    if (n > limit) issues.push(`${CATALOG[type].label}は ${limit} 個までです(いま ${n} 個)`);
-  }
-  if (familyLimits) {
-    const byFamily = new Map<PartFamily, number>();
-    for (const [type, n] of counts) {
-      const f = familyOf(type);
-      if (f !== null) byFamily.set(f, (byFamily.get(f) ?? 0) + n);
-    }
-    for (const [f, n] of byFamily) {
-      const limit = familyLimits[f];
-      if (limit !== undefined && n > limit) issues.push(`${PART_FAMILY_LABELS[f]}は ${limit} 個までです(いま ${n} 個)`);
-    }
-  }
+  issues.push(...limitIssues(board, limits, familyLimits));
 
   for (const part of board.parts) {
     const adjustable = CATALOG[part.type].adjustable;

@@ -82,6 +82,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
   - 可変抵抗の文字はいつも w の反対側(`layoutAnnotations`)。`selectionFrame` は可変抵抗だけ上に w まで広い。
 - **スイッチのタイミング**: `timing` は switch・spdt だけが持つ。時刻を決められる面(`switchEvents` を持たない面)で置くと `defaultTiming(durationS)` = `{ start: 0, flips: [観測時間の 1/3 を 0.1 秒に丸めた値(最小 0.1)] }` が付く(`placeCheck`)。
   - `setPartTiming(board, id, timing)`(固定部品・switch/spdt でない部品・同じ値なら元の盤面)。`validateBoard` は `timingProblem(timing, durationS?)` と「switch/spdt 以外に timing がある」を弾く。
+- **上限の検査の置き場**: `board/limits.ts` の `limitIssues(board, limits, familyLimits?): string[]`(`validateBoard` が呼ぶ。固定でない部品の種類ごと・まとまりごとの数の超過)。
 - **上限の検証**: `validateBoard` は固定部品を除いた種類ごとの数を `BoardConstraints.limits`(書いていない種類は 0)と比べる。`BoardConstraints.familyLimits?`(部品セットの面。T267)があれば、固定でない仲間(トランジスタ・論理ゲート)の合計もまとまりごとの上限と比べる(`トランジスタは 2 個までです(いま 3 個)`)。自由な面は `constraintsOf` が全種類の記録(電池・置けない種類 0、ほかは `Infinity`)を渡す。
 - プレイ中の `BoardState` は固定部品・固定の配線(`fixed: true`)も含む。`StageDef.reference` はどちらも含まないので、`withStageFixtures(stage, board)`(`stages/types.ts`)で足してから使う。id が同じものは重ねない。
 - 部品を動かす・回すとき、配線はついてこない(T203。配線は元の場所に残り、端子から離れる)。`movePart` `rotatePart` は部品だけを変え、`normalizeWires` を通す。`followTerminals` は `markers.ts`(動かした OUT)だけが使う。
