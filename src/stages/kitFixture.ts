@@ -1,4 +1,5 @@
 // 部品セットの面のテスト用の面(T258)。テストからだけ使う。
+import { familyOf } from '../board/catalog';
 import { parseItemKey, partItemKey } from '../board/items';
 import { getStage } from './index';
 import type { StageDef } from './types';
@@ -12,12 +13,14 @@ export function kitStage54(extra: Record<string, number> = {}): StageDef {
   const raw = structuredClone(getStage(54)) as unknown as Record<string, unknown>;
   delete raw.limits;
   delete raw.allowedValues;
-  const kit: Record<string, { count: number; values?: number[] }> = {};
+  const kit: Record<string, { count: number; values?: number[]; types?: string[] }> = {};
   const add = (key: string, n: number): void => {
     const item = parseItemKey(key);
     if (!item) throw new Error(`kitStage54: 不正な品物 ${key}`);
-    const e = (kit[item.type] ??= { count: 0 });
+    const family = familyOf(item.type);
+    const e = (kit[family ?? item.type] ??= { count: 0 });
     e.count += n;
+    if (family !== null && !(e.types ??= []).includes(item.type)) e.types.push(item.type); // まとまりの仲間は types へ(T267)
     if (item.value !== undefined && !(e.values ??= []).includes(item.value)) e.values.push(item.value);
   };
   for (const p of (raw.reference as StageDef['reference']).parts) add(partItemKey(p), 1);

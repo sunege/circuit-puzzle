@@ -6,6 +6,7 @@ import type { ItemKey } from '../board/items';
 import type { BoardState, PartType } from '../board/model';
 import type { SaveData } from '../game/progress';
 import { favoriteItems } from './trayItems';
+import { kitPlaced, kitTypeTotal } from '../stages/kit';
 import { isFreeStage, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { availableCount, placedCount, trayItems, trayTypeShown, trayTypes, typeLimitReached } from './placement';
@@ -32,6 +33,7 @@ export function trayTypeReason(save: SaveData, stage: StageLike, board: BoardSta
 
 /** タブの右肩の「盤上の数/上限」。自由な面は上限がないので「2 個」と盤上の数だけ。 */
 export function tabCountText(stage: StageLike, board: BoardState, type: PartType): string {
+  if (stage.kit) return `${kitPlaced(board, type)}/${kitTypeTotal(stage.kit, type)}`; // まとまりの仲間は、まとまり全体の数(T267)
   const n = placedCount(board, type);
   return isFreeStage(stage) ? `${n} 個` : `${n}/${typeLimitOf(stage, type)}`;
 }
@@ -96,7 +98,7 @@ export function groupReason(save: SaveData, stage: StageLike, board: BoardState,
 
 /** ボタンの右肩: 仲間の盤上の数の合計 / 上限の合計。自由な面は「N 個」。 */
 export function groupCountText(stage: StageLike, board: BoardState, members: readonly PartType[]): string {
-  if (members.length === 1) return tabCountText(stage, board, members[0]);
+  if (members.length === 1 || stage.kit) return tabCountText(stage, board, members[0]); // 部品セットの面は、まとまりの残りを 1 回だけ(仲間を足さない。T267)
   const n = members.reduce((sum, t) => sum + placedCount(board, t), 0);
   return isFreeStage(stage) ? `${n} 個` : `${n}/${members.reduce((sum, t) => sum + typeLimitOf(stage, t), 0)}`;
 }

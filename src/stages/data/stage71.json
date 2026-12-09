@@ -304,11 +304,12 @@
     }
   ],
   "kit": {
-    "gateXor": {
-      "count": 3
-    },
-    "gateNand": {
-      "count": 4
+    "gate": {
+      "count": 7,
+      "types": [
+        "gateNand",
+        "gateXor"
+      ]
     }
   },
   "hints": [

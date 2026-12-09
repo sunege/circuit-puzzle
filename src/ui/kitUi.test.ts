@@ -7,9 +7,9 @@ import { kitStage54 } from '../stages/kitFixture';
 import { constraintsOf } from '../stages/types';
 import { pasteClip, pasteProblem } from './board/clipboard';
 import type { Clip } from './board/clipboard';
-import { availableCount } from './placement';
+import { availableCount, typeLimitReached } from './placement';
 import { swapChipInfo, swapChoice } from './swapModel';
-import { tabCountText, defaultPlaceKey } from './trayModel';
+import { tabCountText, defaultPlaceKey, groupCountText } from './trayModel';
 import { trayItems, favoriteItems } from './trayItems';
 import { stepValueKey } from './valueStep';
 
@@ -76,12 +76,18 @@ describe('部品セットの面の交換・◀ ▶', () => {
     const top = put(EMPTY_BOARD, 100000, 1).parts[0];
     expect(stepValueKey(save, stage, put(EMPTY_BOARD, 100000, 1), top, 1)).toBeNull();
   });
-  it('まとまりの種類の交換は、行き先が count に達していれば押せない', () => {
-    const ref = getStage(54).reference.parts.filter((p) => p.type === 'npn');
-    const b = addPart(addPart(EMPTY_BOARD, { type: 'npn', x: 4, y: 4 }), { type: 'pnp', x: 8, y: 4 });
-    const withPnp = { ...stage, kit: { ...stage.kit, pnp: { count: 1 } } };
-    expect(ref.length).toBeGreaterThan(0);
-    expect(swapChoice(save, withPnp, b, b.parts[0], 'pnp')).toMatchObject({ kind: 'blocked', short: '上限' });
+  it('まとまりの種類の交換は、まとまりが上限に達していても替えられる(T267)', () => {
+    const b = addPart(addPart(EMPTY_BOARD, { type: 'npn', x: 4, y: 4 }), { type: 'npn', x: 8, y: 4 });
+    const withPnp = { ...stage, kit: { ...stage.kit, transistor: { count: 2, types: ['npn', 'pnp'] } } } as typeof stage;
+    expect(swapChoice(save, withPnp, b, b.parts[0], 'pnp')).toMatchObject({ kind: 'swap' });
+    expect(swapChoice(save, stage, b, b.parts[0], 'pnp')).toMatchObject({ kind: 'blocked' }); // types にない
+  });
+  it('トレイのまとまりのボタンは、まとまりの残りを 1 回だけ出す(T267)', () => {
+    const two = { ...stage, kit: { ...stage.kit, transistor: { count: 2, types: ['npn', 'pnp'] } } } as typeof stage;
+    const b = addPart(EMPTY_BOARD, { type: 'npn', x: 4, y: 4 });
+    expect(groupCountText(two, b, ['npn', 'pnp'])).toBe('1/2');
+    expect(availableCount(two, b, 'pnp')).toBe(1);
+    expect(typeLimitReached(two, addPart(b, { type: 'pnp', x: 8, y: 4 }), 'npn')).toBe(true);
   });
 });
 
@@ -95,6 +101,13 @@ describe('部品セットの面の貼り付け', () => {
     expect(pasteProblem(EMPTY_BOARD, stage, clip(8), save)).toBe('抵抗が面の上限(7 個)を超えます');
     expect(pasteProblem(put(EMPTY_BOARD, 1000, 1), stage, clip(7), save)).not.toBeNull(); // 盤上の分を引く
     expect(pasteClip(EMPTY_BOARD, stage, clip(2), save).ok).toBe(true);
+  });
+  it('まとまりの上限を超える貼り付けを断る(T267)', () => {
+    const two = { ...stage, kit: { ...stage.kit, transistor: { count: 2, types: ['npn', 'pnp'] } } } as typeof stage;
+    const tr = (...types: ('npn' | 'pnp')[]): Clip => ({ parts: types.map((type, i) => ({ type, x: 2, y: 1 + i * 3, rot: 0 as const })), wires: [] });
+    expect(pasteProblem(EMPTY_BOARD, two, tr('npn', 'pnp'), save)).toBeNull();
+    expect(pasteProblem(EMPTY_BOARD, two, tr('npn', 'pnp', 'npn'), save)).toBe('トランジスタが面の上限(2 個)を超えます');
+    expect(pasteProblem(addPart(EMPTY_BOARD, { type: 'pnp', x: 8, y: 8 }), two, tr('npn', 'npn'), save)).toBe('トランジスタが面の上限(2 個)を超えます');
   });
   it('values にない値は断る', () => {
     expect(pasteProblem(EMPTY_BOARD, stage, clip(1, 2200), save)).not.toBeNull();

@@ -220,11 +220,12 @@
     }
   ],
   "kit": {
-    "gateXor": {
-      "count": 2
-    },
-    "gateNand": {
-      "count": 3
+    "gate": {
+      "count": 5,
+      "types": [
+        "gateNand",
+        "gateXor"
+      ]
     }
   },
   "debut": {

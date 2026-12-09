@@ -1,5 +1,5 @@
 // 在庫(置ける品物の集まり。数なし)と ★ お気に入り(品物の並び。数なし)の純粋ロジック。
-import { CATALOG } from '../board/catalog';
+import { CATALOG, familyOf } from '../board/catalog';
 import { itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, ValuedType } from '../board/model';
@@ -99,12 +99,13 @@ export function fitBoardToStock(save: SaveData, stage: StageDef, board: BoardSta
 
 /** 部品セットにない値の部品と、種類の数を超える部品を後ろから外す。固定部品・配線は残す。 */
 function fitBoardToKit(kit: Kit, board: BoardState): BoardState {
-  const used: Partial<Record<PartType, number>> = {};
+  const used: Partial<Record<string, number>> = {};
   const parts = board.parts.filter((p) => {
     if (p.fixed) return true;
-    const n = used[p.type] ?? 0;
+    const unit = familyOf(p.type) ?? p.type; // まとまりの仲間は、まとまりで数える(T267)
+    const n = used[unit] ?? 0;
     if (!kitHasItem(kit, p.type, p.value) || n >= kitTypeTotal(kit, p.type)) return false;
-    used[p.type] = n + 1;
+    used[unit] = n + 1;
     return true;
   });
   return parts.length === board.parts.length ? board : { ...board, parts };

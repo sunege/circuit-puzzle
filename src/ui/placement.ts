@@ -11,7 +11,7 @@ import { valueAllowed } from '../game/stock';
 import type { SaveData } from '../game/progress';
 import { LAB_DEFAULT_SOURCE } from '../stages/lab';
 import { markerRulesOf } from '../stages/fixtures';
-import { kitRemaining } from '../stages/kit';
+import { kitPlaced, kitRemaining, kitTypeTotal } from '../stages/kit';
 import { isFreeStage, isTimingLocked, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { CELL, isForkShaped, isWideShaped, partBox, rotatePx } from './board/geometry';
@@ -59,6 +59,7 @@ export type AvailabilityReason = 'ok' | 'stageLimit' | 'inventory';
 
 /** その種類を盤に置いた数が、面の上限に達しているか(上限 0 の種類も true)。 */
 export function typeLimitReached(stage: StageLike, board: BoardState, type: PartType): boolean {
+  if (stage.kit) return kitPlaced(board, type) >= kitTypeTotal(stage.kit, type); // まとまりの仲間は、まとまりの数で(T267)
   return placedCount(board, type) >= typeLimitOf(stage, type);
 }
 

@@ -585,8 +585,11 @@
     ]
   },
   "kit": {
-    "nmos": {
-      "count": 4
+    "transistor": {
+      "count": 4,
+      "types": [
+        "nmos"
+      ]
     },
     "capacitor": {
       "count": 3,

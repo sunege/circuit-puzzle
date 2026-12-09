@@ -120,11 +120,11 @@ describe('AC アダプタの面 78・79 の想定解', () => {
     expect(worldOf(78)?.title).toBe('電源アダプタ');
     expect([78, 79].map((id) => displayNo(id))).toEqual([75, 76]);
     expect(getStage(78).kit).toEqual({
-      resistor: { count: 2, values: [1000, 10000] }, zener: { count: 1, values: [5.1] }, npn: { count: 1 }, pnp: { count: 1 },
+      resistor: { count: 2, values: [1000, 10000] }, zener: { count: 1, values: [5.1] }, transistor: { count: 2, types: ['npn', 'pnp'] },
     });
     expect(getStage(79).kit).toEqual({
       transformer: { count: 2, values: [10, 20] }, diode: { count: 5 }, capacitor: { count: 2, values: [0.00001, 0.001] },
-      resistor: { count: 2, values: [1000, 10000] }, zener: { count: 1, values: [5.1] }, npn: { count: 1 },
+      resistor: { count: 2, values: [1000, 10000] }, zener: { count: 1, values: [5.1] }, transistor: { count: 1, types: ['npn'] },
     });
     expect(getStage(79).debut).toEqual({ diode: 1 });
     expect(getStage(78).judge).toEqual({ type: 'ripple', fromS: 0.05, tolerance: 0.05, rippleMaxV: 0.05 });

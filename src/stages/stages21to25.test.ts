@@ -46,7 +46,7 @@ describe('面 21〜25 の想定解', () => {
     expect([21, 22, 23, 24, 25].map((id) => getStage(id).kit !== undefined && getStage(id).limits === undefined)).toEqual([true, true, true, true, true]);
     expect(getStage(21).kit).toEqual({ led: { count: 1 }, resistor: { count: 2, values: [680, 2200] } });
     expect(getStage(22).kit).toEqual({ zener: { count: 2, values: [3.3, 5.1] }, resistor: { count: 1, values: [470] } });
-    expect(getStage(23).kit?.npn).toEqual({ count: 1 });
+    expect(getStage(23).kit?.transistor).toEqual({ count: 1, types: ['npn'] });
     expect(getStage(21).debut).toEqual({ led: 1 });
     expect(getStage(22).debut).toEqual({ 'zener:5.1': 1 });
     expect(getStage(23).debut).toEqual({ npn: 1 });

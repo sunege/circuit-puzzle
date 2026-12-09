@@ -206,8 +206,11 @@
     ]
   },
   "kit": {
-    "npn": {
-      "count": 1
+    "transistor": {
+      "count": 1,
+      "types": [
+        "npn"
+      ]
     },
     "diode": {
       "count": 1

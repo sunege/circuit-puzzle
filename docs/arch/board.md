@@ -82,7 +82,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
   - 可変抵抗の文字はいつも w の反対側(`layoutAnnotations`)。`selectionFrame` は可変抵抗だけ上に w まで広い。
 - **スイッチのタイミング**: `timing` は switch・spdt だけが持つ。時刻を決められる面(`switchEvents` を持たない面)で置くと `defaultTiming(durationS)` = `{ start: 0, flips: [観測時間の 1/3 を 0.1 秒に丸めた値(最小 0.1)] }` が付く(`placeCheck`)。
   - `setPartTiming(board, id, timing)`(固定部品・switch/spdt でない部品・同じ値なら元の盤面)。`validateBoard` は `timingProblem(timing, durationS?)` と「switch/spdt 以外に timing がある」を弾く。
-- **上限の検証**: `validateBoard` は固定部品を除いた種類ごとの数を `BoardConstraints.limits`(書いていない種類は 0)と比べる。自由な面は `constraintsOf` が全種類の記録(電池・置けない種類 0、ほかは `Infinity`)を渡す。
+- **上限の検証**: `validateBoard` は固定部品を除いた種類ごとの数を `BoardConstraints.limits`(書いていない種類は 0)と比べる。`BoardConstraints.familyLimits?`(部品セットの面。T267)があれば、固定でない仲間(トランジスタ・論理ゲート)の合計もまとまりごとの上限と比べる(`トランジスタは 2 個までです(いま 3 個)`)。自由な面は `constraintsOf` が全種類の記録(電池・置けない種類 0、ほかは `Infinity`)を渡す。
 - プレイ中の `BoardState` は固定部品・固定の配線(`fixed: true`)も含む。`StageDef.reference` はどちらも含まないので、`withStageFixtures(stage, board)`(`stages/types.ts`)で足してから使う。id が同じものは重ねない。
 - 部品を動かす・回すとき、配線はついてこない(T203。配線は元の場所に残り、端子から離れる)。`movePart` `rotatePart` は部品だけを変え、`normalizeWires` を通す。`followTerminals` は `markers.ts`(動かした OUT)だけが使う。
 - **動かした OUT**(`src/board/markers.ts`、純粋): `BoardState.markerMoves`。
@@ -116,7 +116,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - `eseries.ts`: `RESISTOR_VALUES`、`CAPACITOR_VALUES`、`INDUCTOR_VALUES`、`POT_VALUES`、`VARCAP_VALUES`、`ZENER_VALUES`、`TRANSFORMER_RATIOS`、`BATTERY_VALUES`(値は 5.3)。
 - `model.ts`:
   - `ValuedType`(値を持つ種類 = `allowedValues` で絞れる種類)は `'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'zener' | 'transformer' | 'delay'`、判定は `isValuedType(type)`。`ValueKind` は `'volts' | 'ohms' | 'farads' | 'henries' | 'ratio' | 'seconds'`。`validateBoard` の値の検証はこのすべての種類が対象。
-  - `BoardConstraints { cols; rows; limits; allowedValues?; durationS?; markers?: MarkerRules; blackBox? }`(StageDef からは `constraintsOf` で作る)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`。
+  - `BoardConstraints { cols; rows; limits; familyLimits?; allowedValues?; durationS?; markers?: MarkerRules; blackBox? }`(StageDef からは `constraintsOf` で作る)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`。
   - `addPart(board, {type,x,y,rot?,value?,setting?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`。adjustable の部品は `setting` 省略時 0.5)、`movePart(board, id, x, y, opts?)`(**絶対座標**)、`rotatePart(board, id, shift?, opts?)`(shift は回したあとの基準点のずらし)。`opts: MoveOptions { allowFixed? }` が true なら固定部品も動かす・回す(固定の配線は動かさない)。
   - `removePart`、`setPartValue`、`setPartType`、`setPartTiming`・`defaultTiming`・`timingProblem`・`TIMING_STEP_S`・`MAX_FLIPS`、`setPartSetting(board, id, s)`(0〜1・0.001 刻みに丸める `roundSetting`)、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`normalizeWires`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。
 - `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents?; fault? }`(`switchEvents` がある = 時刻が決まっている面。別のフラグは持たない)。`StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。

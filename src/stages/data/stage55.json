@@ -219,8 +219,12 @@
     ]
   },
   "kit": {
-    "pnp": {
-      "count": 1
+    "transistor": {
+      "count": 2,
+      "types": [
+        "npn",
+        "pnp"
+      ]
     },
     "resistor": {
       "count": 2,
@@ -228,9 +232,6 @@
         10000,
         100000
       ]
-    },
-    "npn": {
-      "count": 1
     }
   }
 }

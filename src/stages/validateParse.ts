@@ -1,4 +1,5 @@
-import { CATALOG, PART_TYPES } from '../board/catalog';
+import { CATALOG, PART_FAMILIES, PART_TYPES, familyOf } from '../board/catalog';
+import type { PartFamily } from '../board/catalog';
 import { hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { isValuedType, timingProblem } from '../board/model';
@@ -174,15 +175,32 @@ export function itemCounts(v: unknown, path: string): Record<ItemKey, number> {
   return out;
 }
 
-/** 部品セット(T258・T264): 種類 → { count(1 以上の整数), values(値のある種類だけ。空でない・重複なし。小さい順に直す) }。1 種類以上。 */
+/**
+ * 部品セット(T258・T264・T267): 種類 → { count(1 以上の整数), values(値のある種類だけ。空でない・重複なし。小さい順に直す) }。
+ * まとまり(transistor・gate)→ { count, types(使える仲間。空でない・重複なし。`PART_FAMILIES` の順に直す) }。仲間の種類を直接のキーにはできない。1 つ以上。
+ */
 export function kitEntries(v: unknown, path: string): NonNullable<StageDef['kit']> {
   const o = obj(v, path);
   const out: NonNullable<StageDef['kit']> = {};
+  const families = Object.keys(PART_FAMILIES) as PartFamily[];
   for (const [k, e] of Object.entries(o)) {
-    const type = k as PartType;
-    if (!PART_TYPES.includes(type) || !CATALOG[type].placeable) fail(`${path}.${k}`, 'は置ける部品の種類でなければなりません');
     const eo = obj(e, `${path}.${k}`);
     const count = int(eo.count, `${path}.${k}.count`, 1);
+    const family = families.find((f) => f === k);
+    if (family) {
+      if (eo.values !== undefined) fail(`${path}.${k}.values`, 'はまとまりには書けません');
+      const types = arr(eo.types, `${path}.${k}.types`).map((t, i) => str(t, `${path}.${k}.types[${i}]`));
+      if (types.length === 0) fail(`${path}.${k}.types`, 'は空にできません');
+      if (new Set(types).size !== types.length) fail(`${path}.${k}.types`, 'に重複があります');
+      for (const t of types) if (!(PART_FAMILIES[family] as readonly string[]).includes(t)) fail(`${path}.${k}.types`, `の ${t} は ${k} の仲間ではありません`);
+      out[family] = { count, types: PART_FAMILIES[family].filter((t) => types.includes(t)) };
+      continue;
+    }
+    const type = k as PartType;
+    if (!PART_TYPES.includes(type) || !CATALOG[type].placeable) fail(`${path}.${k}`, 'は置ける部品の種類でなければなりません');
+    const fam = familyOf(type);
+    if (fam !== null) fail(`${path}.${k}`, `は ${fam} の types に書きます`);
+    if (eo.types !== undefined) fail(`${path}.${k}.types`, 'はまとまり(transistor・gate)にだけ書けます');
     if (!hasItemValue(type)) {
       if (eo.values !== undefined) fail(`${path}.${k}.values`, 'は値のない種類には書けません');
       out[type] = { count };

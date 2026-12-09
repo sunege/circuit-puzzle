@@ -1,4 +1,4 @@
-import { CATALOG, LAB_ONLY_TYPES } from '../../board/catalog';
+import { CATALOG, LAB_ONLY_TYPES, PART_FAMILY_LABELS, familyOf } from '../../board/catalog';
 import { itemLabel, partItemKey } from '../../board/items';
 import { nextPartId, nextWireId, normalizeWires, terminalPositions } from '../../board/model';
 import type { BoardState, GridPoint, PartType, PlacedPart, Wire } from '../../board/model';
@@ -56,9 +56,15 @@ export function pasteProblem(board: BoardState, stage: PasteStage, clip: Clip, s
   if (stage.kit) {
     // 部品セットの面は、値が values にあり、種類ごとに「貼る数 ≤ count − 盤上」(T258・T264)
     for (const p of clip.parts) if (!kitHasItem(stage.kit, p.type, p.value)) return unusable(p.type);
+    const byUnit = new Map<string, { type: PartType; n: number }>();
     for (const [type, n] of counts) {
+      const unit = familyOf(type) ?? type;
+      byUnit.set(unit, { type, n: (byUnit.get(unit)?.n ?? 0) + n });
+    }
+    for (const { type, n } of byUnit.values()) {
       const limit = typeLimitOf(stage, type);
-      if (kitPlaced(board, type) + n > limit) return `${CATALOG[type].label}が面の上限(${limit} 個)を超えます`;
+      const family = familyOf(type);
+      if (kitPlaced(board, type) + n > limit) return `${family ? PART_FAMILY_LABELS[family] : CATALOG[type].label}が面の上限(${limit} 個)を超えます`;
     }
     return null;
   }

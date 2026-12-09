@@ -173,11 +173,17 @@
     }
   ],
   "kit": {
-    "gateNand": {
-      "count": 5
+    "gate": {
+      "count": 5,
+      "types": [
+        "gateNand"
+      ]
     },
-    "npn": {
-      "count": 1
+    "transistor": {
+      "count": 1,
+      "types": [
+        "npn"
+      ]
     }
   },
   "debut": {

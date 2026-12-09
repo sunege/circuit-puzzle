@@ -677,11 +677,12 @@
     ]
   },
   "kit": {
-    "npn": {
-      "count": 2
-    },
-    "pnp": {
-      "count": 1
+    "transistor": {
+      "count": 3,
+      "types": [
+        "npn",
+        "pnp"
+      ]
     },
     "diode": {
       "count": 2

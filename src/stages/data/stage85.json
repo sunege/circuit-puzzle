@@ -20,11 +20,12 @@
     "opamp": {
       "count": 1
     },
-    "npn": {
-      "count": 1
-    },
-    "pnp": {
-      "count": 1
+    "transistor": {
+      "count": 2,
+      "types": [
+        "npn",
+        "pnp"
+      ]
     },
     "resistor": {
       "count": 5,

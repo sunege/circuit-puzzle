@@ -276,8 +276,11 @@
     "opamp": {
       "count": 1
     },
-    "nmos": {
-      "count": 1
+    "transistor": {
+      "count": 1,
+      "types": [
+        "nmos"
+      ]
     },
     "resistor": {
       "count": 3,

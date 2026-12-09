@@ -158,11 +158,12 @@
     }
   ],
   "kit": {
-    "pmos": {
-      "count": 2
-    },
-    "nmos": {
-      "count": 2
+    "transistor": {
+      "count": 4,
+      "types": [
+        "nmos",
+        "pmos"
+      ]
     }
   },
   "debut": {

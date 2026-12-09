@@ -218,11 +218,12 @@
     }
   ],
   "kit": {
-    "pmos": {
-      "count": 2
-    },
-    "nmos": {
-      "count": 3
+    "transistor": {
+      "count": 5,
+      "types": [
+        "nmos",
+        "pmos"
+      ]
     },
     "resistor": {
       "count": 1,

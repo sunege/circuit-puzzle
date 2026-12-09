@@ -5,7 +5,7 @@ import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, PlacedPart } from '../board/model';
 import { isFavorite, isInStock } from '../game/progress';
 import type { SaveData } from '../game/progress';
-import { kitHasItem, kitPlaced, kitTypeTotal, kitTypeValues } from '../stages/kit';
+import { kitHasItem, kitTypeValues } from '../stages/kit';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { placedCount, trayTypeShown } from './placement';
@@ -37,9 +37,8 @@ export function swapChoice(save: SaveData, stage: StageLike, board: BoardState, 
   if (key === partItemKey(part)) return { kind: 'current' };
   if (!usableInStage(stage, item.type, item.value)) return { kind: 'blocked', ...SWAP_UNUSABLE };
   if (stage.kit) {
-    // 部品セットの面(在庫・★ は見ない。T258・T264)。同じ種類の別の値は常に替えられる。別の種類は、行き先が数に達していなければ
+    // 部品セットの面(在庫・★ は見ない。T258・T264)。部品セットにあれば、いつでも替えられる(同じまとまりの別の種類でも、まとまりの数は変わらない。T267)
     if (!kitHasItem(stage.kit, item.type, item.value)) return { kind: 'blocked', ...SWAP_UNUSABLE };
-    if (otherType && kitPlaced(board, item.type) >= kitTypeTotal(stage.kit, item.type)) return { kind: 'blocked', short: '上限', title: 'この面の上限に達しています' };
     return { kind: 'swap' };
   }
   if (otherType && placedCount(board, item.type) >= typeLimitOf(stage, item.type)) {

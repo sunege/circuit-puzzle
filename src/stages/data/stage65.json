@@ -157,8 +157,11 @@
     }
   ],
   "kit": {
-    "nmos": {
-      "count": 2
+    "transistor": {
+      "count": 2,
+      "types": [
+        "nmos"
+      ]
     },
     "resistor": {
       "count": 1,

@@ -158,8 +158,11 @@
     }
   ],
   "kit": {
-    "npn": {
-      "count": 1
+    "transistor": {
+      "count": 1,
+      "types": [
+        "npn"
+      ]
     },
     "resistor": {
       "count": 2,

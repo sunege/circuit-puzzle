@@ -1,5 +1,6 @@
 import type { SourceParams } from '../sim/types';
-import { CATALOG, familyOf } from './catalog';
+import { CATALOG, PART_FAMILY_LABELS, familyOf } from './catalog';
+import type { PartFamily } from './catalog';
 import { normalizeWires } from './fixed';
 import { boxAreaIssues } from './blackBox';
 import type { BoxArea } from './blackBox';
@@ -109,6 +110,8 @@ export interface BoardConstraints {
   cols: number;
   rows: number;
   limits: Partial<Record<PartType, number>>;
+  /** まとまり(トランジスタ・論理ゲート。T267)ごとの上限。あれば、固定でない仲間の合計がこれを超えたら問題 */
+  familyLimits?: Partial<Record<PartFamily, number>>;
   allowedValues?: Partial<Record<ValuedType, number[]>>;
   /** 観測時間 [s]。あれば timing の flips がこれより小さいことも調べる。 */
   durationS?: number;
@@ -325,7 +328,7 @@ const nearlyEqual = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 *
 
 /** 問題の日本語メッセージを返す。正しい盤面なら空配列。 */
 export function validateBoard(board: BoardState, constraints: BoardConstraints): string[] {
-  const { cols, rows, limits, allowedValues, durationS } = constraints;
+  const { cols, rows, limits, familyLimits, allowedValues, durationS } = constraints;
   const issues: string[] = [];
   const inside = (p: GridPoint): boolean => p.x >= 0 && p.x < cols && p.y >= 0 && p.y < rows;
 
@@ -344,6 +347,17 @@ export function validateBoard(board: BoardState, constraints: BoardConstraints):
   for (const [type, n] of counts) {
     const limit = limits[type] ?? 0;
     if (n > limit) issues.push(`${CATALOG[type].label}は ${limit} 個までです(いま ${n} 個)`);
+  }
+  if (familyLimits) {
+    const byFamily = new Map<PartFamily, number>();
+    for (const [type, n] of counts) {
+      const f = familyOf(type);
+      if (f !== null) byFamily.set(f, (byFamily.get(f) ?? 0) + n);
+    }
+    for (const [f, n] of byFamily) {
+      const limit = familyLimits[f];
+      if (limit !== undefined && n > limit) issues.push(`${PART_FAMILY_LABELS[f]}は ${limit} 個までです(いま ${n} 個)`);
+    }
   }
 
   for (const part of board.parts) {

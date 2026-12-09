@@ -87,7 +87,7 @@
       "label": "OUT"
     }
   ],
-  "kit": { "npn": { "count": 1 }, "resistor": { "count": 3, "values": [1000, 2000, 4700] }, "capacitor": { "count": 1, "values": [1e-05] } },
+  "kit": { "transistor": { "count": 1, "types": ["npn"] }, "resistor": { "count": 3, "values": [1000, 2000, 4700] }, "capacitor": { "count": 1, "values": [1e-05] } },
   "hints": [
     "トランジスタは、ベースの小さな揺れをコレクタの大きな揺れに変えます。揺れの大きさはコレクタの抵抗で決まります。",
     "エミッタから抵抗で GND へ、電池の + から抵抗でコレクタへ。コレクタの揺れだけを、コンデンサで OUT へ通します。",

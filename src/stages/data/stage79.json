@@ -167,8 +167,11 @@
         5.1
       ]
     },
-    "npn": {
-      "count": 1
+    "transistor": {
+      "count": 1,
+      "types": [
+        "npn"
+      ]
     }
   },
   "switchEvents": {
