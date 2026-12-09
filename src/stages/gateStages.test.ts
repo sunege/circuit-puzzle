@@ -39,7 +39,7 @@ describe('論理の面 68〜71 の想定解', () => {
   for (const id of [68, 69, 70, 71]) {
     it(`面 ${id}: 想定解は合格・星 3 つ・焼けなし・警告なし、電圧が試作と一致し、想定の出力が rows と合う`, () => {
       const stage = getStage(id);
-      expect(isFreeStage(stage)).toBe(id === 71);
+      expect(stage.kit).toBeDefined();
       const ev = evaluateBoard(stage, solution(stage));
       expect(ev.issues).toEqual([]);
       expect(ev.sim?.warnings).toEqual([]);

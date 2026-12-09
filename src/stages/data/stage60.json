@@ -172,8 +172,16 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "diode": 2
+  "kit": {
+    "diode": {
+      "count": 2
+    },
+    "resistor": {
+      "count": 1,
+      "values": [
+        10000
+      ]
+    }
   },
   "hints": [
     "電流は、高い入力からダイオードを通って OUT へ流れ込みます。",

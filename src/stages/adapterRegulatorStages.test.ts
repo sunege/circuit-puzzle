@@ -4,6 +4,7 @@ import { withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart as Part, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { displayNo, worldOf } from './worlds';
 import type { StageDef } from './types';
 
@@ -84,7 +85,7 @@ describe('AC アダプタの面 78・79 の想定解', () => {
   });
 
   it('面 78: ベースの抵抗 470 Ω は平均 4.415 V、2.2 kΩ は 4.401 V で、どちらも合格', () => {
-    const stage = getStage(78);
+    const stage = withoutKit(getStage(78));
     const sol = solution(stage);
     for (const [ohms, mean] of [[470, 4.415], [2200, 4.401]] as const) {
       const b = withBaseR(sol, 'p1', ohms);
@@ -104,7 +105,7 @@ describe('AC アダプタの面 78・79 の想定解', () => {
   });
 
   it('面 79: ベースの抵抗 470 Ω は平均 5.181 V・リップル 0.066 V、2.2 kΩ は 5.113 V・0.023 V で、どちらも合格', () => {
-    const stage = getStage(79);
+    const stage = withoutKit(getStage(79));
     const sol = solution(stage);
     for (const [ohms, mean, rip] of [[470, 5.181, 0.066], [2200, 5.113, 0.023]] as const) {
       const b = withBaseR(sol, 'p7', ohms);
@@ -118,9 +119,13 @@ describe('AC アダプタの面 78・79 の想定解', () => {
   it('設定: ワールド 9・表示番号・上限・支給・スイッチの時刻・注意文', () => {
     expect(worldOf(78)?.title).toBe('電源アダプタ');
     expect([78, 79].map((id) => displayNo(id))).toEqual([75, 76]);
-    expect(getStage(78).limits).toEqual({ resistor: 1, zener: 1, npn: 1 });
-    expect(getStage(79).limits).toEqual({ transformer: 1, diode: 5, capacitor: 1, resistor: 1, zener: 1, npn: 1 });
-    expect(getStage(79).allowedValues).toEqual({ transformer: [10, 20] });
+    expect(getStage(78).kit).toEqual({
+      resistor: { count: 2, values: [1000, 10000] }, zener: { count: 1, values: [5.1] }, npn: { count: 1 }, pnp: { count: 1 },
+    });
+    expect(getStage(79).kit).toEqual({
+      transformer: { count: 2, values: [10, 20] }, diode: { count: 5 }, capacitor: { count: 2, values: [0.00001, 0.001] },
+      resistor: { count: 2, values: [1000, 10000] }, zener: { count: 1, values: [5.1] }, npn: { count: 1 },
+    });
     expect(getStage(79).debut).toEqual({ diode: 1 });
     expect(getStage(78).judge).toEqual({ type: 'ripple', fromS: 0.05, tolerance: 0.05, rippleMaxV: 0.05 });
     expect(getStage(79).judge).toEqual({ type: 'ripple', fromS: 0.05, tolerance: 0.05, rippleMaxV: 0.08 });
@@ -157,7 +162,7 @@ describe('AC アダプタの面 78・79 の想定解', () => {
 
 describe('通ってはいけない盤面(面 78・79)', () => {
   it('面 78: ツェナーだけ(470 Ω)は切り替え後に落ちて不合格(前 5.106 V・後 1.746 V・リップル 3.384 V)', () => {
-    const stage = getStage(78);
+    const stage = withoutKit(getStage(78));
     const b = zenerOnly(stage, 470);
     const v = waveOut(stage, b);
     near(meanOf(slice(v, 1000, 1400)), 5.106);
@@ -167,7 +172,7 @@ describe('通ってはいけない盤面(面 78・79)', () => {
   });
 
   it('面 78: ツェナーだけで抵抗を 47 Ω に下げても平均 5.160 V(目標より 17% 高い)で不合格', () => {
-    const stage = getStage(78);
+    const stage = withoutKit(getStage(78));
     const b = zenerOnly(stage, 47);
     near(stats(waveOut(stage, b)).mean, 5.16);
     fails(stage, b);
@@ -182,7 +187,7 @@ describe('通ってはいけない盤面(面 78・79)', () => {
   });
 
   it('面 79: ツェナー 6.2 V でダイオードなしは平均 5.502 V で不合格', () => {
-    const stage = getStage(79);
+    const stage = withoutKit(getStage(79));
     const sol = solution(stage);
     const noDiode: BoardState = { ...dropParts(sol, ['p8']), wires: [...sol.wires, w('x1', [15, 7], [15, 9])] };
     const b = mapParts(noDiode, 'p9', (p) => ({ ...p, value: 6.2 }));
@@ -200,7 +205,7 @@ describe('通ってはいけない盤面(面 78・79)', () => {
   });
 
   it('面 79: ツェナーだけ(47 Ω)は平均 5.160 V だがリップル 0.112 V で不合格', () => {
-    const stage = getStage(79);
+    const stage = withoutKit(getStage(79));
     const b = zenerOnly(stage, 47);
     const s = stats(waveOut(stage, b));
     near(s.mean, 5.16);

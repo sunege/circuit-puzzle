@@ -301,9 +301,21 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "resistor": 1,
-    "zener": 1
+  "kit": {
+    "resistor": {
+      "count": 2,
+      "values": [
+        470,
+        4700
+      ]
+    },
+    "zener": {
+      "count": 2,
+      "values": [
+        3.3,
+        5.1
+      ]
+    }
   },
   "hints": [
     "コンデンサの + 側(約 11 V)と OUT の間は切れています。ツェナーダイオードで 5.1 V にそろえます。",

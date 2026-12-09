@@ -4,6 +4,7 @@ import { withFixedParts } from '../board/model';
 import type { BoardState, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import type { StageDef } from './types';
 
 const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
@@ -37,7 +38,7 @@ describe('面 82: ダイオード付きでスピーカーを鳴らす', () => {
 
   it('抵抗 1 kΩ・4.7 kΩ でも合格する', () => {
     for (const ohms of [1000, 4700]) {
-      const ev = evaluateBoard(stage, withR(sol, ohms));
+      const ev = evaluateBoard(withoutKit(stage), withR(sol, ohms)); // 部品セットにない値はキットを外して確かめる
       expect(ev.burned, `${ohms} Ω`).toEqual([]);
       expect(ev.judge?.passed, `${ohms} Ω`).toBe(true);
     }
@@ -51,7 +52,7 @@ describe('面 82: ダイオード付きでスピーカーを鳴らす', () => {
   });
 
   it('抵抗 470 Ω はトランジスタが焼けて不合格', () => {
-    const ev = evaluateBoard(stage, withR(sol, 470));
+    const ev = evaluateBoard(withoutKit(stage), withR(sol, 470));
     expect(ev.burned.map((b) => b.partId).sort()).toEqual(['p1', 'p2']);
   });
 

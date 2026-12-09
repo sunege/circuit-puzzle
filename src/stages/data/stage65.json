@@ -156,8 +156,16 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "nmos": 1
+  "kit": {
+    "nmos": {
+      "count": 2
+    },
+    "resistor": {
+      "count": 1,
+      "values": [
+        10000
+      ]
+    }
   },
   "debut": {
     "nmos": 1

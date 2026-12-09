@@ -4,6 +4,7 @@ import { withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { getReferenceWave } from './target';
 
 const stage = getStage(85);
@@ -47,13 +48,13 @@ describe('面 85: ボス 雑音の乗ったマイク', () => {
 
   it('10 kΩ・200 kΩ の組でも合格する', () => {
     const b = setVal(setVal(sol, ['p3', 'p5'], 200000), ['p2', 'p4'], 10000);
-    const ev = evaluateBoard(stage, b);
+    const ev = evaluateBoard(withoutKit(stage), b); // 部品セットにない値はキットを外して確かめる
     expect(ev.judge?.passed).toBe(true);
     expect(ev.judge?.error).toBeCloseTo(0, 2);
   });
 
   it('+ 側の 20 kΩ を 22 kΩ にしても合格(精度の星はなし)', () => {
-    const ev = evaluateBoard(stage, setVal(sol, ['p3'], 22000));
+    const ev = evaluateBoard(withoutKit(stage), setVal(sol, ['p3'], 22000));
     expect(ev.judge?.passed).toBe(true);
     expect(ev.judge?.error).toBeCloseTo(0.015, 2);
     expect(ev.judge?.stars.precision).toBe(false);

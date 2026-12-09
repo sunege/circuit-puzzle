@@ -93,13 +93,14 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "transformer": 1
-  },
-  "allowedValues": {
-    "transformer": [
-      10
-    ]
+  "kit": {
+    "transformer": {
+      "count": 2,
+      "values": [
+        10,
+        20
+      ]
+    }
   },
   "debut": {
     "transformer:10": 1

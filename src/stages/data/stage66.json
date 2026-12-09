@@ -157,9 +157,13 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "pmos": 1,
-    "nmos": 1
+  "kit": {
+    "pmos": {
+      "count": 2
+    },
+    "nmos": {
+      "count": 2
+    }
   },
   "debut": {
     "pmos": 1

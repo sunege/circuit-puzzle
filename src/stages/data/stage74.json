@@ -136,14 +136,18 @@
       "label": "OUT2"
     }
   ],
-  "limits": {
-    "transformer": 2
-  },
-  "allowedValues": {
-    "transformer": [
-      10,
-      20
-    ]
+  "kit": {
+    "transformer": {
+      "count": 3,
+      "values": [
+        5,
+        10,
+        20
+      ]
+    },
+    "diode": {
+      "count": 1
+    }
   },
   "debut": {
     "transformer:20": 1

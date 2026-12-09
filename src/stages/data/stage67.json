@@ -217,6 +217,20 @@
       "label": "OUT"
     }
   ],
+  "kit": {
+    "pmos": {
+      "count": 2
+    },
+    "nmos": {
+      "count": 3
+    },
+    "resistor": {
+      "count": 1,
+      "values": [
+        10000
+      ]
+    }
+  },
   "hints": [
     "両方 1 のときだけ GND への道が開き、そのとき 5 V への道は閉じていなければなりません。",
     "FET(N)は縦に 2 段(OUT → N → N → GND)、FET(P)は横に 2 つ(5 V と OUT の間に並べる)。",

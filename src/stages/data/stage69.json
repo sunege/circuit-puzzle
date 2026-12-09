@@ -308,8 +308,13 @@
       "label": "Q̄"
     }
   ],
-  "limits": {
-    "gateNand": 2
+  "kit": {
+    "gateNand": {
+      "count": 3
+    },
+    "npn": {
+      "count": 1
+    }
   },
   "debut": {
     "gateNand": 2

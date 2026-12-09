@@ -4,6 +4,7 @@ import { withFixedParts } from '../board/model';
 import type { BoardState, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { worldOf } from './worlds';
 import type { StageDef } from './types';
 
@@ -65,7 +66,7 @@ describe('オーディオアンプの面 80〜81・83', () => {
     const v = waveOut(stage, sol);
     near(peak(v), 1.05);
     near(trough(v), -1.05);
-    fails(stage, { ...sol, parts: sol.parts.map((p) => (p.type === 'resistor' && p.value === 20000 ? { ...p, value: 10000 } : p)) });
+    fails(withoutKit(stage),  { ...sol, parts: sol.parts.map((p) => (p.type === 'resistor' && p.value === 20000 ? { ...p, value: 10000 } : p)) });
   });
 
   it('面 83: OUT は ±1.050 V、オペアンプの出力電流は小さい', () => {

@@ -342,10 +342,26 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "resistor": 1,
-    "zener": 1,
-    "npn": 1
+  "kit": {
+    "resistor": {
+      "count": 2,
+      "values": [
+        1000,
+        10000
+      ]
+    },
+    "zener": {
+      "count": 1,
+      "values": [
+        5.1
+      ]
+    },
+    "npn": {
+      "count": 1
+    },
+    "pnp": {
+      "count": 1
+    }
   },
   "switchEvents": {
     "switch": [

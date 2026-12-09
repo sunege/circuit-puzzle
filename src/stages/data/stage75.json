@@ -93,14 +93,17 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "transformer": 1,
-    "diode": 4
-  },
-  "allowedValues": {
-    "transformer": [
-      10
-    ]
+  "kit": {
+    "transformer": {
+      "count": 2,
+      "values": [
+        10,
+        20
+      ]
+    },
+    "diode": {
+      "count": 5
+    }
   },
   "hints": [
     "トランスで下げた交流の、− の山を + に折り返します。ダイオードを 4 個、四角に組みます(ブリッジ)。",

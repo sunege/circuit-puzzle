@@ -4,6 +4,7 @@ import { withFixedParts } from '../board/model';
 import type { BoardState, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { displayNo, worldOf } from './worlds';
 import type { StageDef } from './types';
 
@@ -69,7 +70,11 @@ describe('AC アダプタの面 75〜77 の想定解', () => {
   it('設定: 固定部品・上限・ワールド 9・表示番号・注意文', () => {
     expect(worldOf(75)?.title).toBe('電源アダプタ');
     expect([75, 76, 77].map((id) => displayNo(id))).toEqual([72, 73, 74]);
-    expect([75, 76, 77].map((id) => getStage(id).limits)).toEqual([{ transformer: 1, diode: 4 }, { capacitor: 2 }, { resistor: 1, zener: 1 }]);
+    expect([75, 76, 77].map((id) => getStage(id).kit)).toEqual([
+      { transformer: { count: 2, values: [10, 20] }, diode: { count: 5 } },
+      { capacitor: { count: 3, values: [0.00001, 0.0001, 0.001] } },
+      { resistor: { count: 2, values: [470, 4700] }, zener: { count: 2, values: [3.3, 5.1] } },
+    ]);
     for (const id of [75, 76, 77]) expect(getStage(id).goal).toContain('実物のコンセントには、さわらない・つながない');
   });
 
@@ -105,7 +110,7 @@ describe('通ってはいけない盤面(面 75〜77)', () => {
   });
 
   it('面 76: 680 µF は合格(リップル 0.104 V)、330 µF は不合格(0.212 V)', () => {
-    const stage = getStage(76);
+    const stage = withoutKit(getStage(76));
     const sol = solution(stage);
     const ok = evaluateBoard(stage, withCap(sol, 0.00068));
     expect(ok.judge?.passed).toBe(true);

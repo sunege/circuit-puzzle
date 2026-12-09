@@ -136,13 +136,40 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "transformer": 1,
-    "diode": 5,
-    "capacitor": 1,
-    "resistor": 1,
-    "zener": 1,
-    "npn": 1
+  "kit": {
+    "transformer": {
+      "count": 2,
+      "values": [
+        10,
+        20
+      ]
+    },
+    "diode": {
+      "count": 5
+    },
+    "capacitor": {
+      "count": 2,
+      "values": [
+        1e-05,
+        0.001
+      ]
+    },
+    "resistor": {
+      "count": 2,
+      "values": [
+        1000,
+        10000
+      ]
+    },
+    "zener": {
+      "count": 1,
+      "values": [
+        5.1
+      ]
+    },
+    "npn": {
+      "count": 1
+    }
   },
   "switchEvents": {
     "switch": [
@@ -150,12 +177,6 @@
         "t": 0.15,
         "closed": true
       }
-    ]
-  },
-  "allowedValues": {
-    "transformer": [
-      10,
-      20
     ]
   },
   "debut": {

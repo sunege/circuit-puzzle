@@ -219,9 +219,13 @@
       "label": "C"
     }
   ],
-  "limits": {
-    "gateXor": 1,
-    "gateNand": 2
+  "kit": {
+    "gateXor": {
+      "count": 2
+    },
+    "gateNand": {
+      "count": 3
+    }
   },
   "debut": {
     "gateXor": 1

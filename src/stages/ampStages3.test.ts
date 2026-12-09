@@ -51,7 +51,7 @@ describe('オーディオアンプの面 84', () => {
     const at = (s: StageDef) => s.fixedParts.map((p) => `${p.type}@${p.x},${p.y},${p.rot}`);
     expect(at(s83)).toEqual(expect.arrayContaining(['npn@5,7,0', 'pnp@5,9,0', 'speaker@12,8,90', 'acSource@2,10,90']));
     for (const part of s82.reference.parts) expect(at(s83)).toContain(`${part.type}@${part.x},${part.y},${part.rot}`);
-    expect(s83.limits).toEqual({ pot: 1 });
+    expect(s83.kit).toEqual({ pot: { count: 1, values: [10000] }, resistor: { count: 2, values: [1000, 10000] } });
     expect((s83.fixedWires ?? []).some((x) => x.from.x === 2 && x.from.y === 9 && x.to.y === 10)).toBe(false);
   });
 

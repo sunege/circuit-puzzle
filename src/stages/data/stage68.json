@@ -172,8 +172,13 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "gateNand": 4
+  "kit": {
+    "gateNand": {
+      "count": 5
+    },
+    "npn": {
+      "count": 1
+    }
   },
   "debut": {
     "gateNand": 4

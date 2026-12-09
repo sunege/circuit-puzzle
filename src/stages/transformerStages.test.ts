@@ -4,6 +4,7 @@ import { withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { displayNo, worldOf } from './worlds';
 import type { StageDef } from './types';
 
@@ -86,7 +87,11 @@ describe('トランスの面 72〜74 の想定解', () => {
     expect(getStage(72).debut).toEqual({ 'transformer:10': 1 });
     expect(getStage(73).debut).toEqual({ 'transformer:1': 1 });
     expect(getStage(74).debut).toEqual({ 'transformer:20': 1 });
-    expect([72, 73, 74].map((id) => getStage(id).limits)).toEqual([{ transformer: 1 }, { transformer: 1 }, { transformer: 2 }]);
+    expect([72, 73, 74].map((id) => getStage(id).kit)).toEqual([
+      { transformer: { count: 2, values: [10, 20] } },
+      { transformer: { count: 2, values: [1, 10] } },
+      { transformer: { count: 3, values: [5, 10, 20] }, diode: { count: 1 } },
+    ]);
     expect([72, 73, 74].map((id) => displayNo(id))).toEqual([69, 70, 71]);
     expect(worldOf(72)?.title).toBe('電源アダプタ');
     for (const id of [72, 74]) expect(getStage(id).goal).toContain('実物のコンセントには、さわらない・つながない');
@@ -105,9 +110,9 @@ describe('通ってはいけない盤面(面 72〜74)', () => {
     const stage = getStage(72);
     const sol = solution(stage);
     const b: BoardState = { ...sol, parts: sol.parts.map((p) => (p.id === 'p1' ? { ...p, value: 5 } : p)) };
-    const ev = evaluateBoard(stage, b); // allowedValues が 10 だけなので値は拒まれる
+    const ev = evaluateBoard(stage, b); // 部品セットに 5:1 はないので値は拒まれる
     expect(ev.issues.length).toBeGreaterThan(0);
-    const free: StageDef = { ...stage, allowedValues: undefined };
+    const free = withoutKit(stage);
     near(stat(waves(free, b).OUT).max, 27.49);
     fails(free, b);
   });
@@ -119,7 +124,7 @@ describe('通ってはいけない盤面(面 72〜74)', () => {
     fails(stage, rev);
     const sol = solution(stage);
     const two: BoardState = { ...sol, parts: sol.parts.map((p) => (p.id === 'p1' ? { ...p, value: 2 } : p)) };
-    const free: StageDef = { ...stage, allowedValues: undefined };
+    const free = withoutKit(stage);
     near(waves(free, two).OUT[0], 4.22);
     fails(free, two);
   });
