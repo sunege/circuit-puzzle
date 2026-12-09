@@ -5,22 +5,6 @@ import type { BoardState, GridPoint, PlacedPart, Wire } from './model';
 const samePoint = (a: GridPoint, b: GridPoint): boolean => a.x === b.x && a.y === b.y;
 
 /**
- * 部品の端子が移った分だけ、旧端子位置にあった配線の端点を動かす。
- * 固定の配線は動かさない(部品だけが離れる)。
- */
-export function followTerminals(
-  wires: Wire[],
-  before: { x: number; y: number }[],
-  after: { x: number; y: number }[],
-): Wire[] {
-  const remap = (p: GridPoint): GridPoint => {
-    const i = before.findIndex((q) => samePoint(q, p));
-    return i < 0 ? p : { x: after[i].x, y: after[i].y };
-  };
-  return wires.map((w) => (w.fixed ? w : { ...w, from: remap(w.from), to: remap(w.to) }));
-}
-
-/**
  * 長さ 0 の配線と、同じ 2 点を結ぶ配線(逆向きも)の 2 本目以降を消す。固定の配線は消さない。
  * 何も消さなければ同じ参照を返す。
  */

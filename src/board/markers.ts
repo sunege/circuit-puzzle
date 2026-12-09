@@ -1,4 +1,4 @@
-import { followTerminals, normalizeWires } from './fixed';
+import { normalizeWires } from './fixed';
 import type { BoardState, GridPoint, Marker } from './model';
 import { bodyPositions } from './shape';
 
@@ -75,7 +75,7 @@ export function firstOffMarker(board: BoardState, rules: Pick<MarkerRules, 'home
 }
 
 /**
- * OUT を `to` へ動かす。今の点に端点があったプレイヤーの配線も一緒に動かす(固定の配線は動かさない)。
+ * OUT を `to` へ動かす。測る点(markerMoves)だけを変え、配線は動かさない(T273。元の点にあった配線の端はそのまま残る)。
  * `home` は面の定義の位置で、そこへ戻したら markerMoves のキーを消す(空になれば項目ごと)。同じ点なら同じ盤面。
  */
 export function moveMarker(board: BoardState, label: string, to: GridPoint, home: GridPoint): BoardState {
@@ -84,7 +84,7 @@ export function moveMarker(board: BoardState, label: string, to: GridPoint, home
   const moves: Record<string, GridPoint> = { ...board.markerMoves };
   if (samePoint(to, home)) delete moves[label];
   else moves[label] = { x: to.x, y: to.y };
-  const next: BoardState = { ...board, wires: followTerminals(board.wires, [from], [to]) };
+  const next: BoardState = { ...board };
   if (Object.keys(moves).length > 0) next.markerMoves = moves;
   else delete next.markerMoves;
   return normalizeWires(next);

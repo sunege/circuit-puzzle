@@ -26,7 +26,7 @@ export function startMarkerDrag(ctx: InteractionCtx, label: string, startWorld: 
   return m ? { label, from: { x: m.x, y: m.y }, startWorld, base, reason: null } : null;
 }
 
-/** 指の位置(ワールド座標)に合わせる: 置けるなら仮の盤面で OUT と配線の端を動かし、置けなければ赤い影。 */
+/** 指の位置(ワールド座標)に合わせる: 置けるなら仮の盤面で OUT だけを動かし(配線は動かさない)、置けなければ赤い影。 */
 export function updateMarkerDrag(ctx: InteractionCtx, g: MarkerDrag, world: { x: number; y: number }): void {
   const to = { x: g.from.x + Math.round((world.x - g.startWorld.x) / CELL), y: g.from.y + Math.round((world.y - g.startWorld.y) / CELL) };
   const r = markerCheck(g.base, ctx.opts.stage, g.label, to);

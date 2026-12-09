@@ -87,12 +87,12 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - プレイ中の `BoardState` は固定部品・固定の配線(`fixed: true`)も含む。`StageDef.reference` はどちらも含まないので、`withStageFixtures(stage, board)`(`stages/types.ts`)で足してから使う。id が同じものは重ねない。
 - 部品を動かす・回すとき、配線はついてこない(T203。配線は元の場所に残り、端子から離れる)。`movePart` `rotatePart` は部品だけを変え、`normalizeWires` を通す。`followTerminals` は `markers.ts`(動かした OUT)だけが使う。
 - **動かした OUT**(`src/board/markers.ts`、純粋): `BoardState.markerMoves`。
-  - `moveMarker(board, label, to, home)`(今の点に端点があったプレイヤーの配線も `followTerminals` で動かす。home に戻すとキーを消し、空なら項目ごと消す)、`applyMarkerMoves(markers, moves?)`(レールは変えない)。
+  - `moveMarker(board, label, to, home)`(測る点だけを動かし、配線は動かさない(T273)。home に戻すとキーを消し、空なら項目ごと消す)、`applyMarkerMoves(markers, moves?)`(レールは変えない)。
   - `MarkerRules { cols; rows; groundY; home; movable; lab? }`、`markerMoveProblem(board, label, to, rules)`(動かせないラベル・盤の外・GND レールの行・部品の本体の点・ほかのマーカーと同じ点なら理由の日本語 `MARKER_*`。端子の点には置ける)、`markerMovesIssues(board, rules?)`(`validateBoard` が使う。rules がなければ動かした OUT はすべて問題)。
   - **消した測定点**(`markerOff`): `removeMarker`(配線は残す)、`addMarker(board, label, to, home)`、`firstOffMarker(board, rules)`、`withoutMarkerOff(markers, off?)`、`markerOffIssues(board, rules?)`(ふつうの面で `markerOff` があれば問題、実験室ではラベルが測定点でない・重複・全部消しが問題)、`MARKER_LAST`・`MARKER_MAX`。
   - `clearBoard`・`withFixedParts`・`movePart`・`rotatePart` は `markerMoves`・`markerOff` を残す。
 - 端子・本体の位置(`terminalPositions`・`bodyPositions`・`rotateOffset`)は `src/board/shape.ts`(`model.ts` から再エクスポート)。
-- **固定の配線**: `Wire.fixed`。`clearBoard` は固定部品と固定の配線を残す。`removeWire`・`normalizeWires` は固定の配線を消さない。`withoutFixedWires(board)` は固定の配線を外す。`withFixedParts` `clearBoard` `normalizeWires` `followTerminals` は `src/board/fixed.ts`(`model.ts` から再エクスポート)。
+- **固定の配線**: `Wire.fixed`。`clearBoard` は固定部品と固定の配線を残す。`removeWire`・`normalizeWires` は固定の配線を消さない。`withoutFixedWires(board)` は固定の配線を外す。`withFixedParts` `clearBoard` `normalizeWires` は `src/board/fixed.ts`(`model.ts` から再エクスポート)。
   - UI は固定の配線を選べず(`hitWire` が除く。`pickTarget` は固定の配線の途中の点からは接続点と同じ `point` を返し、配線を引き始められる)、範囲選択・消しゴム・`connectedWires` からも外す。色は `.wire.fixed`(`--part-fixed`)。
 - **置き場所の印**: `StageDef.slots?: SlotDef[]`(`{ type, x, y, rot }`)。`board/slots.ts` の `openSlots(slots, board)` が「まだ埋まっていない印」(同じ種類の部品が同じ x・y・rot か、本体の点が重なる位置にあれば埋まり)を返し、`ui/board/slotMarks.ts` の `renderSlots` が薄い破線の記号(`.slot`)を配線・部品より下の層に描く。
 - **配線の掃除**: `normalizeWires(board)` が長さ 0 の配線と 2 本目以降の重複を消す(何も消さなければ同じ参照)。`validateBoard` の「長さ 0」「重なり」の検査も安全網として残す。

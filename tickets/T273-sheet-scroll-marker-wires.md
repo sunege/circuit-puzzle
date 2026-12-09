@@ -55,4 +55,7 @@
 - 部品を動かしたときの配線の動き(T203 から、もう配線はついてこない)。
 
 ## 実装メモ
-
+- `.sheet` に `max-height: calc(100dvh - 24px)`・`overflow-y: auto`、`.sheet-actions` に `position: sticky; bottom: 0` と背景(sheet.css)。375×260 で紹介カードがスクロールでき「閉じる」が下に残るのをプレビューで確認。
+- `moveMarker` から `followTerminals` を外し、使い道がなくなったので `fixed.ts` から削除(docs/arch/board.md・ui-board.md も直した)。`markerDrag.ts` は `markerCheck`→`moveMarker` の結果を重ねるだけなので、コードの変更はコメントのみ。
+- `fixtures.movable.test.ts` の moveMarker のテストを「配線の端は元の点のまま」に直した(ほかのテストは変更なしで通る)。
+- OUT のドラッグを実機で触る確認はしていない(テストと読みで確認)。

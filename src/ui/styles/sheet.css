@@ -52,6 +52,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius) var(--radius) 0 0;
   box-shadow: 0 -8px 24px rgb(0 0 0 / 0.3);
+  /* 中身が画面より高いときは、シートの中でスクロールする(T273) */
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sheet-title {
@@ -80,6 +84,10 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
+  /* スクロールしても「閉じる」などは下に残す(T273) */
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
 }
 
 .btn-primary {

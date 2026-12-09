@@ -103,12 +103,12 @@ describe('固定部品を動かす・回す(model.ts・placement.ts)', () => {
 });
 
 describe('OUT を動かす(markerMoves)', () => {
-  it('moveMarker: 点に端点があった配線も動き、元の位置に戻すとキーが消える', () => {
+  it('moveMarker: 配線は動かさず(T273)、元の位置に戻すとキーが消える', () => {
     const home = p(10, 6);
     const base = addWire(solved2(), p(10, 6), p(12, 6));
     const moved = moveMarker(base, 'OUT', p(11, 6), home);
     expect(moved.markerMoves).toEqual({ OUT: p(11, 6) });
-    expect(moved.wires[moved.wires.length - 1].from).toEqual(p(11, 6));
+    expect(moved.wires[moved.wires.length - 1].from).toEqual(home);
     expect(moveMarker(moved, 'OUT', p(11, 6), home)).toBe(moved);
     const back = moveMarker(moved, 'OUT', home, home);
     expect(back.markerMoves).toBeUndefined();
