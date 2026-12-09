@@ -256,6 +256,45 @@ export function placeCallout(
   return placeCalloutScored(board, markers, pin, width, taken, visible, height, bounds).rect;
 }
 
+type Cached = { layout?: ReadonlyMap<string, Annotation>; fixed?: Obstacle[] };
+// 盤と印の配列は作り直して更新する決まりなので、同じオブジェクトなら中身も同じとみなす。枠は値の文字列で区別する
+const staticCache = new WeakMap<BoardState, WeakMap<Marker[], Map<string, Cached>>>();
+
+function cachedEntry(board: BoardState, markers: Marker[], bounds?: Rect): Cached {
+  let byMarkers = staticCache.get(board);
+  if (!byMarkers) staticCache.set(board, (byMarkers = new WeakMap()));
+  let byBounds = byMarkers.get(markers);
+  if (!byBounds) byMarkers.set(markers, (byBounds = new Map()));
+  const key = bounds ? `${bounds.x0},${bounds.y0},${bounds.x1},${bounds.y1}` : '-';
+  let e = byBounds.get(key);
+  if (!e) byBounds.set(key, (e = {}));
+  return e;
+}
+
+/** `layoutAnnotations(board, markers, bounds)`(names なし)を覚えておいたもの。返す Map は書き換えない。 */
+export function sharedAnnotations(board: BoardState, markers: Marker[], bounds?: Rect): ReadonlyMap<string, Annotation> {
+  const e = cachedEntry(board, markers, bounds);
+  return (e.layout ??= layoutAnnotations(board, markers, bounds));
+}
+
+/** placeCalloutScored の動かない障害物(配線・端子・部品の線・値の文字・鍵の印)。覚えたものなので書き換えない。 */
+function staticCalloutObstacles(board: BoardState, markers: Marker[], bounds?: Rect): readonly Obstacle[] {
+  const e = cachedEntry(board, markers, bounds);
+  if (e.fixed) return e.fixed;
+  const obstacles = obstaclesOf(board, markers);
+  // 値の文字も避ける(文字の置き場は layoutAnnotations と同じ)
+  for (const ann of sharedAnnotations(board, markers, bounds).values()) {
+    const k = ann.lock; // 固定部品の鍵の印も避ける
+    if (k) obstacles.push({ owner: '', kind: 'rect', r: { x0: k.x - LOCK_W / 2, y0: k.y - LOCK_H / 2, x1: k.x + LOCK_W / 2, y1: k.y + LOCK_H / 2 } });
+    const l = ann.label;
+    if (!l) continue;
+    const { w, h } = labelSize(l.text);
+    const x0 = l.anchor === 'start' ? l.x : l.anchor === 'end' ? l.x - w : l.x - w / 2;
+    obstacles.push({ owner: '', kind: 'rect', r: { x0, y0: l.y - h / 2, x1: x0 + w, y1: l.y + h / 2 } });
+  }
+  return (e.fixed = obstacles);
+}
+
 /** placeCallout と同じ。何にも重ならない位置があったか(free)も返す(電流の札は、なければ出さない。T86)。 */
 export function placeCalloutScored(
   board: BoardState,
@@ -267,17 +306,8 @@ export function placeCalloutScored(
   height = CALLOUT_H,
   bounds?: Rect,
 ): { rect: Rect; free: boolean } {
-  const obstacles = obstaclesOf(board, markers);
-  // 値の文字も避ける(文字の置き場は layoutAnnotations と同じ)
-  for (const ann of layoutAnnotations(board, markers, bounds).values()) {
-    const k = ann.lock; // 固定部品の鍵の印も避ける
-    if (k) obstacles.push({ owner: '', kind: 'rect', r: { x0: k.x - LOCK_W / 2, y0: k.y - LOCK_H / 2, x1: k.x + LOCK_W / 2, y1: k.y + LOCK_H / 2 } });
-    const l = ann.label;
-    if (!l) continue;
-    const { w, h } = labelSize(l.text);
-    const x0 = l.anchor === 'start' ? l.x : l.anchor === 'end' ? l.x - w : l.x - w / 2;
-    obstacles.push({ owner: '', kind: 'rect', r: { x0, y0: l.y - h / 2, x1: x0 + w, y1: l.y + h / 2 } });
-  }
+  // 動かない障害物(配線・端子・値の文字・鍵の印)は覚えたものを写して使う(足すのは taken と visible の帯だけ)
+  const obstacles = [...staticCalloutObstacles(board, markers, bounds)];
   for (const r of taken) obstacles.push({ owner: '', kind: 'rect', r });
   if (visible) {
     // 表示の外にはみ出す候補は避ける(外側に帯状の障害物を置く)

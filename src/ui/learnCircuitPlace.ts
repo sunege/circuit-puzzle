@@ -4,7 +4,7 @@ import type { BoardState, Marker, PlacedPart } from '../board/model';
 import { isForkShaped, isTriangleShaped, partBox } from './board/geometry';
 import type { Rect as BoxRect } from './board/geometry';
 import { CELL } from './board/geometry';
-import { labelSize, layoutAnnotations, markerTagRect, placeCalloutScored, railSymbolAt } from './board/labels';
+import { labelSize, markerTagRect, placeCalloutScored, railSymbolAt, sharedAnnotations } from './board/labels';
 import type { Rect } from './board/labels';
 import { PHONE_BOX } from './learnFigFont';
 import type { FigBox } from './learnFigFont';
@@ -67,7 +67,7 @@ export function noteWidth(text: string, font: number, kind: NoteKind = 'callout'
 export function scaledLabelRects(board: BoardState, markers: Marker[], bounds: Rect, font: number): Rect[] {
   const marks = markers.filter((m) => !m.rail).map((m) => scaledMarkerRect(m, markers, font));
   const out: Rect[] = [];
-  for (const ann of layoutAnnotations(board, markers, bounds).values()) {
+  for (const ann of sharedAnnotations(board, markers, bounds).values()) {
     const l = ann.label;
     if (!l) continue;
     const base = labelSize(l.text);

@@ -5,7 +5,7 @@ import { addPart, withFixedParts } from '../../board/model';
 import type { BoardState, Marker, PlacedPart } from '../../board/model';
 import { CELL, partBox } from './geometry';
 import { stageMarkers } from '../../stages/types';
-import { LOCK_H, LOCK_W, MARKER_ICON_W, boardRect, calloutWidth, labelSize, layoutAnnotations, partLabelText, placeCallout } from './labels';
+import { LOCK_H, LOCK_W, MARKER_ICON_W, boardRect, calloutWidth, labelSize, layoutAnnotations, partLabelText, placeCallout, placeCalloutScored, sharedAnnotations } from './labels';
 import type { LabelPlacement, Rect } from './labels';
 
 const BASELINE_OVERLAPS = 9;
@@ -157,5 +157,46 @@ describe('枠と記号を避ける(T57)', () => {
       expect(within(labelRect(l), bounds), `${x},${y},${rot}`).toBe(true);
     }
     expect(stage.id).toBe(1);
+  });
+});
+
+describe('置き場の使い回し(T268)', () => {
+  const stage = getStage(2);
+  const board = withFixedParts(stage.fixedParts, stage.reference);
+  const markers = stageMarkers(stage);
+  const bounds = boardRect(stage.board.cols, stage.board.rows);
+  const pins = [{ x: 3 * CELL, y: 2 * CELL }, { x: 6 * CELL, y: 3 * CELL }, { x: 9 * CELL, y: 2 * CELL }];
+
+  it('taken を変えて続けて呼んでも、作り直した盤での答えと同じで、taken は残らない', () => {
+    const takens: Rect[][] = [[], [{ x0: 40, y0: 30, x1: 120, y1: 60 }], [], [{ x0: 200, y0: 100, x1: 280, y1: 130 }]];
+    const vis: Rect = { x0: 0, y0: 0, x1: 600, y1: 400 };
+    for (const t of takens) {
+      for (const pin of pins) {
+        const fresh = structuredClone(board); // 別のオブジェクトなので覚えを使わない
+        const want = placeCalloutScored(fresh, [...markers], pin, 60, [...t], vis, 20, bounds);
+        expect(placeCalloutScored(board, markers, pin, 60, [...t], vis, 20, bounds)).toEqual(want);
+      }
+    }
+    const t: Rect[] = [];
+    placeCalloutScored(board, markers, pins[0], 60, t, undefined, 20, bounds);
+    expect(t).toHaveLength(0);
+  });
+
+  it('値の文字の置き場は同じ入力なら同じ Map を返し、作り直した結果と同じ', () => {
+    expect(sharedAnnotations(board, markers, bounds)).toBe(sharedAnnotations(board, markers, bounds));
+    expect(sharedAnnotations(board, markers, bounds)).toEqual(layoutAnnotations(board, markers, bounds));
+    expect(sharedAnnotations(board, markers)).toEqual(layoutAnnotations(board, markers));
+  });
+
+  it('部品を 1 個動かした新しい盤では、新しい置き場で答える', () => {
+    const moved: BoardState = { ...board, parts: board.parts.map((p, i) => (i === 0 ? { ...p, x: p.x + 2 } : p)) };
+    const before = [...sharedAnnotations(board, markers, bounds).entries()];
+    expect([...sharedAnnotations(moved, markers, bounds).entries()]).toEqual([...layoutAnnotations(moved, markers, bounds).entries()]);
+    expect([...sharedAnnotations(board, markers, bounds).entries()]).toEqual(before);
+    for (const pin of pins) {
+      expect(placeCalloutScored(moved, markers, pin, 60, [], undefined, 20, bounds)).toEqual(
+        placeCalloutScored(structuredClone(moved), [...markers], pin, 60, [], undefined, 20, bounds),
+      );
+    }
   });
 });

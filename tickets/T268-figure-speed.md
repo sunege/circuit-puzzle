@@ -41,3 +41,6 @@
 - 図を前もって作っておく(先読み)仕組み。
 
 ## 実装メモ
+- 覚え: `labels.ts` の `WeakMap<盤, WeakMap<印の配列, Map<枠の文字列, {layout, fixed}>>>`。枠なしは '-'。`sharedAnnotations`(names なしの layoutAnnotations を覚えたもの、ReadonlyMap)を足し、`scaledLabelRects` もこれを使う。`layoutAnnotations` 自体は覚えない(render.ts・geometry.ts は今のまま)。
+- 盤・印を書き換えて使う所は見つからなかった(`model.ts`・`save.ts` の代入は作る途中の新しい部品だけ)。
+- テストは `labels.test.ts` に 3 件(taken を変えて呼ぶ・作り直した盤と同じ・部品を動かした新しい盤)。図の SVG ハッシュ比較と 9-5#3 の速さは管理者が測る。
