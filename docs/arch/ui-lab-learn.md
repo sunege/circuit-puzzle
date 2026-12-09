@@ -22,6 +22,7 @@
   - 下端をそろえて部品・配線・`markerMoves` を dy = to.rows − from.rows だけずらす。盤の外・レールの行に出るもの、動かしていない OUT の新しい位置(x = cols − 3)にある部品は error。最後に `validateBoard`。
   - 成功なら盤面と設定を保存して `gotoStage` で入り直す(履歴は初期化)。失敗なら理由を `.lab-error` に出して何も変えない。
 - 一覧にない値: 設定のシートの観測時間(`LAB_DURATIONS`)と信号源の設定の大きさ・速さ・AM・足す波(`LAB_AMPLITUDES`・`LAB_HZS`・`LAB_MOD_HZS`)は、いまの値が一覧になければ `withCurrentValue` でその値も項目に足し、選ばれた状態で出す(一覧から選び直せば一覧の値)。観測時間を選び直すと `LabSettings.dtS` は外す。
+- 設定のシートの先頭に「モード」(通常 / 音響)。音響にすると `mode: 'audio'`(観測時間が 4 s 超なら 4 s に縮めて `dtS` を外す)、通常に戻すと `mode`・`soundScaleV` を外す。音響のときだけ、観測時間は `LAB_AUDIO_DURATIONS`、観測時間の下に「音量の基準」(自動 / `LAB_SOUND_SCALES`。自動は `soundScaleV` なし)。どれも `applyLabSettings` で入り直す。モード・音量の基準だけでは回路例の札(`example`)は外れない。
 - 回路のシート: 「📁 回路」→ `openLabFiles`(詳しくは docs/decisions-log.md の「名前を付けて保存」)。
   - 「ファイルに書き出す」(`<名前>.circuit.json`。`ui/download.ts` の `downloadText`・`safeFileName`)と「ファイルから読む」(`input[type=file]`)。`game/labFile.ts` の `parseLabFile` で検証し、エラーは `.lab-error` に「読み込めません: 理由」と出して何も変えない。成功なら `importLabFile` で今の盤面を「(自動退避) 日時」で slots に退避し、ファイルの回路を(名前が重なれば「 (2)」を付けて)開いて入り直す。
   - 末尾の「📚 回路例を開く」(`button[data-action=lab-examples-open]`)は回路例の画面へ(下の「回路例」)。
@@ -30,6 +31,7 @@
 
 #### 回路例
 
+- 音の面(`sound: true`)の回路例は音響モード(`mode: 'audio'`・`soundScaleV`)で開く。
 - 入口: 実験室のヘッダーの `button[data-action=lab-examples]`「📚 回路例」(狭い画面は「📚」だけ。設定・回路のボタンも同じく狭いとアイコンだけ)と、回路のシートの「📚 回路例を開く」。`state.ts` の `gotoLabExamples(store)`(盤を保存して `screen: 'labExamples'`)・`leaveLabExamples(store)`(実験室へ。`home` は変えない)。
 - 並びのモデル(純粋。`game/labExamples.ts`): `labExampleGroups(save): LabExampleGroup[]`(見本 id 0 → ワールド。項目 `LabExampleItem { key; kind; stageId?; worldId; no; name; open; sound; note? }`。鍵は `sampleKey(title)` = `sample:<題>`・`stageKey(id)` = `stage:<id>`。開けるのは見本と、クリア済みか全開放の面。名前はクリア済みなら `circuitName`、まだなら面の題名)・`labExampleFile(key): LabFile | null`(毎回新しく作る。面は `stageExampleFile`)・`labExampleParts(key)`/`partTypesOfBoard(board)`(電池・信号源・電流計・スピーカーを除き `PART_TYPES` の順)・`partChips(types, max = 4)`・`isLabExampleKey`・`canOpenExample(save, key)`。
 - 開く・戻す(純粋): `openLabExample(save, key, now)`(盤が初めのままでなければ「(自動退避) 日時」で退避し、回路例を新しい名前で開いて `LabSave.example` に鍵を持つ)・`resetLabExample(save, key)`(盤と設定を最初の形に。名前・保存した回路はそのまま)・`labHasWork(save)`(開くと置き換わる盤か。部品があり、初めの盤ではない。キーの順は見ない)・`labExampleBarText(save, board)`(札の文。鍵がなく盤が空なら null)。
@@ -76,6 +78,8 @@
 
 #### 音
 
+- **音響モードの「▶ 発音」**(`stage.labAudio`): グラフの見出しの「▶ 出力」が「▶ 発音」(`MeasureControllerOptions.runLabel`)になり、🔊 は出ない(`createSoundButton` の `hidden`)。`screens/labVoice.ts` の `createLabVoice(opts): { position(); stop(); destroy() }` が `runButton` に capture の listener を持ち、押すと演出なし(`measure.start(false)`)で測定して `labSoundSeries(…, true)`(スピーカー、なければ OUT1)を鳴らす。鳴っている間は `measure.setRunText('■ 止める')`(null で戻す)で、押すと止まる。盤が変わって測定が古くなる・面を離れると止める。鳴らし方は `labSoundPlan(stage, settings)`(`screens/labSoundPlayer.ts`。観測時間 0.1 s 以上は `minSeconds: 0`、未満は 1。`soundScaleV` があれば `fullScaleV`)。初めて鳴らすときにトーストを 1 回。
+- **`labSoundPlayer`**(`screens/labSoundPlayer.ts`): `createLabSoundPlayer()` = `{ play(times, values, plan, onEnd), stop(), playing(), position(), close() }`。🔊 と発音の両方が使う。`position()` は鳴らし始めてからの秒数(`outputLatency` を引く。鳴っていなければ null)。
 - **スピーカーの音**: グラフの見出し行の「🔊」(`button[data-action=lab-sound]`。`screens/labSoundButton.ts` の `createSoundButton(getMeasurement, toast)`: `{ el, sync(), stop() }`)。**盤にスピーカーがあり、測定したあとだけ**出る(`speakerSeries` が非 null のとき)。例外: 音の面の回路例を開いている間(`labExampleIsSound(save.lab.example)`)は、スピーカーがなければ OUT1 の電圧(`out1Series`)を鳴らす(`labSoundSeries(board, evaluation, outFallback)`。スピーカーが先。ボタンの title・トースト文言は「OUT1 の電圧を音にします」)。
   - 鳴らす値は `ui/speakerSound.ts` の純粋関数 `speakerSeries(board, evaluation): { times; values } | null`(盤の最初のスピーカーの 2 端子の電圧の差。節点は `testerReading` と同じ `pointNodes`)。
   - 押すと `ui/soundBuffer.ts` の `toSoundSamples(times, values, sampleRate, minSeconds = 1, fullScaleV?): Float32Array`(平均を引き、最大の絶対値 0.8 にそろえ、実時間に線形補間で並べ、minSeconds 以上になるまで丸ごとくり返し(`soundRepeats(duration, minSeconds)` 回。最後の回を途中で切らない)、最初と最後の 5 ms はランプ)を `AudioContext` で音量 0.3 で鳴らす。鳴っている間は「■」で止められる。最初に 1 回だけバナーで説明。

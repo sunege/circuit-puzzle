@@ -36,6 +36,7 @@ import { openLabFiles } from './labFilesSheet';
 import { labExampleIsSound } from '../../game/labExamples';
 import { createLabExampleBar } from './labExampleBar';
 import type { LabExampleBar } from './labExampleBar';
+import { createLabVoice } from './labVoice';
 import { createAmpSoundButtons, showsAmpSound } from './ampSoundButtons';
 import { createLabGraphTools } from './labGraphTools';
 import { createLabGraphFrame } from './labGraphFrame';
@@ -83,7 +84,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const errorEl = h('span', { class: 'graph-error' });
   const graphSvg = s('svg', { class: 'graph-svg', role: 'img', 'aria-label': '目標と出力の波形' });
   const toggle = h('button', { class: 'graph-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'グラフを隠す' }, '▾');
-  const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '', title: `出力 (${SHORTCUTS.run})` });
+  const runButton = h('button', { class: 'btn btn-primary graph-run', type: 'button', disabled: '', title: `${stage.labAudio ? '発音' : '出力'} (${SHORTCUTS.run})` });
   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
   const lab = stage.lab
     ? createLabGraphTools({
@@ -201,6 +202,7 @@ export const mountPlay: MountScreen = (root, store) => {
     scope: scopeTool ?? undefined,
     targetToggle,
     runButton,
+    runLabel: stage.labAudio ? '発音' : undefined,
     infoEl: errorEl,
     onHints: (hints, m, st) => (status.setHints(hints), logic?.update(m ?? null, st ?? 'none')),
     graphSvg,
@@ -230,6 +232,7 @@ export const mountPlay: MountScreen = (root, store) => {
     !isCleared(store.getState().save, stage.id),
   );
   setMeasureHook(() => measure.start(false));
+  const voice = stage.labAudio ? createLabVoice({ stage, runButton, measure: () => measure, getPresent: presentBoard, getSettings: () => store.getState().save.lab?.settings, toast: (t) => banner.toast(t, 8000), subscribe: (fn) => store.subscribe(() => fn()) }) : null; // 音響モードの「▶ 発音」(T269)
   // パズルの面は「出力」で電圧の拡大を「全体」に戻す(上下の移動も消える。実験室は変えない)
   if (targetToggle) runButton.addEventListener('click', () => void (targetToggle.show() && measure.refresh()), true); // 「出力」で目標・許容幅を表示に戻す
   if (puzzleHead && viewScope) runButton.addEventListener('click', () => { viewScope.set(resetVolt(viewScope.get())); puzzleHead.sync(); }, true);
@@ -364,7 +367,7 @@ export const mountPlay: MountScreen = (root, store) => {
     detachKeys();
     stopWide();
     frame?.destroy();
-    banner.destroy(), csv?.destroy(), puzzleHead?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
+    banner.destroy(), csv?.destroy(), voice?.destroy(), puzzleHead?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
     status.destroy(), goalBar.destroy();
     unsubscribe();
     exampleBar?.destroy();

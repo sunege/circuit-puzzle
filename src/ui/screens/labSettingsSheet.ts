@@ -1,6 +1,6 @@
 // 実験室の設定のシート(T92・T93): 観測時間・盤の大きさを選ぶ。
 import { saveLabBoard, saveLabSettings } from '../../game/progress';
-import { DEFAULT_LAB_SETTINGS, LAB_DURATIONS, LAB_SIZES, LAB_STAGE_ID, withCurrentValue } from '../../stages/lab';
+import { DEFAULT_LAB_SETTINGS, LAB_AUDIO_DURATIONS, LAB_AUDIO_MAX_S, LAB_DURATIONS, LAB_SIZES, LAB_SOUND_SCALES, LAB_STAGE_ID, withCurrentValue } from '../../stages/lab';
 import type { LabSettings } from '../../stages/lab';
 import { resizeLabBoard } from '../../stages/labResize';
 import { h } from '../dom';
@@ -38,14 +38,33 @@ export function applyLabResize(store: AppStore, current: LabSettings, to: LabSet
 
 export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
   const current = store.getState().save.lab?.settings ?? DEFAULT_LAB_SETTINGS;
+  const audio = current.mode === 'audio';
   let sheet: Sheet | null = null;
   const message = h('p', { class: 'lab-error', role: 'alert' });
   const body = h(
     'div',
     { class: 'lab-source' },
+    choiceRow<boolean>(
+      'モード',
+      [
+        { value: false, label: '通常' },
+        { value: true, label: '音響' },
+      ],
+      (on) => (current.mode === 'audio') === on,
+      (on) => {
+        if ((current.mode === 'audio') === on) return;
+        sheet?.close();
+        const { mode: _mode, soundScaleV: _scale, ...rest } = current; // モードを変えると音量の基準は外れる(音響にしたときは自動)
+        if (!on) return applyLabSettings(store, rest);
+        if (rest.durationS <= LAB_AUDIO_MAX_S) return applyLabSettings(store, { ...rest, mode: 'audio' });
+        const { dtS: _dtS, ...noDt } = rest; // 音響の観測時間は 4 s まで。縮めたら面の刻みも外す
+        applyLabSettings(store, { ...noDt, durationS: LAB_AUDIO_MAX_S, mode: 'audio' });
+      },
+    ),
+    h('p', { class: 'lab-note' }, '音響: 音に使える細かさで計算し、「▶ 発音」で測定してすぐ鳴らします(観測時間は 4 秒まで)'),
     choiceRow(
       '観測時間',
-      withCurrentValue(LAB_DURATIONS, current.durationS).map((d) => ({ value: d, label: formatDuration(d) })), // 一覧にない観測時間(回路例の 0.6 s など)も選ばれた項目に(T242)
+      withCurrentValue(audio ? LAB_AUDIO_DURATIONS : LAB_DURATIONS, current.durationS).map((d) => ({ value: d, label: formatDuration(d) })), // 一覧にない観測時間(回路例の 0.6 s など)も選ばれた項目に(T242)
       (d) => current.durationS === d,
       (durationS) => {
         if (durationS === current.durationS) return;
@@ -54,6 +73,21 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
         applyLabSettings(store, { ...rest, durationS });
       },
     ),
+    ...(audio
+      ? [
+          choiceRow<number | null>(
+            '音量の基準',
+            [{ value: null, label: '自動' }, ...withCurrentValue(LAB_SOUND_SCALES, current.soundScaleV).map((v) => ({ value: v as number | null, label: `±${v} V` }))],
+            (v) => (current.soundScaleV ?? null) === v,
+            (v) => {
+              if ((current.soundScaleV ?? null) === v) return;
+              sheet?.close();
+              const { soundScaleV: _scale, ...rest } = current;
+              applyLabSettings(store, v === null ? rest : { ...rest, soundScaleV: v });
+            },
+          ),
+        ]
+      : []),
     choiceRow(
       '盤の大きさ',
       LAB_SIZES.map((z, i) => ({ value: z, label: `${['小', '中', '大'][i]} ${z.cols}×${z.rows}` })),

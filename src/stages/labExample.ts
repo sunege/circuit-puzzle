@@ -5,7 +5,7 @@ import type { LabFile } from '../game/labFile';
 import { toLabFile } from '../game/labFile';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { BOX_ID_PREFIX, isBoxId } from '../board/blackBox';
-import { DEFAULT_LAB_SETTINGS, LAB_SIZES, labStageFor } from './lab';
+import { DEFAULT_LAB_SETTINGS, LAB_DEFAULT_SOUND_SCALE_V, LAB_SIZES, labStageFor } from './lab';
 import type { LabSettings } from './lab';
 import type { StageDef } from './types';
 import { withStageFixtures } from './types';
@@ -75,6 +75,10 @@ export function stageExampleFile(stage: StageDef): LabFile {
     return { ...rest, id: plainId(w.id), from: shiftPoint(w.from, dy), to: shiftPoint(w.to, dy) };
   });
   const settings: LabSettings = { durationS: stage.durationS, cols: size.cols, rows: size.rows, dtS: stage.dtS ?? 1e-3 };
+  if (stage.sound === true) {
+    settings.mode = 'audio'; // 音の面は音響モードで開く(T269)
+    settings.soundScaleV = stage.soundScaleV ?? LAB_DEFAULT_SOUND_SCALE_V;
+  }
   const homes = labStageFor({ ...DEFAULT_LAB_SETTINGS, cols: size.cols, rows: size.rows }).markers;
   const moves: Record<string, GridPoint> = {};
   const labels = exampleMarkerLabels(stage);

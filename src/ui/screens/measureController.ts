@@ -48,7 +48,10 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const target = getTarget(stage);
 
   const dot = h('span', { class: 'run-dot', hidden: '', 'aria-hidden': 'true' });
-  runButton.replaceChildren('▶ 出力', dot);
+  const runLabel = opts.runLabel ?? '出力';
+  const runText = document.createTextNode(`▶ ${runLabel}`);
+  let runOverride: string | null = null; // 鳴っている間の「■ 止める」など、ボタンの文字を一時的に変えている(T269)
+  runButton.replaceChildren(runText, dot);
 
   let measurement: Measurement | null = null;
   let ran = false;
@@ -132,7 +135,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     if (opts.zoomButton) opts.zoomButton.disabled = busy();
     if (opts.mode) opts.mode.el.disabled = busy();
     dot.hidden = status !== 'stale';
-    runButton.setAttribute('aria-label', status === 'stale' ? '出力(回路が変わりました)' : '出力');
+    runButton.setAttribute('aria-label', runOverride ?? (status === 'stale' ? `${runLabel}(回路が変わりました)` : runLabel));
   };
 
   /** 試しの線を出せるか。グラフが開いている・今の盤面が測定した盤面と違う(同じなら実線と重なるだけ)ときだけ。凡例の「いまの回路」もこのときだけ出る。 */
@@ -342,6 +345,11 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
 
   return {
     start,
+    setRunText(text) {
+      runOverride = text;
+      runText.data = text ?? `▶ ${runLabel}`;
+      runButton.setAttribute('aria-label', text ?? runLabel);
+    },
     skip,
     busy,
     last: () => measurement,

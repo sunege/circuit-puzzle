@@ -150,4 +150,6 @@
 - 再生位置の線(T270)。
 
 ## 実装メモ
-
+- `labVoice.ts` は runButton の capture で常に `stopImmediatePropagation` し、測定は `measure.start(false)` を自分で呼ぶ。`createLabVoice().position()` が T270 の再生位置の線の入り口。
+- `labSoundPlayer.ts` に `labSoundPlan`・`createLabSoundPlayer`。🔊 は `createSoundButton(..., hidden)` で音響モードのとき隠す。`measureController` に `runLabel`・`setRunText` を追加。
+- 設定のシートは、モード・音量の基準の変更も `applyLabSettings` で入り直す(簡単なほうを採用)。テストは `src/stages/labAudio.test.ts`。

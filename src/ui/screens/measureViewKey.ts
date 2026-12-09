@@ -1,6 +1,6 @@
 // measureController が、描き直しが要るかを調べる文字列と、描き直しのまわりの小さな補助(measureController から分けた)。
 import type { StageDef } from '../../stages/types';
-import { labCoarseNote } from '../../stages/lab';
+import { labCoarseNote, labStageDt } from '../../stages/lab';
 import type { BoardState } from '../../board/model';
 import { switchMarks } from '../graph';
 import type { LabGraphView } from '../labView';
@@ -13,7 +13,7 @@ export const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.mod
 export function labGraphNote(stage: StageDef, board: BoardState, fresh: boolean, refine: LabRefine | undefined): string | undefined {
   const fine = fresh ? refine?.note() : null;
   if (fine) return fine;
-  const coarse = labCoarseNote(stage.durationS, board, stage.labDtFixed ? stage.dtS : undefined);
+  const coarse = labCoarseNote(stage.durationS, board, labStageDt(stage, board));
   if (!coarse) return undefined;
   return refine?.canRefine() ? `${coarse}。拡大中は 表示 → この区間を細かく計算` : coarse;
 }

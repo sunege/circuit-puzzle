@@ -48,6 +48,6 @@ export function createLabGraphTools(o: LabGraphToolsOptions): LabGraphTools {
     scope, durationS: stage.durationS, host: o.host, anchor: o.anchor, keepOpen: o.keepOpen,
     graphBody: o.graphBody, graphSvg: o.graphSvg, mode: () => csv?.mode.get() ?? 'wave',
     playTime: () => o.measure().playback()?.t ?? null, geometry: () => o.measure().geometry(), refine, sweep,
-  }, o.outSound); // T95・T99・T126
+  }, o.outSound, stage.labAudio === true); // T95・T99・T126
   return { scope, refine, sweep, csv };
 }

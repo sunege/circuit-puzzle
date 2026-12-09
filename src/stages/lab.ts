@@ -68,7 +68,18 @@ export interface LabSettings {
   noise?: true;
   /** 計算の刻み [s]。回路例から開いたときだけ持つ(面の刻み)。あれば信号源に合わせず、これで解く。省くと labDtFor */
   dtS?: number;
+  /** 音響モード(T269)。省くと通常。音に使える細かさで計算し、「▶ 発音」で鳴らす */
+  mode?: 'audio';
+  /** 音量の基準 [V]。この電圧を最大の音量にする。音響モードだけ。省くと自動(最大の振れでそろえる) */
+  soundScaleV?: number;
 }
+
+/** 音響モードの計算の刻み [s](毎秒 2.5 万点)・観測時間の最大 [s]・観測時間と音量の基準の選べる値(T269)。 */
+export const LAB_AUDIO_DT_S = 4e-5;
+export const LAB_AUDIO_MAX_S = 4;
+export const LAB_AUDIO_DURATIONS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 4];
+export const LAB_SOUND_SCALES: readonly number[] = [0.5, 1, 2.5, 5, 9];
+export const LAB_DEFAULT_SOUND_SCALE_V = 2.5;
 
 export const LAB_DURATIONS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
 export const LAB_SIZES: readonly { cols: number; rows: number }[] = [
@@ -117,9 +128,15 @@ export function labCoarseNote(durationS: number, board: BoardState, fixedDtS?: n
   return `観測時間 ${formatDuration(durationS)} では ${formatHertz(hz)} の波を細かく計算しきれません(1 周期 ${points.toFixed(1)} 点)。観測時間を短くしてください`;
 }
 
-/** 実験室の面の計算の刻み [s]: 刻みを固定した面(`labDtFixed`)はその dtS、ほかは信号源に合わせる `labDtFor`。 */
-export function labStageDt(stage: Pick<StageDef, 'durationS' | 'dtS' | 'labDtFixed'>, board: BoardState): number {
-  return stage.labDtFixed && stage.dtS !== undefined ? stage.dtS : labDtFor(stage.durationS, board);
+/** 音響モードの計算の刻み [s](T269): 4e-5 を上限に、信号源が速ければ labDtFor の細かさ。ステップ数は LAB_MAX_STEPS まで。 */
+export function labAudioDt(durationS: number, board: BoardState): number {
+  return Math.max(durationS / LAB_MAX_STEPS, Math.min(LAB_AUDIO_DT_S, labDtFor(durationS, board)));
+}
+
+/** 実験室の面の計算の刻み [s]: 刻みを固定した面(`labDtFixed`)はその dtS、音響モード(`labAudio`)は `labAudioDt`、ほかは信号源に合わせる `labDtFor`。 */
+export function labStageDt(stage: Pick<StageDef, 'durationS' | 'dtS' | 'labDtFixed' | 'labAudio'>, board: BoardState): number {
+  if (stage.labDtFixed && stage.dtS !== undefined) return stage.dtS;
+  return stage.labAudio ? labAudioDt(stage.durationS, board) : labDtFor(stage.durationS, board);
 }
 
 /** 保存や入力から設定を読む。観測時間は正の有限の数(一覧にない値もよい)、盤の大きさは候補のどれか、形が違うものは undefined。 */
@@ -138,6 +155,15 @@ export function parseLabSettings(raw: unknown): LabSettings | undefined {
     out.dtS = dt;
   }
   if (o.noise === true) out.noise = true;
+  if (o.mode !== undefined) {
+    if (o.mode !== 'audio' || durationS > LAB_AUDIO_MAX_S) return undefined;
+    out.mode = 'audio';
+  }
+  if (o.soundScaleV !== undefined) {
+    const v = o.soundScaleV;
+    if (out.mode !== 'audio' || typeof v !== 'number' || !Number.isFinite(v) || !(v > 0)) return undefined;
+    out.soundScaleV = v;
+  }
   return out;
 }
 
@@ -146,6 +172,7 @@ export function labStageFor(settings: LabSettings): StageDef {
   const { durationS, cols, rows } = settings;
   return validateStage({
     ...(settings.dtS !== undefined ? { labDtFixed: true } : {}),
+    ...(settings.mode === 'audio' ? { labAudio: true } : {}),
     id: LAB_STAGE_ID,
     lab: true,
     ...(settings.noise ? { thermalNoise: true } : {}),

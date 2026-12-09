@@ -17,6 +17,8 @@ export interface MeasureControllerOptions {
   stage: StageDef;
   /** 「▶ 出力」ボタン。中身(文字と印)はここで作る。 */
   runButton: HTMLButtonElement;
+  /** ボタンの呼び名(省くと「出力」。音響モードの実験室は「発音」。T269)。 */
+  runLabel?: string;
   /** 見出し行の測定結果の欄(1 行に収める)。 */
   infoEl: HTMLElement;
   /** 外れたときの手がかりが変わった(なければ null)。状態の行(graphStatus)に出す。 */
@@ -71,6 +73,8 @@ export interface MeasureControllerOptions {
 export interface MeasureController {
   /** 「出力」を押したときと同じ。animate = false なら演出なしで結果まで進む。 */
   start(animate?: boolean): void;
+  /** ボタンの文字を一時的に変える(鳴っている間の「■ 止める」。null で元に戻す。変更の印は残る。T269)。 */
+  setRunText(text: string | null): void;
   /** 演出中なら飛ばして結果へ進む。 */
   skip(): void;
   /** 一度でも「出力」したか(この画面の中だけ)。 */
