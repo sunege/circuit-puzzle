@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardBounds } from './geometry';
-import { AUTO_PAN_EDGE_PX, AUTO_PAN_STEP_PX, FIT_MIN_SCALE, MAX_SCALE, MIN_SCALE, autoPanDelta, clampScale, clampView, fitView, panBy, zoomAt } from './viewState';
+import { AUTO_PAN_EDGE_PX, AUTO_PAN_STEP_PX, FIT_MIN_SCALE, MAX_SCALE, MIN_SCALE, autoPanDelta, clampScale, clampView, fitView, panBy, revealRect, zoomAt } from './viewState';
 
 const bounds = boardBounds(7, 9);
 
@@ -114,5 +114,30 @@ describe('autoPanDelta', () => {
     expect(autoPanDelta({ x: 187, y: 5 }, size).dy).toBe(AUTO_PAN_STEP_PX);
     expect(autoPanDelta({ x: 187, y: 400 }, size).dy).toBe(-AUTO_PAN_STEP_PX);
     expect(autoPanDelta({ x: 500, y: -50 }, size)).toEqual({ dx: -AUTO_PAN_STEP_PX, dy: AUTO_PAN_STEP_PX });
+  });
+});
+
+describe('revealRect', () => {
+  const size = { w: 400, h: 300 };
+  const view = { scale: 2, x: 100, y: 100 }; // 表示は world の x 100〜300・y 100〜250
+
+  it('表示の中にある四角なら、同じ表示を返す', () => {
+    expect(revealRect(view, { x: 150, y: 120, w: 40, h: 40 }, size, 20)).toBe(view);
+  });
+
+  it('上・左にはみ出していれば、余白を足した分だけ動く(拡大率は変えない)', () => {
+    const v = revealRect(view, { x: 90, y: 60, w: 40, h: 40 }, size, 20);
+    expect(v).toEqual({ scale: 2, x: 70, y: 40 });
+  });
+
+  it('右・下にはみ出していれば、余白を足した末尾が表示の端に来る', () => {
+    const v = revealRect(view, { x: 280, y: 230, w: 40, h: 40 }, size, 20);
+    expect(v.x).toBeCloseTo(340 - 200); // 右端 320 + 20 = 340 が表示の右端(x + 200)
+    expect(v.y).toBeCloseTo(290 - 150);
+  });
+
+  it('表示より大きければ、余白を足した左上を合わせる', () => {
+    const v = revealRect(view, { x: 400, y: 400, w: 500, h: 500 }, size, 20);
+    expect(v).toEqual({ scale: 2, x: 380, y: 380 });
   });
 });

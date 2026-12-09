@@ -82,4 +82,7 @@ PC 幅での報告(2026-12-09):
 - 範囲選択したまとまりの貼り付けの形を変えること(位置の決め方だけを変える)。
 
 ## 実装メモ
-
+- `pasteClip(..., save?, anchor?)`。基準は `lastClip.ts` の `lastClipAnchor`(コピーし直すと null = コピー元)。貼れるたび(ボタン・Ctrl/⌘+V・右クリック)に `selectionClip.ts` の `apply` が `bounds.min` で更新する。
+- `PasteResult` の ok に `bounds: {min, max}`(貼ったものの外接・格子点)を足した。近い順の並べ方は `nearer` に共通化し、`pasteClipAt` も使う。
+- 表示は `Viewport.reveal(rect, margin)`(中で `viewState.ts` の `revealRect`)。余白は 1 マスのままなので、右下の端に貼ると、浮いているボタン群にかかることがある(部品は見える)。気になるなら余白か fitInsets を使う。
+- プレビュー(実験室・PC 幅)で、階段状・ふさがった所は近くの空き・拡大して端で貼ると表示が動く・右クリックの貼り付け、を確認。画面の番号 3 はロック中のため、同じ流れをテストで確認した。

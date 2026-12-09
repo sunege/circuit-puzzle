@@ -20,8 +20,14 @@ export interface Clip {
   wires: { from: GridPoint; to: GridPoint }[];
 }
 
-/** 貼り付けの結果。貼れたら新しい盤面と、貼ったものの選択(範囲選択の状態)。 */
-export type PasteResult = { ok: true; board: BoardState; selection: MultiSelection } | { ok: false; reason: string };
+/** 貼ったものの外接(格子点。部品の端子と配線の端点の最小・最大)。 */
+export interface PasteBounds {
+  min: GridPoint;
+  max: GridPoint;
+}
+
+/** 貼り付けの結果。貼れたら新しい盤面と、貼ったものの選択(範囲選択の状態)と外接(次に貼る基準・表示を動かす範囲に使う)。 */
+export type PasteResult = { ok: true; board: BoardState; selection: MultiSelection; bounds: PasteBounds } | { ok: false; reason: string };
 
 type PasteStage = StageLike & Parameters<typeof availableCount>[0];
 
@@ -90,7 +96,17 @@ function clipBounds(clip: Clip): { min: GridPoint; max: GridPoint } {
 }
 
 /** 写したものの左上。 */
-const clipOrigin = (clip: Clip): GridPoint => clipBounds(clip).min;
+export const clipOrigin = (clip: Clip): GridPoint => clipBounds(clip).min;
+
+/** (dx, dy) ずらして貼ったときの外接。 */
+function shiftedBounds(clip: Clip, dx: number, dy: number): PasteBounds {
+  const { min, max } = clipBounds(clip);
+  return { min: { x: min.x + dx, y: min.y + dy }, max: { x: max.x + dx, y: max.y + dy } };
+}
+
+/** 近さ(|dx|+|dy|)・|dy|・|dx| の小さい順。`pasteClipAt` と、塞がっているときの探し方で同じ並べ方を使う。 */
+const nearer = (a: { sx: number; sy: number }, b: { sx: number; sy: number }): number =>
+  Math.abs(a.sx) + Math.abs(a.sy) - (Math.abs(b.sx) + Math.abs(b.sy)) || Math.abs(a.sy) - Math.abs(b.sy) || Math.abs(a.sx) - Math.abs(b.sx);
 
 /** (dx, dy) ずらして貼った盤面と、貼ったものの id。新しい id はほかと重ならない。 */
 function placed(board: BoardState, clip: Clip, dx: number, dy: number): { board: BoardState; parts: Set<string>; wires: Set<string> } {
@@ -120,22 +136,26 @@ function tryPaste(board: BoardState, stage: PasteStage, clip: Clip, dx: number, 
     ok: true,
     board: next,
     selection: { parts: [...put.parts], wires: next.wires.filter((w) => put.wires.has(w.id)).map((w) => w.id) },
+    bounds: shiftedBounds(clip, dx, dy),
   };
 }
 
 /**
  * 貼り付ける。面の決まり(`pasteProblem`)を満たさなければ全体を断る。
- * 位置は、コピーした位置から (2, 2) ずらした所を先に試し、置けなければ盤の左上から行ごとに、置ける最初の位置。
- * 置けるかの調べ方は平行移動(`movedProblem`)と同じ。貼ったものは範囲選択の状態(selection)で返す。
+ * 位置は、基準の位置(`anchor` = 前に貼った所の左上。なければコピーした所)から (2, 2) ずらした所を先に試す。
+ * 置けなければ、そこから近い順(`nearer`)に盤全体の位置を試す(左上からは探さない)。
+ * 置けるかの調べ方は平行移動(`movedProblem`)と同じ。貼ったものは範囲選択の状態(selection)と外接(bounds)で返す。
  */
-export function pasteClip(board: BoardState, stage: PasteStage, clip: Clip, save?: SaveData): PasteResult {
+export function pasteClip(board: BoardState, stage: PasteStage, clip: Clip, save?: SaveData, anchor?: GridPoint): PasteResult {
   const problem = pasteProblem(board, stage, clip, save);
   if (problem) return { ok: false, reason: problem };
   const origin = clipOrigin(clip);
-  const tries: { dx: number; dy: number }[] = [{ dx: FIRST_OFFSET, dy: FIRST_OFFSET }];
-  for (let y = 0; y < stage.board.rows; y++) for (let x = 0; x < stage.board.cols; x++) tries.push({ dx: x - origin.x, dy: y - origin.y });
-  for (const { dx, dy } of tries) {
-    const r = tryPaste(board, stage, clip, dx, dy);
+  const first = { x: (anchor ?? origin).x + FIRST_OFFSET, y: (anchor ?? origin).y + FIRST_OFFSET };
+  const tries: { sx: number; sy: number }[] = [];
+  for (let y = 0; y < stage.board.rows; y++) for (let x = 0; x < stage.board.cols; x++) tries.push({ sx: x - first.x, sy: y - first.y });
+  tries.sort(nearer);
+  for (const t of [{ sx: 0, sy: 0 }, ...tries]) {
+    const r = tryPaste(board, stage, clip, first.x - origin.x + t.sx, first.y - origin.y + t.sy);
     if (r) return r;
   }
   return { ok: false, reason: REASON_NO_ROOM };
@@ -157,8 +177,7 @@ export function pasteClipAt(board: BoardState, stage: PasteStage, clip: Clip, at
   const baseY = at.y - Math.round((min.y + max.y) / 2);
   const shifts: { sx: number; sy: number }[] = [];
   for (let sy = -NEAR_RANGE; sy <= NEAR_RANGE; sy++) for (let sx = -NEAR_RANGE; sx <= NEAR_RANGE; sx++) shifts.push({ sx, sy });
-  const dist = (s: { sx: number; sy: number }): number => Math.abs(s.sx) + Math.abs(s.sy);
-  shifts.sort((a, b) => dist(a) - dist(b) || Math.abs(a.sy) - Math.abs(b.sy) || Math.abs(a.sx) - Math.abs(b.sx));
+  shifts.sort(nearer);
   for (const { sx, sy } of shifts) {
     const r = tryPaste(board, stage, clip, baseX + sx, baseY + sy);
     if (r) return r;

@@ -1,6 +1,7 @@
 // 選択のコピーと貼り付け(T254)。selection.ts から呼ぶ。
 import { pushBoard } from '../state';
-import { lastClip, setLastClip } from '../lastClip';
+import { lastClip, lastClipAnchor, setLastClip, setLastClipAnchor } from '../lastClip';
+import { CELL } from './geometry';
 import { copiedText, copySelection, pasteClip, pasteClipAt } from './clipboard';
 import type { BoardState, GridPoint } from '../../board/model';
 import type { Clip, PasteResult } from './clipboard';
@@ -42,6 +43,10 @@ export function createSelectionClip(ctx: InteractionCtx, flash: (message: string
     ctx.multi = r.selection;
     pushBoard(store, r.board);
     ctx.render();
+    setLastClipAnchor(r.bounds.min); // 続けて貼ると、ここから (2, 2) ずつ右下へ並ぶ
+    // 貼ったもの(値の文字の分に 1 マスの余白)が表示の外なら、見える所までパンする
+    const { min, max } = r.bounds;
+    opts.viewport.reveal({ x: min.x * CELL, y: min.y * CELL, w: (max.x - min.x) * CELL, h: (max.y - min.y) * CELL }, CELL);
     return true;
   };
   return {
@@ -58,7 +63,7 @@ export function createSelectionClip(ctx: InteractionCtx, flash: (message: string
       opts.onToolChange(); // 「貼り付け」を押せるようにする
       return true;
     },
-    paste: () => apply((board, clip) => pasteClip(board, stage, clip, store.getState().save)),
+    paste: () => apply((board, clip) => pasteClip(board, stage, clip, store.getState().save, lastClipAnchor() ?? undefined)),
     pasteAt: (at) => apply((board, clip) => pasteClipAt(board, stage, clip, at, store.getState().save)),
   };
 }

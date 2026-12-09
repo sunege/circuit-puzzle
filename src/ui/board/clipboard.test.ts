@@ -59,14 +59,51 @@ describe('pasteClip', () => {
     expect(wire).toMatchObject({ from: { x: 6, y: 5 }, to: { x: 6, y: 8 } });
   });
 
-  it('塞がっていると、盤の左上から行ごとに次の空きを探す', () => {
+  it('塞がっていると、(2, 2) ずらした所のまわりの近い空きに置く(左上へは行かない)', () => {
     // (2,2) ずらした先(4,5)に別の部品を置いて塞ぐ
     const blocked = addPart(source(), { type: 'resistor', x: 4, y: 5, value: 100 });
     const r = pasteClip(blocked, free, clip);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     const pasted = r.board.parts.find((p) => p.id === r.selection.parts[0]);
-    expect(pasted).toMatchObject({ x: 0, y: 0 }); // 写したものの左上(2,3)が盤の左上へ
+    expect(pasted).toBeDefined();
+    expect(pasted).not.toMatchObject({ x: 4, y: 5 });
+    expect(Math.abs(pasted!.x - 4) + Math.abs(pasted!.y - 5)).toBeLessThanOrEqual(3);
+    expect(r.bounds.min).toEqual({ x: pasted!.x, y: pasted!.y }); // 抵抗の左端が外接の左上
+  });
+
+  it('基準を渡すと、その位置から (2, 2) ずらした所に置く。基準なしはコピー元が基準', () => {
+    const r = pasteClip(EMPTY_BOARD, free, clip, undefined, { x: 5, y: 1 });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const pasted = r.board.parts.find((p) => p.id === r.selection.parts[0]);
+    expect(pasted).toMatchObject({ x: 7, y: 3 }); // 基準 (5,1) + (2,2) = (7,3) に、写したものの左上が来る
+    const plain = pasteClip(EMPTY_BOARD, free, clip);
+    expect(plain.ok && plain.bounds.min).toEqual({ x: 4, y: 5 }); // 基準なし: コピー元の左上 (2,3) + (2,2)
+  });
+
+  it('部品セットの面 3「電圧を分ける」と同じ流れ: 続けて貼ると (3,3)・(5,5)・(7,7) と階段状に並ぶ', () => {
+    const stage = { board: { cols: 16, rows: 11 } };
+    // 電池は (6,8)〜(6,10) の縦置き(固定)。抵抗 10 kΩ を (1,1) に置いてコピー
+    let b = addPart(EMPTY_BOARD, { type: 'battery', x: 6, y: 10, value: 5, rot: 270, fixed: true });
+    b = addPart(b, { type: 'resistor', x: 1, y: 1, value: 10000 });
+    const one = copySelection(b, { parts: ['p2'], wires: [] })!;
+    let anchor: { x: number; y: number } | undefined;
+    const placedAt: { x: number; y: number }[] = [];
+    for (let i = 0; i < 3; i++) {
+      const r = pasteClip(b, stage, one, undefined, anchor);
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      const p = r.board.parts.find((q) => q.id === r.selection.parts[0])!;
+      placedAt.push({ x: p.x, y: p.y });
+      anchor = r.bounds.min; // 貼るたびに基準を更新
+      b = r.board;
+    }
+    expect(placedAt).toEqual([
+      { x: 3, y: 3 },
+      { x: 5, y: 5 },
+      { x: 7, y: 7 },
+    ]);
   });
 
   it('どこにも置けなければ「置ける場所がありません」', () => {

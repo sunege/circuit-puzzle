@@ -61,6 +61,23 @@ export function panBy(view: ViewState, dxPx: number, dyPx: number): ViewState {
   return { ...view, x: view.x - dxPx / view.scale, y: view.y - dyPx / view.scale };
 }
 
+/**
+ * rect(ワールド座標)に margin(ワールド単位)の余白を足した範囲が表示に入るよう、拡大率はそのままで最小だけ動かす。
+ * 入っていれば同じ view を返す。表示より大きいときは、範囲の左上を表示の左上に合わせる。
+ */
+export function revealRect(view: ViewState, rect: Rect, size: Size, margin: number): ViewState {
+  const fit = (from: number, len: number, lo: number, span: number): number => {
+    const a = from - margin;
+    const b = from + len + margin;
+    if (b - a > span || a < lo) return a; // 大きすぎるか、先頭側にはみ出す: 先頭を合わせる
+    if (b > lo + span) return b - span; // 末尾側にはみ出す: 末尾を合わせる
+    return lo;
+  };
+  const x = fit(rect.x, rect.w, view.x, size.w / view.scale);
+  const y = fit(rect.y, rect.h, view.y, size.h / view.scale);
+  return x === view.x && y === view.y ? view : { ...view, x, y };
+}
+
 /** 盤面が画面の外へ完全に消えないようにする(表示領域と盤面の重なりを半分以上に保つ)。 */
 export function clampView(view: ViewState, bounds: Rect, size: Size): ViewState {
   const vw = size.w / view.scale;
