@@ -1,5 +1,6 @@
-import type { BoardState } from '../../board/model';
+import type { BoardState, GridPoint } from '../../board/model';
 import { pushBoard } from '../state';
+import { CELL } from './geometry';
 import { hitPart } from '../placement';
 import { hitFixedWire, hitWire } from '../wiring';
 import type { InteractionCtx } from './context';
@@ -74,22 +75,31 @@ export function commitErase(ctx: InteractionCtx, sel: MultiSelection): void {
   pushBoard(ctx.opts.store, next);
 }
 
-/** 右クリックした点の部品か配線をすぐ消す。固定ならトーストの文言を返す。何もなければ null。 */
-export function rightClickErase(ctx: InteractionCtx, w: Point, scale: number): string | null {
+/** 右クリックの結果。erased は消した、fixed は固定で消せない(文言)、empty は何もない所。 */
+export type RightClickResult = { kind: 'erased' } | { kind: 'fixed'; message: string } | { kind: 'empty' };
+
+/** 右クリックした点の部品か配線をすぐ消す。固定なら文言つき、何もなければ empty。 */
+export function rightClickErase(ctx: InteractionCtx, w: Point, scale: number): RightClickResult {
   const board = ctx.present();
   const allFixed = new Set(board.parts.filter((p) => p.fixed).map((p) => p.id));
   const partId = hitPart(board, w.x, w.y, scale, allFixed);
   if (partId) {
-    if (allFixed.has(partId)) return '固定の部品は消せません';
+    if (allFixed.has(partId)) return { kind: 'fixed', message: '固定の部品は消せません' };
     commitErase(ctx, { parts: [partId], wires: [] });
-    return null;
+    return { kind: 'erased' };
   }
   const wireId = hitWire(board, w.x, w.y, scale);
   if (wireId) {
     commitErase(ctx, { parts: [], wires: [wireId] });
-    return null;
+    return { kind: 'erased' };
   }
-  return hitFixedWire(board, w.x, w.y, scale) ? '固定の配線は消せません' : null;
+  return hitFixedWire(board, w.x, w.y, scale) ? { kind: 'fixed', message: '固定の配線は消せません' } : { kind: 'empty' };
+}
+
+/** ワールド座標に一番近い格子点(盤の外なら盤の中に収める)。 */
+export function nearestGridPoint(w: Point, cols: number, rows: number): GridPoint {
+  const clamp = (v: number, max: number): number => Math.min(max, Math.max(0, v));
+  return { x: clamp(Math.round(w.x / CELL), cols - 1), y: clamp(Math.round(w.y / CELL), rows - 1) };
 }
 
 /**
@@ -97,8 +107,14 @@ export function rightClickErase(ctx: InteractionCtx, w: Point, scale: number): s
  * タッチ・ペンの長押しでも contextmenu が来るので、直前のポインタがマウスのときだけ消す。
  * 戻り値は後始末。
  */
-export function attachRightClickErase(ctx: InteractionCtx, locked: boolean, flash: (message: string) => void, toWorld: (cx: number, cy: number) => Point): () => void {
-  const { svg, viewport } = ctx.opts;
+export function attachRightClickErase(
+  ctx: InteractionCtx,
+  locked: boolean,
+  flash: (message: string) => void,
+  toWorld: (cx: number, cy: number) => Point,
+  pasteAt: (at: GridPoint) => void,
+): () => void {
+  const { svg, viewport, stage } = ctx.opts;
   let lastType = '';
   const onDown = (e: PointerEvent): void => {
     lastType = e.pointerType;
@@ -106,8 +122,11 @@ export function attachRightClickErase(ctx: InteractionCtx, locked: boolean, flas
   const onMenu = (e: MouseEvent): void => {
     e.preventDefault();
     if (locked || lastType !== 'mouse') return;
-    const message = rightClickErase(ctx, toWorld(e.clientX, e.clientY), viewport.getView().scale);
-    if (message) flash(message);
+    const w = toWorld(e.clientX, e.clientY);
+    const r = rightClickErase(ctx, w, viewport.getView().scale);
+    if (r.kind === 'fixed') flash(r.message);
+    // 何もない所なら、コピーしたものをカーソルの近くに貼る(コピーしていなければ pasteAt は何もしない。T265)
+    if (r.kind === 'empty') pasteAt(nearestGridPoint(w, stage.board.cols, stage.board.rows));
     ctx.render();
   };
   svg.addEventListener('pointerdown', onDown, true);

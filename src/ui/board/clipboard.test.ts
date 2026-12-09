@@ -3,7 +3,7 @@ import { EMPTY_BOARD, addPart, addWire, setPartTiming } from '../../board/model'
 import type { BoardState } from '../../board/model';
 import { createInitialSave } from '../../game/progress';
 import { LAB_STAGE } from '../../stages/lab';
-import { copiedText, copySelection, pasteClip } from './clipboard';
+import { copiedText, copySelection, pasteClip, pasteClipAt } from './clipboard';
 
 // 自由な面(上限は FREE_LIMITS)。盤は 16 x 10
 const free = { board: { cols: 16, rows: 10 } };
@@ -113,5 +113,49 @@ describe('pasteClip', () => {
     const ids = [...r2.board.parts.map((p) => p.id), ...r2.board.wires.map((w) => w.id)];
     expect(new Set(ids).size).toBe(ids.length);
     expect(r2.board.parts).toHaveLength(4);
+  });
+});
+
+describe('pasteClipAt(右クリックで近くに貼る)', () => {
+  // 外接は x 2〜6・y 3〜6(配線を含む)。中心は (4, round(4.5)=5)
+  const clip = copySelection(source(), { parts: ['p1', 'p2'], wires: ['w1'] })!;
+  const resistorAt = (r: ReturnType<typeof pasteClipAt>): { x: number; y: number } | undefined => {
+    if (!r.ok) return undefined;
+    return r.board.parts.find((p) => p.id === r.selection.parts[0]);
+  };
+
+  it('空いていれば、外接の中心が at に来る', () => {
+    const r = pasteClipAt(EMPTY_BOARD, free, clip, { x: 8, y: 5 });
+    expect(r.ok).toBe(true);
+    // 中心(4, 5)→(8, 5): ずれは (+4, 0)。抵抗の左端 (2,3) → (6,3)
+    expect(resistorAt(r)).toMatchObject({ x: 6, y: 3 });
+    if (r.ok) expect(r.selection.parts).toHaveLength(2);
+  });
+
+  it('at がふさがっていれば、2 マス以内の近い所に置く', () => {
+    const blocked = addPart(EMPTY_BOARD, { type: 'resistor', x: 6, y: 3, value: 100 });
+    const r = pasteClipAt(blocked, free, clip, { x: 8, y: 5 });
+    expect(r.ok).toBe(true);
+    const p = resistorAt(r);
+    expect(p).toBeDefined();
+    expect(Math.abs(p!.x - 6)).toBeLessThanOrEqual(2);
+    expect(Math.abs(p!.y - 3)).toBeLessThanOrEqual(2);
+    expect(p).not.toMatchObject({ x: 6, y: 3 });
+  });
+
+  it('近くが全部ふさがっていれば断る。遠くに空きがあっても置かない', () => {
+    // at の周り(ずれ ±2 の範囲)を、小さな抵抗でびっしり埋める
+    let b = EMPTY_BOARD;
+    for (let y = 1; y <= 9; y += 2) for (let x = 3; x <= 13; x += 2) b = addPart(b, { type: 'resistor', x, y, value: 100 });
+    const r = pasteClipAt(b, { board: { cols: 40, rows: 10 } }, clip, { x: 8, y: 5 });
+    expect(r).toEqual({ ok: false, reason: 'ここには貼り付けられません' });
+  });
+
+  it('面の上限を超えるときは pasteProblem の理由が先に返る', () => {
+    let b = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 100 });
+    b = addPart(b, { type: 'resistor', x: 6, y: 1, value: 100 });
+    b = addPart(b, { type: 'resistor', x: 11, y: 1, value: 100 });
+    const r = pasteClipAt(b, limited, clip, { x: 8, y: 7 });
+    expect(r).toEqual({ ok: false, reason: '抵抗が面の上限(3 個)を超えます' });
   });
 });

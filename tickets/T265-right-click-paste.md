@@ -54,3 +54,6 @@ PC で、盤の何もない所を右クリックしたら、コピーしたも�
 
 ## 実装メモ
 
+- `rightClickErase` は `{kind: 'erased'|'fixed'|'empty'}` を返す形に変え、`attachRightClickErase` の最後の引数に `pasteAt(at)` を足した(gesture.ts が `selection.pasteAt` を渡す)。
+- 格子点への丸めは `eraseGesture.ts` の `nearestGridPoint`。仕様の数値・文言は変更なし。
+- 右クリックのヘルプ行(playKeys.ts)と貼り付けボタンの title も更新。プレビュー確認は管理者が行う。

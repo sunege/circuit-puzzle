@@ -1,7 +1,7 @@
 import { CATALOG } from '../../board/catalog';
 import type { ItemKey } from '../../board/items';
 import { removePart, removeWire, setPartSetting, setPartTiming } from '../../board/model';
-import type { BoardState } from '../../board/model';
+import type { BoardState, GridPoint } from '../../board/model';
 import { rotateCheck } from '../placement';
 import { isTimingLocked, stageMarkers } from '../../stages/types';
 import { movableFixedPartIds } from '../../stages/fixtures';
@@ -33,6 +33,8 @@ export interface Selection {
   copy(): boolean;
   /** コピーしたものを貼る(T254)。貼れたら true。 */
   paste(): boolean;
+  /** 格子点の近くに貼る(右クリック。T265)。貼れたら true。 */
+  pasteAt(at: GridPoint): boolean;
   /** 盤の上端のバナーに理由を一時的に出す(置けなかった・回せない・OUT を動かせない)。 */
   flash(message: string, ms?: number): void;
   /** render の終わりに: ツールバー・案内を今の選択に合わせる。moving は部品の移動中(ツールバーを隠す)。 */
@@ -352,6 +354,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
     rotateSelected,
     copy: clip.copy,
     paste: clip.paste,
+    pasteAt: clip.pasteAt,
     flash: flashHint,
     sync,
     onKey,

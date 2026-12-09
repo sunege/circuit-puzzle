@@ -312,7 +312,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
   svg.addEventListener('pointerup', onUp);
   svg.addEventListener('pointercancel', onCancel);
   svg.addEventListener('pointerleave', hover.clear);
-  const detachRightClick = attachRightClickErase(ctx, locked, (m) => selection.flash(m), toWorld);
+  const detachRightClick = attachRightClickErase(ctx, locked, (m) => selection.flash(m), toWorld, (at) => void selection.pasteAt(at));
 
   return {
     wiring: () => (gesture?.kind === 'wire' ? gesture : null),

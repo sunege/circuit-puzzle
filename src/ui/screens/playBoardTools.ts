@@ -48,7 +48,7 @@ export function createBoardToolButtons(lab = false, locked = false, withScope = 
   );
   const paste = h(
     'button',
-    { class: 'btn board-paste', type: 'button', 'aria-label': 'コピーした部品と配線を貼り付ける', title: `貼り付け (${SHORTCUTS.paste})`, disabled: '' },
+    { class: 'btn board-paste', type: 'button', 'aria-label': 'コピーした部品と配線を貼り付ける', title: `貼り付け (${SHORTCUTS.paste}。何もない所を右クリックでその場所に)`, disabled: '' },
     '📋',
     h('span', { class: 'wide-only' }, ' 貼り付け'), // スマホ幅では絵だけ(道具の行に収める)
   );

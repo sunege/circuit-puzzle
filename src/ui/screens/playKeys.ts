@@ -52,6 +52,7 @@ const HELP_ROWS: ReadonlyArray<readonly [string, string]> = [
   ['Space', '再生の行: 再生 / 一時停止'],
   ['← / →', '再生の行: 時刻を動かす(Shift で大きく)。Home / End で先頭 / 最後'],
   ['Ctrl/⌘+C / Ctrl/⌘+V', '選んだ部品・配線をコピー / 貼り付け'],
+  ['右クリック(何もない所)', 'コピーしたものをその場所の近くに貼る(PC)'],
   ['Ctrl/⌘+Z', '元に戻す'],
   ['Ctrl/⌘+Shift+Z・Ctrl+Y', 'やり直す'],
   ['ドラッグ(何もない所)', '盤を動かす'],

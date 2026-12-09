@@ -26,6 +26,7 @@ export type PasteResult = { ok: true; board: BoardState; selection: MultiSelecti
 type PasteStage = StageLike & Parameters<typeof availableCount>[0];
 
 const REASON_NO_ROOM = '置ける場所がありません';
+const REASON_NO_PASTE_HERE = 'ここには貼り付けられません';
 /** まず試す、コピーした位置からのずれ(マス)。 */
 const FIRST_OFFSET = 2;
 
@@ -74,11 +75,16 @@ export function pasteProblem(board: BoardState, stage: PasteStage, clip: Clip, s
   return null;
 }
 
-/** 写したものの左上(部品の端子と配線の端点の最小の x・y)。 */
-function clipOrigin(clip: Clip): GridPoint {
+/** 写したものの外接(部品の端子と配線の端点の最小・最大の x・y)。 */
+function clipBounds(clip: Clip): { min: GridPoint; max: GridPoint } {
   const points = [...clip.parts.flatMap((p) => terminalPositions(p)), ...clip.wires.flatMap((w) => [w.from, w.to])];
-  return { x: Math.min(...points.map((q) => q.x)), y: Math.min(...points.map((q) => q.y)) };
+  const xs = points.map((q) => q.x);
+  const ys = points.map((q) => q.y);
+  return { min: { x: Math.min(...xs), y: Math.min(...ys) }, max: { x: Math.max(...xs), y: Math.max(...ys) } };
 }
+
+/** 写したものの左上。 */
+const clipOrigin = (clip: Clip): GridPoint => clipBounds(clip).min;
 
 /** (dx, dy) ずらして貼った盤面と、貼ったものの id。新しい id はほかと重ならない。 */
 function placed(board: BoardState, clip: Clip, dx: number, dy: number): { board: BoardState; parts: Set<string>; wires: Set<string> } {
@@ -98,6 +104,19 @@ function placed(board: BoardState, clip: Clip, dx: number, dy: number): { board:
   return { board: next, parts, wires };
 }
 
+/** (dx, dy) ずらして置けるなら、その結果。置けなければ null。 */
+function tryPaste(board: BoardState, stage: PasteStage, clip: Clip, dx: number, dy: number): PasteResult | null {
+  const put = placed(board, clip, dx, dy);
+  if (movedProblem(put.board, stage, put.parts, put.wires)) return null;
+  const next = normalizeWires(put.board);
+  // 同じ位置の配線(すでにあるもの)は 1 本にまとめられるので、残った id だけを選ぶ
+  return {
+    ok: true,
+    board: next,
+    selection: { parts: [...put.parts], wires: next.wires.filter((w) => put.wires.has(w.id)).map((w) => w.id) },
+  };
+}
+
 /**
  * 貼り付ける。面の決まり(`pasteProblem`)を満たさなければ全体を断る。
  * 位置は、コピーした位置から (2, 2) ずらした所を先に試し、置けなければ盤の左上から行ごとに、置ける最初の位置。
@@ -110,16 +129,33 @@ export function pasteClip(board: BoardState, stage: PasteStage, clip: Clip, save
   const tries: { dx: number; dy: number }[] = [{ dx: FIRST_OFFSET, dy: FIRST_OFFSET }];
   for (let y = 0; y < stage.board.rows; y++) for (let x = 0; x < stage.board.cols; x++) tries.push({ dx: x - origin.x, dy: y - origin.y });
   for (const { dx, dy } of tries) {
-    const put = placed(board, clip, dx, dy);
-    const bad = movedProblem(put.board, stage, put.parts, put.wires);
-    if (bad) continue;
-    const next = normalizeWires(put.board);
-    // 同じ位置の配線(すでにあるもの)は 1 本にまとめられるので、残った id だけを選ぶ
-    return {
-      ok: true,
-      board: next,
-      selection: { parts: [...put.parts], wires: next.wires.filter((w) => put.wires.has(w.id)).map((w) => w.id) },
-    };
+    const r = tryPaste(board, stage, clip, dx, dy);
+    if (r) return r;
   }
   return { ok: false, reason: REASON_NO_ROOM };
+}
+
+/** 右クリックで貼るとき、`at` からどれだけ離れた所まで探すか(マス。縦横とも)。 */
+const NEAR_RANGE = 2;
+
+/**
+ * カーソルの近く(格子点 `at`)に貼る。写したものの外接の中心を `at` に合わせ、置けなければ
+ * 縦横 2 マス以内のずれを近い順(|dx|+|dy|、同じなら dy、dx の小さい順)に試す。遠くへは探さない。
+ * 面の決まり(`pasteProblem`)は `pasteClip` と同じく先に調べる。
+ */
+export function pasteClipAt(board: BoardState, stage: PasteStage, clip: Clip, at: GridPoint, save?: SaveData): PasteResult {
+  const problem = pasteProblem(board, stage, clip, save);
+  if (problem) return { ok: false, reason: problem };
+  const { min, max } = clipBounds(clip);
+  const baseX = at.x - Math.round((min.x + max.x) / 2);
+  const baseY = at.y - Math.round((min.y + max.y) / 2);
+  const shifts: { sx: number; sy: number }[] = [];
+  for (let sy = -NEAR_RANGE; sy <= NEAR_RANGE; sy++) for (let sx = -NEAR_RANGE; sx <= NEAR_RANGE; sx++) shifts.push({ sx, sy });
+  const dist = (s: { sx: number; sy: number }): number => Math.abs(s.sx) + Math.abs(s.sy);
+  shifts.sort((a, b) => dist(a) - dist(b) || Math.abs(a.sy) - Math.abs(b.sy) || Math.abs(a.sx) - Math.abs(b.sx));
+  for (const { sx, sy } of shifts) {
+    const r = tryPaste(board, stage, clip, baseX + sx, baseY + sy);
+    if (r) return r;
+  }
+  return { ok: false, reason: REASON_NO_PASTE_HERE };
 }
