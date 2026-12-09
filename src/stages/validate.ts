@@ -2,7 +2,7 @@ import type { Wire } from '../board/model';
 import type { StageDef } from './types';
 import { checkConsistency } from './validateCheck';
 import {
-  allowed, arr, blackBox, board, fail, fault, hints, int, itemCounts, judgeSpec, kitCounts, marker, num, obj, part, probe, slot, str, switchEvents, wire, counts,
+  allowed, arr, blackBox, board, fail, fault, hints, int, itemCounts, judgeSpec, kitEntries, marker, num, obj, part, probe, slot, str, switchEvents, wire, counts,
 } from './validateParse';
 
 /** JSON から読んだ値を検証して StageDef にする。不正なら理由つきの Error。 */
@@ -33,7 +33,7 @@ export function validateStage(raw: unknown): StageDef {
   if (o.dtS !== undefined) stage.dtS = num(o.dtS, 'dtS');
   if (o.allowedValues !== undefined) stage.allowedValues = allowed(o.allowedValues, 'allowedValues');
   if (o.kit !== undefined) {
-    stage.kit = kitCounts(o.kit, 'kit');
+    stage.kit = kitEntries(o.kit, 'kit');
     if (o.limits !== undefined || o.allowedValues !== undefined) fail('kit', 'は limits・allowedValues と同時に書けません');
   }
   if (o.switchEvents !== undefined) stage.switchEvents = switchEvents(o.switchEvents, 'switchEvents');

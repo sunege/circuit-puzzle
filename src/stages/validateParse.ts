@@ -1,5 +1,5 @@
-import { PART_TYPES } from '../board/catalog';
-import { parseItemKey } from '../board/items';
+import { CATALOG, PART_TYPES } from '../board/catalog';
+import { hasItemValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { isValuedType, timingProblem } from '../board/model';
 import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, SwitchTiming, Wire } from '../board/model';
@@ -174,15 +174,27 @@ export function itemCounts(v: unknown, path: string): Record<ItemKey, number> {
   return out;
 }
 
-/** 部品セット(T258): 品物のキー → 個数(1 以上の整数)。1 つ以上。 */
-export function kitCounts(v: unknown, path: string): Record<ItemKey, number> {
+/** 部品セット(T258・T264): 種類 → { count(1 以上の整数), values(値のある種類だけ。空でない・重複なし。小さい順に直す) }。1 種類以上。 */
+export function kitEntries(v: unknown, path: string): NonNullable<StageDef['kit']> {
   const o = obj(v, path);
-  const out: Record<ItemKey, number> = {};
-  for (const [k, n] of Object.entries(o)) {
-    if (!parseItemKey(k)) fail(`${path}.${k}`, 'は品物のキー(resistor:1000、npn など)でなければなりません');
-    out[k] = int(n, `${path}.${k}`, 1);
+  const out: NonNullable<StageDef['kit']> = {};
+  for (const [k, e] of Object.entries(o)) {
+    const type = k as PartType;
+    if (!PART_TYPES.includes(type) || !CATALOG[type].placeable) fail(`${path}.${k}`, 'は置ける部品の種類でなければなりません');
+    const eo = obj(e, `${path}.${k}`);
+    const count = int(eo.count, `${path}.${k}.count`, 1);
+    if (!hasItemValue(type)) {
+      if (eo.values !== undefined) fail(`${path}.${k}.values`, 'は値のない種類には書けません');
+      out[type] = { count };
+      continue;
+    }
+    const values = arr(eo.values, `${path}.${k}.values`).map((n, i) => num(n, `${path}.${k}.values[${i}]`));
+    if (values.length === 0) fail(`${path}.${k}.values`, 'は空にできません');
+    if (new Set(values).size !== values.length) fail(`${path}.${k}.values`, 'に重複があります');
+    for (const x of values) if (parseItemKey(itemKey(type, x)) === null) fail(`${path}.${k}.values`, `の ${x} は使える値ではありません`);
+    out[type] = { count, values: [...values].sort((a, b) => a - b) };
   }
-  if (Object.keys(out).length === 0) fail(path, 'は 1 つ以上の品物が必要です');
+  if (Object.keys(out).length === 0) fail(path, 'は 1 つ以上の種類が必要です');
   return out;
 }
 

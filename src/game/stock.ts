@@ -4,6 +4,8 @@ import { itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, ValuedType } from '../board/model';
 import { getStage } from '../stages';
+import { kitHasItem, kitTypeTotal } from '../stages/kit';
+import type { Kit } from '../stages/kit';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { INITIAL_INVENTORY, debutStageOf, priceOf } from './economy';
@@ -95,15 +97,14 @@ export function fitBoardToStock(save: SaveData, stage: StageDef, board: BoardSta
   return parts.length === board.parts.length ? board : { ...board, parts };
 }
 
-/** 部品セットの個数を超える部品(と部品セットにない品物の部品)を後ろから外す。固定部品・配線は残す。 */
-function fitBoardToKit(kit: Record<ItemKey, number>, board: BoardState): BoardState {
-  const used = new Map<ItemKey, number>();
+/** 部品セットにない値の部品と、種類の数を超える部品を後ろから外す。固定部品・配線は残す。 */
+function fitBoardToKit(kit: Kit, board: BoardState): BoardState {
+  const used: Partial<Record<PartType, number>> = {};
   const parts = board.parts.filter((p) => {
     if (p.fixed) return true;
-    const key = partItemKey(p);
-    const n = used.get(key) ?? 0;
-    if (n >= (kit[key] ?? 0)) return false;
-    used.set(key, n + 1);
+    const n = used[p.type] ?? 0;
+    if (!kitHasItem(kit, p.type, p.value) || n >= kitTypeTotal(kit, p.type)) return false;
+    used[p.type] = n + 1;
     return true;
   });
   return parts.length === board.parts.length ? board : { ...board, parts };

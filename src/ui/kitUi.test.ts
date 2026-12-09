@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_BOARD, addPart } from '../board/model';
+import { EMPTY_BOARD, addPart, setPartValue, validateBoard } from '../board/model';
 import type { BoardState } from '../board/model';
 import { createInitialSave, fitBoardToStock, placeableItemCount } from '../game/progress';
+import { getStage } from '../stages';
 import { kitStage54 } from '../stages/kitFixture';
-import { pasteClip } from './board/clipboard';
+import { constraintsOf } from '../stages/types';
+import { pasteClip, pasteProblem } from './board/clipboard';
 import type { Clip } from './board/clipboard';
 import { availableCount } from './placement';
 import { swapChipInfo, swapChoice } from './swapModel';
@@ -17,9 +19,10 @@ const stage = kitStage54({ 'resistor:100000': 1 });
 const put = (b: BoardState, value: number, y: number) => addPart(b, { type: 'resistor', x: 1, y, value });
 
 describe('部品セットの面の置ける数・トレイ', () => {
-  it('placeableItemCount: 部品セットの個数 − 盤上の同じ品物(部品セットにないキーは 0)', () => {
-    expect(placeableItemCount(save, stage, EMPTY_BOARD, 'resistor:470')).toBe(2);
-    expect(placeableItemCount(save, stage, put(EMPTY_BOARD, 470, 1), 'resistor:470')).toBe(1);
+  it('placeableItemCount: 種類の数 − 盤上の同じ種類(values にない値・部品セットにない種類は 0)', () => {
+    expect(placeableItemCount(save, stage, EMPTY_BOARD, 'resistor:470')).toBe(7);
+    expect(placeableItemCount(save, stage, put(EMPTY_BOARD, 1000, 1), 'resistor:470')).toBe(6);
+    expect(placeableItemCount(save, stage, EMPTY_BOARD, 'diode')).toBe(0);
     expect(placeableItemCount(save, stage, EMPTY_BOARD, 'resistor:2200')).toBe(0);
     expect(availableCount(stage, EMPTY_BOARD, 'npn')).toBe(1);
   });
@@ -28,54 +31,72 @@ describe('部品セットの面の置ける数・トレイ', () => {
     expect(trayItems(save, stage, 'diode')).toEqual([]);
     expect(favoriteItems(save, stage, 'resistor')).toEqual([]);
   });
-  it('右肩は「盤上/上限」', () => {
+  it('右肩は「盤上/count」', () => {
     expect(tabCountText(stage, put(EMPTY_BOARD, 470, 1), 'resistor')).toBe('1/7');
   });
-  it('defaultPlaceKey: 最後に使った値(残りあり)→ 小さい順で最初に残りのある値', () => {
+  it('defaultPlaceKey: 最後に使った値(values にある)→ values の最小', () => {
     expect(defaultPlaceKey(save, stage, EMPTY_BOARD, 'resistor')).toBe('resistor:470');
     expect(defaultPlaceKey(save, stage, EMPTY_BOARD, 'resistor', 'resistor:10000')).toBe('resistor:10000');
+    expect(defaultPlaceKey(save, stage, EMPTY_BOARD, 'resistor', 'resistor:2200')).toBe('resistor:470'); // values にない
     let b = put(EMPTY_BOARD, 470, 1);
     b = put(b, 470, 3);
-    expect(defaultPlaceKey(save, stage, b, 'resistor', 'resistor:470')).toBe('resistor:1000');
+    expect(defaultPlaceKey(save, stage, b, 'resistor', 'resistor:470')).toBe('resistor:470'); // 値で数は減らない
   });
-  it('fitBoardToStock: 部品セットの個数を超える部品を後ろから外す。固定部品は残す', () => {
+  it('fitBoardToStock: values にない値と、種類の数を超える部品を後ろから外す。固定部品は残す', () => {
     let b = addPart(EMPTY_BOARD, { type: 'resistor', x: 9, y: 9, value: 123, fixed: true });
-    for (let i = 0; i < 3; i++) b = put(b, 1000, 1 + i * 2);
-    b = put(b, 2200, 8);
+    for (let i = 0; i < 8; i++) b = put(b, 1000, 1 + i * 2);
+    b = put(b, 2200, 20);
     const fit = fitBoardToStock(save, stage, b);
-    expect(fit.parts.filter((p) => !p.fixed).map((p) => p.value)).toEqual([1000]);
+    expect(fit.parts.filter((p) => !p.fixed).map((p) => p.value)).toEqual(Array(7).fill(1000));
     expect(fit.parts.some((p) => p.fixed)).toBe(true);
+    const odd = fitBoardToStock(save, stage, put(put(EMPTY_BOARD, 2200, 1), 470, 3));
+    expect(odd.parts.map((p) => p.value)).toEqual([470]);
   });
 });
 
 describe('部品セットの面の交換・◀ ▶', () => {
-  let board = put(EMPTY_BOARD, 470, 1);
-  board = put(board, 470, 3); // 470 は残り 0
-  board = put(board, 1000, 5);
-  const part = board.parts[2]; // 1 kΩ
-  it('swapChoice: 残りがあれば swap(残り n)、残り 0 は押せない', () => {
-    expect(swapChoice(save, stage, board, part, 'resistor:4700')).toEqual({ kind: 'swap', left: 1 });
-    expect(swapChipInfo(swapChoice(save, stage, board, part, 'resistor:4700')).sub).toBe('残り 1');
-    const c = swapChoice(save, stage, board, part, 'resistor:470');
-    expect(c).toMatchObject({ kind: 'blocked', short: '残りなし', title: '部品セットに残っていません' });
-    expect(swapChoice(save, stage, board, part, 'resistor:1000')).toEqual({ kind: 'current' });
+  const board = put(put(EMPTY_BOARD, 470, 1), 4700, 3);
+  const part = board.parts[0]; // 470 Ω
+  it('swapChoice: values のほかの値はすべて swap(残りの文は出ない)', () => {
+    expect(swapChoice(save, stage, board, part, 'resistor:4700')).toEqual({ kind: 'swap' });
+    expect(swapChipInfo(swapChoice(save, stage, board, part, 'resistor:4700')).sub).toBe('');
+    expect(swapChoice(save, stage, board, part, 'resistor:470')).toEqual({ kind: 'current' });
+    expect(swapChoice(save, stage, board, part, 'resistor:2200')).toMatchObject({ kind: 'blocked', short: '使えません' });
   });
-  it('stepValueKey: 部品セットの値の中で、残りのあるものだけ', () => {
-    expect(stepValueKey(save, stage, board, part, 1)).toBe('resistor:4700');
-    expect(stepValueKey(save, stage, board, part, -1)).toBeNull(); // 470 は残りなし
+  it('10 kΩ と 20 kΩ だけの面でも、置いた 10 kΩ を 20 kΩ に替えられる', () => {
+    const two = kitStage54({ 'resistor:20000': 1 });
+    const b = put(put(EMPTY_BOARD, 10000, 1), 20000, 3);
+    expect(swapChoice(save, two, b, b.parts[0], 'resistor:20000').kind).toBe('swap');
+    const swapped = setPartValue(b, b.parts[0].id, 20000);
+    expect(validateBoard(swapped, constraintsOf(two))).toEqual([]);
+  });
+  it('stepValueKey: values の中で隣へ動く(残りは見ない)', () => {
+    expect(stepValueKey(save, stage, board, part, 1)).toBe('resistor:1000');
+    expect(stepValueKey(save, stage, board, part, -1)).toBeNull();
     const top = put(EMPTY_BOARD, 100000, 1).parts[0];
     expect(stepValueKey(save, stage, put(EMPTY_BOARD, 100000, 1), top, 1)).toBeNull();
+  });
+  it('まとまりの種類の交換は、行き先が count に達していれば押せない', () => {
+    const ref = getStage(54).reference.parts.filter((p) => p.type === 'npn');
+    const b = addPart(addPart(EMPTY_BOARD, { type: 'npn', x: 4, y: 4 }), { type: 'pnp', x: 8, y: 4 });
+    const withPnp = { ...stage, kit: { ...stage.kit, pnp: { count: 1 } } };
+    expect(ref.length).toBeGreaterThan(0);
+    expect(swapChoice(save, withPnp, b, b.parts[0], 'pnp')).toMatchObject({ kind: 'blocked', short: '上限' });
   });
 });
 
 describe('部品セットの面の貼り付け', () => {
-  const clip = (n: number): Clip => ({
-    parts: Array.from({ length: n }, (_, i) => ({ type: 'resistor' as const, x: 2, y: 1 + i * 2, rot: 0 as const, value: 470 })),
+  const clip = (n: number, value = 470): Clip => ({
+    parts: Array.from({ length: n }, (_, i) => ({ type: 'resistor' as const, x: 2, y: 1 + i * 2, rot: 0 as const, value })),
     wires: [],
   });
-  it('残りに収まれば貼れ、超えると全体を断る', () => {
+  it('種類の数に収まれば貼れ、超えると全体を断る', () => {
+    expect(pasteProblem(EMPTY_BOARD, stage, clip(7), save)).toBeNull();
+    expect(pasteProblem(EMPTY_BOARD, stage, clip(8), save)).toBe('抵抗が面の上限(7 個)を超えます');
+    expect(pasteProblem(put(EMPTY_BOARD, 1000, 1), stage, clip(7), save)).not.toBeNull(); // 盤上の分を引く
     expect(pasteClip(EMPTY_BOARD, stage, clip(2), save).ok).toBe(true);
-    const r = pasteClip(EMPTY_BOARD, stage, clip(3), save);
-    expect(r).toEqual({ ok: false, reason: '抵抗 470 Ω が部品セットの残りを超えます' });
+  });
+  it('values にない値は断る', () => {
+    expect(pasteProblem(EMPTY_BOARD, stage, clip(1, 2200), save)).not.toBeNull();
   });
 });

@@ -51,3 +51,7 @@
 - ワールド 3 以降の面(T260〜T263)
 
 ## 実装メモ
+- `kit` は種類 → `{ count, values? }`。`kit.ts` に `kitHasItem`・`kitPlaced`・`kitTypeValues`・`kitMisfits` を足し、`kitRemaining` は「count − 盤上の同じ種類」の意味に変えた(`kitOverflow`・`placedByKey`・`board/kitIssues.ts`・`BoardConstraints.kit` は削除)。
+- `SwapChoice` の `left` を廃止。まとまりの種類のチップは、行き先が count に達していれば「上限」で押せない。
+- 面 1〜20 の JSON は機械変換のみ(中身は同じ)。`kitSwap.test.ts` の例外は id 10 の `p6:capacitor:0.001` の 1 つだけで通った。`kitFixture.ts` の `kitStage54(extra)` は引数の形(品物のキー → 個数)のまま内部で新しい形に直す。
+- 確認: `npm run check` 234 ファイル・2355 テスト合格。プレビュー(375 px)で面 5(id 3)の 470 Ω → 4.7 kΩ の交換・トレイ「2/4」・詳細の「抵抗 × 4(470 Ω・1.8 kΩ・4.7 kΩ)」を確認、保存は戻した。

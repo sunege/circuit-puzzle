@@ -5,7 +5,7 @@ import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, PlacedPart } from '../board/model';
 import { isFavorite, isInStock } from '../game/progress';
 import type { SaveData } from '../game/progress';
-import { kitRemaining, kitTypeKeys } from '../stages/kit';
+import { kitHasItem, kitPlaced, kitTypeTotal, kitTypeValues } from '../stages/kit';
 import { isInventoryFree, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { placedCount, trayTypeShown } from './placement';
@@ -18,10 +18,10 @@ type StageLike = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' | 
 /**
  * 交換の候補 1 つの状態。
  * - current: 今の値。
- * - swap: 押すとそのまま交換する(在庫にある値。実験室・自作の問題は候補のすべて。部品セットの面は left = 残り個数)。
+ * - swap: 押すとそのまま交換する(在庫にある値。実験室・自作の問題は候補のすべて。部品セットの面は同じ種類なら常に)。
  * - blocked: 押せない(short はチップの下の文字、title は詳しい理由)。
  */
-export type SwapChoice = { kind: 'current' } | { kind: 'swap'; left?: number } | { kind: 'blocked'; short: string; title: string };
+export type SwapChoice = { kind: 'current' } | { kind: 'swap' } | { kind: 'blocked'; short: string; title: string };
 
 export const SWAP_UNUSABLE = { short: '使えません', title: 'この面では使えません' } as const;
 
@@ -37,8 +37,10 @@ export function swapChoice(save: SaveData, stage: StageLike, board: BoardState, 
   if (key === partItemKey(part)) return { kind: 'current' };
   if (!usableInStage(stage, item.type, item.value)) return { kind: 'blocked', ...SWAP_UNUSABLE };
   if (stage.kit) {
-    const left = kitRemaining(stage.kit, board, key); // 部品セットの面は残りだけで決める(在庫・★ は見ない。T258)
-    return left > 0 ? { kind: 'swap', left } : { kind: 'blocked', short: '残りなし', title: '部品セットに残っていません' };
+    // 部品セットの面(在庫・★ は見ない。T258・T264)。同じ種類の別の値は常に替えられる。別の種類は、行き先が数に達していなければ
+    if (!kitHasItem(stage.kit, item.type, item.value)) return { kind: 'blocked', ...SWAP_UNUSABLE };
+    if (otherType && kitPlaced(board, item.type) >= kitTypeTotal(stage.kit, item.type)) return { kind: 'blocked', short: '上限', title: 'この面の上限に達しています' };
+    return { kind: 'swap' };
   }
   if (otherType && placedCount(board, item.type) >= typeLimitOf(stage, item.type)) {
     return { kind: 'blocked', short: '上限', title: 'この面の上限に達しています' };
@@ -53,7 +55,7 @@ export function swapChipInfo(choice: SwapChoice, favorite = false): ValueGridChi
     case 'current':
       return { sub: 'いま', current: true, title: '今の値' };
     case 'swap':
-      return { sub: choice.left !== undefined ? `残り ${choice.left}` : favorite ? '★' : '', title: 'この値に交換' };
+      return { sub: favorite ? '★' : '', title: 'この値に交換' };
     case 'blocked':
       return { sub: choice.short, disabled: true, title: choice.title };
   }
@@ -63,7 +65,7 @@ export function swapChipInfo(choice: SwapChoice, favorite = false): ValueGridChi
 export function allSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
   const current = partItemKey(part);
   if (!hasItemValue(part.type) || part.value === undefined) return [current];
-  const values = new Set<number>(stage.kit ? kitTypeKeys(stage.kit, part.type).flatMap((k) => parseItemKey(k)?.value ?? []) : (CATALOG[part.type].candidates ?? []));
+  const values = new Set<number>(stage.kit ? kitTypeValues(stage.kit, part.type) : (CATALOG[part.type].candidates ?? []));
   values.add(part.value);
   return [...values]
     .sort((a, b) => a - b)

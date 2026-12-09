@@ -99,6 +99,6 @@ describe('面 33「負の半分も使う」', () => {
   it('固定部品にダイオードはなく、想定解の 4 個は部品セットの 4 個', () => {
     expect(withStageFixtures(stage, empty).parts.filter((p) => p.type === 'diode')).toHaveLength(0);
     expect(stage.reference.parts.filter((p) => p.type === 'diode')).toHaveLength(4);
-    expect(stage.kit?.diode).toBe(4);
+    expect(stage.kit?.diode?.count).toBe(4);
   });
 });

@@ -9,9 +9,9 @@ import { valuesFixedByStage } from './trayItems';
 
 type StepStage = Parameters<typeof lessonSwapKeys>[1] & Parameters<typeof allSwapKeys>[1];
 
-/** 交換のポップアップの「すべて」(単元の面・値が決まっている種類は使える値のチップ。部品セットの面は残りのある値)と同じ並び。値の小さい順。 */
+/** 交換のポップアップの「すべて」(単元の面・値が決まっている種類は使える値のチップ。部品セットの面は values)と同じ並び。値の小さい順。 */
 export function stepKeys(save: SaveData, stage: StepStage, board: BoardState, part: PlacedPart): ItemKey[] {
-  if (stage.kit) return lessonSwapKeys(save, stage, part).filter((k) => k === partItemKey(part) || swapChoice(save, stage, board, part, k).kind !== 'blocked'); // 部品セットの値のうち残りのあるもの(T258)
+  if (stage.kit) return lessonSwapKeys(save, stage, part).filter((k) => k === partItemKey(part) || swapChoice(save, stage, board, part, k).kind !== 'blocked'); // 部品セットの values(T258・T264)
   const fixed = stage.lesson === true || (!isInventoryFree(stage) && valuesFixedByStage(stage, part.type));
   return fixed ? lessonSwapKeys(save, stage, part) : allSwapKeys(save, stage, board, part);
 }

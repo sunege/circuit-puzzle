@@ -54,11 +54,7 @@
   "debut": {
     "diode": 1
   },
-  "kit": {
-    "diode": 1,
-    "capacitor:0.0001": 1,
-    "resistor:10000": 1
-  },
+  "kit": { "diode": { "count": 1 }, "capacitor": { "count": 1, "values": [0.0001] }, "resistor": { "count": 1, "values": [10000] } },
   "hints": [
     "ダイオードは記号の ▶ の向きにだけ電気を通します。",
     "交流電源と OUT の間にダイオードを入れると、正の半分だけが OUT に届きます。",

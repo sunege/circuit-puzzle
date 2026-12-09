@@ -181,7 +181,7 @@ describe('ステージ定義の検証', () => {
     badValue.allowedValues = { resistor: [1000] };
     expect(() => validateStage(badValue)).toThrow(/想定解/);
     const smallKit = clone(stage02) as Record<string, unknown>;
-    smallKit.kit = { 'resistor:20000': 1 };
+    smallKit.kit = { resistor: { count: 1, values: [20000] } };
     expect(() => validateStage(smallKit)).toThrow(/想定解/);
   });
 

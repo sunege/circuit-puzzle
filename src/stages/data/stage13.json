@@ -44,12 +44,7 @@
       "label": "OUT"
     }
   ],
-  "kit": {
-    "capacitor:0.00001": 1,
-    "resistor:10000": 1,
-    "resistor:100000": 1,
-    "capacitor:0.0001": 1
-  },
+  "kit": { "capacitor": { "count": 2, "values": [0.00001, 0.0001] }, "resistor": { "count": 2, "values": [10000, 100000] } },
   "hints": [
     "『角を丸める』の抵抗とコンデンサを入れ替えると、どうなるでしょう。",
     "入力と OUT の間にコンデンサを、OUT と GND の間に抵抗を入れます。",

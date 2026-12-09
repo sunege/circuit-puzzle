@@ -44,11 +44,7 @@
       "label": "OUT"
     }
   ],
-  "kit": {
-    "resistor:20000": 1,
-    "capacitor:0.00001": 1,
-    "capacitor:0.0001": 1
-  },
+  "kit": { "resistor": { "count": 1, "values": [20000] }, "capacitor": { "count": 2, "values": [0.00001, 0.0001] } },
   "hints": [
     "コンデンサの電圧はゆっくりしか変わりません。これで方形波の急な角をなまらせます。",
     "入力と OUT の間に抵抗を、OUT と GND の間にコンデンサを入れます。",

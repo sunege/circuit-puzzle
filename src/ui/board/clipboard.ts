@@ -5,7 +5,7 @@ import type { BoardState, GridPoint, PartType, PlacedPart, Wire } from '../../bo
 import { labUnlockedTypes } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
 import { valueAllowed } from '../../game/stock';
-import { kitRemaining } from '../../stages/kit';
+import { kitHasItem, kitPlaced } from '../../stages/kit';
 import { typeLimitOf } from '../../stages/types';
 import { availableCount, placedCount } from '../placement';
 import type { MultiSelection } from './multiSelect';
@@ -53,10 +53,12 @@ export function pasteProblem(board: BoardState, stage: PasteStage, clip: Clip, s
     if (!placeable || locked || typeLimitOf(stage, type) <= 0) return unusable(type);
   }
   if (stage.kit) {
-    // 部品セットの面は品物ごとに「貼る数 ≤ 残り」(T258)
-    const byKey = new Map<string, number>();
-    for (const p of clip.parts) byKey.set(partItemKey(p), (byKey.get(partItemKey(p)) ?? 0) + 1);
-    for (const [key, n] of byKey) if (n > kitRemaining(stage.kit, board, key)) return `${itemLabel(key)} が部品セットの残りを超えます`;
+    // 部品セットの面は、値が values にあり、種類ごとに「貼る数 ≤ count − 盤上」(T258・T264)
+    for (const p of clip.parts) if (!kitHasItem(stage.kit, p.type, p.value)) return unusable(p.type);
+    for (const [type, n] of counts) {
+      const limit = typeLimitOf(stage, type);
+      if (kitPlaced(board, type) + n > limit) return `${CATALOG[type].label}が面の上限(${limit} 個)を超えます`;
+    }
     return null;
   }
   for (const [type, n] of counts) {

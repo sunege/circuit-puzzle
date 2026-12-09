@@ -5,7 +5,7 @@ import type { ItemKey } from '../board/items';
 import type { PartType, PlacedPart, ValuedType } from '../board/model';
 import { isFavorite, isInStock, stockKeys, valueAllowed } from '../game/stock';
 import type { SaveData } from '../game/progress';
-import { kitTypeKeys } from '../stages/kit';
+import { kitHasItem, kitTypeKeys } from '../stages/kit';
 import { isInventoryFree } from '../stages/types';
 import type { StageDef } from '../stages/types';
 
@@ -21,8 +21,8 @@ export function valuesFixedByStage(stage: Pick<StageDef, 'allowedValues'>, type:
  * ふつうの面は、allowedValues のある種類なら「使える値 ∩ 在庫」、そのほかは在庫にあるもの(★ かどうかは見ない)。allowedValues にない値は並ばない。
  */
 export function isTrayItem(save: SaveData, stage: Pick<StageDef, 'allowedValues' | 'lab' | 'custom' | 'kit'>, key: ItemKey): boolean {
-  if (stage.kit) return (stage.kit[key] ?? 0) > 0;
   const item = parseItemKey(key);
+  if (stage.kit) return item !== null && kitHasItem(stage.kit, item.type, item.value);
   if (!item || !valueAllowed(stage, item.type, item.value)) return false;
   if (isInventoryFree(stage)) return true;
   return isInStock(save, key);

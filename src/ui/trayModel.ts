@@ -44,7 +44,7 @@ export function defaultPlaceKey(save: SaveData, stage: StageLike, board: BoardSt
   if (lastUsed !== undefined && parseItemKey(lastUsed)?.type === type && availableCount(stage, board, lastUsed, save) > 0) return lastUsed;
   const can = (k: ItemKey): boolean => availableCount(stage, board, k, save) > 0;
   const items = trayItems(save, stage, type);
-  if (stage.kit) return items.find(can) ?? null; // 部品セットの面: 値の小さい順で最初に残りのあるもの(T258)
+  if (stage.kit) return items.find(can) ?? null; // 部品セットの面: 最後に使った値がなければ values の最小(T258・T264)
   const def = defaultItemKey(type);
   return favoriteItems(save, stage, type).find(can) ?? (items.includes(def) && can(def) ? def : undefined) ?? items.find(can) ?? null;
 }

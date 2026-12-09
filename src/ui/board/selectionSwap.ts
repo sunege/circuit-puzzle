@@ -6,7 +6,7 @@ import type { ItemKey } from '../../board/items';
 import { setPartType, setPartValue } from '../../board/model';
 import type { PlacedPart } from '../../board/model';
 import { toggleFavorite } from '../../game/progress';
-import { kitTypeKeys } from '../../stages/kit';
+import { kitTypeValues } from '../../stages/kit';
 import { isInventoryFree } from '../../stages/types';
 import { setLastUsed } from '../lastUsed';
 import { placeTurned } from '../autoTurn';
@@ -103,7 +103,7 @@ export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
     }
     if (!hasItemValue(part.type)) return;
     if (stage.kit) {
-      if (kitTypeKeys(stage.kit, part.type).length < 2) return; // 部品セットのその種類の値が 2 つ以上あれば開く(T258)
+      if (kitTypeValues(stage.kit, part.type).length < 2) return; // 部品セットの values が 2 つ以上あれば開く(T258・T264)
     } else if (!isInventoryFree(stage) && allSwapCount(save(), stage, ctx.present(), part) < 2) return;
     d.closePop();
     openSwap(`${CATALOG[part.type].label}の値を選ぶ`);
@@ -126,7 +126,7 @@ export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
     }
     if (item.value === undefined) return;
     if (stage.kit) {
-      if (swapChoice(save(), stage, board, part, key).kind !== 'swap') return; // 残りのない値には替えられない(T258)
+      if (swapChoice(save(), stage, board, part, key).kind !== 'swap') return; // 部品セットの values にない値には替えられない(T258・T264)
     } else if (!(isInventoryFree(stage) || swapOptions(save(), stage, part)?.includes(key))) return;
     pushBoard(store, setPartValue(board, part.id, item.value));
   }

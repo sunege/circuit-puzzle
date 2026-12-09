@@ -44,13 +44,7 @@
       "label": "OUT"
     }
   ],
-  "kit": {
-    "resistor:20000": 1,
-    "resistor:10000": 1,
-    "capacitor:0.00001": 1,
-    "resistor:4700": 1,
-    "capacitor:0.0001": 1
-  },
+  "kit": { "resistor": { "count": 3, "values": [4700, 10000, 20000] }, "capacitor": { "count": 2, "values": [0.00001, 0.0001] } },
   "hints": [
     "『電圧を分ける』の分圧と、『角を丸める』のローパスを組み合わせます。",
     "抵抗 2 本で分圧し、つなぎ目(OUT)と GND の間にコンデンサを入れます。",

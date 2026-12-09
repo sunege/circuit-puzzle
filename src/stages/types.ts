@@ -8,6 +8,7 @@ import type { JudgeSpec } from '../judge/judge';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import { labCurrentProbes } from './labCurrent';
 import { kitAllowedValues, kitLimits, kitTypeTotal } from './kit';
+import type { KitEntry } from './kit';
 import { markerRulesOf } from './fixtures';
 import { blackBoxParts, blackBoxWires } from './blackBox';
 import type { BlackBoxDef } from './blackBox';
@@ -43,8 +44,8 @@ export interface StageDef {
   /** 種類ごとの上限(書いていない種類は 0 個)。省くと「自由な面」: 電池は 0、ほかの置ける種類は無制限(T50) */
   limits?: Partial<Record<PartType, number>>;
   allowedValues?: Partial<Record<ValuedType, number[]>>;
-  /** 部品セット(T258)。品物のキー → 個数(正の整数)。あれば部品セットの面: 置ける部品はこれだけで、在庫と ★ は見ない。limits・allowedValues・lab・custom・lesson とは同時に書けない */
-  kit?: Record<ItemKey, number>;
+  /** 部品セット(T258・T264)。種類 → { count: その種類を置ける数, values: 使える値(値のある種類だけ) }。あれば部品セットの面: 置ける部品はこれだけで、在庫と ★ は見ない。limits・allowedValues・lab・custom・lesson とは同時に書けない */
+  kit?: Partial<Record<PartType, KitEntry>>;
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
   debut?: Record<ItemKey, number>; // 初登場で無料支給する品物と個数
   /** 実験室(T72。id 900 だけ)。目標・判定・報酬がなく、allStages() には入らない */
@@ -127,10 +128,8 @@ export function typeLimitOf(stage: Pick<StageDef, 'limits' | 'lab' | 'kit'>, typ
 export function constraintsOf(stage: StageDef): BoardConstraints {
   const limits = stage.lab ? { ...LAB_LIMITS } : stage.kit ? kitLimits(stage.kit) : (stage.limits ?? { ...FREE_LIMITS });
   const c: BoardConstraints = { cols: stage.board.cols, rows: stage.board.rows, limits };
-  if (stage.kit) {
-    c.allowedValues = kitAllowedValues(stage.kit);
-    c.kit = stage.kit; // 品物ごとの個数(T258)
-  } else if (stage.allowedValues) c.allowedValues = stage.allowedValues;
+  if (stage.kit) c.allowedValues = kitAllowedValues(stage.kit);
+  else if (stage.allowedValues) c.allowedValues = stage.allowedValues;
   c.durationS = stage.durationS;
   c.markers = markerRulesOf(stage);
   if (stage.blackBox) c.blackBox = stage.blackBox; // 箱の中には置けない(T106)

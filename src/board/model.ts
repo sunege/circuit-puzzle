@@ -1,7 +1,6 @@
 import type { SourceParams } from '../sim/types';
 import { CATALOG, familyOf } from './catalog';
 import { normalizeWires } from './fixed';
-import { kitIssues } from './kitIssues';
 import { boxAreaIssues } from './blackBox';
 import type { BoxArea } from './blackBox';
 import { markerMovesIssues, markerOffIssues } from './markers';
@@ -111,8 +110,6 @@ export interface BoardConstraints {
   rows: number;
   limits: Partial<Record<PartType, number>>;
   allowedValues?: Partial<Record<ValuedType, number[]>>;
-  /** 部品セット(T258)。品物のキー → 個数。あれば、品物ごとの個数を超えた部品を問題にする */
-  kit?: Readonly<Record<string, number>>;
   /** 観測時間 [s]。あれば timing の flips がこれより小さいことも調べる。 */
   durationS?: number;
   /** OUT を動かせる面の情報(T87)。markerMoves の検証に使う。なければ動かした OUT はすべて問題 */
@@ -344,12 +341,9 @@ export function validateBoard(board: BoardState, constraints: BoardConstraints):
   for (const part of board.parts) {
     if (!part.fixed) counts.set(part.type, (counts.get(part.type) ?? 0) + 1);
   }
-  if (constraints.kit) issues.push(...kitIssues(board, constraints.kit)); // 部品セットの面は品物ごとの個数(T258)
-  else {
-    for (const [type, n] of counts) {
-      const limit = limits[type] ?? 0;
-      if (n > limit) issues.push(`${CATALOG[type].label}は ${limit} 個までです(いま ${n} 個)`);
-    }
+  for (const [type, n] of counts) {
+    const limit = limits[type] ?? 0;
+    if (n > limit) issues.push(`${CATALOG[type].label}は ${limit} 個までです(いま ${n} 個)`);
   }
 
   for (const part of board.parts) {

@@ -6,7 +6,7 @@ import { checkBlackBox } from './blackBox';
 import { checkFixtures } from './validateFixtures';
 import { ALLOWED_DT_S, constraintsOf, isTimingLocked, MAX_STAGE_STEPS } from './types';
 import type { StageDef } from './types';
-import { kitOverflow } from './kit';
+import { kitMisfits } from './kit';
 import { fail } from './validateParse';
 
 /** 短い目標(brief)の字数の上限。狭い画面の 2 行に収まる長さ */
@@ -88,7 +88,7 @@ export function checkConsistency(stage: StageDef): void {
     fail('reference', 'は、スイッチの時刻が決まっている面(switchEvents がある面)では timing を持てません');
   }
   if (stage.kit) {
-    const over = kitOverflow(stage.kit, stage.reference).map((o) => o.key);
+    const over = kitMisfits(stage.kit, stage.reference);
     if (over.length > 0) throw new Error(`${where}の想定解が部品セットに収まりません: ${over.join(', ')}`);
   }
   const issues = validateBoard(stage.reference, constraintsOf(stage));

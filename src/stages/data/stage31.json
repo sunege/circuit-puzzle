@@ -75,10 +75,7 @@
       "label": "OUT"
     }
   ],
-  "kit": {
-    "resistor:10000": 2,
-    "resistor:4700": 1
-  },
+  "kit": { "resistor": { "count": 3, "values": [4700, 10000] } },
   "hints": [
     "9 V を 2 本の抵抗で分けます。電池の + → 抵抗 → OUT → 抵抗 → GND の一列にします。",
     "OUT = 9 V × 下の抵抗 ÷ (上 + 下)。下をつながないと、OUT は 9 V のままです。",

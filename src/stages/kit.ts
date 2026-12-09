@@ -1,23 +1,41 @@
-// 部品セット(T258。フェーズ 3.50)の純粋な計算。品物のキー → 個数。DOM には触れない。
+// 部品セット(T258・T264。フェーズ 3.50)の純粋な計算。種類ごとの「数 + 使える値」。DOM には触れない。
 import { CATALOG, PART_TYPES } from '../board/catalog';
-import { formatValue, itemLabel, parseItemKey, partItemKey } from '../board/items';
+import { formatValue, itemKey, parseItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, ValuedType } from '../board/model';
 
-export type Kit = Readonly<Record<ItemKey, number>>;
-
-/** 部品セットのその種類の個数の合計(なければ 0)。 */
-export function kitTypeTotal(kit: Kit, type: PartType): number {
-  let n = 0;
-  for (const [key, count] of Object.entries(kit)) if (parseItemKey(key)?.type === type) n += count;
-  return n;
+/** 部品セットの 1 種類。count はその種類を置ける数。値のある種類は values(小さい順・重複なし)が必須、値のない種類は書かない。 */
+export interface KitEntry {
+  count: number;
+  values?: number[];
 }
 
-/** 部品セットのその種類の品物のキー(値の小さい順。値のない種類は type だけ)。 */
+export type Kit = Readonly<Partial<Record<PartType, KitEntry>>>;
+
+/** 部品セットのその種類の数(なければ 0)。 */
+export function kitTypeTotal(kit: Kit, type: PartType): number {
+  return kit[type]?.count ?? 0;
+}
+
+/** 部品セットのその種類の使える値(小さい順。値のない種類・ない種類は空)。 */
+export function kitTypeValues(kit: Kit, type: PartType): number[] {
+  return [...(kit[type]?.values ?? [])].sort((a, b) => a - b);
+}
+
+/** 部品セットのその種類の品物のキー(値の小さい順。値のない種類は type だけ。ない種類は空)。 */
 export function kitTypeKeys(kit: Kit, type: PartType): ItemKey[] {
-  return Object.keys(kit)
-    .filter((k) => parseItemKey(k)?.type === type && (kit[k] ?? 0) > 0)
-    .sort((a, b) => (parseItemKey(a)?.value ?? 0) - (parseItemKey(b)?.value ?? 0));
+  const entry = kit[type];
+  if (!entry || entry.count <= 0) return [];
+  if (CATALOG[type].valueKind === null) return [type];
+  return kitTypeValues(kit, type).map((v) => itemKey(type, v));
+}
+
+/** その品物が部品セットにあるか(種類があり、値のある種類は値が values にある)。 */
+export function kitHasItem(kit: Kit, type: PartType, value: number | undefined): boolean {
+  const entry = kit[type];
+  if (!entry || entry.count <= 0) return false;
+  if (CATALOG[type].valueKind === null) return true;
+  return value !== undefined && (entry.values ?? []).includes(value);
 }
 
 /** 部品セットにある、値のある種類ごとの値(`constraintsOf` の allowedValues)。 */
@@ -25,13 +43,13 @@ export function kitAllowedValues(kit: Kit): Partial<Record<ValuedType, number[]>
   const out: Partial<Record<ValuedType, number[]>> = {};
   for (const type of PART_TYPES) {
     if (CATALOG[type].valueKind === null) continue;
-    const values = kitTypeKeys(kit, type).flatMap((k) => parseItemKey(k)?.value ?? []);
+    const values = kitTypeValues(kit, type);
     if (values.length > 0) out[type as ValuedType] = values;
   }
   return out;
 }
 
-/** 部品セットにある種類ごとの個数の合計(`constraintsOf` の limits)。 */
+/** 部品セットの種類ごとの数(`constraintsOf` の limits)。 */
 export function kitLimits(kit: Kit): Partial<Record<PartType, number>> {
   const out: Partial<Record<PartType, number>> = {};
   for (const type of PART_TYPES) {
@@ -41,31 +59,41 @@ export function kitLimits(kit: Kit): Partial<Record<PartType, number>> {
   return out;
 }
 
-/** 盤上の固定でない部品の、品物ごとの数。 */
-export function placedByKey(board: Pick<BoardState, 'parts'>): Map<ItemKey, number> {
-  const m = new Map<ItemKey, number>();
+/** 盤上の固定でない、その種類の部品の数。 */
+export function kitPlaced(board: Pick<BoardState, 'parts'>, type: PartType): number {
+  return board.parts.filter((p) => !p.fixed && p.type === type).length;
+}
+
+/** その品物を盤にあと何個置けるか(部品セットの数 − 盤上の固定でない同じ種類の数。下限 0。部品セットにない品物は 0)。 */
+export function kitRemaining(kit: Kit, board: Pick<BoardState, 'parts'>, key: ItemKey): number {
+  const item = parseItemKey(key);
+  if (!item || !kitHasItem(kit, item.type, item.value)) return 0;
+  return Math.max(0, kitTypeTotal(kit, item.type) - kitPlaced(board, item.type));
+}
+
+/** 部品セットに収まらない部品(固定でないもの)の品物のキー(重複なし。収まっていれば空)。数を超えた種類は type 名、値が合わないものは品物のキー。 */
+export function kitMisfits(kit: Kit, board: Pick<BoardState, 'parts'>): string[] {
+  const out = new Set<string>();
+  const byType = new Map<PartType, number>();
   for (const p of board.parts) {
     if (p.fixed) continue;
-    const key = partItemKey(p);
-    m.set(key, (m.get(key) ?? 0) + 1);
+    byType.set(p.type, (byType.get(p.type) ?? 0) + 1);
+    if (!kitHasItem(kit, p.type, p.value)) out.add(itemKey(p.type, p.value));
   }
-  return m;
+  for (const [type, n] of byType) if (n > kitTypeTotal(kit, type)) out.add(type);
+  return [...out];
 }
 
-/** 部品セットのその品物の残り(部品セットの個数 − 盤上の固定でない同じ品物の数。下限 0。部品セットにないキーは 0)。 */
-export function kitRemaining(kit: Kit, board: Pick<BoardState, 'parts'>, key: ItemKey): number {
-  return Math.max(0, (kit[key] ?? 0) - (placedByKey(board).get(key) ?? 0));
-}
-
-/** 盤が部品セットを超えている品物ごとの文(超えていなければ空)。`validateBoard` と想定解の検証で使う。 */
-export function kitOverflow(kit: Kit, board: Pick<BoardState, 'parts'>): { key: ItemKey; limit: number; used: number }[] {
-  return [...placedByKey(board)].filter(([key, used]) => used > (kit[key] ?? 0)).map(([key, used]) => ({ key, limit: kit[key] ?? 0, used }));
-}
-
-/** 部品セットの一覧(「抵抗 10 kΩ × 2」)。種類は `CATALOG` の並び、値は小さい順。 */
+/** 部品セットの一覧。種類ごとに 1 行(`抵抗 × 4(470 Ω・1.8 kΩ・4.7 kΩ)`、値のない種類は `ダイオード × 5`)。種類は `CATALOG` の並び、値は小さい順。 */
 export function kitLines(stage: { kit?: Kit }): string[] {
   const kit = stage.kit ?? {};
-  return PART_TYPES.flatMap((type) => kitTypeKeys(kit, type).map((key) => `${itemLabel(key)} × ${kit[key]}`));
+  return PART_TYPES.flatMap((type) => {
+    const entry = kit[type];
+    if (!entry) return [];
+    const values = kitTypeValues(kit, type);
+    const tail = values.length === 0 ? '' : `(${values.map((v) => formatValue(type, v)).join('・')})`;
+    return [`${CATALOG[type].label} × ${entry.count}${tail}`];
+  });
 }
 
 const SPACED_TYPES: readonly PartType[] = ['resistor', 'capacitor', 'inductor'];
@@ -76,7 +104,7 @@ const SPACED_TYPES: readonly PartType[] = ['resistor', 'capacitor', 'inductor'];
  */
 export function kitSpacingProblem(kit: Kit): string | null {
   for (const type of SPACED_TYPES) {
-    const values = kitTypeKeys(kit, type).flatMap((k) => parseItemKey(k)?.value ?? []);
+    const values = kitTypeValues(kit, type);
     for (let i = 1; i < values.length; i++) {
       if (values[i] / values[i - 1] < 2 - 1e-9) {
         return `${CATALOG[type].label}の ${formatValue(type, values[i - 1])} と ${formatValue(type, values[i])} は近すぎます(2 倍以上離してください)`;

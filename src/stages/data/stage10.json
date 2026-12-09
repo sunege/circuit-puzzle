@@ -53,13 +53,7 @@
       "label": "OUT"
     }
   ],
-  "kit": {
-    "diode": 5,
-    "capacitor:0.001": 1,
-    "capacitor:0.00033": 1,
-    "capacitor:0.0001": 1,
-    "resistor:10000": 1
-  },
+  "kit": { "diode": { "count": 5 }, "capacitor": { "count": 3, "values": [0.0001, 0.00033, 0.001] }, "resistor": { "count": 1, "values": [10000] } },
   "hints": [
     "ダイオード 4 個を四角に並べると(ブリッジ)、負の半分も正に折り返せます。",
     "交流電源の 2 つの端子を、四角の向かい合う 2 つの角に。残りの 2 つの角を OUT と GND に。ダイオードの向きは、どちらの半分でも OUT 側へ流れるように。",

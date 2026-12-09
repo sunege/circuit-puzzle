@@ -211,7 +211,7 @@ type StageLimits = Pick<StageDef, 'limits' | 'allowedValues' | 'lab' | 'custom' 
 /**
  * その品物を盤面にあと何個置けるか。在庫にない、または allowedValues にない値の品物は 0。
  * それ以外は 種類の上限 − 盤上のその種類の数(下限 0)。★ かどうかは見ない。固定部品は数えない。
- * 部品セットの面は、在庫も ★ も見ず、部品セットの個数 − 盤上の同じ品物の数(下限 0。部品セットにないキーは 0)。
+ * 部品セットの面は、在庫も ★ も見ず、部品セットのその種類の数 − 盤上の同じ種類の数(下限 0。部品セットにない品物・値は 0)。
  * 実験室は、開放済みの種類(`labUnlockedTypes`)なら上限まで、そうでなければ 0。自作・単元の面は在庫も見ず、上限だけ。
  */
 export function placeableItemCount(save: SaveData, stage: StageLimits, board: BoardState, key: ItemKey): number {
