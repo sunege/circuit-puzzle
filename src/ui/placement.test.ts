@@ -245,6 +245,36 @@ describe('重なり', () => {
   });
 });
 
+describe('配線の上に置く・動かす(T277)', () => {
+  const wired = addWire(EMPTY_BOARD, { x: 0, y: 3 }, { x: 6, y: 3 });
+  const wireEnds = (b: BoardState): string[] => b.wires.map((w) => `${w.from.x},${w.from.y}-${w.to.x},${w.to.y}`).sort();
+
+  it('placeCheck: 配線の上に平行に置くと、配線が切れて間に入る', () => {
+    const r = placeCheck(wired, stage2, 'resistor:1000', 2, 3);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(wireEnds(r.board)).toEqual(['0,3-2,3', '4,3-6,3']);
+    expect(r.board.parts).toHaveLength(1);
+    expect(wireEnds(wired)).toEqual(['0,3-6,3']); // 元の盤は変えない
+  });
+
+  it('placeCheck: 直角に置くと、今までどおり配線と重なる', () => {
+    const r = placeCheck(wired, stage2, 'resistor:1000', 3, 2, undefined, 90);
+    expect(r.ok).toBe(false);
+    expect(r.ok ? '' : r.reason).toContain('配線と重なります');
+  });
+
+  it('moveCheck: 置いてある抵抗を配線の上へ動かしても入る', () => {
+    const b = addPart(wired, { type: 'resistor', x: 2, y: 5, value: 1000 });
+    const id = b.parts[0].id;
+    const r = moveCheck(b, stage2, id, 2, 3);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(wireEnds(r.board)).toEqual(['0,3-2,3', '4,3-6,3']);
+    expect(r.board.parts[0]).toMatchObject({ x: 2, y: 3 });
+  });
+});
+
 describe('snapPlacement / insideBoard', () => {
   it('部品の中央が点に来るように基準点を決める', () => {
     expect(snapPlacement(3 * CELL, 2 * CELL)).toEqual({ x: 2, y: 2 });

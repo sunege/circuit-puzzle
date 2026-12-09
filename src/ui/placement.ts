@@ -1,11 +1,12 @@
 import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
-import { placementConflict } from '../board/layout';
+import { CONFLICT_WIRE, placementConflict } from '../board/layout';
+import { insertOnWire } from '../board/wireInsert';
 import { BOX_INSIDE, boxBlocks, partBoxProblem } from '../board/blackBox';
 import { parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import { addPart, defaultTiming, movePart, rotatePart, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, NewPart, PartType, PlacedPart, Rot } from '../board/model';
-import { MARKER_LAST, MARKER_MAX, addMarker, firstOffMarker, markerMoveProblem, moveMarker, removeMarker } from '../board/markers';
+import { MARKER_LAST, MARKER_MAX, addMarker, applyMarkerMoves, firstOffMarker, markerMoveProblem, moveMarker, removeMarker, withoutMarkerOff } from '../board/markers';
 import { labUnlockedTypes, placeableItemCount, stockKeys } from '../game/progress';
 import { valueAllowed } from '../game/stock';
 import type { SaveData } from '../game/progress';
@@ -19,7 +20,7 @@ import { CELL, isForkShaped, isWideShaped, partBox, rotatePx } from './board/geo
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 export { swapOptions, trayItems } from './trayItems';
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson' | 'blackBox' | 'kit'> & { ground?: StageDef['ground']; switchEvents?: StageDef['switchEvents']; durationS?: number };
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson' | 'blackBox' | 'kit'> & { ground?: StageDef['ground']; markers?: StageDef['markers']; switchEvents?: StageDef['switchEvents']; durationS?: number };
 
 /** 部品の本体(端子を除く中央部)の当たり判定の、中心からの半長(ワールド px)。端子は ±40 にある。 */
 const BODY_HALF_LENGTH = 24;
@@ -107,8 +108,30 @@ const fail = (reason: string): EditResult => ({ ok: false, reason });
 const REASON_OUTSIDE = 'ボードの外には置けません';
 const REASON_ROTATE_OUTSIDE = '回せません(ボードの外)';
 const REASON_LIMIT = 'これ以上は置けません';
+/** 配線の上に置いて、配線を切って間に入れたときの知らせ(T277)。 */
+export const WIRE_INSERTED = '配線の間に入れました';
 
-/** 置けるか調べて、置けたら部品を足した盤面を返す。値はキーの品物のもの。 */
+/**
+ * 部品 part を board のその位置に置けるかの重なりの理由(ない null)と、置く盤面。
+ * 本体が配線と重なるとき、まっすぐな 2 端子の部品が配線の上に平行に載っていれば、配線を切って間に入れた盤面を返す(T277。`insertOnWire`)。
+ * 入れた盤面では `placementConflict`・`partBoxProblem` をもう一度調べる。ignoreId は動かしている部品。
+ */
+function spotCheck(board: BoardState, stage: StageLike, part: Pick<PlacedPart, 'type' | 'x' | 'y' | 'rot'>, ignoreId?: string): { board: BoardState; conflict: string | null } {
+  const ground = stage.ground?.y;
+  let at = board;
+  let conflict = placementConflict(board, part, ignoreId, ground);
+  if (conflict === CONFLICT_WIRE) {
+    const markers = applyMarkerMoves(withoutMarkerOff(stage.markers ?? [], board.markerOff), board.markerMoves);
+    const cut = insertOnWire(board, part, ignoreId, markers);
+    if (cut && !placementConflict(cut, part, ignoreId, ground)) {
+      at = cut;
+      conflict = null;
+    }
+  }
+  return { board: at, conflict: conflict ?? partBoxProblem(stage.blackBox, part) }; // 箱の中には置けない(T106)
+}
+
+/** 置けるか調べて、置けたら部品を足した盤面を返す。値はキーの品物のもの。配線の上に平行に置けば配線を切って間に入れる(T277)。 */
 export function placeCheck(
   board: BoardState,
   stage: StageLike,
@@ -123,14 +146,14 @@ export function placeCheck(
   const { type, value } = item;
   if (availableCount(stage, board, key, save) <= 0) return fail(REASON_LIMIT);
   if (!insideBoard({ type, x, y, rot }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
-  const conflict = placementConflict(board, { type, x, y, rot }, undefined, stage.ground?.y) ?? partBoxProblem(stage.blackBox, { type, x, y, rot }); // 箱の中には置けない(T106)
-  if (conflict) return fail(conflict);
+  const spot = spotCheck(board, stage, { type, x, y, rot });
+  if (spot.conflict) return fail(spot.conflict);
   const spec: NewPart = value === undefined ? { type, x, y } : { type, x, y, value };
   if (rot !== 0) spec.rot = rot;
   if (type === 'acSource') spec.params = { ...LAB_DEFAULT_SOURCE }; // 実験室の信号源(T89)
   // 時刻を決められる面では、スイッチ類に既定のタイミングを付ける(T70)
   if ((type === 'switch' || type === 'spdt') && !isTimingLocked(stage)) spec.timing = defaultTiming(stage.durationS ?? 3);
-  return { ok: true, board: addPart(board, spec) };
+  return { ok: true, board: addPart(spot.board, spec) };
 }
 
 /** 置けなければ(キーが不正・盤面の外・上限超え・品物が尽きた・重なり)null。置けたら部品を足した盤面。 */
@@ -147,7 +170,7 @@ export function tryPlace(
 }
 
 /**
- * 動かせるか調べる。同じ位置なら同じ盤面を返す。
+ * 動かせるか調べる。同じ位置なら同じ盤面を返す。配線の上に平行に動かせば配線を切って間に入れる(T277)。
  * movable(`movableFixedPartIds`)に入っている固定部品も動かせる(T87)。
  */
 export function moveCheck(
@@ -163,8 +186,8 @@ export function moveCheck(
   if (!insideBoard({ ...part, x, y }, stage.board.cols, stage.board.rows)) return fail(REASON_OUTSIDE);
   const next = movePart(board, id, x, y, { allowFixed: part.fixed === true });
   if (next === board) return { ok: true, board };
-  const conflict = placementConflict(next, { ...part, x, y }, id, stage.ground?.y) ?? partBoxProblem(stage.blackBox, { ...part, x, y });
-  return conflict ? fail(conflict) : { ok: true, board: next };
+  const spot = spotCheck(next, stage, { ...part, x, y }, id);
+  return spot.conflict ? fail(spot.conflict) : { ok: true, board: spot.board };
 }
 
 /** 動かせなければ(盤面の外・固定部品・部品なし・重なり)null。同じ位置なら同じ盤面を返す。 */

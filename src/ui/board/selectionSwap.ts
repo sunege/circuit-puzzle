@@ -10,7 +10,7 @@ import { kitTypeValues } from '../../stages/kit';
 import { isInventoryFree } from '../../stages/types';
 import { setLastUsed } from '../lastUsed';
 import { placeTurned } from '../autoTurn';
-import { swapOptions } from '../placement';
+import { WIRE_INSERTED, swapOptions } from '../placement';
 import { pushBoard, updateSave } from '../state';
 import { allSwapCount, canSwapFamily, swapChoice } from '../swapModel';
 import { stepValueKey } from '../valueStep';
@@ -76,6 +76,7 @@ export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
       return false;
     }
     const next = r.board;
+    const inserted = next.wires !== ctx.present().wires; // 配線の上に置いて、配線を切って間に入れた(T277)
     ctx.selected = next.parts[next.parts.length - 1].id;
     ctx.selectedWire = null;
     ctx.armed = null;
@@ -83,6 +84,7 @@ export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
     ctx.render();
     ctx.opts.onArmedChange();
     setLastUsed(key);
+    if (inserted) d.flash(WIRE_INSERTED);
     offerChoice();
     return true;
   };

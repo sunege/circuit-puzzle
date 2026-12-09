@@ -20,6 +20,7 @@ import type { Selection } from './selection';
 import type { PinTool } from './testerMode';
 import type { ProbeEdit } from './probeEdit';
 import { createTrayDrag } from './trayDrag';
+import { WIRE_INSERTED } from '../placement';
 import { createTapHandler } from './tapGesture';
 import { endSelectionDrag, pressOnSelection, startSelectionDrag, updateSelectionDrag } from './selectionDrag';
 
@@ -293,7 +294,10 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
       const next = ctx.override;
       ctx.override = null;
       ctx.ghost = null;
-      if (next && next !== g.base) pushBoard(store, next);
+      if (next && next !== g.base) {
+        pushBoard(store, next);
+        if (next.wires !== g.base.wires) selection.flash(WIRE_INSERTED); // 配線の上へ動かして、間に入れた(T277)
+      }
     } else {
       tap(g, toWorld(e.clientX, e.clientY), e.timeStamp);
     }

@@ -100,3 +100,8 @@ export function insertOnWire(board: BoardState, part: PartShape, ignoreId?: stri
 
 ## 実装メモ
 
+- 純粋な関数は `board/wireInsert.ts` の `insertOnWire(board, part, ignoreId?, blocked?)`。測定点は board が持たないので、4 つ目の引数 `blocked`(測定点の点)を足し、`placement.ts` の `spotCheck` が `stage.markers` に `markerMoves`・`markerOff` を当てて渡す(`StageLike` に `markers?` を足した)。
+- 区間は 1 マスずつ「そのマスを両端とも含む配線」で覆われているかを見る(すきまのある 2 本は入らない)。覆う配線が複数でもよく、切ったあとの外側の部分は向きを保ち、2 本に分かれる配線の 2 本目は新しい id(`w<次の番号>`)。
+- 履歴は `placeCheck`・`moveCheck` が配線を切った盤全体を返すので、`pushBoard` 1 回 = 元に戻す 1 回。知らせ「配線の間に入れました」(`WIRE_INSERTED`)は、盤の `wires` の参照が変わったかで見て `selectionSwap.place`(トレイから置く)と `gesture` の指を離したとき(動かす)に出す。バナーは既存の `flash` で、色は「置けなかった理由」と同じ赤。
+- `placeTurned`・`moveTurned` は rot 0 → 90° → 270° → 180° の順に試すので、縦の配線へ横向きで置いても、回した向きで入る。
+- プレビュー(実験室、PC 幅)で、配線へトレイから置く・置いた抵抗を配線へドラッグ・元に戻す 1 回で配線も戻る、を確かめた。スマホ幅とパズルのステージのプレビューは見ていない(同じ関数で、`placement.test.ts` は面 2 の盤で確かめた)。

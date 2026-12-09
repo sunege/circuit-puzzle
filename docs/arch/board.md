@@ -98,6 +98,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - **配線の掃除**: `normalizeWires(board)` が長さ 0 の配線と 2 本目以降の重複を消す(何も消さなければ同じ参照)。`validateBoard` の「長さ 0」「重なり」の検査も安全網として残す。
 - `layout.ts`:
   - `placementConflict(board, part, ignoreId?, groundY?)`: 重なりの理由の日本語、なければ null。本体×(本体・端子・配線の線分上の全格子点)が対象で、端子×端子は許す。固定部品も相手。`groundY` を渡すと本体の点がその行にあれば `CONFLICT_RAIL`(端子をレールに置くのは許す)。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す。
+  - **配線の間に入れる**(`board/wireInsert.ts`、純粋。T277): `insertOnWire(board, part, ignoreId?, blocked?)` は、まっすぐな 2 端子の部品(端子 2 つで本体がその間の直線上。カタログから判定)の端子 A〜B の区間が、プレイヤーの配線で隙間なく覆われているとき、その配線を A・B で切って間を取り除いた盤を返す(part は足さない。入れられなければ null)。覆う配線は同じ直線上の何本でもよく、固定の配線が 1 本でも入れば null。A・B の間の点に、ほかの部品の端子・本体、`blocked`(測定点の点)、覆っていない配線の端点・途中の点があれば null。外側の部分は向きを保って残し、長さ 0 は消し、最後に `normalizeWires`。UI の `placeCheck`・`moveCheck` が `CONFLICT_WIRE` のときだけ試す(`rotateCheck` は使わない)。
   - `wireGridPoints`、`wireInteriorPoints`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`terminalJunctions(board)`(2 つ以上の端子が集まる点)、`openTerminals(board, markers)`(その点に他の端子・配線・マーカーがない部品の端子。固定部品も含む)、`floatingEnds(board, markers)`(degree 1 の配線の端点)。
   - `pointInfo(board, markers)`: 格子点ごとの `{degree, attached}`。degree = 端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数。
   - `junctionPoints(board, markers)`: ●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は●にしない。`rail` のマーカーの点には描かない。
