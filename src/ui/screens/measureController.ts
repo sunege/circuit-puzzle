@@ -359,6 +359,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     refresh: (ev) => refresh(ev),
     stopFlow,
     playback: () => playback.view(),
+    seekPlayback: (t) => playback.seekTo(t),
     playbackKey: (k) => {
       if (!busy()) playback.key(k);
     },

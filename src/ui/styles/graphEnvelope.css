@@ -6,3 +6,16 @@
   stroke-opacity: 0.45;
   stroke-width: 1;
 }
+
+/* 音響モードの実験室(T270)の出力: 測定点の色で塗った包絡線 */
+.graph-svg .g-out-band {
+  fill: var(--out);
+  fill-opacity: 0.35;
+  stroke: var(--out);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.graph-svg .g-out-band.probe-1 { fill: var(--out-2); stroke: var(--out-2); }
+.graph-svg .g-out-band.probe-2 { fill: var(--out-3); stroke: var(--out-3); }
+.graph-svg .g-out-band.probe-3 { fill: var(--out-4); stroke: var(--out-4); }
+.graph-svg .g-out-band.probe-4 { fill: var(--out-5); stroke: var(--out-5); }

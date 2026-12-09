@@ -1,7 +1,7 @@
 import type { Evaluation } from '../stages/evaluate';
 import { ENVELOPE_BINS, errorDenominator, windowStartIndex } from '../judge/judge';
 import type { TargetView } from './screens/targetToggle';
-import { envelopeBand, envelopeBandPolygon } from './graphEnvelope';
+import { envelopeBand, envelopeBandPolygon, outputBandPolygon } from './graphEnvelope';
 import type { Target } from '../judge/judge';
 import type { BoardState } from '../board/model';
 import { appendBurnMark, burnMark, switchMarks } from './graphMarks';
@@ -137,6 +137,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const win = labZoom && view ? labTimeWindow(view, stage.durationS) : timeWindow(stage, judgeZoom ? 'judge' : 'full');
   // キャリアのある面(T219): 目標は包絡線の帯、出力・試しは区間ごとの最小〜最大(判定と同じ 200 区間)
   const envBands = !lab && stage.judge.type === 'envelope' && target.envelope ? target.envelope.map((e) => envelopeBand(e, stage.durationS)) : null;
+  // 音響モードの実験室(T270)の出力は包絡線の塗りつぶし。点の読みは音の面と同じ(出さない)
+  const labBands = lab && stage.labAudio === true;
   // 電圧の拡大は左の V の軸だけ(T184)。実験室とパズルの面(T256。判定区間を拡大している間は使わない)
   const voltDiv = (stage.lab === true || (canViewPuzzle(stage) && !judgeZoom)) && unit.label === 'V' ? (view?.volt?.div ?? null) : null;
 
@@ -216,7 +218,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   };
   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
-  const items = lessonLayout ? [] : standardLegendItems({ lab, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle }, targetToggle: tv && { hidden: tv.targetHidden, toggle: tv.toggleTarget }, bandToggle: tv && { hidden: tv.bandHidden, toggle: tv.toggleBand } }).concat(scopeLegendItems(scopes));
+  const items = lessonLayout ? [] : standardLegendItems({ lab, labBand: labBands, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle }, targetToggle: tv && { hidden: tv.targetHidden, toggle: tv.toggleTarget }, bandToggle: tv && { hidden: tv.bandHidden, toggle: tv.toggleBand } }).concat(scopeLegendItems(scopes));
   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true);
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
@@ -299,7 +301,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (input.trace !== 'reserve') {
     outputs.forEach((o, p) => {
       if (hide(p)) return;
-      data.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
+      data.append((labBands ? outputBandPolygon(o, p, XS, ycOf(p)) : null) ?? s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
     });
   }
   appendScopeLines(data, scopes, (series) => pts(series, 0, (v) => Math.min(y0, Math.max(y1, Y(v))))); // オシロの線(出力の上)
@@ -368,10 +370,10 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
 
   // 時刻の線の点の読み(線と同じ点列を補う。キャリアの面は縦の線の束なので出さない)
   const valueAt = (p: number, t: number): { value: number; unit: string } | null => {
-    const v = !envBands && outputs[p] && !hide(p) && input.trace !== 'reserve' ? seriesValueAt(outputs[p], t) : null;
+    const v = !envBands && !labBands && outputs[p] && !hide(p) && input.trace !== 'reserve' ? seriesValueAt(outputs[p], t) : null;
     const u = sideOf(p) === 'right' ? rightUnit : unit;
     return v === null ? null : { value: v * u.scale, unit: u.label };
   };
   const paths = tracePaths({ outputs, hidden: hide, xs: XS, yc: (p) => ycOf(p), envelope: envBands !== null });
-  return { n: envBands && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
+  return { n: (envBands || labBands) && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
 }

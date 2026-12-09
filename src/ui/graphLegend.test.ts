@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubSvgDocument } from './fakeSvgDoc';
 import { placeLegend, probeLegendItem, standardLegendItems } from './graphLegend';
+
+beforeEach(stubSvgDocument);
+afterEach(() => vi.unstubAllGlobals());
 
 describe('placeLegend(T184)', () => {
   const items = ['OUT1', 'OUT2', 'OUT3', '電流1', '電流2'].map((label, p) => probeLegendItem(p, label));
@@ -52,5 +56,13 @@ describe('standardLegendItems の「いまの回路」', () => {
     expect(find({ lab: true, liveToggle: { hidden: false, toggle } })?.own?.hidden).toBe(false);
     expect(find({})?.own).toBeUndefined();
     expect(find({ live: false, liveToggle: { hidden: false, toggle } })).toBeUndefined();
+  });
+});
+
+describe('音響モードの凡例(T270)', () => {
+  it('測定点の項目の印は rect(通常は line)', () => {
+    const base = { lab: true, band: false, ripple: false, measured: true, live: false, probeLabels: ['OUT1'] };
+    expect(standardLegendItems({ ...base, labBand: true })[0].sample(0).tagName).toBe('rect');
+    expect(standardLegendItems(base)[0].sample(0).tagName).toBe('line');
   });
 });

@@ -29,9 +29,11 @@ export const legendLine = (cls: string) => (x: number): SVGElement => s('line', 
 export const textWidth = (text: string): number => Array.from(text).reduce((w, c) => w + (c.charCodeAt(0) < 0x100 ? 6 : 10), 0);
 
 /** 実験室の凡例の、測定点 1 つぶんの項目(線の色と線種は p 本目のもの。T90)。幅は 1 字 8 px か日本語の字の幅の大きい方(T184)。 */
-export function probeLegendItem(p: number, label: string): LegendItem {
+export function probeLegendItem(p: number, label: string, band = false): LegendItem {
   const width = Math.max(8 * label.length, textWidth(label)) + 4;
-  return { sample: legendLine(`g-out probe-${p}`), text: label, width, short: label, shortWidth: width, probe: p };
+  // 音響モード(T270)は塗った小さな四角
+  const sample = band ? (x: number): SVGElement => s('rect', { class: `g-out-band probe-${p}`, x, y: LEGEND_Y - 5, width: 18, height: 10 }) : legendLine(`g-out probe-${p}`);
+  return { sample, text: label, width, short: label, shortWidth: width, probe: p };
 }
 
 /** 折り返したときの行の間隔(単元の面の凡例と同じ。T177)。 */
@@ -121,7 +123,7 @@ export function toggleItem<K extends number | string>(p: K, label: string, x: nu
 }
 
 /** 標準の凡例の項目(目標・許容幅・リップル上限・出力・試し。実験室は測定点ごと)。 */
-export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band: boolean; ripple: boolean; measured: boolean; previous?: boolean; live: boolean; probeLabels: readonly string[]; togglePrev?: boolean; liveToggle?: { hidden: boolean; toggle: () => void }; inputToggle?: { hidden: boolean; toggle: () => void }; targetToggle?: { hidden: boolean; toggle: () => void }; bandToggle?: { hidden: boolean; toggle: () => void } }): LegendItem[] {
+export function standardLegendItems(o: { lab: boolean; labBand?: boolean; envelope?: boolean; band: boolean; ripple: boolean; measured: boolean; previous?: boolean; live: boolean; probeLabels: readonly string[]; togglePrev?: boolean; liveToggle?: { hidden: boolean; toggle: () => void }; inputToggle?: { hidden: boolean; toggle: () => void }; targetToggle?: { hidden: boolean; toggle: () => void }; bandToggle?: { hidden: boolean; toggle: () => void } }): LegendItem[] {
   // キャリアのある面(T219)の目標は包絡線の帯
   const target = o.envelope ? (x: number): SVGElement => s('rect', { class: 'g-target-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }) : legendLine('g-target');
   const items: LegendItem[] = o.lab ? [] : [{ sample: target, text: '目標', width: 34, short: '目標', shortWidth: 30, own: o.targetToggle && { key: 'target', ...o.targetToggle } }];
@@ -129,7 +131,7 @@ export function standardLegendItems(o: { lab: boolean; envelope?: boolean; band:
     items.push({ sample: (x) => s('rect', { class: 'g-band', x, y: LEGEND_Y - 5, width: 18, height: 10 }), text: '許容幅', width: 46, short: '許容幅', shortWidth: 40, own: o.bandToggle && { key: 'band', ...o.bandToggle } });
   }
   if (o.ripple) items.push({ sample: legendLine('g-ripple-limit'), text: 'リップル上限', width: 66, short: '上限', shortWidth: 30 });
-  if (o.measured && o.lab) o.probeLabels.forEach((label, p) => items.push(probeLegendItem(p, label)));
+  if (o.measured && o.lab) o.probeLabels.forEach((label, p) => items.push(probeLegendItem(p, label, o.labBand === true)));
   else if (o.measured) items.push({ sample: legendLine('g-out'), text: 'あなたの出力', width: 80, short: '出力', shortWidth: 30 });
   if (o.previous && !o.lab) items.push({ sample: legendLine('g-prev'), text: '直前の出力', width: 80, short: '直前', shortWidth: 30, probe: o.togglePrev ? 0 : undefined }); // 押して出し隠し(T226)
   // 押して試しの線を出し隠し(「試し」ボタンを置き換え)

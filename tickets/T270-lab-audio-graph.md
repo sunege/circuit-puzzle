@@ -101,4 +101,5 @@ T269 のモードの説明に、「グラフは包絡線で塗ります」を足
 - パズルの音の面のグラフは変えない。
 
 ## 実装メモ
-
+- `outputBandPolygon`(graphEnvelope.ts)・`voiceTime`(labVoice.ts)・`MeasureController.seekPlayback` を追加。テスト用の偽 svg document は `src/ui/fakeSvgDoc.ts`。
+- プレビューの Browser ペインは requestAnimationFrame が止まるため、rAF を setTimeout に差し替えて確認(線 42→295 を約 0.6 s、約 0.3 s で中央、キーで音が止まり線が移る)。1 s・拡大・スマホ幅の確認は省略。

@@ -61,7 +61,7 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
         applyLabSettings(store, { ...noDt, durationS: LAB_AUDIO_MAX_S, mode: 'audio' });
       },
     ),
-    h('p', { class: 'lab-note' }, '音響: 音に使える細かさで計算し、「▶ 発音」で測定してすぐ鳴らします(観測時間は 4 秒まで)'),
+    h('p', { class: 'lab-note' }, '音響: 音に使える細かさで計算し、「▶ 発音」で測定してすぐ鳴らします(観測時間は 4 秒まで)。グラフは包絡線で塗ります'),
     choiceRow(
       '観測時間',
       withCurrentValue(audio ? LAB_AUDIO_DURATIONS : LAB_DURATIONS, current.durationS).map((d) => ({ value: d, label: formatDuration(d) })), // 一覧にない観測時間(回路例の 0.6 s など)も選ばれた項目に(T242)

@@ -93,6 +93,8 @@ export interface MeasureController {
   stopFlow(): void;
   /** 再生の行を出している間の段階と時刻(出していなければ null。T83)。 */
   playback(): PlaybackView | null;
+  /** 再生の時刻を t へ動かして paused にする(再生の行がないときは何もしない。T270 の「▶ 発音」の再生位置の線)。 */
+  seekPlayback(t: number): void;
   /** 再生のキー操作(T84)。再生の行がない・1 回目の再生や合格の演出の最中は何もしない。 */
   playbackKey(k: PlaybackKey): void;
   /** 盤を描き直したあとに呼ぶ(電流の流れの層が外れていたら付け直す)。 */

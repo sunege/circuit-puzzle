@@ -30,6 +30,16 @@ export function envelopeBandPolygon(band: EnvelopeBand, p: number, xs: (series: 
   return s('polygon', { class: `g-target-band probe-${p}`, points: pts.join(' ') });
 }
 
+/** 音響モードの実験室(T270)の出力の帯: 測定点ごとに、列の上の端(max)を左から右、下の端(min)を右から左へたどる多角形。EnvSeries でなければ null。 */
+export function outputBandPolygon(series: Series, p: number, xs: (series: Series, i: number) => number, y: (v: number) => number): SVGElement | null {
+  const e = series as Partial<EnvSeries>;
+  if (!e.min || !e.max) return null;
+  const pts: string[] = [];
+  for (let i = 0; i < e.max.length; i++) pts.push(`${xs(series, i).toFixed(1)},${y(e.max[i]).toFixed(1)}`);
+  for (let i = e.min.length - 1; i >= 0; i--) pts.push(`${xs(series, i).toFixed(1)},${y(e.min[i]).toFixed(1)}`);
+  return s('polygon', { class: `g-out-band probe-${p}`, points: pts.join(' ') });
+}
+
 /** 出力の縦の線の束を、演出・カーソル用の点の列 [x, 最大の y, x, 最小の y, …] にする。EnvSeries でなければ null。 */
 export function zigzagPath(series: Series, x: (i: number) => number, y: (v: number) => number): Float64Array | null {
   const e = series as Partial<EnvSeries>;

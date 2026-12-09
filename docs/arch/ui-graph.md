@@ -25,6 +25,7 @@
 
 #### 試し表示・実験室の帯
 
+- **音響モード(`stage.labAudio`。T270)**: 実験室の波形の出力は、線(`.g-out`)の代わりに `graphEnvelope.ts` の `outputBandPolygon(series, p, xs, y)`(`EnvSeries` の max を左→右・min を右→左の多角形。`.g-out-band.probe-N`。不透明度 0.35 + 同色 1 px の縁)で描く。`EnvSeries` でなければ null で線のまま。`valueAt` は null・`GraphGeometry.n` は音の面と同じ数え方。凡例の印は `rect`(`probeLegendItem(p, label, band)`・`standardLegendItems` の `labBand`)。直前・試し・オシロの線と通常モードは線のまま。
 - **試し表示**: `renderGraph` の `live?: Evaluation | null`(いまの盤面の評価)があれば、プローブごとに点線 `.g-live` を出力の線の上に重ね、凡例に「いまの回路」(狭ければ「試し」)を足す。縦軸の範囲と切り方は描いた live の値も含める。`issues`・ショート・シミュレーションなしの評価は描かない(凡例の項目も出さない)。`legendLeft?` は凡例の左端(いまは誰も渡さない)。
   - **出し隠しは凡例で**(「試し」ボタンを置き換え): `onToggleLive` があれば凡例の「いまの回路」は `toggleItem`(`data-probe="live"`・`aria-pressed`・隠すと `.off` の取り消し線)。`hideLive` のときは線を描かず縦軸の範囲にも入れないが、項目は残す(押して出し直せる)。単元の凡例(`styleSamples` の「試し」)・実験室の凡例も同じ。`LegendItem.own` / `StyleSample.own`(`OwnToggle { key; hidden; toggle }`)がその項目だけのトグル。**入力の線**: `GraphInput.inputLine`(`graphInput.ts` の `InputLine { band; hidden; toggle }`。`inputBand(stage)` = 入力の包絡線(目標と同じ区間数)の帯)があれば、凡例に項目だけのトグル「入力」(`data-probe="input"`。短い表記も「入力」)を足し、出しているあいだ出力の上に、上と下の 2 本の紫の輪郭線(塗りなし。`.g-input`)で描いて左の縦軸の範囲に入れる。状態は `measureController` の `inputHidden`(初めは隠す。面を開いているあいだだけ。セーブしない)。**目標・許容幅**: `GraphInput.targetView`(`screens/targetToggle.ts` の `TargetView`。パズルの標準の凡例だけ。`createTargetToggle(refresh)` が状態を持つ)があれば、凡例の「目標」(目標の線と包絡線の帯)・「許容幅」(許容幅の帯と ripple の帯・上限線)が項目だけのトグル(key `target`/`band`、隠すと `.off`)になり、隠すと描かないだけで縦軸の範囲は変えない。`play.ts` が「出力」の click(capture)で `show()` して両方を表示に戻す。結果シートのグラフは対象外。xy は凡例がなく `hideLive` に従うだけ(波形の凡例で切り替える)。
   - `measureController` は `liveAvailable()`(グラフが開いている・`measurement` が `getShown()`(盤に出している盤面。調整や移動の途中の仮の盤面を含む)と別の盤面、または未測定)のときだけ `live` を渡し(オフでも渡して `hideLive: true`)、演出中(`reserve`)は渡さない。見出し行・状態の行・誤差・手がかりは出力の結果だけ。
@@ -53,6 +54,7 @@
 
 #### 演出と再生
 
+- **再生位置の線(T270)**: `MeasureController.seekPlayback(t)`(`playback.seekTo`。paused になる)。実験室の「▶ 発音」は鳴っている間 requestAnimationFrame で `voiceTime(position, durationS, repeats)`(`labVoice.ts`)の時刻に置く。置いたあとの `playback()` の段階・時刻が次のフレームで違えば、ほかの操作が先とみなして音を止める。終わる・止めると右端(durationS)に置く。reduced-motion は動かさず右端のまま。
 - `scope.ts`: `createScope(svg, geometry): Scope { draw(f); clear() }`。層 `.g-scope` に、`draw(f)`(f = 0〜1)まで輝点(`.g-spot` + `.g-spot-halo`)と通ったところの出力の線(`.g-out`)を描く。直近 `HOT_FRACTION` = 15% は太く明るい線(`.g-out-hot`)。純粋なヘルパ `sliceSweep` `spotAt`。
 - `playback.ts`(純粋): `PLAY_SPEEDS = [0.5, 1, 2]`(既定 `DEFAULT_PLAY_SPEED` = 1)、`PLAY_MIN_S` = 2、`playLengthS(durationS, speed)` = max(durationS, 2) / speed、`advance(t, dtMs, durationS, speed)`、`stepSize(durationS, big?)` = durationS / 200(big は / 20)、`seekClamp`、`nextSpeed`、`speedLabel`、`formatPlayTime(t, durationS)`、`xToTime(x, xAt, durationS)`。段階 `PlayPhase = 'first' | 'playing' | 'paused' | 'ended'`、知らせ `PlaybackView { phase; t }`。
 - `playbackKeys.ts`(純粋)の `playbackKeyAction(e)`(Space・←/→・Home/End・Esc)。`screens/graphScrub.ts` の `attachGraphScrub({ body, svg, canScrub, timeAtX, seekTo })`(1 回目の再生のあと、グラフをなぞると `paused` でその時刻へ)。

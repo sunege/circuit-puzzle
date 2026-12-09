@@ -51,6 +51,7 @@
 
 #### グラフの測定点・表示
 
+- 音響モード(`stage.labAudio`)の出力は包絡線の塗りつぶし(`outputBandPolygon`。点の読みは出さない。凡例の印は四角)。詳細は ui-graph.md 8.5。
 - グラフ(`graph.ts`): `stage.lab` では目標・帯・判定区間・「目標」の凡例を描かず、縦軸の基準は `labBaseRange(board)`(信号源の振れと 9 V)。出力・試しの線は列ごとの最小・最大の帯(8.5)。`labCoarseNote` は measureController が `GraphInput.note` に渡す。見出し行は `labParts.ts` の `labHeadParts`(測定点ごとに「OUT1 −4.24〜4.59 V」。ショートは「ショート」)。
 - **測定点の足す・消す**: 最大 3 つ(OUT1〜OUT3)・最小 1 つ。名前は `Evaluation.probeLabels`(消した測定点を除く)、線の色・線種は残っている測定点の並びの順(`probe-0`〜`probe-2`。3 本目は `--out-3` の一点鎖線)。凡例は測定点ごとに 1 項目(`graphLegend.ts` の `probeLegendItem`・`appendLegend`)。
   - 操作は `board/probeEdit.ts` の `createProbeEdit(ctx, flash)`(`InteractionCtx.probeArmed`・`selectedMarker`)。盤の道具の行(`.board-tools.lab-tools`)の「＋ 測定点」(`.board-probe`、`aria-pressed`・足せないときは `disabled`。`interaction.setProbeArmed`・`isProbeArmed`・`canAddProbe`)を押すと「置く」状態になり、盤のタップで `markerAddCheck`(履歴 1 件。置けなければ理由を flash)。
@@ -80,6 +81,7 @@
 
 - **音響モードの「▶ 発音」**(`stage.labAudio`): グラフの見出しの「▶ 出力」が「▶ 発音」(`MeasureControllerOptions.runLabel`)になり、🔊 は出ない(`createSoundButton` の `hidden`)。`screens/labVoice.ts` の `createLabVoice(opts): { position(); stop(); destroy() }` が `runButton` に capture の listener を持ち、押すと演出なし(`measure.start(false)`)で測定して `labSoundSeries(…, true)`(スピーカー、なければ OUT1)を鳴らす。鳴っている間は `measure.setRunText('■ 止める')`(null で戻す)で、押すと止まる。盤が変わって測定が古くなる・面を離れると止める。鳴らし方は `labSoundPlan(stage, settings)`(`screens/labSoundPlayer.ts`。観測時間 0.1 s 以上は `minSeconds: 0`、未満は 1。`soundScaleV` があれば `fullScaleV`)。初めて鳴らすときにトーストを 1 回。
 - **`labSoundPlayer`**(`screens/labSoundPlayer.ts`): `createLabSoundPlayer()` = `{ play(times, values, plan, onEnd), stop(), playing(), position(), close() }`。🔊 と発音の両方が使う。`position()` は鳴らし始めてからの秒数(`outputLatency` を引く。鳴っていなければ null)。
+- **再生位置の線**(T270): `labVoice.ts` が `player.position()` で時刻の線(`measure.seekPlayback`)を動かす(`voiceTime`。ほかの操作が先・終わりは右端)。
 - **スピーカーの音**: グラフの見出し行の「🔊」(`button[data-action=lab-sound]`。`screens/labSoundButton.ts` の `createSoundButton(getMeasurement, toast)`: `{ el, sync(), stop() }`)。**盤にスピーカーがあり、測定したあとだけ**出る(`speakerSeries` が非 null のとき)。例外: 音の面の回路例を開いている間(`labExampleIsSound(save.lab.example)`)は、スピーカーがなければ OUT1 の電圧(`out1Series`)を鳴らす(`labSoundSeries(board, evaluation, outFallback)`。スピーカーが先。ボタンの title・トースト文言は「OUT1 の電圧を音にします」)。
   - 鳴らす値は `ui/speakerSound.ts` の純粋関数 `speakerSeries(board, evaluation): { times; values } | null`(盤の最初のスピーカーの 2 端子の電圧の差。節点は `testerReading` と同じ `pointNodes`)。
   - 押すと `ui/soundBuffer.ts` の `toSoundSamples(times, values, sampleRate, minSeconds = 1, fullScaleV?): Float32Array`(平均を引き、最大の絶対値 0.8 にそろえ、実時間に線形補間で並べ、minSeconds 以上になるまで丸ごとくり返し(`soundRepeats(duration, minSeconds)` 回。最後の回を途中で切らない)、最初と最後の 5 ms はランプ)を `AudioContext` で音量 0.3 で鳴らす。鳴っている間は「■」で止められる。最初に 1 回だけバナーで説明。
