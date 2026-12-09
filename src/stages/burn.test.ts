@@ -7,6 +7,7 @@ import { setPartValue, withFixedParts } from '../board/model';
 import { measureHints, measureOutcome } from '../ui/measure';
 import { evaluateBoard } from './evaluate';
 import { allStages, getStage } from './index';
+import { legacyLimitStage } from './kitFixture';
 
 function burns(elements: ElementSpec[], nodeCount: number, duration = 0.5, dt = 1e-3) {
   const netlist = { nodeCount, elements };
@@ -159,7 +160,7 @@ describe('burnText', () => {
 
 describe('面 21 で LED に 100 Ω', () => {
   it('合格にならず、手がかりの先頭が焼けの文', () => {
-    const stage = getStage(21);
+    const stage = legacyLimitStage(getStage(21)); // 100 Ω は部品セットの値にないので、上限だけの面で確かめる
     const board = setPartValue(withFixedParts(stage.fixedParts, stage.reference), 'p1', 100);
     const evaluation = evaluateBoard(stage, board);
     expect(evaluation.issues).toEqual([]);

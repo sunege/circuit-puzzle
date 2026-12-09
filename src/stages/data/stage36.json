@@ -1,7 +1,7 @@
 {
   "id": 36,
   "title": "揺れの輪を閉じる",
-  "goal": "電池だけから、OUT に 0〜9 V の方形波(約 3 Hz)を出す。形と速さが合えば、始まりの位置はずれていてよい。コンデンサ以外は置いてある",
+  "goal": "電池だけから、OUT に 0〜9 V の方形波(約 3 Hz)を出す。形と速さが合えば、始まりの位置はずれていてよい",
   "durationS": 3,
   "board": {
     "cols": 13,
@@ -31,58 +31,6 @@
       "y": 8,
       "rot": 90,
       "value": 9,
-      "fixed": true
-    },
-    {
-      "id": "f1",
-      "type": "npn",
-      "x": 2,
-      "y": 8,
-      "rot": 0,
-      "fixed": true
-    },
-    {
-      "id": "f2",
-      "type": "npn",
-      "x": 8,
-      "y": 8,
-      "rot": 0,
-      "fixed": true
-    },
-    {
-      "id": "f3",
-      "type": "resistor",
-      "x": 4,
-      "y": 3,
-      "rot": 90,
-      "value": 1000,
-      "fixed": true
-    },
-    {
-      "id": "f4",
-      "type": "resistor",
-      "x": 10,
-      "y": 3,
-      "rot": 90,
-      "value": 1000,
-      "fixed": true
-    },
-    {
-      "id": "f5",
-      "type": "resistor",
-      "x": 2,
-      "y": 3,
-      "rot": 90,
-      "value": 22000,
-      "fixed": true
-    },
-    {
-      "id": "f6",
-      "type": "resistor",
-      "x": 8,
-      "y": 3,
-      "rot": 90,
-      "value": 22000,
       "fixed": true
     }
   ],
@@ -231,20 +179,6 @@
       }
     }
   ],
-  "slots": [
-    {
-      "type": "capacitor",
-      "x": 4,
-      "y": 6,
-      "rot": 0
-    },
-    {
-      "type": "capacitor",
-      "x": 8,
-      "y": 10,
-      "rot": 180
-    }
-  ],
   "probes": [
     {
       "kind": "voltage",
@@ -252,16 +186,14 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "capacitor": 2
-  },
+  "kit": { "npn": { "count": 2 }, "resistor": { "count": 4, "values": [1000, 22000] }, "capacitor": { "count": 3, "values": [0.00001, 0.0001] } },
   "debut": {
     "capacitor:0.00001": 1
   },
   "hints": [
     "トランジスタ 2 個が、コンデンサを通して互いに相手を切ったり入れたりすると、ひとりでに揺れ続けます。",
-    "点線の 2 か所に、それぞれのコレクタから相手のベースへ向かうコンデンサを置きます。",
-    "速さは ベースの抵抗 × コンデンサ で決まります。22 kΩ と 10 µF で約 3 Hz。"
+    "それぞれのコレクタは抵抗で電池の + へ、コンデンサで相手のベースへ。ベースは抵抗で電池の + へ。エミッタは GND。引いてある線の端に合わせて置きます。",
+    "速さは ベースの抵抗 × コンデンサ で決まります。22 kΩ と 10 µF で約 3 Hz。コレクタの抵抗は 1 kΩ。"
   ],
   "circuitName": "非安定マルチバイブレータ",
   "reference": {
@@ -281,6 +213,52 @@
         "y": 10,
         "rot": 180,
         "value": 0.00001
+      },
+      {
+        "id": "p1",
+        "type": "npn",
+        "x": 2,
+        "y": 8,
+        "rot": 0
+      },
+      {
+        "id": "p2",
+        "type": "npn",
+        "x": 8,
+        "y": 8,
+        "rot": 0
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 4,
+        "y": 3,
+        "rot": 90,
+        "value": 1000
+      },
+      {
+        "id": "p4",
+        "type": "resistor",
+        "x": 10,
+        "y": 3,
+        "rot": 90,
+        "value": 1000
+      },
+      {
+        "id": "p5",
+        "type": "resistor",
+        "x": 2,
+        "y": 3,
+        "rot": 90,
+        "value": 22000
+      },
+      {
+        "id": "p6",
+        "type": "resistor",
+        "x": 8,
+        "y": 3,
+        "rot": 90,
+        "value": 22000
       }
     ],
     "wires": [

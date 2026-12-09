@@ -49,10 +49,7 @@
       "label": "電流"
     }
   ],
-  "limits": {
-    "inductor": 1,
-    "resistor": 1
-  },
+  "kit": { "resistor": { "count": 1, "values": [100] }, "inductor": { "count": 2, "values": [1, 10] } },
   "switchEvents": {
     "switch": [
       {

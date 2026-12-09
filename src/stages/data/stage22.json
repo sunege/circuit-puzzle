@@ -53,10 +53,7 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "zener": 1,
-    "resistor": 1
-  },
+  "kit": { "zener": { "count": 2, "values": [3.3, 5.1] }, "resistor": { "count": 1, "values": [470] } },
   "debut": {
     "zener:5.1": 1
   },

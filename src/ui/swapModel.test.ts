@@ -74,7 +74,7 @@ describe('favoriteSwapKeys / allSwapCount', () => {
 });
 
 describe('まとまりの種類の交換(T120)', () => {
-  const stage = { ...getStage(23), limits: { npn: 1, pnp: 1, resistor: 2 } };
+  const stage = { ...legacyLimitStage(getStage(23)), limits: { npn: 1, pnp: 1, resistor: 2 } };
   const board = addPart(EMPTY_BOARD, { type: 'npn', x: 3, y: 4 });
   const part = board.parts[0];
   const unlocked: SaveData = { ...createInitialSave(), coins: 500, debugUnlockAll: true, favorites: ['npn'] };
@@ -95,8 +95,8 @@ describe('まとまりの種類の交換(T120)', () => {
   it('familySwapTypes / canSwapFamily: その面で使える仲間だけ。NPN だけの面は選べない', () => {
     expect(familySwapTypes(unlocked, stage, part)).toEqual(['npn', 'pnp']);
     expect(canSwapFamily(unlocked, stage, part)).toBe(true);
-    expect(familySwapTypes(unlocked, getStage(23), part)).toEqual(['npn']);
-    expect(canSwapFamily(unlocked, getStage(23), part)).toBe(false);
+    expect(familySwapTypes(unlocked, legacyLimitStage(getStage(23)), part)).toEqual(['npn']);
+    expect(canSwapFamily(unlocked, legacyLimitStage(getStage(23)), part)).toBe(false);
     const r = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1000 }).parts[0];
     expect(familySwapTypes(unlocked, stage, r)).toEqual([]);
   });

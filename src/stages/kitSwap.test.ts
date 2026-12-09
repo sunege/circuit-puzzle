@@ -8,7 +8,10 @@ import { allStages } from './index';
 import { kitTypeValues } from './kit';
 
 /** 合格してしまう置き換えの例外(面 id → `部品 id:品物のキー`)。id 10 の p6 は 1000 µF を 2 個並べる、より強い平滑の別解。 */
-const KIT_SWAP_EXCEPTIONS: Record<number, string[]> = { 10: ['p6:capacitor:0.001'] };
+const KIT_SWAP_EXCEPTIONS: Record<number, string[]> = {
+  10: ['p6:capacitor:0.001'],
+  23: ['p1:resistor:1000', 'p3:resistor:10000', 'p3:resistor:100000'], // 飽和すれば同じ方形波(スイッチとして使う面の別解。ベース 100 kΩ は電流不足で不合格)
+};
 
 describe('部品セットの面: 想定解の値を別の値に替えると合格しない', () => {
   for (const stage of allStages().filter((s) => s.kit)) {
@@ -31,7 +34,7 @@ describe('部品セットの面: 想定解の値を別の値に替えると合�
     });
   }
 
-  it('20 面ある(T259 の時点)', () => {
-    expect(allStages().filter((s) => s.kit).length).toBeGreaterThanOrEqual(20);
+  it('39 面ある(T260 の時点)', () => {
+    expect(allStages().filter((s) => s.kit).length).toBeGreaterThanOrEqual(39);
   });
 });

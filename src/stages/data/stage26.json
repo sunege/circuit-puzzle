@@ -42,10 +42,7 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "opamp": 1,
-    "resistor": 2
-  },
+  "kit": { "opamp": { "count": 1 }, "resistor": { "count": 3, "values": [1000, 2000, 4700] } },
   "debut": {
     "opamp": 1
   },

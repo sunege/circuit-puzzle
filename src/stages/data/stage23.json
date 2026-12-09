@@ -53,10 +53,7 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "npn": 1,
-    "resistor": 2
-  },
+  "kit": { "npn": { "count": 1 }, "resistor": { "count": 3, "values": [1000, 10000, 100000] }, "led": { "count": 1 } },
   "debut": {
     "npn": 1
   },

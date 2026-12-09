@@ -41,10 +41,7 @@
       "label": "電流"
     }
   ],
-  "limits": {
-    "led": 1,
-    "resistor": 1
-  },
+  "kit": { "led": { "count": 1 }, "resistor": { "count": 2, "values": [680, 2200] } },
   "debut": {
     "led": 1
   },

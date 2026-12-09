@@ -4,8 +4,8 @@ import { removePart, removeWire, withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { getTarget } from './target';
-import { isFreeStage } from './types';
 import type { StageDef } from './types';
 
 const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference);
@@ -42,9 +42,9 @@ describe('面 16〜20 の想定解', () => {
     });
   }
 
-  it('練習の面 16 だけ limits と debut を持ち、ほかは自由な面', () => {
-    expect([16, 17, 18, 19, 20].map((id) => isFreeStage(getStage(id)))).toEqual([false, true, true, true, true]);
-    expect(getStage(16).limits).toEqual({ inductor: 1, resistor: 1 });
+  it('面 16〜20 は部品セットの面で、練習の面 16 だけ debut を持つ', () => {
+    expect([16, 17, 18, 19, 20].map((id) => getStage(id).kit !== undefined && getStage(id).limits === undefined)).toEqual([true, true, true, true, true]);
+    expect(getStage(16).kit).toEqual({ resistor: { count: 1, values: [100] }, inductor: { count: 2, values: [1, 10] } });
     expect(getStage(16).debut).toEqual({ 'inductor:10': 1, 'resistor:100': 1 });
   });
 
@@ -135,7 +135,7 @@ describe('面 16〜20 の通らないこと', () => {
   };
 
   it('面 19: 配線だけ、RC 1 段の 100 Ω・100 µF と 10 Ω・1000 µF は passed でない', () => {
-    const stage = getStage(19);
+    const stage = withoutKit(getStage(19)); // 部品セットにない抵抗の値も確かめるので、部品セットを外す
     const wireOnly = addWires(removeWire(removeWire(removePart(removePart(solution(stage), 'p1'), 'p2'), 'w2'), 'w3'), wire('w9', [6, 7], [11, 7]));
     expect(notPassed(stage, wireOnly)).toBeGreaterThan(0.1);
     expect(notPassed(stage, rcOn19(100, 1e-4))).toBeGreaterThan(0.1);
@@ -143,7 +143,7 @@ describe('面 16〜20 の通らないこと', () => {
   });
 
   it('面 19: 抵抗 1 本(10〜910 Ω)とコンデンサ 1 個(10〜1000 µF)の RC はどれも passed でない', () => {
-    const stage = getStage(19);
+    const stage = withoutKit(getStage(19));
     const e24 = [10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91];
     const e6 = [10, 15, 22, 33, 47, 68];
     const rs = [1, 10].flatMap((k) => e24.map((b) => b * k));
@@ -162,7 +162,7 @@ describe('面 16〜20 の通らないこと', () => {
   }, 30_000); // 全数を調べるので、並列の実行では 5 秒を超えることがある
 
   it('面 20: 面 10 の想定解(1000 µF + 330 µF)は passed でない', () => {
-    const stage = getStage(20);
+    const stage = withoutKit(getStage(20));
     const board = withFixedParts(stage.fixedParts, getStage(10).reference);
     const ev = evaluateBoard(stage, board);
     expect(ev.issues).toEqual([]);

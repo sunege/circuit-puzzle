@@ -35,7 +35,7 @@ export function withoutKit(stage: StageDef, extra: Partial<StageDef> = {}): Stag
   return { ...rest, ...extra };
 }
 
-/** T259 の前の面 1〜20 の上限・許される値(面 id → `limits`・`allowedValues`)。 */
+/** T259・T260 の前の面 1〜30 の上限・許される値(面 id → `limits`・`allowedValues`)。 */
 const LEGACY_LIMITS: Record<number, Pick<StageDef, 'limits' | 'allowedValues'>> = {
   1: { limits: { battery: 1 }, allowedValues: { battery: [1.5, 3, 5, 9] } },
   2: { limits: { resistor: 2 } },
@@ -49,6 +49,11 @@ const LEGACY_LIMITS: Record<number, Pick<StageDef, 'limits' | 'allowedValues'>> 
   10: { limits: { diode: 4, capacitor: 2 } },
   11: { limits: { pot: 1 } },
   14: { limits: { varcap: 1 } },
+  16: { limits: { inductor: 1, resistor: 1 } },
+  21: { limits: { led: 1, resistor: 1 } },
+  22: { limits: { zener: 1, resistor: 1 } },
+  23: { limits: { npn: 1, resistor: 2 } },
+  26: { limits: { opamp: 1, resistor: 2 } },
   31: { limits: { resistor: 1 } },
   32: { limits: { resistor: 1 } },
   33: { limits: { diode: 2 } },

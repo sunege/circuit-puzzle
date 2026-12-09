@@ -1,7 +1,7 @@
 {
   "id": 34,
   "title": "速く揺らす",
-  "goal": "0.5 秒までにためたコンデンサの電圧を、1 秒に約 16 回揺らしながら小さくしていく。OUT で測る。コイルと抵抗は置いてある",
+  "goal": "0.5 秒までにためたコンデンサの電圧を、1 秒に約 16 回揺らしながら小さくしていく。OUT で測る",
   "durationS": 1.5,
   "dtS": 0.0001,
   "board": {
@@ -49,24 +49,6 @@
       "y": 7,
       "rot": 180,
       "fixed": true
-    },
-    {
-      "id": "f1",
-      "type": "inductor",
-      "x": 9,
-      "y": 6,
-      "rot": 180,
-      "value": 10,
-      "fixed": true
-    },
-    {
-      "id": "f2",
-      "type": "resistor",
-      "x": 7,
-      "y": 6,
-      "rot": 90,
-      "value": 100,
-      "fixed": true
     }
   ],
   "fixedWires": [
@@ -82,14 +64,6 @@
       }
     }
   ],
-  "slots": [
-    {
-      "type": "capacitor",
-      "x": 11,
-      "y": 7,
-      "rot": 90
-    }
-  ],
   "probes": [
     {
       "kind": "voltage",
@@ -97,9 +71,7 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "capacitor": 1
-  },
+  "kit": { "capacitor": { "count": 2, "values": [0.00001, 0.0001] }, "inductor": { "count": 1, "values": [10] }, "resistor": { "count": 1, "values": [100] } },
   "switchEvents": {
     "spdt": [
       {
@@ -110,8 +82,8 @@
   },
   "hints": [
     "コンデンサとインダクタは、電気をやり取りして揺れます。",
-    "点線の場所(OUT と GND の間)にコンデンサを入れます。",
-    "容量が小さいほど速く揺れます。10 H と 10 µF で 1 秒に約 16 回。"
+    "OUT と GND の間にコンデンサを。切替スイッチの上側の端子の先に、インダクタと抵抗を一列につないで GND へ。",
+    "容量が小さいほど速く揺れます。10 H と 10 µF で 1 秒に約 16 回。抵抗は 100 Ω。"
   ],
   "circuitName": "LC の減衰振動",
   "reference": {
@@ -123,6 +95,22 @@
         "y": 7,
         "rot": 90,
         "value": 0.00001
+      },
+      {
+        "id": "p2",
+        "type": "inductor",
+        "x": 9,
+        "y": 6,
+        "rot": 180,
+        "value": 10
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 7,
+        "y": 6,
+        "rot": 90,
+        "value": 100
       }
     ],
     "wires": [

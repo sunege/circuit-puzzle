@@ -103,7 +103,7 @@ describe('defaultPlaceKey(T82・T252)', () => {
 });
 
 describe('部品のまとまり(T120)', () => {
-  const stage23 = getStage(23);
+  const stage23 = legacyLimitStage(getStage(23));
   const both = { ...stage23, limits: { npn: 1, pnp: 1, nmos: 1, resistor: 2 } };
 
   it('NPN だけの面(面 29 = id 23)はボタンが 1 つで、置くのは NPN', () => {

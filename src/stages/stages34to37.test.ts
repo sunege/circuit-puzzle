@@ -49,26 +49,24 @@ describe('練習の面 34〜37 の共通', () => {
       expect(ev.issues).toEqual([]);
       expect(ev.judge?.passed).toBe(true);
       expect([stage.goal, ...stage.hints].join('')).not.toMatch(/面 ?[0-9]/);
-      for (const p of stage.fixedParts) if (p.id !== 'b1' && p.id !== 'r1' && p.id !== 's1' && p.id !== 'v1') expect(p.id).toMatch(/^f\d+$/);
+      for (const p of stage.fixedParts) expect(['b1', 'r1', 's1', 'v1']).toContain(p.id); // 答えの一部の固定部品は部品セットへ移した(T260)
     });
   }
-  it('面 34〜36 は置き場所の印がプレイヤーの部品と同じ数、面 37 は印なし・部品なし・配線 2 本', () => {
-    for (const id of [34, 35, 36]) {
+  it('面 34〜37 は部品セットの面で、置き場所の印・上限がない。面 37 は想定解の配線が 2 本', () => {
+    for (const id of [34, 35, 36, 37]) {
       const stage = getStage(id);
-      expect(stage.slots?.length).toBe(stage.reference.parts.length);
+      expect(stage.kit, `面 ${id}`).toBeDefined();
+      expect(stage.slots, `面 ${id}`).toBeUndefined();
+      expect(stage.limits, `面 ${id}`).toBeUndefined();
     }
-    const s = getStage(37);
-    expect(s.slots ?? []).toEqual([]);
-    expect(s.reference.parts).toEqual([]);
-    expect(s.reference.wires).toHaveLength(2);
-    expect(s.limits).toEqual({});
+    expect(getStage(37).reference.wires).toHaveLength(2);
   });
 });
 
 describe('面 34「速く揺らす」', () => {
   const stage = getStage(34);
   it('想定解は 10 µF。0.5 秒以降の OUT は最大 5.0 V・最小 −4.2 V', () => {
-    expect(stage.reference.parts.map((p) => [p.type, p.value])).toEqual([['capacitor', 0.00001]]);
+    expect(stage.reference.parts.map((p) => [p.type, p.value])).toEqual([['capacitor', 0.00001], ['inductor', 10], ['resistor', 100]]);
     const { t, v } = series(stage, solution(stage));
     const r = range(t, v, 0.5);
     expect(rel(r.max, 5.0)).toBeLessThan(0.03);
@@ -82,7 +80,7 @@ describe('面 34「速く揺らす」', () => {
 describe('面 35「倍率を選ぶ」', () => {
   const stage = getStage(35);
   it('想定解は 2 kΩ。0.5 秒以降の OUT は最大 0.378 V・最小 −0.323 V', () => {
-    expect(stage.reference.parts.map((p) => [p.type, p.value])).toEqual([['resistor', 2000]]);
+    expect(stage.reference.parts.map((p) => [p.type, p.value])).toEqual([['resistor', 2000], ['npn', undefined], ['resistor', 1000], ['capacitor', 0.00001]]);
     const { t, v } = series(stage, solution(stage));
     const r = range(t, v, 0.5);
     expect(rel(r.max, 0.378)).toBeLessThan(0.03);
@@ -102,8 +100,8 @@ describe('面 36「揺れの輪を閉じる」', () => {
     expect(rel(o.hz ?? 0, 3.15)).toBeLessThan(0.03);
     expect(rel(o.pp, 8.79)).toBeLessThan(0.02);
   });
-  it('ベースの抵抗は 22 kΩ の 2 本で固定、debut で 10 µF を 1 個支給', () => {
-    expect(withStageFixtures(stage, empty).parts.filter((p) => p.type === 'resistor' && p.value === 22000)).toHaveLength(2);
+  it('想定解のベースの抵抗は 22 kΩ の 2 本、debut で 10 µF を 1 個支給', () => {
+    expect(stage.reference.parts.filter((p) => p.type === 'resistor' && p.value === 22000)).toHaveLength(2);
     expect(stage.debut).toEqual({ 'capacitor:0.00001': 1 });
   });
   it('コンデンサなしは「発振していません」(hz が null)で不合格', () => {
@@ -123,8 +121,9 @@ describe('面 37「輪をつなぐ」', () => {
       expect(rel(o.pp, pp)).toBeLessThan(0.02);
     }
   });
-  it('部品は固定の 6 個(コンデンサは 10 µF)', () => {
-    const parts = withStageFixtures(stage, empty).parts;
+  it('想定解の部品は 6 個(コンデンサは 10 µF)で、固定の部品はない', () => {
+    expect(withStageFixtures(stage, empty).parts).toEqual([]);
+    const parts = stage.reference.parts;
     expect(parts).toHaveLength(6);
     expect(parts.find((p) => p.type === 'capacitor')?.value).toBe(0.00001);
   });
@@ -133,7 +132,7 @@ describe('面 37「輪をつなぐ」', () => {
     const one: BoardState = { parts: [], wires: [stage.reference.wires[0]] };
     expect(evaluateBoard(stage, one).judge?.passed).toBe(false);
   });
-  it('部品を置こうとすると上限で弾かれる(limits {})', () => {
+  it('部品セットにない値の部品を置くと弾かれる', () => {
     const b = addPart(empty, { type: 'resistor', x: 0, y: 0, rot: 0, value: 1000 });
     expect(evaluateBoard(stage, b).issues.length).toBeGreaterThan(0);
   });

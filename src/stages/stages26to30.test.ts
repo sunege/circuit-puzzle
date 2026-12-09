@@ -4,8 +4,8 @@ import { removeWire, withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { getTarget } from './target';
-import { isFreeStage } from './types';
 import type { StageDef } from './types';
 
 const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference);
@@ -44,9 +44,9 @@ describe('面 26〜30 の想定解', () => {
     });
   }
 
-  it('練習の面 26 だけ limits と debut を持ち、27〜30 は自由な面', () => {
-    expect([26, 27, 28, 29, 30].map((id) => isFreeStage(getStage(id)))).toEqual([false, true, true, true, true]);
-    expect(getStage(26).limits).toEqual({ opamp: 1, resistor: 2 });
+  it('面 26〜30 は部品セットの面で、練習の面 26 だけ debut を持つ', () => {
+    expect([26, 27, 28, 29, 30].map((id) => getStage(id).kit !== undefined && getStage(id).limits === undefined)).toEqual([true, true, true, true, true]);
+    expect(getStage(26).kit).toEqual({ opamp: { count: 1 }, resistor: { count: 3, values: [1000, 2000, 4700] } });
     expect(getStage(26).debut).toEqual({ opamp: 1 });
   });
 
@@ -117,7 +117,7 @@ describe('面 26〜30 の通らないこと', () => {
   });
 
   it('面 28: 面 12 のような RC だけは passed でない', () => {
-    const stage = getStage(28);
+    const stage = withoutKit(getStage(28)); // 部品セットにない値も確かめるので、部品セットを外す
     for (const [ohms, farads] of [[10000, 1e-5], [20000, 1e-5], [10000, 1e-4]]) {
       // 入力 → 抵抗 → OUT、OUT → コンデンサ → GND
       const rc = build(

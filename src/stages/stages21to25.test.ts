@@ -4,8 +4,8 @@ import { removePart, removeWire, withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { getTarget } from './target';
-import { isFreeStage } from './types';
 import type { StageDef } from './types';
 
 const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference);
@@ -42,11 +42,11 @@ describe('面 21〜25 の想定解', () => {
     });
   }
 
-  it('練習の面 21〜23 だけ limits と debut を持ち、24・25 は自由な面', () => {
-    expect([21, 22, 23, 24, 25].map((id) => isFreeStage(getStage(id)))).toEqual([false, false, false, true, true]);
-    expect(getStage(21).limits).toEqual({ led: 1, resistor: 1 });
-    expect(getStage(22).limits).toEqual({ zener: 1, resistor: 1 });
-    expect(getStage(23).limits).toEqual({ npn: 1, resistor: 2 });
+  it('面 21〜25 は部品セットの面で、練習の面 21〜23 だけ debut を持つ', () => {
+    expect([21, 22, 23, 24, 25].map((id) => getStage(id).kit !== undefined && getStage(id).limits === undefined)).toEqual([true, true, true, true, true]);
+    expect(getStage(21).kit).toEqual({ led: { count: 1 }, resistor: { count: 2, values: [680, 2200] } });
+    expect(getStage(22).kit).toEqual({ zener: { count: 2, values: [3.3, 5.1] }, resistor: { count: 1, values: [470] } });
+    expect(getStage(23).kit?.npn).toEqual({ count: 1 });
     expect(getStage(21).debut).toEqual({ led: 1 });
     expect(getStage(22).debut).toEqual({ 'zener:5.1': 1 });
     expect(getStage(23).debut).toEqual({ npn: 1 });
@@ -91,7 +91,7 @@ describe('面 21〜25 の仕様値', () => {
 
 describe('面 21〜25 の通らないこと', () => {
   it('面 21: 1 kΩ(約 7 mA)と 470 Ω(約 14.6 mA)は passed でない', () => {
-    const stage = getStage(21);
+    const stage = withoutKit(getStage(21)); // 部品セットにない値を確かめるので、部品セットを外す
     expect(notPassed(stage, withValue(solution(stage), 'p1', 1000))).toBeGreaterThan(0.1);
     expect(notPassed(stage, withValue(solution(stage), 'p1', 470))).toBeGreaterThan(0.1);
   });
@@ -104,7 +104,7 @@ describe('面 21〜25 の通らないこと', () => {
 
   it('面 22: 抵抗 2 本の分圧は、上限がなくても平均が近い値でリップルで不合格', () => {
     // 上限(抵抗 1 本)では組めないので、上限を外した面で判定だけを確かめる
-    const free: StageDef = { ...getStage(22), limits: undefined };
+    const free: StageDef = withoutKit(getStage(22));
     for (const r of [470, 560, 620, 680]) {
       const divider = mapPart(solution(free), 'p2', () => ({ id: 'p2', type: 'resistor', x: 11, y: 10, rot: 270, value: r }));
       const ev = evaluateBoard(free, divider);
@@ -131,7 +131,7 @@ describe('面 21〜25 の通らないこと', () => {
   });
 
   it('面 25: トランジスタ 1 個は発振せず、ベース抵抗 22 kΩ ×2 は周波数が約 2 倍で passed でない', () => {
-    const stage = getStage(25);
+    const stage = withoutKit(getStage(25));
     const one = removePart(removeWire(solution(stage), 'w14'), 'p1');
     expect(notPassed(stage, one)).toBe(1);
     const fast = withValue(withValue(solution(stage), 'p5', 22000), 'p6', 22000);
