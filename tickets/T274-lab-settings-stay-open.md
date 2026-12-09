@@ -61,3 +61,8 @@
 
 ## 実装メモ
 
+- 頼みは `labSettingsReopen.ts`(`request` / `cancel` / `take`。テストあり)。`openLabSettings` に `stay(change)` を足し、6 つの行すべてで `sheet?.close()` の代わりに使う。理由が返ったら頼みを取り消す。
+- `openLabSettings(host, store, scrollTop = 0)` で、開き直すときだけ `.sheet` の `scrollTop` を戻す。シートの出る動きは元々なく、一瞬の消え直しは見えなかったので省く処理は足していない。
+- `noteRows` の最後の引数を `close` から `stay` に変えた。`play.ts` は `takeLabSettingsReopen` の 2 行だけ足した(`reopen` の取り出しは `stage.lab` のときだけ)。
+- プレビューで確認済み: 観測時間 → 盤の大きさ → 熱雑音 → モードの連続変更(スマホ幅・PC 幅)・高さ 400 px でのスクロール位置の復元(364 → 364)・はみ出す大きさで理由が出て開いたまま・発音時間と余韻の連続変更。回路例 98 は未クリアで開けないので、同じ形(時刻のスイッチ 1 個・音響モード)の盤で確かめた。
+

@@ -26,6 +26,9 @@
 - 発音時間・余韻(T271): 音響モードで、時刻のスイッチ(timing を持つ部品)がどれも `start: 0`・flips 1〜2 個・同じ時刻のとき、観測時間の行の代わりに文の行・「発音時間」(`LAB_NOTE_LENGTHS` + 離さない)・「余韻」(離さないときは「押したあと」。`LAB_TAIL_LENGTHS`)を出す(`screens/labNoteRows.ts` の `noteRows`)。
   - `stages/labNote.ts`(純粋): `noteTimingOf(board, durationS): NoteTiming | null`、`withNoteTiming(board, settings, noteS, tailS): { board, settings } | { error }`。観測時間 = 離す(または押す)時刻 + 余韻。押す時刻は変えず、`dtS` は外す。4 s 超は error。
   - 選ぶと `applyLabNote` が盤と設定を一緒に保存して入り直す(履歴は初期化。観測時間が変われば回路例の札は外れる)。形が合わない時刻のスイッチがあるときは観測時間の行の下に ⏱ タイミング の案内を出す。
+- 設定を変えても、シートは開き直して開いたまま(T274): 設定を変えると `reenterStage` で画面ごと作り直すので、古い画面の上のシートは消える。そこで作り直す前に `screens/labSettingsReopen.ts` の `requestLabSettingsReopen(scrollTop)` で頼みを残し、新しい `mountPlay`(`stage.lab`)が `takeLabSettingsReopen(): { scrollTop } | null`(1 回取り出したら消える)で受け取って `openLabSettings(screen, store, scrollTop)` を開き直す(シートの中のスクロール位置を戻す)。
+  - 行(モード・観測時間・発音時間と余韻・音量の基準・ボードの大きさ・熱雑音)は、`openLabSettings` の `stay(change)` で包む: 頼みを残してから変更し、理由(error)が返ったら `cancelLabSettingsReopen()` で取り消す。理由は `.lab-error` に出し、シートは開いたまま。閉じるのは「閉じる」・外側のタップ・Esc だけ。
+  - `noteRows` の最後の引数は `stay`(`(change: () => string | null) => string | null`)。
 - 回路のシート: 「📁 回路」→ `openLabFiles`(詳しくは docs/decisions-log.md の「名前を付けて保存」)。
   - 「ファイルに書き出す」(`<名前>.circuit.json`。`ui/download.ts` の `downloadText`・`safeFileName`)と「ファイルから読む」(`input[type=file]`)。`game/labFile.ts` の `parseLabFile` で検証し、エラーは `.lab-error` に「読み込めません: 理由」と出して何も変えない。成功なら `importLabFile` で今の盤面を「(自動退避) 日時」で slots に退避し、ファイルの回路を(名前が重なれば「 (2)」を付けて)開いて入り直す。
   - 末尾の「📚 回路例を開く」(`button[data-action=lab-examples-open]`)は回路例の画面へ(下の「回路例」)。

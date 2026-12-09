@@ -42,6 +42,7 @@ import { createLabGraphTools } from './labGraphTools';
 import { createLabGraphFrame } from './labGraphFrame';
 import type { LabHeadButtons } from './labHeadButtons';
 import { openLabSettings } from './labSettingsSheet';
+import { takeLabSettingsReopen } from './labSettingsReopen';
 import { openSourceSheet } from './sourceSheet';
 import { createGraphStatus } from './graphStatus';
 import { createLogicPanel } from '../logicTable';
@@ -155,6 +156,8 @@ export const mountPlay: MountScreen = (root, store) => {
   ].filter((n): n is HTMLElement => n !== null);
   hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
   settingsButton?.addEventListener('click', () => openOverlay(() => openLabSettings(screen, store))); // T92
+  const reopen = stage.lab ? takeLabSettingsReopen() : null; // 設定を変えて作り直したあとは、設定のシートを開き直す(T274)
+  if (reopen) openOverlay(() => openLabSettings(screen, store, reopen.scrollTop));
   filesButton?.addEventListener('click', () => openOverlay(() => openLabFiles(screen, store))); // T94
   examplesButton?.addEventListener('click', () => gotoLabExamples(store)); // T243
   const calcMemory = createCalcMemory(); // 電卓のタブと入力は画面を離れるまで覚える(T187)

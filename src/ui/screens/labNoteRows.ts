@@ -21,17 +21,18 @@ export function applyLabNote(store: AppStore, current: LabSettings, noteS: numbe
   return null;
 }
 
-/** 音響モードで、時刻のスイッチが「押す・離す」の形のとき、観測時間の代わりに出す行。 */
-export function noteRows(store: AppStore, current: LabSettings, note: NoteTiming, message: HTMLElement, close: () => void): HTMLElement[] {
+/**
+ * 音響モードで、時刻のスイッチが「押す・離す」の形のとき、観測時間の代わりに出す行。
+ * stay は、作り直す前にシートの開き直しを頼み、入らなければ取り消して理由を返す(T274)。
+ */
+export function noteRows(store: AppStore, current: LabSettings, note: NoteTiming, message: HTMLElement, stay: (change: () => string | null) => string | null): HTMLElement[] {
   const { pressS, noteS, tailS } = note;
   const sentence =
     noteS === null
       ? `観測時間 ${formatDuration(current.durationS)}(押すまで ${formatDuration(pressS)} + 押したあと ${formatDuration(tailS)})`
       : `観測時間 ${formatDuration(current.durationS)}(押すまで ${formatDuration(pressS)} + 発音時間 ${formatDuration(noteS)} + 余韻 ${formatDuration(tailS)})`;
   const pick = (nextNote: number | null, nextTail: number): void => {
-    const error = applyLabNote(store, current, nextNote, nextTail);
-    message.textContent = error ?? '';
-    if (!error) close();
+    message.textContent = stay(() => applyLabNote(store, current, nextNote, nextTail)) ?? '';
   };
   return [
     h('p', { class: 'lab-note', 'data-role': 'note-sentence' }, sentence),

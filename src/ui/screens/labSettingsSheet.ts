@@ -12,6 +12,7 @@ import type { AppStore } from '../state';
 import { choiceRow } from './labMode';
 import { noteHint, noteRows } from './labNoteRows';
 import { noteTimingOf } from '../../stages/labNote';
+import { cancelLabSettingsReopen, requestLabSettingsReopen } from './labSettingsReopen';
 
 /**
  * 実験室の設定を変えて、今の盤面のまま入り直す(面が作り直され、再生の行・試しの線・前の測定は消える)。
@@ -38,10 +39,21 @@ export function applyLabResize(store: AppStore, current: LabSettings, to: LabSet
   return null;
 }
 
-export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
+/** 設定のシートを開く。scrollTop は、作り直したあとに開き直すときの、シートの中のスクロール位置(T274)。 */
+export function openLabSettings(host: HTMLElement, store: AppStore, scrollTop = 0): Sheet {
   const current = store.getState().save.lab?.settings ?? DEFAULT_LAB_SETTINGS;
   const audio = current.mode === 'audio';
   let sheet: Sheet | null = null;
+  /**
+   * 設定を変えて作り直す前に、シートの開き直しを頼む(シートは古い画面の上にあるので、作り直すと消える。T274)。
+   * 入らないなどで理由が返ったら頼みは取り消し、シートはそのまま開いておく。
+   */
+  const stay = (change: () => string | null | void): string | null => {
+    requestLabSettingsReopen(sheet?.el.querySelector('.sheet')?.scrollTop ?? 0);
+    const error = change() ?? null;
+    if (error) cancelLabSettingsReopen();
+    return error;
+  };
   const message = h('p', { class: 'lab-error', role: 'alert' });
   const board = store.getState().play?.stageId === LAB_STAGE_ID ? store.getState().play?.history.present : undefined;
   const hasTiming = audio && board !== undefined && board.parts.some((p) => p.timing !== undefined);
@@ -52,9 +64,8 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
     (d) => current.durationS === d,
     (durationS) => {
       if (durationS === current.durationS) return;
-      sheet?.close();
       const { dtS: _dtS, ...rest } = current; // 観測時間を選び直すと、面の刻み(dtS)は外れて今の決め方に戻る
-      applyLabSettings(store, { ...rest, durationS });
+      stay(() => applyLabSettings(store, { ...rest, durationS }));
     },
   );
   const body = h(
@@ -69,16 +80,15 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
       (on) => (current.mode === 'audio') === on,
       (on) => {
         if ((current.mode === 'audio') === on) return;
-        sheet?.close();
         const { mode: _mode, soundScaleV: _scale, ...rest } = current; // モードを変えると音量の基準は外れる(音響にしたときは自動)
-        if (!on) return applyLabSettings(store, rest);
-        if (rest.durationS <= LAB_AUDIO_MAX_S) return applyLabSettings(store, { ...rest, mode: 'audio' });
+        if (!on) return void stay(() => applyLabSettings(store, rest));
+        if (rest.durationS <= LAB_AUDIO_MAX_S) return void stay(() => applyLabSettings(store, { ...rest, mode: 'audio' }));
         const { dtS: _dtS, ...noDt } = rest; // 音響の観測時間は 4 s まで。縮めたら面の刻みも外す
-        applyLabSettings(store, { ...noDt, durationS: LAB_AUDIO_MAX_S, mode: 'audio' });
+        stay(() => applyLabSettings(store, { ...noDt, durationS: LAB_AUDIO_MAX_S, mode: 'audio' }));
       },
     ),
     h('p', { class: 'lab-note' }, '音響: 音に使える細かさで計算し、「▶ 発音」で測定してすぐ鳴らします(観測時間は 4 秒まで)。グラフは包絡線で塗ります'),
-    ...(note ? noteRows(store, current, note, message, () => sheet?.close()) : [durationRow, ...(hasTiming ? [noteHint()] : [])]),
+    ...(note ? noteRows(store, current, note, message, stay) : [durationRow, ...(hasTiming ? [noteHint()] : [])]),
     ...(audio
       ? [
           choiceRow<number | null>(
@@ -87,9 +97,8 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
             (v) => (current.soundScaleV ?? null) === v,
             (v) => {
               if ((current.soundScaleV ?? null) === v) return;
-              sheet?.close();
               const { soundScaleV: _scale, ...rest } = current;
-              applyLabSettings(store, v === null ? rest : { ...rest, soundScaleV: v });
+              stay(() => applyLabSettings(store, v === null ? rest : { ...rest, soundScaleV: v }));
             },
           ),
         ]
@@ -100,9 +109,7 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
       (z) => current.cols === z.cols && current.rows === z.rows,
       (z) => {
         if (z.cols === current.cols && z.rows === current.rows) return;
-        const error = applyLabResize(store, current, { ...current, cols: z.cols, rows: z.rows });
-        message.textContent = error ?? '';
-        if (!error) sheet?.close();
+        message.textContent = stay(() => applyLabResize(store, current, { ...current, cols: z.cols, rows: z.rows })) ?? '';
       },
     ),
     choiceRow<boolean>(
@@ -114,14 +121,16 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
       (on) => (current.noise === true) === on,
       (on) => {
         if ((current.noise === true) === on) return;
-        sheet?.close();
         const { noise: _noise, ...rest } = current;
-        applyLabSettings(store, on ? { ...rest, noise: true } : rest);
+        stay(() => applyLabSettings(store, on ? { ...rest, noise: true } : rest));
       },
     ),
     h('p', { class: 'lab-note' }, '抵抗が出す小さな雑音(熱雑音)を計算に入れます。µV ほどなので、オペアンプで大きくして FFT で見てください'),
     message,
   );
-  sheet = openSheet(host, { title: '実験室の設定', className: 'lab-sheet', body: [body], actions: [{ label: '閉じる', primary: true, onClick: () => {} }] });
-  return sheet;
+  const opened = openSheet(host, { title: '実験室の設定', className: 'lab-sheet', body: [body], actions: [{ label: '閉じる', primary: true, onClick: () => {} }] });
+  sheet = opened;
+  const box = opened.el.querySelector('.sheet');
+  if (box && scrollTop > 0) box.scrollTop = scrollTop; // 開き直したときは、閉じる前のスクロール位置へ
+  return opened;
 }
