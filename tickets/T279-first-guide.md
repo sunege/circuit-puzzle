@@ -87,3 +87,7 @@
 
 ## 実装メモ
 
+- 案内は `screens/introSheet.ts`。カードごとに `openSheet` を開き直す(シート側は変えていない)。外側タップ・Esc でも `introSeen` を保存する。
+- 自動表示は `mountStageSelect` の直後だけ(学ぶのホームでは出さない)。判定は `shouldShowIntro`(progress.ts)。
+- e2e(`src/e2e/playthrough.test.ts`)は DOM を使わないので、セーブの変更は要らなかった。
+- 確認: 375×600 と PC 幅で、3 枚・「とばす」・再読み込み・⚙「使い方」・遊んだ跡ありのセーブを見た(開発用のセーブは元に戻した)。

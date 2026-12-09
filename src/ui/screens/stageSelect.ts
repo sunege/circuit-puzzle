@@ -166,6 +166,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
     h('div', { class: 'stage-body' }, nav.el, list),
   );
   root.append(screen);
+  header.showIntroIfNew(); // 新しいセーブだけ、はじめての案内(T279)
 
   // 面から戻ったときは、その面のカードを画面の中ほどに出す(T205)。ホームのタブから来たときは合わせない
   const focusId = store.getState().selectFocus;

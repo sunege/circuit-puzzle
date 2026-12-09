@@ -78,6 +78,7 @@ export interface SaveData {
   learned?: string[]; // 修了した単元の id(T141。修了した順。省ける)
   goods?: string[]; // 買った品物の id(T185。買った順。省ける)
   look?: Look; // 使っている見た目の id(T185。なければ元の見た目)
+  introSeen?: true; // はじめての案内を見た・とばした(T279。省ける)
 }
 
 /** 使っている見た目(T185)。盤の色・配線の色の品物の id。 */
@@ -90,6 +91,15 @@ export const NO_STARS: StageStars = { clear: false, precision: false, cost: fals
 
 export function createInitialSave(): SaveData {
   return { version: 6, coins: 0, favorites: [...INITIAL_KEYS], stages: {}, debutsGranted: [] };
+}
+
+/**
+ * はじめての案内(T279)をホームを開いたときに自動で出すか。
+ * 見たことがなく、遊んだ跡(クリアなどの stages・learned・lab)もないときだけ。
+ */
+export function shouldShowIntro(save: SaveData): boolean {
+  if (save.introSeen) return false;
+  return Object.keys(save.stages).length === 0 && !save.learned?.length && !save.lab;
 }
 
 export function isCleared(save: SaveData, stageId: number): boolean {

@@ -292,6 +292,7 @@ export function parseSave(raw: unknown): SaveData | null {
   if (goods.length > 0) save.goods = goods;
   const look = parseLook(raw.look, save); // goods の後に読む
   if (look) save.look = look;
+  if (raw.introSeen === true) save.introSeen = true; // はじめての案内(T279)
   return save;
 }
 

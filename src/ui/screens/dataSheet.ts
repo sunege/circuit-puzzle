@@ -4,6 +4,7 @@ import { h } from '../dom';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 import { resetSave, updateSave } from '../state';
+import { openIntroSheet } from './introSheet';
 import { customImportSection } from './customImportSection';
 import { debugEnabled, debugSection } from './debugSection';
 import type { AppStore } from '../state';
@@ -105,9 +106,17 @@ export function openDataSheet(host: HTMLElement, store: AppStore): Sheet {
     );
   }
 
+  const guide = h('button', { class: 'btn', type: 'button', 'data-action': 'open-intro' }, '使い方');
+  guide.addEventListener('click', () => {
+    sheet.close();
+    openIntroSheet(host, store);
+  });
+
   const body = h(
     'div',
     { class: 'data-body' },
+    h('p', { class: 'data-label' }, 'はじめての案内'),
+    guide,
     h('p', { class: 'data-label' }, '書き出し(別の端末へ移すときに使います)'),
     exportBox,
     copy,

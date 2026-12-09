@@ -43,6 +43,7 @@
   - サムネイルと星は `screens/stageCardParts.ts`(`thumbOf`・`starsView`)。
   - ファイルからの読み込みは設定のシートの `screens/customImportSection.ts`(T238)の `customImportSection(store, onSaveChanged?)`(`.custom-import-section`)。`parseStageFile` → `addCustomStage`。成功・失敗(`.error`)は欄の中の `.data-status` に出す。
 - `screens/homeHeader.ts`(T239): `homeHeader(store, host): { el; setCoins(n); destroy() }`。パズル・学ぶの一覧に共通のヘッダー(「回路パズル」・コイン・🔬 実験室・ショップ・⚙)。
+- `screens/introSheet.ts`(T279): はじめての案内。`INTRO_CARDS`(パズル・学ぶ・実験室の 3 枚)と `openIntroSheet(host, store): { close() }`(カードごとに `openSheet` を開き直す。「次へ」(最後は「はじめる」)・「とばす」・外側のタップ/Esc のどれで閉じても `introSeen` を保存)。`homeHeader` の `showIntroIfNew()` が、`mountStageSelect` で画面を載せた直後に `shouldShowIntro(save)` のときだけ呼ぶ(学ぶのホームからは自動で出さない)。⚙ のデータのシートの「使い方」(`[data-action="open-intro"]`)でいつでも開き直せる。
 - 一覧から来たショップの「←」(`leaveShop` で `shopFrom` が null)は `gotoHome` で来たホームのタブへ戻る。
 - `screens/stageSelect.ts`: 面のカードのグリッド。設定のシート(題名「データ」)`screens/dataSheet.ts` の `openDataSheet(host, store): Sheet`(`.sheet.data-sheet`)に、書き出し・読み込み・「自作の問題」の読み込み・「データの消去」(いつでも出す。確認のあと `resetSave` してシートを閉じる。`.wipe-section`)。
   - デバッグの欄は `screens/debugSection.ts` の `debugSection(store, hooks)`(全開放・コイン +1000)。出す条件は純粋な `debugEnabled(search, dev)`(`dev` か、クエリに `debug`)。

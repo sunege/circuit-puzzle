@@ -56,6 +56,7 @@ export interface SaveData {
   custom?: CustomEntry[];    // 自作の問題(読み込んだ順)。CustomEntry = { key; stage(id 0); addedAt; cleared?: true; best?: StageStars }
   goods?: string[];          // 買った品物の id(買った順。parseSave は GOODS にない id と重複を捨てる)
   look?: Look;               // 使っている見た目。Look = { board?: string; wire?: string }。parseSave は ownsGood で種類の合う id だけ残す
+  introSeen?: true;          // はじめての案内(T279)を見た・とばした。parseSave は true のときだけ残す
 }
 ```
 
@@ -86,6 +87,7 @@ export interface SaveData {
 // src/game/progress.ts
 createInitialSave(): SaveData
 isCleared(save, stageId): boolean
+shouldShowIntro(save): boolean                        // はじめての案内を自動で出すか(T279)。introSeen なし・stages が空・learned なし・lab なし のときだけ true
 canPlay(save, stageId, worlds?): boolean              // 7 の解放の規則。並びにない id は false
 unlockSources(stageId, worlds?): number[]             // 解放の条件の面の id(どれかをクリアすると遊べる。並びの順。最初の面は []、id 5 は [3, 4]、id 6 は [5]。opensAfter のワールドの最初の面は [opensAfter])
 nextPlayableId(save, stageId, worlds?): number | null  // 結果シートの「次へ」の行き先。最後の面・次がまだ遊べないときは null(「一覧へ」になる)
