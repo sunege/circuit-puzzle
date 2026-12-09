@@ -23,6 +23,9 @@
   - 成功なら盤面と設定を保存して `gotoStage` で入り直す(履歴は初期化)。失敗なら理由を `.lab-error` に出して何も変えない。
 - 一覧にない値: 設定のシートの観測時間(`LAB_DURATIONS`)と信号源の設定の大きさ・速さ・AM・足す波(`LAB_AMPLITUDES`・`LAB_HZS`・`LAB_MOD_HZS`)は、いまの値が一覧になければ `withCurrentValue` でその値も項目に足し、選ばれた状態で出す(一覧から選び直せば一覧の値)。観測時間を選び直すと `LabSettings.dtS` は外す。
 - 設定のシートの先頭に「モード」(通常 / 音響)。音響にすると `mode: 'audio'`(観測時間が 4 s 超なら 4 s に縮めて `dtS` を外す)、通常に戻すと `mode`・`soundScaleV` を外す。音響のときだけ、観測時間は `LAB_AUDIO_DURATIONS`、観測時間の下に「音量の基準」(自動 / `LAB_SOUND_SCALES`。自動は `soundScaleV` なし)。どれも `applyLabSettings` で入り直す。モード・音量の基準だけでは回路例の札(`example`)は外れない。
+- 発音時間・余韻(T271): 音響モードで、時刻のスイッチ(timing を持つ部品)がどれも `start: 0`・flips 1〜2 個・同じ時刻のとき、観測時間の行の代わりに文の行・「発音時間」(`LAB_NOTE_LENGTHS` + 離さない)・「余韻」(離さないときは「押したあと」。`LAB_TAIL_LENGTHS`)を出す(`screens/labNoteRows.ts` の `noteRows`)。
+  - `stages/labNote.ts`(純粋): `noteTimingOf(board, durationS): NoteTiming | null`、`withNoteTiming(board, settings, noteS, tailS): { board, settings } | { error }`。観測時間 = 離す(または押す)時刻 + 余韻。押す時刻は変えず、`dtS` は外す。4 s 超は error。
+  - 選ぶと `applyLabNote` が盤と設定を一緒に保存して入り直す(履歴は初期化。観測時間が変われば回路例の札は外れる)。形が合わない時刻のスイッチがあるときは観測時間の行の下に ⏱ タイミング の案内を出す。
 - 回路のシート: 「📁 回路」→ `openLabFiles`(詳しくは docs/decisions-log.md の「名前を付けて保存」)。
   - 「ファイルに書き出す」(`<名前>.circuit.json`。`ui/download.ts` の `downloadText`・`safeFileName`)と「ファイルから読む」(`input[type=file]`)。`game/labFile.ts` の `parseLabFile` で検証し、エラーは `.lab-error` に「読み込めません: 理由」と出して何も変えない。成功なら `importLabFile` で今の盤面を「(自動退避) 日時」で slots に退避し、ファイルの回路を(名前が重なれば「 (2)」を付けて)開いて入り直す。
   - 末尾の「📚 回路例を開く」(`button[data-action=lab-examples-open]`)は回路例の画面へ(下の「回路例」)。

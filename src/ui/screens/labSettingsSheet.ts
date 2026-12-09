@@ -10,6 +10,8 @@ import type { Sheet } from '../sheet';
 import { reenterStage, saveBoardNow, updateSave } from '../state';
 import type { AppStore } from '../state';
 import { choiceRow } from './labMode';
+import { noteHint, noteRows } from './labNoteRows';
+import { noteTimingOf } from '../../stages/labNote';
 
 /**
  * 実験室の設定を変えて、今の盤面のまま入り直す(面が作り直され、再生の行・試しの線・前の測定は消える)。
@@ -41,6 +43,20 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
   const audio = current.mode === 'audio';
   let sheet: Sheet | null = null;
   const message = h('p', { class: 'lab-error', role: 'alert' });
+  const board = store.getState().play?.stageId === LAB_STAGE_ID ? store.getState().play?.history.present : undefined;
+  const hasTiming = audio && board !== undefined && board.parts.some((p) => p.timing !== undefined);
+  const note = hasTiming && board ? noteTimingOf(board, current.durationS) : null;
+  const durationRow = choiceRow(
+    '観測時間',
+    withCurrentValue(audio ? LAB_AUDIO_DURATIONS : LAB_DURATIONS, current.durationS).map((d) => ({ value: d, label: formatDuration(d) })), // 一覧にない観測時間(回路例の 0.6 s など)も選ばれた項目に(T242)
+    (d) => current.durationS === d,
+    (durationS) => {
+      if (durationS === current.durationS) return;
+      sheet?.close();
+      const { dtS: _dtS, ...rest } = current; // 観測時間を選び直すと、面の刻み(dtS)は外れて今の決め方に戻る
+      applyLabSettings(store, { ...rest, durationS });
+    },
+  );
   const body = h(
     'div',
     { class: 'lab-source' },
@@ -62,17 +78,7 @@ export function openLabSettings(host: HTMLElement, store: AppStore): Sheet {
       },
     ),
     h('p', { class: 'lab-note' }, '音響: 音に使える細かさで計算し、「▶ 発音」で測定してすぐ鳴らします(観測時間は 4 秒まで)。グラフは包絡線で塗ります'),
-    choiceRow(
-      '観測時間',
-      withCurrentValue(audio ? LAB_AUDIO_DURATIONS : LAB_DURATIONS, current.durationS).map((d) => ({ value: d, label: formatDuration(d) })), // 一覧にない観測時間(回路例の 0.6 s など)も選ばれた項目に(T242)
-      (d) => current.durationS === d,
-      (durationS) => {
-        if (durationS === current.durationS) return;
-        sheet?.close();
-        const { dtS: _dtS, ...rest } = current; // 観測時間を選び直すと、面の刻み(dtS)は外れて今の決め方に戻る
-        applyLabSettings(store, { ...rest, durationS });
-      },
-    ),
+    ...(note ? noteRows(store, current, note, message, () => sheet?.close()) : [durationRow, ...(hasTiming ? [noteHint()] : [])]),
     ...(audio
       ? [
           choiceRow<number | null>(

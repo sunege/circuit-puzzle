@@ -92,3 +92,6 @@ export function withNoteTiming(board: BoardState, settings: LabSettings, noteS: 
 
 ## 実装メモ
 
+- `stages/labNote.ts`(純粋)・`screens/labNoteRows.ts`(行と `applyLabNote`)を追加。設定のシートは観測時間の行を `durationRow` に切り出して差し替える形。
+- テストの「解ける」は、実験室の stage に合否がないため `issues` なし・`sim` ありで確かめた(id 101・発音時間 2・余韻 1)。
+- プレビュー: 画面の面 98 の回路例で文・発音時間 1 s → 観測時間 1.3 s・flips [0.05, 1.05] を確認(観測時間が変わるので回路例の札は外れる)。
