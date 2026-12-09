@@ -3,6 +3,7 @@ import { CONFLICT_RAIL, placementConflict } from '../board/layout';
 import { EMPTY_BOARD, addPart, addWire, bodyPositions, terminalPositions, withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
 import { getStage } from '../stages';
+import { legacyLimitStage } from '../stages/kitFixture';
 import type { StageDef } from '../stages/types';
 import { CELL } from './board/geometry';
 import { applyClear, createInitialSave } from '../game/progress';
@@ -22,8 +23,8 @@ import {
   tryRotate,
 } from './placement';
 
-const stage2 = getStage(2);
-const stage8 = getStage(8);
+const stage2 = legacyLimitStage(getStage(2));
+const stage8 = legacyLimitStage(getStage(8));
 
 describe('availableCount / trayTypes', () => {
   it('save なしは「種類の上限 − 置いたその種類の数」。固定部品は数えない', () => {
@@ -34,7 +35,7 @@ describe('availableCount / trayTypes', () => {
     expect(availableCount(stage2, fixed, 'resistor:1000')).toBe(2);
     expect(availableCount(stage2, EMPTY_BOARD, 'capacitor:0.0001')).toBe(0);
     expect(availableCount(stage2, EMPTY_BOARD, 'resistor')).toBe(0); // 値のないキーは不正
-    expect(availableCount(getStage(3), EMPTY_BOARD, 'resistor:1000')).toBe(0); // allowedValues にない
+    expect(availableCount(legacyLimitStage(getStage(3)), EMPTY_BOARD, 'resistor:1000')).toBe(0); // allowedValues にない
   });
 
   it('save ありは在庫も見る(placeableItemCount)。★ でなくてよい', () => {
@@ -69,7 +70,7 @@ describe('availabilityReason', () => {
   });
 
   it('面 4: 上限(4)に届く前でも、在庫にない値は「手持ち不足」。在庫に入ると ok に戻る', () => {
-    const stage4 = getStage(4);
+    const stage4 = legacyLimitStage(getStage(4));
     expect(availabilityReason(save, stage4, twoResistors, 'resistor:3000')).toBe('inventory');
     const cleared = applyClear(save, 2, { clear: true, precision: false, cost: false }, EMPTY_BOARD).save;
     expect(availabilityReason(cleared, stage4, twoResistors, 'resistor:3000')).toBe('ok');

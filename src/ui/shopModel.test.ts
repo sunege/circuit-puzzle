@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StageDef } from '../stages/types';
 import { getStage } from '../stages';
+import { legacyLimitStage, withoutKit } from '../stages/kitFixture';
 import { decadeIndexOf, decadeTabs, usableInStage } from './shopModel';
 
 describe('decadeTabs', () => {
@@ -38,8 +39,7 @@ describe('decadeTabs', () => {
 });
 
 describe('使える値(自由な面。T50)', () => {
-  const free: StageDef = { ...getStage(2) };
-  delete free.limits;
+  const free: StageDef = withoutKit(getStage(2));
 
   it('電池以外の置ける種類はどの値でも使え、最初は抵抗を開く', () => {
     expect(usableInStage(free, 'battery', 9)).toBe(false);
@@ -50,7 +50,7 @@ describe('使える値(自由な面。T50)', () => {
 
 describe('使える値', () => {
   it('面 3 では 1.8 kΩ の抵抗だけ使える', () => {
-    const s3 = getStage(3);
+    const s3 = legacyLimitStage(getStage(3));
     expect(usableInStage(s3, 'resistor', 1800)).toBe(true);
     expect(usableInStage(s3, 'resistor', 1000)).toBe(false);
     expect(usableInStage(s3, 'battery', 9)).toBe(false);

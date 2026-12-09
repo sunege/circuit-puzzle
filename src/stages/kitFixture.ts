@@ -14,3 +14,41 @@ export function kitStage54(extra: Record<string, number> = {}): StageDef {
   raw.kit = { ...kit, 'resistor:1000': 1, 'capacitor:0.000001': 1, ...extra };
   return validateStage(raw);
 }
+
+/**
+ * 部品セットの面から `kit` を外した面(T259)。外すと自由な面になる。テストで「部品セットにない値・個数」を置いて確かめたいとき、
+ * 想定解の評価だけを見たいときに使う。`extra` で `limits`・`allowedValues` などを足せる。
+ */
+export function withoutKit(stage: StageDef, extra: Partial<StageDef> = {}): StageDef {
+  const { kit: _kit, ...rest } = stage;
+  return { ...rest, ...extra };
+}
+
+/** T259 の前の面 1〜20 の上限・許される値(面 id → `limits`・`allowedValues`)。 */
+const LEGACY_LIMITS: Record<number, Pick<StageDef, 'limits' | 'allowedValues'>> = {
+  1: { limits: { battery: 1 }, allowedValues: { battery: [1.5, 3, 5, 9] } },
+  2: { limits: { resistor: 2 } },
+  3: { limits: { resistor: 2 }, allowedValues: { resistor: [1800] } },
+  4: { limits: { resistor: 4 } },
+  5: { limits: { resistor: 3, switch: 1 } },
+  6: { limits: { resistor: 2, capacitor: 1, switch: 1 } },
+  7: { limits: { resistor: 2, capacitor: 1, spdt: 1 } },
+  8: { limits: { diode: 1 } },
+  9: { limits: { diode: 1, capacitor: 1 } },
+  10: { limits: { diode: 4, capacitor: 2 } },
+  11: { limits: { pot: 1 } },
+  14: { limits: { varcap: 1 } },
+  31: { limits: { resistor: 1 } },
+  32: { limits: { resistor: 1 } },
+  33: { limits: { diode: 2 } },
+  38: { limits: { switch: 2, resistor: 3 } },
+  39: { limits: { spdt: 1, resistor: 1, capacitor: 1 } },
+};
+
+/**
+ * 部品セットになる前(T259 の前)の上限・許される値の面。UI・在庫・上限の仕組みのテストの素材に使う。
+ * 想定解・固定部品は今の面のまま(面 4・31・33 は想定解が変わっている)。
+ */
+export function legacyLimitStage(stage: StageDef): StageDef {
+  return withoutKit(stage, LEGACY_LIMITS[stage.id] ?? {});
+}

@@ -39,13 +39,16 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "switch": 2,
-    "resistor": 3
-  },
   "debut": {
     "switch": 1,
     "resistor:20000": 1
+  },
+  "kit": {
+    "switch": 2,
+    "resistor:20000": 2,
+    "resistor:10000": 1,
+    "resistor:4700": 1,
+    "resistor:100000": 1
   },
   "hints": [
     "スイッチを選んで『⏱ タイミング』を押すと、閉じる時刻を決められます。",

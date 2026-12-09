@@ -39,8 +39,11 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "resistor": 2
+  "kit": {
+    "resistor:20000": 1,
+    "resistor:10000": 1,
+    "resistor:4700": 1,
+    "resistor:47000": 1
   },
   "hints": [
     "抵抗を 2 本、電池の + から GND まで一列(直列)につなぎ、2 本のつなぎ目を OUT にします。",

@@ -3,6 +3,8 @@ import { openTerminals, placementConflict } from '../board/layout';
 import { addPart, removePart, removeWire, setPartValue } from '../board/model';
 import type { BoardState } from '../board/model';
 import { allStages, getStage } from './index';
+import { kitTypeTotal } from './kit';
+import { withoutKit } from './kitFixture';
 import { evaluateBoard } from './evaluate';
 import { getTarget } from './target';
 import { validateStage } from './validate';
@@ -169,12 +171,18 @@ describe('ステージ定義の検証', () => {
   });
 
   it('想定解が上限・許される値を破ると拒否する', () => {
-    const tooMany = clone(stage02);
-    tooMany.limits.resistor = 1;
+    const tooMany = clone(stage02) as Record<string, unknown>;
+    delete tooMany.kit;
+    tooMany.limits = { resistor: 1 };
     expect(() => validateStage(tooMany)).toThrow(/想定解/);
     const badValue = clone(stage02) as Record<string, unknown>;
+    delete badValue.kit;
+    badValue.limits = { resistor: 2 };
     badValue.allowedValues = { resistor: [1000] };
     expect(() => validateStage(badValue)).toThrow(/想定解/);
+    const smallKit = clone(stage02) as Record<string, unknown>;
+    smallKit.kit = { 'resistor:20000': 1 };
+    expect(() => validateStage(smallKit)).toThrow(/想定解/);
   });
 
   it('判定の fromS は 0 以上 durationS 未満(T49)', () => {
@@ -247,8 +255,8 @@ describe('目標波形の仕様値', () => {
     expect(close(last(s), 3.0)).toBe(true);
   });
 
-  it('参照コスト: 面 1 = 10、面 2 = 10、面 3 = 10、面 4 = 15、面 5 = 30(面 2〜7 の電池は固定部品で数えない)', () => {
-    expect([1, 2, 3, 4, 5].map((id) => getTarget(getStage(id)).referenceCost)).toEqual([10, 10, 10, 15, 30]);
+  it('参照コスト: 面 1 = 10、面 2 = 10、面 3 = 10、面 4 = 20、面 5 = 30(面 2〜7 の電池は固定部品で数えない)', () => {
+    expect([1, 2, 3, 4, 5].map((id) => getTarget(getStage(id)).referenceCost)).toEqual([10, 10, 10, 20, 30]);
   });
 
   it('同じステージの getTarget は同じオブジェクトを返す(メモ化)', () => {
@@ -282,15 +290,14 @@ describe('抜け道と上限', () => {
       const battery = stage.fixedParts.filter((p) => p.type === 'battery');
       expect(battery, `面 ${id}`).toHaveLength(1);
       expect(battery[0].value, `面 ${id}`).toBe(id <= 5 ? 9 : 5);
-      expect(stage.limits?.battery, `面 ${id}`).toBeUndefined();
-      expect(stage.allowedValues?.battery, `面 ${id}`).toBeUndefined();
+      expect(stage.kit && kitTypeTotal(stage.kit, 'battery'), `面 ${id}`).toBe(0);
       expect(stage.reference.parts.some((p) => p.type === 'battery'), `面 ${id}`).toBe(false);
       const board = solution(stage);
       expect(setPartValue(board, battery[0].id, 3)).toBe(board);
     }
     // 面 1 だけは手持ちの電池から選ぶ
     expect(getStage(1).fixedParts).toEqual([]);
-    expect(getStage(1).limits?.battery).toBe(1);
+    expect(kitTypeTotal(getStage(1).kit ?? {}, 'battery')).toBe(2); // 1.5 V と 9 V のどちらか
   });
 
   it('面 2〜7: 電池をもう 1 つ置くと上限超えで issues が出る', () => {
@@ -457,7 +464,7 @@ describe('面 6〜10 の抜け道', () => {
   });
 
   it('面 9: 680 µF では passed でない', () => {
-    const stage = getStage(9);
+    const stage = withoutKit(getStage(9)); // 部品セットにない値を置けるよう、部品セットを外す
     notPassed(stage, setPartValue(solution(stage), 'p2', 0.00068));
   });
 

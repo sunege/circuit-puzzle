@@ -41,16 +41,13 @@
       "label": "電流"
     }
   ],
-  "limits": {
-    "resistor": 2
-  },
-  "allowedValues": {
-    "resistor": [
-      1800
-    ]
-  },
   "debut": {
     "resistor:1800": 2
+  },
+  "kit": {
+    "resistor:1800": 2,
+    "resistor:470": 1,
+    "resistor:4700": 1
   },
   "hints": [
     "電流 = 電圧 ÷ 抵抗。9 V で 10 mA を流すには、回路全体の抵抗を 900 Ω にします。",

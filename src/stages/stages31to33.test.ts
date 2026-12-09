@@ -5,6 +5,7 @@ import type { BoardState } from '../board/model';
 import { readProbe } from '../sim/probe';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { validateStage } from './validate';
 import { withStageFixtures } from './types';
 import type { StageDef } from './types';
@@ -30,7 +31,8 @@ describe('練習の面 31〜33 の共通', () => {
       const stage = validateStage(raw);
       expect(stage.practice).toBe(true);
       expect(stage.board).toEqual({ cols: 13, rows: 13 });
-      expect(stage.slots?.length).toBeGreaterThan(0);
+      expect(stage.slots).toBeUndefined(); // 置き場所の印はない(T259)
+      expect(stage.kit).toBeDefined();
       const ev = evaluateBoard(stage, solution(stage));
       expect(ev.issues).toEqual([]);
       expect(ev.judge?.passed).toBe(true);
@@ -41,25 +43,24 @@ describe('練習の面 31〜33 の共通', () => {
 
 describe('面 31「電圧を半分に」', () => {
   const stage = getStage(31);
+  const free = withoutKit(stage); // 部品セットにない 1 kΩ・20 kΩ を置くため、部品セットを外す
+  const top: BoardState = { parts: [{ id: 'p1', type: 'resistor', x: 10, y: 4, rot: 90, value: 10000 }], wires: [] };
   const resistorAt = (value: number): BoardState =>
-    addPart(
-      { parts: [], wires: stage.reference.wires },
-      { type: 'resistor', x: 10, y: 6, rot: 90, value },
-    );
+    addPart({ parts: top.parts, wires: stage.reference.wires }, { type: 'resistor', x: 10, y: 6, rot: 90, value });
 
   it('想定解の OUT は 4.50 V', () => {
     expect(rel(last(series(stage, solution(stage))), 4.5)).toBeLessThan(0.01);
   });
-  it('抵抗を置かない盤は 9 V で不合格', () => {
-    const ev = evaluateBoard(stage, empty);
-    expect(rel(last(series(stage, empty)), 9)).toBeLessThan(0.01);
+  it('上の抵抗だけで下がない盤は 9 V で不合格', () => {
+    const ev = evaluateBoard(stage, top);
+    expect(rel(last(series(stage, top)), 9)).toBeLessThan(0.01);
     expect(ev.judge?.passed).toBe(false);
   });
   it('1 kΩ(0.82 V)と 20 kΩ(6.0 V)は不合格', () => {
     for (const [value, v] of [[1000, 0.82], [20000, 6.0]] as const) {
       const b = resistorAt(value);
-      expect(Math.abs(last(series(stage, b)) - v)).toBeLessThan(0.02);
-      expect(evaluateBoard(stage, b).judge?.passed).toBe(false);
+      expect(Math.abs(last(series(free, b)) - v)).toBeLessThan(0.02);
+      expect(evaluateBoard(free, b).judge?.passed).toBe(false);
     }
   });
 });
@@ -71,8 +72,9 @@ describe('面 32「電流を流す」', () => {
   });
   it('2 kΩ(4.5 mA)は不合格', () => {
     const b = addPart({ parts: [], wires: stage.reference.wires }, { type: 'resistor', x: 10, y: 6, rot: 90, value: 2000 });
-    expect(rel(Math.abs(last(series(stage, b))), 0.0045)).toBeLessThan(0.01);
-    expect(evaluateBoard(stage, b).judge?.passed).toBe(false);
+    const free = withoutKit(stage); // 部品セットにない 2 kΩ を置くため、部品セットを外す
+    expect(rel(Math.abs(last(series(free, b))), 0.0045)).toBeLessThan(0.01);
+    expect(evaluateBoard(free, b).judge?.passed).toBe(false);
   });
 });
 
@@ -88,12 +90,15 @@ describe('面 33「負の半分も使う」', () => {
     expect(rel(Math.max(...v), 5.0)).toBeLessThan(0.02);
     expect(crossings(v, 2)).toBe(20);
   });
-  it('固定のダイオード 2 個だけ(半波)は不合格', () => {
-    const ev = evaluateBoard(stage, empty);
+  const half: BoardState = { parts: stage.reference.parts.filter((p) => p.id === 'p3' || p.id === 'p4'), wires: [] };
+  it('ダイオード 2 個だけ(半波)は不合格', () => {
+    const ev = evaluateBoard(stage, half);
     expect(ev.judge?.passed).toBe(false);
-    expect(crossings(series(stage, empty), 2)).toBe(10);
+    expect(crossings(series(stage, half), 2)).toBe(10);
   });
-  it('固定部品だけの盤に withStageFixtures でダイオードが 2 個入っている', () => {
-    expect(withStageFixtures(stage, empty).parts.filter((p) => p.type === 'diode')).toHaveLength(2);
+  it('固定部品にダイオードはなく、想定解の 4 個は部品セットの 4 個', () => {
+    expect(withStageFixtures(stage, empty).parts.filter((p) => p.type === 'diode')).toHaveLength(0);
+    expect(stage.reference.parts.filter((p) => p.type === 'diode')).toHaveLength(4);
+    expect(stage.kit?.diode).toBe(4);
   });
 });

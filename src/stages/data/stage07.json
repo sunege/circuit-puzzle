@@ -39,11 +39,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "resistor": 2,
-    "capacitor": 1,
-    "spdt": 1
-  },
   "switchEvents": {
     "spdt": [
       {
@@ -54,6 +49,13 @@
   },
   "debut": {
     "spdt": 1
+  },
+  "kit": {
+    "spdt": 1,
+    "resistor:10000": 1,
+    "capacitor:0.0001": 1,
+    "resistor:4700": 1,
+    "capacitor:0.00001": 1
   },
   "hints": [
     "切替スイッチは、左の端子を右の 2 つの端子のどちらかにつなぎ替えます。最初は上側、2 秒で下側に切り替わります(回していないとき)。",

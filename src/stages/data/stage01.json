@@ -30,16 +30,9 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "battery": 1
-  },
-  "allowedValues": {
-    "battery": [
-      1.5,
-      3,
-      5,
-      9
-    ]
+  "kit": {
+    "battery:1.5": 1,
+    "battery:9": 1
   },
   "hints": [
     "電池の + 側を OUT に、− 側を GND につなぐと、OUT に電池の電圧が出ます。",

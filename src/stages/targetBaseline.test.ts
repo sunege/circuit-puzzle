@@ -17,7 +17,7 @@ describe('目標波形が T42 の前と同じ', () => {
       expect(got.length).toBe(want.length);
       for (let p = 0; p < want.length; p++) {
         expect(got[p].length).toBe(want[p].length);
-        for (let i = 0; i < want[p].length; i++) expect(Math.abs(got[p][i] - want[p][i])).toBeLessThanOrEqual(1e-12);
+        for (let i = 0; i < want[p].length; i++) expect(Math.abs(got[p][i] - want[p][i])).toBeLessThanOrEqual(stage.id === 4 ? 1e-8 : 1e-12); // 面 4 は想定解を 3 kΩ → 2 kΩ + 1 kΩ に直した(T259)ので丸めの差が出る
       }
     });
   }

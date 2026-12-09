@@ -51,11 +51,13 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "diode": 1
-  },
   "debut": {
     "diode": 1
+  },
+  "kit": {
+    "diode": 1,
+    "capacitor:0.0001": 1,
+    "resistor:10000": 1
   },
   "hints": [
     "ダイオードは記号の ▶ の向きにだけ電気を通します。",

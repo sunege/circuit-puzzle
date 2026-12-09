@@ -53,9 +53,10 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "diode": 1,
-    "capacitor": 1
+  "kit": {
+    "diode": 2,
+    "capacitor:0.001": 1,
+    "capacitor:0.0001": 1
   },
   "hints": [
     "『半分だけ通す』の回路で、OUT と GND の間にコンデンサを足すと、電気をためて谷を埋めます。",

@@ -5,6 +5,7 @@ import { createInitialSave, fitBoardToStock, placeableItemCount } from '../game/
 import type { SaveData } from '../game/progress';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { constraintsOf, isFreeStage, typeLimitOf } from './types';
 import type { StageDef } from './types';
 import { validateStage } from './validate';
@@ -12,9 +13,7 @@ import stage02 from './data/stage02.json';
 
 /** テスト用の自由な面: 面 2(電池 9 V は固定部品)から limits を外したもの。 */
 function freeStage(): StageDef {
-  const s: StageDef = { ...getStage(2) };
-  delete s.limits;
-  return s;
+  return withoutKit(getStage(2));
 }
 
 /** 抵抗を n 本、縦に並べた盤面。 */
@@ -44,7 +43,7 @@ describe('自由な面(T50)', () => {
     expect(limits.capacitor).toBe(Infinity);
     // limits がある面は今のまま(書いていない種類は 0)
     expect(typeLimitOf(getStage(2), 'capacitor')).toBe(0);
-    expect(typeLimitOf(getStage(2), 'resistor')).toBe(2);
+    expect(typeLimitOf(getStage(2), 'resistor')).toBe(4); // 部品セットの抵抗の合計
   });
 
   it('抵抗は何本でも置ける(在庫の値なら)', () => {
@@ -78,6 +77,7 @@ describe('自由な面(T50)', () => {
   it('validateStage は limits のない定義を自由な面として読む', () => {
     const raw = JSON.parse(JSON.stringify(stage02)) as Record<string, unknown>;
     delete raw.limits;
+    delete raw.kit;
     const stage = validateStage(raw);
     expect(stage.limits).toBeUndefined();
     expect(isFreeStage(stage)).toBe(true);

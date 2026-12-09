@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stageMarkers } from '../stages/types';
 import { getStage } from '../stages';
+import { legacyLimitStage } from '../stages/kitFixture';
 import { evaluateBoard } from '../stages/evaluate';
 import type { Evaluation } from '../stages/evaluate';
 import { addPart, addWire, EMPTY_BOARD, setPartValue, withFixedParts } from '../board/model';
@@ -53,7 +54,7 @@ describe('pointNodes', () => {
 
 describe('testerReading', () => {
   it('面 2 の想定解: OUT は約 3.00 V、電池の + 側は 9 V 弱', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const ev = refEvaluation(2);
     expect(ev.pointNodes).not.toBeNull();
     const out = stage.markers.find((m) => m.label === 'OUT');
@@ -69,14 +70,14 @@ describe('testerReading', () => {
   });
 
   it('GND レールの点は 0 V', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const gnd = stageMarkers(stage).find((m) => m.rail);
     if (!gnd) throw new Error('GND がない');
     expect(testerReading(refEvaluation(2), gnd)?.final).toBeCloseTo(0, 6);
   });
 
   it('面 6 の OUT は変化する(min < max)', () => {
-    const stage = getStage(6);
+    const stage = legacyLimitStage(getStage(6));
     const out = stage.markers.find((m) => m.label === 'OUT');
     if (!out) throw new Error('OUT がない');
     const r = testerReading(refEvaluation(6), out);
@@ -88,7 +89,7 @@ describe('testerReading', () => {
   });
 
   it('抵抗の値を変えると読み取り値が変わる', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const board = withFixedParts(stage.fixedParts, stage.reference);
     const out = stage.markers.find((m) => m.label === 'OUT');
     const res = board.parts.find((p) => p.type === 'resistor' && !p.fixed);
@@ -102,7 +103,7 @@ describe('testerReading', () => {
     const ev = refEvaluation(2);
     expect(testerReading(ev, { x: 99, y: 99 })).toBeNull();
     expect(testerReading(null, { x: 0, y: 0 })).toBeNull();
-    const bad = evaluateBoard(getStage(2), addPart(EMPTY_BOARD, { type: 'resistor', x: -5, y: -5, value: 100 }));
+    const bad = evaluateBoard(legacyLimitStage(getStage(2)), addPart(EMPTY_BOARD, { type: 'resistor', x: -5, y: -5, value: 100 }));
     expect(bad.issues.length).toBeGreaterThan(0);
     expect(bad.pointNodes).toBeNull();
     expect(testerReading(bad, { x: 0, y: 0 })).toBeNull();
@@ -144,7 +145,7 @@ describe('testerSeries', () => {
   it('testerReading と同じ条件で null', () => {
     expect(testerSeries(refEvaluation(2), { x: 99, y: 99 })).toBeNull();
     expect(testerSeries(null, { x: 0, y: 0 })).toBeNull();
-    const bad = evaluateBoard(getStage(2), addPart(EMPTY_BOARD, { type: 'resistor', x: -5, y: -5, value: 100 }));
+    const bad = evaluateBoard(legacyLimitStage(getStage(2)), addPart(EMPTY_BOARD, { type: 'resistor', x: -5, y: -5, value: 100 }));
     expect(testerSeries(bad, { x: 0, y: 0 })).toBeNull();
   });
 });
@@ -182,7 +183,7 @@ describe('togglePin', () => {
 
 describe('止めた時刻の読み(T86)', () => {
   it('voltageAt は時刻に最も近いステップの電圧、formatAtTime は電圧と時刻の文字', () => {
-    const stage = getStage(9);
+    const stage = legacyLimitStage(getStage(9));
     const ev = refEvaluation(9);
     const out = stageMarkers(stage).find((m) => m.label === 'OUT');
     expect(out).toBeDefined();

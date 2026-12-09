@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_BOARD, addPart } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import { getStage } from '../stages';
+import { legacyLimitStage } from '../stages/kitFixture';
 import { LAB_STAGE } from '../stages/lab';
 import { stepValueKey } from './valueStep';
 
@@ -26,8 +27,8 @@ describe('stepValueKey', () => {
   });
   it('値が決まっている面(id 3)では両方 null', () => {
     const { board, part } = boardWith(1800);
-    expect(stepValueKey(save, getStage(3), board, part, -1)).toBeNull();
-    expect(stepValueKey(save, getStage(3), board, part, 1)).toBeNull();
+    expect(stepValueKey(save, legacyLimitStage(getStage(3)), board, part, -1)).toBeNull();
+    expect(stepValueKey(save, legacyLimitStage(getStage(3)), board, part, 1)).toBeNull();
   });
   it('今の値が並びにないときは、その向きで一番近い値へ', () => {
     const { board, part } = boardWith(1500);

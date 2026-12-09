@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getStage } from '../stages';
+import { withoutKit } from '../stages/kitFixture';
 import { constraintsOf, isTimingLocked } from '../stages/types';
 import { validateStage } from '../stages/validate';
 import { parseSave, exportSave, importSave } from '../game/save';
@@ -109,7 +110,7 @@ describe('面の側', () => {
     expect(constraintsOf(getStage(12)).durationS).toBe(getStage(12).durationS);
   });
   it('時刻を決められる面ではスイッチに既定の timing が付き、決まっている面では付かない', () => {
-    const free = placeCheck(EMPTY_BOARD, getStage(12), 'switch', 3, 3);
+    const free = placeCheck(EMPTY_BOARD, withoutKit(getStage(12)), 'switch', 3, 3); // 面 12 の部品セットにスイッチはない
     expect(free.ok && free.board.parts[0].timing).toEqual(defaultTiming(getStage(12).durationS));
     const locked = placeCheck(EMPTY_BOARD, getStage(5), 'switch', 3, 3);
     expect(locked.ok && locked.board.parts[0].timing).toBeUndefined();

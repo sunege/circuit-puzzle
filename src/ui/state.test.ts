@@ -20,7 +20,7 @@ describe('面に入る・ショップの行き来', () => {
     const store = createAppStore();
     gotoStage(store, 2);
     expect(store.getState().play?.restored).toBe(false);
-    const board = addPart(store.getState().play?.history.present ?? EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1000 });
+    const board = addPart(store.getState().play?.history.present ?? EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 10000 });
     saveBoardNow(store, 2, board);
     gotoStage(store, 2);
     expect(store.getState().play?.restored).toBe(true);

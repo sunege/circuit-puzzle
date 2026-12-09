@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getStage } from '../stages';
+import { legacyLimitStage } from '../stages/kitFixture';
 import { evaluateBoard } from '../stages/evaluate';
 import { EMPTY_BOARD, setPartValue, withFixedParts } from '../board/model';
 import { HEAD_BEFORE, boardWarningText, canMeasure, closeness, headParts, measureHeadParts, measureHints, measureOutcome, measureStatus, measureTrend, sweepProgress, trendKind } from './measure';
@@ -30,12 +31,12 @@ describe('canMeasure / measureOutcome', () => {
   });
   it('検証エラー(固定部品だけで上限超え等)や評価なしは測れない', () => {
     expect(canMeasure(null)).toBe(false);
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const over = { ...EMPTY_BOARD, parts: [...Array(30)].map((_, i) => ({ id: `r${i}`, type: 'resistor' as const, x: i, y: 0, rot: 0 as const, value: 1000 })) };
     expect(canMeasure(evaluateBoard(stage, withFixedParts(stage.fixedParts, over)))).toBe(false);
   });
   it('何も組んでいない盤面は合格にならない', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, EMPTY_BOARD));
     if (canMeasure(ev)) expect(measureOutcome(ev)).not.toBe('pass');
   });
@@ -43,10 +44,10 @@ describe('canMeasure / measureOutcome', () => {
 
 describe('headParts', () => {
   it('測定前は案内の文', () => {
-    expect(headParts(getStage(2), null, 'none')).toEqual([{ text: HEAD_BEFORE, ok: null }]);
+    expect(headParts(legacyLimitStage(getStage(2)), null, 'none')).toEqual([{ text: HEAD_BEFORE, ok: null }]);
   });
   it('測定直後は誤差、盤が変わったあとは「前回:」が先頭に付く', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const m = refMeasurement(2);
     const fresh = headParts(stage, m, 'fresh');
     expect(fresh).toHaveLength(1);
@@ -58,7 +59,7 @@ describe('headParts', () => {
     expect(stale.every((p) => p.ok === null)).toBe(true);
   });
   it('ripple の面は平均とリップルの 2 項目', () => {
-    const parts = measureHeadParts(getStage(9), refMeasurement(9));
+    const parts = measureHeadParts(legacyLimitStage(getStage(9)), refMeasurement(9));
     expect(parts).toHaveLength(2);
     expect(parts[0].text).toMatch(/^平均/);
     expect(parts[1].text).toMatch(/^リップル/);
@@ -77,14 +78,14 @@ describe('測定点が 2 つの面(T59)', () => {
     expect(parts.map((p) => p.short)).toEqual(['OUT1✓', 'OUT2✓']);
   });
   it('面 4(waveform)は測定点ごとの誤差で、外れた側が ✗', () => {
-    const parts = measureHeadParts(getStage(4), refMeasurement(4));
+    const parts = measureHeadParts(legacyLimitStage(getStage(4)), refMeasurement(4));
     expect(parts.map((p) => p.text.replace(/[\d.]+%/, 'N%'))).toEqual(['OUT1 誤差 N%✓', 'OUT2 誤差 N%✓']);
     expect(parts[0].short).toMatch(/^OUT1 [\d.]+%✓$/);
     // OUT2 だけ許容(5%)を超えた判定にすると、OUT2 だけ ✗
     const m = refMeasurement(4);
     if (!m.evaluation.judge) throw new Error('judge');
     const judge = { ...m.evaluation.judge, perProbe: [0.012, 0.12], error: 0.12, passed: false };
-    const bad = measureHeadParts(getStage(4), { board: m.board, evaluation: { ...m.evaluation, judge } });
+    const bad = measureHeadParts(legacyLimitStage(getStage(4)), { board: m.board, evaluation: { ...m.evaluation, judge } });
     expect(bad.map((p) => [p.text, p.ok])).toEqual([
       ['OUT1 誤差 1.2%✓', true],
       ['OUT2 誤差 12.0%✗', false],
@@ -104,7 +105,7 @@ describe('sweepProgress', () => {
 
 describe('measureHints', () => {
   const measureWith = (id: number, changes: Record<string, number>): Measurement => {
-    const stage = getStage(id);
+    const stage = legacyLimitStage(getStage(id)); // 部品セットにない値に替えて測る
     let board = stage.reference;
     for (const [pid, v] of Object.entries(changes)) board = setPartValue(board, pid, v);
     const full = withFixedParts(stage.fixedParts, board);
@@ -112,20 +113,20 @@ describe('measureHints', () => {
   };
 
   it('測定前・合格では出さない', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     expect(measureHints(stage, null, 'none')).toBeNull();
     expect(measureHints(stage, refMeasurement(2), 'fresh')).toBeNull();
   });
 
   it('外れた測定は手がかりを出し、前回(stale)なら dim', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const m = measureWith(2, { p2: 1000, p3: 1000 });
     expect(measureHints(stage, m, 'fresh')).toEqual({ lines: ['出力が目標より平均 1.5 V 高い'], close: false, dim: false });
     expect(measureHints(stage, m, 'stale')?.dim).toBe(true);
   });
 
   it('惜しい測定は close', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     expect(measureHints(stage, measureWith(2, { p2: 22000 }), 'fresh')?.close).toBe(true);
   });
 });
@@ -156,7 +157,7 @@ describe('closeness / 近づいた判定(T68)', () => {
     return j;
   };
   it('waveform は error / tolerance、想定解は 1 以下', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const j = judgeOf(refMeasurement(2));
     if (stage.judge.type !== 'waveform') throw new Error('waveform の面');
     expect(closeness(stage, j)).toBeCloseTo(j.error / stage.judge.tolerance, 10);
@@ -164,7 +165,7 @@ describe('closeness / 近づいた判定(T68)', () => {
     expect(closeness(stage, { ...j, error: stage.judge.tolerance * 3 })).toBeCloseTo(3, 10);
   });
   it('ripple は誤差とリップルの大きいほう', () => {
-    const stage = getStage(9);
+    const stage = legacyLimitStage(getStage(9));
     const j = judgeOf(refMeasurement(9));
     if (stage.judge.type !== 'ripple') throw new Error('ripple の面');
     const { tolerance, rippleMaxV } = stage.judge;
@@ -172,7 +173,7 @@ describe('closeness / 近づいた判定(T68)', () => {
     expect(closeness(stage, { ...j, error: tolerance * 3, ripple: rippleMaxV * 0.1 })).toBeCloseTo(3, 10);
   });
   it('oscillation は error / tolerance、ショートは Infinity', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const j = judgeOf(refMeasurement(2));
     expect(closeness(stage, { ...j, short: true })).toBe(Infinity);
     const osc = { ...stage, judge: { type: 'oscillation' as const, fromS: 0, tolerance: 0.1 } };
@@ -186,7 +187,7 @@ describe('closeness / 近づいた判定(T68)', () => {
     expect(trendKind(Infinity, 3)).toBe('better');
   });
   it('measureTrend: 合格・前回なしは null、不合格は誤差の表記つき', () => {
-    const stage = getStage(2);
+    const stage = legacyLimitStage(getStage(2));
     const far = { ...refMeasurement(2) };
     const farJ = judgeOf(far);
     const mk = (error: number): Measurement => ({ board: far.board, evaluation: { ...far.evaluation, judge: { ...farJ, passed: false, error } } });

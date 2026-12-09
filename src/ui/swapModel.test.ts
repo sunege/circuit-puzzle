@@ -3,9 +3,10 @@ import { EMPTY_BOARD, addPart } from '../board/model';
 import { NO_STARS, createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
+import { legacyLimitStage } from '../stages/kitFixture';
 import { canSwapFamily, familySwapTypes, ownedDecadeGroups, favoriteSwapKeys, allSwapCount, swapChipInfo, swapChoice } from './swapModel';
 
-const stage4 = getStage(4);
+const stage4 = legacyLimitStage(getStage(4));
 const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
   ...save,
   stages: Object.fromEntries(ids.map((id) => [id, { cleared: true, stars: NO_STARS }])),
@@ -32,7 +33,7 @@ describe('swapChoice', () => {
     const fresh = { ...base, stages: {} };
     expect(swapChoice(fresh, stage4, board, part, 'resistor:3300').kind).toBe('blocked');
     const b3 = addPart(EMPTY_BOARD, { type: 'resistor', x: 1, y: 1, value: 1800 });
-    expect(swapChoice(base, getStage(3), b3, b3.parts[0], 'resistor:1000')).toEqual({
+    expect(swapChoice(base, legacyLimitStage(getStage(3)), b3, b3.parts[0], 'resistor:1000')).toEqual({
       kind: 'blocked',
       short: '使えません',
       title: 'この面では使えません',

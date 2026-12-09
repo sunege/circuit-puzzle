@@ -39,10 +39,12 @@
       "label": "OUT"
     }
   ],
-  "limits": {
+  "kit": {
     "spdt": 1,
-    "resistor": 1,
-    "capacitor": 1
+    "resistor:10000": 1,
+    "capacitor:0.0001": 1,
+    "resistor:47000": 1,
+    "capacitor:0.001": 1
   },
   "hints": [
     "『山を作る』の回路で、切替スイッチの『⏱ タイミング』を変えます。",

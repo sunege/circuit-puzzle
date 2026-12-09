@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_BOARD, addPart, addWire, withFixedParts } from '../board/model';
 import type { BoardState } from '../board/model';
 import { allStages, getStage } from '../stages';
+import { withoutKit } from '../stages/kitFixture';
 import type { WorldDef } from '../stages/worlds';
 import { REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
 import {
@@ -177,7 +178,7 @@ describe('初登場の支給', () => {
 });
 
 describe('placeableItemCount', () => {
-  const stage2 = getStage(2); // 抵抗の上限 2
+  const stage2 = withoutKit(getStage(2), { limits: { resistor: 2 } }); // 抵抗の上限 2(T259: 部品セットを外して上限の面にした素材)
   const save = createInitialSave();
   const put = (board: BoardState, value: number, y: number): BoardState =>
     addPart(board, { type: 'resistor', x: 1, y, value });
@@ -208,7 +209,7 @@ describe('placeableItemCount', () => {
   });
 
   it('allowedValues にない値の品物は 0(面 3 は 1.8 kΩ だけ)', () => {
-    const stage3 = getStage(3);
+    const stage3 = withoutKit(getStage(3), { limits: { resistor: 2 }, allowedValues: { resistor: [1800] } });
     const s = enterStage(save, stage3).save;
     expect(placeableItemCount(s, stage3, EMPTY_BOARD, 'resistor:1000')).toBe(0);
     expect(placeableItemCount(s, stage3, EMPTY_BOARD, 'resistor:1800')).toBe(2);
@@ -223,7 +224,7 @@ describe('全ステージ', () => {
 });
 
 describe('fitBoardToStock', () => {
-  const stage = getStage(4); // 抵抗の上限 4
+  const stage = withoutKit(getStage(4), { limits: { resistor: 4 } }); // 抵抗の上限 4(部品セットを外して上限の面にした素材)
   const resistors = (...values: number[]): BoardState => {
     let b = withFixedParts(stage.fixedParts, EMPTY_BOARD);
     values.forEach((value, i) => {

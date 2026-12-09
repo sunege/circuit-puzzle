@@ -4,6 +4,7 @@ import type { BoardState } from '../board/model';
 import { diagnose } from './diagnose';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { getTarget } from './target';
 import type { Target } from '../judge/judge';
 import type { Evaluation } from './evaluate';
@@ -11,7 +12,7 @@ import type { StageDef } from './types';
 
 /** 想定解の部品 id の値を差し替えた盤面を診断する。 */
 function diagnoseWith(stageId: number, changes: Record<string, number>) {
-  const stage = getStage(stageId);
+  const stage = withoutKit(getStage(stageId)); // 部品セットにない値に替えて診断を見る
   let board: BoardState = stage.reference;
   for (const [id, value] of Object.entries(changes)) board = setPartValue(board, id, value);
   const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, board));

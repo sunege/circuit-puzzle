@@ -1,7 +1,7 @@
 {
   "id": 31,
   "title": "電圧を半分に",
-  "goal": "9 V の電池から OUT に 4.5 V を作る。上の 10 kΩ は置いてある",
+  "goal": "9 V の電池から OUT に 4.5 V を作る",
   "durationS": 1,
   "board": {
     "cols": 13,
@@ -30,15 +30,6 @@
       "y": 8,
       "rot": 90,
       "value": 9,
-      "fixed": true
-    },
-    {
-      "id": "r1",
-      "type": "resistor",
-      "x": 10,
-      "y": 4,
-      "rot": 90,
-      "value": 10000,
       "fixed": true
     }
   ],
@@ -77,14 +68,6 @@
       }
     }
   ],
-  "slots": [
-    {
-      "type": "resistor",
-      "x": 10,
-      "y": 6,
-      "rot": 90
-    }
-  ],
   "probes": [
     {
       "kind": "voltage",
@@ -92,13 +75,14 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "resistor": 1
+  "kit": {
+    "resistor:10000": 2,
+    "resistor:4700": 1
   },
   "hints": [
-    "OUT と GND の間にも抵抗を 1 本つなぐと、9 V が上と下の 2 本で分かれます。",
+    "9 V を 2 本の抵抗で分けます。電池の + → 抵抗 → OUT → 抵抗 → GND の一列にします。",
     "OUT = 9 V × 下の抵抗 ÷ (上 + 下)。下をつながないと、OUT は 9 V のままです。",
-    "上と同じ 10 kΩ にすると、ちょうど半分の 4.5 V。"
+    "同じ 10 kΩ を上と下に 1 本ずつ使うと、ちょうど半分の 4.5 V。"
   ],
   "circuitName": "分圧回路",
   "reference": {
@@ -108,6 +92,14 @@
         "type": "resistor",
         "x": 10,
         "y": 6,
+        "rot": 90,
+        "value": 10000
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 10,
+        "y": 4,
         "rot": 90,
         "value": 10000
       }

@@ -3,13 +3,14 @@ import { EMPTY_BOARD, addPart } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { getStage } from '../stages';
+import { legacyLimitStage, withoutKit } from '../stages/kitFixture';
 import type { StageDef } from '../stages/types';
 import { LAB_STAGE } from '../stages/lab';
 import { trayTypes } from './placement';
 import { defaultFamilyMember, defaultPlaceKey, groupCountText, groupReason, initialTrayType, tabCountText, trayGroups, trayTypeReason } from './trayModel';
 
-const stage4 = getStage(4);
-const stage10 = getStage(10);
+const stage4 = legacyLimitStage(getStage(4));
+const stage10 = legacyLimitStage(getStage(10));
 
 /** ★ を keys にした save(個数は見ない)。全開放で、どの値も在庫にある。 */
 function withInventory(inventory: Record<string, number>): SaveData {
@@ -20,7 +21,7 @@ describe('trayTypeReason(在庫)', () => {
   it('在庫に値があれば、★ がなくても ok。在庫にも allowedValues にもなければ inventory', () => {
     const save = { ...createInitialSave(), favorites: [] };
     expect(trayTypeReason(save, stage4, EMPTY_BOARD, 'resistor')).toBe('ok');
-    expect(trayTypeReason(save, getStage(3), EMPTY_BOARD, 'resistor')).toBe('inventory');
+    expect(trayTypeReason(save, legacyLimitStage(getStage(3)), EMPTY_BOARD, 'resistor')).toBe('inventory');
     expect(trayTypeReason(save, stage10, EMPTY_BOARD, 'diode')).toBe('inventory');
   });
 });
@@ -50,8 +51,7 @@ describe('trayTypeReason / tabCountText', () => {
 });
 
 describe('自由な面(T50)', () => {
-  const free: StageDef = { ...getStage(2) };
-  delete free.limits;
+  const free: StageDef = withoutKit(getStage(2));
 
   it('タブの右肩は盤上の数だけ', () => {
     let board = EMPTY_BOARD;

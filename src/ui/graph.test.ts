@@ -5,6 +5,7 @@ import { getTarget } from '../stages/target';
 import { EMPTY_BOARD } from '../board/model';
 import type { BoardState } from '../board/model';
 import { getStage } from '../stages';
+import { legacyLimitStage } from '../stages/kitFixture';
 
 describe('niceTicks', () => {
   it('1・2・5 刻みで範囲を覆う', () => {
@@ -37,17 +38,17 @@ describe('bandHalfWidth', () => {
 
 describe('unitOf', () => {
   it('面 3 は mA、面 1 は V', () => {
-    expect(unitOf(getStage(3)).label).toBe('mA');
-    expect(unitOf(getStage(1)).label).toBe('V');
+    expect(unitOf(legacyLimitStage(getStage(3))).label).toBe('mA');
+    expect(unitOf(legacyLimitStage(getStage(1))).label).toBe('V');
   });
 });
 
 describe('switchMarks', () => {
   it('面 5・6 は ON、面 7 は切替、スイッチのない面は空', () => {
-    expect(switchMarks(getStage(5))).toEqual([{ t: 1, label: 'スイッチ ON' }]);
-    expect(switchMarks(getStage(6))).toEqual([{ t: 0.5, label: 'スイッチ ON' }]);
-    expect(switchMarks(getStage(7))).toEqual([{ t: 2, label: '切替' }]);
-    expect(switchMarks(getStage(8))).toEqual([]);
+    expect(switchMarks(legacyLimitStage(getStage(5)))).toEqual([{ t: 1, label: 'スイッチ ON' }]);
+    expect(switchMarks(legacyLimitStage(getStage(6)))).toEqual([{ t: 0.5, label: 'スイッチ ON' }]);
+    expect(switchMarks(legacyLimitStage(getStage(7)))).toEqual([{ t: 2, label: '切替' }]);
+    expect(switchMarks(legacyLimitStage(getStage(8)))).toEqual([]);
   });
 });
 
@@ -59,10 +60,10 @@ function withCapacitor(stageId: number, microFarad: number): BoardState {
 }
 
 describe('rippleSummary(面 9)', () => {
-  const stage = getStage(9);
+  const stage = legacyLimitStage(getStage(9));
   const target = getTarget(stage);
   it('ripple でない面では null', () => {
-    const s8 = getStage(8);
+    const s8 = legacyLimitStage(getStage(8));
     const ev = evaluateBoard(s8, { ...EMPTY_BOARD, parts: s8.fixedParts });
     expect(rippleSummary(s8, getTarget(s8), ev)).toBeNull();
   });

@@ -53,9 +53,12 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "diode": 4,
-    "capacitor": 2
+  "kit": {
+    "diode": 5,
+    "capacitor:0.001": 1,
+    "capacitor:0.00033": 1,
+    "capacitor:0.0001": 1,
+    "resistor:10000": 1
   },
   "hints": [
     "ダイオード 4 個を四角に並べると(ブリッジ)、負の半分も正に折り返せます。",

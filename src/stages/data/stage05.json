@@ -39,10 +39,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "resistor": 3,
-    "switch": 1
-  },
   "switchEvents": {
     "switch": [
       {
@@ -53,6 +49,13 @@
   },
   "debut": {
     "switch": 1
+  },
+  "kit": {
+    "switch": 1,
+    "resistor:20000": 1,
+    "resistor:10000": 1,
+    "resistor:4700": 1,
+    "resistor:47000": 1
   },
   "hints": [
     "『電圧を分ける』の分圧の回路に、スイッチを電池と一列に入れます。",

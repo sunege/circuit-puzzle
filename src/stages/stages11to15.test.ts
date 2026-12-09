@@ -4,6 +4,8 @@ import { removePart, removeWire, withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { kitTypeTotal } from './kit';
+import { withoutKit } from './kitFixture';
 import { getTarget } from './target';
 import { isFreeStage } from './types';
 import type { StageDef } from './types';
@@ -46,10 +48,11 @@ describe('面 11〜15 の想定解', () => {
     });
   }
 
-  it('練習の面(11・14)だけ limits を持ち、ほかは自由な面', () => {
-    expect([11, 12, 13, 14, 15].map((id) => isFreeStage(getStage(id)))).toEqual([false, true, true, false, true]);
-    expect(getStage(11).limits).toEqual({ pot: 1 });
-    expect(getStage(14).limits).toEqual({ varcap: 1 });
+  it('5 面とも部品セットの面(T259)', () => {
+    expect([11, 12, 13, 14, 15].map((id) => isFreeStage(getStage(id)))).toEqual([false, false, false, false, false]);
+    expect([11, 12, 13, 14, 15].map((id) => getStage(id).kit !== undefined)).toEqual([true, true, true, true, true]);
+    expect(kitTypeTotal(getStage(11).kit ?? {}, 'pot')).toBe(1);
+    expect(kitTypeTotal(getStage(14).kit ?? {}, 'varcap')).toBe(3);
     expect(getStage(11).debut).toEqual({ 'pot:10000': 1 });
     expect(getStage(14).debut).toEqual({ 'varcap:0.0001': 1 });
   });
@@ -120,13 +123,14 @@ describe('面 11〜15 の通らないこと', () => {
   });
 
   it('面 12: 10 kΩ・10 µF(τ = 0.1 s)は passed でない', () => {
-    const stage = getStage(12);
+    const stage = withoutKit(getStage(12)); // 部品セットにない 10 kΩ を置くため、部品セットを外す
     const board = { ...solution(stage), parts: solution(stage).parts.map((p) => (p.id === 'p1' ? { ...p, value: 10000 } : p)) };
     notPassed(stage, board);
   });
 
   it('面 13: 面 12 の想定解は passed でない', () => {
-    notPassed(getStage(13), lowpassOn(getStage(13)));
+    const stage = withoutKit(getStage(13)); // 面 12 の 20 kΩ・10 µF は面 13 の部品セットにない
+    notPassed(stage, lowpassOn(stage));
   });
 
   it('面 14: setting 0.5・0.7 は passed でない', () => {

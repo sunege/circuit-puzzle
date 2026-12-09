@@ -26,4 +26,15 @@ describe('全面の想定解', () => {
   it('部品セットの面は値が 2 倍以上離れている(T258)', () => {
     for (const stage of allStages()) if (stage.kit) expect(kitSpacingProblem(stage.kit), `面 ${stage.id}`).toBeNull();
   });
+
+  it('面 1〜20 は部品セットの面で、limits・allowedValues・slots がない(T259)', () => {
+    const ids = [1, 31, 2, 32, 3, 4, 5, 38, 6, 7, 39, 8, 9, 33, 10, 11, 12, 13, 14, 15];
+    for (const stage of allStages().filter((s) => ids.includes(s.id))) {
+      expect(stage.kit, `面 id ${stage.id}`).toBeDefined();
+      expect(stage.limits, `面 id ${stage.id}`).toBeUndefined();
+      expect(stage.allowedValues, `面 id ${stage.id}`).toBeUndefined();
+      expect(stage.slots, `面 id ${stage.id}`).toBeUndefined();
+    }
+    expect(allStages().filter((s) => ids.includes(s.id))).toHaveLength(20);
+  });
 });
