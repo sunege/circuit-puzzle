@@ -11,10 +11,13 @@ import { kitTypeValues } from './kit';
 const KIT_SWAP_EXCEPTIONS: Record<number, string[]> = {
   10: ['p6:capacitor:0.001'],
   23: ['p1:resistor:1000', 'p3:resistor:10000', 'p3:resistor:100000'], // 飽和すれば同じ方形波(スイッチとして使う面の別解。ベース 100 kΩ は電流不足で不合格)
+  54: ['p7:resistor:4700'], // 2 段目のエミッタの下の抵抗はコンデンサで交流を素通りさせるので、4.7 kΩ でも倍率は変わらない(筋の通った別解)
+  57: ['p3:resistor:100', 'p3:resistor:1000'], // 出力を取らない側のコレクタの抵抗は OUT の波形にほとんど効かない(筋の通った別解)
 };
 
 describe('部品セットの面: 想定解の値を別の値に替えると合格しない', () => {
-  for (const stage of allStages().filter((s) => s.kit)) {
+  // 箱の面(blackBox)は答えを選ぶ面で、想定解は測るための回路(波形で合否を決めない)ので除く。
+  for (const stage of allStages().filter((s) => s.kit && !s.blackBox)) {
     it(`面 id ${stage.id}: ${stage.title}`, () => {
       const kit = stage.kit ?? {};
       const passing: string[] = [];
@@ -34,7 +37,7 @@ describe('部品セットの面: 想定解の値を別の値に替えると合�
     });
   }
 
-  it('39 面ある(T260 の時点)', () => {
-    expect(allStages().filter((s) => s.kit).length).toBeGreaterThanOrEqual(39);
+  it('52 面以上ある(T261 の時点)', () => {
+    expect(allStages().filter((s) => s.kit).length).toBeGreaterThanOrEqual(52);
   });
 });

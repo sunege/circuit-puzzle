@@ -144,10 +144,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "pnp": 1,
-    "resistor": 1
-  },
   "debut": {
     "pnp": 1
   },
@@ -221,5 +217,20 @@
         }
       }
     ]
+  },
+  "kit": {
+    "pnp": {
+      "count": 1
+    },
+    "resistor": {
+      "count": 2,
+      "values": [
+        10000,
+        100000
+      ]
+    },
+    "npn": {
+      "count": 1
+    }
   }
 }

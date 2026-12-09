@@ -4,6 +4,7 @@ import { withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
+import { withoutKit } from './kitFixture';
 import { isFreeStage } from './types';
 import type { StageDef } from './types';
 import { displayNo } from './worlds';
@@ -51,7 +52,7 @@ describe('増幅の面 55〜58 の想定解', () => {
   for (const id of [55, 56, 57, 58]) {
     it(`面 ${id}: 想定解は issues なし・passed・星 3 つ・焼けなし`, () => {
       const stage = getStage(id);
-      expect(isFreeStage(stage)).toBe(id !== 55);
+      expect(isFreeStage(stage)).toBe(false); // 部品セットの面(T261)
       const ev = evaluateBoard(stage, solution(stage));
       expect(ev.issues).toEqual([]);
       expect(ev.judge?.passed).toBe(true);
@@ -82,21 +83,23 @@ describe('増幅の面 55〜58 の想定解', () => {
 
 describe('面 55「上側のスイッチ」', () => {
   const stage = getStage(55);
+  const free = withoutKit(stage); // 部品セットにない値(1 kΩ・470 kΩ)を置いて確かめる素材
   const sol = solution(stage);
   it('通らない: ベースの抵抗 470 kΩ・100 kΩ、NPN のエミッタフォロワ', () => {
-    fails(stage, withValues(sol, { p1: 470000 }), '470 kΩ');
+    fails(free, withValues(sol, { p1: 470000 }), '470 kΩ');
     fails(stage, withValues(sol, { p1: 100000 }), '100 kΩ');
     // NPN は手持ちにないので、上限を NPN に替えた面で確かめる(同じ配線のエミッタフォロワ)
-    const npnStage: StageDef = { ...stage, limits: { npn: 1, resistor: 1 } };
+    const npnStage: StageDef = withoutKit(stage, { limits: { npn: 1, resistor: 1 } });
     fails(npnStage, { ...without(sol, 'p2'), parts: [...without(sol, 'p2').parts, part('p2', 'npn', 6, 4, 0)] }, 'NPN');
   });
   it('1 kΩ は通る', () => {
-    passes(stage, withValues(sol, { p1: 1000 }), '1 kΩ');
+    passes(free, withValues(sol, { p1: 1000 }), '1 kΩ');
   });
 });
 
 describe('面 56「ひずみを消す」', () => {
   const stage = getStage(56);
+  const free = withoutKit(stage); // 部品セットにない値を置いて確かめる素材
   const sol = solution(stage);
   it('通らない: 両方のベースを IN に直結(0 V 付近が平ら)・バイアスの抵抗 47 kΩ', () => {
     const direct = add(without(sol, 'p1', 'p2', 'p3', 'p4'), [], [
@@ -106,15 +109,16 @@ describe('面 56「ひずみを消す」', () => {
     const [a, b] = outRange(stage, direct);
     expect(a).toBeCloseTo(-2.298, 2);
     expect(b).toBeCloseTo(2.298, 2);
-    fails(stage, withValues(sol, { p1: 47000, p4: 47000 }), '47 kΩ');
+    fails(free, withValues(sol, { p1: 47000, p4: 47000 }), '47 kΩ');
   });
   it('1 kΩ・2.2 kΩ は通る', () => {
-    for (const r of [1000, 2200]) passes(stage, withValues(sol, { p1: r, p4: r }), `${r} Ω`);
+    for (const r of [1000, 2200]) passes(free, withValues(sol, { p1: r, p4: r }), `${r} Ω`);
   });
 });
 
 describe('面 57「差だけを大きく」', () => {
   const stage = getStage(57);
+  const free = withoutKit(stage); // 部品セットにない値を置いて確かめる素材
   const sol = solution(stage);
   it('通らない: トランジスタ 1 個・エミッタの抵抗 220 Ω・エミッタの抵抗なし', () => {
     const base = without(sol, 'p2', 'p4', 'p6', 'p8');
@@ -124,17 +128,18 @@ describe('面 57「差だけを大きく」', () => {
       [wire('x2', [6, 8], [9, 8]), wire('x3', [8, 4], [14, 4]), wire('x4', [14, 4], [14, 6])],
     );
     fails(stage, single, 'エミッタ接地 1 個');
-    fails(stage, withValues(sol, { p5: 220, p6: 220 }), '220 Ω');
+    fails(free, withValues(sol, { p5: 220, p6: 220 }), '220 Ω');
     const noRe = add(without(sol, 'p5', 'p6'), [], [wire('x1', [6, 6], [6, 8]), wire('x2', [12, 6], [12, 8])]);
     fails(stage, noRe, 'エミッタの抵抗なし');
   });
   it('まとめた先の抵抗 10 kΩ は通る', () => {
-    passes(stage, withValues(sol, { p7: 10000 }), '10 kΩ');
+    passes(free, withValues(sol, { p7: 10000 }), '10 kΩ');
   });
 });
 
 describe('面 58「小さな声でスピーカーを鳴らす」', () => {
   const stage = getStage(58);
+  const free = withoutKit(stage); // 部品セットにない値を置いて確かめる素材
   const sol = solution(stage);
   const pushPull = ['p10', 'p11', 'p12', 'p13', 'p14', 'p15'];
   const pushPullWires = (w: Wire): boolean => w.from.x === 19 || (w.from.x === 16 && w.from.y === 5);
@@ -154,7 +159,7 @@ describe('面 58「小さな声でスピーカーを鳴らす」', () => {
       [wire('x1', [10, 5], [14, 5])],
     );
     fails(stage, oneStage, '2 段目なし');
-    fails(stage, withValues(sol, { p10: 47000, p13: 47000 }), '47 kΩ');
+    fails(free, withValues(sol, { p10: 47000, p13: 47000 }), '47 kΩ');
   });
   it('スピーカーは焼けない(平均電力 5.7 mW)', () => {
     expect(evaluateBoard(stage, sol).burned).toEqual([]);

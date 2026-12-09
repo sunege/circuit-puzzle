@@ -50,7 +50,7 @@
       "x": 2,
       "y": 6,
       "rot": 0,
-      "value": 0.00001,
+      "value": 1e-05,
       "fixed": true
     },
     {
@@ -59,7 +59,7 @@
       "x": 8,
       "y": 5,
       "rot": 0,
-      "value": 0.00001,
+      "value": 1e-05,
       "fixed": true
     },
     {
@@ -353,5 +353,21 @@
         }
       }
     ]
+  },
+  "kit": {
+    "resistor": {
+      "count": 3,
+      "values": [
+        100,
+        470
+      ]
+    },
+    "capacitor": {
+      "count": 2,
+      "values": [
+        1e-05,
+        0.0001
+      ]
+    }
   }
 }

@@ -227,5 +227,20 @@
         }
       }
     ]
+  },
+  "kit": {
+    "resistor": {
+      "count": 2,
+      "values": [
+        1000,
+        10000
+      ]
+    },
+    "capacitor": {
+      "count": 1,
+      "values": [
+        0.0001
+      ]
+    }
   }
 }
