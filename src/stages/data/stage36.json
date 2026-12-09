@@ -32,6 +32,22 @@
       "rot": 90,
       "value": 9,
       "fixed": true
+    },
+    {
+      "id": "q1",
+      "type": "npn",
+      "x": 2,
+      "y": 8,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "q2",
+      "type": "npn",
+      "x": 8,
+      "y": 8,
+      "rot": 0,
+      "fixed": true
     }
   ],
   "fixedWires": [
@@ -186,7 +202,7 @@
       "label": "OUT"
     }
   ],
-  "kit": { "npn": { "count": 2 }, "resistor": { "count": 4, "values": [1000, 22000] }, "capacitor": { "count": 3, "values": [0.00001, 0.0001] } },
+  "kit": { "resistor": { "count": 4, "values": [1000, 22000] }, "capacitor": { "count": 3, "values": [1e-05, 0.0001] } },
   "debut": {
     "capacitor:0.00001": 1
   },
@@ -204,7 +220,7 @@
         "x": 4,
         "y": 6,
         "rot": 0,
-        "value": 0.00001
+        "value": 1e-05
       },
       {
         "id": "p8",
@@ -212,21 +228,7 @@
         "x": 8,
         "y": 10,
         "rot": 180,
-        "value": 0.00001
-      },
-      {
-        "id": "p1",
-        "type": "npn",
-        "x": 2,
-        "y": 8,
-        "rot": 0
-      },
-      {
-        "id": "p2",
-        "type": "npn",
-        "x": 8,
-        "y": 8,
-        "rot": 0
+        "value": 1e-05
       },
       {
         "id": "p3",

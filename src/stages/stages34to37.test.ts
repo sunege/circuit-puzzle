@@ -49,7 +49,9 @@ describe('練習の面 34〜37 の共通', () => {
       expect(ev.issues).toEqual([]);
       expect(ev.judge?.passed).toBe(true);
       expect([stage.goal, ...stage.hints].join('')).not.toMatch(/面 ?[0-9]/);
-      for (const p of stage.fixedParts) expect(['b1', 'r1', 's1', 'v1']).toContain(p.id); // 答えの一部の固定部品は部品セットへ移した(T260)
+      // 答えの一部の固定部品は部品セットへ移した(T260)。面 36・37 は難しいので、答えの一部を固定で置く(T266)
+      const allowed = id === 36 ? ['b1', 'q1', 'q2'] : id === 37 ? ['u1', 'u2', 'r1', 'r2'] : ['b1', 'r1', 's1', 'v1'];
+      for (const p of stage.fixedParts) expect(allowed).toContain(p.id);
     });
   }
   it('面 34〜37 は部品セットの面で、置き場所の印・上限がない。面 37 は想定解の配線が 2 本', () => {
@@ -121,10 +123,13 @@ describe('面 37「輪をつなぐ」', () => {
       expect(rel(o.pp, pp)).toBeLessThan(0.02);
     }
   });
-  it('想定解の部品は 6 個(コンデンサは 10 µF)で、固定の部品はない', () => {
-    expect(withStageFixtures(stage, empty).parts).toEqual([]);
+  it('想定解の部品は 2 個(抵抗・コンデンサは 10 µF)で、opamp 2・抵抗 2 が固定(T266)', () => {
+    const fixed = withStageFixtures(stage, empty).parts;
+    expect(fixed.filter((p) => p.type === 'opamp')).toHaveLength(2);
+    expect(fixed.filter((p) => p.type === 'resistor')).toHaveLength(2);
+    expect(fixed).toHaveLength(4);
     const parts = stage.reference.parts;
-    expect(parts).toHaveLength(6);
+    expect(parts).toHaveLength(2);
     expect(parts.find((p) => p.type === 'capacitor')?.value).toBe(0.00001);
   });
   it('配線を足さない盤と、片方だけの盤は不合格', () => {

@@ -28,7 +28,42 @@
       "y": 8
     }
   ],
-  "fixedParts": [],
+  "fixedParts": [
+    {
+      "id": "u1",
+      "type": "opamp",
+      "x": 3,
+      "y": 3,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "u2",
+      "type": "opamp",
+      "x": 9,
+      "y": 8,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 3,
+      "y": 6,
+      "rot": 0,
+      "value": 20000,
+      "fixed": true
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "x": 3,
+      "y": 10,
+      "rot": 0,
+      "value": 10000,
+      "fixed": true
+    }
+  ],
   "fixedWires": [
     {
       "id": "fw1",
@@ -197,7 +232,7 @@
       "label": "OUT2"
     }
   ],
-  "kit": { "opamp": { "count": 2 }, "resistor": { "count": 3, "values": [10000, 20000] }, "capacitor": { "count": 2, "values": [0.00001, 0.0001] } },
+  "kit": { "resistor": { "count": 1, "values": [10000, 20000] }, "capacitor": { "count": 2, "values": [1e-05, 0.0001] } },
   "hints": [
     "上のオペアンプは入力の高さで出力を ±9 V に切り替え(シュミットトリガ)、下のオペアンプは入力に合わせて出力をまっすぐ上げ下げします(積分)。",
     "上の出力(OUT1)を下の入力の抵抗へ、下の出力(OUT2)を上の入力の抵抗へつなぎます。",
@@ -206,36 +241,6 @@
   "circuitName": "方形波・三角波発振器",
   "reference": {
     "parts": [
-      {
-        "id": "p1",
-        "type": "opamp",
-        "x": 3,
-        "y": 3,
-        "rot": 0
-      },
-      {
-        "id": "p2",
-        "type": "opamp",
-        "x": 9,
-        "y": 8,
-        "rot": 0
-      },
-      {
-        "id": "p3",
-        "type": "resistor",
-        "x": 3,
-        "y": 6,
-        "rot": 0,
-        "value": 20000
-      },
-      {
-        "id": "p4",
-        "type": "resistor",
-        "x": 3,
-        "y": 10,
-        "rot": 0,
-        "value": 10000
-      },
       {
         "id": "p5",
         "type": "resistor",
@@ -250,7 +255,7 @@
         "x": 9,
         "y": 6,
         "rot": 0,
-        "value": 0.00001
+        "value": 1e-05
       }
     ],
     "wires": [

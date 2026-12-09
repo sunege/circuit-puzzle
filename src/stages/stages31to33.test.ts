@@ -44,7 +44,11 @@ describe('練習の面 31〜33 の共通', () => {
 describe('面 31「電圧を半分に」', () => {
   const stage = getStage(31);
   const free = withoutKit(stage); // 部品セットにない 1 kΩ・20 kΩ を置くため、部品セットを外す
-  const top: BoardState = { parts: [{ id: 'p1', type: 'resistor', x: 10, y: 4, rot: 90, value: 10000 }], wires: [] };
+  // 電池から上の抵抗の上までの配線(元の固定の配線 fw1・fw2。T266 で想定解へ移した)
+  const top: BoardState = {
+    parts: [{ id: 'p1', type: 'resistor', x: 10, y: 4, rot: 90, value: 10000 }],
+    wires: stage.reference.wires.filter((w) => w.id !== 'w1'),
+  };
   const resistorAt = (value: number): BoardState =>
     addPart({ parts: top.parts, wires: stage.reference.wires }, { type: 'resistor', x: 10, y: 6, rot: 90, value });
 
@@ -90,7 +94,7 @@ describe('面 33「負の半分も使う」', () => {
     expect(rel(Math.max(...v), 5.0)).toBeLessThan(0.02);
     expect(crossings(v, 2)).toBe(20);
   });
-  const half: BoardState = { parts: stage.reference.parts.filter((p) => p.id === 'p3' || p.id === 'p4'), wires: [] };
+  const half: BoardState = { parts: stage.reference.parts.filter((p) => p.id === 'p3' || p.id === 'p4'), wires: stage.reference.wires }; // 想定解の配線(元の固定の配線 fw1・fw2。T266 で移した)
   it('ダイオード 2 個だけ(半波)は不合格', () => {
     const ev = evaluateBoard(stage, half);
     expect(ev.judge?.passed).toBe(false);
