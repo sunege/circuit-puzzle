@@ -4,7 +4,7 @@
   "goal": "同調回路の揺れは上下に同じだけ振れるので、そのままでは声にならない。ダイオードで上側だけを通し、コンデンサで山をつないで、声(500 Hz)の形を OUT に出す",
   "brief": "同調回路の揺れから、声(500 Hz)の形を OUT に出す",
   "durationS": 0.006,
-  "dtS": 2e-7,
+  "dtS": 2e-07,
   "judge": {
     "type": "waveform",
     "tolerance": 0.25,
@@ -71,7 +71,7 @@
       "x": 6,
       "y": 8,
       "rot": 90,
-      "value": 0.000088,
+      "value": 8.8e-05,
       "fixed": true
     },
     {
@@ -80,7 +80,7 @@
       "x": 8,
       "y": 8,
       "rot": 90,
-      "value": 4.7e-7,
+      "value": 4.7e-07,
       "fixed": true
     }
   ],
@@ -98,11 +98,6 @@
       "fixed": true
     }
   ],
-  "limits": {
-    "diode": 1,
-    "capacitor": 1,
-    "resistor": 1
-  },
   "debut": {
     "diode": 1,
     "capacitor:1e-7": 1,
@@ -123,7 +118,7 @@
         "x": 12,
         "y": 8,
         "rot": 90,
-        "value": 1e-7
+        "value": 1e-07
       },
       {
         "id": "p3",
@@ -169,5 +164,24 @@
         }
       }
     ]
+  },
+  "kit": {
+    "diode": {
+      "count": 1
+    },
+    "capacitor": {
+      "count": 2,
+      "values": [
+        1e-07,
+        1e-05
+      ]
+    },
+    "resistor": {
+      "count": 2,
+      "values": [
+        2000,
+        20000
+      ]
+    }
   }
 }

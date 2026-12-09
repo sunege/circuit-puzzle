@@ -47,10 +47,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "opamp": 1,
-    "resistor": 2
-  },
   "sound": true,
   "inputSource": "f1",
   "soundScaleV": 5,
@@ -198,5 +194,18 @@
         }
       }
     ]
+  },
+  "kit": {
+    "opamp": {
+      "count": 1
+    },
+    "resistor": {
+      "count": 3,
+      "values": [
+        4700,
+        10000,
+        20000
+      ]
+    }
   }
 }

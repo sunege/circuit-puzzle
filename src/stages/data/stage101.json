@@ -154,10 +154,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "resistor": 1,
-    "capacitor": 1
-  },
   "switchEvents": {
     "switch": [
       {
@@ -247,5 +243,21 @@
         }
       }
     ]
+  },
+  "kit": {
+    "resistor": {
+      "count": 2,
+      "values": [
+        1000,
+        10000
+      ]
+    },
+    "capacitor": {
+      "count": 2,
+      "values": [
+        2.2e-05,
+        0.0001
+      ]
+    }
   }
 }

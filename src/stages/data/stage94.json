@@ -57,10 +57,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "opamp": 1,
-    "pot": 1
-  },
   "sound": true,
   "soundScaleV": 9,
   "debut": {
@@ -149,5 +145,22 @@
         }
       }
     ]
+  },
+  "kit": {
+    "opamp": {
+      "count": 2
+    },
+    "pot": {
+      "count": 1,
+      "values": [
+        10000
+      ]
+    },
+    "resistor": {
+      "count": 1,
+      "values": [
+        10000
+      ]
+    }
   }
 }

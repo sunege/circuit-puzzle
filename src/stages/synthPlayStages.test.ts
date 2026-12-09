@@ -5,7 +5,11 @@ import type { BoardState, PlacedPart, Wire } from '../board/model';
 import { measureOscillation } from '../judge/judge';
 import { readProbe } from '../sim/probe';
 import { evaluateBoard } from './evaluate';
-import { getStage } from './index';
+import { getStage as getStageRaw } from './index';
+import { legacyLimitStage } from './kitFixture';
+
+// 部品セットになる前の上限で確かめる(T263)
+const getStage = (id: number) => legacyLimitStage(getStageRaw(id));
 import { validateStage } from './validate';
 
 type Stage = ReturnType<typeof getStage>;

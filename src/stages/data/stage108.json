@@ -243,10 +243,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "resistor": 1,
-    "capacitor": 1
-  },
   "sound": true,
   "inputSource": "f1",
   "soundScaleV": 1,
@@ -310,5 +306,21 @@
         }
       }
     ]
+  },
+  "kit": {
+    "resistor": {
+      "count": 2,
+      "values": [
+        2200,
+        10000
+      ]
+    },
+    "capacitor": {
+      "count": 2,
+      "values": [
+        1e-07,
+        1e-06
+      ]
+    }
   }
 }

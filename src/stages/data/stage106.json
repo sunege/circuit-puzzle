@@ -181,10 +181,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "resistor": 1,
-    "diode": 2
-  },
   "sound": true,
   "inputSource": "f1",
   "soundScaleV": 1,
@@ -265,5 +261,17 @@
         }
       }
     ]
+  },
+  "kit": {
+    "resistor": {
+      "count": 2,
+      "values": [
+        100,
+        1000
+      ]
+    },
+    "diode": {
+      "count": 2
+    }
   }
 }

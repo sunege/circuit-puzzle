@@ -46,10 +46,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "delay": 1,
-    "resistor": 2
-  },
   "sound": true,
   "inputSource": "f1",
   "soundScaleV": 1,
@@ -157,5 +153,21 @@
         }
       }
     ]
+  },
+  "kit": {
+    "resistor": {
+      "count": 3,
+      "values": [
+        10000,
+        47000
+      ]
+    },
+    "delay": {
+      "count": 2,
+      "values": [
+        0.1,
+        0.3
+      ]
+    }
   }
 }

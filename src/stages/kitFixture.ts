@@ -35,7 +35,7 @@ export function withoutKit(stage: StageDef, extra: Partial<StageDef> = {}): Stag
   return { ...rest, ...extra };
 }
 
-/** T259・T260 の前の面 1〜30 の上限・許される値(面 id → `limits`・`allowedValues`)。 */
+/** T259〜T263 の前の面 の上限・許される値(面 id → `limits`・`allowedValues`)。 */
 const LEGACY_LIMITS: Record<number, Pick<StageDef, 'limits' | 'allowedValues'>> = {
   1: { limits: { battery: 1 }, allowedValues: { battery: [1.5, 3, 5, 9] } },
   2: { limits: { resistor: 2 } },
@@ -59,6 +59,30 @@ const LEGACY_LIMITS: Record<number, Pick<StageDef, 'limits' | 'allowedValues'>> 
   33: { limits: { diode: 2 } },
   38: { limits: { switch: 2, resistor: 3 } },
   39: { limits: { spdt: 1, resistor: 1, capacitor: 1 } },
+  // T263: 面 86〜112(id)の前の上限。id 91・97・104・111 は上限なし。
+  86: { limits: { capacitor: 1 } },
+  87: { limits: { varcap: 1 } },
+  88: { limits: { diode: 1, capacitor: 1, resistor: 1 } },
+  89: { limits: { varcap: 1, diode: 1, capacitor: 1, resistor: 1 } },
+  90: { limits: { capacitor: 1, resistor: 3 } },
+  92: { limits: { resistor: 1, capacitor: 1 } },
+  93: { limits: { pot: 1 } },
+  94: { limits: { opamp: 1, pot: 1 } },
+  95: { limits: { resistor: 1, capacitor: 1 } },
+  96: { limits: { capacitor: 1, pot: 1 } },
+  98: { limits: { opamp: 1, nmos: 1, resistor: 2, capacitor: 1 } },
+  99: { limits: { resistor: 2, capacitor: 1 } },
+  100: { limits: { multiplier: 1, resistor: 1, capacitor: 1 } },
+  101: { limits: { resistor: 1, capacitor: 1 } },
+  102: { limits: { multiplier: 1, resistor: 2 } },
+  103: { limits: { inductor: 1, capacitor: 1, resistor: 1 } },
+  105: { limits: { opamp: 1, resistor: 2 } },
+  106: { limits: { resistor: 1, diode: 2 } },
+  107: { limits: { diode: 2 } },
+  108: { limits: { resistor: 1, capacitor: 1 } },
+  109: { limits: { delay: 1, resistor: 2 } },
+  110: { limits: { delay: 1, resistor: 2 } },
+  112: { limits: { nmos: 3, capacitor: 3, opamp: 3 } },
 };
 
 /**

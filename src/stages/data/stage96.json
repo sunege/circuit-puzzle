@@ -162,10 +162,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "capacitor": 1,
-    "pot": 1
-  },
   "sound": true,
   "soundScaleV": 9,
   "debut": {
@@ -277,5 +273,21 @@
         }
       }
     ]
+  },
+  "kit": {
+    "capacitor": {
+      "count": 2,
+      "values": [
+        1e-07,
+        1e-06
+      ]
+    },
+    "pot": {
+      "count": 2,
+      "values": [
+        10000,
+        100000
+      ]
+    }
   }
 }

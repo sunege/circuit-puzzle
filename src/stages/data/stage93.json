@@ -267,9 +267,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "pot": 1
-  },
   "sound": true,
   "soundScaleV": 9,
   "debut": {
@@ -294,5 +291,14 @@
       }
     ],
     "wires": []
+  },
+  "kit": {
+    "pot": {
+      "count": 2,
+      "values": [
+        10000,
+        100000
+      ]
+    }
   }
 }

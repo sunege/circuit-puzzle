@@ -72,12 +72,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "opamp": 1,
-    "nmos": 1,
-    "resistor": 2,
-    "capacitor": 1
-  },
   "debut": {
     "opamp": 1,
     "nmos": 1,
@@ -277,5 +271,27 @@
         }
       }
     ]
+  },
+  "kit": {
+    "opamp": {
+      "count": 1
+    },
+    "nmos": {
+      "count": 1
+    },
+    "resistor": {
+      "count": 3,
+      "values": [
+        1000,
+        10000,
+        100000
+      ]
+    },
+    "capacitor": {
+      "count": 1,
+      "values": [
+        1e-07
+      ]
+    }
   }
 }

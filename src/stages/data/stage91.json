@@ -276,5 +276,34 @@
         }
       }
     ]
+  },
+  "kit": {
+    "varcap": {
+      "count": 1,
+      "values": [
+        1e-06
+      ]
+    },
+    "opamp": {
+      "count": 2
+    },
+    "diode": {
+      "count": 2
+    },
+    "capacitor": {
+      "count": 2,
+      "values": [
+        1e-07,
+        1e-05
+      ]
+    },
+    "resistor": {
+      "count": 3,
+      "values": [
+        1000,
+        2000,
+        10000
+      ]
+    }
   }
 }

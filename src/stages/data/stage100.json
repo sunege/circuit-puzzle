@@ -4,7 +4,7 @@
   "goal": "ピアノや木琴は、押したままでも音が消えていく(ポーン)。押した瞬間だけコンデンサを通る電流で、跳ねてから消える形を作る。今回は乗算器(OUT = X × Y ÷ 10)も自分で置く。鍵盤は 0.05 秒に押して 0.35 秒に離す",
   "brief": "押したままでも、跳ねてから消える音(ポーン)を作る",
   "durationS": 0.6,
-  "dtS": 0.00002,
+  "dtS": 2e-05,
   "judge": {
     "type": "envelope",
     "tolerance": 0.03
@@ -63,11 +63,6 @@
       "label": "OUT"
     }
   ],
-  "limits": {
-    "multiplier": 1,
-    "resistor": 1,
-    "capacitor": 1
-  },
   "switchEvents": {
     "switch": [
       {
@@ -108,7 +103,7 @@
         "x": 5,
         "y": 6,
         "rot": 0,
-        "value": 0.00001
+        "value": 1e-05
       },
       {
         "id": "p2",
@@ -198,5 +193,24 @@
         }
       }
     ]
+  },
+  "kit": {
+    "multiplier": {
+      "count": 1
+    },
+    "resistor": {
+      "count": 2,
+      "values": [
+        1000,
+        10000
+      ]
+    },
+    "capacitor": {
+      "count": 2,
+      "values": [
+        1e-06,
+        1e-05
+      ]
+    }
   }
 }

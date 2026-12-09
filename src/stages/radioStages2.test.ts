@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
 import { evaluateBoard } from './evaluate';
-import { getStage } from './index';
+import { getStage as getStageRaw } from './index';
+import { legacyLimitStage } from './kitFixture';
+
+// 部品セットになる前の上限で確かめる(T263)
+const getStage = (id: number) => legacyLimitStage(getStageRaw(id));
 import { validateStage } from './validate';
 
 const w = (id: string, a: [number, number], b: [number, number]): Wire => ({ id, from: { x: a[0], y: a[1] }, to: { x: b[0], y: b[1] } });

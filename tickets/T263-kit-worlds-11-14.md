@@ -81,3 +81,8 @@
 - 部品セットの中身の変更(合わない所があれば実装メモに書いて止まる)
 
 ## 実装メモ
+- 27 面(id 86〜112)に kit を入れ、id 97・104・111 の goal から「部品の制限なし」を消した。例外 3 面を `kitSwap.test.ts` に足し、id 111 の `it` に 120 秒の上限を付けた(面の数のテストは `kitAll.test.ts` に置き換え)。
+- `kitAll.test.ts`: `WORLDS` の全面が(故障の面を除き)kit あり・limits/allowedValues/slots なし、故障の面は kit なし。
+- 既存の 11 テストファイル(radio*・synth*・delay・effector・bbd)は `getStage` を `legacyLimitStage(getStageRaw(id))` に包んで旧上限で確かめる(テストは消していない)。`LEGACY_LIMITS` に id 86〜112 を足した。
+- プレビュー: id 111 のトレイに遅延 0/5・「詳細」に 20〜100 ms の一覧、id 87 のトレイに可変コンデンサ 0/2。保存は消して戻した。
+

@@ -16,6 +16,10 @@ const KIT_SWAP_EXCEPTIONS: Record<number, string[]> = {
   62: ['p1:resistor:1000', 'p3:resistor:10000'],
   63: ['p3:resistor:10000'],
   64: ['p1:resistor:10000', 'p2:resistor:1000', 'p3:resistor:1000'],
+  // ラジオの面は判定の幅が広く(許容 0.25)、響きの面は櫛を 4 本重ねるので 1 本の戻す量の差が目立たない(想定解の中の値どうしの入れ替え)
+  90: ['p2:resistor:1000', 'p2:resistor:4700', 'p3:resistor:2000', 'p3:resistor:4700', 'p4:resistor:1000', 'p4:resistor:2000'],
+  91: ['p6:resistor:1000', 'p6:resistor:10000'],
+  111: ['p6:resistor:10000', 'p9:resistor:4700', 'p9:resistor:10000'],
   57: ['p3:resistor:100', 'p3:resistor:1000'], // 出力を取らない側のコレクタの抵抗は OUT の波形にほとんど効かない(筋の通った別解)
 };
 
@@ -38,10 +42,6 @@ describe('部品セットの面: 想定解の値を別の値に替えると合�
       }
       const allowed = KIT_SWAP_EXCEPTIONS[stage.id] ?? [];
       expect(passing.filter((k) => !allowed.includes(k)), `面 id ${stage.id}(試した ${tried} 通り)`).toEqual([]);
-    });
+    }, 120_000); // 響きの面は替える組が多く既定の 5 秒を超える
   }
-
-  it('78 面以上ある(T262 の時点)', () => {
-    expect(allStages().filter((s) => s.kit).length).toBeGreaterThanOrEqual(78);
-  });
 });

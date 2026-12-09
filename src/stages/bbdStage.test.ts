@@ -5,7 +5,11 @@ import type { BoardState, Wire } from '../board/model';
 import { EMPTY_BOARD } from '../board/model';
 import { applyClear, canPlay, createInitialSave } from '../game/progress';
 import { evaluateBoard } from './evaluate';
-import { getStage } from './index';
+import { getStage as getStageRaw } from './index';
+import { legacyLimitStage } from './kitFixture';
+
+// 部品セットになる前の上限で確かめる(T263)
+const getStage = (id: number) => legacyLimitStage(getStageRaw(id));
 import { validateStage } from './validate';
 import { WORLDS, displayNo, nextStageId } from './worlds';
 
