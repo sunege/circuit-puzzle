@@ -102,4 +102,8 @@ export function spectrumWindow(view: LabGraphView, durationS: number, t: number)
 - 窓関数を選べるようにすること(ハン窓のまま)。
 
 ## 実装メモ
+- 区間の中心の文字は、端で幅を保ってずらした区間の実際の中心(t = 0.6 なら「575 ms のまわり」)。時刻の書き方は `formatTime(…, lab)` に合わせた(「t = 300 ms」)。
+- `measureController` が 1 回目の掃引の間も `refresh` を止めるので、`spectrumFollow` の `redraw` は `drawGraph('solid', 'fresh')` を直接呼ぶ(`active` は fresh・試しの線なしのとき)。`measureController.ts` は 397 行。
+- 受け入れ基準はすべてプレビューで確認(ADSR の ▶ 発音で区間の文字と線が時刻に合わせて変わる・シークバー・全体は変わらない)。出力の 1 回目の掃引は、観測時間 10 ms の見本では区間が全体になるため直接は確かめられていない(同じ onTime の経路)。
+- プレビューでは、シークバーを動かしたあとの描き直しが約 0.5〜0.9 秒遅れることがあった(requestAnimationFrame がこのペインで遅れる。通常の速度の rAF は 30 fps で動いた)。
 

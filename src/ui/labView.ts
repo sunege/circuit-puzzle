@@ -17,6 +17,8 @@ export interface LabGraphView {
   freqAxis: 'lin' | 'log';
   /** T130。スペクトルの縦軸(V か dBV) */
   vAxis: 'v' | 'db';
+  /** T278。スペクトルの区間の長さ [s](再生の時刻のまわり)。null = 波形で見えている区間の全体 */
+  fftSpan: number | null;
   /** T131。周波数特性の入力(信号源の並びの何番目か)・範囲(SWEEP_RANGES の番号)・周波数の軸・位相を出すか */
   sweepInput: number;
   sweepRange: number;
@@ -32,7 +34,7 @@ export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '�
 /** 見出し行のボタンの短い表記(スマホの幅で 2 段目へ回りきらないように。T131)。 */
 export const GRAPH_MODE_SHORT: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', spectrum: 'FFT', bode: 'Bode' };
 
-export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true };
+export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true };
 
 /** 測定点が 2 つ未満なら XY、信号源がなければ周波数特性は選べないので波形に戻す。 */
 export const effectiveMode = (view: LabGraphView, probeCount: number, sourceCount = 1): GraphMode =>
@@ -105,6 +107,21 @@ export function timeWindow(view: LabGraphView, durationS: number): { t0: number;
   const width = TIME_GRID * time.div;
   const t0 = Math.min(Math.max(0, time.center - width / 2), durationS - width);
   return { t0, t1: t0 + width };
+}
+
+/** T278。スペクトルの区間の選び方 [s](null は全体)。 */
+export const FFT_SPANS: readonly (number | null)[] = [null, 0.02, 0.05, 0.1];
+
+/**
+ * スペクトルの区間(T278)。fftSpan が null なら timeWindow と同じ。そうでなければ t を中心に fftSpan
+ * (観測時間より長ければ全体)。0〜durationS からはみ出すときは、幅を保ってずらす。
+ */
+export function spectrumWindow(view: LabGraphView, durationS: number, t: number): { t0: number; t1: number } {
+  const span = view.fftSpan;
+  if (span === null) return timeWindow(view, durationS);
+  if (span >= durationS) return { t0: 0, t1: durationS };
+  const t0 = Math.min(Math.max(0, t - span / 2), durationS - span);
+  return { t0, t1: t0 + span };
 }
 
 /** 時間の拡大(+1)・縮小(−1)。中心は at。全体から +1 は選べる最大の div、最大の div から −1 は全体。 */

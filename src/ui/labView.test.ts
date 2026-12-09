@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cursorReadout, cycleCursors, moveCursor, voltToY, yToVolt, DEFAULT_LAB_VIEW, followTime, formatDiv, isHidden, panTime, TIME_DIVS, timeWindow, toggleHidden, visibleItems, VOLT_DIVS, voltRange, shiftVolt, resetVolt, zoomTime, zoomVolt } from './labView';
+import { cursorReadout, cycleCursors, moveCursor, voltToY, yToVolt, DEFAULT_LAB_VIEW, followTime, formatDiv, isHidden, panTime, TIME_DIVS, timeWindow, toggleHidden, visibleItems, VOLT_DIVS, voltRange, shiftVolt, resetVolt, spectrumWindow, zoomTime, zoomVolt } from './labView';
 import type { LabGraphView } from './labView';
 
 describe('toggleHidden', () => {
@@ -143,5 +143,33 @@ describe('resetVolt(T257)', () => {
     const zoomed: LabGraphView = { ...DEFAULT_LAB_VIEW, volt: { div: 0.01, shift: 2 } };
     expect(resetVolt(zoomed).volt).toBeNull();
     expect(resetVolt(DEFAULT_LAB_VIEW)).toBe(DEFAULT_LAB_VIEW);
+  });
+});
+
+describe('spectrumWindow(T278)', () => {
+  const v = (fftSpan: number | null): LabGraphView => ({ ...DEFAULT_LAB_VIEW, fftSpan });
+  it('既定は 50 ms', () => expect(DEFAULT_LAB_VIEW.fftSpan).toBe(0.05));
+  it('null なら timeWindow と同じ(全体も、拡大中も)', () => {
+    expect(spectrumWindow(v(null), 0.6, 0.3)).toEqual(timeWindow(v(null), 0.6));
+    const zoomed: LabGraphView = { ...v(null), time: { center: 0.3, div: 0.01 } };
+    expect(spectrumWindow(zoomed, 0.6, 0.1)).toEqual(timeWindow(zoomed, 0.6));
+  });
+  it('観測時間 0.6・50 ms・t = 0.3 → 0.275〜0.325', () => {
+    const w = spectrumWindow(v(0.05), 0.6, 0.3);
+    expect(w.t0).toBeCloseTo(0.275, 9);
+    expect(w.t1).toBeCloseTo(0.325, 9);
+  });
+  it('t = 0 → 0〜0.05(幅を保ってずらす)', () => {
+    const w = spectrumWindow(v(0.05), 0.6, 0);
+    expect(w.t0).toBe(0);
+    expect(w.t1).toBeCloseTo(0.05, 9);
+  });
+  it('t = 0.6 → 0.55〜0.6', () => {
+    const w = spectrumWindow(v(0.05), 0.6, 0.6);
+    expect(w.t0).toBeCloseTo(0.55, 9);
+    expect(w.t1).toBeCloseTo(0.6, 9);
+  });
+  it('観測時間 0.03・50 ms → 0〜0.03(全体)', () => {
+    expect(spectrumWindow(v(0.05), 0.03, 0.01)).toEqual({ t0: 0, t1: 0.03 });
   });
 });

@@ -2,7 +2,7 @@
 import { h } from '../dom';
 import type { GraphGeometry } from '../graph';
 import { holdRepeat } from '../holdRepeat';
-import { formatDiv, panTime, selectableTimeDivs, shiftVolt, timeWindow, VOLT_DIVS, zoomTime, zoomVolt } from '../labView';
+import { FFT_SPANS, formatDiv, panTime, selectableTimeDivs, shiftVolt, timeWindow, VOLT_DIVS, zoomTime, zoomVolt } from '../labView';
 import type { GraphMode, LabGraphView } from '../labView';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
@@ -101,6 +101,8 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   };
   const [freqRow, fAxisBtns] = choice('周波数', [['lin', '線形'], ['log', '対数']] as const, (k) => set({ ...view(), freqAxis: k }));
   const [vAxisRow, vAxisBtns] = choice('縦軸', [['v', 'V'], ['db', 'dB']] as const, (k) => set({ ...view(), vAxis: k }));
+  const spanKey = (v: number | null): string => (v === null ? 'all' : String(Math.round(v * 1000)));
+  const [spanRow, spanBtns] = choice('区間', FFT_SPANS.map((v) => [spanKey(v), v === null ? '全体' : `${spanKey(v)} ms`] as const), (k) => set({ ...view(), fftSpan: k === 'all' ? null : Number(k) / 1000 })); // T278
   const bodeRows = o.sweep ? createBodeControls(o.scope, o.sweep) : null;
   const body = h(
     'div',
@@ -108,7 +110,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     ...(bodeRows ? [bodeRows.el] : []),
     ...(o.puzzle ? [] : [row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight))]),
     row('電圧', vMinus, vText, vPlus, h('span', { class: 'lab-view-pan' }, vUp, vDown)),
-    ...(o.puzzle ? [] : [freqRow, vAxisRow]),
+    ...(o.puzzle ? [] : [freqRow, vAxisRow, spanRow]),
     reset,
     ...(o.puzzle ? [] : [refineBtn]),
   );
@@ -133,7 +135,9 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     }
     freqRow.hidden = !spec;
     vAxisRow.hidden = !spec;
+    spanRow.hidden = !spec;
     fAxisBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(v.freqAxis === k)));
+    spanBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(spanKey(v.fftSpan) === k)));
     vAxisBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(v.vAxis === k)));
     const divs = selectableTimeDivs(d);
     tText.textContent = v.time ? formatDiv(v.time.div, 's') : '全体';

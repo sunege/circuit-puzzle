@@ -7,7 +7,7 @@ import type { LabGraphView } from '../labView';
 import type { LabRefine } from './labRefine';
 
 /** 描き直しの判定に使う、表示の状態(実験室・単元の面・パズルの電圧の拡大とカーソル)の文字列(T125・T126・T256)。 */
-export const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.mode}${v.freqAxis}${v.vAxis}${v.sweepInput}${v.sweepRange}${v.bodeAxis}${v.bodePhase}/${v.hidden.join('')}/${v.hiddenCurrents.join(',')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt ? `${v.volt.div},${v.volt.shift}` : ''}/${v.cursors.length}` : '');
+export const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.mode}${v.freqAxis}${v.vAxis}${v.fftSpan ?? ''}:${v.sweepInput}${v.sweepRange}${v.bodeAxis}${v.bodePhase}/${v.hidden.join('')}/${v.hiddenCurrents.join(',')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt ? `${v.volt.div},${v.volt.shift}` : ''}/${v.cursors.length}` : '');
 
 /** 実験室のグラフの左下の注意(細かく計算した区間 > 粗い計算の注意。T124・T129)。fresh は測定が今の盤面と合っているか。 */
 export function labGraphNote(stage: StageDef, board: BoardState, fresh: boolean, refine: LabRefine | undefined): string | undefined {

@@ -5,15 +5,23 @@ import type { GraphGeometry, GraphInput } from './graph';
 import { niceTicks, unitOf } from './graph';
 import { appendLegend, probeLegendItem } from './graphLegend';
 import type { LegendItem } from './graphLegend';
-import { isHidden, timeWindow } from './labView';
+import { formatTime, formatDuration } from './format';
+import { isHidden, spectrumWindow } from './labView';
 import { dbv, nyquist, spectrum, spectrumPeak } from './spectrum';
 import type { Spectrum } from './spectrum';
 
-// 実験室のスペクトル表示(T130)。renderGraph の代わりに呼ぶ。区間は波形で見えている区間(T126)、測定点は見えているもの(T125)。
+// 実験室のスペクトル表示(T130)。renderGraph の代わりに呼ぶ。区間は fftSpan が null なら波形で見えている区間(T126)、
+// そうでなければ今の時刻(input.timeS)のまわり(T278)。測定点は見えているもの(T125)。
 
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
 const N = 8192;
 const DB_RANGE = 80;
+
+/** グラフの上に小さく出す区間の説明(「t = 300 ms のまわり 50 ms」「0〜600 ms の全体」。T278)。 */
+export function spectrumSpanLabel(win: { t0: number; t1: number }, durationS: number, around: boolean): string {
+  if (!around) return `${formatTime(win.t0, durationS, true).replace(/ (m?s)$/, '')}〜${formatTime(win.t1, durationS, true)} の全体`;
+  return `t = ${formatTime((win.t0 + win.t1) / 2, durationS, true)} のまわり ${formatDuration(win.t1 - win.t0)}`;
+}
 
 /** x を超える最小の 1-2-5。 */
 export function ceil125(x: number): number {
@@ -63,7 +71,8 @@ export function renderSpectrumGraph(svg: SVGSVGElement, input: GraphInput): Grap
   const db = view?.vAxis !== 'v';
   const unit = unitOf(stage);
   const k = unit.scale;
-  const win = view ? timeWindow(view, stage.durationS) : { t0: 0, t1: stage.durationS };
+  const win = view ? spectrumWindow(view, stage.durationS, input.timeS ?? stage.durationS) : { t0: 0, t1: stage.durationS };
+  const around = view !== undefined && view.fftSpan !== null && view.fftSpan < stage.durationS;
   const sim = input.trace !== 'reserve' ? measured?.sim : null;
   const labels = measured?.probeLabels ?? [];
   const labelOf = (p: number): string => labels[p] ?? `OUT${p + 1}`;
@@ -180,6 +189,7 @@ export function renderSpectrumGraph(svg: SVGSVGElement, input: GraphInput): Grap
     svg.append(s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts.join(' ') }));
   });
   svg.append(hit, vline, readBg, read, s('rect', { class: 'g-frame', x: x0, y: y1, width: x1 - x0, height: y0 - y1 }));
+  svg.append(s('text', { class: 'g-note g-spec-span', x: x1 - 4, y: y1 + 11, 'text-anchor': 'end' }, spectrumSpanLabel(win, stage.durationS, around)));
   (input.note?.split(/(?<=。)/) ?? []).reverse().forEach((line, i) => svg.append(s('text', { class: 'g-note', x: x0 + 4, y: y0 - 4 - i * 12 }, line)));
   if (input.issues.length > 0) {
     svg.append(s('text', { class: 'g-issue', x: (x0 + x1) / 2, y: (y0 + y1) / 2, 'text-anchor': 'middle' }, input.issues[0]));

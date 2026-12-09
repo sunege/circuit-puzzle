@@ -27,6 +27,7 @@ import { attachGraphScrub } from './graphScrub';
 import { renderHead } from './measureHead';
 import { createPlaybackController } from './playbackController';
 import { createPotentialController } from './potentialController';
+import { createSpectrumFollow } from './spectrumFollow';
 import { inputBand } from '../graphInput';
 import { isLiveOn, toggleLiveOn } from './liveState';
 import type { MeasureController, MeasureControllerOptions } from './measureTypes';
@@ -99,6 +100,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       opts.onSwitchTime?.(view.t);
       potential.setView(view);
       opts.onPlayback?.(view);
+      follow.request(view.t);
     },
     onFirstEnd: () => onSweepDone(),
     onClose: () => {
@@ -108,6 +110,15 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       potential.stop();
       opts.onSwitchTime?.(stage.durationS);
       opts.onPlayback?.(null);
+      follow.request(stage.durationS);
+    },
+  });
+  // スペクトルの区間が時刻のまわりのとき、時刻に合わせて描き直す(T278。1 回目の掃引の間も)
+  const follow = createSpectrumFollow({
+    active: () => opts.mode?.get() === 'spectrum' && (opts.labView?.().fftSpan ?? null) !== null && measurement !== null && measureStatus(measurement, opts.getPresent()) === 'fresh' && !liveShown() && graphSvg.clientWidth > 0,
+    redraw: () => {
+      geometry = keepLegendFocus(graphSvg, () => drawGraph('solid', 'fresh'));
+      playback.redrawn(geometry);
     },
   });
   /** 測定が古くなったら再生の行を閉じる。 */
@@ -182,6 +193,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       note: stage.lab ? labGraphNote(stage, opts.getShown?.() ?? opts.getPresent(), status === 'fresh', refine()) : undefined,
       refined: stage.lab && status === 'fresh' ? refine()?.current() : undefined,
       bode: stage.lab ? opts.labSweep?.input() : undefined,
+      timeS: playback.view()?.t ?? stage.durationS, // スペクトルの区間の中心(T278)
       labView: opts.labView?.(), // 実験室と、単元の面の凡例の出し隠し(T177)
       onToggleProbe: opts.onToggleProbe,
       inputLine: inputs ? { band: inputs, hidden: inputHidden, toggle: toggleInput } : undefined,
@@ -370,6 +382,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     },
     boardTime: (b) => (measurement?.board === b ? (playback.view()?.t ?? stage.durationS) : 0),
     destroy: () => {
+      follow.cancel();
       detachScrub();
       hcursor.hide();
       flow.destroy();

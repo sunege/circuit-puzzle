@@ -66,6 +66,12 @@
   - ⏯: `ended` → 0 から `playing`、`playing` → `paused`、`paused` → `playing`。シークバーは `paused` にしてその時刻へ。✕ は `deactivate` して `onClose`。`view()` は再生の行を出している間だけ `{ phase, t }`(閉じたら null)。速さは画面の中だけ保つ。
 - `screens/transport.ts`: `createTransport({ durationS, reduced, onToggle, onSeek, onSpeed, onClose }): { el; sync(t, phase); setSpeed(s); adoptTester(button) }`。`div.board-tools.transport` に ⏯ `.transport-toggle`(reduced では出さない)・シークバー `input[type=range].transport-seek`・速さ `.transport-speed`・テスター(道具の行から移す)・✕ `.transport-close`。出している間は `.board-corner.playback` で道具の行を `hidden` にする。行の幅が `TRANSPORT_ROOMY_PX`(480)以上のときだけ ⏮ `.transport-start` と時刻の文字 `.transport-time` を出す。
 
+#### スペクトルの区間と時刻での描き直し(T278)
+
+- `GraphInput.timeS?`(再生の時刻。再生がなければ観測時間の右端)を `renderSpectrumGraph` が `spectrumWindow(labView, durationS, timeS)`(`labView.ts`)に渡して区間を決める。枠の右上に区間を `.g-spec-span`(`.g-note`)で出す(「t = 300 ms のまわり 50 ms」「0〜600 ms の全体」。`spectrumSpanLabel`)。
+- `screens/spectrumFollow.ts` の `createSpectrumFollow({ active, redraw, schedule? }): { request(t); cancel() }` は、時刻が変わるたびの `request` を 1 フレーム 1 回(requestAnimationFrame)にまとめて `redraw` する。`measureController` が、`playback` の `onTime`(1 回目の掃引・▶ 発音・シークバー・キー)と `onClose` から `request` する。`active` は「スペクトル・`fftSpan` が null でない・測定が今の盤面と合っている(fresh)・試しの線なし」のときだけ。区間が全体なら時刻では描き直さない。
+- スペクトルのグラフの上のドラッグ・タップは周波数の読み(`graphSpectrum.ts` の `hit`)で、再生の時刻は動かさない(`timeAtX` は波形以外で null)。
+
 #### measureController
 
 - `screens/measureController.ts`: `createMeasureController({ stage, runButton, infoEl, onHints, graphSvg, graphBody, boardSvg, lockEls, getPresent, evaluate, ensureGraphOpen, onPass, getZoom, zoomButton?, liveButton?, getLive?, getLiveInset?, getShown?, onSwitchTime?, onPlayback?, corner?, tools?, tester?, labView?, onToggleProbe?, onMoveCursor?, onChange? }): MeasureController { start(animate?); skip(); busy(); hasRun(); measuredBoard(); last(); geometry(); refresh(ev?); stopFlow(); playback(); playbackKey(k); boardTime(board); reattach(); destroy() }`。

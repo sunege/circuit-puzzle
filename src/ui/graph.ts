@@ -84,6 +84,8 @@ export interface GraphInput {
   scopeLines?: readonly ScopeLine[];
   /** 実験室の細かく計算し直した窓(T129)。出力の線だけをこれで描く。 */
   refined?: RefinedTrace | null;
+  /** 今の時刻 [s](T278)。スペクトルの区間が時刻のまわりのとき、その中心。再生の時刻か、なければ観測時間の右端。 */
+  timeS?: number;
   /** 実験室の周波数特性(T131)。renderBodeGraph が使う。 */
   bode?: BodeInput;
 }
