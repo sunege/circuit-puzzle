@@ -49,3 +49,7 @@
 - 和音・録音
 
 ## 実装メモ
+- 分け方: 純粋な計算は `liveEngine.ts`、盤 → 音の取り出し口は `liveTap.ts`・`liveBuild.ts`、Worker の中身は `liveRunner.ts`(`liveWorker.ts` は配線だけ)、AudioWorklet は文字列 `liveWorklet.ts`。`LivePlayer.start` は `(board, stage)` を受け(netlist に面の情報が要る)、結果に `'invalid'` と `{ error }` を足した。ボタンは `createLabHeadButtons` の `extra` 引数で足し、ストアの変更は `createLabGraphTools` の `subscribe` で受ける。
+- 実測: 面 101 の想定解 1 秒分は 58 ms。遅れ(この環境)は baseLatency 5.3 + outputLatency 24 + 先読み 42.7 = 約 72 ms。プレビュー(開発・`npm run preview` の本番ビルドの両方)で、22 Ω → 43 Ω と替えても出力 0.43 → 0.25 と途切れず小さくなり、追いつかなかった回数は 0(Worker は別チャンク 18 kB)。耳での確かめはゲート 62。
+- 仕様との食い違い: 受け入れ基準の「離すとすぐ止まる」は、鍵盤の音が押していない間も鳴り続ける仕様(spec)と合わず、鍵盤 → 22 Ω → スピーカーの回路では離しても A4 は鳴り続ける(`key(id, null)` は効いている。止まるのはゲートで音量を決める回路だけ)。ここでは spec を優先した。
+- テストの注意: ハイパスの τ = 16 ms のため、方形波の振幅は 4800 サンプルの後半でもまだ 4 % ずれる。末尾 480 サンプル(100 ms 後)で見ると ±1 % に入る。

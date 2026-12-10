@@ -90,7 +90,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const lab = stage.lab
     ? createLabGraphTools({
         stage, measure: () => measure, getPresent: () => presentBoard(), getName: () => store.getState().save.lab?.currentName ?? '名前なし',
-        toast: (t) => banner.toast(t, 8000), outSound: () => labExampleIsSound(store.getState().save.lab?.example), host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t), graphBody, graphSvg,
+        toast: (t) => banner.toast(t, 8000), subscribe: (fn) => store.subscribe(() => fn()), outSound: () => labExampleIsSound(store.getState().save.lab?.example), host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t), graphBody, graphSvg,
       })
     : null; // 実験室のグラフの表示・拡大・周波数特性・見出しのボタン(T95〜T131)
   const labScope = lab?.scope;

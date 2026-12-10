@@ -15,7 +15,7 @@
 | T281 | [シミュレータを 1 刻みずつ進められるようにする](T281-sim-stepper.md) | — | 完了 |
 | T282 | [鍵盤の素子とのこぎり波(シミュレータ)](T282-keyboard-sim.md) | T281 | 完了 |
 | T283 | [鍵盤の部品(盤・記号・部品カード・設定・実験室)](T283-keyboard-part.md) | T282 | 完了 |
-| T284 | [弾いたその場で鳴らす仕組み(Web Worker と AudioWorklet)](T284-live-audio-engine.md) | T283 | 未着手 |
+| T284 | [弾いたその場で鳴らす仕組み(Web Worker と AudioWorklet)](T284-live-audio-engine.md) | T283 | 完了 |
 | T285 | [鍵盤のパネル(画面の鍵盤・パソコンのキー・つまみ・小さな波形)](T285-keyboard-panel.md) | T284 | 未着手 |
 | T286 | [ショップのシンセサイザーのキットと、完成品の回路 3 つ](T286-synth-kit.md) | T285 | 未着手 |
 
