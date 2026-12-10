@@ -144,7 +144,7 @@ describe('ステージ定義の検証', () => {
       extra: { amplitude: 1, hz: 200 },
     });
     expect(() => validateStage(withParams({ amplitude: 5, hz: 0 }))).toThrow(/params\.hz/);
-    expect(() => validateStage(withParams({ amplitude: 5, hz: 10, wave: 'saw' }))).toThrow(/params\.wave/);
+    expect(() => validateStage(withParams({ amplitude: 5, hz: 10, wave: 'sawtooth' }))).toThrow(/params\.wave/);
     expect(() => validateStage(withParams({ amplitude: 5, hz: 10, offset: null }))).toThrow(/params\.offset/);
     expect(() => validateStage(withParams({ amplitude: 5, hz: 10, extra: { amplitude: 1 } }))).toThrow(/params\.extra\.hz/);
   });

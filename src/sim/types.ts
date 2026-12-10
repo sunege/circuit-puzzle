@@ -3,7 +3,7 @@ export type NodeId = number; // 0 = 接地
 export type SwitchEvent = { t: number; closed: boolean };
 export type SpdtEvent = { t: number; to: 'a' | 'b' };
 
-export type Wave = 'sine' | 'square' | 'triangle' | 'noise' | 'pluck';
+export type Wave = 'sine' | 'square' | 'triangle' | 'saw' | 'noise' | 'pluck';
 
 /** 周期のある波(waveShape の引数)。 */
 export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck'>;
@@ -13,6 +13,9 @@ export interface AmMod {
   depth: number;
   hz: number;
 }
+
+/** 鍵盤の事象(T282)。hz = 押した鍵の高さ、null = 離した */
+export type KeyEvent = { t: number; hz: number | null };
 
 /** 信号源(acSource)の設定。起電力 = offset + amplitude·w(hz·t)·(1 + mod) + extra.amplitude·(1 + extra.mod)·sin(2π·extra.hz·t) */
 export interface SourceParams {
@@ -47,6 +50,7 @@ export type ElementSpec =
   | { kind: 'opamp'; id: string; plus: NodeId; minus: NodeId; out: NodeId } // T48。出力は GND に対して出す
   | { kind: 'multiplier'; id: string; x: NodeId; y: NodeId; out: NodeId } // T230。OUT = X·Y/10(出力は GND に対して出す。1 ステップ遅れ)
   | { kind: 'delay'; id: string; inp: NodeId; out: NodeId; seconds: number } // T246。OUT = τ 秒前の入力(出力は GND に対して出す。±OPAMP_VSAT で切る)
+  | { kind: 'keyboard'; id: string; out: NodeId; gate: NodeId; com: NodeId; wave: PeriodicWave; amplitude: number; hz: number; notes: KeyEvent[] } // T282。音(out–com)とゲート(gate–com)。シンセのキット
   | { kind: 'gate'; id: string; op: GateOp; inputs: NodeId[]; out: NodeId } // T116。論理ゲート(電源は内蔵、出力は GND に対して出す)
   | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
 

@@ -39,3 +39,7 @@
 - 和音、押し替えたときにゲートを一度落とすこと(レガートのまま)
 
 ## 実装メモ
+- `src/sim/keyboard.ts` に型 `KeyboardSpec`・状態・`advanceKeyboard`(位相と起電力)・`stampKeyboard` をまとめ、`stepper.ts`(345 行)は呼ぶだけにした。位相は周期ごとに 0〜1 へ畳む(長く弾いても精度が落ちない)。
+- `setKey(id, null)` で離すときの高さは、直前のステップで効いていた高さ(まだ step 前なら素子の `hz`)。
+- 既存テスト 2 件(`source.test.ts`・`stages.test.ts`)が `saw` を「不正な波」の例にしていたので、`sawtooth` に替えた(拒むことの確認は同じ)。
+- 型の網羅のため `board/potential.ts`(辺は out–com・gate–com)、`ui/format.ts`(「のこぎり波」)、`ui/board/symbols.ts`(信号源の印)を最小限触った。盤の部品・netlist 化は T283。`WAVES` に `saw` が入るが、実験室の信号源の一覧には出ていない(一覧は別)。

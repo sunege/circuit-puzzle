@@ -1,7 +1,7 @@
 import { bandNoise } from './noise';
 import type { AmMod, PeriodicWave, SourceParams, Wave } from './types';
 
-export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'noise', 'pluck'];
+export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'saw', 'noise', 'pluck'];
 
 /** 雑音の種の最大(2^31 − 1) */
 export const SEED_MAX = 2147483647;
@@ -25,6 +25,9 @@ export function waveShape(wave: PeriodicWave, x: number): number {
       if (f < 0.75) return 2 - 4 * f;
       return 4 * f - 4;
     }
+    case 'saw':
+      // x = 0 で 0、周期の半ばで +1 から −1 へ落ちる
+      return 2 * frac(x + 0.5) - 1;
   }
 }
 

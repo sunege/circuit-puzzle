@@ -17,9 +17,10 @@
 
 - ステップ n = 0..S。S = round(duration / Δt)。tₙ = n·Δt。n = 0 から後退オイラーで解く。コンデンサの「直前の電圧」は n = 0 のとき 0 V(未充電で開始)。
 - スイッチの状態は、時刻 tₙ + 1e-9 以下のイベントをすべて適用した状態。
-- 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ)·(1 + mod.depth·sin(2π·mod.hz·tₙ)) + extra.amplitude·(1 + extra.mod.depth·sin(2π·extra.mod.hz·tₙ))·sin(2π·extra.hz·tₙ)`(mod・extra.mod がなければ括弧は 1。AM は T218。雑音には mod を付けない)(`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1。wave 省略は sine、offset 省略は 0。
+- 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ)·(1 + mod.depth·sin(2π·mod.hz·tₙ)) + extra.amplitude·(1 + extra.mod.depth·sin(2π·extra.mod.hz·tₙ))·sin(2π·extra.hz·tₙ)`(mod・extra.mod がなければ括弧は 1。AM は T218。雑音には mod を付けない)(`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1、saw(T282)= 2·frac(x + 0.5) − 1(x = 0 で 0、周期の半ばで +1 から −1 へ落ちる)。wave 省略は sine、offset 省略は 0。
 - 雑音(T138): `wave: 'noise'` のとき主な波は `bandNoise(seed ?? 1, amplitude, hz, t)`(`src/sim/noise.ts`。`mix32`・`noiseGauss(stream, k)`・`NOISE_POINTS_PER_HZ` = 4 も export。t と seed だけで決まる)。offset・extra は足す。
 - はじいた音(`wave: 'pluck'`): 主な波は `amplitude·Σ_{k=1..6} (1/k)·e^(−t·√k/0.1)·sin(2π·k·hz·t)`(`pluckShape(hz, t)`、`PLUCK_HARMONICS` = 6・`PLUCK_DECAY_S` = 0.1。t < 0 は 0。t = 0 に 1 回はじくだけ)。offset・extra は足す。mod は付けない。
+- 鍵盤(T282、`keyboard`)の鍵の状態は、時刻 tₙ + 1e-9 以下の `notes`(`{ t, hz: 高さ | null(離した) }`)をすべて当てた状態(スイッチと同じ約束)。初めは「押していない・高さ `hz`」。位相 φ は φ₀ = 0、φₙ = φₙ₋₁ + fₙ₋₁·Δt(fₙ₋₁ は直前のステップで効いていた高さ。押していない間も進み、高さを変えても飛ばない。周期ごとに 0〜1 へ畳む)。音の起電力 = `amplitude·waveShape(wave, φₙ)`。
 - 熱雑音(T139): `SimOptions.thermalNoise` があると、各抵抗に電流源(標準偏差 √(2kT/(R·dt)))を並列に足す。
 
 ### 3.3 素子モデル
@@ -44,6 +45,7 @@
 | `multiplier` | x, y, out | 乗算器(`src/sim/stamps.ts` の `stampMultiplier`)。OUT = X·Y ÷ `MULTIPLIER_SCALE_V`(10)、上限 ±`OPAMP_VSAT`(9 V)、出力抵抗 `MULTIPLIER_OUT_OHMS`(1 Ω)。出力は GND に対して出す。入力に電流は流れない。**陽に解く**(`DeviceBank` には入れない): ステップ n の起電力 = `multiplierEmf`(直前のステップの v_x, v_y)(n = 0 は 0 V)なので、出力は入力より 1 ステップ遅れる。out–GND に 1 S と GND → out に e A。`stepper.ts` が次の e を持つ。out へ流れ出る電流 (e − v_out)/1 Ω を `<id>:out` に記録。負帰還の中に入れると 1 ステップ遅れで暴れることがある |
 | `delay` | inp, out, seconds | 遅延の IC。OUT = τ 秒前の入力、上限 ±`OPAMP_VSAT`、出力抵抗 1 Ω、出力は GND に対して出す(入力に電流は流れない)。**陽に解く**: 遅れのステップ数 D = max(1, round(seconds / dt))(割り切れないときは丸める)。長さ D の輪のバッファ(初めは 0)を素子ごとに持ち、ステップ n の起電力 = `delayEmf(buf[n mod D])`(n < D は 0 V)、解いたあと buf[n mod D] = v_inp。スタンプは `stampMultiplier` と同じ。`<id>:out` に (e − v_out)/1 Ω を記録 |
 | `transformer` | p1, p2, s1, s2, ratio | 結合コイル(`src/sim/transformer.ts`)。p1–p2 が一次・s1–s2 が二次、**p1 と s1 が巻き始め(点)**。`ratio` = 巻数比 n(一次 : 二次 = n : 1)。L1 = `XF_PRIMARY_H` = 10 H、L2 = L1/n²、結合 k = `XF_COUPLING` = 0.999、巻線抵抗 `XF_PRIMARY_OHMS` = 100 Ω(二次は /n²)。係数は `createStepper` の始めに素子ごと 1 回(`transformerModel`)、スタンプは `stampTransformer`。状態は `stepper.ts` が持つ(`DeviceBank` には入れない。`update` で ratio が変わったら `transformerModel` を作り直す)。p1・s1 へ流れ込む電流を `<id>:p`・`<id>:s`(負荷へ出しているときは負)に記録。直流は通らず、一次と二次は電気的につながらない |
+| `keyboard` | out, gate, com | 鍵盤(`src/sim/keyboard.ts`、T282。シンセのキット)。`wave`(`PeriodicWave`)・`amplitude`・`hz`(初めの高さ)・`notes: KeyEvent[]`(3.2)。**音**(out–com): 起電力は 3.2 の式、内部抵抗 0.1 Ω(`acSource` と同じノートン等価)。**ゲート**(gate–com): 押している間 `KEYBOARD_GATE_VOLTS` = 9 V・離すと 0 V、内部抵抗 `KEYBOARD_GATE_OHMS` = 100 Ω(コンデンサへ直接つないでもショートにならない)。状態(位相・直前の高さ)は `stepper.ts` が持つ(`DeviceBank` には入れない)。端子から外へ流れ出る電流を `<id>:out`・`<id>:gate` に記録。ショート(1 A)は音の `<id>:out` にだけ当てる |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
 - スピーカー(`speaker`)に専用の素子はない。`boardToNetlist` が `resistor`(`ohms: SPEAKER_OHMS` = 8 Ω、`src/board/speaker.ts`)にするだけ。
@@ -185,6 +187,7 @@ export interface Stepper {
   current(id: string): number;              // 直近の電流(キーは SimResult.currents と同じ。ない id は 0)
   readonly currentIds: readonly string[];   // 電流のキーの一覧(simulate が結果の配列を作るのに使う)
   setSwitch(id: string, closed: boolean): void; // 次の step から効く。events より優先、以後その素子の events は見ない
+  setKey(id: string, hz: number | null): void;  // 鍵盤を押す(hz)・離す(null)。次の step から効き、以後その素子の notes は見ない。離しても高さは残り、音は鳴り続ける(T282)
   update(netlist: Netlist): boolean;        // 形が同じなら値だけ差し替えて true、違えば何もせず false
   readonly short: SimResult['short']; readonly spark: SimResult['spark']; readonly warnings: readonly string[];
 }
@@ -194,4 +197,5 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
 - 形(`sameShape`。`src/sim/shape.ts`): 節点の数・素子の並び・id・種類・端子の節点(論理ゲートは `op` も)・遅延の `seconds` が同じ。`terminals`・`validate` も shape.ts にある。
 - `update` で差し替わる値: 抵抗・容量・インダクタンス・電池の電圧・信号源のパラメータ・スイッチの events・トランスの巻数比(モデルを作り直す)・状態を持つ素子の定数(`DeviceBank.replaceElements`)。コンデンサの電圧・インダクタの電流・トランスの電流・乗算器の起電力・遅延のバッファ・素子の状態は引き継ぐ。
 - 熱雑音の強さ(√(2kT/(R·dt)))は作ったときの抵抗値のまま。`update` で抵抗を変えても作り直さない。
+- `update` は `keyboard` の `wave`・`amplitude`・`hz`・`notes` を差し替える(位相・今の鍵・`setKey` の鍵はそのまま)。端子の節点が変わると形が違う。
 - `setSwitch` は kind が `switch` の素子だけに効く(`spdt` には効かない)。

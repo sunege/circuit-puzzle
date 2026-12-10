@@ -1,3 +1,5 @@
+import { KEYBOARD_GATE_OHMS, advanceKeyboard, createKeyboardState, stampKeyboard } from './keyboard';
+import type { ForcedKey, KeyboardSpec, KeyboardState } from './keyboard';
 import { DeviceBank, MAX_DEVICE_ITERATIONS } from './devices';
 import { solveLinear } from './linalg';
 import { noiseGauss, thermalSources } from './noise';
@@ -55,6 +57,8 @@ export interface Stepper {
   readonly currentIds: readonly string[];
   /** スイッチを今から開け閉めする(次の step から効く。events より優先し、以後その素子の events は見ない) */
   setSwitch(id: string, closed: boolean): void;
+  /** 鍵盤を今から押す(hz)・離す(null)。次の step から効き、以後その素子の notes は見ない。離しても高さは残る */
+  setKey(id: string, hz: number | null): void;
   /** 形が同じなら数値だけ差し替えて true。違えば何もせず false(形の決まりは shape.ts の sameShape) */
   update(netlist: Netlist): boolean;
   readonly short: SimResult['short'];
@@ -116,6 +120,9 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
       slot2[j] = addSlot(`${el.id}:b`); // common → b
     } else if (el.kind === 'multiplier' || el.kind === 'delay') {
       slot1[j] = addSlot(`${el.id}:out`);
+    } else if (el.kind === 'keyboard') {
+      slot1[j] = addSlot(`${el.id}:out`);
+      slot2[j] = addSlot(`${el.id}:gate`);
     } else if (el.kind === 'transformer') {
       slot1[j] = addSlot(`${el.id}:p`);
       slot2[j] = addSlot(`${el.id}:s`);
@@ -137,6 +144,11 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
   // 遅延(T246): 長さ D の輪のバッファ(初めは 0)。D = max(1, round(τ/dt))
   const delayBuf = new Map<string, Float64Array>();
   for (const el of elements) if (el.kind === 'delay') delayBuf.set(el.id, new Float64Array(Math.max(1, Math.round(el.seconds / dt))));
+  // 鍵盤(T282): 位相・直前の高さ・今のステップの起電力。setKey で決めた鍵は forcedKey(notes より優先)
+  const kbState = new Map<string, KeyboardState>();
+  const forcedKey = new Map<string, ForcedKey>();
+  const lastKey = new Map<string, ForcedKey>();
+  for (const el of elements) if (el.kind === 'keyboard') kbState.set(el.id, createKeyboardState(el));
   // 状態を持つ素子(ダイオードなど)。状態はステップ間で引き継ぐ
   const devices = new DeviceBank(elements);
   for (const id of devices.currentIds()) addSlot(id);
@@ -163,6 +175,9 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
   function step(): void {
     const t = n * dt;
     devices.beginStep();
+    for (const el of elements) {
+      if (el.kind === 'keyboard') lastKey.set(el.id, advanceKeyboard(el, kbState.get(el.id) as KeyboardState, n, dt, forcedKey.get(el.id)));
+    }
     for (const th of thermal) thermalAmps[th.index] = th.sigma * noiseGauss(th.stream, n);
     for (let iter = 0; iter < MAX_DEVICE_ITERATIONS; iter++) {
       const sys = createSystem(nodeCount);
@@ -204,6 +219,9 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
             stampMultiplier(sys, el.out, delayEmf(buf[n % buf.length]));
             break;
           }
+          case 'keyboard':
+            stampKeyboard(sys, el.out, el.gate, el.com, kbState.get(el.id) as KeyboardState);
+            break;
           case 'diode':
           case 'led':
           case 'zener':
@@ -239,6 +257,12 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
       if (el.kind === 'battery' || el.kind === 'acSource') {
         const amps = (emf(el, t) - (v(el.pos) - v(el.neg))) / SOURCE_RESISTANCE;
         curVals[slot1[j]] = amps;
+        if (short === null && Math.abs(amps) > SHORT_AMPS) short = { t, elementId: el.id, amps: Math.abs(amps) };
+      } else if (el.kind === 'keyboard') {
+        const st = kbState.get(el.id) as KeyboardState;
+        const amps = (st.emf - (v(el.out) - v(el.com))) / SOURCE_RESISTANCE;
+        curVals[slot1[j]] = amps;
+        curVals[slot2[j]] = (st.gateEmf - (v(el.gate) - v(el.com))) / KEYBOARD_GATE_OHMS;
         if (short === null && Math.abs(amps) > SHORT_AMPS) short = { t, elementId: el.id, amps: Math.abs(amps) };
       } else if (el.kind === 'ammeter') {
         curVals[slot1[j]] = (v(el.a) - v(el.b)) / AMMETER_RESISTANCE;
@@ -303,6 +327,11 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
     currentIds: ids,
     setSwitch(id: string, closed: boolean): void {
       forced.set(id, closed);
+    },
+    setKey(id: string, hz: number | null): void {
+      // 離すときの高さは、直前のステップで効いていた高さ(まだ step していなければ素子の hz)
+      const base = lastKey.get(id)?.hz ?? (elements.find((e): e is KeyboardSpec => e.kind === 'keyboard' && e.id === id)?.hz ?? 0);
+      forcedKey.set(id, hz === null ? { pressed: false, hz: base } : { pressed: true, hz });
     },
     update,
     get short() {
