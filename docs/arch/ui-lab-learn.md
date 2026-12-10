@@ -110,6 +110,8 @@
     - 単音は `createNoteStack`(画面の指 `p<id>` とキー `k:<code>` の押している元をまとめる)。最初に鍵を押したとき `livePlayer.start`(音にする所がなければ始めない)、盤が変わると `livePlayer.update`。30 秒鍵がなければ `pause`、次に押すと `resume`。
     - 手元の操作は `livePanelControls.ts`: 波のチップ(`KEYBOARD_WAVES`・`setPartParams`。1 回 1 件)・つまみ(`setPartSetting`。つかんでから離すまで `pushBoard` 1 回 + `replaceBoard`。さわっている間 `livePanelHighlight.ts` が盤の部品に `knob-hl`)・音量(初め 0.3。セーブしない)。小さな波形は SVG の polyline を `requestAnimationFrame` で描く(見えていないときは描かない)。
     - 知らせ: `NOTICE_NO_TAP`・`NOTICE_INVALID`・`NOTICE_SLOW`。初めて鳴らしたときだけトースト `TIP_PC_KEYS`。
+    - **ホールド**(T288): 見出しの `button.live-hold`(`aria-pressed`。セーブしない)。オンの間、画面の鍵の pointerdown とパソコンのキーの keydown は `holdToggle(held, midi)`(`livePanelModel.ts`。同じ鍵なら null、違えばその鍵)の切り替えで、押さえている鍵は押している元 `hold` として `sources` に入る(滑らせる・離すは無視。`ScreenKeysOptions.onPress` の第 3 引数 `fresh` が pointerdown の押しか滑りかを区別する)。オクターブをずらしても音は変えない。ホールドのオン・オフ・たたむ・`stopAll` で離す(blur では離さない)。
+    - **■ 止める**(T288): `button.live-stop`(`aria-label`「音を止める」)。`stopAll()`(計算を止め、押している・押さえている鍵を忘れる)を呼ぶ。`player.running()` でないとき(始める前・止めたあと)は `disabled`、休んでいる間は押せる。
 
 ### 8.15 学ぶ
 

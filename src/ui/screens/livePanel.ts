@@ -9,7 +9,7 @@ import { noteHz, createNoteStack } from '../live/liveEngine';
 import { LIVE_DEFAULT_VOLUME, createLivePlayer } from '../live/livePlayer';
 import {
   NARROW_KEYS, NARROW_QUERY, SCOPE_H, SCOPE_W, TIP_PC_KEYS, UNDERRUN_HOLD_MS, UNDERRUN_SLOW_PER_S, WIDE_KEYS,
-  createUnderrunMeter, keyToOctave, keyToOffset, keyboardOf, liveNotice, scopePoints, shiftLow,
+  createUnderrunMeter, holdToggle, keyToOctave, keyToOffset, keyboardOf, liveNotice, scopePoints, shiftLow,
 } from '../livePanelModel';
 import type { AppStore } from '../state';
 import { createPanelControls } from './livePanelControls';
@@ -31,6 +31,7 @@ export interface LivePanel {
 
 /** 鍵を押さずにこの時間たつと計算を休む [ms] */
 export const LIVE_IDLE_MS = 30_000;
+const HOLD = 'hold'; // ホールドで押さえている鍵の押している元
 let tipShown = false; // 「パソコンなら…」は、ページを開いてから最初に鳴らしたときの 1 回だけ
 
 /** 文字を打つ欄(スライダー・ボタンは鍵のキーを邪魔しない) */
@@ -57,16 +58,25 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
   let idleTimer: ReturnType<typeof setTimeout> | null = null;
   let slowUntil = 0;
   let collapsed = false;
+  let hold = false; // ホールド(セーブしない)。押さえている鍵は sources の 'hold'
   let latestScope: Float32Array = new Float32Array(0);
   let raf = 0;
 
   // ---- 画面 ----
-  const keys = createScreenKeys({ onPress: (id, midi) => press(`p${id}`, midi), onRelease: (id) => release(`p${id}`) });
+  const keys = createScreenKeys({
+    onPress: (id, midi, fresh) => {
+      if (!hold) press(`p${id}`, midi);
+      else if (fresh) toggleHold(midi); // ホールド中は、押した瞬間だけが切り替え(滑らせる・離すは無視)
+    },
+    onRelease: (id) => release(`p${id}`),
+  });
   const mq = typeof window.matchMedia === 'function' ? window.matchMedia(NARROW_QUERY) : null;
   const preset = (): { count: number; low: number } => (mq?.matches ? NARROW_KEYS : WIDE_KEYS);
   let { count, low } = preset();
   const down = h('button', { class: 'btn live-oct', type: 'button', 'aria-label': 'オクターブを下げる(Z)', title: 'オクターブを下げる(Z)' }, '◀');
   const up = h('button', { class: 'btn live-oct', type: 'button', 'aria-label': 'オクターブを上げる(X)', title: 'オクターブを上げる(X)' }, '▶');
+  const holdBtn = h('button', { class: 'btn live-hold', type: 'button', 'aria-pressed': 'false', title: '鍵を押さえたままにする(もう一度押すと離す)' }, 'ホールド');
+  const stopBtn = h('button', { class: 'btn live-stop', type: 'button', 'aria-label': '音を止める', title: '音を止める', disabled: '' }, '■');
   const fold = h('button', { class: 'live-fold', type: 'button', 'aria-expanded': 'true', 'aria-label': '鍵盤のパネルをたたむ' }, '▾');
   const noticeEl = h('p', { class: 'live-notice', role: 'status' });
   const line = s('polyline', { class: 'live-scope-line', points: scopePoints([]), 'vector-effect': 'non-scaling-stroke' });
@@ -74,7 +84,7 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
   const highlight = createPartHighlight(o.svg);
   const controls = createPanelControls({ store, initialVolume: LIVE_DEFAULT_VOLUME, onVolume: (v) => player.setVolume(v), onKnobTouch: (id) => highlight.set(id) });
   const body = h('div', { class: 'live-body' }, keys.el, h('div', { class: 'live-lower' }, controls.el, scopeEl), noticeEl);
-  const el = h('section', { class: 'live-panel', hidden: '', 'aria-label': '鍵盤' }, h('div', { class: 'live-head' }, h('h3', { class: 'live-title' }, '🎹 鍵盤'), down, up, fold), body);
+  const el = h('section', { class: 'live-panel', hidden: '', 'aria-label': '鍵盤' }, h('div', { class: 'live-head' }, h('h3', { class: 'live-title' }, '🎹 鍵盤'), down, up, holdBtn, stopBtn, fold), body);
 
   const showKeys = (): void => {
     keys.setRange(low, count);
@@ -97,6 +107,9 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
   mq?.addEventListener('change', onMedia);
   showKeys();
 
+  const renderStop = (): void => {
+    stopBtn.disabled = !player.running(); // 休んでいる間も押せる
+  };
   const visible = (): boolean => !el.hidden && !collapsed && !document.hidden;
   const renderNotice = (): void => {
     const text = liveNotice({ tap, slow: performance.now() < slowUntil }) ?? '';
@@ -109,6 +122,7 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
   };
   player.onStatus((st) => {
     latestScope = st.scope;
+    renderStop();
     const now = performance.now();
     if (meter.push(st.underruns, now) >= UNDERRUN_SLOW_PER_S) slowUntil = now + UNDERRUN_HOLD_MS;
     renderNotice();
@@ -142,9 +156,12 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
     starting = true;
     seen = board;
     const mine = generation;
-    void player.start(board, stage).then((r) => {
+    const started = player.start(board, stage);
+    renderStop();
+    void started.then((r) => {
       if (mine !== generation) return;
       starting = false;
+      renderStop();
       if (r === 'ok') {
         const now = presentBoard();
         if (now && now !== seen) player.update(now); // 始まるまでの間に変わった盤
@@ -178,10 +195,16 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
       armIdle();
     }
   }
-  const releaseAll = (): void => {
+  /** 鍵を全部離す。keepHold なら押さえている鍵(ホールド)は残す */
+  const releaseAll = (keepHold = false): void => {
     keys.releaseAll();
-    for (const k of [...sources.keys()]) release(k);
+    for (const k of [...sources.keys()]) if (!(keepHold && k === HOLD)) release(k);
   };
+  function toggleHold(midi: number): void {
+    const next = holdToggle(sources.get(HOLD) ?? null, midi);
+    if (next === null) release(HOLD);
+    else press(HOLD, next);
+  }
   /** 計算を止めて、押している鍵も忘れる */
   const stopAll = (): void => {
     generation++;
@@ -194,6 +217,7 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
     stack = createNoteStack();
     player.stop();
     keys.setDown(new Set());
+    renderStop();
   };
 
   // ---- パソコンのキー(パネルが出ているときだけ。F・T などの盤のキーより先に取る) ----
@@ -206,15 +230,19 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
     e.preventDefault();
     if (e.repeat) return;
     if (dir !== null) shiftOctave(dir);
-    else if (offset !== null) press(`k:${e.code}`, low + offset);
+    else if (offset !== null) {
+      if (hold) toggleHold(low + offset);
+      else press(`k:${e.code}`, low + offset);
+    }
   };
   const onKeyUp = (e: KeyboardEvent): void => release(`k:${e.code}`);
+  const onBlur = (): void => releaseAll(true);
   const onVisibility = (): void => {
     if (document.hidden) stopAll();
   };
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('keyup', onKeyUp, true);
-  window.addEventListener('blur', releaseAll);
+  window.addEventListener('blur', onBlur);
   document.addEventListener('visibilitychange', onVisibility);
 
   fold.addEventListener('click', () => {
@@ -225,6 +253,12 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
     fold.setAttribute('aria-label', collapsed ? '鍵盤のパネルを開く' : '鍵盤のパネルをたたむ');
     if (collapsed) releaseAll();
   });
+  holdBtn.addEventListener('click', () => {
+    hold = !hold;
+    holdBtn.setAttribute('aria-pressed', String(hold));
+    releaseAll(); // オンにする前の押しも、オフにして押さえていた鍵も、いったん離す
+  });
+  stopBtn.addEventListener('click', stopAll);
 
   // ---- 盤の変更 ----
   const sync = (): void => {
@@ -257,7 +291,7 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
       unsubscribe();
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
-      window.removeEventListener('blur', releaseAll);
+      window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
       mq?.removeEventListener('change', onMedia);
       if (raf !== 0) cancelAnimationFrame(raf);

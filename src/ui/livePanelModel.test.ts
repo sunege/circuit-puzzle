@@ -8,6 +8,7 @@ import {
   NOTICE_NO_TAP,
   NOTICE_SLOW,
   createUnderrunMeter,
+  holdToggle,
   keyLabel,
   keyLayout,
   keyToOctave,
@@ -127,5 +128,13 @@ describe('scopePoints', () => {
     const pts = scopePoints([0, 1, -1], 100, 48).split(' ');
     expect(pts).toEqual(['0.0,24.0', '50.0,2.0', '100.0,46.0']);
     expect(scopePoints([], 100, 48)).toBe('0,24 100,24');
+  });
+});
+
+describe('holdToggle', () => {
+  it('なにも押さえていなければ押さえる・同じ鍵は離す・違う鍵へは移る', () => {
+    expect(holdToggle(null, 60)).toBe(60);
+    expect(holdToggle(60, 60)).toBeNull();
+    expect(holdToggle(60, 64)).toBe(64);
   });
 });

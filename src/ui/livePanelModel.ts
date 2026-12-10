@@ -53,6 +53,11 @@ export const NARROW_QUERY = '(max-width: 559px)';
 /** オクターブをずらしたいちばん下の鍵(C2〜C5 で止まる) */
 export const shiftLow = (low: number, octaves: number): number => Math.min(LOW_MAX, Math.max(LOW_MIN, low + 12 * octaves));
 
+// ---- ホールド ----
+
+/** ホールド中に鍵 midi を押したあとの、押さえている鍵。同じ鍵なら離す(null)、違えばその鍵へ移る(単音) */
+export const holdToggle = (held: number | null, midi: number): number | null => (held === midi ? null : midi);
+
 // ---- パソコンのキー ----
 
 const KEY_OFFSETS: Readonly<Record<string, number>> = {

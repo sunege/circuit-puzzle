@@ -3,8 +3,8 @@ import { h } from '../dom';
 import { keyLabel, keyLayout, whiteCount } from '../livePanelModel';
 
 export interface ScreenKeysOptions {
-  /** pointerId の指・マウスが midi の鍵を押した(同じ pointerId が滑って次の鍵へ移ったときも呼ぶ。前の鍵は離したことにする) */
-  onPress(pointerId: number, midi: number): void;
+  /** pointerId の指・マウスが midi の鍵を押した(同じ pointerId が滑って次の鍵へ移ったときも呼ぶ。前の鍵は離したことにする)。fresh は pointerdown の押し(滑って移ったときは false) */
+  onPress(pointerId: number, midi: number, fresh: boolean): void;
   /** pointerId の指・マウスが鍵を離れた(離した・キャンセル・鍵の外へ出た) */
   onRelease(pointerId: number): void;
 }
@@ -38,11 +38,11 @@ export function createScreenKeys(o: ScreenKeysOptions): ScreenKeys {
   el.style.setProperty('-webkit-touch-callout', 'none');
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  const move = (id: number, midi: number | null): void => {
+  const move = (id: number, midi: number | null, fresh = false): void => {
     if (held.get(id) === midi) return;
     held.set(id, midi);
     if (midi === null) o.onRelease(id);
-    else o.onPress(id, midi);
+    else o.onPress(id, midi, fresh);
   };
   el.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -50,7 +50,7 @@ export function createScreenKeys(o: ScreenKeysOptions): ScreenKeys {
     if (midi === null) return;
     e.preventDefault();
     held.set(e.pointerId, null);
-    move(e.pointerId, midi);
+    move(e.pointerId, midi, true);
   });
   const onMove = (e: PointerEvent): void => {
     if (held.has(e.pointerId)) move(e.pointerId, keyAt(e.clientX, e.clientY));
