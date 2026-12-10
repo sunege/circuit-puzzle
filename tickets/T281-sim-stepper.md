@@ -59,3 +59,9 @@
 - 熱雑音の列を `update` で作り直すこと(抵抗の値を変えても熱雑音の強さは作ったときのまま。実装メモに一言)
 
 ## 実装メモ
+- `createStepper` に `currentIds`(電流のキー一覧)を足した(`simulate` が結果の配列を作るため)。`terminals`・`validate` と `sameShape` は `src/sim/shape.ts`、`DeviceBank.replaceElements` を足した。`update` は素子の配列ごと差し替える(スイッチの events・信号源の波の形も新しい値になる)。`setSwitch` は `switch` だけ(`spdt` には効かない)。
+- 電流は slot の `Float64Array` に書き、`simulate` は記録前(`r < 0`)のステップを写さない。ステップごとの `x`・`v` のクロージャは作らず 1 つを使い回す。
+- 熱雑音の強さは作ったときの抵抗値のまま(`update` で作り直さない)。
+- 速さ: `npx vitest run src/stages` は作業前 30.3 s、作業後 29.6 s・30.2 s(遅くなっていない)。`npm run check` は 249 ファイル・2556 テストが成功。
+- テストの注意: 開いたスイッチ(1 GΩ)から漏れる電流で、閉じるまでのコンデンサの電圧は 1e-5 V ほどたまる(`toBeCloseTo(0, 4)`)。
+

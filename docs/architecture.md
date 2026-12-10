@@ -22,7 +22,7 @@ docs/spec.md(設計書)を実装に落とすための共通の決めごとです
 
 ```
 src/
-  sim/        回路シミュレータ(DOM 禁止・純粋関数)。types.ts(Netlist / SimResult)・transient.ts(simulate)・stamps.ts・devices.ts(区分線形素子)・probe.ts
+  sim/        回路シミュレータ(DOM 禁止・純粋関数)。types.ts(Netlist / SimResult)・transient.ts(simulate)・stepper.ts(createStepper。1 刻みずつ進める。T281)・stamps.ts・devices.ts(区分線形素子)・probe.ts
   judge/      判定と星(DOM 禁止)。judge.ts
   board/      盤面モデル(DOM 禁止)。catalog.ts(部品の種類・端子・値)・model.ts(BoardState と編集・検証)・netlist.ts(boardToNetlist)・history.ts・wireFlow.ts
   stages/     ステージ定義(DOM 禁止)。types.ts(StageDef)・data/stageNN.json・index.ts(getStage / allStages)・evaluate.ts(evaluateBoard)・worlds.ts・lab.ts(実験室)

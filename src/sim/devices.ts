@@ -282,6 +282,12 @@ export class DeviceBank {
     return this.entries.length;
   }
 
+  /** 素子の設定値だけ差し替える(T281。状態は保つ)。形は同じ(状態を持つ素子の数・並びが同じ)であること。 */
+  replaceElements(elements: readonly ElementSpec[]): void {
+    let i = 0;
+    for (const el of elements) if (isDevice(el)) this.entries[i++].el = el;
+  }
+
   /** ステップの始めに呼ぶ。通った状態の履歴を、今の状態だけにする。 */
   beginStep(): void {
     for (const e of this.entries) e.history = [e.state];

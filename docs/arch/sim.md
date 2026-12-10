@@ -41,9 +41,9 @@
 | `nmos` / `pmos` | gate, drain, source | FET(`src/sim/mos.ts`)。区分線形の 3 状態 off・sat・lin(V_th = 2 V、gm = 1 S)。ゲートに電流は流れない。s = N +1・P −1、v_GS = s·(v_G − v_S)、v_DS = s·(v_D − v_S)、v_ov = v_GS − 2。sat: N はドレイン → ソースに gm·v_ov(P は逆向き)。lin: ドレイン–ソース間に 1 Ω。ドレインへ流れ込む電流(off 0、sat s·gm·v_ov、lin s·gm·v_DS)を `<id>:d` に記録 |
 | `opamp` | plus, minus, out | 区分線形の 3 状態。電源は内蔵とみなし、出力は GND に対して出す。入力に電流は流れない。線形: out–GND に 1 Ω と GND → out に A·(v₊ − v₋)/1 Ω の電流源(A = 1e5)。上: out–GND に 1 Ω と +9 V/1 Ω の電流源。下: −9 V。out へ流れ出る電流 (目標 − v_out)/1 Ω を `<id>:out` に記録 |
 | `gate` | inputs[], out | 論理ゲート(`src/sim/gate.ts`)。`op` は `GateOp` = `'and' \| 'or' \| 'not' \| 'nand' \| 'nor' \| 'xor'`(`not` は入力 1 本)。電源は内蔵 5 V、出力は GND に対して出す。入力に電流は流れない(つないでいない入力は gmin で 0 V)。low・high: out–GND に 1/10 Ω、high なら GND → out に 5/10 A の電流源。out へ流れ出る電流を `<id>:out` に記録 |
-| `multiplier` | x, y, out | 乗算器(`src/sim/stamps.ts` の `stampMultiplier`)。OUT = X·Y ÷ `MULTIPLIER_SCALE_V`(10)、上限 ±`OPAMP_VSAT`(9 V)、出力抵抗 `MULTIPLIER_OUT_OHMS`(1 Ω)。出力は GND に対して出す。入力に電流は流れない。**陽に解く**(`DeviceBank` には入れない): ステップ n の起電力 = `multiplierEmf`(直前のステップの v_x, v_y)(n = 0 は 0 V)なので、出力は入力より 1 ステップ遅れる。out–GND に 1 S と GND → out に e A。`transient.ts` が次の e を持つ。out へ流れ出る電流 (e − v_out)/1 Ω を `<id>:out` に記録。負帰還の中に入れると 1 ステップ遅れで暴れることがある |
+| `multiplier` | x, y, out | 乗算器(`src/sim/stamps.ts` の `stampMultiplier`)。OUT = X·Y ÷ `MULTIPLIER_SCALE_V`(10)、上限 ±`OPAMP_VSAT`(9 V)、出力抵抗 `MULTIPLIER_OUT_OHMS`(1 Ω)。出力は GND に対して出す。入力に電流は流れない。**陽に解く**(`DeviceBank` には入れない): ステップ n の起電力 = `multiplierEmf`(直前のステップの v_x, v_y)(n = 0 は 0 V)なので、出力は入力より 1 ステップ遅れる。out–GND に 1 S と GND → out に e A。`stepper.ts` が次の e を持つ。out へ流れ出る電流 (e − v_out)/1 Ω を `<id>:out` に記録。負帰還の中に入れると 1 ステップ遅れで暴れることがある |
 | `delay` | inp, out, seconds | 遅延の IC。OUT = τ 秒前の入力、上限 ±`OPAMP_VSAT`、出力抵抗 1 Ω、出力は GND に対して出す(入力に電流は流れない)。**陽に解く**: 遅れのステップ数 D = max(1, round(seconds / dt))(割り切れないときは丸める)。長さ D の輪のバッファ(初めは 0)を素子ごとに持ち、ステップ n の起電力 = `delayEmf(buf[n mod D])`(n < D は 0 V)、解いたあと buf[n mod D] = v_inp。スタンプは `stampMultiplier` と同じ。`<id>:out` に (e − v_out)/1 Ω を記録 |
-| `transformer` | p1, p2, s1, s2, ratio | 結合コイル(`src/sim/transformer.ts`)。p1–p2 が一次・s1–s2 が二次、**p1 と s1 が巻き始め(点)**。`ratio` = 巻数比 n(一次 : 二次 = n : 1)。L1 = `XF_PRIMARY_H` = 10 H、L2 = L1/n²、結合 k = `XF_COUPLING` = 0.999、巻線抵抗 `XF_PRIMARY_OHMS` = 100 Ω(二次は /n²)。係数は `simulate` の始めに素子ごと 1 回(`transformerModel`)、スタンプは `stampTransformer`。状態は `transient.ts` が持つ(`DeviceBank` には入れない)。p1・s1 へ流れ込む電流を `<id>:p`・`<id>:s`(負荷へ出しているときは負)に記録。直流は通らず、一次と二次は電気的につながらない |
+| `transformer` | p1, p2, s1, s2, ratio | 結合コイル(`src/sim/transformer.ts`)。p1–p2 が一次・s1–s2 が二次、**p1 と s1 が巻き始め(点)**。`ratio` = 巻数比 n(一次 : 二次 = n : 1)。L1 = `XF_PRIMARY_H` = 10 H、L2 = L1/n²、結合 k = `XF_COUPLING` = 0.999、巻線抵抗 `XF_PRIMARY_OHMS` = 100 Ω(二次は /n²)。係数は `createStepper` の始めに素子ごと 1 回(`transformerModel`)、スタンプは `stampTransformer`。状態は `stepper.ts` が持つ(`DeviceBank` には入れない。`update` で ratio が変わったら `transformerModel` を作り直す)。p1・s1 へ流れ込む電流を `<id>:p`・`<id>:s`(負荷へ出しているときは負)に記録。直流は通らず、一次と二次は電気的につながらない |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
 - スピーカー(`speaker`)に専用の素子はない。`boardToNetlist` が `resistor`(`ohms: SPEAKER_OHMS` = 8 Ω、`src/board/speaker.ts`)にするだけ。
@@ -166,7 +166,32 @@ export const LED_VF = 2.0, LED_ON_OHMS = 10, ZENER_BREAKDOWN_OHMS = 2, MOS_VTH =
 export interface System { G: Float64Array[]; b: Float64Array }
 export function createSystem(nodeCount: number): System;
 // stampConductance・stampCurrent(from から引いて to へ)・stampVccs(from, to, p, q, gm。電流 gm·(v_p − v_q)。行列は非対称)・stampDrop(from, to, vf, ohms)・stampGmin
-// stampResistor・stampSource・stampAmmeter・stampCapacitor・stampInductor(+ inductorCurrent)・stampSwitch・stampSpdt・stampDiode(+ diodeCurrent)・stampMultiplier(sys, out, emf)・delayEmf(v)・multiplierEmf(vx, vy)(÷10 して ±9 V で切る。陽に解く素子は `transient.ts` が直前の値を Map で持つ)
+// stampResistor・stampSource・stampAmmeter・stampCapacitor・stampInductor(+ inductorCurrent)・stampSwitch・stampSpdt・stampDiode(+ diodeCurrent)・stampMultiplier(sys, out, emf)・delayEmf(v)・multiplierEmf(vx, vy)(÷10 して ±9 V で切る。陽に解く素子は `stepper.ts` が直前の値を Map で持つ)
 ```
 
-`simulate` は最初に全素子を検証し(節点の範囲外は `Error`、未実装の kind は `Error('not implemented: <kind>')`)、ステップごとに `createSystem` → スタンプ → `solveLinear` で解く。スイッチのイベントは配列の順序によらず時刻の昇順に適用する。
+`createStepper`(`simulate` も通る)は最初に全素子を検証し(節点の範囲外は `Error`、未実装の kind は `Error('not implemented: <kind>')`)、ステップごとに `createSystem` → スタンプ → `solveLinear` で解く。スイッチのイベントは配列の順序によらず時刻の昇順に適用する。
+
+### 3.6 createStepper(`src/sim/stepper.ts`。T281)
+
+1 刻みずつ進めるシミュレータ。計算の本体はここだけで、`simulate`(`transient.ts`)は `createStepper` を `0..steps` 回 `step` して `recordFromS` 以降を配列に写すだけ(結果は T281 の前と 1 ビットも変わらない)。
+
+```ts
+export interface StepperOptions { dt: number; thermalNoise?: SimOptions['thermalNoise'] }
+export interface Stepper {
+  readonly dt: number;
+  readonly n: number;                       // 次に解くステップの番号(作った直後は 0)。直近に解いた時刻は (n − 1)·dt
+  step(): void;                             // 1 刻み解く
+  voltage(node: NodeId): number;            // 直近に解いた節点電圧(step の前は 0)
+  current(id: string): number;              // 直近の電流(キーは SimResult.currents と同じ。ない id は 0)
+  readonly currentIds: readonly string[];   // 電流のキーの一覧(simulate が結果の配列を作るのに使う)
+  setSwitch(id: string, closed: boolean): void; // 次の step から効く。events より優先、以後その素子の events は見ない
+  update(netlist: Netlist): boolean;        // 形が同じなら値だけ差し替えて true、違えば何もせず false
+  readonly short: SimResult['short']; readonly spark: SimResult['spark']; readonly warnings: readonly string[];
+}
+export function createStepper(netlist: Netlist, options: StepperOptions): Stepper;
+```
+
+- 形(`sameShape`。`src/sim/shape.ts`): 節点の数・素子の並び・id・種類・端子の節点(論理ゲートは `op` も)・遅延の `seconds` が同じ。`terminals`・`validate` も shape.ts にある。
+- `update` で差し替わる値: 抵抗・容量・インダクタンス・電池の電圧・信号源のパラメータ・スイッチの events・トランスの巻数比(モデルを作り直す)・状態を持つ素子の定数(`DeviceBank.replaceElements`)。コンデンサの電圧・インダクタの電流・トランスの電流・乗算器の起電力・遅延のバッファ・素子の状態は引き継ぐ。
+- 熱雑音の強さ(√(2kT/(R·dt)))は作ったときの抵抗値のまま。`update` で抵抗を変えても作り直さない。
+- `setSwitch` は kind が `switch` の素子だけに効く(`spdt` には効かない)。
