@@ -270,3 +270,63 @@
     height: clamp(70px, 12dvh, 110px);
   }
 }
+
+/* 広い画面(WIDE_QUERY と同じ条件。T290): 左の列の盤の下に横長で置く。上に見出しの行、その下を「鍵 | 波の形・つまみ・音量 | 小さな波形」 */
+@media (min-aspect-ratio: 1/1) and (min-width: 640px) {
+  .live-panel {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-2);
+    gap: 0;
+  }
+
+  .live-head {
+    min-height: 32px;
+  }
+
+  .live-body {
+    display: grid;
+    grid-template-columns: minmax(220px, 38%) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .live-keys {
+    height: 100px;
+  }
+
+  .live-lower {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .live-controls {
+    flex: 1 1 0;
+    gap: var(--space-1);
+  }
+
+  .live-knobs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .live-knob {
+    grid-template-columns: minmax(5em, auto) minmax(0, 1fr);
+  }
+
+  .live-knob input[type='range'] {
+    min-height: 22px;
+  }
+
+  .live-chips .lab-chip {
+    min-height: 28px;
+  }
+
+  .live-scope {
+    width: 120px;
+  }
+
+  .live-notice {
+    grid-column: 1 / -1;
+  }
+}
