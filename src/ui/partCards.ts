@@ -10,6 +10,7 @@ import type { GateOp, Netlist } from '../sim/types';
 import { getStage } from '../stages';
 import { displayNo, nextStageId } from '../stages/worlds';
 import { DELAY_CARD } from './partCardDelay';
+import { KEYBOARD_CARD } from './partCardKeyboard';
 
 /** 部品カードの中の小さな波形。シミュレータでその場で解く。 */
 export interface DemoSpec {
@@ -349,6 +350,7 @@ export const PART_CARDS: Record<PartType, PartCard> = {
     },
   },
   delay: DELAY_CARD,
+  keyboard: KEYBOARD_CARD,
 
 };
 

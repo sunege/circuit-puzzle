@@ -295,7 +295,7 @@ export const mountPlay: MountScreen = (root, store) => {
     onScopeChange: () => (scopeTool?.changed(), boardTools.sync()),
     onFixedPartTap: openCard,
     onPartCard: openCard, // 動かせる固定部品の「? 説明」(T88)
-    onSourceSettings: (id) => { sheet?.close(); sheet = openSourceSheet(screen, store, id); }, // 実験室の信号源の「設定」(T89)
+    onSourceSettings: (id) => { sheet?.close(); sheet = openSourceSheet(screen, store, id); }, // 実験室の信号源・鍵盤の「設定」(T89・T283)
     onRendered: (state) => coach.update(state),
   });
   coach.update();

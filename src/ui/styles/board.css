@@ -169,6 +169,11 @@
   fill: var(--text-dim);
 }
 
+.board-svg .label.terminal-mark {
+  font-size: 8px;
+  fill: var(--part-fixed);
+}
+
 .board-svg .label.letter {
   font-size: 16px;
   font-weight: 700;

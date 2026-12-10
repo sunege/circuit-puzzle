@@ -112,9 +112,9 @@ const FREE_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
   PART_TYPES.map((t) => [t, t !== 'battery' && CATALOG[t].placeable ? Infinity : 0]),
 ) as Record<PartType, number>;
 
-/** 実験室(T89)の上限: 電池・信号源・置ける種類は無制限、電流計・スピーカーは 2 個(T183・T194)、ほかの置けない種類は 0。 */
+/** 実験室(T89)の上限: 電池・信号源・置ける種類は無制限、電流計・スピーカーは 2 個(T183・T194)、鍵盤は 1 個(T283)、ほかの置けない種類は 0。 */
 const LAB_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
-  PART_TYPES.map((t) => [t, t === 'ammeter' || t === 'speaker' ? 2 : LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable ? Infinity : 0]),
+  PART_TYPES.map((t) => [t, t === 'keyboard' ? 1 : t === 'ammeter' || t === 'speaker' ? 2 : LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable ? Infinity : 0]),
 ) as Record<PartType, number>;
 
 /** 手持ちを使わない面か(実験室と自作の問題。T108)。置ける数は面の上限だけで決まり、値は候補のすべてから選べる。 */
@@ -195,6 +195,7 @@ export function measuredProbes(stage: StageDef, board?: Pick<BoardState, 'marker
 export function netlistContextOf(stage: StageDef, board?: MarkerBoard): NetlistContext {
   const ctx: NetlistContext = { markers: stageMarkers(stage, board), probes: measuredProbes(stage, board) };
   if (stage.switchEvents) ctx.switchEvents = stage.switchEvents;
+  ctx.durationS = stage.durationS; // 鍵盤の「測定で押す音」(T283)
   // 故障の部品は、交換していなければ壊れた形で作る(T104)
   if (stage.fault && !board?.repaired?.includes(stage.fault.partId)) ctx.fault = stage.fault;
   return ctx;

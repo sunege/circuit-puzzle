@@ -96,6 +96,12 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
       return into({ x: 0, y: 0, out: -at(`${id}:out`) }); // T231。入力には流れない
     case 'delay':
       return into({ inp: 0, out: -at(`${id}:out`) }); // T247。入力には流れない
+    case 'keyboard': {
+      // T283。記録は端子から外へ流れ出す向き。共通(com)へはその和が戻る
+      const io = at(`${id}:out`);
+      const ig = at(`${id}:gate`);
+      return into({ com: io + ig, out: -io, gate: -ig });
+    }
     case 'transformer': {
       // 記録は p1・s1 へ流れ込む向き(T188)。p2・s2 からは同じ量が出る
       const ip = at(`${id}:p`);

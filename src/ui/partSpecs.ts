@@ -26,6 +26,7 @@ import {
   SWITCH_OPEN_OHMS,
   ZENER_BREAKDOWN_OHMS,
 } from '../sim/stamps';
+import { KEYBOARD_GATE_OHMS, KEYBOARD_GATE_VOLTS } from '../sim/keyboard';
 import { XF_COUPLING, XF_PRIMARY_H, XF_PRIMARY_OHMS } from '../sim/transformer';
 import { DELAY_VALUES, TRANSFORMER_RATIOS } from '../board/eseries';
 
@@ -348,6 +349,16 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
       { label: '丸め', value: '計算の刻みの整数倍', note: '遅れは計算の刻みの整数倍に丸める' },
     ],
     real: '実物の BBD は、遅らせるほど高い音が減り、ざらつきも入ります。',
+  },
+  keyboard: {
+    rows: [
+      { label: '音', value: '±5 V', note: '内部抵抗 0.1 Ω。波の形は設定で選ぶ' },
+      { label: '高さ', value: '平均律(A4 = 440 Hz)', note: '1 音ずつ。後から押した鍵が優先' },
+      { label: '押していない間', value: '直前の高さで鳴る', note: '音を消すのはゲートと乗算器の役目' },
+      { label: 'ゲート', value: `押している間 ${KEYBOARD_GATE_VOLTS} V・離すと 0 V`, note: `内部抵抗 ${ohmsText(KEYBOARD_GATE_OHMS)}` },
+      { label: '測定', value: '「測定で押す音」を観測時間の 60 % まで押す', note: '設定で選ぶ。初めは A4 = 440 Hz' },
+    ],
+    real: '実物のシンセの鍵盤は、鍵の位置を電圧に変えて発振器(VCO)に渡し、押している間だけゲートの電圧を出します。',
   },
   transformer: {
     rows: [

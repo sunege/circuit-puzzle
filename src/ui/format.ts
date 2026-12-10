@@ -10,6 +10,9 @@ const volts = (amplitude: number, offset: number): string => {
   const a = Math.abs(amplitude);
   return offset === 0 ? `±${short(a)} V` : `${short(offset - a)}〜${short(offset + a)} V`;
 };
+/** 鍵盤の名前札(T283)。「鍵盤 のこぎり波」 */
+export const formatKeyboard = (p: SourceParams): string => `鍵盤 ${KEYBOARD_WAVE_NAMES[p.wave ?? 'saw']}`;
+const KEYBOARD_WAVE_NAMES: Record<Wave, string> = { ...WAVE_NAMES, sine: '正弦波' };
 export const formatHertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1000)} kHz` : `${short(hz)} Hz`);
 
 /**

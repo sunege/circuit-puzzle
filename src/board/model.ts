@@ -38,6 +38,7 @@ export type PartType =
   | 'transformer'
   | 'multiplier'
   | 'delay'
+  | 'keyboard'
   | 'acSource'
   | 'ammeter'
   | 'speaker';
@@ -69,7 +70,7 @@ export interface PlacedPart {
   value?: number; // battery / resistor / capacitor / inductor / pot(全体の抵抗)/ varcap(最大の容量)/ zener(降伏電圧)/ transformer(巻数比)/ delay(遅れの長さ [s])
   /** 調整(0〜1、0.001 刻み)。adjustable の部品(pot / varcap)だけが持つ。置いたときは 0.5(T45)。 */
   setting?: number;
-  params?: SourceParams; // acSource
+  params?: SourceParams; // acSource・keyboard(鍵盤は wave・hz だけ使う。amplitude は 5 固定)
   /** switch・spdt だけが持つ。時刻を決められる面で、最初の状態と切り替える時刻(T70)。 */
   timing?: SwitchTiming;
   fixed?: boolean; // ステージが置いた固定部品
@@ -263,10 +264,10 @@ export function setPartSetting(board: BoardState, id: string, setting: number): 
 const sameParams = (a: SourceParams | undefined, b: SourceParams): boolean =>
   a !== undefined && a.wave === b.wave && a.amplitude === b.amplitude && a.hz === b.hz && a.seed === b.seed && a.offset === b.offset && JSON.stringify(a.extra) === JSON.stringify(b.extra) && JSON.stringify(a.mod) === JSON.stringify(b.mod);
 
-/** 信号源の設定(波の形・大きさ・速さ)を変える(T89)。信号源でない・固定部品・同じ値なら元の盤面。 */
+/** 信号源・鍵盤の設定(波の形・大きさ・速さ)を変える(T89・T283)。どちらでもない・固定部品・同じ値なら元の盤面。 */
 export function setPartParams(board: BoardState, id: string, params: SourceParams): BoardState {
   const part = findPart(board, id);
-  if (!part || part.fixed || part.type !== 'acSource' || sameParams(part.params, params)) return board;
+  if (!part || part.fixed || (part.type !== 'acSource' && part.type !== 'keyboard') || sameParams(part.params, params)) return board;
   return replacePart(board, { ...part, params: { ...params } });
 }
 

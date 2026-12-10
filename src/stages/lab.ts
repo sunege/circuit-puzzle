@@ -2,6 +2,7 @@
 import { INDUCTOR_VALUES, LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { bodyPositions, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, PlacedPart } from '../board/model';
+import { DEFAULT_KEYBOARD_PARAMS } from '../board/keyboard';
 import type { SourceParams } from '../sim/types';
 import { formatDuration, formatHertz } from '../ui/format';
 import type { StageDef } from './types';
@@ -106,6 +107,7 @@ export const LAB_MAX_STEPS = 100000;
 export function labSourceHzMax(board: BoardState): number {
   let max = 0;
   for (const p of board.parts) {
+    if (p.type === 'keyboard') max = Math.max(max, p.params?.hz ?? DEFAULT_KEYBOARD_PARAMS.hz); // 鍵盤(T283)
     if (p.type !== 'acSource') continue;
     const params = p.params ?? LAB_DEFAULT_SOURCE;
     max = Math.max(max, params.hz, params.extra?.hz ?? 0);

@@ -118,9 +118,9 @@ export function isForkShaped(type: PlacedPart['type']): boolean {
   return type === 'spdt' || type === 'npn' || type === 'pnp' || type === 'nmos' || type === 'pmos';
 }
 
-/** オペアンプと同じ形(入力 2 つが左の上下、出力が右の (3,0))の部品(オペアンプ・論理ゲート・乗算器。T116・T231)。 */
+/** オペアンプと同じ形(入力 2 つが左の上下、出力が右の (3,0))の部品(オペアンプ・論理ゲート・乗算器・遅延・鍵盤。T116・T231・T283)。 */
 export function isTriangleShaped(type: PlacedPart['type']): boolean {
-  return type === 'opamp' || type === 'multiplier' || type === 'delay' || type.startsWith('gate');
+  return type === 'opamp' || type === 'multiplier' || type === 'delay' || type === 'keyboard' || type.startsWith('gate');
 }
 
 /** トランス(T189)。4 端子 (0,±1)・(3,±1) で、オペアンプと同じ大きさの枠・アイコン。 */

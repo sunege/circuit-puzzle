@@ -10,6 +10,7 @@
   - 実験室の「←」は `gotoHome`(開いたときのホームのタブへ)。設定・回路のファイル・問題にする・試しから戻るの入り直しは `reenterStage(store, id)`(`home` を変えない)。
 - `state.ts`: `gotoStage` は実験室のとき `save.lab.board` を `migrateLabBoard(board, save.lab.source)` と `fitLabBoard` に通して復元し(手持ちには合わせない)、保存がなければ `labInitialBoard()` で始める。`saveBoardNow` は `stageId === LAB_STAGE_ID` なら `saveLabBoard`。`replaceBoard(store, board)` は履歴に積まず今の盤面を差し替える。
 - `play.ts` は `stage.lab` で分ける: ヘッダーは「実験室」・「ヒント」・コストの目安なし。
+  - 鍵盤(T283)も同じ「設定」の口。`openSourceSheet` が鍵盤なら `screens/keyboardSheet.ts` の `openKeyboardSheet` に渡し、波の形(方形波・三角波・のこぎり波・正弦波)と「測定で押す音」(`board/keyboard.ts` の `KEY_NOTES` = C3〜C6 の白鍵 22 個。一覧にない今の高さは先頭に足す)を選ぶ。変更は履歴 1 件にまとめる。
   - 信号源は盤の部品で、選ぶとツールバーに「設定」(`data-action="source"`。`InteractionOptions.onSourceSettings(partId)`)。`screens/sourceSheet.ts` の `openSourceSheet(host, store, partId)` が `screens/labMode.ts` の `openLabSource(host, current, onPick)`(波の形・大きさ・速さ。`.lab-chip` の `aria-pressed`)を開き、選ぶたびに `setPartParams`。開いている間の変更は履歴 1 件にまとめる(最初の変更で `pushBoard`、あとは `replaceBoard`)。 「AM」の行(なし / 声 100・150・200 Hz。深さは `LAB_MOD_DEPTH` = 0.5 固定。雑音・はじいた音のときは隠す)。波の形に「はじいた音」(`pluck`。t = 0 に 1 回はじく。補足の一文を出し、選ぶと mod を外す)と、足す波があるときの「足す波の AM」の行(T218。`withMod`・`withExtraMod`・`LAB_MOD_HZS` は `stages/lab.ts`)。
   - トレイ: 種類は `labUnlockedTypes()`(電池・実験室だけの種類・置けるすべて。`trayTypes`)、値は候補のすべて(`trayItems`)・買うは出さない・置く値は最後に使った値 → ★ → 既定(`defaultPlaceKey`)。置いたあと値のある部品は、パズルと同じ「★ お気に入り」「すべて」のタブ(格子は `lab`: コンデンサは 1 nF〜)。実験室だけの値には ★ を付けられない。交換のチップは `SwapChoice` の `swap`。
   - ショップは実験室から来たとき盤の品物を売れなくしない(`sellableOf`)。

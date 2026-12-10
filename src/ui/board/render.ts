@@ -15,6 +15,7 @@ import { labAmmeterNames } from '../../stages/labCurrent';
 import { LINE_H, MARKER_ICON_W, boardRect, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
 import type { Annotation } from './labels';
 import { SYMBOL_LETTER, lockShape, symbolShapes } from './symbols';
+import { terminalMarkTexts } from './terminalMarks';
 import { s } from './svg';
 
 /** 盤面の大きさ(格子点の数)。 */
@@ -52,6 +53,8 @@ function renderPart(part: PlacedPart, ann: Annotation | undefined, locked: boole
   if (letter) {
     out.push(s('text', { x: mid.x, y: mid.y, class: 'label letter', 'text-anchor': 'middle' }, letter));
   }
+
+  out.push(...terminalMarkTexts(part.type, ox, oy, part.rot));
 
   if (ann?.label) {
     const { x, y, anchor, text } = ann.label;

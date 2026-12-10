@@ -10,6 +10,7 @@ import { MARKER_LAST, MARKER_MAX, addMarker, applyMarkerMoves, firstOffMarker, m
 import { labUnlockedTypes, placeableItemCount, stockKeys } from '../game/progress';
 import { valueAllowed } from '../game/stock';
 import type { SaveData } from '../game/progress';
+import { DEFAULT_KEYBOARD_PARAMS } from '../board/keyboard';
 import { LAB_DEFAULT_SOURCE } from '../stages/lab';
 import { markerRulesOf } from '../stages/fixtures';
 import { kitPlaced, kitRemaining, kitTypeTotal } from '../stages/kit';
@@ -151,6 +152,7 @@ export function placeCheck(
   const spec: NewPart = value === undefined ? { type, x, y } : { type, x, y, value };
   if (rot !== 0) spec.rot = rot;
   if (type === 'acSource') spec.params = { ...LAB_DEFAULT_SOURCE }; // 実験室の信号源(T89)
+  if (type === 'keyboard') spec.params = { ...DEFAULT_KEYBOARD_PARAMS }; // 鍵盤(T283)
   // 時刻を決められる面では、スイッチ類に既定のタイミングを付ける(T70)
   if ((type === 'switch' || type === 'spdt') && !isTimingLocked(stage)) spec.timing = defaultTiming(stage.durationS ?? 3);
   return { ok: true, board: addPart(spot.board, spec) };

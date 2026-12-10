@@ -1,4 +1,5 @@
-import type { ElementSpec, Netlist, NodeId, SpdtEvent, SwitchEvent } from '../sim/types';
+import type { ElementSpec, KeyEvent, Netlist, NodeId, SpdtEvent, SwitchEvent } from '../sim/types';
+import { KEYBOARD_AMPLITUDE, KEY_HOLD_RATIO } from './keyboard';
 import type { Probe } from '../sim/probe';
 import { potResistances, varcapFarads } from './adjustable';
 import { GATE_OPS } from './gates';
@@ -57,6 +58,8 @@ export interface NetlistContext {
   markers: Marker[];
   probes: StageProbe[];
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
+  /** 観測時間 [s]。鍵盤(T283)の「測定で押す音」を、この 60 % まで押した形にする。なければ押しっぱなし */
+  durationS?: number;
   /** 今壊れている部品(交換していない故障。T104)。その部品を壊れた形で作る */
   fault?: FaultDef;
 }
@@ -128,6 +131,14 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
       const p = part.params;
       if (!p) throw new Error(`boardToNetlist: ${id} に params がありません`);
       return [{ ...p, kind: 'acSource', id, pos: node('pos'), neg: node('neg') }];
+    }
+    case 'keyboard': {
+      const p = part.params;
+      if (!p) throw new Error(`boardToNetlist: ${id} に params がありません`);
+      const wave = p.wave === 'square' || p.wave === 'triangle' || p.wave === 'saw' || p.wave === 'sine' ? p.wave : 'saw';
+      const notes: KeyEvent[] = [{ t: 0, hz: p.hz }];
+      if (ctx.durationS !== undefined) notes.push({ t: KEY_HOLD_RATIO * ctx.durationS, hz: null });
+      return [{ kind: 'keyboard', id, out: node('out'), gate: node('gate'), com: node('com'), wave, amplitude: KEYBOARD_AMPLITUDE, hz: p.hz, notes }];
     }
     case 'switch':
       return [{ kind: 'switch', id, a: node('a'), b: node('b'), events: partSwitchEvents(part, ctx) as SwitchEvent[] }];

@@ -264,6 +264,20 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         line(96, 0, 120, 0),
         s('path', { d: 'M104 -6 l8 6 l-8 6' }),
       ];
+    case 'keyboard':
+      // 鍵盤(T283): 乗算器を左右に反転した形。共通(com)は左の端 (0, 0)、音 out は右上 (120, -40)、ゲート gate は右下 (120, 40)。
+      // 箱の左に白鍵 3 本と黒鍵 2 本(絵は部品と一緒に回る)。端子の印「音」「ゲート」は文字なので `terminalMarks.ts` が回さずに描く
+      return [
+        line(0, 0, 24, 0),
+        line(96, -40, 120, -40),
+        line(96, 40, 120, 40),
+        s('rect', { x: 24, y: -48, width: 72, height: 96 }),
+        s('rect', { x: 30, y: -22, width: 11, height: 44 }),
+        s('rect', { x: 41, y: -22, width: 11, height: 44 }),
+        s('rect', { x: 52, y: -22, width: 11, height: 44 }),
+        s('rect', { x: 37, y: -22, width: 8, height: 26, class: 'fill' }),
+        s('rect', { x: 48, y: -22, width: 8, height: 26, class: 'fill' }),
+      ];
     case 'acSource':
       return [
         line(0, 0, 22, 0),

@@ -46,3 +46,8 @@ T282 の鍵盤の素子を、実験室の盤に置ける 3 端子の部品にす
 - 実験室の信号源(`acSource`)の波の形にのこぎり波を出すこと
 
 ## 実装メモ
+- 鍵盤は `catalog.ts` で `gate()` を土台に端子だけ差し替え(com・out・gate)、`placeable: false` + `LAB_ONLY_TYPES`。実験室の上限は `stages/types.ts` の `LAB_LIMITS` で 1 個。`board/keyboard.ts` に定数(`KEYBOARD_AMPLITUDE`・`KEY_HOLD_RATIO` = 0.6・`DEFAULT_KEYBOARD_PARAMS`)と音名(`KEY_NOTES`)。
+- `NetlistContext.durationS` を足し、`netlistContextOf` が入れる(なければ押しっぱなし)。端子の印「音」「ゲート」は文字なので `ui/board/terminalMarks.ts` が回さずに描く。名前札は箱が高いので `labelCands.ts` の距離・間隔を 58 に(鍵盤だけ)。
+- 設定は `sourceSheet.ts` が鍵盤を `keyboardSheet.ts` へ渡す。部品カードは `partCardKeyboard.ts`。プレビュー(観測 0.5 s)で、のこぎり波 440 Hz と 0.3 s まで上がって下がるコンデンサの電圧、スピーカー付きの回路、4 方向の記号(スマホ幅)、設定シート(2 回の変更が履歴 1 件)を確かめた。
+- トレイの鍵盤は T283 時点では実験室・全開放でいつも出る。キットの持ち物で出し分けるのは T286。実験室のセーブから鍵盤を読むのは `params` 経由で既に通る(`readSourceParams` は T282 で `saw` に対応済み)。
+

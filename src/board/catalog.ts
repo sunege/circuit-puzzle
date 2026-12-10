@@ -70,13 +70,14 @@ export const PART_TYPES: readonly PartType[] = [
   'transformer',
   'multiplier',
   'delay',
+  'keyboard',
   'acSource',
   'ammeter',
   'speaker',
 ];
 
-/** 実験室のトレイだけに出る種類(T89 信号源・T183 電流計・T194 スピーカー)。`placeable` は false のまま。 */
-export const LAB_ONLY_TYPES: readonly PartType[] = ['acSource', 'ammeter', 'speaker'];
+/** 実験室のトレイだけに出る種類(T89 信号源・T183 電流計・T194 スピーカー・T283 鍵盤)。`placeable` は false のまま。 */
+export const LAB_ONLY_TYPES: readonly PartType[] = ['acSource', 'ammeter', 'speaker', 'keyboard'];
 
 export const CATALOG: Record<PartType, PartDef> = {
   battery: {
@@ -309,6 +310,12 @@ export const CATALOG: Record<PartType, PartDef> = {
     valueKind: 'seconds',
     defaultValue: 0.3,
     candidates: DELAY_VALUES,
+  },
+  // 鍵盤(T283): 乗算器を左右に反転した形。com が左、音 out が右上・ゲート gate が右下。実験室だけ(`LAB_ONLY_TYPES`)
+  keyboard: {
+    ...gate('keyboard', '鍵盤'),
+    terminals: [{ name: 'com', dx: 0, dy: 0 }, { name: 'out', dx: 3, dy: -1 }, { name: 'gate', dx: 3, dy: 1 }],
+    placeable: false,
   },
   transformer: {
     // トランス(T189): 左が一次 p1(上)・p2(下)、右が二次 s1(上)・s2(下)。p1・s1 が巻き始め。値は巻数比 n(n : 1)
