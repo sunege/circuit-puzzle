@@ -10,7 +10,7 @@ import { pushBoard, replaceBoard } from '../state';
 import type { AppStore } from '../state';
 import { choiceRow } from './labMode';
 
-const WAVES: readonly { wave: Wave; label: string }[] = [
+export const KEYBOARD_WAVES: readonly { wave: Wave; label: string }[] = [
   { wave: 'square', label: '方形波' },
   { wave: 'triangle', label: '三角波' },
   { wave: 'saw', label: 'のこぎり波' },
@@ -41,7 +41,7 @@ export function openKeyboardSheet(host: HTMLElement, store: AppStore, partId: st
   const body = h(
     'div',
     { class: 'lab-source' },
-    choiceRow('波の形', WAVES.map((c) => ({ value: c.wave, label: c.label })), (w) => (cur.wave ?? 'saw') === w, (wave) => apply({ wave })),
+    choiceRow('波の形', KEYBOARD_WAVES.map((c) => ({ value: c.wave, label: c.label })), (w) => (cur.wave ?? 'saw') === w, (wave) => apply({ wave })),
     choiceRow('測定で押す音', hzChoices, (f) => Math.abs(cur.hz - f) <= f * 1e-9, (hz) => apply({ hz })),
     h('p', { class: 'lab-note' }, '▶ 出力・▶ 発音では、この音を観測時間の 60 % まで押した形で計算します。'),
   );

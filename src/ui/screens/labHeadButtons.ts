@@ -27,7 +27,6 @@ export function createLabHeadButtons(
   viewOptions: LabViewControlsOptions,
   outFallback: () => boolean = () => false,
   audio = false,
-  extra?: { el: HTMLElement; destroy(): void },
 ): LabHeadButtons {
   const csv = createCsvButton(getMeasurement, getName);
   const sound = createSoundButton(getMeasurement, toast, outFallback, () => audio);
@@ -36,10 +35,10 @@ export function createLabHeadButtons(
   const measureBtn = createLabMeasureButton(getMeasurement, viewOptions); // 自動測定(T128)
   const cursor = createCursorButton(viewOptions.scope, viewOptions.geometry); // 水平カーソル(T127)
   return {
-    el: h('span', { class: 'graph-lab-buttons' }, mode.el, view.el, measureBtn.el, cursor.el, ...(extra ? [extra.el] : []), sound.el, csv.el),
+    el: h('span', { class: 'graph-lab-buttons' }, mode.el, view.el, measureBtn.el, cursor.el, sound.el, csv.el),
     sync: () => (csv.sync(), sound.sync(), measureBtn.sync(), view.sync()),
     syncView: () => (mode.sync(), view.sync(), cursor.sync(viewOptions.mode() !== 'wave'), measureBtn.sync()),
     mode,
-    destroy: () => (sound.stop(), view.destroy(), mode.destroy(), measureBtn.destroy(), extra?.destroy()),
+    destroy: () => (sound.stop(), view.destroy(), mode.destroy(), measureBtn.destroy()),
   };
 }

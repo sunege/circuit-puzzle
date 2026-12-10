@@ -1,0 +1,240 @@
+/* 実験室の鍵盤のパネル(T285) */
+.live-panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+
+.live-panel[hidden] {
+  display: none;
+}
+
+.live-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.live-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-m);
+}
+
+.live-oct,
+.live-fold {
+  flex: none;
+  min-width: 36px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+}
+
+.live-fold {
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-l);
+  cursor: pointer;
+}
+
+.live-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.live-body[hidden] {
+  display: none;
+}
+
+/* 鍵: 白鍵を並べた帯の上に黒鍵を重ねる。指でなぞっても画面がスクロールしない */
+.live-keys {
+  position: relative;
+  height: 84px;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.live-key {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+}
+
+.live-key.white {
+  height: 100%;
+  background: #fff;
+  color: #5a6475;
+  border: 1px solid #8a93a3;
+  border-radius: 0 0 5px 5px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 3px;
+}
+
+.live-key.black {
+  z-index: 1;
+  height: 60%;
+  background: #1c2330;
+  border: 1px solid #000;
+  border-radius: 0 0 4px 4px;
+}
+
+.live-key.white.down {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.live-key.black.down {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.live-key-label {
+  font-size: 10px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.live-lower {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-3);
+}
+
+.live-controls {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.live-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.live-row-title,
+.live-knob-name {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.live-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.live-chips .lab-chip {
+  min-height: 34px;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+}
+
+.live-knobs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.live-knob {
+  display: grid;
+  grid-template-columns: minmax(7em, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.live-knob input[type='range'] {
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+}
+
+.live-hint {
+  margin: 0;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+/* 小さな波形(直近 20 ms) */
+.live-scope {
+  flex: 0 0 auto;
+  width: 160px;
+  height: 48px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.live-scope-line {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 1.5;
+}
+
+.live-notice {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-s);
+  color: var(--text);
+  background: var(--surface-2);
+  border-left: 3px solid var(--warn);
+  border-radius: 4px;
+}
+
+.live-notice[hidden] {
+  display: none;
+}
+
+/* つまみにさわっている間、盤のその部品を控えめに目立たせる */
+.board-svg .part.knob-hl,
+.board-svg .pot-body.knob-hl {
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+
+/* 狭い画面(13 鍵): 盤が潰れないように、パネルを詰め、パネルが出ている間はグラフを低くする。波形は下に横いっぱい */
+@media (max-width: 559px) {
+  .live-panel {
+    padding-top: var(--space-1);
+    padding-bottom: var(--space-1);
+  }
+
+  .live-keys {
+    height: 64px;
+  }
+
+  .live-chips .lab-chip {
+    min-height: 30px;
+  }
+
+  .live-knob input[type='range'] {
+    min-height: 22px;
+  }
+
+  .live-controls,
+  .live-lower {
+    gap: var(--space-1);
+  }
+
+  .live-scope {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .screen.play:has(.live-panel:not([hidden])) .graph-body {
+    height: clamp(70px, 12dvh, 110px);
+  }
+}

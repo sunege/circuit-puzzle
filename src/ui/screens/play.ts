@@ -40,6 +40,7 @@ import { createLabVoice } from './labVoice';
 import { createAmpSoundButtons, showsAmpSound } from './ampSoundButtons';
 import { createLabGraphTools } from './labGraphTools';
 import { createLabGraphFrame } from './labGraphFrame';
+import { createLivePanel } from './livePanel';
 import type { LabHeadButtons } from './labHeadButtons';
 import { openLabSettings } from './labSettingsSheet';
 import { takeLabSettingsReopen } from './labSettingsReopen';
@@ -90,7 +91,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const lab = stage.lab
     ? createLabGraphTools({
         stage, measure: () => measure, getPresent: () => presentBoard(), getName: () => store.getState().save.lab?.currentName ?? '名前なし',
-        toast: (t) => banner.toast(t, 8000), subscribe: (fn) => store.subscribe(() => fn()), outSound: () => labExampleIsSound(store.getState().save.lab?.example), host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t), graphBody, graphSvg,
+        toast: (t) => banner.toast(t, 8000), outSound: () => labExampleIsSound(store.getState().save.lab?.example), host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t), graphBody, graphSvg,
       })
     : null; // 実験室のグラフの表示・拡大・周波数特性・見出しのボタン(T95〜T131)
   const labScope = lab?.scope;
@@ -120,7 +121,8 @@ export const mountPlay: MountScreen = (root, store) => {
   // 狭い画面では main・side は display: contents で 1 列に並ぶ。広い画面では左に盤、右の列にグラフとトレイ(T34)
   const exampleBar: LabExampleBar | null = stage.lab ? createLabExampleBar(store, () => screen) : null; // 回路例を開いたあとの札(T243)
   const main = h('div', { class: 'play-main' }, ...(exampleBar ? [exampleBar.el] : []), goal, board);
-  const side = h('div', { class: 'play-side sheet-dock' }, graph, trayEl);
+  const livePanel = stage.lab ? createLivePanel({ store, stage, svg, toast: (t) => banner.toast(t, 8000) }) : null; // 鍵盤のパネル(盤に鍵盤があるときだけ出る。T285)
+  const side = h('div', { class: 'play-side sheet-dock' }, ...(livePanel ? [livePanel.el] : []), graph, trayEl);
   const screen: HTMLElement = h('div', { class: stage.lesson ? 'screen play lesson' : 'screen play' }, header, main, side);
   root.append(screen);
   // 実験室だけ: 境界のつまみと全画面(T212)
@@ -370,7 +372,7 @@ export const mountPlay: MountScreen = (root, store) => {
     detachKeys();
     stopWide();
     frame?.destroy();
-    banner.destroy(), csv?.destroy(), voice?.destroy(), puzzleHead?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
+    banner.destroy(), livePanel?.destroy(), csv?.destroy(), voice?.destroy(), puzzleHead?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
     status.destroy(), goalBar.destroy();
     unsubscribe();
     exampleBar?.destroy();

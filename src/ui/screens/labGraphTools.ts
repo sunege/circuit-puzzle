@@ -10,8 +10,6 @@ import type { LabScope } from './labScope';
 import { createLabSweep } from './labSweep';
 import type { LabSweep } from './labSweep';
 import type { MeasureController } from './measureTypes';
-import { createLiveTrialButton } from '../live/liveTrialButton';
-import { debugEnabled } from './debugSection';
 
 export interface LabGraphToolsOptions {
   stage: StageDef;
@@ -19,8 +17,6 @@ export interface LabGraphToolsOptions {
   getPresent(): BoardState;
   getName(): string;
   toast(text: string): void;
-  /** ストアが変わったとき(盤の変更をその場で鳴らす計算へ渡す。T284)。解除を返す */
-  subscribe(fn: () => void): () => void;
   /** 盤にスピーカーがなくても OUT1 を鳴らすか(音の面の回路例を開いているとき。T243)。 */
   outSound?(): boolean;
   host(): HTMLElement;
@@ -52,6 +48,6 @@ export function createLabGraphTools(o: LabGraphToolsOptions): LabGraphTools {
     scope, durationS: stage.durationS, host: o.host, anchor: o.anchor, keepOpen: o.keepOpen,
     graphBody: o.graphBody, graphSvg: o.graphSvg, mode: () => csv?.mode.get() ?? 'wave',
     playTime: () => o.measure().playback()?.t ?? null, geometry: () => o.measure().geometry(), refine, sweep,
-  }, o.outSound, stage.labAudio === true, createLiveTrialButton({ stage, getBoard: o.getPresent, toast: o.toast, subscribe: o.subscribe, enabled: debugEnabled(location.search, import.meta.env.DEV) })); // T95・T99・T126・T284
+  }, o.outSound, stage.labAudio === true); // T95・T99・T126
   return { scope, refine, sweep, csv };
 }
