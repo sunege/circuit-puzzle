@@ -24,7 +24,7 @@ export const mountShop: MountScreen = (root, store) => {
     h(
       'div',
       { class: 'shop-body' },
-      h('p', { class: 'shop-intro' }, '見た目・道具・飾りを買えます。買った値段で売り戻せます。素子は買わずに、クリアしたステージから在庫に入ります。'),
+      h('p', { class: 'shop-intro' }, 'キット・見た目・道具・飾りを買えます。買った値段で売り戻せます。素子は買わずに、クリアしたステージから在庫に入ります。'),
       h('section', { class: 'shop-panel' }, shelf.el),
       h('p', { class: 'shop-foot' }, '素子の出し入れは、ステージのトレイの「＋ 在庫」で行います。'),
     ),

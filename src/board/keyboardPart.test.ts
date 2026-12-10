@@ -4,6 +4,7 @@ import { simulate } from '../sim/transient';
 import { burnedParts, partIdOf } from '../stages/burn';
 import { PART_DEBUT_STAGE, PRICES } from '../game/economy';
 import { createInitialSave } from '../game/progress';
+import type { SaveData } from '../game/progress';
 import { parseBoard } from '../game/save';
 import { parseLabFile, stringifyLabFile, toLabFile } from '../game/labFile';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE, labDtFor, labSourceHzMax } from '../stages/lab';
@@ -174,7 +175,7 @@ describe('鍵盤の名前札・設定・音名(T283)', () => {
 });
 
 describe('鍵盤を置ける場所(T283)', () => {
-  const save = createInitialSave();
+  const save: SaveData = { ...createInitialSave(), goods: ['kit-synth'] }; // キットを持っている(持たないときは T286 の stages/kitSamples.test.ts)
   it('実験室のトレイに出て 1 個だけ置ける。置くと既定の params が付く', () => {
     expect(LAB_ONLY_TYPES).toContain('keyboard');
     expect(typeLimitOf(LAB_STAGE, 'keyboard')).toBe(1);

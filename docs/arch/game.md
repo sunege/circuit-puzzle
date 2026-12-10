@@ -38,6 +38,7 @@ export const GOODS: readonly GoodDef[]; // 盤の色(board-*)・配線の色(wir
 
 - 品物の売買は部品とは別で、1 つずつ買い、買った値段で売り戻す。
 - `goodOf(id)`・`boughtGood(save, id)`(`goods` にあるか。全開放を見ない。売れるかの判定)・`ownsGood(save, id)`(買ったか、`debugUnlockAll` なら GOODS のすべてで true)・`goodSellPrice(good)`(`price × SELL_RATE`)。
+- 品物の種類 `GoodKind` = `board | wire | tool | desk | kit`。キットは `kit-synth`(`KIT_SYNTH_ID`。シンセサイザーのキット、1500)の 1 つ。持っていると(買った・全開放)、実験室のトレイ・貼り付けに鍵盤が入る(`labUnlockedTypes(save?)`。save を渡さないと全部)ほか、回路例の欄「シンセのキット」が開く(`kitExampleOpen`)。持っていなくても、盤にある鍵盤・鍵盤を含む回路ファイル・URL・保存した回路は読めて動く(出し分けは置く・貼る・トレイだけ)。
 - `buyGood`(1 回だけ。買い済み・コイン不足は Error。全開放でも払って買える)・`sellGood`(買った値段を戻し、使っている見た目なら `look` からも外す)。
 - `setLook(save, 'board' | 'wire', id | undefined)`(持っていない・種類違いは Error。undefined で元に戻す)・`resetLook`・`activeLook(save)`(今当てる見た目。持っていない品物は外す)・`parseGoods`/`parseLook`(parseSave から)。`LookKind = 'board' | 'wire'`。
 

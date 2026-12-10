@@ -2,7 +2,7 @@
 import { CATALOG } from '../../board/catalog';
 import { isFavorite, pinnedGroups, toggleFavorite } from '../../game/labExamplePins';
 import { filterGroups, usedPartTypes } from '../../game/labExamplesFilter';
-import { canOpenExample, labExampleGroups, labExampleParts, labHasWork, openLabExample, partChips } from '../../game/labExamples';
+import { KIT_GROUP_ID, canOpenExample, labExampleGroups, labExampleParts, labHasWork, openLabExample, partChips } from '../../game/labExamples';
 import type { LabExampleGroup, LabExampleItem } from '../../game/labExamples';
 import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
@@ -19,7 +19,12 @@ import { thumbOf } from './stageCardParts';
 
 const HEAD_ID = 'lab-ex-world-';
 const PIN_HEAD_ID = 'lab-ex-pin-';
+/** キットを持っていないときのカードの文(T286)。 */
+export const KIT_LOCK_TEXT = 'ショップのシンセサイザーのキットで並びます';
 export const REPLACE_MESSAGE = '今のボードは置き換わります(保存した回路は残ります)';
+
+/** 見本・シンセのキットの欄(ワールドではない)。 */
+const isNoteGroup = (id: number): boolean => id === 0 || id === KIT_GROUP_ID;
 
 const openCount = (g: LabExampleGroup): number => g.items.filter((i) => i.open).length;
 
@@ -30,9 +35,9 @@ export function labExampleNavItems(groups: readonly LabExampleGroup[]): SectionN
     const stageNos = g.items.map((i) => i.no).filter((n): n is number => n !== null);
     return {
       id: g.id,
-      no: g.id === 0 ? '見' : String(g.id),
+      no: g.id === 0 ? '見' : g.id === KIT_GROUP_ID ? '鍵' : String(g.id),
       title: g.title,
-      sub: g.id === 0 ? `${g.items.length} 件` : `ステージ ${stageNos[0]}〜${stageNos[stageNos.length - 1]}`,
+      sub: isNoteGroup(g.id) ? `${g.items.length} 件` : `ステージ ${stageNos[0]}〜${stageNos[stageNos.length - 1]}`,
       got,
       total: g.items.length,
       complete: got === g.items.length,
@@ -56,18 +61,23 @@ function partsEl(key: string): HTMLElement | null {
 
 function card(item: LabExampleItem, fav: boolean, onPick: () => void, onStar: () => void): HTMLElement {
   const stage = item.stageId === undefined ? undefined : allStages().find((s) => s.id === item.stageId);
-  const cls = ['stage-card', 'lab-ex-card', item.open ? '' : 'locked', item.kind === 'sample' ? 'sample' : ''].filter(Boolean).join(' ');
+  const cls = ['stage-card', 'lab-ex-card', item.open ? '' : 'locked', item.kind === 'stage' ? '' : 'sample'].filter(Boolean).join(' ');
   const button = h(
     'button',
     { class: cls, type: 'button', 'data-example-key': item.key, 'data-action': 'lab-example' },
     h(
       'span',
       { class: 'stage-card-head' },
-      h('span', { class: 'stage-no' }, item.no === null ? '見本' : String(item.no)),
+      h('span', { class: 'stage-no' }, item.no === null ? (item.kind === 'kit' ? 'キット' : '見本') : String(item.no)),
       h('span', { class: 'stage-name' }, item.name),
     ),
-    item.kind === 'sample'
-      ? h('span', { class: 'lab-ex-note' }, item.note ?? '')
+    item.kind !== 'stage'
+      ? h(
+          'span',
+          { class: 'lab-ex-body' },
+          h('span', { class: 'lab-ex-note' }, item.note ?? ''),
+          item.kind === 'kit' && !item.open ? h('span', { class: 'lab-ex-kit-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), KIT_LOCK_TEXT) : null,
+        )
       : h(
           'span',
           { class: 'stage-thumb' },
@@ -98,9 +108,9 @@ function section(group: LabExampleGroup, favs: (key: string) => boolean, onPick:
     h(
       'h2',
       { class: 'stage-world-head', id: headId },
-      group.id <= 0 ? null : h('span', { class: 'stage-world-no' }, String(group.id)),
+      group.id <= 0 || group.id === KIT_GROUP_ID ? null : h('span', { class: 'stage-world-no' }, String(group.id)),
       h('span', { class: 'stage-world-title' }, group.title),
-      h('span', { class: 'stage-world-range' }, group.id <= 0 ? `${group.items.length} 件` : `ステージ ${nos[0]}〜${nos[nos.length - 1]}`),
+      h('span', { class: 'stage-world-range' }, group.id <= 0 || group.id === KIT_GROUP_ID ? `${group.items.length} 件` : `ステージ ${nos[0]}〜${nos[nos.length - 1]}`),
       pinned ? null : h('span', { class: 'stage-world-stars' }, `開ける ${statText({ got: openCount(group), total: group.items.length })}`),
     ),
     h('ul', { class: 'stage-grid' }, ...group.items.map((item) => card(item, favs(item.key), () => onPick(item), () => onStar(item)))),
@@ -123,7 +133,7 @@ export const mountLabExamples: MountScreen = (root, store) => {
     ariaLabel: '回路例の目次',
     headSelector: `.stage-world-head[id^="${HEAD_ID}"]`,
     idOfHead: (head) => Number(head.id.slice(HEAD_ID.length)),
-    label: (it) => `${it.id === 0 ? '' : 'ワールド '}${it.id === 0 ? '' : `${it.id} `}${it.title} ${it.sub} 開ける ${statText(it)}${it.locked ? '(まだ開けない)' : ''}`,
+    label: (it) => `${isNoteGroup(it.id) ? '' : `ワールド ${it.id} `}${it.title} ${it.sub} 開ける ${statText(it)}${it.locked ? '(まだ開けない)' : ''}`,
     statText,
   });
   const screen = h('div', { class: 'screen stage-select lab-examples' });

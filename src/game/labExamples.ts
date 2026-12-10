@@ -5,11 +5,14 @@ import { allStages } from '../stages';
 import { DEFAULT_LAB_SETTINGS, labInitialBoard } from '../stages/lab';
 import type { LabSettings } from '../stages/lab';
 import { stageExampleFile } from '../stages/labExample';
+import { KIT_SAMPLES, kitKey } from '../stages/kitSamples';
 import { LAB_SAMPLES } from '../stages/labSamples';
 import type { StageDef } from '../stages/types';
 import { displayNo, groupByWorld, stageOrder } from '../stages/worlds';
 import type { LabFile } from './labFile';
 import { uniqueLabName } from './labFile';
+import { KIT_SYNTH_ID } from './economy';
+import { ownsGood } from './goods';
 import { pushRecent } from './labExamplePins';
 import { openLabSlot, saveLabSlot } from './labSlots';
 import { isCleared } from './progress';
@@ -19,10 +22,10 @@ import type { SaveData } from './progress';
 const HIDDEN_TYPES: readonly PartType[] = ['battery', 'acSource', 'ammeter', 'speaker'];
 
 export interface LabExampleItem {
-  /** `sample:<題>` か `stage:<id>`。 */
+  /** `sample:<題>`・`kit:<題>`・`stage:<id>`。 */
   key: string;
-  kind: 'sample' | 'stage';
-  /** 見本は 0。 */
+  kind: 'sample' | 'stage' | 'kit';
+  /** 見本は 0、シンセのキットは `KIT_GROUP_ID`。 */
   worldId: number;
   /** 面の id(見本は undefined)。 */
   stageId?: number;
@@ -33,17 +36,19 @@ export interface LabExampleItem {
   open: boolean;
   /** 音の面。 */
   sound: boolean;
-  /** 見本の見どころ。 */
+  /** 見本・キットの見どころ。 */
   note?: string;
 }
 
 export interface LabExampleGroup {
-  /** 見本は 0、あとはワールドの番号。 */
+  /** 見本は 0、シンセのキットは `KIT_GROUP_ID`、あとはワールドの番号。 */
   id: number;
   title: string;
   items: LabExampleItem[];
 }
 
+/** 欄「シンセのキット」の id(T286。ワールド 1〜14 と見本 0 の外)。 */
+export const KIT_GROUP_ID = 99;
 export const sampleKey = (title: string): string => `sample:${title}`;
 export const stageKey = (id: number): string => `stage:${id}`;
 
@@ -54,9 +59,10 @@ const stageOfKey = (key: string): StageDef | undefined => {
   return stageOrder().includes(id) ? allStages().find((s) => s.id === id) : undefined;
 };
 
-/** セーブの鍵として正しいか(見本の題か、並びにある面の id)。 */
+/** セーブの鍵として正しいか(見本・キットの題か、並びにある面の id)。 */
 export function isLabExampleKey(key: string): boolean {
   if (key.startsWith('sample:')) return LAB_SAMPLES.some((s) => sampleKey(s.title) === key);
+  if (key.startsWith('kit:')) return KIT_SAMPLES.some((s) => kitKey(s.title) === key);
   return stageOfKey(key) !== undefined;
 }
 
@@ -65,13 +71,23 @@ export function stageExampleOpen(save: SaveData, stageId: number): boolean {
   return save.debugUnlockAll === true || isCleared(save, stageId);
 }
 
-/** 開いている回路例が音の面か(盤にスピーカーがなくても 🔊 で OUT1 を鳴らす)。 */
-export function labExampleIsSound(key: string | undefined): boolean {
-  return key !== undefined && stageOfKey(key)?.sound === true;
+/** シンセのキットの回路例を開けるか(キットを買っているか、全開放。T286)。 */
+export function kitExampleOpen(save: SaveData): boolean {
+  return ownsGood(save, KIT_SYNTH_ID);
 }
 
-/** 一覧の欄: 見本 → ワールドの順。 */
+/** 開いている回路例が音の面か(盤にスピーカーがなくても 🔊 で OUT1 を鳴らす)。キットの回路は出力が OUT1。 */
+export function labExampleIsSound(key: string | undefined): boolean {
+  return key !== undefined && (key.startsWith('kit:') || stageOfKey(key)?.sound === true);
+}
+
+/** 一覧の欄: シンセのキット → 見本 → ワールドの順。 */
 export function labExampleGroups(save: SaveData): LabExampleGroup[] {
+  const kit: LabExampleGroup = {
+    id: KIT_GROUP_ID,
+    title: 'シンセのキット',
+    items: KIT_SAMPLES.map((s) => ({ key: kitKey(s.title), kind: 'kit', worldId: KIT_GROUP_ID, no: null, name: s.title, open: kitExampleOpen(save), sound: true, note: s.note })),
+  };
   const samples: LabExampleGroup = {
     id: 0,
     title: '見本',
@@ -94,13 +110,17 @@ export function labExampleGroups(save: SaveData): LabExampleGroup[] {
       };
     }),
   }));
-  return [samples, ...worlds];
+  return [kit, samples, ...worlds];
 }
 
 /** 鍵から回路ファイルを作る(毎回新しく作る)。知らない鍵は null。 */
 export function labExampleFile(key: string): LabFile | null {
   if (key.startsWith('sample:')) {
     const s = LAB_SAMPLES.find((x) => sampleKey(x.title) === key);
+    return s ? structuredClone(s.file) : null;
+  }
+  if (key.startsWith('kit:')) {
+    const s = KIT_SAMPLES.find((x) => kitKey(x.title) === key);
     return s ? structuredClone(s.file) : null;
   }
   const stage = stageOfKey(key);
@@ -133,6 +153,7 @@ export function partChips(types: readonly PartType[], max = 4): { shown: PartTyp
 /** 開けるか(知らない鍵・まだの面は false)。 */
 export function canOpenExample(save: SaveData, key: string): boolean {
   if (key.startsWith('sample:')) return isLabExampleKey(key);
+  if (key.startsWith('kit:')) return isLabExampleKey(key) && kitExampleOpen(save);
   const stage = stageOfKey(key);
   return stage !== undefined && stageExampleOpen(save, stage.id);
 }

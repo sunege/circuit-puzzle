@@ -12,7 +12,8 @@ import type { StageDef } from '../stages/types';
 import { DEFAULT_LAB_SETTINGS } from '../stages/lab';
 import type { LabSettings } from '../stages/lab';
 import { INITIAL_KEYS, addFavorite, isInStock, valueAllowed } from './stock';
-import { PART_DEBUT_STAGE, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
+import { KIT_SYNTH_ID, PART_DEBUT_STAGE, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
+import { ownsGood } from './goods';
 
 export { debutStageOf, priceOf } from './economy';
 export { addFavorite, fitBoardToStock, isFavorite, isInStock, stockKeys, toggleFavorite } from './stock';
@@ -113,9 +114,12 @@ export function saveLabBoard(save: SaveData, board: BoardState): SaveData {
   return { ...save, lab: { ...rest, board } };
 }
 
-/** 実験室のトレイに出す種類: 電池・実験室だけの種類と、置ける種類のすべて。`CATALOG` の順。 */
-export function labUnlockedTypes(): PartType[] {
-  return PART_TYPES.filter((t) => t === 'battery' || LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable);
+/**
+ * 実験室のトレイに出す種類: 電池・実験室だけの種類と、置ける種類のすべて。`CATALOG` の順。
+ * save を渡すと、鍵盤(T283)はシンセサイザーのキット(T286)を持っている・全開放のときだけ入る。渡さないと全部。
+ */
+export function labUnlockedTypes(save?: SaveData): PartType[] {
+  return PART_TYPES.filter((t) => (t === 'battery' || LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable) && !(t === 'keyboard' && save && !ownsGood(save, KIT_SYNTH_ID)));
 }
 /** 新しい種類が初登場する面(`PART_DEBUT_STAGE` の値)か。 */
 function isDebutStage(stageId: number): boolean {
@@ -228,7 +232,7 @@ export function placeableItemCount(save: SaveData, stage: StageLimits, board: Bo
   if (stage.kit) return kitRemaining(stage.kit, board, key);
   const item = parseItemKey(key);
   if (!item || !valueAllowed(stage, item.type, item.value)) return 0;
-  if (stage.lab && !labUnlockedTypes().includes(item.type)) return 0;
+  if (stage.lab && !labUnlockedTypes(save).includes(item.type)) return 0;
   if (!isInventoryFree(stage) && !isInStock(save, key)) return 0;
   const placed = board.parts.filter((p) => !p.fixed && p.type === item.type).length;
   return Math.max(0, typeLimitOf(stage, item.type) - placed);

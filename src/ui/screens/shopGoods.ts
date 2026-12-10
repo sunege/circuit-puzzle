@@ -1,4 +1,4 @@
-// ショップの「道具・飾り」の棚(T185)。見た目・道具・飾りの見出しで品物のカードを並べる。
+// ショップの「道具・飾り」の棚(T185)。キット(T286)・見た目・道具・飾りの見出しで品物のカードを並べる。
 import { GOODS } from '../../game/economy';
 import type { GoodDef, GoodKind } from '../../game/economy';
 import { activeLook, buyGood, resetLook, sellGood, setLook } from '../../game/goods';
@@ -27,6 +27,13 @@ function swatch(good: GoodDef): SVGSVGElement {
   );
 }
 
+/** キットの見本: 鍵盤の小さな絵(白鍵 6 つ・黒鍵 4 つ)。 */
+function keyboardSwatch(): SVGSVGElement {
+  const whites = [0, 1, 2, 3, 4, 5].map((i) => s('rect', { class: 'good-kit-white', x: String(2 + i * 11), y: '4', width: '11', height: '32', rx: '1.5' }));
+  const blacks = [0, 1, 3, 4].map((i) => s('rect', { class: 'good-kit-black', x: String(9 + i * 11), y: '4', width: '7', height: '20', rx: '1' }));
+  return s('svg', { class: 'good-swatch good-kit-swatch', viewBox: '0 0 72 40', 'aria-hidden': 'true' }, ...whites, ...blacks);
+}
+
 export function createGoodsShelf(store: AppStore): GoodsShelf {
   const update = (fn: Parameters<typeof updateSave>[1]): void => {
     try {
@@ -52,7 +59,7 @@ export function createGoodsShelf(store: AppStore): GoodsShelf {
     const el = h(
       'article',
       { class: 'good-card', 'data-good': good.id },
-      lookKind ? swatch(good) : good.kind === 'desk' ? h('span', { class: 'good-desk-icon' }, deskIcon(good.id)) : null,
+      lookKind ? swatch(good) : good.kind === 'kit' ? keyboardSwatch() : good.kind === 'desk' ? h('span', { class: 'good-desk-icon' }, deskIcon(good.id)) : null,
       h(
         'div',
         { class: 'good-text' },
@@ -94,7 +101,7 @@ export function createGoodsShelf(store: AppStore): GoodsShelf {
     );
   };
 
-  const el = h('div', { class: 'goods-shelf' }, section('look', '見た目', reset), section('tool', '道具'), section('desk', '飾り'));
+  const el = h('div', { class: 'goods-shelf' }, section('kit', 'キット'), section('look', '見た目', reset), section('tool', '道具'), section('desk', '飾り'));
 
   return {
     el,

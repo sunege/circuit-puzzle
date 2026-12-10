@@ -17,7 +17,7 @@
 | T283 | [鍵盤の部品(盤・記号・部品カード・設定・実験室)](T283-keyboard-part.md) | T282 | 完了 |
 | T284 | [弾いたその場で鳴らす仕組み(Web Worker と AudioWorklet)](T284-live-audio-engine.md) | T283 | 完了 |
 | T285 | [鍵盤のパネル(画面の鍵盤・パソコンのキー・つまみ・小さな波形)](T285-keyboard-panel.md) | T284 | 完了 |
-| T286 | [ショップのシンセサイザーのキットと、完成品の回路 3 つ](T286-synth-kit.md) | T285 | 未着手 |
+| T286 | [ショップのシンセサイザーのキットと、完成品の回路 3 つ](T286-synth-kit.md) | T285 | 完了 |
 
 表の順に 1 枚ずつ進める(T281・T282 は `src/sim/transient.ts`・`stepper.ts`、T283〜T286 は実験室の play 画面と `progress.ts` を続けて触る)。
 - T282 は T281 の `Stepper` に `setKey` を足す。T284 は T283 の鍵盤の部品を `boardToNetlist` で netlist にし、T281 の `update` で値の変更を状態を保ったまま渡す。

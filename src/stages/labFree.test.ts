@@ -37,7 +37,7 @@ describe('実験室は数と値の制限なし(T89)', () => {
     expect(placeableItemCount(save, LAB_STAGE, EMPTY_BOARD, 'acSource')).toBe(Infinity);
   });
   it('トレイはすべての置ける種類。値は候補のすべて', () => {
-    expect(trayTypes(LAB_STAGE, save)).toEqual(labUnlockedTypes());
+    expect(trayTypes(LAB_STAGE, save)).toEqual(labUnlockedTypes(save));
     expect(trayTypes(LAB_STAGE, save)).toEqual(expect.arrayContaining(['opamp', 'diode', 'transformer']));
     const caps = trayItems(save, LAB_STAGE, 'capacitor');
     expect(caps).toHaveLength(LAB_CAPACITOR_VALUES.length);

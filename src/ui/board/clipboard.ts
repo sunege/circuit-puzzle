@@ -56,7 +56,7 @@ export function pasteProblem(board: BoardState, stage: PasteStage, clip: Clip, s
   const unusable = (type: PartType): string => `このステージでは使えない部品が入っています(${CATALOG[type].label})`;
   for (const type of counts.keys()) {
     const placeable = CATALOG[type].placeable || LAB_ONLY_TYPES.includes(type);
-    const locked = stage.lab === true && save !== undefined && !labUnlockedTypes().includes(type);
+    const locked = stage.lab === true && save !== undefined && !labUnlockedTypes(save).includes(type);
     if (!placeable || locked || typeLimitOf(stage, type) <= 0) return unusable(type);
   }
   if (stage.kit) {

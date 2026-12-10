@@ -91,6 +91,16 @@
   stroke-linejoin: round;
 }
 
+.good-kit-white {
+  fill: #f6f6f2; /* 鍵盤の色は明暗どちらでも同じ */
+  stroke: #8a8f99;
+  stroke-width: 1.2;
+}
+
+.good-kit-black {
+  fill: #22262e;
+}
+
 .good-text {
   flex: 1;
   min-width: 0;

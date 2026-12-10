@@ -4,6 +4,7 @@ import { displayNo } from '../stages/worlds';
 import { pinnedGroups, pushRecent, toggleFavorite, favoritesOf, recentOf } from './labExamplePins';
 import { filterExamples, filterGroups, NO_QUERY, usedPartTypes } from './labExamplesFilter';
 import { labExampleGroups, openLabExample, sampleKey, stageKey } from './labExamples';
+import { kitKey } from '../stages/kitSamples';
 import { createInitialSave, saveLabBoard } from './progress';
 import type { SaveData } from './progress';
 import { exportSave, parseSave } from './save';
@@ -38,7 +39,7 @@ describe('filterExamples', () => {
     expect(two.length).toBeGreaterThan(0);
     expect(two.length).toBeLessThan(one.length);
     expect(two.every((k) => one.includes(k))).toBe(true);
-    expect(keys({ parts: ['opamp', 'multiplier'] })).toEqual([]); // 両方を使う回路は今はない
+    expect(keys({ parts: ['opamp', 'multiplier'] })).toEqual([kitKey('フルセットのシンセ')]); // 両方を使う回路はシンセのキットの 1 つだけ(T286)
   });
   it('音の面だけ', () => {
     const s = filterExamples(flat(), { ...NO_QUERY, sound: true });
@@ -46,7 +47,7 @@ describe('filterExamples', () => {
     expect(s.every((i) => i.sound)).toBe(true);
   });
   it('見本は部品・音で絞ると合うものだけ残る', () => {
-    const samples = labExampleGroups(all)[0].items;
+    const samples = labExampleGroups(all).find((g) => g.id === 0)?.items ?? [];
     const withSound = filterExamples(samples, { ...NO_QUERY, sound: true });
     expect(withSound).toHaveLength(0);
   });

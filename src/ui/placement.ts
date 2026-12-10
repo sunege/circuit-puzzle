@@ -87,7 +87,7 @@ export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
 /** その種類がトレイに出るか(`trayTypes` の 1 種類分。まとまりの仲間を絞るのにも使う。T120)。 */
 export function trayTypeShown(stage: Pick<StageDef, 'limits' | 'lab' | 'kit'>, t: PartType, save?: SaveData): boolean {
   if ((!CATALOG[t].placeable && !LAB_ONLY_TYPES.includes(t)) || typeLimitOf(stage, t) <= 0) return false;
-  if (stage.lab && save) return labUnlockedTypes().includes(t);
+  if (stage.lab && save) return labUnlockedTypes(save).includes(t);
   if (!isFreeStage(stage) || !save) return true;
   return stockKeys(save, t).length > 0;
 }

@@ -11,11 +11,11 @@ export interface LabSample {
   file: LabFile;
 }
 
-type Pt = readonly [number, number];
-type Extra = { value?: number; params?: SourceParams; timing?: SwitchTiming };
+export type Pt = readonly [number, number];
+export type Extra = { value?: number; setting?: number; params?: SourceParams; timing?: SwitchTiming };
 
 /** 部品と配線を短く書くための組み立て(id は並びの順に p1・w1…)。 */
-class Builder {
+export class Builder {
   private readonly parts: PlacedPart[] = [];
   private readonly wires: BoardState['wires'] = [];
   private readonly moves: Record<string, { x: number; y: number }> = {};
@@ -54,7 +54,7 @@ class Builder {
   }
 }
 
-const S15: Omit<LabSettings, 'durationS'> = { cols: 15, rows: 13 };
+export const S15: Omit<LabSettings, 'durationS'> = { cols: 15, rows: 13 };
 
 function sample(title: string, note: string, durationS: number, b: Builder): LabSample {
   return { title, note, file: { format: 'circuit-puzzle/lab', version: 1, name: title, settings: { durationS, ...S15 }, board: b.board() } };

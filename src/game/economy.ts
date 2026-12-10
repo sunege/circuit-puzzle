@@ -71,8 +71,8 @@ export const PART_DEBUT_STAGE = {
 /** 初登場ではないが、この面をクリアすると在庫に入り、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
 export const PART_UNLOCK_STAGE = { gateAnd: 68, gateOr: 68, gateNot: 68, gateNor: 68 } as const;
 
-/** ショップの品物の種類(T185): 盤の色・配線の色・道具・作業机の飾り(T186)。 */
-export type GoodKind = 'board' | 'wire' | 'tool' | 'desk';
+/** ショップの品物の種類(T185): 盤の色・配線の色・道具・作業机の飾り(T186)・キット(T286)。 */
+export type GoodKind = 'board' | 'wire' | 'tool' | 'desk' | 'kit';
 export interface GoodDef {
   id: string;
   kind: GoodKind;
@@ -82,6 +82,8 @@ export interface GoodDef {
   /** 飾りの一言(電子工作の豆知識。T186。ホームの作業机で押すと出す)。 */
   fact?: string;
 }
+/** シンセサイザーのキットの品物 id(T286)。持っていると実験室のトレイに鍵盤が出て、回路例の「シンセのキット」が開ける。 */
+export const KIT_SYNTH_ID = 'kit-synth';
 /** 部品のほかの品物(T185)。1 つずつ買え、買った値段で売り戻せる。全開放では全部持っている扱い。 */
 export const GOODS: readonly GoodDef[] = [
   { id: 'board-green', kind: 'board', name: '基板の緑', price: 120, note: 'ボードを緑の基板の色にする' },
@@ -90,6 +92,8 @@ export const GOODS: readonly GoodDef[] = [
   { id: 'wire-red', kind: 'wire', name: '赤い配線', price: 60, note: '配線を赤にする' },
   { id: 'wire-orange', kind: 'wire', name: 'だいだいの配線', price: 60, note: '配線をだいだい色にする' },
   { id: 'wire-green', kind: 'wire', name: '緑の配線', price: 60, note: '配線を緑にする' },
+  // キット(T286): 実験室の鍵盤と、回路例の完成品のシンセ
+  { id: KIT_SYNTH_ID, kind: 'kit', name: 'シンセサイザーのキット', price: 1500, note: '実験室で鍵盤を弾き、組んだ回路の音をその場で鳴らす。完成品の回路 3 つつき' },
   { id: 'calc', kind: 'tool', name: '回路の電卓', price: 200, note: '分圧・合成抵抗・時定数・LC の周期・LED の抵抗を計算する' },
   // 作業机の飾り(T186)。値段の順(机に並ぶ順もこれ)
   { id: 'desk-mug', kind: 'desk', name: 'マグカップ', price: 30, note: '机に置くマグカップ', fact: 'コーヒーは机の奥へ。こぼすと回路がショートします。' },
