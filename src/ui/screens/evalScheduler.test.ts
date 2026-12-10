@@ -96,4 +96,44 @@ describe('evalScheduler', () => {
     t.runFrames();
     expect(t.done[t.done.length - 1]).toBe(committed);
   });
+
+  it('hold の間は評価せず、離すと最後の盤面を 1 回だけ評価する(T289)', () => {
+    const t = setup(() => true, 1);
+    t.sched.hold(true);
+    t.sched.schedule(board());
+    t.sched.schedule(board());
+    const latest = board();
+    t.sched.schedule(latest);
+    t.runFrames();
+    expect(t.done).toHaveLength(0);
+    t.sched.hold(false);
+    t.runFrames();
+    expect(t.done).toEqual([latest]);
+    t.runFrames();
+    expect(t.done).toHaveLength(1);
+  });
+
+  it('盤面を渡さずに hold(true) → hold(false) としても評価しない', () => {
+    const t = setup(() => true, 1);
+    t.sched.hold(true);
+    t.sched.hold(false);
+    t.runFrames();
+    expect(t.done).toHaveLength(0);
+    expect(t.frames.size).toBe(0);
+  });
+
+  it('hold の前に予約したフレームも休む。evaluateNow は休んでいても評価する', () => {
+    const t = setup(() => true, 1);
+    const a = board();
+    t.sched.schedule(a);
+    t.sched.hold(true);
+    t.runFrames();
+    expect(t.done).toHaveLength(0);
+    const b = board();
+    t.sched.evaluateNow(b);
+    expect(t.done).toEqual([b]);
+    t.sched.hold(false);
+    t.runFrames();
+    expect(t.done).toEqual([b, a]);
+  });
 });

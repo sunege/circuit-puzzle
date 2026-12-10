@@ -18,6 +18,8 @@ export interface PanelControlsOptions {
   onVolume(v: number): void;
   /** つまみにさわっている部品(離したら null)。盤で目立たせる */
   onKnobTouch(partId: string | null): void;
+  /** つまみをつかんでいる間 true(離したら false)。盤の評価を休ませるのに使う(T289)。キーボードで動かしたときは最後の入力の 200 ms 後に false */
+  onKnobDrag(on: boolean): void;
   initialVolume: number;
 }
 
@@ -25,7 +27,12 @@ export interface PanelControls {
   el: HTMLElement;
   /** 盤が変わった。波のチップとつまみを合わせる(つまみをつかんでいる間は並べ直さない) */
   sync(board: BoardState): void;
+  /** 評価の休みを必ず戻す */
+  destroy(): void;
 }
+
+/** キーボードでつまみを動かしたあと、評価を戻すまでの待ち [ms] */
+export const KNOB_KEY_IDLE_MS = 200;
 
 export function createPanelControls(o: PanelControlsOptions): PanelControls {
   const present = (): BoardState | null => o.store.getState().play?.history.present ?? null;
@@ -50,6 +57,20 @@ export function createPanelControls(o: PanelControlsOptions): PanelControls {
   let signature = '';
   let grabbed = false; // 今のつかみで、もう履歴に積んだか
   let touching = false;
+  let dragging = false; // ポインタでつかんでいる
+  let keyTimer = 0; // キーボード操作のあと評価を戻す待ち
+  const release = (): void => {
+    if (!dragging && !keyTimer) o.onKnobDrag(false);
+  };
+  const end = (): void => {
+    touching = false;
+    o.onKnobTouch(null);
+  };
+  const onPointerEnd = (): void => {
+    dragging = false;
+    end();
+    release();
+  };
   const sliders = new Map<string, HTMLInputElement>();
   const makeKnob = (k: Knob): HTMLElement => {
     const input = h('input', { type: 'range', min: '0', max: '1', step: '0.001', value: String(k.setting), 'aria-label': k.label }) as HTMLInputElement;
@@ -57,6 +78,15 @@ export function createPanelControls(o: PanelControlsOptions): PanelControls {
     input.addEventListener('input', () => {
       const board = present();
       if (!board) return;
+      if (!dragging) {
+        // キーボード(矢印)。最後の入力から KNOB_KEY_IDLE_MS たつまで評価を休む
+        o.onKnobDrag(true);
+        window.clearTimeout(keyTimer);
+        keyTimer = window.setTimeout(() => {
+          keyTimer = 0;
+          release();
+        }, KNOB_KEY_IDLE_MS);
+      }
       const edited = setPartSetting(board, k.id, Number(input.value));
       if (edited === board) return;
       if (grabbed) replaceBoard(o.store, edited);
@@ -68,14 +98,12 @@ export function createPanelControls(o: PanelControlsOptions): PanelControls {
       touching = true;
       o.onKnobTouch(k.id);
     };
-    const end = (): void => {
-      touching = false;
-      o.onKnobTouch(null);
-    };
     input.addEventListener('pointerdown', () => {
       start();
-      window.addEventListener('pointerup', end, { once: true });
-      window.addEventListener('pointercancel', end, { once: true });
+      dragging = true;
+      o.onKnobDrag(true);
+      window.addEventListener('pointerup', onPointerEnd, { once: true });
+      window.addEventListener('pointercancel', onPointerEnd, { once: true });
     });
     input.addEventListener('focus', start);
     input.addEventListener('blur', end);
@@ -108,6 +136,14 @@ export function createPanelControls(o: PanelControlsOptions): PanelControls {
       const wave = kb?.params?.wave ?? DEFAULT_KEYBOARD_PARAMS.wave;
       for (const b of chips) b.setAttribute('aria-pressed', String(b.dataset.wave === wave));
       syncKnobs(board);
+    },
+    destroy() {
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+      window.clearTimeout(keyTimer);
+      keyTimer = 0;
+      dragging = false;
+      o.onKnobDrag(false);
     },
   };
 }

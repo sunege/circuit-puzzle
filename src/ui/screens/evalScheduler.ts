@@ -34,6 +34,11 @@ export interface EvalScheduler {
   peek(board: BoardState): Evaluation;
   /** 直前の評価(なければ null)。 */
   last(): Evaluation | null;
+  /**
+   * 評価を休ませる(つまみをつかんでいる間。T289)。休んでいる間の schedule は最新の盤面を覚えるだけで評価しない。
+   * hold(false) で、覚えた盤面があれば次のフレームで 1 回評価する。evaluateNow・peek は休んでいても評価する。
+   */
+  hold(on: boolean): void;
   destroy(): void;
 }
 
@@ -54,6 +59,7 @@ export function createEvalScheduler(opts: EvalSchedulerOptions): EvalScheduler {
   let timer = 0;
   let lastMs = 0;
   let lastAt = -Infinity;
+  let held = false;
 
   const run = (b: BoardState): Evaluation => {
     evaluated = b;
@@ -70,6 +76,7 @@ export function createEvalScheduler(opts: EvalSchedulerOptions): EvalScheduler {
   const flush = (): void => {
     frame = 0;
     timer = 0;
+    if (held) return; // 休んでいる間は盤面を覚えたまま
     const next = pending;
     pending = null;
     if (next && next !== evaluated) run(next);
@@ -79,6 +86,7 @@ export function createEvalScheduler(opts: EvalSchedulerOptions): EvalScheduler {
     schedule(b) {
       if (b === evaluated || b === pending) return;
       pending = b;
+      if (held) return;
       const slowPreview = opts.isPreview(b) && lastMs > SLOW_EVAL_MS;
       if (!slowPreview) {
         // 確定した盤面・軽い面は、待たずに次のフレームで
@@ -97,6 +105,19 @@ export function createEvalScheduler(opts: EvalSchedulerOptions): EvalScheduler {
     evaluateNow: (b) => (b === evaluated && last ? last : run(b)),
     peek: (b) => (b === evaluated && last ? last : evaluate(stage, b)),
     last: () => last,
+    hold(on) {
+      if (held === on) return;
+      held = on;
+      if (on) {
+        if (frame) caf(frame);
+        if (timer) clearTimer(timer);
+        frame = 0;
+        timer = 0;
+        return;
+      }
+      if (pending && pending !== evaluated) frame = raf(flush);
+      else pending = null;
+    },
     destroy() {
       if (frame) caf(frame);
       if (timer) clearTimer(timer);

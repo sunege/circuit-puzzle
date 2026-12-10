@@ -35,3 +35,6 @@
 - パネルの置き場所(T290)
 
 ## 実装メモ
+- `createEvalScheduler.hold(on)` を足し、つまみ(`livePanelControls.ts`)の pointerdown〜pointerup/cancel と、矢印キー(最後の入力から 200 ms)で休ませる。つなぎは `onKnobDrag`(livePanel → play.ts の `evals.hold`)。`destroy` で必ず戻す。
+- 実測(dev、PC 幅 1366×768、回路例 3): JS でつまみ 2 を pointerdown → 5 段 input → pointerup。ドラッグ中の `[eval]` は 0 回、離した後 1 回(約 200 ms)。input からの次のフレームまでは 7〜17 ms(最大 34 ms)で 50 ms 未満。キー入力 4 回(60 ms 間隔)も最後の 200 ms 後に 1 回だけ。
+- 実機のマウスでの操作ではなく、合成した PointerEvent・input イベントでの測定。1 度だけ、同じ手順でキー入力の評価が 0 回になることがあったが、リロード後は 3 回続けて再現せず原因は不明(コードの上では評価が漏れる道は見つからなかった)。

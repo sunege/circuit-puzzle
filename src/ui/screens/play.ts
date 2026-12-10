@@ -121,7 +121,7 @@ export const mountPlay: MountScreen = (root, store) => {
   // 狭い画面では main・side は display: contents で 1 列に並ぶ。広い画面では左に盤、右の列にグラフとトレイ(T34)
   const exampleBar: LabExampleBar | null = stage.lab ? createLabExampleBar(store, () => screen) : null; // 回路例を開いたあとの札(T243)
   const main = h('div', { class: 'play-main' }, ...(exampleBar ? [exampleBar.el] : []), goal, board);
-  const livePanel = stage.lab ? createLivePanel({ store, stage, svg, toast: (t) => banner.toast(t, 8000) }) : null; // 鍵盤のパネル(盤に鍵盤があるときだけ出る。T285)
+  const livePanel = stage.lab ? createLivePanel({ store, stage, svg, toast: (t) => banner.toast(t, 8000), onKnobDrag: (on) => evals.hold(on) }) : null; // 鍵盤のパネル(盤に鍵盤があるときだけ出る。T285)
   const side = h('div', { class: 'play-side sheet-dock' }, ...(livePanel ? [livePanel.el] : []), graph, trayEl);
   const screen: HTMLElement = h('div', { class: stage.lesson ? 'screen play lesson' : 'screen play' }, header, main, side);
   root.append(screen);

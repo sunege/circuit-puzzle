@@ -22,6 +22,8 @@ export interface LivePanelOptions {
   /** 盤の svg(つまみにさわっている間、その部品を目立たせる) */
   svg: SVGSVGElement;
   toast(text: string): void;
+  /** つまみをつかんでいる間 true(離したら false)。play.ts が盤の評価を休ませる(T289) */
+  onKnobDrag(on: boolean): void;
 }
 
 export interface LivePanel {
@@ -82,7 +84,7 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
   const line = s('polyline', { class: 'live-scope-line', points: scopePoints([]), 'vector-effect': 'non-scaling-stroke' });
   const scopeEl = s('svg', { class: 'live-scope', viewBox: `0 0 ${SCOPE_W} ${SCOPE_H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': '出力の波形(直近 20 ms)' }, line);
   const highlight = createPartHighlight(o.svg);
-  const controls = createPanelControls({ store, initialVolume: LIVE_DEFAULT_VOLUME, onVolume: (v) => player.setVolume(v), onKnobTouch: (id) => highlight.set(id) });
+  const controls = createPanelControls({ store, initialVolume: LIVE_DEFAULT_VOLUME, onVolume: (v) => player.setVolume(v), onKnobTouch: (id) => highlight.set(id), onKnobDrag: o.onKnobDrag });
   const body = h('div', { class: 'live-body' }, keys.el, h('div', { class: 'live-lower' }, controls.el, scopeEl), noticeEl);
   const el = h('section', { class: 'live-panel', hidden: '', 'aria-label': '鍵盤' }, h('div', { class: 'live-head' }, h('h3', { class: 'live-title' }, '🎹 鍵盤'), down, up, holdBtn, stopBtn, fold), body);
 
@@ -297,6 +299,7 @@ export function createLivePanel(o: LivePanelOptions): LivePanel {
       if (raf !== 0) cancelAnimationFrame(raf);
       stopAll();
       keys.destroy();
+      controls.destroy();
       highlight.destroy();
     },
   };
