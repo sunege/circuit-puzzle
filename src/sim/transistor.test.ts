@@ -164,6 +164,11 @@ describe('npnModel の切り替え', () => {
     expect(npnModel.next(el, 'cutoff', at(0.69, 5), ['cutoff'])).toBe('cutoff');
   });
 
+  it('遮断で v_BE = 0.8 V: 能動を 2 回通っていたら飽和へ移る', () => {
+    expect(npnModel.next(el, 'cutoff', at(0.8, 5), ['cutoff', 'active', 'cutoff'])).toBe('active');
+    expect(npnModel.next(el, 'cutoff', at(0.8, 5), ['cutoff', 'active', 'cutoff', 'active', 'cutoff'])).toBe('saturation');
+  });
+
   it('能動: I_B < 0 で遮断、v_CE < 0.2 で飽和', () => {
     expect(npnModel.next(el, 'active', at(0.69, 5), ['active'])).toBe('cutoff');
     expect(npnModel.next(el, 'active', at(0.8, 0.1), ['active'])).toBe('saturation');

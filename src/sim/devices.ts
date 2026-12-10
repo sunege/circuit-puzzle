@@ -43,6 +43,8 @@ export interface StatefulModel<E extends ElementSpec, S extends string> {
   next(el: E, state: S, v: (node: NodeId) => number, history: readonly S[]): S;
   /** 1 回の反復で、矛盾した素子をいっせいに切り替える('all')か、1 個だけ切り替える('one')か */
   flip: 'all' | 'one';
+  /** flip が 'one' のとき、1 個ずつ数える組の名前。同じ group のモデルはまとめて 1 個。省略時はモデルごと */
+  group?: string;
   /** flip が 'one' のとき、どの切り替えを先にするか。小さいほど先。同じなら素子の並び順。省略時は 0 */
   priority?(from: S, to: S): number;
   /** 記録する電流(素子ごとの向き。ダイオードの仲間はアノード → カソード)。省略した素子は記録しない */
@@ -148,10 +150,13 @@ function npnCurrents(el: NpnSpec, state: NpnState, v: (node: NodeId) => number):
  * トランジスタ NPN(T47): 遮断(何も書かない)・能動・飽和の区分線形。
  * 能動: B–E は 0.7 V + 10 Ω、C → E に β·(v_BE − 0.7)/10 の電圧制御電流源。飽和: B–E は同じ、C–E は 0.2 V + 1 Ω。
  * 1 回の反復で切り替えるのは 1 個だけで、遮断への切り替えを先にする(マルチバイブレータで行き来しないように)。初期は遮断。
+ * group: 'bjt' で PNP と同じ組にして、1 個ずつを NPN と PNP でまとめて数える。
+ * 遮断から能動へ移るとき、このステップで能動を 2 回通っていたら、能動を飛ばして飽和へ移す(正帰還で能動 ⇄ 遮断を行き来しないように)。
  */
 export const npnModel: StatefulModel<NpnSpec, NpnState> = {
   initial: 'cutoff',
   flip: 'one',
+  group: 'bjt',
   priority(_from, to) {
     return to === 'cutoff' ? 0 : 1;
   },
@@ -167,9 +172,13 @@ export const npnModel: StatefulModel<NpnSpec, NpnState> = {
       stampDrop(sys, el.collector, el.emitter, NPN_VCE_SAT, NPN_SAT_OHMS);
     }
   },
-  next(el, state, v) {
+  next(el, state, v, history) {
     const vbe = v(el.base) - v(el.emitter);
-    if (state === 'cutoff') return vbe > DIODE_VF ? 'active' : 'cutoff';
+    if (state === 'cutoff') {
+      if (vbe <= DIODE_VF) return 'cutoff';
+      // 正帰還で「能動 ⇄ 遮断」を行き来したら(能動を 2 回通ったら)、能動を飛ばして飽和へ
+      return history.filter((h) => h === 'active').length >= 2 ? 'saturation' : 'active';
+    }
     const { ib, ic } = npnCurrents(el, state, v);
     if (ib < 0) return 'cutoff';
     if (state === 'active') return v(el.collector) - v(el.emitter) < NPN_VCE_SAT ? 'saturation' : 'active';
@@ -286,7 +295,7 @@ export class DeviceBank {
   /** 解いた電圧で状態を見直し、切り替えるものを返す(まだ切り替えない)。空なら収束。 */
   propose(v: (node: NodeId) => number): Change[] {
     const all: Change[] = [];
-    const one = new Map<StatefulModel<DeviceSpec, string>, Change>();
+    const one = new Map<string | StatefulModel<DeviceSpec, string>, Change>();
     this.entries.forEach((e, index) => {
       const to = e.model.next(e.el, e.state, v, e.history);
       if (to === e.state) return;
@@ -295,9 +304,10 @@ export class DeviceBank {
         all.push(change);
         return;
       }
-      // 'one': モデルごとに、優先度のいちばん小さい 1 個だけ
-      const best = one.get(e.model);
-      if (!best || this.rank(change) < this.rank(best)) one.set(e.model, change);
+      // 'one': group ごと(なければモデルごと)に、優先度のいちばん小さい 1 個だけ
+      const key = e.model.group ?? e.model;
+      const best = one.get(key);
+      if (!best || this.rank(change) < this.rank(best)) one.set(key, change);
     });
     return [...all, ...one.values()].sort((a, b) => a.index - b.index);
   }

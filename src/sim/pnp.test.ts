@@ -120,19 +120,21 @@ describe('pnpModel の切り替え', () => {
     expect(pnpModel.next(el, 'active', v(4.2, 0), ['active'])).toBe('active');
   });
 
+  it('遮断で v_EB = 0.8 V: 能動を 2 回通っていたら飽和へ移る', () => {
+    expect(pnpModel.next(el, 'cutoff', v(4.2, 0), ['cutoff', 'active', 'cutoff'])).toBe('active');
+    expect(pnpModel.next(el, 'cutoff', v(4.2, 0), ['cutoff', 'active', 'cutoff', 'active', 'cutoff'])).toBe('saturation');
+  });
+
   it('飽和: I_B < 0 で遮断、I_C > β·I_B で能動', () => {
     expect(pnpModel.next(el, 'saturation', v(4.31, 4.9), ['saturation'])).toBe('cutoff');
     expect(pnpModel.next(el, 'saturation', v(4.2999, 4.7), ['saturation'])).toBe('active');
     expect(pnpModel.next(el, 'saturation', v(4.2, 4.79), ['saturation'])).toBe('saturation');
   });
 
-  it('NPN とは別に 1 個ずつ切り替え、遮断を先にする', () => {
+  it('NPN と同じ組で 1 個ずつ切り替え、遮断を先にする', () => {
     const bank = new DeviceBank([P('P1', 1, 0, 2), P('P2', 3, 0, 2), N('N1', 4, 2, 0)]);
-    // 3 個とも能動へ移りたい: PNP から 1 個・NPN から 1 個
-    expect(bank.propose((n) => [0, 4, 5, 4, 0.8][n])).toEqual([
-      { index: 0, to: 'active' },
-      { index: 2, to: 'active' },
-    ]);
+    // 3 個とも能動へ移りたい: NPN と PNP を合わせて 1 個だけ(同じ優先度なら並び順で P1)
+    expect(bank.propose((n) => [0, 4, 5, 4, 0.8][n])).toEqual([{ index: 0, to: 'active' }]);
     bank.apply([
       { index: 0, to: 'active' },
       { index: 1, to: 'active' },

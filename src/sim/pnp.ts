@@ -17,11 +17,13 @@ function pnpOutCurrents(el: PnpSpec, state: PnpState, v: (node: NodeId) => numbe
 /**
  * トランジスタ PNP(T100): NPN の電圧と電流の向きを全部逆にしたもの。
  * 能動: E–B は 0.7 V + 10 Ω、E → C に β·(v_EB − 0.7)/10 の電圧制御電流源。飽和: E–B は同じ、E–C は 0.2 V + 1 Ω。
- * 定数・切り替えの規則・flip: 'one'・遮断を先は NPN と同じ。NPN とは別のオブジェクト(1 個ずつはモデルごとに数える)。
+ * 定数・切り替えの規則・flip: 'one'・遮断を先は NPN と同じ。NPN とは別のオブジェクトだが group: 'bjt' で 1 個ずつは一緒に数える。
+ * 遮断から能動へ移るとき、このステップで能動を 2 回通っていたら飽和へ移す(NPN と同じ)。
  */
 export const pnpModel: StatefulModel<PnpSpec, PnpState> = {
   initial: 'cutoff',
   flip: 'one',
+  group: 'bjt',
   priority(_from, to) {
     return to === 'cutoff' ? 0 : 1;
   },
@@ -37,9 +39,12 @@ export const pnpModel: StatefulModel<PnpSpec, PnpState> = {
       stampDrop(sys, el.emitter, el.collector, NPN_VCE_SAT, NPN_SAT_OHMS);
     }
   },
-  next(el, state, v) {
+  next(el, state, v, history) {
     const veb = v(el.emitter) - v(el.base);
-    if (state === 'cutoff') return veb > DIODE_VF ? 'active' : 'cutoff';
+    if (state === 'cutoff') {
+      if (veb <= DIODE_VF) return 'cutoff';
+      return history.filter((h) => h === 'active').length >= 2 ? 'saturation' : 'active';
+    }
     const { ib, ic } = pnpOutCurrents(el, state, v);
     if (ib < 0) return 'cutoff';
     if (state === 'active') return v(el.emitter) - v(el.collector) < NPN_VCE_SAT ? 'saturation' : 'active';

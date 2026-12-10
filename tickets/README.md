@@ -12,7 +12,7 @@
 
 | ID | チケット | 依存 | 状態 |
 | --- | --- | --- | --- |
-| T280 | [NPN と PNP の正帰還で、状態の決め方が収束するようにする](T280-bjt-regenerative-switching.md) | — | 未着手 |
+| T280 | [NPN と PNP の正帰還で、状態の決め方が収束するようにする](T280-bjt-regenerative-switching.md) | — | 完了 |
 
 **モデルの選び方**:
 
