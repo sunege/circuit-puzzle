@@ -1,5 +1,5 @@
 // シンセのキット(T286)の完成品の回路 3 つ: 実験室の回路例の欄「シンセのキット」。純粋なデータ。
-// 鍵盤の音(±5 V)を測定点 1(OUT1)で受ける(スピーカーは置かない。その場で鳴らす物差しは測定点 1 が 5 V。T284)。
+// 鍵盤の音(±5 V)を測定点 1(OUT1)で受ける(1・2 は乗算器でゲートを掛けて、離すと消える。スピーカーは置かない。その場で鳴らす物差しは測定点 1 が 5 V。T284)。
 import { DEFAULT_KEYBOARD_PARAMS } from '../board/keyboard';
 import { Builder } from './labSamples';
 import type { LabSample } from './labSamples';
@@ -19,16 +19,18 @@ function sample(title: string, note: string, size: { cols: number; rows: number 
 /** 鍵盤の設定(のこぎり波・A4)。回路ごとに別の物を渡す。 */
 const key = (): SourceParams => ({ ...DEFAULT_KEYBOARD_PARAMS });
 
-/** 1. いちばん小さなシンセ: 鍵盤の音 → 可変抵抗(音量)→ OUT。 */
+/** 1. いちばん小さなシンセ: 鍵盤の音 × ゲート(乗算器)→ 可変抵抗(音量)→ OUT。押している間だけ鳴る。 */
 export function smallestSynth(volume = 0.4): Builder {
   return new Builder()
     .part('keyboard', 2, 3, 0, { params: key() }) // com (2,3)・音 (5,2)・ゲート (5,4)
-    .part('pot', 7, 2, 90, { value: 10000, setting: volume }) // a (7,2)・b (7,4)・w (8,3)
+    .part('multiplier', 7, 3, 0) // x (7,2)・y (7,4)・出力 (10,3)
+    .part('pot', 11, 3, 90, { value: 10000, setting: volume }) // a (11,3)・b (11,5)・w (12,4)
     .wire([2, 3], [2, 12])
     .wire([5, 2], [7, 2])
-    .wire([7, 4], [7, 12])
-    .wire([8, 3], [10, 3])
-    .probe('OUT1', [10, 3])
+    .wire([5, 4], [7, 4])
+    .wire([10, 3], [11, 3])
+    .wire([11, 5], [11, 12])
+    .probe('OUT1', [12, 4])
     .without('OUT2', 'OUT3');
 }
 
@@ -67,16 +69,19 @@ export function addFilter(b: Builder, dx: number, dy: number, groundY: number, k
     .wire(p(5, 10), p(6, 10), p(6, 8));
 }
 
-/** 2. フィルタのシンセ。盤 21 × 15(⏚ は y = 14)。 */
+/** 2. フィルタのシンセ: 分圧 → フィルタ → 乗算器(ゲートで通す)→ OUT。盤 21 × 15(⏚ は y = 14)。 */
 export function filterSynth(k: FilterKnobs = FILTER_KNOBS): Builder {
   const b = new Builder()
     .part('keyboard', 19, 10, 180, { params: key() }) // com (19,10)・音 (16,11)・ゲート (16,9)
     .part('resistor', 16, 11, 180, { value: FILTER.rt }) // 音 → N (14,11)
     .part('resistor', 14, 11, 90, { value: FILTER.rb }) // N → ⏚
+    .part('multiplier', 5, 2, 0) // x (5,1)・y (5,3)・出力 (8,2)
     .wire([19, 10], [19, 14])
     .wire([14, 13], [14, 14])
-    .wire([14, 11], [14, 8], [12, 8]);
-  return addFilter(b, 0, 2, 14, k).probe('OUT1', [3, 9]).without('OUT2', 'OUT3');
+    .wire([14, 11], [14, 8], [12, 8])
+    .wire([16, 9], [16, 4], [4, 4], [4, 3], [5, 3]) // ゲート → 乗算器の y
+    .wire([3, 5], [3, 1], [5, 1]); // フィルタの出力 → 乗算器の x
+  return addFilter(b, 0, 2, 14, k).probe('OUT1', [8, 2]).without('OUT2', 'OUT3');
 }
 
 export interface FullKnobs extends FilterKnobs {
@@ -114,7 +119,7 @@ export function fullSynth(k: FullKnobs = FULL_KNOBS): Builder {
 }
 
 export const KIT_SAMPLES: LabSample[] = [
-  sample('いちばん小さなシンセ', '波の形を変えると音色が変わる。つまみは音量。', { cols: 15, rows: 13 }, smallestSynth()),
-  sample('フィルタのシンセ', '弾きながらつまみを回すと音が変わる。', { cols: 21, rows: 15 }, filterSynth()),
+  sample('いちばん小さなシンセ', '押している間だけ、乗算器がゲートで音を通す。波の形を変えると音色が変わる。つまみは音量。', { cols: 15, rows: 13 }, smallestSynth()),
+  sample('フィルタのシンセ', '押している間だけ、乗算器がゲートで音を通す。弾きながらつまみを回すと音が変わる。', { cols: 21, rows: 15 }, filterSynth()),
   sample('フルセットのシンセ', '押すとポーンと立ち上がり、離すと消える。シンセの基本の形。', { cols: 27, rows: 19 }, fullSynth()),
 ];

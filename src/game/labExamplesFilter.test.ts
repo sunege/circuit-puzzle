@@ -39,7 +39,7 @@ describe('filterExamples', () => {
     expect(two.length).toBeGreaterThan(0);
     expect(two.length).toBeLessThan(one.length);
     expect(two.every((k) => one.includes(k))).toBe(true);
-    expect(keys({ parts: ['opamp', 'multiplier'] })).toEqual([kitKey('フルセットのシンセ')]); // 両方を使う回路はシンセのキットの 1 つだけ(T286)
+    expect(keys({ parts: ['opamp', 'multiplier'] })).toEqual([kitKey('フィルタのシンセ'), kitKey('フルセットのシンセ')]); // 両方を使う回路はシンセのキットの 2・3 だけ(T286・T287)
   });
   it('音の面だけ', () => {
     const s = filterExamples(flat(), { ...NO_QUERY, sound: true });

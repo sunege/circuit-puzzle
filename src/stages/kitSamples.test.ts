@@ -105,6 +105,13 @@ describe('完成品の回路(T286)', () => {
     }
   });
 
+  it('1・2: 離して 5 ms 後から観測の終わりまで(0.305〜0.5 s)の OUT1 の |電圧| の最大が 0.01 V 未満(乗算器のゲートで音が消える)', () => {
+    for (const s of KIT_SAMPLES.slice(0, 2)) {
+      const { t, v } = measure(s);
+      expect(maxAbs(t, v, 0.305, 0.5 + 1e-9), s.title).toBeLessThan(0.01);
+    }
+  });
+
   it('3: 離してから 0.15 s 後(0.45 s)の振れ幅が、押している間の最大の 0.1 未満。余韻のつまみで長さが変わる', () => {
     const after = (release: number): number => {
       const m = measure(KIT_SAMPLES[2], fullSynth({ ...FULL_KNOBS, release }).board());
