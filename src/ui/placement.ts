@@ -16,7 +16,8 @@ import { markerRulesOf } from '../stages/fixtures';
 import { kitPlaced, kitRemaining, kitTypeTotal } from '../stages/kit';
 import { isFreeStage, isTimingLocked, typeLimitOf } from '../stages/types';
 import type { StageDef } from '../stages/types';
-import { CELL, isForkShaped, isWideShaped, partBox, rotatePx } from './board/geometry';
+import { bodyDistance } from './board/bodyShape';
+import { CELL, isForkShaped, isWideShaped, rotatePx } from './board/geometry';
 
 // 盤面の編集で使う純粋な計算。DOM には触れない。
 export { swapOptions, trayItems } from './trayItems';
@@ -284,7 +285,7 @@ export function tryRotate(board: BoardState, stage: StageLike, id: string): Boar
  * ワールド座標 (wx, wy) にある、選べる部品の id。なければ null。固定部品は withFixed が true なら含め、
  * 集合なら(動かせる固定部品 `movableFixedPartIds`。T88)そこに入るものだけ含める。
  * 2 端子の部品の当たりは本体(端子の間の中央部)だけ。端子の上は配線(T12)に空けておく。
- * 2 端子でない部品(T204)は選択の枠 `partBox` の四角全体(端子の点は `pickTarget` が優先する)。
+ * 2 端子でない部品(T204)も、記号の本体の形(`board/bodyShape.ts`。端子とリード線は除く)だけで当たる。
  * 重なっていれば中心に近い方を返す。scale は盤面の拡大率で、画面上の幅が 44 px 以上になるよう広げる。
  */
 export function hitPart(board: BoardState, wx: number, wy: number, scale: number, withFixed: boolean | ReadonlySet<string> = false): string | null {
@@ -293,11 +294,9 @@ export function hitPart(board: BoardState, wx: number, wy: number, scale: number
   for (const part of board.parts) {
     if (part.fixed && (withFixed === false || (withFixed !== true && !withFixed.has(part.id)))) continue;
     if (isBigShaped(part.type)) {
-      // 2 端子でない部品(オペアンプ・ゲート・トランス・フォーク形・可変抵抗)は、選択の枠(partBox)の四角で当たる
-      const box = partBox(part);
-      if (wx < box.x || wx > box.x + box.w || wy < box.y || wy > box.y + box.h) continue;
-      const d = Math.hypot(wx - (box.x + box.w / 2), wy - (box.y + box.h / 2));
-      if (!best || d <= best.d) best = { id: part.id, d };
+      // 2 端子でない部品(オペアンプ・ゲート・トランス・フォーク形・可変抵抗)は、端子とリード線を除いた本体の形で当たる
+      const d = bodyDistance(part, wx, wy, TAP_HALF_SCREEN_PX / scale);
+      if (d !== null && (!best || d <= best.d)) best = { id: part.id, d };
       continue;
     }
     const [cx, cy] = rotatePx(CELL, 0, part.rot);

@@ -47,6 +47,42 @@ describe('hitPart: 大きい部品', () => {
   });
 });
 
+describe('hitPart: 端子とリード線は当たらない', () => {
+  const cases: [PartType, [number, number][]][] = [
+    ['opamp', [[0, -1], [0, 1], [3, 0], [0.25, -1], [0.25, 1], [1, -1.6]]],
+    ['gateAnd', [[0, -1], [0, 1], [3, 0], [0.3, -1], [0.3, 1]]],
+    ['gateNot', [[0, 0], [3, 0], [0.3, 0], [2.9, 0]]],
+    ['multiplier', [[0, -1], [0, 1], [3, 0], [0.3, -1], [2.8, 0]]],
+    ['npn', [[0, 0], [2, -1], [2, 1], [0.4, 0], [1.6, -0.9]]],
+    ['nmos', [[0, 0], [2, -1], [2, 1], [0.4, 0]]],
+    ['spdt', [[0, 0], [2, -1], [2, 1], [1.8, -1]]],
+    ['pot', [[0, 0], [2, 0], [1, -1]]],
+    ['transformer', [[0, -1], [0, 1], [3, -1], [3, 1], [0.5, -1], [2.5, 1]]],
+  ];
+  for (const [type, points] of cases) {
+    it(`${type}: 端子・リード線の上は部品に当たらない`, () => {
+      const { b } = one(type);
+      for (const [lx, ly] of points) expect(hitPart(b, ...at(0, lx, ly), 1), `${type} (${lx}, ${ly})`).toBeNull();
+    });
+  }
+  it('枠の四隅(三角形の外)も当たらない', () => {
+    const { b } = one('opamp');
+    expect(hitPart(b, ...at(0, 2.6, -1.2), 1)).toBeNull();
+    expect(hitPart(b, ...at(0, 2.6, 1.2), 1)).toBeNull();
+  });
+  it('回した部品でも端子は当たらない', () => {
+    const { b, id } = one('opamp', 90);
+    expect(hitPart(b, ...at(90, 0, -1), 1)).toBeNull();
+    expect(hitPart(b, ...at(90, 3, 0), 1)).toBeNull();
+    expect(hitPart(b, ...at(90, 1, 0), 1)).toBe(id);
+  });
+  it('縮小したときは画面上 44 px 以上に広がる', () => {
+    const { b, id } = one('delay');
+    expect(hitPart(b, ...at(0, 1.5, 1.0), 1)).toBeNull(); // 箱の外(y = 40 > 36)
+    expect(hitPart(b, ...at(0, 1.5, 1.0), 0.5)).toBe(id);
+  });
+});
+
 describe('pickTarget: 端子の優先', () => {
   it('オペアンプの端子 3 つの上は、選択中でも配線を始める点になる', () => {
     const { b, id } = one('opamp');
