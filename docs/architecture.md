@@ -1,6 +1,6 @@
 # アーキテクチャ
 
-docs/spec.md(設計書)を実装に落とすための共通の決めごとです。各チケットはこの文書の型と規約に従います。
+docs/spec.md と docs/spec/(設計書)を実装に落とすための共通の決めごとです。各チケットはこの文書の型と規約に従います。
 **インターフェースを追加・変更したチケットは、この文書も同じコミットで更新してください。** 後続のセッションはこの文書と `docs/arch/`(3〜8 節)を頼りに既存コードとつなぎます。
 
 ## 1. 技術スタック
@@ -39,7 +39,7 @@ src/
 
 ## 3〜8 節の置き場所
 
-3〜8 節は `docs/arch/` に分けた。チケットの「読むもの」にある節だけを開く(関数名は `grep -rn 関数名 docs/arch` で引ける)。
+3〜8 節は `docs/arch/` に分けた。チケットの「読むもの」にある節だけを開く。関数名・節名は `grep -n 関数名 docs/arch/*.md` で行を探し、その節だけを Read の offset/limit で読む(ファイルを丸ごと読まない)。
 
 | 節 | ファイル |
 | --- | --- |
@@ -48,10 +48,14 @@ src/
 | 5 節 盤面モデル(src/board) | [`docs/arch/board.md`](arch/board.md) |
 | 6 節 ステージ定義(src/stages) | [`docs/arch/stages.md`](arch/stages.md) |
 | 7 節 進行と経済(src/game) | [`docs/arch/game.md`](arch/game.md) |
-| 8 節 UI: 骨格・盤面・配置・配線・ツールバー(8 の前書き・8.1〜8.4・8.9) | [`docs/arch/ui-board.md`](arch/ui-board.md) |
-| 8 節 UI: グラフ・測定・結果・テスター・オシロ・上限(8.5・8.5b・8.6・8.8・8.10・8.10b・8.11) | [`docs/arch/ui-graph.md`](arch/ui-graph.md) |
+| 8 節 UI: 前書き・骨格・盤面の描画・配線と元に戻す(8・8.1・8.2・8.4) | [`docs/arch/ui-board.md`](arch/ui-board.md) |
+| 8 節 UI: 部品の配置と編集・ツールバーと画面の配分(8.3・8.9) | [`docs/arch/ui-edit.md`](arch/ui-edit.md) |
+| 8 節 UI: グラフ・測定・再生・電位の色・電流の表示(8.5・8.5b) | [`docs/arch/ui-graph.md`](arch/ui-graph.md) |
+| 8 節 UI: 値の変更とクリア・面 6〜10・テスター・オシロ・上限と想定解(8.6・8.8・8.10・8.10b・8.11) | [`docs/arch/ui-tools.md`](arch/ui-tools.md) |
 | 8 節 UI: ショップ・部品カード・はじめの案内(8.7・8.12・8.13) | [`docs/arch/ui-shop.md`](arch/ui-shop.md) |
-| 8 節 UI: 実験室・学ぶ(8.14・8.15) | [`docs/arch/ui-lab-learn.md`](arch/ui-lab-learn.md) |
+| 8 節 UI: 実験室の入口・play 画面・設定・回路例・問題を作る(8.14 の前半) | [`docs/arch/ui-lab.md`](arch/ui-lab.md) |
+| 8 節 UI: 実験室のグラフの測定点・表示・音・鍵盤のパネル(8.14 の後半) | [`docs/arch/ui-lab-sound.md`](arch/ui-lab-sound.md) |
+| 8 節 UI: 学ぶ(8.15) | [`docs/arch/ui-learn.md`](arch/ui-learn.md) |
 
 ## 9. 開発コマンド
 
