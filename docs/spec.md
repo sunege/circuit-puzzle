@@ -41,6 +41,7 @@
 - 「試行錯誤しやすく(フェーズ 3.49)」→ [`docs/spec/3.49-trial-and-error.md`](spec/3.49-trial-and-error.md)
 - 「部品セットの面(フェーズ 3.50)」→ [`docs/spec/3.50-stage-kit.md`](spec/3.50-stage-kit.md)
 - 「シンセのキット(フェーズ 3.58)」→ [`docs/spec/3.58-synth-kit.md`](spec/3.58-synth-kit.md)
+- 「カーブトレーサーのキット(フェーズ 3.60)」→ [`docs/spec/3.60-curve-tracer.md`](spec/3.60-curve-tracer.md)
 
 ## 素子仕様
 
