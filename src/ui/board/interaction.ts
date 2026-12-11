@@ -53,6 +53,11 @@ export interface InteractionOptions {
   onSourceSettings?(partId: string): void;
   /** 盤面と重ね描きを描き終えるたびに(はじめの案内の層を足す。T63)。部品を選んでいる・配線中かを渡す。 */
   onRendered?(state: { armed: boolean; wiring: boolean }): void;
+  /**
+   * 部品・配線・OUT のタグをドラッグしている間 true、指を離す(取り消す)と false(変わったときだけでなく描くたびに呼ばれる)。
+   * ドラッグ中の仮の盤面は評価を休ませ、指を離してから 1 回だけ評価する(重い面でカクつかないように)。
+   */
+  onMoving?(moving: boolean): void;
 }
 
 export interface BoardInteraction extends TraySink {
@@ -171,6 +176,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
     selection.sync(board, gestures.moving());
     probes.sync(board);
     opts.onRendered?.({ armed: ctx.armed !== null, wiring: gestures.wiring() !== null });
+    opts.onMoving?.(gestures.moving());
   }
 
   /** テスター・オシロのピンを立てる状態の入り切り。片方をオンにすると、もう片方は切れる(ピンは残る)。 */

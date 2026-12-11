@@ -120,7 +120,11 @@ export const mountPlay: MountScreen = (root, store) => {
 
   // 狭い画面では main・side は display: contents で 1 列に並ぶ。広い画面では左に盤、右の列にグラフとトレイ(T34)
   const exampleBar: LabExampleBar | null = stage.lab ? createLabExampleBar(store, () => screen) : null; // 回路例を開いたあとの札(T243)
-  const livePanel = stage.lab ? createLivePanel({ store, stage, svg, toast: (t) => banner.toast(t, 8000), onKnobDrag: (on) => evals.hold(on) }) : null; // 鍵盤のパネル(盤に鍵盤があるときだけ出る。T285)
+  // 盤の評価を休ませる理由は 2 つ(つまみをつかんでいる間 T289・部品などをドラッグしている間)。どちらかがあれば休む
+  let knobHeld = false;
+  let moveHeld = false;
+  const applyHold = (): void => evals.hold(knobHeld || moveHeld);
+  const livePanel = stage.lab ? createLivePanel({ store, stage, svg, toast: (t) => banner.toast(t, 8000), onKnobDrag: (on) => ((knobHeld = on), applyHold()) }) : null; // 鍵盤のパネル(盤に鍵盤があるときだけ出る。T285)
   // 鍵盤のパネルは盤の後ろ。広い画面では左の列の盤の下に横長で入り(T290)、狭い画面は盤 → パネル → グラフ → トレイの 1 列
   const main = h('div', { class: 'play-main' }, ...(exampleBar ? [exampleBar.el] : []), goal, board, ...(livePanel ? [livePanel.el] : []));
   const side = h('div', { class: 'play-side sheet-dock' }, graph, trayEl);
@@ -300,6 +304,11 @@ export const mountPlay: MountScreen = (root, store) => {
     onPartCard: openCard, // 動かせる固定部品の「? 説明」(T88)
     onSourceSettings: (id) => { sheet?.close(); sheet = openSourceSheet(screen, store, id); }, // 実験室の信号源・鍵盤の「設定」(T89・T283)
     onRendered: (state) => coach.update(state),
+    onMoving: (on) => {
+      if (moveHeld === on) return;
+      moveHeld = on;
+      applyHold();
+    },
   });
   coach.update();
   scopeTool?.attach(interaction);

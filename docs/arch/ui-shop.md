@@ -97,4 +97,4 @@
 - `screens/coachController.ts`: `createCoach(opts, enabled): { update(state?) }`。`enabled` は面 1 をクリアしていないとき。
   - バナーの `setCoach`(知らせ・盤面の案内より弱い)、`.graph-run.coach`(run のとき光る)、盤の svg 末尾の `.coach-layer`(wire のとき点線・矢印・`.coach-finger`。reduced-motion では動かさず始点に置く)。
   - 部品を選んでいる間・配線中・測定の演出中は外す。
-- `InteractionOptions.onRendered({ armed, wiring })`(描き終えるたびに案内を更新)、`MeasureControllerOptions.onChange()`(「出力」を押したとき)、`MeasureController.hasRun()`(この画面で一度でも出力したか)。
+- `InteractionOptions.onRendered({ armed, wiring })`(描き終えるたびに案内を更新)、`onMoving(moving)`(ドラッグ中だけ true。評価を休ませる)、`MeasureControllerOptions.onChange()`(「出力」を押したとき)、`MeasureController.hasRun()`(この画面で一度でも出力したか)。

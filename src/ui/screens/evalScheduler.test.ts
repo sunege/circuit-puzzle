@@ -136,4 +136,16 @@ describe('evalScheduler', () => {
     t.runFrames();
     expect(t.done).toEqual([b, a]);
   });
+
+  it('評価ずみの盤面に戻ったら、hold の間に覚えた仮の盤面は評価しない(ドラッグを置けずに戻した)', () => {
+    const t = setup(() => true, 1);
+    const settled = board();
+    t.sched.evaluateNow(settled);
+    t.sched.hold(true);
+    t.sched.schedule(board()); // ドラッグ中の仮の盤面
+    t.sched.schedule(settled); // 置けずに元の盤面へ戻った
+    t.sched.hold(false);
+    t.runFrames();
+    expect(t.done).toEqual([settled]);
+  });
 });

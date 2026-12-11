@@ -84,7 +84,11 @@ export function createEvalScheduler(opts: EvalSchedulerOptions): EvalScheduler {
 
   return {
     schedule(b) {
-      if (b === evaluated || b === pending) return;
+      if (b === evaluated) {
+        pending = null; // 評価ずみの盤面に戻った(ドラッグを置けずに戻した)。休んでいる間に覚えた仮の盤面は捨てる
+        return;
+      }
+      if (b === pending) return;
       pending = b;
       if (held) return;
       const slowPreview = opts.isPreview(b) && lastMs > SLOW_EVAL_MS;
