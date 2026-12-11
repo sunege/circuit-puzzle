@@ -3,7 +3,10 @@ import { GOODS } from '../game/economy';
 import { buyGood } from '../game/goods';
 import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
-import { DESK_GOODS, deskItems } from './deskModel';
+import { KIT_SYNTH_ID } from '../game/economy';
+import { openLabExample } from '../game/labExamples';
+import { kitKey, KIT_SAMPLES } from '../stages/kitSamples';
+import { DESK_GOODS, deskHasSynth, deskItems, synthEntry } from './deskModel';
 
 const save = (coins: number, extra: Partial<SaveData> = {}): SaveData => ({ ...createInitialSave(), coins, ...extra });
 const sum = (xs: readonly { price: number }[]): number => xs.reduce((a, g) => a + g.price, 0);
@@ -38,5 +41,20 @@ describe('deskItems', () => {
     const v = deskItems(save(0, { debugUnlockAll: true }));
     expect(v.items.map((g) => g.id)).toEqual(DESK_GOODS.map((g) => g.id));
     expect(v.countText).toBe('飾り 8 / 8');
+  });
+});
+
+describe('机のシンセサイザー', () => {
+  it('キットを買っているか全開放のときだけ出る。飾りの数には入らない', () => {
+    expect(deskHasSynth(save(0))).toBe(false);
+    expect(deskHasSynth(buyGood(save(2000), KIT_SYNTH_ID))).toBe(true);
+    expect(deskHasSynth(save(0, { debugUnlockAll: true }))).toBe(true);
+    expect(deskItems(buyGood(save(2000), KIT_SYNTH_ID)).countText).toBe('飾り 0 / 8');
+  });
+  it('実験室の盤に鍵盤がなければ先頭の完成品を開く。鍵盤があればそのまま実験室へ', () => {
+    const owned = buyGood(save(2000), KIT_SYNTH_ID);
+    const first = kitKey(KIT_SAMPLES[0].title);
+    expect(synthEntry(owned)).toEqual({ kind: 'open', key: first });
+    expect(synthEntry(openLabExample(owned, first, 0))).toEqual({ kind: 'lab' });
   });
 });

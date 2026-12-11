@@ -69,6 +69,7 @@
   - 飾りは `button.desk-item`(`aria-label` は名前)で、`.desk-items` の `.desk-shelf.left` / `.right` に分ける。右端に `.desk-count`。
   - 1 つもなければ `button.desk-empty` の案内で、押すと `gotoShop`。
   - 一覧の両脇が空く PC 幅(`layout.ts` の `DESK_SIDE_QUERY`、`isDeskSide()`・`onDeskSideChange(listener) → unsubscribe`。CSS は `styles/desk.css` の同じ @media)では、`.desk` が `position: fixed` の全画面の格子(`pointer-events: none`)になり、左右の棚を #app の外の両脇に縦に置く。
+  - **机のシンセサイザー**(飾りの品物ではなくキットの入口): キットを持っている(全開放を含む)と、飾りの最後に `button.desk-item.desk-synth[data-action="desk-synth"]`(絵は `deskSynthIcon()`、`aria-label`「シンセサイザーを弾く」)が出る。数「飾り n / 8」には入らない。純粋な `deskHasSynth(save)`・`synthEntry(save): { kind: 'lab' } | { kind: 'open'; key }`(実験室の盤に鍵盤があれば `lab` = そのまま実験室へ、なければ回路例「シンセのキット」の先頭を `pickLabExample` で開く。盤に作業があれば確かめてから)。
   - 飾りを押すと `openPopover`(`.desk-popover`、題は名前・本文は `fact`)。同じ飾りをもう一度押すと閉じる。ショップの棚のカードの見本は `deskIcon`(`.good-desk-icon`)。
 
 #### 回路の電卓

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DESK_GOODS } from './deskModel';
-import { DESK_ICON_IDS, deskIcon } from './deskIcons';
+import { DESK_ICON_IDS, deskIcon, deskSynthIcon } from './deskIcons';
 
 // テストは DOM なし(node)なので、createElementNS だけの小さな偽物で絵を組み立てる
 interface FakeEl {
@@ -48,6 +48,12 @@ describe('deskIcon', () => {
       expect(svg.getAttribute('data-desk')).toBe(g.id);
       expect(svg.children.length).toBeGreaterThan(0);
     }
+  });
+  it('机のシンセサイザーの絵は飾りの id には入らず、別に作れる', () => {
+    expect(DESK_ICON_IDS).not.toContain('desk-synth');
+    const svg = deskSynthIcon() as unknown as FakeEl;
+    expect(svg.getAttribute('data-desk')).toBe('desk-synth');
+    expect(svg.children.length).toBeGreaterThan(10);
   });
   it('知らない id は例外', () => {
     expect(() => deskIcon('desk-nope')).toThrow();

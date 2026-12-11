@@ -109,6 +109,22 @@ function trophy(): Shape[] {
   ];
 }
 
+/** シンセサイザー(キットを持っているときだけ机に出る。飾りの品物ではないので ICONS には入れない)。 */
+function synth(): Shape[] {
+  const keys: Shape[] = [];
+  for (let i = 0; i < 7; i++) keys.push(rect(5 + i * 4.3, 20, 4.3, 10, 'di-board di-edge'));
+  for (const i of [0, 1, 3, 4, 5]) keys.push(rect(5 + (i + 1) * 4.3 - 1.4, 20, 2.8, 6, 'di-hole'));
+  return [
+    rect(2, 9, 36, 24, 'di-body di-edge', 3),
+    circle(8, 14.5, 2, 'di-metal di-edge'),
+    circle(14.5, 14.5, 2, 'di-metal di-edge'),
+    line('M21 14.5 H27', 'di-line di-dim'),
+    circle(24, 14.5, 1.4, 'di-accent di-edge'),
+    circle(32, 14.5, 1.6, 'di-red'),
+    ...keys,
+  ];
+}
+
 const ICONS: Record<string, () => Shape[]> = {
   'desk-mug': mug,
   'desk-plant': plant,
@@ -120,12 +136,18 @@ const ICONS: Record<string, () => Shape[]> = {
   'desk-trophy': trophy,
 };
 
+const svgOf = (id: string, draw: () => Shape[]): SVGSVGElement =>
+  s('svg', { class: 'desk-icon', 'data-desk': id, viewBox: '0 0 40 40', 'aria-hidden': 'true' }, ...draw());
+
 /** 飾りの id の絵。知らない id は例外。 */
 export function deskIcon(id: string): SVGSVGElement {
   const draw = ICONS[id];
   if (!draw) throw new Error(`${id} の絵はありません`);
-  return s('svg', { class: 'desk-icon', 'data-desk': id, viewBox: '0 0 40 40', 'aria-hidden': 'true' }, ...draw());
+  return svgOf(id, draw);
 }
+
+/** 机のシンセサイザーの絵(`data-desk="desk-synth"`)。 */
+export const deskSynthIcon = (): SVGSVGElement => svgOf('desk-synth', synth);
 
 /** 絵のある飾りの id(テスト用)。 */
 export const DESK_ICON_IDS: readonly string[] = Object.keys(ICONS);
