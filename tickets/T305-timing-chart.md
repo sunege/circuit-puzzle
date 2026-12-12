@@ -40,3 +40,7 @@
 - 判定・星・真理値表のパネルの変更
 
 ## 実装メモ
+- 切り替えのボタンは `measureController` が作って `graphBody` に足す(`play.ts` は触っていない)。400 行の上限は、`measureController.ts` の使っていない import 6 行を消して空けた(ちょうど 400 行)。
+- `timingLanes` の `extra` は `TimingLane[]`(T306 は `voltageLane(base, evaluation, point, stage)` でピンの段を作って渡す。ピンの段の数は `timingToggle.fit` の `timingLaneCount(stage)` にも足すこと)。段に `want`(出力の期待)を足してある。
+- 出力の前は評価がない(`measured` が null)ので、入力は `rows[].in` の段差。演出中(`reserve`)は出力の数字を期待のままにして結果を先に見せない。波形のグラフ・オシロには触れていない。
+- 375 px で面 71 を想定解で出力: 5 段・数字 40 個、「波形」で戻り別の論理の面でも残る、id 65 にボタンなし、なぞると時刻の線と点が出力の段の線の上を動くのを確かめた。時刻の線の上端の札は右端で「波形」ボタンと少し重なる(見た目だけ)。

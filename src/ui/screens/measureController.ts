@@ -1,6 +1,4 @@
-import type { BoardState } from '../../board/model';
 import type { Evaluation } from '../../stages/evaluate';
-import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
 import { createBurnMarks } from '../board/burnMarks';
 import { createFlowLayer } from '../board/flowLayer';
@@ -16,14 +14,11 @@ import { renderBodeGraph } from '../graphBode';
 import { renderSpectrumGraph } from '../graphSpectrum';
 import { renderIvGraph } from '../graphIv';
 import { renderXyGraph } from '../graphXy';
+import { renderTimingGraph } from '../graphTiming';
 import { feedBoardCounts } from './graphModeButton';
-import type { GraphZoom } from '../graphRange';
-import type { LabGraphView } from '../labView';
 import type { LabRefine } from './labRefine';
 import { canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend } from '../measure';
-import type { MeasureHints, MeasureStatus, Measurement, Trend } from '../measure';
-import type { PlaybackView } from '../playback';
-import type { PlaybackKey } from '../playbackKeys';
+import type { MeasureStatus, Measurement, Trend } from '../measure';
 import { attachGraphScrub } from './graphScrub';
 import { renderHead } from './measureHead';
 import { createPlaybackController } from './playbackController';
@@ -31,6 +26,7 @@ import { createPotentialController } from './potentialController';
 import { createSpectrumFollow } from './spectrumFollow';
 import { inputBand } from '../graphInput';
 import { isLiveOn, toggleLiveOn } from './liveState';
+import { createTimingToggle } from './timingToggle';
 import type { MeasureController, MeasureControllerOptions } from './measureTypes';
 
 /** 合格したとき、帯を光らせる時間(CSS の band-glow と同じ)。 */
@@ -42,7 +38,7 @@ export const PASS_HOLD_REDUCED_MS = 600;
 
 export type { MeasureController, MeasureControllerOptions } from './measureTypes';
 
-const RENDERERS = { wave: renderGraph, xy: renderXyGraph, iv: renderIvGraph, spectrum: renderSpectrumGraph, bode: renderBodeGraph } as const;
+const RENDERERS = { wave: renderGraph, xy: renderXyGraph, iv: renderIvGraph, spectrum: renderSpectrumGraph, bode: renderBodeGraph, timing: renderTimingGraph } as const;
 
 /** 「出力」で測定し、結果を見せる流れ(測定前のグラフ・演出・合格の光・前回の線)を受け持つ。 */
 export function createMeasureController(opts: MeasureControllerOptions): MeasureController {
@@ -79,6 +75,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     flow.stop();
   };
   const stamp = h('div', { class: 'g-stamp', role: 'status' }, '一致!');
+  const timing = createTimingToggle(stage, () => refresh()); // 論理の面の「タイミング | 波形」(T305)
+  if (timing) opts.graphBody.append(timing.el);
 
   /** 合格か(実験室は判定しない。T72。answer の面は judge が合格にしない。T106)。 */
   const passed = (ev: Evaluation): boolean => !stage.lab && measureOutcome(ev) === 'pass';
@@ -146,6 +144,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     runButton.disabled = blocked;
     if (opts.zoomButton) opts.zoomButton.disabled = busy();
     if (opts.mode) opts.mode.el.disabled = busy();
+    timing?.setDisabled(busy());
     dot.hidden = status !== 'stale';
     runButton.setAttribute('aria-label', runOverride ?? (status === 'stale' ? `${runLabel}(回路が変わりました)` : runLabel));
   };
@@ -180,7 +179,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
 
   const drawGraph = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
     const issues = live?.issues ?? [];
-    geometry = (RENDERERS[opts.mode?.get() ?? 'wave'])(graphSvg, {
+    timing?.fit(opts.graphBody);
+    geometry = (RENDERERS[timing?.active() ? 'timing' : (opts.mode?.get() ?? 'wave')])(graphSvg, {
       stage,
       target,
       issues,
@@ -202,7 +202,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       scopeLines: status !== 'none' && measurement ? opts.scope?.lines(measurement.evaluation, trace === 'ghost') : opts.scope?.early(), // オシロ(T257)
       hidePrevious: previousHidden,
       onTogglePrevious: stage.lab ? undefined : togglePrevious,
-      legendReserve: opts.zoomButton?.offsetWidth ?? 0,
+      legendReserve: Math.max(opts.zoomButton?.offsetWidth ?? 0, timing?.el.offsetWidth ?? 0),
     });
     showBurnMarksAt(graphSvg, burnT);
     if (stage.lab || canViewPuzzle(stage)) hcursor.show(geometry, opts.labView?.().cursors ?? []);
@@ -243,7 +243,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     if (probeN > 0) opts.mode?.setCount(probeN);
     if (probeN > 0) opts.mode?.setCurrents((measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'current').length ?? 0); // 電圧 1 つ + 電流計でも XY(T294)
     if (stage.lab && opts.mode) feedBoardCounts(opts.mode, opts.getShown?.() ?? opts.getPresent());
-    const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, inputHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, switchMarkKey(stage, opts.getShown?.() ?? opts.getPresent()), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? '', opts.scope?.key() ?? '', opts.targetToggle?.key() ?? ''].join(':');
+    const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, inputHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, switchMarkKey(stage, opts.getShown?.() ?? opts.getPresent()), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? '', opts.scope?.key() ?? '', opts.targetToggle?.key() ?? '', timing?.key() ?? ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;
       playback.redrawn(draw(trace, status));
@@ -394,6 +394,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       window.clearTimeout(holdTimer);
       holdTimer = 0;
       stamp.remove();
+      timing?.el.remove();
     },
   };
 }

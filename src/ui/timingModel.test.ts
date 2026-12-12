@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import { withFixedParts } from '../board/model';
+import type { BoardState } from '../board/model';
+import { evaluateBoard } from '../stages/evaluate';
+import { allStages, getStage } from '../stages';
+import type { StageDef } from '../stages/types';
+import { splitOverline, timingBands, timingLaneCount, timingLanes, timingMinHeight, TIMING_POINTS } from './timingModel';
+
+const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
+const logicStages = (): StageDef[] => allStages().filter((s) => s.judge.type === 'logic');
+const texts = (cells: { text: string }[]): string[] => cells.map((c) => c.text);
+
+describe('timingBands', () => {
+  it('論理の面の全部で、各行の atS が自分の区間に入り、区間は観測時間を等分する', () => {
+    const stages = logicStages();
+    expect(stages.length).toBeGreaterThanOrEqual(11);
+    for (const stage of stages) {
+      const bands = timingBands(stage);
+      expect(bands.length, `面 ${stage.id}`).toBe(stage.judge.type === 'logic' ? stage.judge.rows.length : -1);
+      bands.forEach((b, k) => {
+        expect(b.atS, `面 ${stage.id} 行 ${k}`).toBeGreaterThanOrEqual(b.t0);
+        expect(b.atS, `面 ${stage.id} 行 ${k}`).toBeLessThanOrEqual(b.t1);
+        expect(b.t0).toBeCloseTo((k * stage.durationS) / bands.length, 9);
+        expect(b.t1).toBeCloseTo(((k + 1) * stage.durationS) / bands.length, 9);
+      });
+    }
+  });
+
+  it('面 69 の区間は 0〜0.5・0.5〜1・1〜1.5・1.5〜2', () => {
+    const b = timingBands(getStage(69));
+    expect(b.map((x) => [x.t0, x.t1])).toEqual([[0, 0.5], [0.5, 1], [1, 1.5], [1.5, 2]]);
+  });
+
+  it('論理の面でなければ空', () => {
+    expect(timingBands(getStage(1))).toEqual([]);
+    expect(timingLanes(getStage(1), null)).toEqual([]);
+  });
+});
+
+describe('入力の札の印', () => {
+  it('すべての論理の面で、judge.inputs の名前ごとに同じ札の印が stage.markers にある', () => {
+    for (const stage of logicStages()) {
+      if (stage.judge.type !== 'logic') continue;
+      for (const name of stage.judge.inputs) expect(stage.markers.some((m) => m.label === name), `面 ${stage.id} の ${name}`).toBe(true);
+    }
+  });
+});
+
+describe('timingLanes', () => {
+  const stage = getStage(68);
+
+  it('面 68 の想定解: 段は A・B・OUT の順で、OUT は 0・1・1・0 で全部 ok、A は 1・1・0・0', () => {
+    const ev = evaluateBoard(stage, solution(stage));
+    const lanes = timingLanes(stage, ev);
+    expect(lanes.map((l) => l.name)).toEqual(['A', 'B', 'OUT']);
+    expect(lanes.map((l) => l.kind)).toEqual(['in', 'in', 'out']);
+    const out = lanes[2];
+    expect(texts(out.cells)).toEqual(['0', '1', '1', '0']);
+    expect(out.cells.every((c) => c.tone === 'ok')).toBe(true);
+    expect(texts(lanes[0].cells)).toEqual(['1', '1', '0', '0']);
+    expect(texts(lanes[1].cells)).toEqual(['1', '0', '1', '0']);
+    expect(lanes[0].cells.every((c) => c.tone === 'plain')).toBe(true);
+    for (const l of lanes) expect(l.series?.values.length).toBe(TIMING_POINTS);
+    expect(out.want).toEqual([0, 1, 1, 0]);
+  });
+
+  it('想定解の NAND を 1 つ外した盤では OUT に ng か undecided が出る', () => {
+    const board = solution(stage);
+    const broken: BoardState = { ...board, parts: board.parts.filter((p) => p.id !== 'p1') };
+    const ev = evaluateBoard(stage, broken);
+    expect(ev.issues).toEqual([]);
+    const out = timingLanes(stage, ev)[2];
+    expect(out.cells.some((c) => c.tone === 'ng' || c.tone === 'undecided')).toBe(true);
+  });
+
+  it('評価なしでは入力が rows[].in の段差、出力が期待の数字(expect)で線はない', () => {
+    const lanes = timingLanes(stage, null);
+    expect(texts(lanes[0].cells)).toEqual(['1', '1', '0', '0']);
+    expect(texts(lanes[1].cells)).toEqual(['1', '0', '1', '0']);
+    expect(texts(lanes[2].cells)).toEqual(['0', '1', '1', '0']);
+    expect(lanes[2].cells.every((c) => c.tone === 'expect')).toBe(true);
+    expect(lanes[2].series).toBeNull();
+    // 入力の段差は区間ごとに 5 V か 0 V(最後の点も最後の行の値)
+    const a = lanes[0].series?.values ?? [];
+    expect(a[0]).toBe(5);
+    expect(a[a.length - 1]).toBe(0);
+  });
+
+  it('extra は入力と出力の間に入る', () => {
+    const pin = { name: 'CH1', kind: 'pin' as const, color: 'ch1' as const, series: null, cells: [], want: null };
+    expect(timingLanes(stage, null, [pin]).map((l) => l.name)).toEqual(['A', 'B', 'CH1', 'OUT']);
+  });
+
+  it('面 71(入力 3・出力 2)の段の数は 5、面 69 の名前は上線で分かれる', () => {
+    expect(timingLanes(getStage(71), null)).toHaveLength(5);
+    expect(timingLaneCount(getStage(71))).toBe(5);
+    expect(timingLaneCount(getStage(71), 2)).toBe(7);
+    expect(timingMinHeight(7)).toBe(18 + 18 + 22 * 7);
+    const names = timingLanes(getStage(69), null).map((l) => l.name);
+    expect(names).toEqual(['S̄', 'R̄', 'Q', 'Q̄']);
+    expect(names.map((n) => splitOverline(n))).toEqual([
+      { base: 'S', overline: true },
+      { base: 'R', overline: true },
+      { base: 'Q', overline: false },
+      { base: 'Q', overline: true },
+    ]);
+  });
+});

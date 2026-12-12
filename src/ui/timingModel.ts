@@ -1,0 +1,156 @@
+// 論理の面のタイミングチャート(T305)の段の模型。DOM に触れない純粋なロジック。
+// 描くのは graphTiming.ts、切り替えのボタンは screens/timingToggle.ts。
+import { logicBit, nearestStepIndex } from '../judge/judge';
+import type { Evaluation } from '../stages/evaluate';
+import type { StageDef } from '../stages/types';
+import { sampleWindow } from './graphRange';
+import type { Series } from './graphRange';
+import { readProbe } from '../sim/probe';
+import { pointKey } from './tester';
+
+/** 線の点の数(観測時間を等分)。演出の輝点と再生の丸がこの点列の上を動く。 */
+export const TIMING_POINTS = 400;
+
+/** 寸法 [px]。段の高さは 24 が標準で、領域が高ければ 44 まで、低くても 22 未満にはしない。 */
+export const TIMING_LAYOUT = { legend: 18, axis: 18, label: 44, minLane: 22, maxLane: 44, pad: 5 } as const;
+
+/** 入力の「1」を描く高さ [V]。測っていないとき(段差)に使う。 */
+export const TIMING_HIGH_V = 5;
+
+/** 真理値表の 1 行に当たる時間の区間と、読む時刻。 */
+export interface TimingBand {
+  t0: number;
+  t1: number;
+  atS: number;
+}
+
+type LogicSpec = Extract<StageDef['judge'], { type: 'logic' }>;
+
+const logicSpec = (stage: StageDef): LogicSpec | null => (stage.judge.type === 'logic' ? stage.judge : null);
+
+/** 行ごとの区間(観測時間を行の数で等分)。論理の面でなければ空。 */
+export function timingBands(stage: StageDef): TimingBand[] {
+  const spec = logicSpec(stage);
+  if (!spec) return [];
+  const n = spec.rows.length;
+  const d = stage.durationS;
+  return spec.rows.map((row, k) => ({ t0: (k * d) / n, t1: ((k + 1) * d) / n, atS: row.atS }));
+}
+
+/** 段の種類。in = 入力、pin = オシロのピン、out = 出力。 */
+export type LaneKind = 'in' | 'pin' | 'out';
+
+/** 段の色の目印(CSS の `c-…`)。 */
+export type LaneColor = 'in' | 'ch1' | 'ch2' | `probe-${number}`;
+
+/** 数字の見せ方。expect = 測る前の期待(薄い色)。 */
+export type CellTone = 'plain' | 'ok' | 'ng' | 'undecided' | 'expect';
+
+export interface TimingCell {
+  text: '0' | '1' | '?';
+  tone: CellTone;
+}
+
+export interface TimingLane {
+  /** 左の札の名前(上線の合成文字を含むことがある。splitOverline で分ける)。 */
+  name: string;
+  kind: LaneKind;
+  color: LaneColor;
+  /** 電圧の点列(TIMING_POINTS 点、0〜観測時間)。出力の前の出力の段は null。 */
+  series: Series | null;
+  /** 行ごとの数字。 */
+  cells: TimingCell[];
+  /** 出力の段の、真理値表の期待(行ごと)。出力以外は null。 */
+  want: (0 | 1)[] | null;
+}
+
+/** 名前の上線の合成文字(U+0304)を分ける。`S̄` → { base: 'S', overline: true }。 */
+export function splitOverline(name: string): { base: string; overline: boolean } {
+  const base = name.replace(/̄/g, '');
+  return { base, overline: base !== name };
+}
+
+/** 段の数(入力 + ピン + 出力)。高さの足りない領域を広げるのに使う。 */
+export function timingLaneCount(stage: StageDef, pins = 0): number {
+  const spec = logicSpec(stage);
+  return spec ? spec.inputs.length + pins + stage.probes.length : 0;
+}
+
+/** 段が `TIMING_LAYOUT.minLane` を割らない領域の高さ [px]。 */
+export const timingMinHeight = (lanes: number): number => TIMING_LAYOUT.legend + TIMING_LAYOUT.axis + TIMING_LAYOUT.minLane * lanes;
+
+/** 数字を 0 / 1 / ? にする(決まらないとき ?)。 */
+const bitCell = (v: number): TimingCell => {
+  const bit = logicBit(v);
+  return bit === null ? { text: '?', tone: 'undecided' } : { text: String(bit) as '0' | '1', tone: 'plain' };
+};
+
+/** 点 (x, y) の節点の電圧の列(評価の全ステップ)。なければ null。 */
+function nodeVoltages(evaluation: Evaluation, p: { x: number; y: number }): { times: ArrayLike<number>; values: ArrayLike<number> } | null {
+  const node = evaluation.pointNodes?.[pointKey(p)];
+  const sim = evaluation.sim;
+  if (!sim || node === undefined) return null;
+  const values = sim.voltages[node];
+  return values && values.length > 0 ? { times: sim.times, values } : null;
+}
+
+/** 行ごとの 0/1 を、各区間の間ずっと続く段差の点列にする(測る前の入力)。 */
+function stepSeries(bands: readonly TimingBand[], bits: readonly (0 | 1)[], durationS: number): Series {
+  const values = new Float64Array(TIMING_POINTS);
+  for (let i = 0; i < TIMING_POINTS; i++) {
+    const t = (durationS * i) / (TIMING_POINTS - 1);
+    const found = bands.findIndex((b) => t < b.t1);
+    values[i] = (bits[found < 0 ? bands.length - 1 : found] ?? 0) * TIMING_HIGH_V;
+  }
+  return { t0: 0, t1: durationS, values };
+}
+
+/** 点の電圧の段(入力・ピン)。時刻の点列と、各行の読む時刻の数字。 */
+export function voltageLane(
+  base: Pick<TimingLane, 'name' | 'kind' | 'color'>,
+  evaluation: Evaluation,
+  point: { x: number; y: number },
+  stage: StageDef,
+): TimingLane {
+  const spec = logicSpec(stage);
+  const v = nodeVoltages(evaluation, point);
+  const rows = spec?.rows ?? [];
+  if (!v) return { ...base, series: null, cells: rows.map(() => ({ text: '?', tone: 'undecided' })), want: null };
+  const series: Series = { t0: 0, t1: stage.durationS, values: sampleWindow(v.times, v.values, 0, stage.durationS, TIMING_POINTS) };
+  const cells = rows.map((row) => bitCell(v.values[nearestStepIndex(v.times, row.atS)] ?? 0));
+  return { ...base, series, cells, want: null };
+}
+
+/**
+ * タイミングチャートの段(上から 入力 → extra(オシロのピン。T306)→ 出力)。
+ * evaluation が null(出力の前)なら、入力は真理値表の in の段差と数字、出力は期待の数字(tone expect)だけ。
+ * 入力は judge.inputs の名前と同じ札の印(stage.markers)の点の電圧。出力は stage.probes の電圧と judge.logic のマス。
+ */
+export function timingLanes(stage: StageDef, evaluation: Evaluation | null, extra: readonly TimingLane[] = []): TimingLane[] {
+  const spec = logicSpec(stage);
+  if (!spec) return [];
+  const bands = timingBands(stage);
+  const ev = evaluation?.sim ? evaluation : null;
+  const inputs = spec.inputs.map((name, i): TimingLane => {
+    const base = { name, kind: 'in' as const, color: 'in' as const };
+    const marker = stage.markers.find((m) => m.label === name);
+    if (ev && marker) return voltageLane(base, ev, marker, stage);
+    const bits = spec.rows.map((r) => r.in[i]);
+    return { ...base, series: stepSeries(bands, bits, stage.durationS), cells: bits.map((b) => ({ text: String(b) as '0' | '1', tone: 'plain' })), want: null };
+  });
+  const logic = ev?.judge?.logic ?? null;
+  const outputs = stage.probes.map((probe, k): TimingLane => {
+    const base = { name: probe.label || `OUT${k + 1}`, kind: 'out' as const, color: `probe-${k}` as const };
+    const want = spec.rows.map((r) => r.out[k]);
+    const probeRef = ev?.probes[k];
+    const series: Series | null = ev?.sim && probeRef ? { t0: 0, t1: stage.durationS, values: sampleWindow(ev.sim.times, readProbe(ev.sim, probeRef), 0, stage.durationS, TIMING_POINTS) } : null;
+    const cells = spec.rows.map((_, r): TimingCell => {
+      const c = logic?.[r]?.[k];
+      if (!c) return { text: String(want[r]) as '0' | '1', tone: 'expect' };
+      if (c.bit === null) return { text: '?', tone: 'undecided' };
+      return { text: String(c.bit) as '0' | '1', tone: c.ok ? 'ok' : 'ng' };
+    });
+    return { ...base, series, cells, want };
+  });
+  return [...inputs, ...extra, ...outputs];
+}

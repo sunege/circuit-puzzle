@@ -1,0 +1,90 @@
+/* 論理の面のタイミングチャート(T305)と「タイミング | 波形」の切り替え */
+
+/* 凡例の行の右端(ripple の面の「判定区間を拡大」と同じ位置)。見た目は小さく、タップの領域は ::before で広げる */
+.graph-view-seg {
+  position: absolute;
+  top: 1px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+}
+
+.graph-view-btn {
+  position: relative;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.graph-view-btn:first-child { border-radius: 999px 0 0 999px; }
+.graph-view-btn:last-child { border-radius: 0 999px 999px 0; border-left-width: 0; }
+
+.graph-view-btn::before {
+  content: '';
+  position: absolute;
+  inset: -6px -1px -10px -1px;
+}
+
+.graph-view-btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.graph-view-btn[aria-pressed='true'] + .graph-view-btn,
+.graph-view-btn + .graph-view-btn[aria-pressed='true'] { border-left-width: 1px; }
+
+.graph-view-btn:disabled { cursor: default; opacity: 0.5; }
+.graph-view-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---- タイミングチャートの本体 ---- */
+.graph-svg .g-tm-band { fill: var(--text); fill-opacity: 0.06; }
+.graph-svg .g-tm-lane { stroke: var(--border); stroke-width: 1; }
+.graph-svg .g-tm-sep { stroke: var(--text-dim); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.6; }
+.graph-svg .g-tm-tick,
+.graph-svg .g-tm-at { stroke: var(--text-dim); }
+.graph-svg .g-tm-at { fill: var(--text-dim); stroke: none; }
+
+/* 期待(白い点線。ライトでは文字色) */
+.graph-svg .g-tm-expect { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.85; }
+
+.graph-svg .g-tm-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.graph-svg .g-tm-out { stroke-width: 2; }
+
+/* 色: 入力 = 音の面の入力と同じ --out-3、ピン = --scope-1・--scope-2、出力 = 測定点の色 */
+.graph-svg .g-tm-line.c-in { stroke: var(--out-3); }
+.graph-svg .g-tm-line.c-ch1 { stroke: var(--scope-1); }
+.graph-svg .g-tm-line.c-ch2 { stroke: var(--scope-2); }
+.graph-svg .g-tm-label,
+.graph-svg .g-tm-over { font-size: 11px; font-weight: 700; }
+.graph-svg .g-tm-label.c-in { fill: var(--out-3); }
+.graph-svg .g-tm-label.c-ch1 { fill: var(--scope-1); }
+.graph-svg .g-tm-label.c-ch2 { fill: var(--scope-2); }
+.graph-svg .g-tm-label.c-probe-0 { fill: var(--out); }
+.graph-svg .g-tm-label.c-probe-1 { fill: var(--out-2); }
+.graph-svg .g-tm-over { stroke-width: 1.5; }
+.graph-svg .g-tm-over.c-in { stroke: var(--out-3); }
+.graph-svg .g-tm-over.c-ch1 { stroke: var(--scope-1); }
+.graph-svg .g-tm-over.c-ch2 { stroke: var(--scope-2); }
+.graph-svg .g-tm-over.c-probe-0 { stroke: var(--out); }
+.graph-svg .g-tm-over.c-probe-1 { stroke: var(--out-2); }
+
+/* 盤を変えたあとの前回の測定は薄く */
+.graph-svg .g-tm-data.ghost { opacity: 0.35; }
+
+/* 0・1 の数字(12 px 太字)と、線と重なっても読める暗い下地 */
+.graph-svg .g-tm-chip { fill: var(--surface); fill-opacity: 0.88; stroke: none; }
+.graph-svg .g-tm-num { fill: var(--text); font-size: 12px; font-weight: 700; stroke: none; }
+.graph-svg .g-tm-cell.tone-ok .g-tm-num { fill: var(--accent); }
+.graph-svg .g-tm-cell.tone-expect .g-tm-num { fill: var(--text-dim); font-weight: 400; }
+.graph-svg .g-tm-cell.tone-ng .g-tm-num,
+.graph-svg .g-tm-cell.tone-undecided.kind-out .g-tm-num { fill: var(--danger); }
+.graph-svg .g-tm-cell.tone-ng .g-tm-chip,
+.graph-svg .g-tm-cell.tone-undecided.kind-out .g-tm-chip { fill: color-mix(in srgb, var(--danger) 22%, var(--surface)); fill-opacity: 1; }
+.graph-svg .g-tm-cell.tone-undecided:not(.kind-out) .g-tm-num { fill: var(--warn); }

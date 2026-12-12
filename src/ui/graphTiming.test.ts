@@ -1,0 +1,107 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { withFixedParts } from '../board/model';
+import { evaluateBoard } from '../stages/evaluate';
+import { getStage } from '../stages';
+import { getTarget } from '../stages/target';
+import type { StageDef } from '../stages/types';
+import type { GraphInput } from './graph';
+import { renderTimingGraph } from './graphTiming';
+
+// 子を覚える小さな偽の DOM(graphIv.test と同じ)
+interface FakeEl {
+  tagName: string;
+  attrs: Map<string, string>;
+  children: (FakeEl | string)[];
+  clientWidth: number;
+  clientHeight: number;
+  setAttribute(k: string, v: string): void;
+  getAttribute(k: string): string | null;
+  append(...c: (FakeEl | string)[]): void;
+  replaceChildren(...c: (FakeEl | string)[]): void;
+}
+function fakeEl(tag: string): FakeEl {
+  const el: FakeEl = {
+    tagName: tag, attrs: new Map(), children: [], clientWidth: 375, clientHeight: 180,
+    setAttribute: (k, v) => void el.attrs.set(k, v),
+    getAttribute: (k) => el.attrs.get(k) ?? null,
+    append: (...c) => void el.children.push(...c),
+    replaceChildren: (...c) => void (el.children = [...c]),
+  };
+  return el;
+}
+beforeEach(() => vi.stubGlobal('document', { createElementNS: (_ns: string, tag: string) => fakeEl(tag) }));
+afterEach(() => vi.unstubAllGlobals());
+
+const all = (el: FakeEl): FakeEl[] => el.children.flatMap((c) => (typeof c === 'string' ? [] : [c, ...all(c)]));
+const withClass = (svg: FakeEl, cls: string): FakeEl[] => all(svg).filter((e) => (e.getAttribute('class') ?? '').split(' ').includes(cls));
+const num = (e: FakeEl, k: string): number => Number(e.getAttribute(k));
+
+const draw = (stage: StageDef, measured: boolean, trace: GraphInput['trace'] = 'solid') => {
+  const svg = fakeEl('svg');
+  const ev = measured ? evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires)) : null;
+  const geometry = renderTimingGraph(svg as unknown as SVGSVGElement, { stage, target: getTarget(stage), issues: [], measured: ev, trace });
+  return { svg, geometry };
+};
+
+describe('renderTimingGraph', () => {
+  it('面 68: 段 3 つ × 行 4 = 数字 12、読む時刻の三角 4、時間軸の左右が枠の端', () => {
+    const stage = getStage(68);
+    const { svg, geometry } = draw(stage, true);
+    expect(withClass(svg, 'g-tm-cell')).toHaveLength(12);
+    expect(withClass(svg, 'g-tm-at')).toHaveLength(4);
+    expect(withClass(svg, 'g-tm-label')).toHaveLength(3);
+    expect(geometry.xAt(0)).toBe(geometry.box.x0);
+    expect(geometry.xAt(stage.durationS)).toBe(geometry.box.x1);
+    expect(geometry.paths).toHaveLength(1);
+    expect(geometry.paths[0].length).toBe(geometry.n * 2);
+    expect(geometry.box.y1).toBeLessThan(geometry.box.y0);
+    // 1 つおきの帯 2 本・区切りの点線 3 本・期待の点線(凡例の見本を除く)1 本
+    expect(withClass(svg, 'g-tm-band')).toHaveLength(2);
+    expect(withClass(svg, 'g-tm-sep')).toHaveLength(3);
+    expect(withClass(svg, 'g-tm-expect').filter((e) => e.tagName === 'polyline')).toHaveLength(1);
+  });
+
+  it('面 71: 段 5 つ × 行 8 = 数字 40。段は 22 px 以上で、出力の段の線が paths になる', () => {
+    const stage = getStage(71);
+    const { svg, geometry } = draw(stage, true);
+    expect(withClass(svg, 'g-tm-cell')).toHaveLength(40);
+    expect(withClass(svg, 'g-tm-at')).toHaveLength(8);
+    expect(geometry.paths).toHaveLength(2);
+    expect((geometry.box.y0 - geometry.box.y1) / 5).toBeGreaterThanOrEqual(22);
+  });
+
+  it('出力の前: 数字は期待(expect)で、出力の線はなく paths は空', () => {
+    const { svg, geometry } = draw(getStage(68), false);
+    expect(withClass(svg, 'tone-expect')).toHaveLength(4);
+    expect(withClass(svg, 'g-out')).toHaveLength(0);
+    expect(geometry.paths).toHaveLength(1);
+    expect(geometry.paths[0]).toHaveLength(0);
+    expect(geometry.valueAt?.(0, 0.5)).toBeNull();
+  });
+
+  it('演出中(reserve)は出力の線を描かず、出力の数字は期待のまま。paths はある', () => {
+    const { svg, geometry } = draw(getStage(68), true, 'reserve');
+    expect(withClass(svg, 'g-out').filter((e) => e.tagName === 'polyline')).toHaveLength(0);
+    expect(withClass(svg, 'tone-expect')).toHaveLength(4);
+    expect(geometry.paths[0].length).toBeGreaterThan(0);
+  });
+
+  it('盤を変えたあと(ghost)は薄くして、paths は空', () => {
+    const { svg, geometry } = draw(getStage(68), true, 'ghost');
+    expect(withClass(svg, 'g-tm-data')[0].getAttribute('class')).toContain('ghost');
+    expect(geometry.paths[0]).toHaveLength(0);
+  });
+
+  it('上線の名前(面 69)は文字から合成文字を除き、線を足す', () => {
+    const { svg } = draw(getStage(69), false);
+    expect(withClass(svg, 'g-tm-over')).toHaveLength(3); // S̄・R̄・Q̄
+    for (const e of withClass(svg, 'g-tm-label')) expect(e.children.join('')).not.toContain('̄');
+  });
+
+  it('yAt と vAt は最初の出力の段の 0〜5 V で、互いに逆', () => {
+    const { geometry } = draw(getStage(68), true);
+    expect(geometry.yAt(0)).toBeGreaterThan(geometry.yAt(5));
+    expect(geometry.vAt(geometry.yAt(3.2))).toBeCloseTo(3.2, 6);
+    expect(num(withClass(draw(getStage(68), true).svg, 'g-frame')[0], 'x')).toBe(geometry.box.x0);
+  });
+});
