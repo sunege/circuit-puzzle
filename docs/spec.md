@@ -42,6 +42,7 @@
 - 「部品セットの面(フェーズ 3.50)」→ [`docs/spec/3.50-stage-kit.md`](spec/3.50-stage-kit.md)
 - 「シンセのキット(フェーズ 3.58)」→ [`docs/spec/3.58-synth-kit.md`](spec/3.58-synth-kit.md)
 - 「カーブトレーサーのキット(フェーズ 3.60)」→ [`docs/spec/3.60-curve-tracer.md`](spec/3.60-curve-tracer.md)
+- 「お絵かきのキット(フェーズ 3.61)」→ [`docs/spec/3.61-xy-drawing.md`](spec/3.61-xy-drawing.md)
 
 ## 素子仕様
 
