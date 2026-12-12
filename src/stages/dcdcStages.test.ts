@@ -1,4 +1,4 @@
-// DC-DC コンバータの面(T308・T309): 面 113 PWM・114 刻む・115 降圧・116 同期整流・117 昇圧・118 反転の想定解の誤差 0 と、通らない・通る盤面の誤差(管理者が本物のシミュレータと判定で確かめた値)。
+// DC-DC コンバータの面(T308〜T310): 面 113 PWM・114 刻む・115 降圧・116 同期整流・117 昇圧・118 反転・119 LED・120 ボスの想定解の誤差 0 と、通らない・通る盤面の誤差(管理者が本物のシミュレータと判定で確かめた値)。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
@@ -229,5 +229,122 @@ describe('面 118 マイナスを作る', () => {
     const ev = evaluateBoard(st, solution(st));
     const v = ev.sim?.voltages[ev.pointNodes?.['18,6'] ?? 0];
     expect(v?.[v.length - 1]).toBeCloseTo(-3.22, 1);
+  });
+});
+
+describe('面 119 LED ドライバ', () => {
+  const st = getStage(119);
+  it('定義と想定解(誤差 0。LED に約 14 mA)', () => {
+    solves(st);
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.05 });
+    expect([st.durationS, st.fastWave]).toEqual([0.2, true]);
+    expect(st.probes).toEqual([{ kind: 'current', fixedPartId: 'a1', label: 'LED の電流' }]);
+    const ev = evaluateBoard(st, solution(st));
+    expect(ev.sim?.currents.a1?.at(-1)).toBeCloseTo(0.0145, 3);
+    expect(ev.sim?.voltages[ev.pointNodes?.['18,4'] ?? 0]?.at(-1)).toBeCloseTo(7.88, 1);
+  });
+  it('通らない: 抵抗の値の違い', () => {
+    expectCase(st, variant(st, { value: { p4: 47 } }), 0.2142, false);
+    expectCase(st, variant(st, { value: { p4: 220 } }), 0.191, false);
+  });
+  it('通らない: LED の数・向き・抵抗なし', () => {
+    // 追加する部品の id は固定の電流計(a1)と重ねない
+    // LED 2 個: 3 個目の場所は配線で飛ばす
+    expectCase(st, variant(st, { drop: ['p3'], wires: [w('z1', [21, 8], [21, 10])] }), 0.4064, false);
+    // LED 4 個: 抵抗を右の列へ移して 4 個目を足す
+    const four = variant(st, {
+      drop: ['p4'],
+      parts: [
+        { id: 'x1', type: 'led', x: 21, y: 10, rot: 0 },
+        { id: 'x2', type: 'resistor', x: 23, y: 10, rot: 90, value: 100 },
+      ],
+    });
+    expectCase(st, four, 0.3129, false);
+    const reversed = variant(st, { drop: ['p1'], parts: [{ id: 'x1', type: 'led', x: 21, y: 6, rot: 270 }] });
+    expectCase(st, reversed, 0.4946, false);
+    expectCase(st, variant(st, { drop: ['p4'], wires: [w('z1', [21, 10], [21, 12])] }), 0.6633, false);
+  });
+});
+
+describe('面 120 ボス: USB 充電器', () => {
+  const st = getStage(120);
+  const node = (b: BoardState, at: string): Float64Array => {
+    const ev = evaluateBoard(st, b);
+    return ev.sim?.voltages[ev.pointNodes?.[at] ?? 0] ?? new Float64Array();
+  };
+  const mean = (v: Float64Array, fromS: number, toS: number): number => {
+    const part = v.slice(Math.round(fromS / 1e-5), Math.round(toS / 1e-5));
+    return part.reduce((a, b) => a + b, 0) / part.length;
+  };
+  const shorted = (b: BoardState): void => {
+    expect(passes(st, b)).toBe(false);
+    expect(evaluateBoard(st, b).sim?.short).not.toBeNull();
+  };
+  it('定義と想定解(誤差 0。電源が 9 V から 6 V に下がっても平均 5 V)', () => {
+    expect(validateStage(JSON.parse(JSON.stringify(st)))).toBeTruthy();
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.07, precision: 0.03 });
+    expect([st.durationS, st.dtS, st.fastWave]).toEqual([0.3, 1e-5, true]);
+    const ev = evaluateBoard(st, solution(st));
+    expect(ev.issues).toEqual([]);
+    expect(ev.burned).toEqual([]);
+    expect(ev.sim?.warnings).toEqual([]);
+    expect(ev.judge).toMatchObject({ passed: true, error: 0 });
+    const supply = node(solution(st), '1,4');
+    expect([supply[Math.round(0.14 / 1e-5)], supply[Math.round(0.16 / 1e-5)]].map(Math.round)).toEqual([9, 6]);
+    const out = node(solution(st), '24,8');
+    expect(mean(out, 0.1, 0.149)).toBeCloseTo(5, 1);
+    expect(mean(out, 0.25, 0.3)).toBeCloseTo(5, 1);
+  });
+  it('通らない: 積分の抵抗・コンデンサ', () => {
+    expectCase(st, variant(st, { value: { p5: 1e-7 } }), 0.0999, false);
+    expectCase(st, variant(st, { value: { p5: 2.2e-6 } }), 0.155, false);
+    // 22 kΩ は誤差は小さいがショートする
+    shorted(variant(st, { value: { p3: 22000 } }));
+  });
+  it('通らない: 分圧の値の違い・分圧なし', () => {
+    shorted(variant(st, { value: { p1: 22000 } }));
+    expectCase(st, variant(st, { value: { p2: 22000 } }), 0.2438, false);
+    expectCase(st, variant(st, { drop: ['p1', 'p2'], dropWires: ['w1', 'w2'], wires: [w('z1', [24, 8], [24, 4])] }), 0.4478, false);
+  });
+  it('通らない: 比例だけ・比較器のまま・REF を VSET に直接・+ − 逆', () => {
+    const proportional = variant(st, { drop: ['p5'], parts: [{ id: 'a1', type: 'resistor', x: 7, y: 6, rot: 0, value: 22000 }] });
+    expectCase(st, proportional, 0.3375, false);
+    // FB を − に直接(抵抗もコンデンサもなし)
+    const comparator = variant(st, { drop: ['p3', 'p5'], dropWires: ['w7', 'w8'], wires: [w('z1', [5, 8], [7, 8])] });
+    expectCase(st, comparator, 0.1349, false);
+    const open = variant(st, {
+      drop: ['p3', 'p4', 'p5'],
+      dropWires: ['w6', 'w7', 'w8', 'w9'],
+      wires: [w('z1', [4, 10], [4, 6]), w('z2', [4, 6], [10, 6])],
+    });
+    expectCase(st, open, 0.5439, false);
+    // VSET を − へ、M(FB からの抵抗)を + へ
+    const swapped = variant(st, {
+      drop: ['p3'],
+      dropWires: ['w6', 'w7'],
+      parts: [{ id: 'a1', type: 'resistor', x: 5, y: 12, rot: 0, value: 10000 }],
+      wires: [
+        w('z1', [4, 10], [7, 8]), w('z2', [5, 8], [5, 12]), w('z3', [7, 12], [7, 10]),
+        w('z4', [7, 6], [6, 7]), w('z5', [6, 7], [6, 11]), w('z6', [6, 11], [7, 10]),
+      ],
+    });
+    expectCase(st, swapped, 1.0351, false);
+  });
+  it('合格: 積分の抵抗 4.7 kΩ・分圧の同じ比・PI', () => {
+    expectCase(st, variant(st, { value: { p3: 4700 } }), 0.0377, true);
+    expectCase(st, variant(st, { value: { p1: 22000, p2: 22000 } }), 0.0354, true);
+    expectCase(st, variant(st, { value: { p1: 4700, p2: 4700 } }), 0.0229, true);
+    const free = withoutKit(st);
+    expectCase(free, variant(free, { value: { p5: 1e-6 } }), 0.0649, true);
+    const pi = variant(st, {
+      drop: ['p5'],
+      dropWires: ['w8'],
+      parts: [
+        { id: 'a1', type: 'resistor', x: 7, y: 5, rot: 0, value: 10000 },
+        { id: 'a2', type: 'capacitor', x: 9, y: 5, rot: 0, value: 4.7e-7 },
+      ],
+      wires: [w('z1', [7, 6], [7, 5]), w('z2', [11, 5], [11, 6])],
+    });
+    expectCase(st, pi, 0.0387, true);
   });
 });

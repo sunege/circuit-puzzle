@@ -1,0 +1,517 @@
+{
+  "id": 120,
+  "title": "ボス: USB 充電器",
+  "goal": "電源が 9 V から 6 V に下がっても、出力を 5 V に保つ USB 充電器を作る。出力の半分を基準の 2.5 V と比べ、その差を積分して、比べる電圧(REF)を動かす",
+  "brief": "電源が下がっても出力を 5 V に保つ",
+  "durationS": 0.3,
+  "dtS": 0.00001,
+  "fastWave": true,
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.07,
+    "precision": 0.03
+  },
+  "board": {
+    "cols": 27,
+    "rows": 15
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 24,
+      "y": 8
+    },
+    {
+      "label": "REF",
+      "x": 10,
+      "y": 6
+    },
+    {
+      "label": "VSET",
+      "x": 4,
+      "y": 10
+    }
+  ],
+  "ground": {
+    "y": 14
+  },
+  "fixedParts": [
+    {
+      "id": "vs",
+      "type": "acSource",
+      "x": 1,
+      "y": 12,
+      "rot": 90,
+      "params": {
+        "amplitude": 1.5,
+        "offset": 7.5,
+        "hz": 3.3333333333333335,
+        "wave": "square"
+      },
+      "fixed": true
+    },
+    {
+      "id": "tri",
+      "type": "acSource",
+      "x": 11,
+      "y": 12,
+      "rot": 90,
+      "params": {
+        "amplitude": 4.5,
+        "hz": 1000,
+        "wave": "triangle",
+        "offset": 4.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "u1",
+      "type": "opamp",
+      "x": 12,
+      "y": 7,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "q1",
+      "type": "pmos",
+      "x": 16,
+      "y": 7,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "q2",
+      "type": "nmos",
+      "x": 16,
+      "y": 11,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "l1",
+      "type": "inductor",
+      "x": 19,
+      "y": 8,
+      "rot": 0,
+      "value": 0.1,
+      "fixed": true
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "x": 21,
+      "y": 10,
+      "rot": 90,
+      "value": 0.000022,
+      "fixed": true
+    },
+    {
+      "id": "rl",
+      "type": "resistor",
+      "x": 24,
+      "y": 10,
+      "rot": 90,
+      "value": 100,
+      "fixed": true
+    },
+    {
+      "id": "vr",
+      "type": "battery",
+      "x": 4,
+      "y": 12,
+      "rot": 90,
+      "value": 2.5,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 1,
+        "y": 12
+      },
+      "to": {
+        "x": 1,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 1,
+        "y": 4
+      },
+      "to": {
+        "x": 18,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 18,
+        "y": 4
+      },
+      "to": {
+        "x": 18,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 11,
+        "y": 12
+      },
+      "to": {
+        "x": 11,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 11,
+        "y": 8
+      },
+      "to": {
+        "x": 12,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 10,
+        "y": 6
+      },
+      "to": {
+        "x": 12,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 15,
+        "y": 7
+      },
+      "to": {
+        "x": 16,
+        "y": 7
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 16,
+        "y": 7
+      },
+      "to": {
+        "x": 16,
+        "y": 11
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 18,
+        "y": 8
+      },
+      "to": {
+        "x": 18,
+        "y": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 18,
+        "y": 8
+      },
+      "to": {
+        "x": 19,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw11",
+      "from": {
+        "x": 18,
+        "y": 12
+      },
+      "to": {
+        "x": 18,
+        "y": 14
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw12",
+      "from": {
+        "x": 21,
+        "y": 8
+      },
+      "to": {
+        "x": 24,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw13",
+      "from": {
+        "x": 21,
+        "y": 8
+      },
+      "to": {
+        "x": 21,
+        "y": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw14",
+      "from": {
+        "x": 21,
+        "y": 12
+      },
+      "to": {
+        "x": 21,
+        "y": 14
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw15",
+      "from": {
+        "x": 24,
+        "y": 8
+      },
+      "to": {
+        "x": 24,
+        "y": 10
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw16",
+      "from": {
+        "x": 24,
+        "y": 12
+      },
+      "to": {
+        "x": 24,
+        "y": 14
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw17",
+      "from": {
+        "x": 4,
+        "y": 12
+      },
+      "to": {
+        "x": 4,
+        "y": 10
+      },
+      "fixed": true
+    }
+  ],
+  "partNames": {
+    "vs": "電源",
+    "vr": "基準",
+    "rl": "負荷"
+  },
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "kit": {
+    "opamp": {
+      "count": 2
+    },
+    "resistor": {
+      "count": 4,
+      "values": [
+        4700,
+        10000,
+        22000
+      ]
+    },
+    "capacitor": {
+      "count": 2,
+      "values": [
+        0.0000001,
+        0.00000047,
+        0.0000022
+      ]
+    }
+  },
+  "hints": [
+    "出力が高すぎたら REF を下げて、FET(P)が入っている時間を減らす",
+    "差をためていく積分回路(面「方形波を三角波に」の回路)なら、差が 0 になるまで REF を動かし続ける",
+    "OUT → 10 kΩ → FB → 10 kΩ → GND。オペアンプの + を VSET、FB → 10 kΩ → −、− → 0.47 µF → 出力、出力を REF へ"
+  ],
+  "circuitName": "電圧の帰還制御(誤差を積分して保つ降圧コンバータ)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 24,
+        "y": 6,
+        "rot": 270,
+        "value": 10000
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 24,
+        "y": 4,
+        "rot": 0,
+        "value": 10000
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 5,
+        "y": 8,
+        "rot": 0,
+        "value": 10000
+      },
+      {
+        "id": "p4",
+        "type": "opamp",
+        "x": 7,
+        "y": 9,
+        "rot": 0
+      },
+      {
+        "id": "p5",
+        "type": "capacitor",
+        "x": 7,
+        "y": 6,
+        "rot": 0,
+        "value": 0.00000047
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 24,
+          "y": 8
+        },
+        "to": {
+          "x": 24,
+          "y": 6
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 26,
+          "y": 4
+        },
+        "to": {
+          "x": 26,
+          "y": 14
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 24,
+          "y": 4
+        },
+        "to": {
+          "x": 24,
+          "y": 2
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 24,
+          "y": 2
+        },
+        "to": {
+          "x": 5,
+          "y": 2
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 5,
+          "y": 2
+        },
+        "to": {
+          "x": 5,
+          "y": 8
+        }
+      },
+      {
+        "id": "w6",
+        "from": {
+          "x": 4,
+          "y": 10
+        },
+        "to": {
+          "x": 7,
+          "y": 10
+        }
+      },
+      {
+        "id": "w7",
+        "from": {
+          "x": 7,
+          "y": 8
+        },
+        "to": {
+          "x": 7,
+          "y": 6
+        }
+      },
+      {
+        "id": "w8",
+        "from": {
+          "x": 9,
+          "y": 6
+        },
+        "to": {
+          "x": 10,
+          "y": 6
+        }
+      },
+      {
+        "id": "w9",
+        "from": {
+          "x": 10,
+          "y": 6
+        },
+        "to": {
+          "x": 10,
+          "y": 9
+        }
+      }
+    ]
+  }
+}

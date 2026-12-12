@@ -1,5 +1,5 @@
 // 実験室(T72): 目標なしで自由に組んで波形を見る面。allStages() には入れない。
-import { INDUCTOR_VALUES, LAB_CAPACITOR_VALUES } from '../board/eseries';
+import { BATTERY_VALUES, INDUCTOR_VALUES, LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { bodyPositions, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, PlacedPart } from '../board/model';
 import { DEFAULT_KEYBOARD_PARAMS } from '../board/keyboard';
@@ -90,6 +90,8 @@ export const LAB_SIZES: readonly { cols: number; rows: number }[] = [
 ];
 /** 実験室で受けるインダクタの値(T242): 候補に、AM ラジオの面の固定部品 88 µH を足したもの(トレイには出さない)。 */
 export const LAB_INDUCTOR_VALUES: readonly number[] = [8.8e-5, ...INDUCTOR_VALUES];
+/** 実験室で受ける電池の値(T310): 候補に、DC-DC のボスの基準の 2.5 V を足したもの(トレイには出さない)。 */
+export const LAB_BATTERY_VALUES: readonly number[] = [2.5, ...BATTERY_VALUES];
 
 /** 回路例の刻みの下限 [s](AM ラジオの面の刻み)。 */
 export const LAB_MIN_DT = 2e-7;
@@ -190,7 +192,7 @@ export function labStageFor(settings: LabSettings): StageDef {
       { label: 'OUT3', x: cols - 3, y: rows - 3 },
     ],
     ground: { y: rows - 1 },
-    allowedValues: { capacitor: [...LAB_CAPACITOR_VALUES], inductor: [...LAB_INDUCTOR_VALUES] }, // 実験室のコンデンサは 1 nF〜(T92)・インダクタは AM ラジオの 88 µH も(T242)
+    allowedValues: { battery: [...LAB_BATTERY_VALUES], capacitor: [...LAB_CAPACITOR_VALUES], inductor: [...LAB_INDUCTOR_VALUES] }, // 実験室のコンデンサは 1 nF〜(T92)・インダクタは AM ラジオの 88 µH も(T242)・電池は 2.5 V も(T310)
     fixedParts: [],
     probes: [
       { kind: 'voltage', marker: 'OUT1', label: 'OUT1' },

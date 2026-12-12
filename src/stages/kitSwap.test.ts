@@ -20,6 +20,7 @@ const KIT_SWAP_EXCEPTIONS: Record<number, string[]> = {
   90: ['p2:resistor:1000', 'p2:resistor:4700', 'p3:resistor:2000', 'p3:resistor:4700', 'p4:resistor:1000', 'p4:resistor:2000'],
   91: ['p6:resistor:1000', 'p6:resistor:10000'],
   111: ['p6:resistor:10000', 'p9:resistor:4700', 'p9:resistor:10000'],
+  120: ['p3:resistor:4700'], // ボスの積分の抵抗は 4.7 kΩ でも 5 V に保てる(筋の通った別解)
   57: ['p3:resistor:100', 'p3:resistor:1000'], // 出力を取らない側のコレクタの抵抗は OUT の波形にほとんど効かない(筋の通った別解)
 };
 

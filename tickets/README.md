@@ -13,7 +13,7 @@
 | T307 | [速い波のグラフ(fastWave)](T307-fast-wave-graph.md) | - | 完了 |
 | T308 | [ワールド 15 と面 113〜115(PWM・刻む・降圧)](T308-dcdc-buck-stages.md) | T307 | 完了 |
 | T309 | [面 116〜118(同期整流・昇圧・反転)](T309-dcdc-sync-boost-invert.md) | T308 | 完了 |
-| T310 | [面 119・120(LED ドライバ・ボス「USB 充電器」)](T310-dcdc-led-boss.md) | T309 | 未着手 |
+| T310 | [面 119・120(LED ドライバ・ボス「USB 充電器」)](T310-dcdc-led-boss.md) | T309 | 完了 |
 
 表の順に 1 枚ずつ進める(T308〜T310 は `worlds.ts`・`index.ts`・`dcdcStages.test.ts`・通しのテストの面の数を順に書き換える。T308 は T307 の `fastWave` を使う)。
 

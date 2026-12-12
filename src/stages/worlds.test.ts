@@ -5,7 +5,7 @@ import { WORLDS, displayNo, groupByWorld, nextStageId, orderIndex, stageOrder, w
 import type { WorldDef } from './worlds';
 
 describe('ワールドと面の並び(T55、T73)', () => {
-  it('15 のワールドが面 1〜39・40〜47・50〜58・60〜118 を今の並びで持つ', () => {
+  it('15 のワールドが面 1〜39・40〜47・50〜58・60〜120 を今の並びで持つ', () => {
     expect(WORLDS.map((w) => [w.stages[0], w.stages[w.stages.length - 1], w.stages.length])).toEqual([
       [1, 10, 15],
       [11, 15, 5],
@@ -21,7 +21,7 @@ describe('ワールドと面の並び(T55、T73)', () => {
       [92, 97, 6],
       [98, 104, 7],
       [105, 111, 8],
-      [113, 118, 6],
+      [113, 120, 8],
     ]);
     expect(WORLDS[0].stages).toEqual([1, 31, 2, 32, 3, 4, 5, 38, 6, 7, 39, 8, 9, 33, 10]);
     expect(WORLDS[2].stages).toEqual([16, 17, 34, 18, 19, 20]);
@@ -72,7 +72,7 @@ describe('ワールドと面の並び(T55、T73)', () => {
   });
 
   it('ワールド 2 以降は表示の番号は並びの位置(練習の面が差し込まれる)、最後は null', () => {
-    expect(stageOrder().map((id) => displayNo(id))).toEqual(Array.from({ length: 115 }, (_, i) => i + 1));
+    expect(stageOrder().map((id) => displayNo(id))).toEqual(Array.from({ length: 117 }, (_, i) => i + 1));
     expect(displayNo(50)).toBe(48);
     expect(displayNo(54)).toBe(52);
     expect(displayNo(55)).toBe(53);
@@ -105,7 +105,8 @@ describe('ワールドと面の並び(T55、T73)', () => {
     expect(nextStageId(104)).toBe(105);
     expect(nextStageId(111)).toBe(113);
     expect(nextStageId(115)).toBe(116);
-    expect(nextStageId(118)).toBeNull();
+    expect(nextStageId(118)).toBe(119);
+    expect(nextStageId(120)).toBeNull();
     expect(displayNo(71)).toBe(68);
     expect(displayNo(60)).toBe(57);
     expect(displayNo(64)).toBe(61);
@@ -114,9 +115,9 @@ describe('ワールドと面の並び(T55、T73)', () => {
     expect(displayNo(999)).toBe(0);
   });
 
-  it('groupByWorld は全 115 面を 15・5・6・7・6・8・9・12・8・6・6・6・7・8・6 に分ける', () => {
+  it('groupByWorld は全 117 面を 15・5・6・7・6・8・9・12・8・6・6・6・7・8・8 に分ける', () => {
     const groups = groupByWorld(allStages());
-    expect(groups.map((g) => g.stages.length)).toEqual([15, 5, 6, 7, 6, 8, 9, 12, 8, 6, 6, 6, 7, 8, 6]);
+    expect(groups.map((g) => g.stages.length)).toEqual([15, 5, 6, 7, 6, 8, 9, 12, 8, 6, 6, 6, 7, 8, 8]);
     expect(groups.flatMap((g) => g.stages.map((s) => s.id))).toEqual(stageOrder());
   });
 

@@ -1,0 +1,387 @@
+{
+  "id": 119,
+  "title": "LED ドライバ",
+  "goal": "LED は 1 個あたり 2 V ほどかけないと光らない。3 V の乾電池から昇圧して、直列の LED 3 個に約 14 mA を流す(懐中電灯や画面の明かり)。合図を作る分圧は、FET(N)が入る割合が 2/3 になるようにしてある",
+  "brief": "昇圧した電圧で LED 3 個に約 14 mA を流す",
+  "durationS": 0.2,
+  "dtS": 0.00001,
+  "fastWave": true,
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "board": {
+    "cols": 25,
+    "rows": 13
+  },
+  "markers": [
+    {
+      "label": "A",
+      "x": 21,
+      "y": 4
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 1,
+      "y": 10,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "tri",
+      "type": "acSource",
+      "x": 5,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 4.5,
+        "hz": 1000,
+        "wave": "triangle",
+        "offset": 4.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 5,
+      "y": 2,
+      "rot": 90,
+      "value": 20000,
+      "fixed": true
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "x": 3,
+      "y": 4,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    },
+    {
+      "id": "u1",
+      "type": "opamp",
+      "x": 7,
+      "y": 5,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "q1",
+      "type": "nmos",
+      "x": 11,
+      "y": 5,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "vin",
+      "type": "battery",
+      "x": 15,
+      "y": 10,
+      "rot": 90,
+      "value": 3,
+      "fixed": true
+    },
+    {
+      "id": "l1",
+      "type": "inductor",
+      "x": 15,
+      "y": 8,
+      "rot": 270,
+      "value": 0.1,
+      "fixed": true
+    },
+    {
+      "id": "d1",
+      "type": "diode",
+      "x": 16,
+      "y": 4,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "x": 18,
+      "y": 6,
+      "rot": 90,
+      "value": 0.0001,
+      "fixed": true
+    },
+    {
+      "id": "a1",
+      "type": "ammeter",
+      "x": 19,
+      "y": 4,
+      "rot": 0,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 1,
+        "y": 10
+      },
+      "to": {
+        "x": 1,
+        "y": 2
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 1,
+        "y": 2
+      },
+      "to": {
+        "x": 5,
+        "y": 2
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 3,
+        "y": 4
+      },
+      "to": {
+        "x": 5,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 5,
+        "y": 4
+      },
+      "to": {
+        "x": 7,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 3,
+        "y": 6
+      },
+      "to": {
+        "x": 3,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 5,
+        "y": 10
+      },
+      "to": {
+        "x": 5,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 5,
+        "y": 6
+      },
+      "to": {
+        "x": 7,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 10,
+        "y": 5
+      },
+      "to": {
+        "x": 11,
+        "y": 5
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 13,
+        "y": 6
+      },
+      "to": {
+        "x": 13,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 13,
+        "y": 4
+      },
+      "to": {
+        "x": 15,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw11",
+      "from": {
+        "x": 15,
+        "y": 6
+      },
+      "to": {
+        "x": 15,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw12",
+      "from": {
+        "x": 15,
+        "y": 10
+      },
+      "to": {
+        "x": 15,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw13",
+      "from": {
+        "x": 15,
+        "y": 4
+      },
+      "to": {
+        "x": 16,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw14",
+      "from": {
+        "x": 18,
+        "y": 4
+      },
+      "to": {
+        "x": 18,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw15",
+      "from": {
+        "x": 18,
+        "y": 8
+      },
+      "to": {
+        "x": 18,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw16",
+      "from": {
+        "x": 18,
+        "y": 4
+      },
+      "to": {
+        "x": 19,
+        "y": 4
+      },
+      "fixed": true
+    }
+  ],
+  "partNames": {
+    "b1": "電源",
+    "vin": "乾電池"
+  },
+  "probes": [
+    {
+      "kind": "current",
+      "fixedPartId": "a1",
+      "label": "LED の電流"
+    }
+  ],
+  "kit": {
+    "led": {
+      "count": 4
+    },
+    "resistor": {
+      "count": 2,
+      "values": [
+        47,
+        100,
+        220
+      ]
+    }
+  },
+  "hints": [
+    "LED 3 個を直列にすると 6 V より高い電圧が要る。昇圧した電圧は、電流計の先の点 A に出ている",
+    "電流は抵抗で決める。(昇圧した電圧 − LED の電圧の合計)÷ 抵抗",
+    "A → LED → LED → LED → 100 Ω → GND(LED は三角の向きを GND の方へ)"
+  ],
+  "circuitName": "LED ドライバ(昇圧。3 V に LED 3 個を直接つないでも 1 mA も流れない)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "led",
+        "x": 21,
+        "y": 4,
+        "rot": 90
+      },
+      {
+        "id": "p2",
+        "type": "led",
+        "x": 21,
+        "y": 6,
+        "rot": 90
+      },
+      {
+        "id": "p3",
+        "type": "led",
+        "x": 21,
+        "y": 8,
+        "rot": 90
+      },
+      {
+        "id": "p4",
+        "type": "resistor",
+        "x": 21,
+        "y": 10,
+        "rot": 90,
+        "value": 100
+      }
+    ],
+    "wires": []
+  }
+}
