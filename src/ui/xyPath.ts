@@ -38,3 +38,25 @@ export function xyPath(x: Float64Array, y: Float64Array, maxPoints = 1000): XyPa
   }
   return { points, xRange: padded(xLo, xHi), yRange: padded(yLo, yHi) };
 }
+
+/** XY の 1 本の軸: 評価の測定点の番号・単位・倍率(電流は A → mA の 1000)。 */
+export interface XyAxis {
+  probe: number;
+  unit: 'V' | 'mA';
+  k: number;
+}
+
+/**
+ * XY の軸の選び方(T294)。probes は評価の測定点の並び(電圧 → 電流)。
+ * 電圧が 2 つ以上なら 横 = 1 つ目の電圧・縦 = 2 つ目の電圧。電圧が 1 つで電流計があれば 横 = その電圧・縦 = 1 つ目の電流計(mA)。
+ * それ以外は null(XY は選べない)。
+ */
+export function xyAxes(probes: readonly { kind: string }[]): { x: XyAxis; y: XyAxis } | null {
+  const volts: number[] = [];
+  const currents: number[] = [];
+  probes.forEach((p, i) => (p.kind === 'voltage' ? volts : p.kind === 'current' ? currents : []).push(i));
+  const volt = (probe: number): XyAxis => ({ probe, unit: 'V', k: 1 });
+  if (volts.length >= 2) return { x: volt(volts[0]), y: volt(volts[1]) };
+  if (volts.length === 1 && currents.length >= 1) return { x: volt(volts[0]), y: { probe: currents[0], unit: 'mA', k: 1000 } };
+  return null;
+}

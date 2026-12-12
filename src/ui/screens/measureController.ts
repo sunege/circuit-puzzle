@@ -239,8 +239,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
         flow.reattach();
       } else stopFlow();
     }
-    const probeN = (measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'voltage').length ?? 0; // XY は電圧の測定点だけ(T183)
+    const probeN = (measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'voltage').length ?? 0; // 見出し行・スペクトルは電圧の測定点だけ(T183)
     if (probeN > 0) opts.mode?.setCount(probeN);
+    if (probeN > 0) opts.mode?.setCurrents((measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'current').length ?? 0); // 電圧 1 つ + 電流計でも XY(T294)
     if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
     if (stage.lab) opts.mode?.setTracers((opts.getShown?.() ?? opts.getPresent()).parts.filter((p) => p.type === 'tracer').length); // 0 → 1 個で I-V に切り替わる(T293)
     const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, inputHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, switchMarkKey(stage, opts.getShown?.() ?? opts.getPresent()), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? '', opts.scope?.key() ?? '', opts.targetToggle?.key() ?? ''].join(':');

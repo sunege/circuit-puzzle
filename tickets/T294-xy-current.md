@@ -28,3 +28,6 @@
 - 横の軸に電流を選ぶこと、測定点を自由に選ぶ UI
 
 ## 実装メモ
+- `xyAxes(probes)` は `xyPath.ts`。`xyAvailable(電圧の数, 電流計の数)` を `labView.ts` に置き、`effectiveMode` の 5 つ目の引数 `currentCount`(省略は 0)と `graphModeButton.setCurrents` で使う。`measureController` は電圧 1 つ以上のとき電流計の数も渡す。
+- 軸の `k` は軸ごと(`XyAxis.k`)。評価の測定点の番号(`probe`)で名前を引くので、電流の名前(電流1)がそのまま軸の名前になる。
+- テストは `graphXy.test.ts`(盤の評価と描画: 最右点 (0.782 V, 8.22 mA) ±1 %)と `xyPath.test.ts`。画面(ボタンの出し隠し)は未確認。

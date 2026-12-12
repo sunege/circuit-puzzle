@@ -91,7 +91,7 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
 - **実験室だけの部品**: `board/catalog.ts` の `LAB_ONLY_TYPES = ['acSource', 'ammeter', 'speaker', 'keyboard', 'tracer']`(`parseItemKey`・`placeCheck`・`trayTypeShown`・`labUnlockedTypes` が使う)。`LAB_LIMITS.ammeter` = 2・`LAB_LIMITS.speaker` = 2・`LAB_LIMITS.keyboard` = `LAB_LIMITS.tracer` = 1。`labUnlockedTypes` はトレーサーをいつも出す(T295 でキットの持ち物とつなぐ)。
 - **電流計**(`stages/labCurrent.ts`): `labAmmeterNames(board): { id; label }[]`(部品の並びの順に「電流1」「電流2」。消すと詰める)・`labCurrentProbes(board)`(`{ kind: 'current', fixedPartId: <電流計の id>, label }`。向きは端子 a → b が正)。
   - `types.ts` の `measuredProbes(stage, board)` = `activeProbes`(電圧)+ 実験室は盤の電流計。`netlistContextOf`・`Evaluation.probes`/`probeLabels` はこの並び(**電圧 → 電流**)。`evaluateBoard` の `judge` には電圧だけを渡す。
-  - 見出し行・XY・スペクトル・音・周波数特性(`sweepNetlist`)は電圧の測定点だけ。CSV・測定は電流も(A)。盤の札は `layoutAnnotations(…, names?)` の `names`(実験室のとき `labAmmeterNames`)。
+  - 見出し行・スペクトル・音・周波数特性(`sweepNetlist`)は電圧の測定点だけ。XY は電圧 2 つ以上、または電圧 1 つ + 1 つ目の電流計(mA。T294)。CSV・測定は電流も(A)。盤の札は `layoutAnnotations(…, names?)` の `names`(実験室のとき `labAmmeterNames`)。
 
 ### 公開関数
 

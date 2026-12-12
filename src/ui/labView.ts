@@ -36,9 +36,12 @@ export const GRAPH_MODE_SHORT: Readonly<Record<GraphMode, string>> = { wave: '�
 
 export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true };
 
-/** 測定点が 2 つ未満なら XY、信号源がなければ周波数特性、トレーサーがなければ I-V は選べないので波形に戻す。 */
-export const effectiveMode = (view: LabGraphView, probeCount: number, sourceCount = 1, tracerCount = 1): GraphMode =>
-  (view.mode === 'xy' && probeCount < 2) || (view.mode === 'bode' && sourceCount < 1) || (view.mode === 'iv' && tracerCount < 1) ? 'wave' : view.mode;
+/** XY を選べるか(T294): 電圧の測定点が 2 つ以上、または 電圧が 1 つ以上で電流計が 1 つ以上。 */
+export const xyAvailable = (probeCount: number, currentCount = 0): boolean => probeCount >= 2 || (probeCount >= 1 && currentCount >= 1);
+
+/** XY が選べないとき・信号源がなければ周波数特性、トレーサーがなければ I-V は選べないので波形に戻す。probeCount は電圧の測定点の数。 */
+export const effectiveMode = (view: LabGraphView, probeCount: number, sourceCount = 1, tracerCount = 1, currentCount = 0): GraphMode =>
+  (view.mode === 'xy' && !xyAvailable(probeCount, currentCount)) || (view.mode === 'bode' && sourceCount < 1) || (view.mode === 'iv' && tracerCount < 1) ? 'wave' : view.mode;
 
 /** 盤のトレーサーが 0 → 1 個以上になったとき(置いた・貼り付けた・回路を開いた)は I-V にする(T293)。それ以外は同じ参照。 */
 export const modeOnTracerChange = (view: LabGraphView, before: number, after: number): LabGraphView =>

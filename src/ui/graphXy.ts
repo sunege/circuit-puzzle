@@ -3,22 +3,22 @@ import { readProbe, sampleUniform } from '../sim/probe';
 import { s } from './board/svg';
 import type { GraphGeometry, GraphInput } from './graph';
 import { niceTicks } from './graph';
-import { xyPath } from './xyPath';
+import { xyAxes, xyPath } from './xyPath';
+import type { XyAxis } from './xyPath';
 
-// XY 表示(T98。実験室): 横 = 1 つ目の測定点、縦 = 2 つ目の折れ線。renderGraph の代わりに呼ぶ。
+// XY 表示(T98。実験室): 横 = 1 つ目の電圧、縦 = 2 つ目の電圧(電圧が 1 つなら 1 つ目の電流計 [mA]。T294)の折れ線。renderGraph の代わりに呼ぶ。
 
 const MARGIN = { left: 42, right: 14, top: 22, bottom: 24 };
 const XY_POINTS = 1000;
 
 const fmtTick = (v: number): string => String(Number(v.toPrecision(3)));
 
-/** 評価の 1 つ目と 2 つ目の測定点を時間で等間隔にとった点の列(測定点が 2 つ未満・シミュレーションなしなら null)。 */
-function pathOf(ev: Evaluation | null | undefined, k: number) {
-  const volts = ev?.probes.filter((p) => p.kind === 'voltage') ?? []; // 電流は使わない(T183)
-  if (!ev?.sim || volts.length < 2) return null;
+/** 評価の軸 x・y の測定点を時間で等間隔にとった点の列(軸が選べない・シミュレーションなしなら null)。 */
+function pathOf(ev: Evaluation | null | undefined, axes: { x: XyAxis; y: XyAxis } | null) {
+  if (!ev?.sim || !axes) return null;
   const sim = ev.sim;
-  const take = (p: number): Float64Array => Float64Array.from(sampleUniform(sim.times, readProbe(sim, volts[p]), XY_POINTS), (v) => v * k);
-  return xyPath(take(0), take(1), XY_POINTS);
+  const take = (a: XyAxis): Float64Array => Float64Array.from(sampleUniform(sim.times, readProbe(sim, ev.probes[a.probe]), XY_POINTS), (v) => v * a.k);
+  return xyPath(take(axes.x), take(axes.y), XY_POINTS);
 }
 
 const joinRange = (a: [number, number], b: [number, number] | undefined): [number, number] => (b ? [Math.min(a[0], b[0]), Math.max(a[1], b[1])] : a);
@@ -33,20 +33,20 @@ function axis(range: [number, number]): { lo: number; hi: number; ticks: number[
 
 /** XY のグラフを svg に描く。geometry.paths[0] は測定の点の列(演出と丸のため。測定がなければ空)。 */
 export function renderXyGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometry {
-  const { stage, measured } = input;
+  const { measured } = input;
   const W = svg.clientWidth || 360;
   const H = svg.clientHeight || 200;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.replaceChildren();
 
-  const k = stage.probes[0]?.kind === 'current' ? 1000 : 1;
-  const unit = k === 1000 ? 'mA' : 'V';
+  const axesOf = (ev: Evaluation | null | undefined) => xyAxes(ev?.probes ?? []);
+  const axes = axesOf(measured) ?? axesOf(input.live);
   const labels = (measured ?? input.live)?.probeLabels ?? [];
   const nameOf = (p: number): string => labels[p] ?? `OUT${p + 1}`;
 
-  const main = pathOf(measured, k);
+  const main = pathOf(measured, axesOf(measured));
   const lv = input.live;
-  const live = lv && !input.hideLive && input.issues.length === 0 && lv.judge?.short !== true ? pathOf(lv, k) : null;
+  const live = lv && !input.hideLive && input.issues.length === 0 && lv.judge?.short !== true ? pathOf(lv, axesOf(lv)) : null;
   const base = main ?? live;
   const xa = axis(base ? joinRange(base.xRange, main && live ? live.xRange : undefined) : [-1, 1]);
   const ya = axis(base ? joinRange(base.yRange, main && live ? live.yRange : undefined) : [-1, 1]);
@@ -73,9 +73,10 @@ export function renderXyGraph(svg: SVGSVGElement, input: GraphInput): GraphGeome
       s('text', { class: 'g-tick', x, y: y0 + 12, 'text-anchor': 'middle' }, fmtTick(t)),
     );
   }
-  const yName = `${nameOf(1)} [${unit}]`;
+  const xName = `${nameOf(axes?.x.probe ?? 0)} [${axes?.x.unit ?? 'V'}]`;
+  const yName = `${nameOf(axes?.y.probe ?? 1)} [${axes?.y.unit ?? 'V'}]`;
   grid.append(
-    s('text', { class: 'g-unit', x: x1, y: H - 2, 'text-anchor': 'end' }, `${nameOf(0)} [${unit}]`),
+    s('text', { class: 'g-unit', x: x1, y: H - 2, 'text-anchor': 'end' }, xName),
     s('text', { class: 'g-unit', x: 9, y: (y0 + y1) / 2, 'text-anchor': 'middle', transform: `rotate(-90 9 ${(y0 + y1) / 2})` }, yName),
   );
   svg.append(grid);

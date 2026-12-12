@@ -1,6 +1,6 @@
 // 実験室の「グラフの種類」のボタンとポップアップ(T130。T98 の XY のトグルの後継)。
 import { h } from '../dom';
-import { effectiveMode, GRAPH_MODE_LABELS, GRAPH_MODE_SHORT, modeOnTracerChange } from '../labView';
+import { effectiveMode, xyAvailable, GRAPH_MODE_LABELS, GRAPH_MODE_SHORT, modeOnTracerChange } from '../labView';
 import type { GraphMode } from '../labView';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
@@ -9,10 +9,12 @@ import type { LabViewControlsOptions } from './labViewControls';
 export interface GraphModeButton {
   /** 見出し行のボタン `.graph-mode-btn`(今の種類を文字にする)。 */
   el: HTMLButtonElement;
-  /** 今の種類(XY は測定点が 2 つ以上のときだけ。足りなければ波形)。 */
+  /** 今の種類(XY は電圧が 2 つ以上、または電圧 1 つと電流計のときだけ。足りなければ波形)。 */
   get(): GraphMode;
   /** 今の測定点の数を知らせる。 */
   setCount(n: number): void;
+  /** 今の電流計の数を知らせる(電圧の測定点が 1 つでも、電流計があれば XY を選べる。T294)。 */
+  setCurrents(n: number): void;
   /** 今の信号源の数を知らせる(周波数特性は 1 つ以上のときだけ。T131)。 */
   setSources(n: number): void;
   /** 盤のトレーサーの数を知らせる(I-V はトレーサーがあるときだけ。0 → 1 個以上で I-V に切り替える。T293)。 */
@@ -26,10 +28,11 @@ const MODES: readonly GraphMode[] = ['wave', 'xy', 'iv', 'spectrum', 'bode'];
 
 export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButton {
   let count = 0;
+  let currents = 0;
   let sources = 0;
   let tracers = 0;
   const el = h('button', { class: 'btn graph-mode-btn', type: 'button', 'data-action': 'lab-mode', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', title: 'グラフの種類' }, '波形');
-  const get = (): GraphMode => effectiveMode(o.scope.get(), count, sources, tracers);
+  const get = (): GraphMode => effectiveMode(o.scope.get(), count, sources, tracers, currents);
   let pop: Popover | null = null;
   const options = new Map<GraphMode, HTMLButtonElement>();
   const body = h('div', { class: 'lab-mode-body' });
@@ -50,8 +53,8 @@ export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButto
       b.setAttribute('aria-pressed', String(get() === m));
       b.classList.toggle('on', get() === m);
       b.hidden = m === 'iv' && tracers < 1; // トレーサーがあるときだけ「I-V」を出す
-      b.disabled = (m === 'xy' && count < 2) || (m === 'bode' && sources < 1);
-      b.title = m === 'xy' && count < 2 ? '測定点が 2 つ以上のときに選べます' : m === 'bode' && sources < 1 ? '信号源があるときに選べます' : '';
+      b.disabled = (m === 'xy' && !xyAvailable(count, currents)) || (m === 'bode' && sources < 1);
+      b.title = m === 'xy' && !xyAvailable(count, currents) ? '測定点が 2 つ以上(または電圧 1 つと電流計)のときに選べます' : m === 'bode' && sources < 1 ? '信号源があるときに選べます' : '';
     }
   };
   el.addEventListener('click', () => {
@@ -79,6 +82,11 @@ export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButto
     setCount(n) {
       if (n === count) return;
       count = n;
+      sync();
+    },
+    setCurrents(n) {
+      if (n === currents) return;
+      currents = n;
       sync();
     },
     setSources(n) {

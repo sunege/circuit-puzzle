@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { xyPath } from './xyPath';
+import { xyAxes, xyPath } from './xyPath';
 
 describe('xyPath', () => {
   it('正弦波とその 90° ずれで点が円になる', () => {
@@ -33,5 +33,23 @@ describe('xyPath', () => {
     expect(flat.xRange[1]).toBeCloseTo(2.5);
     expect(flat.yRange[0]).toBeCloseTo(-0.1);
     expect(flat.yRange[1]).toBeCloseTo(2.1);
+  });
+});
+
+describe('xyAxes(T294)', () => {
+  const V = { kind: 'voltage' };
+  const I = { kind: 'current' };
+  it('電圧 2 つ → 電圧・電圧(今までどおり。倍率 1)', () => {
+    expect(xyAxes([V, V, V])).toEqual({ x: { probe: 0, unit: 'V', k: 1 }, y: { probe: 1, unit: 'V', k: 1 } });
+    expect(xyAxes([V, V, I])?.y).toEqual({ probe: 1, unit: 'V', k: 1 });
+  });
+  it('電圧 1 つ + 電流 1 つ → 電圧・電流(mA。×1000)', () => {
+    expect(xyAxes([V, I])).toEqual({ x: { probe: 0, unit: 'V', k: 1 }, y: { probe: 1, unit: 'mA', k: 1000 } });
+    expect(xyAxes([V, I, I])?.y.probe).toBe(1); // 1 つ目の電流計
+  });
+  it('電圧 0 + 電流 2、電圧 1 つだけ、何もなし → null', () => {
+    expect(xyAxes([I, I])).toBeNull();
+    expect(xyAxes([V])).toBeNull();
+    expect(xyAxes([])).toBeNull();
   });
 });
