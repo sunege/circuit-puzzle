@@ -44,6 +44,7 @@
 - 「カーブトレーサーのキット(フェーズ 3.60)」→ [`docs/spec/3.60-curve-tracer.md`](spec/3.60-curve-tracer.md)
 - 「お絵かきのキット(フェーズ 3.61)」→ [`docs/spec/3.61-xy-drawing.md`](spec/3.61-xy-drawing.md)
 - 「動く机の飾り(フェーズ 3.62)」→ [`docs/spec/3.62-desk-play.md`](spec/3.62-desk-play.md)
+- 「論理の面のタイミングチャート(フェーズ 3.63)」→ [`docs/spec/3.63-timing-chart.md`](spec/3.63-timing-chart.md)
 
 ## 素子仕様
 
