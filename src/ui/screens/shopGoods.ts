@@ -1,5 +1,5 @@
 // ショップの「道具・飾り」の棚(T185)。キット(T286)・見た目・道具・飾りの見出しで品物のカードを並べる。
-import { GOODS } from '../../game/economy';
+import { GOODS, KIT_TRACER_ID } from '../../game/economy';
 import type { GoodDef, GoodKind } from '../../game/economy';
 import { activeLook, buyGood, resetLook, sellGood, setLook } from '../../game/goods';
 import type { LookKind } from '../../game/goods';
@@ -24,6 +24,17 @@ function swatch(good: GoodDef): SVGSVGElement {
     s('rect', { class: 'good-swatch-board', x: '1', y: '1', width: '70', height: '38', rx: '5' }),
     ...dots,
     s('path', { class: 'good-swatch-wire', d: 'M12 30 V10 H60' }),
+  );
+}
+
+/** トレーサーのキットの見本: 小さな画面に軸と、ダイオードの I-V の曲線(T295)。 */
+function tracerSwatch(): SVGSVGElement {
+  return s(
+    'svg',
+    { class: 'good-swatch good-kit-swatch', viewBox: '0 0 72 40', 'aria-hidden': 'true' },
+    s('rect', { class: 'good-tracer-screen', x: '1', y: '1', width: '70', height: '38', rx: '5' }),
+    s('path', { class: 'good-tracer-axis', d: 'M8 28 H64 M26 6 V34' }),
+    s('path', { class: 'good-tracer-curve', d: 'M8 28 H28 C34 28 36 26 40 20 S48 10 62 8' }),
   );
 }
 
@@ -59,7 +70,7 @@ export function createGoodsShelf(store: AppStore): GoodsShelf {
     const el = h(
       'article',
       { class: 'good-card', 'data-good': good.id },
-      lookKind ? swatch(good) : good.kind === 'kit' ? keyboardSwatch() : good.kind === 'desk' ? h('span', { class: 'good-desk-icon' }, deskIcon(good.id)) : null,
+      lookKind ? swatch(good) : good.kind === 'kit' ? (good.id === KIT_TRACER_ID ? tracerSwatch() : keyboardSwatch()) : good.kind === 'desk' ? h('span', { class: 'good-desk-icon' }, deskIcon(good.id)) : null,
       h(
         'div',
         { class: 'good-text' },

@@ -33,3 +33,7 @@
 - 机のアイコン、PNP・FET の回路
 
 ## 実装メモ
+- 品物 `kit-tracer`(`KIT_TRACER_ID`)・欄 98(`KIT_TRACER_GROUP_ID`、札「特」)・`tracerExampleOpen`・`labExampleGraphMode`。項目の `kind` に `'tracer'` を足した(シンセの `'kit'` と鍵・錠前の文を分けるため)。トレイの出し分けは `labUnlockedTypes` の `tracer` の 1 行(T292 に仮の条件はなかった)。
+- 開くときのグラフの種類は `LabSample.graphMode` → `play.ts` が `createLabGraphTools` の `initialMode` → `createLabScope` の初期値で渡す(実験室を開き直した・「元に戻す」でも同じ)。
+- ①〜⑤ の測定点は、0 個だと検証エラー(「測定点は 1 つ以上必要です」)なので、OUT1 だけを + (7,2) に置いた(「使わない測定点は消す」は OUT2・OUT3)。テストの数値(6.875 V・0.79208 V など)は仕様どおりで通った。
+- 注意: `npm run check`(全テスト並列)では `kitSamples.test.ts` の「1 秒分の計算が 500 ms 以内」が負荷で落ちる(今回の変更なしの HEAD でも 521〜707 ms で落ちた。単独・`--maxWorkers=3` では通る)。仕様の数値は触っていない。

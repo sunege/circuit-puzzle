@@ -2,7 +2,7 @@
 import { CATALOG } from '../../board/catalog';
 import { isFavorite, pinnedGroups, toggleFavorite } from '../../game/labExamplePins';
 import { filterGroups, usedPartTypes } from '../../game/labExamplesFilter';
-import { KIT_GROUP_ID, canOpenExample, labExampleGroups, labExampleParts, labHasWork, openLabExample, partChips } from '../../game/labExamples';
+import { KIT_GROUP_ID, KIT_TRACER_GROUP_ID, canOpenExample, labExampleGroups, labExampleParts, labHasWork, openLabExample, partChips } from '../../game/labExamples';
 import type { LabExampleGroup, LabExampleItem } from '../../game/labExamples';
 import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
@@ -21,10 +21,12 @@ const HEAD_ID = 'lab-ex-world-';
 const PIN_HEAD_ID = 'lab-ex-pin-';
 /** キットを持っていないときのカードの文(T286)。 */
 export const KIT_LOCK_TEXT = 'ショップのシンセサイザーのキットで並びます';
+/** トレーサーのキットを持っていないときのカードの文(T295)。 */
+export const TRACER_LOCK_TEXT = 'ショップのカーブトレーサーのキットで並びます';
 export const REPLACE_MESSAGE = '今のボードは置き換わります(保存した回路は残ります)';
 
-/** 見本・シンセのキットの欄(ワールドではない)。 */
-const isNoteGroup = (id: number): boolean => id === 0 || id === KIT_GROUP_ID;
+/** 見本・キットの欄(ワールドではない)。 */
+const isNoteGroup = (id: number): boolean => id === 0 || id === KIT_GROUP_ID || id === KIT_TRACER_GROUP_ID;
 
 const openCount = (g: LabExampleGroup): number => g.items.filter((i) => i.open).length;
 
@@ -35,7 +37,7 @@ export function labExampleNavItems(groups: readonly LabExampleGroup[]): SectionN
     const stageNos = g.items.map((i) => i.no).filter((n): n is number => n !== null);
     return {
       id: g.id,
-      no: g.id === 0 ? '見' : g.id === KIT_GROUP_ID ? '鍵' : String(g.id),
+      no: g.id === 0 ? '見' : g.id === KIT_GROUP_ID ? '鍵' : g.id === KIT_TRACER_GROUP_ID ? '特' : String(g.id),
       title: g.title,
       sub: isNoteGroup(g.id) ? `${g.items.length} 件` : `ステージ ${stageNos[0]}〜${stageNos[stageNos.length - 1]}`,
       got,
@@ -68,7 +70,7 @@ function card(item: LabExampleItem, fav: boolean, onPick: () => void, onStar: ()
     h(
       'span',
       { class: 'stage-card-head' },
-      h('span', { class: 'stage-no' }, item.no === null ? (item.kind === 'kit' ? 'キット' : '見本') : String(item.no)),
+      h('span', { class: 'stage-no' }, item.no === null ? (item.kind === 'kit' || item.kind === 'tracer' ? 'キット' : '見本') : String(item.no)),
       h('span', { class: 'stage-name' }, item.name),
     ),
     item.kind !== 'stage'
@@ -76,7 +78,7 @@ function card(item: LabExampleItem, fav: boolean, onPick: () => void, onStar: ()
           'span',
           { class: 'lab-ex-body' },
           h('span', { class: 'lab-ex-note' }, item.note ?? ''),
-          item.kind === 'kit' && !item.open ? h('span', { class: 'lab-ex-kit-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), KIT_LOCK_TEXT) : null,
+          (item.kind === 'kit' || item.kind === 'tracer') && !item.open ? h('span', { class: 'lab-ex-kit-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), item.kind === 'kit' ? KIT_LOCK_TEXT : TRACER_LOCK_TEXT) : null,
         )
       : h(
           'span',
@@ -108,9 +110,9 @@ function section(group: LabExampleGroup, favs: (key: string) => boolean, onPick:
     h(
       'h2',
       { class: 'stage-world-head', id: headId },
-      group.id <= 0 || group.id === KIT_GROUP_ID ? null : h('span', { class: 'stage-world-no' }, String(group.id)),
+      group.id <= 0 || isNoteGroup(group.id) ? null : h('span', { class: 'stage-world-no' }, String(group.id)),
       h('span', { class: 'stage-world-title' }, group.title),
-      h('span', { class: 'stage-world-range' }, group.id <= 0 || group.id === KIT_GROUP_ID ? `${group.items.length} 件` : `ステージ ${nos[0]}〜${nos[nos.length - 1]}`),
+      h('span', { class: 'stage-world-range' }, group.id <= 0 || isNoteGroup(group.id) ? `${group.items.length} 件` : `ステージ ${nos[0]}〜${nos[nos.length - 1]}`),
       pinned ? null : h('span', { class: 'stage-world-stars' }, `開ける ${statText({ got: openCount(group), total: group.items.length })}`),
     ),
     h('ul', { class: 'stage-grid' }, ...group.items.map((item) => card(item, favs(item.key), () => onPick(item), () => onStar(item)))),

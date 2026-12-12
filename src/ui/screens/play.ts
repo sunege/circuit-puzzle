@@ -33,7 +33,7 @@ import { createBoardSaver } from './boardSaver';
 import { hintLessons } from './hintLessons';
 import { attachHistoryButtons } from './playHistory';
 import { openLabFiles } from './labFilesSheet';
-import { labExampleIsSound } from '../../game/labExamples';
+import { labExampleGraphMode, labExampleIsSound } from '../../game/labExamples';
 import { createLabExampleBar } from './labExampleBar';
 import type { LabExampleBar } from './labExampleBar';
 import { createLabVoice } from './labVoice';
@@ -91,7 +91,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const lab = stage.lab
     ? createLabGraphTools({
         stage, measure: () => measure, getPresent: () => presentBoard(), getName: () => store.getState().save.lab?.currentName ?? '名前なし',
-        toast: (t) => banner.toast(t, 8000), outSound: () => labExampleIsSound(store.getState().save.lab?.example), host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t), graphBody, graphSvg,
+        toast: (t) => banner.toast(t, 8000), outSound: () => labExampleIsSound(store.getState().save.lab?.example), host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t), graphBody, graphSvg, initialMode: labExampleGraphMode(store.getState().save.lab?.example),
       })
     : null; // 実験室のグラフの表示・拡大・周波数特性・見出しのボタン(T95〜T131)
   const labScope = lab?.scope;

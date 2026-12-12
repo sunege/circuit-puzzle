@@ -101,6 +101,26 @@
   fill: #22262e;
 }
 
+/* トレーサーのキットの見本(小さな画面と曲線。色は明暗どちらでも同じ) */
+.good-tracer-screen {
+  fill: #1b2230;
+  stroke: #8a8f99;
+  stroke-width: 1.2;
+}
+
+.good-tracer-axis {
+  fill: none;
+  stroke: #5b6578;
+  stroke-width: 1;
+}
+
+.good-tracer-curve {
+  fill: none;
+  stroke: #6fd08c;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 .good-text {
   flex: 1;
   min-width: 0;

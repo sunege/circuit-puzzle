@@ -1,6 +1,6 @@
 // 実験室のグラフの表示の状態の持ち主(T125・T126)。実験室を開いている間だけ。
 import { DEFAULT_LAB_VIEW, followTime, moveCursor, toggleCurrent, toggleHidden } from '../labView';
-import type { LabGraphView } from '../labView';
+import type { GraphMode, LabGraphView } from '../labView';
 
 export interface LabScope {
   get(): LabGraphView;
@@ -13,9 +13,9 @@ export interface LabScope {
   moveCursor(i: number, v: number): void;
 }
 
-/** view が変わるたびに onChange(描き直し)を呼ぶ。durationS は観測時間(変えると画面ごと作り直すので固定)。 */
-export function createLabScope(onChange: () => void, durationS: number): LabScope {
-  let view = DEFAULT_LAB_VIEW;
+/** view が変わるたびに onChange(描き直し)を呼ぶ。durationS は観測時間(変えると画面ごと作り直すので固定)。initialMode は開いた回路例が決めるグラフの種類(T295)。 */
+export function createLabScope(onChange: () => void, durationS: number, initialMode?: GraphMode): LabScope {
+  let view = initialMode ? { ...DEFAULT_LAB_VIEW, mode: initialMode } : DEFAULT_LAB_VIEW;
   const set = (v: LabGraphView): void => {
     if (v === view) return;
     view = v;

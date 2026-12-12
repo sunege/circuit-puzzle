@@ -1,5 +1,6 @@
 // 実験室のグラフまわり(表示の状態・拡大の再計算・周波数特性・見出しのボタン)を組む(play.ts の行数のため分けた)。
 import type { StageDef } from '../../stages/types';
+import type { GraphMode } from '../labView';
 import type { BoardState } from '../../board/model';
 import { createLabHeadButtons } from './labHeadButtons';
 import type { LabHeadButtons } from './labHeadButtons';
@@ -19,6 +20,8 @@ export interface LabGraphToolsOptions {
   toast(text: string): void;
   /** 盤にスピーカーがなくても OUT1 を鳴らすか(音の面の回路例を開いているとき。T243)。 */
   outSound?(): boolean;
+  /** 開くときのグラフの種類(トレーサーのキットの回路例。T295)。 */
+  initialMode?: GraphMode;
   host(): HTMLElement;
   anchor(): HTMLElement;
   keepOpen(target: Node): boolean;
@@ -37,7 +40,7 @@ export function createLabGraphTools(o: LabGraphToolsOptions): LabGraphTools {
   const { stage } = o;
   let csv: LabHeadButtons | undefined;
   const refresh = (): void => (o.measure().refresh(), csv?.syncView());
-  const scope = createLabScope(refresh, stage.durationS); // T125・T126
+  const scope = createLabScope(refresh, stage.durationS, o.initialMode); // T125・T126
   const refine = createLabRefine({
     stage, getMeasurement: () => o.measure().last(), getPresent: o.getPresent, getView: scope.get,
     plotWidth: () => { const b = o.measure().geometry()?.box; return b ? b.x1 - b.x0 : 0; },

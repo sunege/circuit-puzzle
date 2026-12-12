@@ -57,8 +57,8 @@
   - 選んだチップの行の最後の後ろに `.vg-detail`(`grid-column: 1 / -1`)を差し込み、`detail(key)` の要素を入れる。列数はチップの `offsetTop` から数え、ResizeObserver で直す。CSS は `styles/valueGrid.css`。
 - `shopModel.ts`(純粋): `decadeTabs(type): { label; values }[]`(抵抗は E24 の 24 個ずつ 5 桁 + 1 MΩ、コンデンサは E6 の 6 個ずつ 4 桁 + 1000 µF、インダクタは 6 個ずつ 4 桁 + 10 H、電池は 1 つ、値のない種類は空)、`decadeIndexOf(type, value)`、`usableInStage(stage, type, value)`(種類の上限 `typeLimitOf` が 0 なら false、値は allowedValues にあるか)。
 - **道具・飾りの棚**(T185):
-  - パネルは `screens/shopGoods.ts` の `createGoodsShelf(store): { el; render() }`(`.goods-shelf`。見出し「キット」(T286)・「見た目」(`.good-reset`「元の見た目に戻す」)・「道具」・「飾り」)。カード `article.good-card[data-good]` に見本 `svg.good-swatch[data-look]`(キットは鍵盤の小さな絵 `svg.good-kit-swatch`。同じ大きさ)・名前・説明・主ボタン `.good-main`・札 `.good-tag`・`.good-sell`。
-  - カードの状態は純粋な `ui/shopGoodsModel.ts` の `goodCardState(save, good): { action: 'buy' | 'use' | 'using' | 'owned'; disabled; label; note; sell; tag }`(全開放で買っていなければ tag「全開放」を付けて売れない)。キット(`kind: 'kit'`)は買えば「持っている」(押せない。売れる)。
+  - パネルは `screens/shopGoods.ts` の `createGoodsShelf(store): { el; render() }`(`.goods-shelf`。見出し「キット」(T286)・「見た目」(`.good-reset`「元の見た目に戻す」)・「道具」・「飾り」)。カード `article.good-card[data-good]` に見本 `svg.good-swatch[data-look]`(キットは小さな絵 `svg.good-kit-swatch`。同じ大きさ。シンセは鍵盤、トレーサーは小さな画面と曲線 `tracerSwatch`・T295)・名前・説明・主ボタン `.good-main`・札 `.good-tag`・`.good-sell`。
+  - カードの状態は純粋な `ui/shopGoodsModel.ts` の `goodCardState(save, good): { action: 'buy' | 'use' | 'using' | 'owned'; disabled; label; note; sell; tag }`(全開放で買っていなければ tag「全開放」を付けて売れない)。キット(`kind: 'kit'`。`kit-synth` 1500・`kit-tracer` 1000。棚「キット」にこの順)は買えば「持っている」(押せない。売れる)。
 - **見た目を当てる**(T185): `ui/looks.ts` の `applyLooks(el, save)` が `activeLook` から `<html>` に `data-board-look`・`data-wire-look` を付け外しする(`app.ts` が起動時と save が変わったときに呼ぶ)。`styles/looks.css` が `.board-svg` の中だけの `--board-fill`・`--board-edge`・`--grid-dot`・`--wire` を上書きする(面のカードのサムネイルにも当たる。グラフ・パネルの `--wire` は変えない)。
 
 #### 作業机の飾り

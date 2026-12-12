@@ -67,7 +67,7 @@ describe('カーブトレーサーを置ける場所(T292)', () => {
     expect(LAB_ONLY_TYPES).toContain('tracer');
     expect(typeLimitOf(LAB_STAGE, 'tracer')).toBe(1);
     expect(trayTypes(LAB_STAGE)).toContain('tracer');
-    expect(trayTypes(LAB_STAGE, createInitialSave())).toContain('tracer'); // キットとの結びつけは T295
+    expect(trayTypes(LAB_STAGE, createInitialSave())).not.toContain('tracer'); // キットを持っているときだけ(T295。tracerKit.test.ts)
     const r = placeCheck(EMPTY, LAB_STAGE, 'tracer', 4, 3);
     expect(r.ok).toBe(true);
     if (!r.ok) return;

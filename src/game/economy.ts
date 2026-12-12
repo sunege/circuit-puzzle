@@ -84,6 +84,8 @@ export interface GoodDef {
 }
 /** シンセサイザーのキットの品物 id(T286)。持っていると実験室のトレイに鍵盤が出て、回路例の「シンセのキット」が開ける。 */
 export const KIT_SYNTH_ID = 'kit-synth';
+/** カーブトレーサーのキットの品物 id(T295)。持っていると実験室のトレイにトレーサーが出て、回路例の「カーブトレーサーのキット」が開ける。 */
+export const KIT_TRACER_ID = 'kit-tracer';
 /** 部品のほかの品物(T185)。1 つずつ買え、買った値段で売り戻せる。全開放では全部持っている扱い。 */
 export const GOODS: readonly GoodDef[] = [
   { id: 'board-green', kind: 'board', name: '基板の緑', price: 120, note: 'ボードを緑の基板の色にする' },
@@ -94,6 +96,7 @@ export const GOODS: readonly GoodDef[] = [
   { id: 'wire-green', kind: 'wire', name: '緑の配線', price: 60, note: '配線を緑にする' },
   // キット(T286): 実験室の鍵盤と、回路例の完成品のシンセ
   { id: KIT_SYNTH_ID, kind: 'kit', name: 'シンセサイザーのキット', price: 1500, note: '実験室で鍵盤を弾き、組んだ回路の音をその場で鳴らす。完成品の回路 3 つつき' },
+  { id: KIT_TRACER_ID, kind: 'kit', name: 'カーブトレーサーのキット', price: 1000, note: '部品の I-V 特性をグラフに描く' },
   { id: 'calc', kind: 'tool', name: '回路の電卓', price: 200, note: '分圧・合成抵抗・時定数・LC の周期・LED の抵抗を計算する' },
   // 作業机の飾り(T186)。値段の順(机に並ぶ順もこれ)
   { id: 'desk-mug', kind: 'desk', name: 'マグカップ', price: 30, note: '机に置くマグカップ', fact: 'コーヒーは机の奥へ。こぼすと回路がショートします。' },

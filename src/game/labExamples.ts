@@ -4,14 +4,16 @@ import type { BoardState, PartType } from '../board/model';
 import { allStages } from '../stages';
 import { DEFAULT_LAB_SETTINGS, labInitialBoard } from '../stages/lab';
 import type { LabSettings } from '../stages/lab';
+import type { GraphMode } from '../ui/labView';
 import { stageExampleFile } from '../stages/labExample';
 import { KIT_SAMPLES, kitKey } from '../stages/kitSamples';
+import { TRACER_SAMPLES, tracerKey } from '../stages/tracerSamples';
 import { LAB_SAMPLES } from '../stages/labSamples';
 import type { StageDef } from '../stages/types';
 import { displayNo, groupByWorld, stageOrder } from '../stages/worlds';
 import type { LabFile } from './labFile';
 import { uniqueLabName } from './labFile';
-import { KIT_SYNTH_ID } from './economy';
+import { KIT_SYNTH_ID, KIT_TRACER_ID } from './economy';
 import { ownsGood } from './goods';
 import { pushRecent } from './labExamplePins';
 import { openLabSlot, saveLabSlot } from './labSlots';
@@ -22,10 +24,10 @@ import type { SaveData } from './progress';
 const HIDDEN_TYPES: readonly PartType[] = ['battery', 'acSource', 'ammeter', 'speaker'];
 
 export interface LabExampleItem {
-  /** `sample:<題>`・`kit:<題>`・`stage:<id>`。 */
+  /** `sample:<題>`・`kit:<題>`・`tracer:<題>`・`stage:<id>`。 */
   key: string;
-  kind: 'sample' | 'stage' | 'kit';
-  /** 見本は 0、シンセのキットは `KIT_GROUP_ID`。 */
+  kind: 'sample' | 'stage' | 'kit' | 'tracer';
+  /** 見本は 0、シンセのキットは `KIT_GROUP_ID`、トレーサーのキットは `KIT_TRACER_GROUP_ID`。 */
   worldId: number;
   /** 面の id(見本は undefined)。 */
   stageId?: number;
@@ -49,6 +51,8 @@ export interface LabExampleGroup {
 
 /** 欄「シンセのキット」の id(T286。ワールド 1〜14 と見本 0 の外)。 */
 export const KIT_GROUP_ID = 99;
+/** 欄「カーブトレーサーのキット」の id(T295)。 */
+export const KIT_TRACER_GROUP_ID = 98;
 export const sampleKey = (title: string): string => `sample:${title}`;
 export const stageKey = (id: number): string => `stage:${id}`;
 
@@ -63,6 +67,7 @@ const stageOfKey = (key: string): StageDef | undefined => {
 export function isLabExampleKey(key: string): boolean {
   if (key.startsWith('sample:')) return LAB_SAMPLES.some((s) => sampleKey(s.title) === key);
   if (key.startsWith('kit:')) return KIT_SAMPLES.some((s) => kitKey(s.title) === key);
+  if (key.startsWith('tracer:')) return TRACER_SAMPLES.some((s) => tracerKey(s.title) === key);
   return stageOfKey(key) !== undefined;
 }
 
@@ -76,17 +81,32 @@ export function kitExampleOpen(save: SaveData): boolean {
   return ownsGood(save, KIT_SYNTH_ID);
 }
 
+/** カーブトレーサーのキットの回路例を開けるか(キットを買っているか、全開放。T295)。 */
+export function tracerExampleOpen(save: SaveData): boolean {
+  return ownsGood(save, KIT_TRACER_ID);
+}
+
+/** 回路例を開いたときのグラフの種類(トレーサーのキットの回路だけ。T295)。ほかは undefined(今のまま)。 */
+export function labExampleGraphMode(key: string | undefined): GraphMode | undefined {
+  return key?.startsWith('tracer:') ? TRACER_SAMPLES.find((s) => tracerKey(s.title) === key)?.graphMode : undefined;
+}
+
 /** 開いている回路例が音の面か(盤にスピーカーがなくても 🔊 で OUT1 を鳴らす)。キットの回路は出力が OUT1。 */
 export function labExampleIsSound(key: string | undefined): boolean {
   return key !== undefined && (key.startsWith('kit:') || stageOfKey(key)?.sound === true);
 }
 
-/** 一覧の欄: シンセのキット → 見本 → ワールドの順。 */
+/** 一覧の欄: シンセのキット → トレーサーのキット → 見本 → ワールドの順。 */
 export function labExampleGroups(save: SaveData): LabExampleGroup[] {
   const kit: LabExampleGroup = {
     id: KIT_GROUP_ID,
     title: 'シンセのキット',
     items: KIT_SAMPLES.map((s) => ({ key: kitKey(s.title), kind: 'kit', worldId: KIT_GROUP_ID, no: null, name: s.title, open: kitExampleOpen(save), sound: true, note: s.note })),
+  };
+  const tracer: LabExampleGroup = {
+    id: KIT_TRACER_GROUP_ID,
+    title: 'カーブトレーサーのキット',
+    items: TRACER_SAMPLES.map((s) => ({ key: tracerKey(s.title), kind: 'tracer', worldId: KIT_TRACER_GROUP_ID, no: null, name: s.title, open: tracerExampleOpen(save), sound: false, note: s.note })),
   };
   const samples: LabExampleGroup = {
     id: 0,
@@ -110,7 +130,7 @@ export function labExampleGroups(save: SaveData): LabExampleGroup[] {
       };
     }),
   }));
-  return [kit, samples, ...worlds];
+  return [kit, tracer, samples, ...worlds];
 }
 
 /** 鍵から回路ファイルを作る(毎回新しく作る)。知らない鍵は null。 */
@@ -121,6 +141,10 @@ export function labExampleFile(key: string): LabFile | null {
   }
   if (key.startsWith('kit:')) {
     const s = KIT_SAMPLES.find((x) => kitKey(x.title) === key);
+    return s ? structuredClone(s.file) : null;
+  }
+  if (key.startsWith('tracer:')) {
+    const s = TRACER_SAMPLES.find((x) => tracerKey(x.title) === key);
     return s ? structuredClone(s.file) : null;
   }
   const stage = stageOfKey(key);
@@ -154,6 +178,7 @@ export function partChips(types: readonly PartType[], max = 4): { shown: PartTyp
 export function canOpenExample(save: SaveData, key: string): boolean {
   if (key.startsWith('sample:')) return isLabExampleKey(key);
   if (key.startsWith('kit:')) return isLabExampleKey(key) && kitExampleOpen(save);
+  if (key.startsWith('tracer:')) return isLabExampleKey(key) && tracerExampleOpen(save);
   const stage = stageOfKey(key);
   return stage !== undefined && stageExampleOpen(save, stage.id);
 }
