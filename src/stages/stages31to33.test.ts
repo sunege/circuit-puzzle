@@ -89,16 +89,16 @@ describe('面 33「負の半分も使う」', () => {
     for (let i = 1; i < a.length; i++) if (a[i - 1] < level && a[i] >= level) n++;
     return n;
   };
-  it('想定解の OUT は最大 5.0 V、2 V を下から上へ 20 回横切る', () => {
+  it('想定解の OUT は最大 5.0 V、2 V を下から上へ 6 回横切る', () => {
     const v = series(stage, solution(stage));
     expect(rel(Math.max(...v), 5.0)).toBeLessThan(0.02);
-    expect(crossings(v, 2)).toBe(20);
+    expect(crossings(v, 2)).toBe(6);
   });
   const half: BoardState = { parts: stage.reference.parts.filter((p) => p.id === 'p3' || p.id === 'p4'), wires: stage.reference.wires }; // 想定解の配線(元の固定の配線 fw1・fw2。T266 で移した)
   it('ダイオード 2 個だけ(半波)は不合格', () => {
     const ev = evaluateBoard(stage, half);
     expect(ev.judge?.passed).toBe(false);
-    expect(crossings(series(stage, half), 2)).toBe(10);
+    expect(crossings(series(stage, half), 2)).toBe(3);
   });
   it('固定部品にダイオードはなく、想定解の 4 個は部品セットの 4 個', () => {
     expect(withStageFixtures(stage, empty).parts.filter((p) => p.type === 'diode')).toHaveLength(0);

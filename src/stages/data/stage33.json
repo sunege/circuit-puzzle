@@ -2,7 +2,7 @@
   "id": 33,
   "title": "負の半分も使う",
   "goal": "交流の負の半分も折り返して、山が 1 秒に 20 個並ぶ波(高さ約 5 V)を OUT に出す",
-  "durationS": 1,
+  "durationS": 0.3,
   "board": {
     "cols": 13,
     "rows": 13
