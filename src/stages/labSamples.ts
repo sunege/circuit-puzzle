@@ -1,5 +1,6 @@
 // 実験室の見本の回路(T97): 授業の導入で 1 タップで開ける、よく使う回路。純粋なデータ。
 import type { BoardState, PlacedPart, Rot, SwitchTiming } from '../board/model';
+import type { PenParams } from '../board/pen';
 import type { TracerParams } from '../board/tracer';
 import type { LabFile } from '../game/labFile';
 import type { SourceParams } from '../sim/types';
@@ -13,10 +14,12 @@ export interface LabSample {
   file: LabFile;
   /** 開いたときのグラフの種類(T295。省略は今のまま)。 */
   graphMode?: GraphMode;
+  /** 開いたとき XY の「縦横をそろえる」をオンにするか(T300。省略はオフ)。 */
+  xySquare?: boolean;
 }
 
 export type Pt = readonly [number, number];
-export type Extra = { value?: number; setting?: number; params?: SourceParams; timing?: SwitchTiming; tracer?: TracerParams };
+export type Extra = { value?: number; setting?: number; params?: SourceParams; timing?: SwitchTiming; tracer?: TracerParams; pen?: PenParams };
 
 /** 部品と配線を短く書くための組み立て(id は並びの順に p1・w1…)。 */
 export class Builder {

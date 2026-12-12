@@ -1,5 +1,5 @@
 // ショップの「道具・飾り」の棚(T185)。キット(T286)・見た目・道具・飾りの見出しで品物のカードを並べる。
-import { GOODS, KIT_TRACER_ID } from '../../game/economy';
+import { GOODS, KIT_PEN_ID, KIT_TRACER_ID } from '../../game/economy';
 import type { GoodDef, GoodKind } from '../../game/economy';
 import { activeLook, buyGood, resetLook, sellGood, setLook } from '../../game/goods';
 import type { LookKind } from '../../game/goods';
@@ -38,6 +38,17 @@ function tracerSwatch(): SVGSVGElement {
   );
 }
 
+/** お絵かきのキットの見本: 小さな画面に、星(ペンの既定の絵)の線(T300)。 */
+function penSwatch(): SVGSVGElement {
+  return s(
+    'svg',
+    { class: 'good-swatch good-kit-swatch', viewBox: '0 0 72 40', 'aria-hidden': 'true' },
+    s('rect', { class: 'good-tracer-screen', x: '1', y: '1', width: '70', height: '38', rx: '5' }),
+    s('path', { class: 'good-tracer-axis', d: 'M10 20 H62 M36 5 V35' }),
+    s('path', { class: 'good-pen-star', d: 'M36 5 L45 31 L22 14 L50 14 L27 31 Z' }),
+  );
+}
+
 /** キットの見本: 鍵盤の小さな絵(白鍵 6 つ・黒鍵 4 つ)。 */
 function keyboardSwatch(): SVGSVGElement {
   const whites = [0, 1, 2, 3, 4, 5].map((i) => s('rect', { class: 'good-kit-white', x: String(2 + i * 11), y: '4', width: '11', height: '32', rx: '1.5' }));
@@ -70,7 +81,7 @@ export function createGoodsShelf(store: AppStore): GoodsShelf {
     const el = h(
       'article',
       { class: 'good-card', 'data-good': good.id },
-      lookKind ? swatch(good) : good.kind === 'kit' ? (good.id === KIT_TRACER_ID ? tracerSwatch() : keyboardSwatch()) : good.kind === 'desk' ? h('span', { class: 'good-desk-icon' }, deskIcon(good.id)) : null,
+      lookKind ? swatch(good) : good.kind === 'kit' ? (good.id === KIT_TRACER_ID ? tracerSwatch() : good.id === KIT_PEN_ID ? penSwatch() : keyboardSwatch()) : good.kind === 'desk' ? h('span', { class: 'good-desk-icon' }, deskIcon(good.id)) : null,
       h(
         'div',
         { class: 'good-text' },

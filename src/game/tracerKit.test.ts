@@ -25,7 +25,7 @@ const hasTracer = (s: SaveData): boolean => trayTypes(LAB_STAGE, s).includes('tr
 describe('品物 kit-tracer', () => {
   it('種類 kit・1000 コイン・名前と一言。シンセの次に並ぶ', () => {
     expect(goodOf(KIT_TRACER_ID)).toMatchObject({ kind: 'kit', price: 1000, name: 'カーブトレーサーのキット', note: '部品の I-V 特性をグラフに描く' });
-    expect(GOODS.filter((g) => g.kind === 'kit').map((g) => g.id)).toEqual([KIT_SYNTH_ID, KIT_TRACER_ID]);
+    expect(GOODS.filter((g) => g.kind === 'kit').map((g) => g.id)).toEqual([KIT_SYNTH_ID, KIT_TRACER_ID, 'kit-pen']); // お絵かきのキットは T300
   });
   it('1000 コインで買え、持っていると「持っている」。売ると戻る。シンセには影響しない', () => {
     const s = bought();
@@ -69,11 +69,11 @@ describe('トレーサーの出し分け', () => {
 });
 
 describe('回路例の欄「カーブトレーサーのキット」', () => {
-  it('並びは シンセ(99)→ トレーサー(98)→ 見本(0)→ ワールド。6 つの題', () => {
+  it('並びは シンセ(99)→ トレーサー(98)→ お絵かき(97)→ 見本(0)→ ワールド。6 つの題', () => {
     const ids = labExampleGroups(createInitialSave()).map((g) => g.id);
-    expect(ids.slice(0, 3)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, 0]);
+    expect(ids.slice(0, 4)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, 97, 0]);
     expect(KIT_TRACER_GROUP_ID).toBe(98);
-    expect(ids.slice(3)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
+    expect(ids.slice(4)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
     const g = labExampleGroups(createInitialSave())[1];
     expect(g.title).toBe('カーブトレーサーのキット');
     expect(g.items.map((i) => i.name)).toEqual(['抵抗はまっすぐ', 'ダイオード', 'LED', 'ツェナーダイオード', 'トランジスタ(NPN)', '中の仕組み']);

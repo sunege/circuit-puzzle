@@ -13,9 +13,9 @@ export interface LabScope {
   moveCursor(i: number, v: number): void;
 }
 
-/** view が変わるたびに onChange(描き直し)を呼ぶ。durationS は観測時間(変えると画面ごと作り直すので固定)。initialMode は開いた回路例が決めるグラフの種類(T295)。 */
-export function createLabScope(onChange: () => void, durationS: number, initialMode?: GraphMode): LabScope {
-  let view = initialMode ? { ...DEFAULT_LAB_VIEW, mode: initialMode } : DEFAULT_LAB_VIEW;
+/** view が変わるたびに onChange(描き直し)を呼ぶ。durationS は観測時間(変えると画面ごと作り直すので固定)。initialMode は開いた回路例が決めるグラフの種類(T295)、initialSquare は XY の「縦横をそろえる」(T300)。 */
+export function createLabScope(onChange: () => void, durationS: number, initialMode?: GraphMode, initialSquare = false): LabScope {
+  let view = initialMode ? { ...DEFAULT_LAB_VIEW, mode: initialMode, xySquare: initialSquare } : DEFAULT_LAB_VIEW;
   const set = (v: LabGraphView): void => {
     if (v === view) return;
     view = v;

@@ -9,6 +9,7 @@ import { parseLabFile, stringifyLabFile } from './labFile';
 import {
   canOpenExample,
   KIT_GROUP_ID,
+  KIT_PEN_GROUP_ID,
   KIT_TRACER_GROUP_ID,
   isLabExampleKey,
   labExampleBarText,
@@ -34,23 +35,24 @@ const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
 });
 
 describe('回路例の並び', () => {
-  it('先頭はシンセのキット、トレーサーのキット、見本、あとはワールド 1〜14 の順で、全 109 面と見本が並ぶ', () => {
+  it('先頭はシンセのキット、トレーサーのキット、お絵かきのキット、見本、あとはワールド 1〜14 の順で、全 109 面と見本が並ぶ', () => {
     const groups = labExampleGroups(createInitialSave());
-    expect(groups.map((g) => g.id)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, 0, ...Array.from({ length: 14 }, (_, i) => i + 1)]);
+    expect(groups.map((g) => g.id)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, KIT_PEN_GROUP_ID, 0, ...Array.from({ length: 14 }, (_, i) => i + 1)]);
     expect(groups[0].items).toHaveLength(KIT_SAMPLES.length);
-    expect(groups[2].items).toHaveLength(LAB_SAMPLES.length);
-    expect(groups.slice(3).reduce((n, g) => n + g.items.length, 0)).toBe(allStages().length);
+    expect(groups[3].items).toHaveLength(LAB_SAMPLES.length);
+    expect(groups.slice(4).reduce((n, g) => n + g.items.length, 0)).toBe(allStages().length);
   });
   it('見本はいつも開け、面はクリア済みだけ開ける', () => {
     const save = cleared(createInitialSave(), 1, 31);
     const groups = labExampleGroups(save);
     expect(groups[0].items.every((i) => !i.open)).toBe(true); // キットを持っていない
     expect(groups[1].items.every((i) => !i.open)).toBe(true);
-    expect(groups[2].items.every((i) => i.open)).toBe(true);
-    const world1 = groups[3].items;
+    expect(groups[2].items.every((i) => !i.open)).toBe(true);
+    expect(groups[3].items.every((i) => i.open)).toBe(true);
+    const world1 = groups[4].items;
     expect(world1.slice(0, 2).map((i) => i.open)).toEqual([true, true]);
     expect(world1[2].open).toBe(false);
-    expect(groups.slice(3).flatMap((g) => g.items).filter((i) => i.open)).toHaveLength(2);
+    expect(groups.slice(4).flatMap((g) => g.items).filter((i) => i.open)).toHaveLength(2);
   });
   it('名前は、クリア済みなら回路の名前、まだなら面の題名。画面の面番号を持つ', () => {
     const save = cleared(createInitialSave(), 1);

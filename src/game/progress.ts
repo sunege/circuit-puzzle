@@ -12,7 +12,7 @@ import type { StageDef } from '../stages/types';
 import { DEFAULT_LAB_SETTINGS } from '../stages/lab';
 import type { LabSettings } from '../stages/lab';
 import { INITIAL_KEYS, addFavorite, isInStock, valueAllowed } from './stock';
-import { KIT_SYNTH_ID, KIT_TRACER_ID, PART_DEBUT_STAGE, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
+import { KIT_PEN_ID, KIT_SYNTH_ID, KIT_TRACER_ID, PART_DEBUT_STAGE, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
 import { ownsGood } from './goods';
 
 export { debutStageOf, priceOf } from './economy';
@@ -116,10 +116,10 @@ export function saveLabBoard(save: SaveData, board: BoardState): SaveData {
 
 /**
  * 実験室のトレイに出す種類: 電池・実験室だけの種類と、置ける種類のすべて。`CATALOG` の順。
- * save を渡すと、鍵盤(T283)はシンセサイザーのキット(T286)、カーブトレーサー(T292)はそのキット(T295)を持っている・全開放のときだけ入る。渡さないと全部。
+ * save を渡すと、鍵盤(T283)はシンセサイザーのキット(T286)、カーブトレーサー(T292)はそのキット(T295)、お絵かきペン(T297)はそのキット(T300)を持っている・全開放のときだけ入る。渡さないと全部。
  */
 export function labUnlockedTypes(save?: SaveData): PartType[] {
-  return PART_TYPES.filter((t) => (t === 'battery' || LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable) && !(t === 'keyboard' && save && !ownsGood(save, KIT_SYNTH_ID)) && !(t === 'tracer' && save && !ownsGood(save, KIT_TRACER_ID)));
+  return PART_TYPES.filter((t) => (t === 'battery' || LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable) && !(t === 'keyboard' && save && !ownsGood(save, KIT_SYNTH_ID)) && !(t === 'tracer' && save && !ownsGood(save, KIT_TRACER_ID)) && !(t === 'pen' && save && !ownsGood(save, KIT_PEN_ID)));
 }
 /** 新しい種類が初登場する面(`PART_DEBUT_STAGE` の値)か。 */
 function isDebutStage(stageId: number): boolean {

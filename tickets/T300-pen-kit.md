@@ -43,3 +43,8 @@
 - 机のアイコン、お題、ほかの絵の回路例
 
 ## 実装メモ
+- 品物 `kit-pen`(`KIT_PEN_ID`)・欄 97(`KIT_PEN_GROUP_ID`)・`penExampleOpen`・`labExampleXySquare`・鍵 `pen:<題>`・項目の `kind: 'pen'`。縦横そろえは `LabSample.xySquare` → `play.ts` が `initialSquare` として `createLabScope` の 4 つ目の引数へ渡す。
+- **仕様からの逸脱**: 目次の札はトレーサーと同じ「特」だとどちらか分からないので、お絵かきの欄は「絵」にした(チケットは「特」)。
+- 9 つの回路は試作の数値のまま仕様どおりで通った(許容 ±0.02)。③ はオペアンプの + を ⏚ へ落とす配線と Y の配線が途中で交わる(交点は節点にならず、検証も通る)。
+- ⑨ の測定点は `probeLabels` が ['OUT1', '電流1']。電流計は自動で「電流1」の測定点になる。
+- `npm run check` の全並列では `kitSamples.test.ts` の 500 ms 判定が負荷で落ちることがある(T295 と同じ。単独では通る)。

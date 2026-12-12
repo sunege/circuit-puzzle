@@ -121,6 +121,15 @@
   stroke-linecap: round;
 }
 
+/* お絵かきのキットの見本(星の線。画面と軸はトレーサーと同じ) */
+.good-pen-star {
+  fill: none;
+  stroke: #6fd08c;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .good-text {
   flex: 1;
   min-width: 0;

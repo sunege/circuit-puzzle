@@ -22,6 +22,8 @@ export interface LabGraphToolsOptions {
   outSound?(): boolean;
   /** 開くときのグラフの種類(トレーサーのキットの回路例。T295)。 */
   initialMode?: GraphMode;
+  /** 開くとき XY の「縦横をそろえる」をオンにするか(お絵かきのキットの回路例。T300)。 */
+  initialSquare?: boolean;
   host(): HTMLElement;
   anchor(): HTMLElement;
   keepOpen(target: Node): boolean;
@@ -40,7 +42,7 @@ export function createLabGraphTools(o: LabGraphToolsOptions): LabGraphTools {
   const { stage } = o;
   let csv: LabHeadButtons | undefined;
   const refresh = (): void => (o.measure().refresh(), csv?.syncView());
-  const scope = createLabScope(refresh, stage.durationS, o.initialMode); // T125・T126
+  const scope = createLabScope(refresh, stage.durationS, o.initialMode, o.initialSquare); // T125・T126
   const refine = createLabRefine({
     stage, getMeasurement: () => o.measure().last(), getPresent: o.getPresent, getView: scope.get,
     plotWidth: () => { const b = o.measure().geometry()?.box; return b ? b.x1 - b.x0 : 0; },

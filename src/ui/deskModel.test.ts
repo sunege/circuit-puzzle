@@ -12,12 +12,12 @@ const save = (coins: number, extra: Partial<SaveData> = {}): SaveData => ({ ...c
 const sum = (xs: readonly { price: number }[]): number => xs.reduce((a, g) => a + g.price, 0);
 
 describe('飾りの品物', () => {
-  it('8 つで合計 1290、キットを除く品物全部で 2030(spec の数値)。キットは 2500(シンセ 1500・トレーサー 1000)', () => {
+  it('8 つで合計 1290、キットを除く品物全部で 2030(spec の数値)。キットは 3500(シンセ 1500・トレーサー 1000・お絵かき 1000)', () => {
     expect(DESK_GOODS).toHaveLength(8);
     expect(sum(DESK_GOODS)).toBe(1290);
     expect(sum(GOODS.filter((g) => g.kind === 'board' || g.kind === 'wire'))).toBe(540);
     expect(sum(GOODS.filter((g) => g.kind !== 'kit'))).toBe(2030);
-    expect(sum(GOODS.filter((g) => g.kind === 'kit'))).toBe(2500);
+    expect(sum(GOODS.filter((g) => g.kind === 'kit'))).toBe(3500);
   });
   it('値段の順に並び、どれにも一言がある', () => {
     const prices = DESK_GOODS.map((g) => g.price);

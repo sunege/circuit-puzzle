@@ -22,7 +22,7 @@ const hasKeyboard = (s: SaveData): boolean => trayTypes(LAB_STAGE, s).includes('
 describe('品物 kit-synth', () => {
   it('種類 kit・1500 コイン・名前と一言', () => {
     expect(goodOf(KIT_SYNTH_ID)).toMatchObject({ kind: 'kit', price: 1500, name: 'シンセサイザーのキット' });
-    expect(GOODS.filter((g) => g.kind === 'kit').map((g) => g.id)).toEqual([KIT_SYNTH_ID, 'kit-tracer']); // トレーサーのキットは T295
+    expect(GOODS.filter((g) => g.kind === 'kit').map((g) => g.id)).toEqual([KIT_SYNTH_ID, 'kit-tracer', 'kit-pen']); // トレーサーのキットは T295、お絵かきのキットは T300
   });
   it('買うとコインが 1500 減り、売ると戻る', () => {
     const s = bought();
