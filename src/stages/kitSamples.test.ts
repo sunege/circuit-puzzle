@@ -1,10 +1,8 @@
-// シンセのキットの完成品の回路 3 つ(T286): 盤の検証・置き場所・測定の値・その場で鳴らす速さ。
+// シンセのキットの完成品の回路 3 つ(T286): 盤の検証・置き場所・測定の値。その場で鳴らす速さは kitSamples.speed.test.ts。
 import { describe, expect, it } from 'vitest';
 import { placementConflict } from '../board/layout';
 import { parseLabFile, stringifyLabFile } from '../game/labFile';
 import { readProbe } from '../sim/probe';
-import { buildLive } from '../ui/live/liveBuild';
-import { createLiveEngine } from '../ui/live/liveEngine';
 import { evaluateBoard } from './evaluate';
 import { labStageFor } from './lab';
 import { FILTER_KNOBS, FULL_KNOBS, KIT_SAMPLES, filterSynth, fullSynth, kitKey, smallestSynth } from './kitSamples';
@@ -65,17 +63,6 @@ describe('完成品の回路(T286)', () => {
         const peak = maxAbs(t, v, 0.05, 0.3);
         expect(peak).toBeGreaterThanOrEqual(1);
         expect(peak).toBeLessThanOrEqual(9);
-      });
-      it('その場で鳴らす: 1 秒分の計算が 500 ms 以内', () => {
-        const built = buildLive(board, labStageFor(settings));
-        if (typeof built === 'string') throw new Error(built);
-        expect(built.tap.fullScaleV).toBe(5); // 測定点 1 の物差し
-        const eng = createLiveEngine({ netlist: built.netlist, tap: built.tap, sampleRate: 48000 });
-        const id = board.parts.find((p) => p.type === 'keyboard')?.id ?? '';
-        eng.key(id, 440);
-        const t0 = performance.now();
-        eng.render(48000);
-        expect(performance.now() - t0).toBeLessThan(500);
       });
     });
   }
