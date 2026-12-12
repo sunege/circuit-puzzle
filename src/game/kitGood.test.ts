@@ -82,10 +82,10 @@ describe('鍵盤の出し分け', () => {
 });
 
 describe('回路例の欄「シンセのキット」', () => {
-  it('先頭の欄で 3 つ。キットなしは open: false、あり・全開放は open: true。♪ つき', () => {
+  it('欄は 3 つ。キットなしは open: false、あり・全開放は open: true。♪ つき', () => {
     expect(KIT_SAMPLES).toHaveLength(3);
     for (const [save, open] of [[createInitialSave(), false], [bought(), true], [all(), true]] as const) {
-      const g = labExampleGroups(save)[0];
+      const g = labExampleGroups(save).find((x) => x.id === KIT_GROUP_ID)!;
       expect(g.id).toBe(KIT_GROUP_ID);
       expect(g.title).toBe('シンセのキット');
       expect(g.items).toHaveLength(3);

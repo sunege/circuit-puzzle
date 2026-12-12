@@ -115,7 +115,7 @@ export function labExampleIsSound(key: string | undefined): boolean {
   return key !== undefined && (key.startsWith('kit:') || stageOfKey(key)?.sound === true);
 }
 
-/** 一覧の欄: シンセのキット → トレーサーのキット → お絵かきのキット → 見本 → ワールドの順。 */
+/** 一覧の欄: 見本 → ワールド → シンセのキット → トレーサーのキット → お絵かきのキットの順(キットは買うまで開けないので一番下)。 */
 export function labExampleGroups(save: SaveData): LabExampleGroup[] {
   const kit: LabExampleGroup = {
     id: KIT_GROUP_ID,
@@ -154,7 +154,7 @@ export function labExampleGroups(save: SaveData): LabExampleGroup[] {
       };
     }),
   }));
-  return [kit, tracer, pen, samples, ...worlds];
+  return [samples, ...worlds, kit, tracer, pen];
 }
 
 /** 鍵から回路ファイルを作る(毎回新しく作る)。知らない鍵は null。 */

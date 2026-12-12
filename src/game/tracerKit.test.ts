@@ -68,24 +68,26 @@ describe('トレーサーの出し分け', () => {
   });
 });
 
+const groupOf = (s: SaveData, id: number) => labExampleGroups(s).find((g) => g.id === id)!;
+
 describe('回路例の欄「カーブトレーサーのキット」', () => {
-  it('並びは シンセ(99)→ トレーサー(98)→ お絵かき(97)→ 見本(0)→ ワールド。6 つの題', () => {
+  it('並びは 見本(0)→ ワールド → シンセ(99)→ トレーサー(98)→ お絵かき(97)。6 つの題', () => {
     const ids = labExampleGroups(createInitialSave()).map((g) => g.id);
-    expect(ids.slice(0, 4)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, 97, 0]);
+    expect(ids.slice(-3)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, 97]);
     expect(KIT_TRACER_GROUP_ID).toBe(98);
-    expect(ids.slice(4)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
-    const g = labExampleGroups(createInitialSave())[1];
+    expect(ids.slice(0, -3)).toEqual(Array.from({ length: 15 }, (_, i) => i));
+    const g = groupOf(createInitialSave(), KIT_TRACER_GROUP_ID);
     expect(g.title).toBe('カーブトレーサーのキット');
     expect(g.items.map((i) => i.name)).toEqual(['抵抗はまっすぐ', 'ダイオード', 'LED', 'ツェナーダイオード', 'トランジスタ(NPN)', '中の仕組み']);
     expect(g.items.every((i) => i.kind === 'tracer' && !i.sound)).toBe(true);
   });
   it('なしでは 6 つとも閉じ、ありと全開放では開く。シンセのキットとは別', () => {
-    const open = (s: SaveData): boolean[] => labExampleGroups(s)[1].items.map((i) => i.open);
+    const open = (s: SaveData): boolean[] => groupOf(s, KIT_TRACER_GROUP_ID).items.map((i) => i.open);
     expect(open(createInitialSave())).toEqual(Array(6).fill(false));
     expect(open(bought())).toEqual(Array(6).fill(true));
     expect(open(all())).toEqual(Array(6).fill(true));
     expect(open(buyGood(rich(), KIT_SYNTH_ID))).toEqual(Array(6).fill(false));
-    expect(labExampleGroups(bought())[0].items.some((i) => i.open)).toBe(false);
+    expect(groupOf(bought(), KIT_GROUP_ID).items.some((i) => i.open)).toBe(false);
   });
   it('鍵は tracer:<題>。シンセの鍵と重ならず、見本の鍵とも区別できる。開けるのはキットがあるときだけ', () => {
     const keys = TRACER_SAMPLES.map((s) => tracerKey(s.title));

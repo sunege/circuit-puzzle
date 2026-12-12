@@ -25,6 +25,7 @@ const bought = (): SaveData => buyGood(rich(), KIT_PEN_ID);
 const all = (): SaveData => ({ ...createInitialSave(), debugUnlockAll: true });
 const evaluateLabFile = (file: LabFile) => evaluateBoard(labStageFor(file.settings), file.board);
 const hasPen = (s: SaveData): boolean => trayTypes(LAB_STAGE, s).includes('pen');
+const groupOf = (s: SaveData, id: number) => labExampleGroups(s).find((g) => g.id === id)!;
 
 describe('品物 kit-pen', () => {
   it('種類 kit・1000 コイン・名前と一言。トレーサーの次に並ぶ', () => {
@@ -83,22 +84,22 @@ describe('ペンの出し分け', () => {
 describe('回路例の欄「お絵かきのキット」', () => {
   it('並びは シンセ(99)→ トレーサー(98)→ お絵かき(97)→ 見本(0)→ ワールド。9 つの題', () => {
     const ids = labExampleGroups(createInitialSave()).map((g) => g.id);
-    expect(ids.slice(0, 4)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, KIT_PEN_GROUP_ID, 0]);
+    expect(ids.slice(-3)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, KIT_PEN_GROUP_ID]);
     expect(KIT_PEN_GROUP_ID).toBe(97);
-    expect(ids.slice(4)).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
-    const g = labExampleGroups(createInitialSave())[2];
+    expect(ids.slice(0, -3)).toEqual(Array.from({ length: 15 }, (_, i) => i));
+    const g = groupOf(createInitialSave(), KIT_PEN_GROUP_ID);
     expect(g.title).toBe('お絵かきのキット');
     expect(g.items.map((i) => i.name)).toEqual(['ペンの絵をそのまま', '半分にする', '左右を反転', '上へずらす', '角を丸める', '斜めにする', '頭を切る', 'リサージュ', '円を描く']);
     expect(g.items.every((i) => i.kind === 'pen' && !i.sound)).toBe(true);
   });
   it('なしでは 9 つとも閉じ、ありと全開放では開く。ほかのキットとは別', () => {
-    const open = (s: SaveData): boolean[] => labExampleGroups(s)[2].items.map((i) => i.open);
+    const open = (s: SaveData): boolean[] => groupOf(s, KIT_PEN_GROUP_ID).items.map((i) => i.open);
     expect(open(createInitialSave())).toEqual(Array(9).fill(false));
     expect(open(bought())).toEqual(Array(9).fill(true));
     expect(open(all())).toEqual(Array(9).fill(true));
     expect(open(buyGood(rich(), KIT_TRACER_ID))).toEqual(Array(9).fill(false));
-    expect(labExampleGroups(bought())[1].items.some((i) => i.open)).toBe(false);
-    expect(labExampleGroups(buyGood(rich(), KIT_TRACER_ID))[2].items.some((i) => i.open)).toBe(false);
+    expect(groupOf(bought(), KIT_TRACER_GROUP_ID).items.some((i) => i.open)).toBe(false);
+    expect(groupOf(buyGood(rich(), KIT_TRACER_ID), KIT_PEN_GROUP_ID).items.some((i) => i.open)).toBe(false);
   });
   it('鍵は pen:<題>。シンセ・トレーサー・見本の鍵と重ならない。開けるのはキットがあるときだけ', () => {
     const keys = PEN_SAMPLES.map((s) => penKey(s.title));
