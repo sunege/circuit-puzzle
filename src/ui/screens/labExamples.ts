@@ -6,6 +6,8 @@ import { KIT_GROUP_ID, KIT_PEN_GROUP_ID, KIT_TRACER_GROUP_ID, canOpenExample, la
 import type { LabExampleGroup, LabExampleItem } from '../../game/labExamples';
 import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
+import { deskKitIcon } from '../deskIcons';
+import { DESK_KITS } from '../deskModel';
 import { confirmDialog } from '../dialog';
 import { h } from '../dom';
 import { backFromLabExamples, leaveLabExamples, updateSave } from '../state';
@@ -106,6 +108,7 @@ function section(group: LabExampleGroup, favs: (key: string) => boolean, onPick:
   const pinned = group.id < 0;
   const headId = `${pinned ? PIN_HEAD_ID : HEAD_ID}${pinned ? -group.id : group.id}`;
   const nos = group.items.map((i) => i.no).filter((n): n is number => n !== null);
+  const kit = DESK_KITS.find((k) => k.groupId === group.id); // ショップで買うキットの欄には、机と同じ絵
   return h(
     'section',
     { class: 'stage-world', 'aria-labelledby': headId },
@@ -113,6 +116,7 @@ function section(group: LabExampleGroup, favs: (key: string) => boolean, onPick:
       'h2',
       { class: 'stage-world-head', id: headId },
       group.id <= 0 || isNoteGroup(group.id) ? null : h('span', { class: 'stage-world-no' }, String(group.id)),
+      kit ? deskKitIcon(kit.id) : null,
       h('span', { class: 'stage-world-title' }, group.title),
       h('span', { class: 'stage-world-range' }, group.id <= 0 || isNoteGroup(group.id) ? `${group.items.length} 件` : `ステージ ${nos[0]}〜${nos[nos.length - 1]}`),
       pinned ? null : h('span', { class: 'stage-world-stars' }, `開ける ${statText({ got: openCount(group), total: group.items.length })}`),

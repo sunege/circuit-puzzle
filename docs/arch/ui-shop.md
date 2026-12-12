@@ -69,7 +69,7 @@
   - 飾りは `button.desk-item`(`aria-label` は名前)で、`.desk-items` の `.desk-shelf.left` / `.right` に分ける。右端に `.desk-count`。
   - 1 つもなければ `button.desk-empty` の案内で、押すと `gotoShop`。
   - 一覧の両脇が空く PC 幅(`layout.ts` の `DESK_SIDE_QUERY`、`isDeskSide()`・`onDeskSideChange(listener) → unsubscribe`。CSS は `styles/desk.css` の同じ @media)では、`.desk` が `position: fixed` の全画面の格子(`pointer-events: none`)になり、左右の棚を #app の外の両脇に縦に置く。
-  - **机のキット**(飾りの品物ではなく、回路を含むオマケの入口): 持っているキット(全開放を含む)が、飾りのあとに `button.desk-item.desk-kit[data-action=desk-synth|desk-tracer|desk-pen]` で並ぶ(絵は `deskKitIcon(id)`)。数「飾り n / 8」には入らない。純粋な `DESK_KITS: DeskKit[]`(`{ id; goodId; groupId; label }`)・`deskKits(save)`。押すと `gotoLabExamples(store, groupId)` で回路例のそのキットの欄へ(実験室の盤には触らない)。
+  - **机のキット**(飾りの品物ではなく、回路を含むオマケの入口): 持っているキット(全開放を含む)が、飾りのあとに `button.desk-item.desk-kit[data-action=desk-synth|desk-tracer|desk-pen]` で並ぶ(絵は `deskKitIcon(id)`)。数「飾り n / 8」には入らない。純粋な `DESK_KITS: DeskKit[]`(`{ id; goodId; groupId; label }`)・`deskKits(save)`。押すと `gotoLabExamples(store, groupId)` で回路例のそのキットの欄へ(実験室の盤には触らない)。回路例のキットの欄の見出しにも同じ絵を付ける。
   - 飾りを押すと `openPopover`(`.desk-popover`、題は名前・本文は `fact`)。同じ飾りをもう一度押すと閉じる。ショップの棚のカードの見本は `deskIcon`(`.good-desk-icon`)。
 
 #### 回路の電卓

@@ -52,6 +52,14 @@
   color: var(--accent);
 }
 
+/* キットの欄の見出しの絵(机と同じ) */
+.stage-world-head .desk-icon {
+  flex: none;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+}
+
 /* 実験室の盤の上の札 */
 .lab-example-bar {
   display: flex;
