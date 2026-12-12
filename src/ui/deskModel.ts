@@ -3,7 +3,11 @@ import { GOODS, KIT_PEN_ID, KIT_SYNTH_ID, KIT_TRACER_ID } from '../game/economy'
 import type { GoodDef } from '../game/economy';
 import { ownsGood } from '../game/goods';
 import { KIT_GROUP_ID, KIT_PEN_GROUP_ID, KIT_TRACER_GROUP_ID } from '../game/labExamples';
+import { isCleared } from '../game/progress';
 import type { SaveData } from '../game/progress';
+import { allStages } from '../stages';
+import { groupByWorld } from '../stages/worlds';
+import type { DeskProgress } from './deskPlay';
 
 /** 飾りの品物(GOODS の順)。 */
 export const DESK_GOODS: readonly GoodDef[] = GOODS.filter((g) => g.kind === 'desk');
@@ -40,4 +44,10 @@ export const DESK_KITS: readonly DeskKit[] = [
 /** 机に出すキット(買っているか、全開放)。 */
 export function deskKits(save: SaveData): DeskKit[] {
   return DESK_KITS.filter((k) => ownsGood(save, k.goodId));
+}
+
+/** ホームの一覧に並ぶ面(ワールドに入った面)のうち、クリアした数と全部の数。一覧の上の数と同じ数え方(T301)。 */
+export function clearedProgress(save: SaveData): DeskProgress {
+  const ids = groupByWorld(allStages()).flatMap((g) => g.stages.map((s) => s.id));
+  return { cleared: ids.filter((id) => isCleared(save, id)).length, total: ids.length };
 }

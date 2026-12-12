@@ -58,6 +58,7 @@ export interface SaveData {
   goods?: string[];          // 買った品物の id(買った順。parseSave は GOODS にない id と重複を捨てる)
   look?: Look;               // 使っている見た目。Look = { board?: string; wire?: string }。parseSave は ownsGood で種類の合う id だけ残す
   introSeen?: true;          // はじめての案内(T279)を見た・とばした。parseSave は true のときだけ残す
+  desk?: DeskSave;           // 動く机の飾り(T301)。DeskSave = { muted?: true; tennisBest?: number }。parseDesk(`game/deskSave.ts`)は muted は true だけ、tennisBest は 0 以上の整数だけ残し(欄ごとに捨てる)、何も残らなければ欄ごと省く
 }
 ```
 
@@ -110,6 +111,7 @@ INITIAL_KEYS / debutOfStage(stageId)                  // 初期の品物のキ�
 // src/game/save.ts
 interface KeyValueStorage { getItem(key): string | null; setItem(key, value): void }
 SAVE_KEY = 'circuit-puzzle:save:v1'
+// src/game/deskSave.ts(T301): parseDesk(raw) / isDeskMuted(save) / setDeskMuted(save, muted)(変わらなければ同じ save。空になれば desk を省く) / recordTennisBest(save, rally)(長いときだけ。T304 が使う)
 loadSave(storage): SaveData        // ない・壊れ・形違い・getItem の例外は createInitialSave()
 writeSave(storage, save): void
 exportSave(save): string / importSave(text): SaveData   // 不正なら Error

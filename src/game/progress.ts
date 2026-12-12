@@ -80,6 +80,13 @@ export interface SaveData {
   goods?: string[]; // 買った品物の id(T185。買った順。省ける)
   look?: Look; // 使っている見た目の id(T185。なければ元の見た目)
   introSeen?: true; // はじめての案内を見た・とばした(T279。省ける)
+  desk?: DeskSave; // 動く机の飾り(T301。省ける)
+}
+
+/** 動く机の飾りで保存するもの(T301): 音を消している・オシロのテニスの最長ラリー(T304)。 */
+export interface DeskSave {
+  muted?: true;
+  tennisBest?: number;
 }
 
 /** 使っている見た目(T185)。盤の色・配線の色の品物の id。 */

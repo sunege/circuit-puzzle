@@ -1,23 +1,30 @@
-// ホームの作業机(T186)。買った飾りを GOODS の順に並べ、押すと名前と一言をポップオーバーで出す。
+// ホームの作業机(T186・T301)。買った飾りを GOODS の順に並べ、押すと動いて鳴り、名前と一言をポップオーバーで出す。
 // 狭い画面ではタブの下の横長の帯。一覧の両脇が空く PC 幅(DESK_SIDE_QUERY)では、左右の縦の棚に分けて置く。
+// 飾りの状態は純粋な `deskPlay.ts`、絵の動きは `deskAnim.ts`、音は `deskSound.ts`。
 import type { GoodDef } from '../../game/economy';
+import { isDeskMuted, setDeskMuted } from '../../game/deskSave';
 import type { SaveData } from '../../game/progress';
 import { deskIcon, deskKitIcon } from '../deskIcons';
-import { deskItems, deskKits } from '../deskModel';
+import { clearedProgress, deskItems, deskKits } from '../deskModel';
 import type { DeskKit } from '../deskModel';
+import { createDeskPlay, deskLine, deskView, nextChangeAt, pressDesk } from '../deskPlay';
+import type { DeskProgress } from '../deskPlay';
+import { createDeskSound, soundForEvent } from '../deskSound';
 import { h } from '../dom';
 import { isDeskSide, onDeskSideChange } from '../layout';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
-import { gotoLabExamples, gotoShop } from '../state';
+import { gotoLabExamples, gotoShop, updateSave } from '../state';
 import type { AppStore } from '../state';
+import { createItemAnim } from './deskAnim';
+import type { ItemAnim } from './deskAnim';
 
 export interface Desk {
   el: HTMLElement;
   render(save: SaveData): void;
   /** 開いている一言を閉じる。 */
   close(): void;
-  /** 画面を離れるとき: 一言を閉じ、幅の条件の購読をやめる。 */
+  /** 画面を離れるとき: 一言を閉じ、タイマー・音・幅の条件の購読をやめる。 */
   destroy(): void;
 }
 
@@ -28,25 +35,61 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
   const right = h('div', { class: 'desk-shelf right' });
   const items = h('div', { class: 'desk-items' }, left, right);
   const count = h('span', { class: 'desk-count' });
-  const el = h('section', { class: 'desk', 'aria-label': '作業机' }, items, count);
+  const mute = h('button', { class: 'desk-mute', type: 'button' });
+  const meta = h('div', { class: 'desk-meta' }, count, mute);
+  const el = h('section', { class: 'desk', 'aria-label': '作業机' }, items, meta);
 
   const empty = h('button', { class: 'desk-empty', type: 'button' }, 'ショップの「道具・飾り」で、机に飾る物を買えます');
   empty.addEventListener('click', () => gotoShop(store));
 
+  // その場かぎりの飾りの状態・音・クリア数(植物の育ち)
+  const play = createDeskPlay(Date.now());
+  const sound = createDeskSound();
+  let progress: DeskProgress = { cleared: 0, total: 0 };
+  const anims = new Map<string, ItemAnim>();
+
   let pop: Popover | null = null;
   let popId: string | null = null;
+  let stateEl: HTMLElement | null = null; // ポップオーバーの「様子の行」
   const close = (): void => {
     pop?.close();
   };
 
-  const openFact = (good: GoodDef, btn: HTMLElement): void => {
+  const syncAll = (now: number): void => {
+    const view = deskView(play, now, progress);
+    for (const anim of anims.values()) anim.sync(view);
+  };
+
+  // 時間で変わる分(冷める・しおれが戻る・流れ終わる)は、次に変わる時刻にだけ見直す。何もなければ回さない
+  let timer = 0;
+  const schedule = (): void => {
+    window.clearTimeout(timer);
+    const now = Date.now();
+    const at = nextChangeAt(play, now);
+    if (at === null) return;
+    timer = window.setTimeout(() => {
+      const t = Date.now();
+      syncAll(t);
+      if (popId && stateEl) stateEl.textContent = deskLine(popId, play, t, progress) ?? stateEl.textContent;
+      schedule();
+    }, Math.max(20, at - now + 5));
+  };
+
+  const openFact = (good: GoodDef, btn: HTMLElement, line: string | null): void => {
     const same = popId === good.id;
+    if (same && line !== null && stateEl) {
+      stateEl.textContent = line; // 動く飾りは、続けて押しても閉じず様子の行だけ書き換える
+      return;
+    }
     close();
-    if (same) return; // もう一度押すと閉じる
+    if (same) return; // 動かない飾りは、もう一度押すと閉じる
     popId = good.id;
     // 両脇の棚は一覧の外にあるので、画面全体に広がる机そのものに置く
     const box = isDeskSide() ? el : host();
-    pop = openPopover(box, () => btn.getBoundingClientRect(), h('p', { class: 'desk-fact' }, good.fact ?? good.note), {
+    const state = line === null ? null : h('p', { class: 'desk-state', 'aria-live': 'polite' }, line);
+    const body = h('div', {}, h('p', { class: 'desk-fact' }, good.fact ?? good.note), state);
+    stateEl = state;
+    pop = openPopover(box, () => btn.getBoundingClientRect(), body, {
       title: good.name,
       className: 'desk-popover',
       width: 280,
@@ -54,13 +97,32 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
       onClose: () => {
         pop = null;
         popId = null;
+        stateEl = null;
       },
     });
   };
 
+  const press = (good: GoodDef, btn: HTMLElement): void => {
+    const now = Date.now();
+    const res = pressDesk(good.id, play, now, progress);
+    let line: string | null = null;
+    if (res) {
+      line = res.line;
+      syncAll(now);
+      const view = deskView(play, now, progress);
+      anims.get(good.id)?.play(res.event, view);
+      const snd = soundForEvent(res.event, view);
+      if (snd) sound.play(snd.name, snd.arg);
+      schedule();
+    }
+    openFact(good, btn, line);
+  };
+
   const itemButton = (good: GoodDef): HTMLElement => {
     const btn = h('button', { class: 'desk-item', type: 'button', 'aria-label': good.name, title: good.name }, deskIcon(good.id));
-    btn.addEventListener('click', () => openFact(good, btn));
+    const anim = createItemAnim(good.id, btn);
+    if (anim) anims.set(good.id, anim);
+    btn.addEventListener('click', () => press(good, btn));
     return btn;
   };
 
@@ -74,15 +136,34 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     return btn;
   };
 
+  // 🔊 / 🔇(飾りが 1 つもないときは出さない)。押すと消す・戻す(保存する)
+  const paintMute = (muted: boolean): void => {
+    mute.textContent = muted ? '🔇' : '🔊';
+    mute.setAttribute('aria-label', muted ? '効果音を出す' : '効果音を消す');
+    mute.title = muted ? '効果音を出す' : '効果音を消す';
+    mute.setAttribute('aria-pressed', String(muted));
+  };
+  mute.addEventListener('click', () => updateSave(store, (s) => setDeskMuted(s, !isDeskMuted(s))));
+
   let shown: string | null = null; // 並べている飾りの id(同じなら描き直さない)
   const render = (save: SaveData): void => {
+    const muted = isDeskMuted(save);
+    sound.setMuted(muted);
+    paintMute(muted);
+    progress = clearedProgress(save);
     const view = deskItems(save);
+    mute.hidden = view.items.length === 0;
     const kits = deskKits(save);
     const key = [...view.items, ...kits].map((g) => g.id).join(',');
-    if (key === shown) return;
+    if (key === shown) {
+      syncAll(Date.now()); // クリア数が変わると植物の段が変わる
+      return;
+    }
     shown = key;
     // 開いている一言は、描き直したボタンの位置に置き直せないので閉じる
     close();
+    for (const anim of anims.values()) anim.destroy();
+    anims.clear();
     const buttons = [...view.items.map(itemButton), ...kits.map(kitButton)];
     const half = Math.ceil(buttons.length / 2); // 前半を左の棚、後半を右の棚
     if (buttons.length === 0) left.replaceChildren(empty);
@@ -90,6 +171,8 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     right.replaceChildren(...buttons.slice(half));
     count.textContent = view.countText;
     el.classList.toggle('empty', buttons.length === 0);
+    syncAll(Date.now());
+    schedule();
   };
   render(store.getState().save);
 
@@ -103,6 +186,10 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     destroy: () => {
       close();
       stopSide();
+      window.clearTimeout(timer);
+      for (const anim of anims.values()) anim.destroy();
+      anims.clear();
+      sound.close();
     },
   };
 }

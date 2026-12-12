@@ -1,0 +1,336 @@
+/* ---- 動く机の飾り(T301)。動かすのは机のボタンの中の絵(.desk-item)だけ。ショップの見本(.good-desk-icon)は動かない元の絵のまま ---- */
+.desk-item {
+  position: relative;
+}
+
+/* 湯気・煙・しずくのようにはみ出す効果を置く重ねる層。絵と同じ大きさ(--di)で、絵の真上に重なる */
+.desk-fx {
+  --di: 40px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--di);
+  height: var(--di);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* 一言の下の「様子の行」 */
+.desk-state {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--font-s);
+  font-weight: 700;
+}
+
+/* 🔊 / 🔇(机の右端、「飾り n / 8」の横) */
+.desk-mute {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.desk-mute[hidden] {
+  display: none;
+}
+
+.desk-mute:hover {
+  background: var(--surface-2);
+}
+
+.desk-mute:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (min-width: 1320px) and (min-height: 560px) {
+  .desk-fx {
+    --di: 52px;
+  }
+}
+
+/* ---- 絵の色の追加(植物の花・つぼみ、LED の色) ---- */
+.desk-icon .di-bud { fill: #e58bb0; }
+.desk-icon .di-petal { fill: #f5a3c4; }
+
+.desk-icon .dp-led {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.desk-icon .dp-led.on {
+  opacity: 1;
+}
+
+.desk-icon .dp-led-dome {
+  fill: var(--c);
+  filter: drop-shadow(0 0 1.4px var(--c));
+}
+
+.desk-icon .dp-led[data-slot="0"] { --c: #e5483a; }
+.desk-icon .dp-led[data-slot="1"] { --c: #3fc45a; }
+.desk-icon .dp-led[data-slot="2"] { --c: #f2d230; }
+.desk-icon .dp-led[data-slot="3"] { --c: #2f7bf0; }
+.desk-icon .dp-led[data-slot="4"] { --c: #fafafa; }
+
+/* ---- マグカップ ---- */
+.desk-item .desk-icon.a-sip {
+  transform-origin: 50% 90%;
+  animation: dp-sip 0.6s ease-in-out;
+}
+
+@keyframes dp-sip {
+  0%, 100% { transform: rotate(0); }
+  35%, 65% { transform: rotate(-26deg); }
+}
+
+.desk-icon .dp-steam {
+  transition: opacity 0.6s;
+}
+
+.desk-icon.is-cold .dp-steam {
+  opacity: 0;
+}
+
+.desk-item .desk-icon[data-desk="desk-mug"]:not(.is-cold) .dp-steam {
+  animation: dp-steam 2.4s ease-in-out infinite;
+}
+
+.desk-item .desk-icon[data-desk="desk-mug"]:not(.is-cold) .dp-steam:last-of-type {
+  animation-delay: 1.1s;
+}
+
+@keyframes dp-steam {
+  0%, 100% { opacity: 0.35; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-2px); }
+}
+
+.fx-pour {
+  position: absolute;
+  left: 44%;
+  top: -14%;
+  width: 3px;
+  height: 62%;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: top;
+}
+
+.fx-pour.go {
+  animation: dp-pour 0.85s ease-in;
+}
+
+@keyframes dp-pour {
+  0% { opacity: 1; transform: scaleY(0); }
+  30%, 75% { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1); }
+}
+
+/* ---- 観葉植物 ---- */
+.desk-icon .dp-leaf,
+.desk-icon .dp-bloom {
+  transition: transform 0.5s ease-out, fill 0.5s;
+}
+
+.desk-icon.is-wilt .dp-leaf { fill: #8f9a3c; }
+.desk-icon.is-wilt .dp-leaf-l { transform: rotate(-38deg); }
+.desk-icon.is-wilt .dp-leaf-r { transform: rotate(38deg); }
+.desk-icon.is-wilt .dp-leaf-c { transform: rotate(52deg); }
+.desk-icon.is-wilt .dp-bloom { transform: rotate(48deg); }
+
+.desk-item .desk-icon.a-sway .dp-leaf-l { animation: dp-sway-l 0.8s ease-in-out; }
+.desk-item .desk-icon.a-sway .dp-leaf-r,
+.desk-item .desk-icon.a-sway .dp-leaf-c { animation: dp-sway-r 0.8s ease-in-out; }
+
+@keyframes dp-sway-l {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-7deg); }
+  65% { transform: rotate(4deg); }
+}
+
+@keyframes dp-sway-r {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(7deg); }
+  65% { transform: rotate(-4deg); }
+}
+
+.desk-item .desk-icon.a-shiver {
+  animation: dp-shiver 0.4s ease-in-out;
+}
+
+@keyframes dp-shiver {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-1.5px); }
+  75% { transform: translateX(1.5px); }
+}
+
+.fx-drop {
+  position: absolute;
+  top: 6%;
+  width: 4px;
+  height: 7px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: #4aa3ff;
+  opacity: 0;
+}
+
+.fx-drop.d1 { left: 56%; }
+.fx-drop.d2 { left: 68%; }
+.fx-drop.d3 { left: 78%; }
+
+.desk-fx.go .fx-drop {
+  animation: dp-drop 0.65s ease-in both;
+}
+
+.desk-fx.go .fx-drop.d2 { animation-delay: 0.12s; }
+.desk-fx.go .fx-drop.d3 { animation-delay: 0.24s; }
+
+@keyframes dp-drop {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(26px); }
+}
+
+/* ---- はんだごて(段 0〜3: 冷めている → 暗い赤 → 赤 → 橙) ---- */
+.desk-icon .dp-glow,
+.desk-icon .dp-tip {
+  transition: fill 0.4s, opacity 0.4s;
+}
+
+.desk-item .desk-icon[data-level="0"] .dp-glow { opacity: 0; }
+.desk-item .desk-icon[data-level="1"] .dp-glow { fill: #7a1f1f; opacity: 0.55; }
+.desk-item .desk-icon[data-level="2"] .dp-glow { fill: #e0301e; opacity: 0.6; }
+.desk-item .desk-icon[data-level="3"] .dp-glow { fill: #ff8a00; opacity: 0.8; }
+.desk-item .desk-icon[data-level="1"] .dp-tip { fill: #8b3a3a; }
+.desk-item .desk-icon[data-level="2"] .dp-tip { fill: #d9442e; }
+.desk-item .desk-icon[data-level="3"] .dp-tip { fill: #ff9a2e; }
+
+.fx-smoke {
+  position: absolute;
+  top: 60%;
+  width: 3px;
+  height: 12px;
+  border-radius: 3px;
+  background: rgb(150 150 150 / 0.75);
+  opacity: 0;
+}
+
+.fx-smoke.s1 { left: 12%; }
+.fx-smoke.s2 { left: 22%; animation-delay: 0.7s; }
+.fx-smoke.s3 { left: 6%; animation-delay: 1.3s; }
+
+/* 段が上がるほど筋が増える(1 本 → 2 本 → 3 本) */
+.desk-fx[data-level="1"] .s1,
+.desk-fx[data-level="2"] .s1,
+.desk-fx[data-level="2"] .s2,
+.desk-fx[data-level="3"] .fx-smoke {
+  animation: dp-smoke 2.2s ease-out infinite;
+}
+
+@keyframes dp-smoke {
+  0% { opacity: 0; transform: translateY(0) scaleY(0.5); }
+  25% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(3px, -24px) scaleY(1.4); }
+}
+
+.fx-puff {
+  position: absolute;
+  left: 4%;
+  top: 52%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgb(215 215 215 / 0.9);
+  opacity: 0;
+}
+
+.desk-fx.puff .fx-puff {
+  animation: dp-puff 0.8s ease-out;
+}
+
+@keyframes dp-puff {
+  0% { opacity: 0.9; transform: translateY(0) scale(0.3); }
+  100% { opacity: 0; transform: translateY(-28px) scale(1.9); }
+}
+
+.desk-item .desk-icon.a-shake {
+  animation: dp-shiver 0.3s ease-in-out;
+}
+
+.desk-item .desk-icon.a-nudge {
+  animation: dp-nudge 0.25s ease-out;
+}
+
+@keyframes dp-nudge {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(1.5px); }
+}
+
+/* ---- ブレッドボード ---- */
+.desk-item .desk-icon .dp-led.a-in {
+  animation: dp-led-in 0.35s ease-in;
+}
+
+@keyframes dp-led-in {
+  from { opacity: 0; transform: translateY(-9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 5 本そろうと、左から順に光が流れる(--i は穴の番号) */
+.desk-item .desk-icon.is-flow .dp-led-dome {
+  animation: dp-led-flow 0.8s ease-in-out calc(var(--i) * 0.3s) both;
+}
+
+@keyframes dp-led-flow {
+  0% { opacity: 0.25; }
+  40% { opacity: 1; filter: drop-shadow(0 0 3.5px var(--c)) brightness(1.4); }
+  100% { opacity: 0.6; }
+}
+
+/* ---- 動きを減らす設定: 揺れ・回転・流れはやめて、色だけ変える。音とポップオーバーはそのまま ---- */
+@media (prefers-reduced-motion: reduce) {
+  .desk-item .desk-icon,
+  .desk-item .desk-icon *,
+  .desk-fx,
+  .desk-fx * {
+    animation: none !important;
+  }
+
+  .desk-icon .dp-leaf,
+  .desk-icon .dp-bloom,
+  .desk-icon .dp-led,
+  .desk-icon .dp-glow,
+  .desk-icon .dp-tip,
+  .desk-icon .dp-steam {
+    transition: none;
+  }
+
+  .desk-icon.is-wilt .dp-leaf,
+  .desk-icon.is-wilt .dp-bloom {
+    transform: none;
+  }
+
+  /* 煙は動かさず、段の数だけ止まった筋を見せる */
+  .desk-fx[data-level="1"] .s1,
+  .desk-fx[data-level="2"] .s1,
+  .desk-fx[data-level="2"] .s2,
+  .desk-fx[data-level="3"] .fx-smoke {
+    opacity: 0.55;
+  }
+
+  /* 光が流れる代わりに、5 本とも明るくする */
+  .desk-item .desk-icon.is-flow .dp-led-dome {
+    filter: drop-shadow(0 0 3.5px var(--c)) brightness(1.4);
+  }
+}

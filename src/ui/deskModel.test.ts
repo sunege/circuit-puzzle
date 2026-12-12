@@ -5,7 +5,7 @@ import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { KIT_PEN_ID, KIT_SYNTH_ID } from '../game/economy';
 import { labExampleGroups } from '../game/labExamples';
-import { DESK_GOODS, DESK_KITS, deskItems, deskKits } from './deskModel';
+import { DESK_GOODS, DESK_KITS, clearedProgress, deskItems, deskKits } from './deskModel';
 
 const save = (coins: number, extra: Partial<SaveData> = {}): SaveData => ({ ...createInitialSave(), coins, ...extra });
 const sum = (xs: readonly { price: number }[]): number => xs.reduce((a, g) => a + g.price, 0);
@@ -54,5 +54,16 @@ describe('机のキット', () => {
     expect(deskKits(buyGood(save(2000), KIT_PEN_ID)).map((k) => k.id)).toEqual(['desk-pen']);
     expect(deskKits(save(0, { debugUnlockAll: true })).map((k) => k.id)).toEqual(['desk-synth', 'desk-tracer', 'desk-pen']);
     expect(deskItems(buyGood(save(2000), KIT_SYNTH_ID)).countText).toBe('飾り 0 / 8');
+  });
+});
+
+describe('clearedProgress', () => {
+  it('一覧に並ぶ面の数を total に、クリアした面を cleared に数える(一覧の外の id は数えない)', () => {
+    const none = clearedProgress(save(0));
+    expect(none.cleared).toBe(0);
+    expect(none.total).toBeGreaterThan(100);
+    const cleared = { cleared: true, stars: { clear: true, precision: false, cost: false } };
+    const some = clearedProgress(save(0, { stages: { 1: { ...cleared }, 31: { ...cleared }, 9999: { ...cleared } } as SaveData['stages'] }));
+    expect(some).toEqual({ cleared: 2, total: none.total });
   });
 });

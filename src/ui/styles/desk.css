@@ -171,7 +171,7 @@
     height: 52px;
   }
 
-  .desk-count {
+  .desk-meta {
     grid-row: 2;
     grid-column: 1;
     justify-self: center;
@@ -191,6 +191,13 @@
   .desk-popover {
     pointer-events: auto;
   }
+}
+
+.desk-meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 /* ---- 飾りの絵の色(deskIcons.ts)。基本 → 修飾の順 ---- */

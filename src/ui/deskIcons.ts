@@ -11,23 +11,53 @@ const circle = (cx: number, cy: number, r: number, cls: string): Shape => s('cir
 function mug(): Shape[] {
   return [
     line('M27 16 h3 a5 5 0 0 1 0 10 h-3', 'di-line di-thick'),
-    rect(9, 13, 18, 21, 'di-accent di-edge', 3),
-    line('M11 17 H25', 'di-line di-light'),
-    line('M14 10 q-2 -3 0 -6', 'di-line di-dim'),
-    line('M21 10 q-2 -3 0 -6', 'di-line di-dim'),
+    // 器(空のとき見える)と、その上の中身。中身の高さは画面(deskAnim)が 1/5 ずつ変える。満ちているときは今までの絵と同じ
+    rect(9, 13, 18, 21, 'di-body di-edge', 3),
+    s('rect', { class: 'di-accent di-edge dp-fill', 'data-part': 'mug-fill', x: 9, y: 13, width: 18, height: 21, rx: 3 }),
+    line('M11 17 H25', 'di-line di-light dp-shine'),
+    line('M14 10 q-2 -3 0 -6', 'di-line di-dim dp-steam'),
+    line('M21 10 q-2 -3 0 -6', 'di-line di-dim dp-steam'),
   ];
 }
 
-function plant(): Shape[] {
-  return [
-    line('M20 27 V12', 'di-line di-stem'),
-    s('path', { class: 'di-green di-edge', d: 'M20 22 C12 22 8 15 8 12 C15 12 20 16 20 22 Z' }),
-    s('path', { class: 'di-green di-edge', d: 'M20 18 C28 18 32 10 32 7 C25 7 20 12 20 18 Z' }),
-    s('path', { class: 'di-green di-edge', d: 'M20 14 C16 10 18 4 20 3 C22 4 24 10 20 14 Z' }),
-    s('path', { class: 'di-pot di-edge', d: 'M11 26 H29 L27 37 H13 Z' }),
-    rect(10, 25, 20, 4, 'di-pot di-edge', 1),
+/** 葉。しおれるとき、付け根(ox, oy)を中心に垂れる(styles/deskPlay.css の .dp-leaf)。 */
+const leaf = (d: string, ox: number, oy: number, side: 'l' | 'r' | 'c'): Shape =>
+  s('path', { class: `di-green di-edge dp-leaf dp-leaf-${side}`, d, style: `transform-origin: ${ox}px ${oy}px` });
+
+const potShapes = (): Shape[] => [s('path', { class: 'di-pot di-edge', d: 'M11 26 H29 L27 37 H13 Z' }), rect(10, 25, 20, 4, 'di-pot di-edge', 1)];
+
+/** 育つ段 0〜4(芽・葉 3・葉 5・つぼみ・花)の絵。段 1 が今までの絵(ショップの見本)。 */
+function plantAt(stage: number): Shape[] {
+  if (stage <= 0) {
+    return [
+      line('M20 27 V19', 'di-line di-stem'),
+      leaf('M20 21 C15 21 12 17 12 15 C17 15 20 17 20 21 Z', 20, 21, 'l'),
+      leaf('M20 21 C25 21 28 17 28 15 C23 15 20 17 20 21 Z', 20, 21, 'r'),
+      ...potShapes(),
+    ];
+  }
+  const shapes: Shape[] = [
+    line(`M20 27 V${stage >= 4 ? 9 : 12}`, 'di-line di-stem'),
+    leaf('M20 22 C12 22 8 15 8 12 C15 12 20 16 20 22 Z', 20, 22, 'l'),
+    leaf('M20 18 C28 18 32 10 32 7 C25 7 20 12 20 18 Z', 20, 18, 'r'),
   ];
+  if (stage >= 2) {
+    shapes.push(leaf('M20 25 C27 26 32 22 33 18 C26 17 21 20 20 25 Z', 20, 25, 'r'));
+    shapes.push(leaf('M20 16 C14 14 11 8 12 4 C17 6 20 10 20 16 Z', 20, 16, 'l'));
+  }
+  if (stage <= 2) shapes.push(leaf('M20 14 C16 10 18 4 20 3 C22 4 24 10 20 14 Z', 20, 14, 'c'));
+  else if (stage === 3) shapes.push(s('path', { class: 'di-bud di-edge dp-bloom', d: 'M20 14 C15 10 17 4 20 2 C23 4 25 10 20 14 Z', style: 'transform-origin: 20px 14px' }));
+  else {
+    const petals = [0, 1, 2, 3, 4].map((i) => {
+      const a = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+      return circle(+(20 + 3.8 * Math.cos(a)).toFixed(2), +(7 + 3.8 * Math.sin(a)).toFixed(2), 2.7, 'di-petal di-edge');
+    });
+    shapes.push(s('g', { class: 'dp-bloom', style: 'transform-origin: 20px 9px' }, ...petals, circle(20, 7, 2.2, 'di-yellow di-edge')));
+  }
+  return [...shapes, ...potShapes()];
 }
+
+const plant = (): Shape[] => plantAt(1);
 
 function tester(): Shape[] {
   return [
@@ -45,12 +75,12 @@ function iron(): Shape[] {
   return [
     // 先は左下、持ち手は右上(-40° 回す)。コードは持ち手の端から
     line('M33 9 C38 5 39 15 35 18 S30 24 34 28', 'di-line di-dim'),
-    circle(6, 32, 3.5, 'di-hot-glow'),
+    circle(6, 32, 3.5, 'di-hot-glow dp-glow'),
     s(
       'g',
       { transform: 'rotate(-40 20 20)' },
-      s('path', { class: 'di-metal di-edge', d: 'M1 20 L8 18.5 V21.5 Z' }),
-      rect(8, 18.5, 10, 3, 'di-metal di-edge'),
+      s('path', { class: 'di-metal di-edge dp-tip', d: 'M1 20 L8 18.5 V21.5 Z' }),
+      rect(8, 18.5, 10, 3, 'di-metal di-edge dp-tip'),
       rect(18, 14.5, 18, 11, 'di-accent di-edge', 4),
       line('M22.5 17.5 V22.5 M26 17.5 V22.5 M29.5 17.5 V22.5', 'di-line di-light'),
     ),
@@ -69,6 +99,10 @@ function breadboard(): Shape[] {
     ...holes,
     line('M12.4 14.4 C12.4 2 20.4 2 20.4 14.4', 'di-line di-wire-red'),
     line('M24.4 27.4 C24.4 38 32.4 38 32.4 24', 'di-line di-wire-blue'),
+    // LED を差す穴 5 つ(上の段の左から。机で押すと順にささる。ふだんは見えない)
+    ...[0, 1, 2, 3, 4].map((i) =>
+      s('g', { class: 'dp-led', 'data-slot': i, style: `--i: ${i}` }, line(`M${8.4 + i * 4} 9.6 V11.4`, 'di-line di-dim'), circle(8.4 + i * 4, 7.6, 2.3, 'dp-led-dome di-edge')),
+    ),
   ];
 }
 
@@ -180,6 +214,11 @@ export function deskIcon(id: string): SVGSVGElement {
   const draw = ICONS[id];
   if (!draw) throw new Error(`${id} の絵はありません`);
   return svgOf(id, draw);
+}
+
+/** 育つ段(0〜4)の観葉植物の絵。机の植物は、クリアした面の数で段が変わる。 */
+export function deskPlantIcon(stage: number): SVGSVGElement {
+  return svgOf('desk-plant', () => plantAt(stage));
 }
 
 /** 机のキットの絵(`data-desk` は id)。知らない id は例外。 */

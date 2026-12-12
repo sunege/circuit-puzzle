@@ -14,6 +14,7 @@ import { parseLabSettings } from '../stages/lab';
 import { cleanKeyList, RECENT_MAX } from './labExamplePins';
 import { isLabExampleKey } from './labExamples';
 import { parseCustomEntries } from './customStages';
+import { parseDesk } from './deskSave';
 import { parseGoods, parseLook } from './goods';
 import { createInitialSave, type LabSave, type LabSlot, type SaveData, type StageProgress } from './progress';
 
@@ -298,6 +299,8 @@ export function parseSave(raw: unknown): SaveData | null {
   const look = parseLook(raw.look, save); // goods の後に読む
   if (look) save.look = look;
   if (raw.introSeen === true) save.introSeen = true; // はじめての案内(T279)
+  const desk = parseDesk(raw.desk); // 動く机の飾り(T301)
+  if (desk) save.desk = desk;
   return save;
 }
 

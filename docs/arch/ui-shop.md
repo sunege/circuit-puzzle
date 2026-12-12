@@ -70,7 +70,14 @@
   - 1 つもなければ `button.desk-empty` の案内で、押すと `gotoShop`。
   - 一覧の両脇が空く PC 幅(`layout.ts` の `DESK_SIDE_QUERY`、`isDeskSide()`・`onDeskSideChange(listener) → unsubscribe`。CSS は `styles/desk.css` の同じ @media)では、`.desk` が `position: fixed` の全画面の格子(`pointer-events: none`)になり、左右の棚を #app の外の両脇に縦に置く。
   - **机のキット**(飾りの品物ではなく、回路を含むオマケの入口): 持っているキット(全開放を含む)が、飾りのあとに `button.desk-item.desk-kit[data-action=desk-synth|desk-tracer|desk-pen]` で並ぶ(絵は `deskKitIcon(id)`)。数「飾り n / 8」には入らない。純粋な `DESK_KITS: DeskKit[]`(`{ id; goodId; groupId; label }`)・`deskKits(save)`。押すと `gotoLabExamples(store, groupId)` で回路例のそのキットの欄へ(実験室の盤には触らない)。回路例のキットの欄の見出しにも同じ絵を付ける。
-  - 飾りを押すと `openPopover`(`.desk-popover`、題は名前・本文は `fact`)。同じ飾りをもう一度押すと閉じる。ショップの棚のカードの見本は `deskIcon`(`.good-desk-icon`)。
+  - 飾りを押すと `openPopover`(`.desk-popover`、題は名前・本文は `fact`)。動く飾り(下)は同じ飾りを続けて押しても閉じず、本文の下の様子の行 `p.desk-state` を書き換える。動かない飾りは今までどおり、もう一度押すと閉じる。ショップの棚のカードの見本は `deskIcon`(`.good-desk-icon`。動かない元の絵)。
+- **動く机の飾り**(T301。仕様は `spec/3.62-desk-play.md`。T302〜T304 が足す):
+  - 純粋な `ui/deskPlay.ts`(時刻 `now`(ms)は引数。保存しない、ホームを開いている間だけの状態): `createDeskPlay(now): DeskPlay`(`mug`・`plant`・`iron`・`board`)・`pressDesk(id, play, now, progress): PressResult | null`(`{ event: DeskEvent; line }`。動かない飾りは null)・`deskLine(id, play, now, progress): string | null`(様子の行)・`nextChangeAt(play, now): number | null`(次に見た目が変わる時刻の最小。null ならタイマーを回さない)・`deskView(play, now, progress): DeskView`(絵に当てる状態)。`plantStage(cleared, total)`(0 芽・1 葉 3・2 葉 5・3 つぼみ・4 花)・`plantFacesToNext`・`ironLevel`・`mugHot` なども export。**飾りを足すときは `DeskPlay` に状態を足し、`PRESSES`・`LINES`・`CHANGES` の表に 1 行ずつ、`DeskView` と `deskView` に見た目の状態を足す。**
+  - `deskModel.ts` の `clearedProgress(save): { cleared; total }` は、ホームの一覧に並ぶ面(`groupByWorld(allStages())`)のクリア数と全部の数(植物の段・トロフィーの数に使う)。
+  - 絵の動きは `screens/deskAnim.ts` の `createItemAnim(id, btn): ItemAnim | null`(`sync(view)`・`play(event, view)`・`destroy()`。動かさない飾りは null)。動きは `styles/deskPlay.css`(`.a-*` の class を `kick` で付け直す。ボタンの中の重ねる層 `span.desk-fx`(`pointer-events: none`)にしずく・煙。動きを減らす設定では色だけ)。**机のボタンの絵だけが動き、`deskIcon` 自体(ショップの見本)は動かない**(動かす部分の目印は `dp-*` の class と `data-part`・`data-slot`)。植物は `deskPlantIcon(stage)` で段の絵に差し替える。
+  - 音は `ui/deskSound.ts` の `createDeskSound(): DeskSound`(`play(name, arg?)`・`setMuted`・`close`。`DeskSoundName` = sip・pour・water・sizzle・led。最初に鳴らすときに AudioContext を作り、消音なら作らない。ゲイン `DESK_GAIN` 0.15)と、押した結果から音を決める `soundForEvent(event, view)`。新しい音は `DeskSoundName` と `VOICES` に足す。
+  - 時間で変わる分は `desk.ts` が `nextChangeAt` の時刻に 1 回だけ `setTimeout` で見直す(動きがなければ回さない)。`destroy` でタイマー・音・動きを止める。
+  - 右端の `.desk-meta`(`.desk-count` + `button.desk-mute`。🔊 / 🔇、`aria-label` は「効果音を消す」/「効果音を出す」、飾りが 0 のとき `hidden`)。押すと `setDeskMuted` で保存(`SaveData.desk.muted`)。
 
 #### 回路の電卓
 
