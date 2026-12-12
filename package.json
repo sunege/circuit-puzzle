@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "tsc --noEmit && vitest run"
+    "check": "tsc --noEmit && vitest run",
+    "stages": "node scripts/stage-numbers.ts"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
