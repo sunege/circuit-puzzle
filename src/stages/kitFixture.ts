@@ -38,6 +38,16 @@ export function withoutKit(stage: StageDef, extra: Partial<StageDef> = {}): Stag
   return { ...rest, ...extra };
 }
 
+/**
+ * 面 56 の入力(2 Hz の正弦波)を 1 kHz の方形波にして、0.2 s を 10 µs 刻みで見る面(T307)。出力も 1 kHz で刻む。
+ * `fast` なら `fastWave` を付ける。
+ */
+export function fastWaveStage(fast = true): StageDef {
+  const base = getStage(56);
+  const fixedParts = base.fixedParts.map((p) => (p.id === 'v1' ? { ...p, params: { amplitude: 3, hz: 1000, wave: 'square' as const } } : p));
+  return validateStage({ ...structuredClone(base), durationS: 0.2, dtS: 1e-5, fixedParts, ...(fast ? { fastWave: true } : {}) });
+}
+
 /** T259〜T263 の前の面 の上限・許される値(面 id → `limits`・`allowedValues`)。 */
 const LEGACY_LIMITS: Record<number, Pick<StageDef, 'limits' | 'allowedValues'>> = {
   1: { limits: { battery: 1 }, allowedValues: { battery: [1.5, 3, 5, 9] } },

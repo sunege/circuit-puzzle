@@ -60,6 +60,12 @@ export function validateStage(raw: unknown): StageDef {
     if (!stage.lab) fail('labAudio', 'は実験室のステージにだけ付けられます');
     stage.labAudio = true;
   }
+  if (o.fastWave !== undefined) {
+    if (o.fastWave !== true) fail('fastWave', 'は省略か true でなければなりません');
+    if (stage.judge.type !== 'waveform') fail('fastWave', 'は waveform の面だけ');
+    if (stage.lab || o.custom === true || o.lesson === true) fail('fastWave', 'は実験室・自作の問題・単元には付けられません');
+    stage.fastWave = true;
+  }
   if (o.thermalNoise !== undefined) {
     if (o.thermalNoise !== true) fail('thermalNoise', 'は省略か true でなければなりません');
     if (!stage.lab) fail('thermalNoise', 'は実験室のステージにだけ付けられます');

@@ -139,6 +139,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const win = labZoom && view ? labTimeWindow(view, stage.durationS) : timeWindow(stage, judgeZoom ? 'judge' : 'full');
   // キャリアのある面(T219): 目標は包絡線の帯、出力・試しは区間ごとの最小〜最大(判定と同じ 200 区間)
   const envBands = !lab && stage.judge.type === 'envelope' && target.envelope ? target.envelope.map((e) => envelopeBand(e, stage.durationS)) : null;
+  // 出力・直前・試し・オシロを縦の線の束(列ごとの最小〜最大)で描く面。キャリアのある面と、速い波の面(T307)
+  const banded = envBands !== null || stage.fastWave === true;
   // 音響モードの実験室(T270)の出力は包絡線の塗りつぶし。点の読みは音の面と同じ(出さない)
   const labBands = lab && stage.labAudio === true;
   // 電圧の拡大は左の V の軸だけ(T184)。実験室とパズルの面(T256。判定区間を拡大している間は使わない)
@@ -153,7 +155,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const rightShown = anyRight(pr.out) || anyRight(pr.live);
   // 右の余白は、実験室はいつも(電流を出し隠ししても電流計を足しても枠の幅を変えない)、ほかの面は混ぜた面だけ
   const marginRight = stage.lab === true || mixed ? MARGIN_RIGHT_MIXED : MARGIN.right;
-  const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - marginRight)) : envBands ? ENVELOPE_BINS : null };
+  const trace = { durationS: stage.durationS, points: N, win, judgeZoom, judgePoints: JUDGE_POINTS, envCols: stage.lab === true ? Math.max(2, Math.round(W - MARGIN.left - marginRight)) : banded ? ENVELOPE_BINS : null };
   // あなたの出力(実線)と直前の出力(灰色の線)に出す測定(T226)
   const { main, prev } = splitOutputs({ legacy: lab || lessonLegend, trace: input.trace, measured });
   const outputs: Series[] = main?.sim ? traceSeries(main.sim, main.probes, { ...trace, refined: input.refined }) : [];
@@ -176,7 +178,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const hideTarget = tv?.targetHidden === true;
   const hideBand = tv?.bandHidden === true;
   const inputShown = inp && !inp.hidden ? [inp.band.hi, inp.band.lo] : [];
-  const scopes = scopeTraces(input.trace === 'reserve' ? [] : input.scopeLines, win, judgeZoom ? JUDGE_POINTS : N); // オシロ(T257)
+  const scopes = scopeTraces(input.trace === 'reserve' ? [] : input.scopeLines, win, judgeZoom ? JUDGE_POINTS : N, stage.fastWave ? ENVELOPE_BINS : null); // オシロ(T257)
   inputShown.push(...scopeRangeSeries(scopes));
   const shownOn = (side: AxisSide): ArrayLike<number>[] => [...onSide(outputs, side, pr.out), ...onSide(prevs, side, pr.out), ...onSide(lives, side, pr.live), ...(side === 'left' ? inputShown : [])].flatMap(rangeValues);
   const rangeOf = (side: AxisSide, scale: number): AutoRange =>
@@ -370,12 +372,12 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   if (lessonLayout) appendLessonLegend(svg, lessonInput, lessonLayout, hide, onToggle);
   else if (stdLayout) appendLegend(svg, items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, lab ? { hidden: hide, toggle: onToggle && ((p) => onToggle(p, pr.out.current(p))) } : input.onTogglePrevious && { hidden: () => prevHidden, toggle: input.onTogglePrevious }, stdLayout);
 
-  // 時刻の線の点の読み(線と同じ点列を補う。キャリアの面は縦の線の束なので出さない)
+  // 時刻の線の点の読み(線と同じ点列を補う。縦の線の束の面は出さない)
   const valueAt = (p: number, t: number): { value: number; unit: string } | null => {
-    const v = !envBands && !labBands && outputs[p] && !hide(p) && input.trace !== 'reserve' ? seriesValueAt(outputs[p], t) : null;
+    const v = !banded && !labBands && outputs[p] && !hide(p) && input.trace !== 'reserve' ? seriesValueAt(outputs[p], t) : null;
     const u = sideOf(p) === 'right' ? rightUnit : unit;
     return v === null ? null : { value: v * u.scale, unit: u.label };
   };
-  const paths = tracePaths({ outputs, hidden: hide, xs: XS, yc: (p) => ycOf(p), envelope: envBands !== null });
-  return { n: (envBands || labBands) && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
+  const paths = tracePaths({ outputs, hidden: hide, xs: XS, yc: (p) => ycOf(p), envelope: banded });
+  return { n: (banded || labBands) && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
 }

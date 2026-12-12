@@ -29,11 +29,11 @@ export interface ScopeTrace {
   faded: boolean;
 }
 
-/** 線を描けるチャンネルだけ(評価にピンの点の節点がないチャンネルは除く)。点は出力と同じ窓・点の数で取る。 */
-export function scopeTraces(lines: readonly ScopeLine[] | undefined, win: TimeWindow, n: number): ScopeTrace[] {
+/** 線を描けるチャンネルだけ(評価にピンの点の節点がないチャンネルは除く)。点は出力と同じ窓・点の数(envCols があれば列ごとの最小・最大)で取る。 */
+export function scopeTraces(lines: readonly ScopeLine[] | undefined, win: TimeWindow, n: number, envCols: number | null = null): ScopeTrace[] {
   const out: ScopeTrace[] = [];
   for (const l of lines ?? []) {
-    const series = scopeSeries(l.evaluation, l.point, win, n);
+    const series = scopeSeries(l.evaluation, l.point, win, n, envCols);
     if (series) out.push({ ch: l.ch, series, hidden: l.hidden, toggle: l.toggle, faded: l.faded });
   }
   return out;

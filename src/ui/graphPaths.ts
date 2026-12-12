@@ -9,7 +9,7 @@ export interface TracePathInput {
   xs(series: Series, i: number): number;
   /** プローブ p の値 → y(軸の外は端に張り付ける)。 */
   yc(p: number): (v: number) => number;
-  /** キャリアのある面なら、演出は縦の線の束を左から描く。 */
+  /** 縦の線の束の面(キャリアのある面・速い波の面)なら、演出は縦の線の束を左から描く。 */
   envelope: boolean;
 }
 

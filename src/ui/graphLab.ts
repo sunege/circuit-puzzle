@@ -101,11 +101,15 @@ export function traceSeries(sim: SimResult, probes: Probe[], o: TraceOptions): S
     const v = fine ?? readProbe(sim, p);
     if (o.judgeZoom) return { t0: o.win.t0, t1: o.win.t1, values: sampleWindow(sim.times, v, o.win.t0, o.win.t1, o.judgePoints) };
     if (o.envCols === null) return { t0: 0, t1: o.durationS, values: sampleUniform(sim.times, v, o.points) };
-    const cols = o.envCols;
-    const e = envelope(rt && fine ? rt.times : sim.times, v, o.win.t0, o.win.t1, cols);
-    const half = (o.win.t1 - o.win.t0) / cols / 2; // 点は列の中央に置く
-    return { t0: o.win.t0 + half, t1: o.win.t1 - half, values: e.mid, min: e.min, max: e.max } as EnvSeries;
+    return envSeries(rt && fine ? rt.times : sim.times, v, o.win, o.envCols);
   });
+}
+
+/** 窓を cols 列に分けた最小・最大の点列。点は列の中央に置く。 */
+export function envSeries(times: ArrayLike<number>, values: ArrayLike<number>, win: TimeWindow, cols: number): EnvSeries {
+  const e = envelope(times, values, win.t0, win.t1, cols);
+  const half = (win.t1 - win.t0) / cols / 2;
+  return { t0: win.t0 + half, t1: win.t1 - half, values: e.mid, min: e.min, max: e.max };
 }
 
 /** 点列の最小・最大の元(EnvSeries なら min・max、そうでなければ values)。縦軸の範囲を決めるのに使う。 */

@@ -26,6 +26,7 @@ export interface StageDef {
   kit?: Partial<Record<PartType | PartFamily, KitEntry>>;           // 部品セット(種類 → { count: 置ける数(正の整数), values?: 使える値 })。値のある種類は values が必須(空でない・重複なし)、値のない種類は書けない。まとまり(transistor・gate)は { count: まとまり全体の数, types: 使える仲間の種類(空でない・重複なし・そのまとまりの仲間だけ。PART_FAMILIES の順に直す) } で values は書けず、仲間の種類(npn など)を直接のキーにはできない(T267)。あれば部品セットの面。limits・allowedValues・lab・custom・lesson と同時に書けない
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };  // あれば「時刻が決まっている面」(部品の timing は使わない)。なければ時刻を決められる面(`isTimingLocked(stage)`)
   debut?: Record<ItemKey, number>;                     // 初登場で無料支給する品物と個数(例 { "resistor:1800": 2 })。キーは parseItemKey で検証
+  fastWave?: true;                  // 速い波の面(T307。waveform の面だけ。lab・custom・lesson には付けられない): 出力・直前・試し・オシロの線を 200 列の最小〜最大で描く。判定と目標の線は変えない
   lab?: true;                       // 実験室(id 900 だけ。目標・判定・報酬なし。allStages() に入らない)
   soundScaleV?: number;             // 音の面だけ(sound が必要)。この電圧を最大の音量(0.8)にする。正の有限の数。省くと 2.5 V(AMP_FULL_SCALE_V)
   inputSource?: string;             // 音の面だけ(sound が必要)。固定の acSource の id。あれば「🔊 入力」とグラフの「入力」の線が出る(エフェクターの面 id 105〜111 は "f1")。入力の波は stages/inputWave.ts の inputWave(stage)(sourceEmf を 0〜durationS・dtS 刻みで計算)・inputPeakV
