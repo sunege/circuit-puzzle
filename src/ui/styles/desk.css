@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: 60px;
+  min-height: 60px;
   padding: 0 var(--space-2);
   background: var(--desk-bg);
   border-bottom: 1px solid var(--desk-edge);
@@ -23,10 +23,9 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  /* 収まらないときは帯の中だけ横に流す(画面は流さない) */
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
+  /* 収まらないときは 2 段に折り返す(キットの入口が画面の外に隠れないように) */
+  flex-wrap: wrap;
+  padding: var(--space-1) 0;
 }
 
 .desk-shelf {
@@ -36,7 +35,7 @@
 .desk-item {
   flex: 0 1 44px;
   min-width: 32px;
-  height: 48px;
+  height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;

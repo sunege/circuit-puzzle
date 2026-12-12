@@ -2,16 +2,15 @@
 // 狭い画面ではタブの下の横長の帯。一覧の両脇が空く PC 幅(DESK_SIDE_QUERY)では、左右の縦の棚に分けて置く。
 import type { GoodDef } from '../../game/economy';
 import type { SaveData } from '../../game/progress';
-import { LAB_STAGE_ID } from '../../stages/lab';
-import { deskIcon, deskSynthIcon } from '../deskIcons';
-import { deskHasSynth, deskItems, synthEntry } from '../deskModel';
+import { deskIcon, deskKitIcon } from '../deskIcons';
+import { deskItems, deskKits } from '../deskModel';
+import type { DeskKit } from '../deskModel';
 import { h } from '../dom';
 import { isDeskSide, onDeskSideChange } from '../layout';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
-import { gotoShop, gotoStage } from '../state';
+import { gotoLabExamples, gotoShop } from '../state';
 import type { AppStore } from '../state';
-import { pickLabExample } from './labExamples';
 
 export interface Desk {
   el: HTMLElement;
@@ -65,15 +64,12 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     return btn;
   };
 
-  // 机のシンセサイザー: 押すと実験室で弾ける(盤に鍵盤があればそのまま、なければ先頭の完成品を開く)
-  const synthButton = (): HTMLElement => {
-    const label = 'シンセサイザーを弾く';
-    const btn = h('button', { class: 'desk-item desk-synth', type: 'button', 'aria-label': label, title: label, 'data-action': 'desk-synth' }, deskSynthIcon());
+  // 机のキット: 押すと回路例のそのキットの欄へ(実験室の盤には触らない)
+  const kitButton = (kit: DeskKit): HTMLElement => {
+    const btn = h('button', { class: 'desk-item desk-kit', type: 'button', 'aria-label': kit.label, title: kit.label, 'data-action': kit.id }, deskKitIcon(kit.id));
     btn.addEventListener('click', () => {
       close();
-      const entry = synthEntry(store.getState().save);
-      if (entry.kind === 'lab') gotoStage(store, LAB_STAGE_ID);
-      else void pickLabExample(store, host(), entry.key);
+      gotoLabExamples(store, kit.groupId);
     });
     return btn;
   };
@@ -81,13 +77,13 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
   let shown: string | null = null; // 並べている飾りの id(同じなら描き直さない)
   const render = (save: SaveData): void => {
     const view = deskItems(save);
-    const synth = deskHasSynth(save);
-    const key = view.items.map((g) => g.id).join(',') + (synth ? ',synth' : '');
+    const kits = deskKits(save);
+    const key = [...view.items, ...kits].map((g) => g.id).join(',');
     if (key === shown) return;
     shown = key;
     // 開いている一言は、描き直したボタンの位置に置き直せないので閉じる
     close();
-    const buttons = [...view.items.map(itemButton), ...(synth ? [synthButton()] : [])];
+    const buttons = [...view.items.map(itemButton), ...kits.map(kitButton)];
     const half = Math.ceil(buttons.length / 2); // 前半を左の棚、後半を右の棚
     if (buttons.length === 0) left.replaceChildren(empty);
     else left.replaceChildren(...buttons.slice(0, half));

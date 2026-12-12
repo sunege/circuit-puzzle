@@ -8,7 +8,7 @@ import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
 import { confirmDialog } from '../dialog';
 import { h } from '../dom';
-import { leaveLabExamples, updateSave } from '../state';
+import { backFromLabExamples, leaveLabExamples, updateSave } from '../state';
 import type { AppStore, MountScreen } from '../state';
 import { symbolIcon } from '../tray';
 import type { SectionNavItem } from '../sectionNav';
@@ -122,7 +122,7 @@ function section(group: LabExampleGroup, favs: (key: string) => boolean, onPick:
 }
 
 /** 開く(盤に置き換わる物があれば確かめてから)。 */
-export async function pickLabExample(store: AppStore, host: HTMLElement, key: string): Promise<void> {
+async function pickLabExample(store: AppStore, host: HTMLElement, key: string): Promise<void> {
   const save: SaveData = store.getState().save;
   if (!canOpenExample(save, key)) return;
   if (labHasWork(save) && !(await confirmDialog(host, REPLACE_MESSAGE, '開く'))) return;
@@ -172,14 +172,16 @@ export const mountLabExamples: MountScreen = (root, store) => {
     sections,
   );
   refresh();
-  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '実験室へ戻る', 'data-action': 'lab-examples-back' }, '←');
-  back.addEventListener('click', () => leaveLabExamples(store));
+  const focus = store.getState().labExamplesFocus;
+  const back = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': focus === undefined ? '実験室へ戻る' : 'ホームへ戻る', 'data-action': 'lab-examples-back' }, '←');
+  back.addEventListener('click', () => backFromLabExamples(store));
   screen.append(
     h('header', { class: 'header' }, back, h('h1', { class: 'header-title' }, '回路例')),
     h('div', { class: 'stage-body' }, nav.el, list),
   );
   root.append(screen);
-  requestAnimationFrame(() => nav.sync());
+  // 机のキットから来たときは、その欄の見出しを一番上に
+  requestAnimationFrame(() => (focus === undefined ? nav.sync() : nav.jump(focus)));
   return () => {
     nav.destroy();
     screen.remove();

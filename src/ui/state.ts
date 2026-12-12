@@ -59,6 +59,8 @@ export interface AppState {
   notice?: string;
   /** 一覧に戻ったとき、中ほどに見せるカードの面の id(直前に遊んだ面。T205)。一覧が使ったら消す。 */
   selectFocus?: number;
+  /** 机のキットから回路例を開いたときの欄の id(その欄を上に出し、「←」はホームへ)。回路例の画面だけで使う。 */
+  labExamplesFocus?: number;
   /** 最後に開いていたホームのタブ。実験室・一覧から来たショップの「←」はここへ戻る(T239)。 */
   home: HomeTab;
 }
@@ -83,18 +85,24 @@ export function gotoStageSelect(store: AppStore): void {
   });
 }
 
-/** 実験室から回路例の一覧へ(T243)。盤は先に保存する。ホームのタブは変えない。 */
-export function gotoLabExamples(store: AppStore): void {
+/** 回路例の一覧へ(T243)。実験室からは盤を先に保存する。机のキットからは focus に欄の id を渡す。ホームのタブは変えない。 */
+export function gotoLabExamples(store: AppStore, focus?: number): void {
   const play = store.getState().play;
   if (play?.stageId === LAB_STAGE_ID) saveBoardNow(store, LAB_STAGE_ID, play.history.present);
-  store.setState((s) => ({ ...s, screen: 'labExamples', play: null, shopFrom: null }));
+  store.setState((s) => ({ ...s, screen: 'labExamples', play: null, shopFrom: null, labExamplesFocus: focus }));
 }
 
-/** 回路例の一覧から実験室へ戻る(ホームのタブは変えない)。 */
+/** 回路例の一覧から実験室へ(ホームのタブは変えない)。 */
 export function leaveLabExamples(store: AppStore): void {
   const home = store.getState().home;
   gotoStage(store, LAB_STAGE_ID);
   store.setState((s) => (s.home === home ? s : { ...s, home }));
+}
+
+/** 回路例の一覧の「←」: 机から来たならホームへ、実験室から来たなら実験室へ。 */
+export function backFromLabExamples(store: AppStore): void {
+  if (store.getState().labExamplesFocus !== undefined) gotoHome(store);
+  else leaveLabExamples(store);
 }
 
 /** 最後に開いていたホームのタブ(パズルの一覧か学ぶの一覧)へ戻る(T239)。 */

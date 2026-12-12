@@ -1,9 +1,8 @@
 // ホームの作業机(T186、純粋)。机に並べる飾りと、数の文を決める。
-import { GOODS, KIT_SYNTH_ID } from '../game/economy';
+import { GOODS, KIT_PEN_ID, KIT_SYNTH_ID, KIT_TRACER_ID } from '../game/economy';
 import type { GoodDef } from '../game/economy';
 import { ownsGood } from '../game/goods';
-import { KIT_SAMPLES, kitKey } from '../stages/kitSamples';
-import { currentLab } from '../game/labExamples';
+import { KIT_GROUP_ID, KIT_PEN_GROUP_ID, KIT_TRACER_GROUP_ID } from '../game/labExamples';
 import type { SaveData } from '../game/progress';
 
 /** 飾りの品物(GOODS の順)。 */
@@ -21,15 +20,24 @@ export function deskItems(save: SaveData): DeskView {
   return { items, countText: `飾り ${items.length} / ${DESK_GOODS.length}` };
 }
 
-/** 机のシンセサイザー(飾りではなくキットの入口)を出すか。キットを買っているか、全開放のとき。 */
-export function deskHasSynth(save: SaveData): boolean {
-  return ownsGood(save, KIT_SYNTH_ID);
+/** 机に出すキット(回路を含むオマケ)。飾りではなく、押すと回路例のそのキットの欄へ飛ぶ入口。 */
+export interface DeskKit {
+  /** 絵とボタンの名前(`data-desk`・`data-action`)。 */
+  id: string;
+  goodId: string;
+  /** 回路例の欄の id。 */
+  groupId: number;
+  label: string;
 }
 
-/** 押したときの行き先。実験室の盤に鍵盤があればそのまま `lab` へ、なければ回路例「シンセのキット」の先頭を `open` で開く。 */
-export type SynthEntry = { kind: 'lab' } | { kind: 'open'; key: string };
+/** 机に並べる順。回路を含むキットを足すときは、ここと回路例の欄の両方に加える。 */
+export const DESK_KITS: readonly DeskKit[] = [
+  { id: 'desk-synth', goodId: KIT_SYNTH_ID, groupId: KIT_GROUP_ID, label: 'シンセサイザーの回路例を開く' },
+  { id: 'desk-tracer', goodId: KIT_TRACER_ID, groupId: KIT_TRACER_GROUP_ID, label: 'カーブトレーサーの回路例を開く' },
+  { id: 'desk-pen', goodId: KIT_PEN_ID, groupId: KIT_PEN_GROUP_ID, label: 'お絵かきペンの回路例を開く' },
+];
 
-export function synthEntry(save: SaveData): SynthEntry {
-  if (currentLab(save).board.parts.some((p) => p.type === 'keyboard')) return { kind: 'lab' };
-  return { kind: 'open', key: kitKey(KIT_SAMPLES[0].title) };
+/** 机に出すキット(買っているか、全開放)。 */
+export function deskKits(save: SaveData): DeskKit[] {
+  return DESK_KITS.filter((k) => ownsGood(save, k.goodId));
 }

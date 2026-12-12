@@ -109,7 +109,7 @@ function trophy(): Shape[] {
   ];
 }
 
-/** シンセサイザー(キットを持っているときだけ机に出る。飾りの品物ではないので ICONS には入れない)。 */
+/** シンセサイザー(キットを持っているときだけ机に出る。飾りの品物ではないので ICONS には入れない。次の 2 つも同じ)。 */
 function synth(): Shape[] {
   const keys: Shape[] = [];
   for (let i = 0; i < 7; i++) keys.push(rect(5 + i * 4.3, 20, 4.3, 10, 'di-board di-edge'));
@@ -124,6 +124,42 @@ function synth(): Shape[] {
     ...keys,
   ];
 }
+
+/** I-V カーブトレーサー: 立ち上がって平らになる曲線の束。 */
+function tracer(): Shape[] {
+  return [
+    rect(3, 6, 34, 28, 'di-body di-edge', 3),
+    rect(6, 9, 22, 22, 'di-crt', 1.5),
+    line('M8 28 H26 M8 28 V11', 'di-line di-crt-grid'),
+    line('M8 28 C9 24 10 23 13 22.6 L26 21.5', 'di-line di-crt-wave'),
+    line('M8 28 C9 20 10 18 13 17.4 L26 16', 'di-line di-crt-wave'),
+    line('M8 28 C9 15 10 13 13 12.2 L26 11', 'di-line di-crt-wave'),
+    circle(32.5, 14, 2.6, 'di-metal di-edge'),
+    circle(32.5, 22, 2.6, 'di-metal di-edge'),
+    circle(32.5, 29, 1.6, 'di-red'),
+  ];
+}
+
+/** お絵かきペン: 星を描いている画面と、斜めのペン。 */
+function pen(): Shape[] {
+  return [
+    rect(2, 9, 28, 28, 'di-crt di-edge', 3),
+    line('M14 14 L19 30 L6 20 H22 L9 30 Z', 'di-line di-crt-wave'),
+    s(
+      'g',
+      { transform: 'translate(22 21) rotate(-45)' },
+      s('path', { class: 'di-metal di-edge', d: 'M0 0 L6 -3 V3 Z' }),
+      rect(6, -3, 12, 6, 'di-yellow di-edge'),
+      rect(18, -3, 4, 6, 'di-red di-edge', 1),
+    ),
+  ];
+}
+
+const KIT_ICONS: Record<string, () => Shape[]> = {
+  'desk-synth': synth,
+  'desk-tracer': tracer,
+  'desk-pen': pen,
+};
 
 const ICONS: Record<string, () => Shape[]> = {
   'desk-mug': mug,
@@ -146,8 +182,12 @@ export function deskIcon(id: string): SVGSVGElement {
   return svgOf(id, draw);
 }
 
-/** 机のシンセサイザーの絵(`data-desk="desk-synth"`)。 */
-export const deskSynthIcon = (): SVGSVGElement => svgOf('desk-synth', synth);
+/** 机のキットの絵(`data-desk` は id)。知らない id は例外。 */
+export function deskKitIcon(id: string): SVGSVGElement {
+  const draw = KIT_ICONS[id];
+  if (!draw) throw new Error(`${id} の絵はありません`);
+  return svgOf(id, draw);
+}
 
 /** 絵のある飾りの id(テスト用)。 */
 export const DESK_ICON_IDS: readonly string[] = Object.keys(ICONS);

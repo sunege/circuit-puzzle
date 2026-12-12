@@ -3,10 +3,9 @@ import { GOODS } from '../game/economy';
 import { buyGood } from '../game/goods';
 import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
-import { KIT_SYNTH_ID } from '../game/economy';
-import { openLabExample } from '../game/labExamples';
-import { kitKey, KIT_SAMPLES } from '../stages/kitSamples';
-import { DESK_GOODS, deskHasSynth, deskItems, synthEntry } from './deskModel';
+import { KIT_PEN_ID, KIT_SYNTH_ID } from '../game/economy';
+import { labExampleGroups } from '../game/labExamples';
+import { DESK_GOODS, DESK_KITS, deskItems, deskKits } from './deskModel';
 
 const save = (coins: number, extra: Partial<SaveData> = {}): SaveData => ({ ...createInitialSave(), coins, ...extra });
 const sum = (xs: readonly { price: number }[]): number => xs.reduce((a, g) => a + g.price, 0);
@@ -44,17 +43,16 @@ describe('deskItems', () => {
   });
 });
 
-describe('机のシンセサイザー', () => {
-  it('キットを買っているか全開放のときだけ出る。飾りの数には入らない', () => {
-    expect(deskHasSynth(save(0))).toBe(false);
-    expect(deskHasSynth(buyGood(save(2000), KIT_SYNTH_ID))).toBe(true);
-    expect(deskHasSynth(save(0, { debugUnlockAll: true }))).toBe(true);
-    expect(deskItems(buyGood(save(2000), KIT_SYNTH_ID)).countText).toBe('飾り 0 / 8');
+describe('机のキット', () => {
+  it('回路を含むキットはどれも机に出せる(シンセ・トレーサー・お絵かき)', () => {
+    expect(DESK_KITS.map((k) => k.goodId)).toEqual(GOODS.filter((g) => g.kind === 'kit').map((g) => g.id));
+    const groups = labExampleGroups(save(0)).map((g) => g.id);
+    for (const k of DESK_KITS) expect(groups).toContain(k.groupId);
   });
-  it('実験室の盤に鍵盤がなければ先頭の完成品を開く。鍵盤があればそのまま実験室へ', () => {
-    const owned = buyGood(save(2000), KIT_SYNTH_ID);
-    const first = kitKey(KIT_SAMPLES[0].title);
-    expect(synthEntry(owned)).toEqual({ kind: 'open', key: first });
-    expect(synthEntry(openLabExample(owned, first, 0))).toEqual({ kind: 'lab' });
+  it('買ったキットだけ、全開放では全部出る。飾りの数には入らない', () => {
+    expect(deskKits(save(0))).toEqual([]);
+    expect(deskKits(buyGood(save(2000), KIT_PEN_ID)).map((k) => k.id)).toEqual(['desk-pen']);
+    expect(deskKits(save(0, { debugUnlockAll: true })).map((k) => k.id)).toEqual(['desk-synth', 'desk-tracer', 'desk-pen']);
+    expect(deskItems(buyGood(save(2000), KIT_SYNTH_ID)).countText).toBe('飾り 0 / 8');
   });
 });
