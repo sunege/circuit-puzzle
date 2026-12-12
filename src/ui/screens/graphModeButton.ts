@@ -1,6 +1,8 @@
 // 実験室の「グラフの種類」のボタンとポップアップ(T130。T98 の XY のトグルの後継)。
+import type { BoardState } from '../../board/model';
+import { sweepSources } from '../../stages/labSweep';
 import { h } from '../dom';
-import { effectiveMode, xyAvailable, GRAPH_MODE_LABELS, GRAPH_MODE_SHORT, modeOnTracerChange } from '../labView';
+import { effectiveMode, xyAvailable, GRAPH_MODE_LABELS, GRAPH_MODE_SHORT, modeOnPenChange, modeOnTracerChange } from '../labView';
 import type { GraphMode } from '../labView';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
@@ -19,9 +21,18 @@ export interface GraphModeButton {
   setSources(n: number): void;
   /** 盤のトレーサーの数を知らせる(I-V はトレーサーがあるときだけ。0 → 1 個以上で I-V に切り替える。T293)。 */
   setTracers(n: number): void;
+  /** 盤のペンの数を知らせる(0 → 1 個以上で XY・縦横をそろえるに切り替える。T299)。 */
+  setPens(n: number): void;
   /** 表示の状態が変わった(ボタンの文字・ポップアップの印を合わせる)。 */
   sync(): void;
   destroy(): void;
+}
+
+/** 実験室の盤の部品の数をボタンに知らせる(信号源・トレーサー・ペン。トレーサー・ペンは 0 → 1 個で I-V・XY に切り替わる。T293・T299)。 */
+export function feedBoardCounts(btn: GraphModeButton, board: BoardState): void {
+  btn.setSources(sweepSources(board).length);
+  btn.setTracers(board.parts.filter((p) => p.type === 'tracer').length);
+  btn.setPens(board.parts.filter((p) => p.type === 'pen').length);
 }
 
 const MODES: readonly GraphMode[] = ['wave', 'xy', 'iv', 'spectrum', 'bode'];
@@ -31,6 +42,7 @@ export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButto
   let currents = 0;
   let sources = 0;
   let tracers = 0;
+  let pens = 0;
   const el = h('button', { class: 'btn graph-mode-btn', type: 'button', 'data-action': 'lab-mode', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', title: 'グラフの種類' }, '波形');
   const get = (): GraphMode => effectiveMode(o.scope.get(), count, sources, tracers, currents);
   let pop: Popover | null = null;
@@ -99,6 +111,13 @@ export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButto
       const before = tracers;
       tracers = n;
       o.scope.set(modeOnTracerChange(o.scope.get(), before, n));
+      sync();
+    },
+    setPens(n) {
+      if (n === pens) return;
+      const before = pens;
+      pens = n;
+      o.scope.set(modeOnPenChange(o.scope.get(), before, n));
       sync();
     },
     sync,

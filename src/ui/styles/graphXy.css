@@ -1,0 +1,28 @@
+/* XY の縦横をそろえる(T299)とペンの絵 */
+.graph-svg .g-xy-pen {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+.graph-svg .g-xy-pen-note {
+  fill: var(--text-dim);
+  font-size: 9px;
+}
+
+.lab-view-square {
+  align-self: flex-start;
+  padding: 0 var(--space-2);
+}
+
+.lab-view-square[hidden] {
+  display: none;
+}
+
+.lab-view-square[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 700;
+}

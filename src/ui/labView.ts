@@ -24,6 +24,10 @@ export interface LabGraphView {
   sweepRange: number;
   bodeAxis: 'lin' | 'log';
   bodePhase: boolean;
+  /** T299。XY の「縦横をそろえる」(正方形・同じ縮尺・±xyHalf V 固定)。古い保存に欄がなくても false・6 になる */
+  xySquare: boolean;
+  /** T299。縦横をそろえたときの半分の範囲 [V]。XY_HALVES の 5 段 */
+  xyHalf: number;
 }
 
 /** グラフの種類。波形・XY(測定点が 2 つ以上)・I-V(トレーサーがあるとき。T293)・スペクトル・周波数特性(信号源が 1 つ以上)。 */
@@ -34,7 +38,7 @@ export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '�
 /** 見出し行のボタンの短い表記(スマホの幅で 2 段目へ回りきらないように。T131)。 */
 export const GRAPH_MODE_SHORT: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', iv: 'I-V', spectrum: 'FFT', bode: 'Bode' };
 
-export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true };
+export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true, xySquare: false, xyHalf: 6 };
 
 /** XY を選べるか(T294): 電圧の測定点が 2 つ以上、または 電圧が 1 つ以上で電流計が 1 つ以上。 */
 export const xyAvailable = (probeCount: number, currentCount = 0): boolean => probeCount >= 2 || (probeCount >= 1 && currentCount >= 1);
@@ -46,6 +50,22 @@ export const effectiveMode = (view: LabGraphView, probeCount: number, sourceCoun
 /** 盤のトレーサーが 0 → 1 個以上になったとき(置いた・貼り付けた・回路を開いた)は I-V にする(T293)。それ以外は同じ参照。 */
 export const modeOnTracerChange = (view: LabGraphView, before: number, after: number): LabGraphView =>
   before < 1 && after >= 1 && view.mode !== 'iv' ? { ...view, mode: 'iv' } : view;
+
+/** 盤のペンが 0 → 1 個以上になったとき(置いた・貼り付けた・回路を開いた)は XY・縦横をそろえるにする(T299)。それ以外は同じ参照。 */
+export const modeOnPenChange = (view: LabGraphView, before: number, after: number): LabGraphView =>
+  before < 1 && after >= 1 && (view.mode !== 'xy' || !view.xySquare) ? { ...view, mode: 'xy', xySquare: true } : view;
+
+/** 縦横をそろえたときの半分の範囲 [V] の 5 段(T299。大きいほど粗い)。 */
+export const XY_HALVES: readonly number[] = [1.5, 3, 6, 12, 24];
+export const XY_HALF_DEFAULT = 6;
+
+/** 縦横をそろえた XY の範囲の拡大(+1 = 狭く)・縮小(−1 = 広く)。端では同じ参照。保存の古い値は既定として扱う(T299)。 */
+export function zoomXyHalf(view: LabGraphView, dir: 1 | -1): LabGraphView {
+  const cur = XY_HALVES.indexOf(view.xyHalf);
+  const i = cur === -1 ? XY_HALVES.indexOf(XY_HALF_DEFAULT) : cur;
+  const next = XY_HALVES[i + (dir === 1 ? -1 : 1)];
+  return next === undefined ? view : { ...view, xyHalf: next };
+}
 
 /** 測定点 p を隠していれば true。 */
 export const isHidden = (view: LabGraphView | undefined, p: number): boolean => view?.hidden[p] === true;

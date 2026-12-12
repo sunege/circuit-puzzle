@@ -14,9 +14,9 @@ import { canViewPuzzle } from '../puzzleView';
 import { createGraphHCursor } from '../graphHCursor';
 import { renderBodeGraph } from '../graphBode';
 import { renderSpectrumGraph } from '../graphSpectrum';
-import { sweepSources } from '../../stages/labSweep';
 import { renderIvGraph } from '../graphIv';
 import { renderXyGraph } from '../graphXy';
+import { feedBoardCounts } from './graphModeButton';
 import type { GraphZoom } from '../graphRange';
 import type { LabGraphView } from '../labView';
 import type { LabRefine } from './labRefine';
@@ -242,8 +242,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const probeN = (measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'voltage').length ?? 0; // 見出し行・スペクトルは電圧の測定点だけ(T183)
     if (probeN > 0) opts.mode?.setCount(probeN);
     if (probeN > 0) opts.mode?.setCurrents((measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'current').length ?? 0); // 電圧 1 つ + 電流計でも XY(T294)
-    if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
-    if (stage.lab) opts.mode?.setTracers((opts.getShown?.() ?? opts.getPresent()).parts.filter((p) => p.type === 'tracer').length); // 0 → 1 個で I-V に切り替わる(T293)
+    if (stage.lab && opts.mode) feedBoardCounts(opts.mode, opts.getShown?.() ?? opts.getPresent());
     const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, inputHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, switchMarkKey(stage, opts.getShown?.() ?? opts.getPresent()), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? '', opts.scope?.key() ?? '', opts.targetToggle?.key() ?? ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;

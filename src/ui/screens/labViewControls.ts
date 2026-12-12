@@ -2,7 +2,7 @@
 import { h } from '../dom';
 import type { GraphGeometry } from '../graph';
 import { holdRepeat } from '../holdRepeat';
-import { FFT_SPANS, formatDiv, panTime, selectableTimeDivs, shiftVolt, timeWindow, VOLT_DIVS, zoomTime, zoomVolt } from '../labView';
+import { FFT_SPANS, formatDiv, panTime, selectableTimeDivs, shiftVolt, timeWindow, VOLT_DIVS, XY_HALF_DEFAULT, XY_HALVES, zoomTime, zoomVolt, zoomXyHalf } from '../labView';
 import type { GraphMode, LabGraphView } from '../labView';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
@@ -74,15 +74,20 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   const tLeft = btn('◀', '前の時間へ', () => set(panTime(view(), -1, d)));
   const tRight = btn('▶', '後の時間へ', () => set(panTime(view(), 1, d)));
   const tText = h('span', { class: 'lab-view-value', 'aria-live': 'polite' });
-  const vMinus = btn('−', '電圧を粗く', () => set(zoomVolt(view(), -1, autoSpan())));
-  const vPlus = btn('＋', '電圧を細かく', () => set(zoomVolt(view(), 1, autoSpan())));
+  // 縦横をそろえた XY(T299)では、電圧の [−][＋] が範囲 ±xyHalf を 5 段で変える
+  const squareOn = (): boolean => o.mode() === 'xy' && view().xySquare === true;
+  const vMinus = btn('−', '電圧を粗く', () => set(squareOn() ? zoomXyHalf(view(), -1) : zoomVolt(view(), -1, autoSpan())));
+  const vPlus = btn('＋', '電圧を細かく', () => set(squareOn() ? zoomXyHalf(view(), 1) : zoomVolt(view(), 1, autoSpan())));
   const vText = h('span', { class: 'lab-view-value', 'aria-live': 'polite' });
   const vUp = btn('▲', '上の電圧を見る', () => undefined);
   const vDown = btn('▼', '下の電圧を見る', () => undefined);
   holdRepeat(vUp, () => set(shiftVolt(view(), 1)));
   holdRepeat(vDown, () => set(shiftVolt(view(), -1)));
   const reset = h('button', { class: 'btn lab-view-reset', type: 'button' }, '全体に戻す');
-  reset.addEventListener('click', () => set({ ...view(), time: null, volt: null }));
+  reset.addEventListener('click', () => set({ ...view(), time: null, volt: null, xyHalf: XY_HALF_DEFAULT }));
+  const squareBtn = h('button', { class: 'btn lab-view-square', type: 'button', 'data-action': 'xy-square', 'aria-pressed': 'false' }, '縦横をそろえる');
+  squareBtn.hidden = true;
+  squareBtn.addEventListener('click', () => set({ ...view(), xySquare: !view().xySquare }));
   const refineBtn = h('button', { class: 'btn lab-view-refine', type: 'button', 'data-action': 'lab-refine' }, 'この区間を細かく計算');
   refineBtn.hidden = true;
   refineBtn.addEventListener('click', () => o.refine?.run());
@@ -110,6 +115,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     ...(bodeRows ? [bodeRows.el] : []),
     ...(o.puzzle ? [] : [row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight))]),
     row('電圧', vMinus, vText, vPlus, h('span', { class: 'lab-view-pan' }, vUp, vDown)),
+    squareBtn,
     ...(o.puzzle ? [] : [freqRow, vAxisRow, spanRow]),
     reset,
     ...(o.puzzle ? [] : [refineBtn]),
@@ -146,12 +152,19 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     tPlus.disabled = noTime || divs.length === 0 || (v.time !== null && v.time.div <= divs[0] * (1 + 1e-9));
     tLeft.disabled = noTime || v.time === null;
     tRight.disabled = noTime || v.time === null;
-    vText.textContent = v.volt ? formatDiv(v.volt.div, 'V') : '自動';
-    vMinus.disabled = xy || v.volt === null;
+    const wasSquareHidden = squareBtn.hidden;
+    squareBtn.hidden = mode !== 'xy';
+    if (wasSquareHidden !== squareBtn.hidden) pop.reposition();
+    squareBtn.setAttribute('aria-pressed', String(v.xySquare === true));
+    squareBtn.classList.toggle('on', v.xySquare === true);
+    const square = mode === 'xy' && v.xySquare === true;
+    const half = v.xyHalf ?? XY_HALF_DEFAULT;
+    vText.textContent = square ? `±${half} V` : v.volt ? formatDiv(v.volt.div, 'V') : '自動';
+    vMinus.disabled = square ? half >= XY_HALVES[XY_HALVES.length - 1] : xy || v.volt === null;
     vUp.disabled = xy || v.volt === null;
     vDown.disabled = xy || v.volt === null;
-    vPlus.disabled = xy || (v.volt !== null && v.volt.div <= VOLT_DIVS[0] * (1 + 1e-9));
-    reset.disabled = v.time === null && v.volt === null;
+    vPlus.disabled = square ? half <= XY_HALVES[0] : xy || (v.volt !== null && v.volt.div <= VOLT_DIVS[0] * (1 + 1e-9));
+    reset.disabled = v.time === null && v.volt === null && (!square || half === XY_HALF_DEFAULT);
     const running = o.refine?.running() ?? false;
     const showRefine = running || (o.refine?.canRefine() ?? false);
     if (refineBtn.hidden === showRefine) {
