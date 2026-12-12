@@ -50,3 +50,15 @@ export function setPartPen(board: BoardState, id: string, pen: PenParams): Board
   if (!part || part.fixed || part.type !== 'pen' || samePen(part.pen, pen)) return board;
   return { ...board, parts: board.parts.map((p) => (p === part ? { ...part, pen: { points: pen.points.map(([x, y]): [number, number] => [x, y]), loops: pen.loops } } : p)) };
 }
+
+/** 絵に点を足す(T298)。最後の点と同じ点・40 点目より先は足さない(同じ配列を返す)。元の配列は変えない */
+export function addPenPoint(points: readonly [number, number][], p: readonly [number, number]): [number, number][] {
+  const last = points[points.length - 1];
+  if (points.length >= PEN_MAX_POINTS || (last !== undefined && last[0] === p[0] && last[1] === p[1])) return points as [number, number][];
+  return [...points.map(([x, y]): [number, number] => [x, y]), [p[0], p[1]]];
+}
+
+/** 最後の点を消す。0 点ならそのまま */
+export function undoPenPoint(points: readonly [number, number][]): [number, number][] {
+  return points.length === 0 ? (points as [number, number][]) : points.slice(0, -1).map(([x, y]): [number, number] => [x, y]);
+}

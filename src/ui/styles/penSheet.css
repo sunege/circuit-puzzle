@@ -1,0 +1,72 @@
+/* お絵かきペンの絵を描くシート(T298) */
+.pen-grid {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  aspect-ratio: 1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.pen-axis {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.pen-dot {
+  fill: var(--text-dim);
+  opacity: 0.55;
+}
+
+.pen-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.pen-close {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  opacity: 0.8;
+}
+
+.pen-pt {
+  fill: var(--accent);
+}
+
+.pen-first {
+  fill: var(--accent);
+  stroke: var(--surface-2);
+  stroke-width: 2;
+}
+
+.pen-last {
+  fill: var(--danger);
+  stroke: var(--surface-2);
+  stroke-width: 2;
+}
+
+.pen-scale {
+  font-size: 10px;
+  fill: var(--text-dim);
+}
+
+.pen-tools {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.pen-count {
+  flex: 1;
+  min-width: 5em;
+  font-weight: 600;
+}
