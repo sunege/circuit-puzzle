@@ -43,3 +43,7 @@
 - PNP・FET、段の数や刻みを選ぶこと
 
 ## 実装メモ
+- `src/sim/tracer.ts` に定数・`tracerStep`/`tracerEmf`/`tracerBaseAmps`(時刻だけで決まる。状態なし)・`stampTracer`・`tracerAmps`・`tracerCurves` をまとめた。`stepper.ts` は呼ぶだけ(353 行)。
+- 段の番号は floor(5t/T + 1e-9)(丸めで境目が前の段に入らないように)。t = T の端は最後の段。`tracerCurves` も同じ `tracerStep` で切る(2 端子は常に 1 本)。
+- 型の網羅は `sim/shape.ts`(端子 plus・step)と `board/potential.ts`(辺は plus–GND・step–GND)だけ。盤の部品・GND へのつなぎ・`sameShape` で見る端子は T292 が使う。
+- テストの数値(ダイオード 0.79208 V・9.2079 mA、NPN の 1〜5 mA など)は仕様どおりで一発で通った。境目: 段 0 は 2000 点、段 4 は終わりの端を含む 2001 点。

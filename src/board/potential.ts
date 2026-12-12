@@ -63,6 +63,11 @@ function edgesOf(el: ElementSpec, t: number): [number, number][] {
         [el.out, el.com],
         [el.gate, el.com],
       ]; // 鍵盤(T282)。音もゲートも共通(com)に対して出す
+    case 'tracer':
+      return [
+        [el.plus, 0],
+        [el.step, 0],
+      ]; // カーブトレーサー(T291)。− は GND
     case 'gate':
       return [[el.out, 0]]; // 論理ゲート(T116)も同じ。入力は辺にしない
   }

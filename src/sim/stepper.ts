@@ -4,6 +4,7 @@ import { DeviceBank, MAX_DEVICE_ITERATIONS } from './devices';
 import { solveLinear } from './linalg';
 import { noiseGauss, thermalSources } from './noise';
 import { sameShape, validate } from './shape';
+import { stampTracer, tracerAmps } from './tracer';
 import { sourceEmf } from './source';
 import { stampTransformer, transformerCurrents, transformerModel } from './transformer';
 import type { TransformerModel } from './transformer';
@@ -123,6 +124,8 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
     } else if (el.kind === 'keyboard') {
       slot1[j] = addSlot(`${el.id}:out`);
       slot2[j] = addSlot(`${el.id}:gate`);
+    } else if (el.kind === 'tracer') {
+      slot1[j] = addSlot(`${el.id}:i`);
     } else if (el.kind === 'transformer') {
       slot1[j] = addSlot(`${el.id}:p`);
       slot2[j] = addSlot(`${el.id}:s`);
@@ -222,6 +225,9 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
           case 'keyboard':
             stampKeyboard(sys, el.out, el.gate, el.com, kbState.get(el.id) as KeyboardState);
             break;
+          case 'tracer':
+            stampTracer(sys, el, t);
+            break;
           case 'diode':
           case 'led':
           case 'zener':
@@ -264,6 +270,8 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
         curVals[slot1[j]] = amps;
         curVals[slot2[j]] = (st.gateEmf - (v(el.gate) - v(el.com))) / KEYBOARD_GATE_OHMS;
         if (short === null && Math.abs(amps) > SHORT_AMPS) short = { t, elementId: el.id, amps: Math.abs(amps) };
+      } else if (el.kind === 'tracer') {
+        curVals[slot1[j]] = tracerAmps(el, t, v(el.plus));
       } else if (el.kind === 'ammeter') {
         curVals[slot1[j]] = (v(el.a) - v(el.b)) / AMMETER_RESISTANCE;
       } else if (el.kind === 'resistor') {
