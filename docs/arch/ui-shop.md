@@ -50,7 +50,7 @@
 
 #### ショップ画面
 
-- `screens/shop.ts`: ヘッダーと `.shop-body`(スクロール)の 2 段。説明 `.shop-intro`・パネル `.shop-panel`(中に「道具・飾り」の棚)・脚注 `.shop-foot`。素子の棚はない(素子は在庫と手持ち)。結果シートに「ショップへ」はなく、入口はヘッダーのコイン・ホームのショップ・机の空き札。
+- `screens/shop.ts`: ヘッダーと `.shop-body`(スクロール)の 2 段。説明 `.shop-intro`・パネル `.shop-panel`(中に「道具・飾り」の棚)。素子の棚はない(素子は在庫と手持ち)。結果シートに「ショップへ」はなく、入口はヘッダーのコイン・ホームのショップ・机の空き札。
 - `valueGrid.ts`(DOM。交換の「すべて」と「★ を編集」で使う): `createValueGrid(opts): ValueGrid { el; update(); select(key | null); destroy() }`。
   - `opts` は `{ type; lab?; selected?; chipInfo(key) => { sub; dim?; disabled?; current?; emphasis?; title?; on? }(`on` があればマスの下段にスイッチと ON/OFF を出し、`aria-pressed` は `on`。`current` と合わせると「いま」の札); onPick(key); detail?(key) => HTMLElement | null }`。
   - 桁のタブ `.vg-decades` / `button.vg-decade`(`decadeTabs(type)`、2 つ以上のときだけ)と値のチップ `.vg-chips` / `button.vg-chip[data-key]`(`.dim` `.current` `.emphasis`、選んだものは `aria-pressed`)。押すと `onPick` だけ呼ぶ(選ぶのは呼び出し側が `select`)。
