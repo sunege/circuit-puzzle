@@ -51,7 +51,7 @@ export interface LabelCand {
 /** 部品の局所座標の中央 mid・原点 (ox, oy)・丸い記号か(round)から、文字 text の置き場所の候補(優先順)を作る。 */
 export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy: number; mid: { x: number; y: number }; round: boolean; tag?: string }): LabelCand[] {
   const { ox, oy, mid, round, tag } = at;
-  const tall = part.type === 'keyboard' || part.type === 'tracer'; // 鍵盤(T283)・トレーサー(T292)は高さ 96 の箱
+  const tall = part.type === 'keyboard' || part.type === 'tracer' || part.type === 'pen'; // 鍵盤(T283)・トレーサー(T292)は高さ 96 の箱
   const xf = part.type === 'transformer'; // トランス(T189)は高さ 2 マスの記号の上下(縦向きなら左右)に置く
   const gap = xf ? 48 : tall ? 58 : round ? 24 : 20; // 鍵盤(T283)は高さ 96 の箱なので、縦向きの横置きも箱の外に出す
   const texts = part.type === 'speaker' ? [`スピーカー ${text}`, text] : [text]; // スピーカーは広ければ名前つき、狭ければ「8 Ω」だけ(T194)

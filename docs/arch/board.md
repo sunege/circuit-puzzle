@@ -37,18 +37,19 @@
 | `delay` | inp (0,0)、out (3,0) | 遅れの長さ [s](`DELAY_VALUES` = 0.002・0.005・0.01・0.02・0.03・0.04・0.05・0.1・0.2・0.3・0.5、既定 0.3。`ValueKind` は `'seconds'`、表示は ms、品物のキーは `delay:0.3`。まとまりには入れない)(NOT ゲートと同じ本体の点。ネットリストは `{ kind: 'delay', id, inp, out, seconds }`。電流は inp が 0、out が `<id>:out`。出力は GND に対して決まる。記号は四角い箱に時計(針は回し戻す)と、入力・出力の線に信号の向きの矢印(部品と一緒に回す)。`isTriangleShaped` に含む。50 mA 超で焼ける。値段 80・初登場 109) |
 | `keyboard` | com (0,0)、out (3,−1)、gate (3,1) | なし。`params`(`SourceParams`: `wave` は `square`・`triangle`・`saw`・`sine`、`amplitude` は 5 固定、`hz` は「測定で押す音」。既定 `DEFAULT_KEYBOARD_PARAMS` = のこぎり波・5 V・440 Hz。`board/keyboard.ts`)。乗算器を左右に反転した形・同じ本体の点(ネットリストは `{ kind: 'keyboard', id, out, gate, com, wave, amplitude, hz, notes }`。`notes` は `[{ t: 0, hz }, { t: 0.6 · durationS, hz: null }]`、`ctx.durationS` がなければ押しっぱなし)。電流は out が `<id>:out`、gate が `<id>:gate`、com が 2 つの和の逆向き。out・gate は com に対して決まる。記号は箱に白鍵 3 本・黒鍵 2 本(部品と一緒に回す)と、端子の印「音」「ゲート」(文字。`ui/board/terminalMarks.ts` が回さずに描く)。`isTriangleShaped` に含む。焼けない。名前札は「鍵盤 のこぎり波」(`formatKeyboard`)。`LAB_ONLY_TYPES`(実験室だけ・1 個まで)。`PRICES`・`PART_DEBUT_STAGE` には入れない |
 | `tracer` | com (0,0)、plus (3,−1)、step (3,1) | なし。`tracer?: TracerParams`(`{ mode: 'two' \| 'npn'; ohms: 100 \| 1000 }`。既定 `DEFAULT_TRACER_PARAMS` = 2 端子・1 kΩ。`board/tracer.ts`。`readTracerParams` が読み込みで壊れた欄を既定に直す。セーブ・回路のファイル・共有の URL・貼り付けで残る。`setPartTracer(board, id, tracer)`(`board/tracer.ts`)が変える)。鍵盤と同じ形・同じ本体の点。ネットリストは `{ kind: 'tracer', id, plus, step, mode, ohms, durationS }`(`durationS` は `ctx.durationS`、なければ 2)で、**com の端子の格子点は GND マーカーと同じ節点 0**(`boardToNetlist` が union する。つながなくてよい)。電流は plus が `<id>:i` の逆向き、com が同じ量(step は 0)。記号は箱に小さな画面と曲線(部品と一緒に回す)、端子の印「−」「+」「B」(`terminalMarks.ts`)。`isTriangleShaped` に含む。焼けない。名前札は「トレーサー 2 端子」「トレーサー トランジスタ」(`formatTracer`)。`LAB_ONLY_TYPES`(実験室だけ・1 個まで)。`PRICES`・`PART_DEBUT_STAGE` には入れない |
+| `pen` | com (0,0)、x (3,−1)、y (3,1) | なし。`pen?: PenParams`(`{ points: [number, number][]; loops: 1 \| 2 \| 4 \| 8 }`。`points` は −5〜5 の整数の格子点の列で 40 点まで(1 マス = 1 V。最後から最初へ閉じる)。既定 `DEFAULT_PEN_PARAMS` = 見本の「星」・4 周。見本 8 つは `PEN_PRESETS: { name; points }[]`(星・家・ハート・円・四角・旗・魚・矢印。T298 のシートと T300 の回路例が使う)。`board/pen.ts`。`readPenParams` が読み込みで壊れた欄を直す(点が整数の組でない・範囲外を含む → 既定の絵、41 点目以降は捨てる、`loops` が 1・2・4・8 でない → 4)。セーブ・回路のファイル・共有の URL・貼り付けで残る。`setPartPen(board, id, pen)` が変える)。トレーサーと同じ形・同じ本体の点。ネットリストは `{ kind: 'pen', id, x, y, points, loops, durationS }`(`durationS` は `ctx.durationS`、なければ 2)で、**com の端子の格子点は GND マーカーと同じ節点 0**(トレーサーと同じ union。つながなくてよい)。電流は x が `<id>:x`・y が `<id>:y` の逆向き、com が 2 つの和。記号は箱に小さな星の線(部品と一緒に回す)、端子の印「−」「X」「Y」(`terminalMarks.ts`)。`isTriangleShaped` に含む。焼けない。名前札は「ペン 4 周」(`formatPen`)。`LAB_ONLY_TYPES`(実験室だけ・1 個まで)。`PRICES`・`PART_DEBUT_STAGE` には入れない。トレイは T300 でキットとつなぐまでいつも出る |
 | `multiplier` | x (0,−1)、y (0,1)、out (3,0) | なし(論理ゲートと同じ形・同じ本体の点。ネットリストは `{ kind: 'multiplier', id, x, y, out }`。OUT = X × Y ÷ 10。電流は x・y が 0、out が `<id>:out`。出力は GND に対して決まる。記号は四角い箱に丸と ×、X・Y の印は回し戻す。`isTriangleShaped` に含む。値段 80・初登場 99) |
 | `transformer` | p1 (0,−1)、p2 (0,1)、s1 (3,−1)、s2 (3,1) | 巻数比 n(一次 : 二次 = n : 1。基準点は端子でない。回転の中心は (1,0)。p1・s1 が巻き始め) |
 | `acSource` | pos (0,0)、neg (2,0) | なし(params に `SourceParams`) |
 | `ammeter` | a (0,0)、b (2,0) | なし |
 | `speaker` | a (0,0)、b (2,0)、本体の点 (1,0)(抵抗と同じ形) | なし(抵抗は `SPEAKER_OHMS` = 8) |
 
-`acSource`・`ammeter`・`speaker` は固定部品専用で、プレイヤーは置けない。実験室だけは `LAB_ONLY_TYPES` のトレイに出る(電流計・スピーカーは 2 個まで、鍵盤(T283)・カーブトレーサー(T292)は 1 個まで。ショップ・`PRICES`・`PART_DEBUT_STAGE` には入れない)。スピーカーの記号は左の小さな四角(磁石)と右へ開く台形(コーン)で、文字は「スピーカー 8 Ω」(狭ければ `labelCands` が「8 Ω」だけにする)。
+`acSource`・`ammeter`・`speaker` は固定部品専用で、プレイヤーは置けない。実験室だけは `LAB_ONLY_TYPES` のトレイに出る(電流計・スピーカーは 2 個まで、鍵盤(T283)・カーブトレーサー(T292)・お絵かきペン(T297)は 1 個まで。ショップ・`PRICES`・`PART_DEBUT_STAGE` には入れない)。スピーカーの記号は左の小さな四角(磁石)と右へ開く台形(コーン)で、文字は「スピーカー 8 Ω」(狭ければ `labelCands` が「8 Ω」だけにする)。
 
 ### 5.2 型
 
 ```ts
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor' | 'transformer' | 'multiplier' | 'delay' | 'keyboard' | 'tracer' | 'acSource' | 'ammeter' | 'speaker';
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor' | 'transformer' | 'multiplier' | 'delay' | 'keyboard' | 'tracer' | 'pen' | 'acSource' | 'ammeter' | 'speaker';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint { x: number; y: number }
 
@@ -60,6 +61,7 @@ export interface PlacedPart {
   setting?: number;                              // 調整 0〜1(0.001 刻み)。adjustable の部品(pot / varcap)だけが持つ
   params?: SourceParams;                         // acSource・keyboard
   tracer?: TracerParams;                         // tracer だけ。測るもの・直列の抵抗
+  pen?: PenParams;                               // pen だけ。絵(格子点の列)・周の数
   timing?: SwitchTiming;                         // switch・spdt だけ。時刻を決められる面での最初の状態と切り替える時刻
   fixed?: boolean;                               // ステージが置いた固定部品
 }
@@ -124,7 +126,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
   - `BoardConstraints { cols; rows; limits; familyLimits?; allowedValues?; durationS?; markers?: MarkerRules; blackBox? }`(StageDef からは `constraintsOf` で作る)、`StageProbe`、`terminalPositions(part)`、`bodyPositions(part)`。
   - `addPart(board, {type,x,y,rot?,value?,setting?,params?,fixed?})`(末尾に追加。`value` 省略時は `defaultValue`。adjustable の部品は `setting` 省略時 0.5)、`movePart(board, id, x, y, opts?)`(**絶対座標**)、`rotatePart(board, id, shift?, opts?)`(shift は回したあとの基準点のずらし)。`opts: MoveOptions { allowFixed? }` が true なら固定部品も動かす・回す(固定の配線は動かさない)。
   - `removePart`、`setPartValue`、`setPartType`、`setPartTiming`・`defaultTiming`・`timingProblem`・`TIMING_STEP_S`・`MAX_FLIPS`、`setPartSetting(board, id, s)`(0〜1・0.001 刻みに丸める `roundSetting`)、`addWire(board, from, to)`、`removeWire`、`clearBoard`、`withFixedParts(fixedParts, board)`、`normalizeWires`、`validateBoard(board, constraints): string[]`、`nextPartId` / `nextWireId`。
-- `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents?; durationS?; fault? }`(`durationS` は観測時間。鍵盤の「測定で押す音」を 60 % まで押すのに使い、カーブトレーサー(T292)の掃く時間にもなる(なければ 2 s)。`netlistContextOf` が `stage.durationS` を入れる)(`switchEvents` がある = 時刻が決まっている面。別のフラグは持たない)。`StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。
+- `netlist.ts`: `boardToNetlist(board, ctx: NetlistContext)`。`NetlistContext { markers; probes: StageProbe[]; switchEvents?; durationS?; fault? }`(`durationS` は観測時間。鍵盤の「測定で押す音」を 60 % まで押すのに使い、カーブトレーサー(T292)の掃く時間・お絵かきペン(T297)の周の長さにもなる(なければ 2 s)。`netlistContextOf` が `stage.durationS` を入れる)(`switchEvents` がある = 時刻が決まっている面。別のフラグは持たない)。`StageDef` をそのまま渡さず、`netlistContextOf(stage)`(レールを展開したマーカー込み)を渡す。GND マーカーがなければ例外。
   - `switchEvents` があるときは盤面内のすべての switch / spdt に同じものを付ける。ないときは部品の `timing` から作る。
   - `partSwitchEvents(part, ctx)`(純粋): switch は start 1 なら `{ t: 0, closed: true }` から始め flips ごとに反転、spdt は start 1 なら `{ t: 0, to: 'b' }` から。timing がなければイベントなし(開・a のまま)。
 - `items.ts`: 手持ちの品物のキー `ItemKey = string`。値を持つ種類は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`battery:1.5`)、持たない種類は `type` だけ(`switch`)。

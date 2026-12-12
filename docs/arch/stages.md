@@ -88,7 +88,7 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
 - 信号源: `LAB_DEFAULT_SOURCE`(正弦・5 V・1 Hz)・`LAB_AMPLITUDES`・`LAB_HZS`・`defaultExtraHz(hz)`・`withExtraAmplitude`・`withExtraHz`(「足す波」)。`setPartParams(board, id, params)`(`model.ts`。信号源・鍵盤・固定でない・違う値のとき新しい盤面)。`labSourceHzMax` は鍵盤の `hz` も見る(T283)。実験室の上限は鍵盤 1 個。
 - `dynamic.ts` の `setDynamicStage`・`clearDynamicStage`・`getDynamicStage`(`getStage` が先に見る)。`gotoStage` は実験室に入るとき `save.lab.settings ?? DEFAULT_LAB_SETTINGS` から面を登録する。
 - `typeLimitOf`・`constraintsOf` は `stage.lab` のとき電池・信号源・置ける種類を `Infinity`(置けない種類は 0)にする。信号源は `CATALOG` では置けない種類で、`parseItemKey` が `acSource` を例外で読み、トレイは実験室だけ出す。
-- **実験室だけの部品**: `board/catalog.ts` の `LAB_ONLY_TYPES = ['acSource', 'ammeter', 'speaker', 'keyboard', 'tracer']`(`parseItemKey`・`placeCheck`・`trayTypeShown`・`labUnlockedTypes` が使う)。`LAB_LIMITS.ammeter` = 2・`LAB_LIMITS.speaker` = 2・`LAB_LIMITS.keyboard` = `LAB_LIMITS.tracer` = 1。`labUnlockedTypes` はトレーサーをいつも出す(T295 でキットの持ち物とつなぐ)。
+- **実験室だけの部品**: `board/catalog.ts` の `LAB_ONLY_TYPES = ['acSource', 'ammeter', 'speaker', 'keyboard', 'tracer', 'pen']`(`parseItemKey`・`placeCheck`・`trayTypeShown`・`labUnlockedTypes` が使う)。`LAB_LIMITS.ammeter` = 2・`LAB_LIMITS.speaker` = 2・`LAB_LIMITS.keyboard` = `LAB_LIMITS.tracer` = `LAB_LIMITS.pen` = 1。`labUnlockedTypes` はペン(T297)をいつも出す(T300 でキットの持ち物とつなぐ)。`labUnlockedTypes` はトレーサーをいつも出す(T295 でキットの持ち物とつなぐ)。
 - **電流計**(`stages/labCurrent.ts`): `labAmmeterNames(board): { id; label }[]`(部品の並びの順に「電流1」「電流2」。消すと詰める)・`labCurrentProbes(board)`(`{ kind: 'current', fixedPartId: <電流計の id>, label }`。向きは端子 a → b が正)。
   - `types.ts` の `measuredProbes(stage, board)` = `activeProbes`(電圧)+ 実験室は盤の電流計。`netlistContextOf`・`Evaluation.probes`/`probeLabels` はこの並び(**電圧 → 電流**)。`evaluateBoard` の `judge` には電圧だけを渡す。
   - 見出し行・スペクトル・音・周波数特性(`sweepNetlist`)は電圧の測定点だけ。XY は電圧 2 つ以上、または電圧 1 つ + 1 つ目の電流計(mA。T294)。CSV・測定は電流も(A)。盤の札は `layoutAnnotations(…, names?)` の `names`(実験室のとき `labAmmeterNames`)。
@@ -152,6 +152,7 @@ export interface Evaluation {
   playerCost: number;        // issues があっても計算する
   burned: Burn[]; hot: Hot[];  // 焼けた・限度に近い部品(4 節。issues があれば空)
   ivCurves: IvCurve[] | null;  // カーブトレーサー(T292)の I-V の線。盤にトレーサーがあるときだけ `tracerCurves` の結果(なければ・issues があれば null)
+  penPicture: readonly (readonly [number, number])[] | null;  // お絵かきペン(T297)の絵(格子点の列)。盤にペンがあるときだけその `points`(なければ・issues があれば null)
 }
 export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation; // board は固定部品込み
 ```

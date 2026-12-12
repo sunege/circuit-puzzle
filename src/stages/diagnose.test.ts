@@ -78,7 +78,7 @@ describe('diagnose: waveform', () => {
 
   it('検証エラーがあると空', () => {
     const stage = getStage(2);
-    const ev = { issues: ['x'], sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost: 0, burned: [], hot: [], ivCurves: null };
+    const ev = { issues: ['x'], sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost: 0, burned: [], hot: [], ivCurves: null, penPicture: null };
     expect(diagnose(stage, getTarget(stage), ev)).toEqual({ messages: [], close: false });
   });
 });
@@ -123,6 +123,7 @@ describe('diagnose: oscillation(T49)', () => {
     burned: [],
     hot: [],
     ivCurves: null,
+    penPicture: null,
   });
 
   it('発振していなければ「発振していません」', () => {

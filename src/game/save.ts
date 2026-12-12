@@ -5,6 +5,7 @@ import type { ItemKey } from '../board/items';
 import { normalizeWires, timingProblem } from '../board/model';
 import type { BoardState, GridPoint, PartType, PlacedPart, Rot, SwitchTiming, Wire } from '../board/model';
 import { readSourceParams } from '../sim/source';
+import { readPenParams } from '../board/pen';
 import { readTracerParams } from '../board/tracer';
 import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY, priceOf } from './economy';
@@ -72,6 +73,7 @@ function parsePart(v: unknown): PlacedPart | null {
   }
   // カーブトレーサーの設定(T292)。トレーサーだけが持ち、壊れた欄は既定に直す
   if (v.tracer !== undefined && p.type === 'tracer') p.tracer = readTracerParams(v.tracer);
+  if (v.pen !== undefined && p.type === 'pen') p.pen = readPenParams(v.pen); // お絵かきペン(T297)
   // タイミングは switch・spdt だけが持つ(T70)
   if (v.timing !== undefined) {
     if ((p.type !== 'switch' && p.type !== 'spdt') || timingProblem(v.timing) !== null) return null;

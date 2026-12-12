@@ -2,6 +2,7 @@
 import type { SourceParams, Wave } from '../sim/types';
 import { TRACER_MODE_LABELS } from '../board/tracer';
 import type { TracerParams } from '../board/tracer';
+import type { PenParams } from '../board/pen';
 
 export { formatValue } from '../board/items';
 
@@ -17,6 +18,8 @@ export const formatKeyboard = (p: SourceParams): string => `鍵盤 ${KEYBOARD_WA
 const KEYBOARD_WAVE_NAMES: Record<Wave, string> = { ...WAVE_NAMES, sine: '正弦波' };
 /** カーブトレーサーの名前札(T292)。「トレーサー 2 端子」「トレーサー トランジスタ」 */
 export const formatTracer = (p: TracerParams): string => `トレーサー ${TRACER_MODE_LABELS[p.mode]}`;
+/** お絵かきペンの名前札(T297)。「ペン 4 周」 */
+export const formatPen = (p: PenParams): string => `ペン ${p.loops} 周`;
 export const formatHertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1000)} kHz` : `${short(hz)} Hz`);
 
 /**

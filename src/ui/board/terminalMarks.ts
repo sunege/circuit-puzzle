@@ -12,6 +12,11 @@ export const TERMINAL_MARKS: Partial<Record<PartType, readonly { x: number; y: n
     { x: 86, y: -35, text: '+' },
     { x: 86, y: 35, text: 'B' },
   ],
+  pen: [
+    { x: 10, y: -8, text: '−' },
+    { x: 86, y: -35, text: 'X' },
+    { x: 86, y: 35, text: 'Y' },
+  ],
 };
 
 /** 部品の原点 (ox, oy)・向き rot に置いた印を、ワールド座標の文字として返す。 */

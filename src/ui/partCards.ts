@@ -11,6 +11,7 @@ import { getStage } from '../stages';
 import { displayNo, nextStageId } from '../stages/worlds';
 import { DELAY_CARD } from './partCardDelay';
 import { KEYBOARD_CARD } from './partCardKeyboard';
+import { PEN_CARD } from './partCardPen';
 
 /** 部品カードの中の小さな波形。シミュレータでその場で解く。 */
 export interface DemoSpec {
@@ -351,6 +352,7 @@ export const PART_CARDS: Record<PartType, PartCard> = {
   },
   delay: DELAY_CARD,
   keyboard: KEYBOARD_CARD,
+  pen: PEN_CARD,
   tracer: {
     lead: '素子の I-V 特性を描く。− は GND。',
     points: [
@@ -358,7 +360,6 @@ export const PART_CARDS: Record<PartType, PartCard> = {
       '設定で「測るもの」(2 端子・トランジスタ)と「直列の抵抗」を選ぶ。トランジスタは B にベースをつなぐと、ベースの電流を 5 段に変えて線を 5 本重ねる。',
     ],
   },
-
 };
 
 /** デモの波形(等間隔 n 点)。数値は手で書かず、その場で解く。 */

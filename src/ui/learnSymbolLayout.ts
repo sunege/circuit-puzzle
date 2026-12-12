@@ -83,6 +83,7 @@ export function symbolBox(item: SymbolItem): Box {
       return { x0: 0, y0: -40, x1: 120, y1: 40 }; // T247
     case 'keyboard':
     case 'tracer':
+    case 'pen':
       return { x0: 0, y0: -50, x1: 120, y1: 50 }; // T283・T292。端子は (0,0)・(120,±40)
     case 'opamp':
       return { x0: 0, y0: -58, x1: 120, y1: 58 };

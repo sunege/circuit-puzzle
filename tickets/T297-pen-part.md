@@ -38,3 +38,7 @@ T296 の素子を、実験室の盤に置ける部品「お絵かきペン」に
 - 絵を描くシート(T298)、XY の縦横そろえ・絵を重ねる・自動で XY にする(T299)、品物・回路例(T300)
 
 ## 実装メモ
+- 部品はトレーサー(T292)の写し。設定は `PlacedPart.pen`(`board/pen.ts`。`readPenParams` が `save.ts`・`validateParse.ts` から呼ばれ、点が (−5〜5 の整数, 整数) の組でないものを含めば既定の絵、41 点目以降は捨てる、`loops` 不正は 4)。com は `boardToNetlist` が GND と union、電流は `wireFlow` で x・y の逆向き・com は和。
+- `Evaluation.penPicture`(`evaluate.ts` の `pictureOf`)を足した。`Evaluation` を手で作るテスト(`diagnose.test.ts`)には `penPicture: null` を足した。T299 は `penPicture` を XY に重ねる。
+- 設定の口は `sourceSheet.ts` → `screens/penSheet.ts`(仮: 「周」のチップだけ。T298 が絵を描くシートに置き換える)。トレイは `labUnlockedTypes` を触らず、ペンはいつも出る(T300 でキットとつなぐ)。データシートは作っていない(仕様どおり)。
+- プレビュー(スマホ幅)で、置く・回す・設定で 8 周にして名前札が「ペン 8 周」になる・X→OUT1、Y→OUT2 で XY に星が出る、を確かめた。XY の自動軸は縦横べつべつのまま(T299 でそろえる)。

@@ -1,5 +1,6 @@
 import type { ElementSpec, KeyEvent, Netlist, NodeId, SpdtEvent, SwitchEvent } from '../sim/types';
 import { KEYBOARD_AMPLITUDE, KEY_HOLD_RATIO } from './keyboard';
+import { DEFAULT_PEN_PARAMS } from './pen';
 import { DEFAULT_TRACER_PARAMS } from './tracer';
 import type { Probe } from '../sim/probe';
 import { potResistances, varcapFarads } from './adjustable';
@@ -56,7 +57,7 @@ export const FAULT_OPEN_OHMS = 1e9;
 export const FAULT_SHORT_OHMS = 1e-3;
 
 /** 観測時間が分からないとき(`NetlistContext.durationS` がないとき)のトレーサーの掃く時間 [s] */
-const TRACER_DEFAULT_DURATION_S = 2;
+const TRACER_DEFAULT_DURATION_S = 2; // お絵かきペン(T297)も同じ
 
 export interface NetlistContext {
   markers: Marker[];
@@ -148,6 +149,10 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
       const p = part.tracer ?? DEFAULT_TRACER_PARAMS;
       return [{ kind: 'tracer', id, plus: node('plus'), step: node('step'), mode: p.mode, ohms: p.ohms, durationS: ctx.durationS ?? TRACER_DEFAULT_DURATION_S }];
     }
+    case 'pen': {
+      const p = part.pen ?? DEFAULT_PEN_PARAMS;
+      return [{ kind: 'pen', id, x: node('x'), y: node('y'), points: p.points, loops: p.loops, durationS: ctx.durationS ?? TRACER_DEFAULT_DURATION_S }];
+    }
     case 'switch':
       return [{ kind: 'switch', id, a: node('a'), b: node('b'), events: partSwitchEvents(part, ctx) as SwitchEvent[] }];
     case 'spdt':
@@ -234,9 +239,9 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
     }
   }
   for (let i = 1; i < gnds.length; i++) uf.union(key(gnds[0].x, gnds[0].y), key(gnds[i].x, gnds[i].y));
-  // カーブトレーサー(T292)の − の端子は部品の中で GND につながる(GND マーカーと同じ節点)
+  // カーブトレーサー(T292)・お絵かきペン(T297)の − の端子は部品の中で GND につながる(GND マーカーと同じ節点)
   for (const part of board.parts) {
-    const com = part.type === 'tracer' ? terminalPositions(part).find((t) => t.name === 'com') : undefined;
+    const com = part.type === 'tracer' || part.type === 'pen' ? terminalPositions(part).find((t) => t.name === 'com') : undefined;
     if (com) uf.union(key(gnds[0].x, gnds[0].y), key(com.x, com.y));
   }
 

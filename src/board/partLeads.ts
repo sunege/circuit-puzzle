@@ -53,6 +53,7 @@ export const PART_LEADS: Record<PartType, Record<string, Lead>> = {
   multiplier: { x: line(0, -40, 20, -40), y: line(0, 40, 20, 40), out: line(120, 0, 106, 0) },
   keyboard: { com: line(0, 0, 20, 0), out: line(120, -40, 100, -40), gate: line(120, 40, 100, 40) },
   tracer: { com: line(0, 0, 20, 0), plus: line(120, -40, 100, -40), step: line(120, 40, 100, 40) },
+  pen: { com: line(0, 0, 20, 0), x: line(120, -40, 100, -40), y: line(120, 40, 100, 40) },
   acSource: hor(22, 58, 'pos', 'neg'),
   ammeter: hor(22, 58),
   speaker: hor(22, 58),

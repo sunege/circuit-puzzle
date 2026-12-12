@@ -114,7 +114,7 @@ const FREE_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
 
 /** 実験室(T89)の上限: 電池・信号源・置ける種類は無制限、電流計・スピーカーは 2 個(T183・T194)、鍵盤・カーブトレーサーは 1 個(T283・T292)、ほかの置けない種類は 0。 */
 const LAB_LIMITS: Readonly<Record<PartType, number>> = Object.fromEntries(
-  PART_TYPES.map((t) => [t, t === 'keyboard' || t === 'tracer' ? 1 : t === 'ammeter' || t === 'speaker' ? 2 : LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable ? Infinity : 0]),
+  PART_TYPES.map((t) => [t, t === 'keyboard' || t === 'tracer' || t === 'pen' ? 1 : t === 'ammeter' || t === 'speaker' ? 2 : LAB_ONLY_TYPES.includes(t) || CATALOG[t].placeable ? Infinity : 0]),
 ) as Record<PartType, number>;
 
 /** 手持ちを使わない面か(実験室と自作の問題。T108)。置ける数は面の上限だけで決まり、値は候補のすべてから選べる。 */

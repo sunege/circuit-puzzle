@@ -11,6 +11,7 @@ import { labUnlockedTypes, placeableItemCount, stockKeys } from '../game/progres
 import { valueAllowed } from '../game/stock';
 import type { SaveData } from '../game/progress';
 import { DEFAULT_KEYBOARD_PARAMS } from '../board/keyboard';
+import { DEFAULT_PEN_PARAMS } from '../board/pen';
 import { DEFAULT_TRACER_PARAMS } from '../board/tracer';
 import { LAB_DEFAULT_SOURCE } from '../stages/lab';
 import { markerRulesOf } from '../stages/fixtures';
@@ -156,6 +157,7 @@ export function placeCheck(
   if (type === 'acSource') spec.params = { ...LAB_DEFAULT_SOURCE }; // 実験室の信号源(T89)
   if (type === 'keyboard') spec.params = { ...DEFAULT_KEYBOARD_PARAMS }; // 鍵盤(T283)
   if (type === 'tracer') spec.tracer = { ...DEFAULT_TRACER_PARAMS }; // カーブトレーサー(T292)
+  if (type === 'pen') spec.pen = { ...DEFAULT_PEN_PARAMS }; // お絵かきペン(T297)
   // 時刻を決められる面では、スイッチ類に既定のタイミングを付ける(T70)
   if ((type === 'switch' || type === 'spdt') && !isTimingLocked(stage)) spec.timing = defaultTiming(stage.durationS ?? 3);
   return { ok: true, board: addPart(spot.board, spec) };

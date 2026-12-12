@@ -107,6 +107,12 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
       const ip = at(`${id}:i`);
       return into({ com: ip, plus: -ip, step: 0 });
     }
+    case 'pen': {
+      // T297。記録は X・Y から外へ流れ出す向き。− からは GND へその和が戻る
+      const ix = at(`${id}:x`);
+      const iy = at(`${id}:y`);
+      return into({ com: ix + iy, x: -ix, y: -iy });
+    }
     case 'transformer': {
       // 記録は p1・s1 へ流れ込む向き(T188)。p2・s2 からは同じ量が出る
       const ip = at(`${id}:p`);

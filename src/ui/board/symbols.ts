@@ -291,6 +291,16 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         line(48, -21, 48, 21),
         s('path', { d: 'M33 6 H50 Q60 6 64 -4 L68 -18' }),
       ];
+    case 'pen':
+      // お絵かきペン(T297): トレーサーと同じ形の箱。− は左の端 (0, 0)、X は右上 (120, -40)、Y は右下 (120, 40)。箱の中に小さな星の線。
+      // 端子の印「−」「X」「Y」は文字なので `terminalMarks.ts` が回さずに描く
+      return [
+        line(0, 0, 24, 0),
+        line(96, -40, 120, -40),
+        line(96, 40, 120, 40),
+        s('rect', { x: 24, y: -48, width: 72, height: 96 }),
+        s('path', { d: 'M60 -28 L76.5 22.7 L33.4 -8.7 L86.6 -8.7 L43.5 22.7 Z' }),
+      ];
     case 'acSource':
       return [
         line(0, 0, 22, 0),
