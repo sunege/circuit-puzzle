@@ -15,6 +15,7 @@ import { createGraphHCursor } from '../graphHCursor';
 import { renderBodeGraph } from '../graphBode';
 import { renderSpectrumGraph } from '../graphSpectrum';
 import { sweepSources } from '../../stages/labSweep';
+import { renderIvGraph } from '../graphIv';
 import { renderXyGraph } from '../graphXy';
 import type { GraphZoom } from '../graphRange';
 import type { LabGraphView } from '../labView';
@@ -41,7 +42,7 @@ export const PASS_HOLD_REDUCED_MS = 600;
 
 export type { MeasureController, MeasureControllerOptions } from './measureTypes';
 
-const RENDERERS = { wave: renderGraph, xy: renderXyGraph, spectrum: renderSpectrumGraph, bode: renderBodeGraph } as const;
+const RENDERERS = { wave: renderGraph, xy: renderXyGraph, iv: renderIvGraph, spectrum: renderSpectrumGraph, bode: renderBodeGraph } as const;
 
 /** 「出力」で測定し、結果を見せる流れ(測定前のグラフ・演出・合格の光・前回の線)を受け持つ。 */
 export function createMeasureController(opts: MeasureControllerOptions): MeasureController {
@@ -241,6 +242,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const probeN = (measurement?.evaluation ?? live)?.probes.filter((p) => p.kind === 'voltage').length ?? 0; // XY は電圧の測定点だけ(T183)
     if (probeN > 0) opts.mode?.setCount(probeN);
     if (stage.lab) opts.mode?.setSources(sweepSources(opts.getShown?.() ?? opts.getPresent()).length);
+    if (stage.lab) opts.mode?.setTracers((opts.getShown?.() ?? opts.getPresent()).parts.filter((p) => p.type === 'tracer').length); // 0 → 1 個で I-V に切り替わる(T293)
     const key = [status, trace, version, opts.getZoom(), opts.mode?.get() ?? 'wave', (live?.issues ?? []).join('|'), graphSvg.clientWidth, graphSvg.clientHeight, labViewKey(opts.labView?.()), previousHidden, inputHidden, isLiveOn(), liveAvailable() ? liveSerial : 0, switchMarkKey(stage, opts.getShown?.() ?? opts.getPresent()), status === 'fresh' ? (refine()?.key() ?? '') : '', opts.labSweep?.key() ?? '', opts.scope?.key() ?? '', opts.targetToggle?.key() ?? ''].join(':');
     if (force || key !== lastKey) {
       lastKey = key;

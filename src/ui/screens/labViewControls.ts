@@ -141,7 +141,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     vAxisBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(v.vAxis === k)));
     const divs = selectableTimeDivs(d);
     tText.textContent = v.time ? formatDiv(v.time.div, 's') : '全体';
-    const noTime = mode === 'xy' || bode;
+    const noTime = mode === 'xy' || mode === 'iv' || bode;
     tMinus.disabled = noTime || v.time === null;
     tPlus.disabled = noTime || divs.length === 0 || (v.time !== null && v.time.div <= divs[0] * (1 + 1e-9));
     tLeft.disabled = noTime || v.time === null;
@@ -185,7 +185,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   let acc = 0;
   const onWheel = (e: WheelEvent): void => {
     const geom = o.geometry();
-    if (!geom || (geom.kind ?? 'wave') === 'xy' || geom.kind === 'bode' || o.mode() === 'xy' || o.mode() === 'bode' || e.ctrlKey) return;
+    if (!geom || (geom.kind ?? 'wave') === 'xy' || geom.kind === 'iv' || geom.kind === 'bode' || o.mode() === 'xy' || o.mode() === 'iv' || o.mode() === 'bode' || e.ctrlKey) return;
     e.preventDefault();
     acc += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1);
     if (Math.abs(acc) < WHEEL_STEP) return;

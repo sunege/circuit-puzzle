@@ -1,0 +1,20 @@
+/* I-V のグラフ(T293)。トランジスタの 5 本は同じ色相で、段が上がるほど濃く(ライト・ダークとも不透明度で読める) */
+.graph-svg .g-out.g-iv {
+  stroke: var(--out-4);
+  stroke-width: 2;
+}
+
+.graph-svg .g-out.g-iv.step-0 { opacity: 0.45; }
+.graph-svg .g-out.g-iv.step-1 { opacity: 0.6; }
+.graph-svg .g-out.g-iv.step-2 { opacity: 0.75; }
+.graph-svg .g-out.g-iv.step-3 { opacity: 0.88; }
+.graph-svg .g-out.g-iv.step-4 { opacity: 1; }
+
+.graph-svg .g-out.g-iv.ghost {
+  opacity: 0.25;
+}
+
+.graph-svg .g-iv-tag {
+  fill: var(--text);
+  font-size: 10px;
+}

@@ -14,8 +14,8 @@ export interface GraphGeometry {
   paths: Float64Array[];
   /** 時刻 [s] → 画面の x(T83。時刻の線を重ねるのに使う)。 */
   xAt(t: number): number;
-  /** グラフの種類(T130。省略は 'wave')。'xy' のとき paths[0] は時刻順の点の列(時刻の線は出さず、丸だけ)。'spectrum'・'bode' は時刻の線・水平カーソルなし(paths は空)。 */
-  kind?: 'wave' | 'xy' | 'spectrum' | 'bode';
+  /** グラフの種類(T130。省略は 'wave')。'xy' のとき paths[0] は時刻順の点の列(時刻の線は出さず、丸だけ)。'spectrum'・'bode'・'iv'(T293)は時刻の線・水平カーソルなし(paths は空)。 */
+  kind?: 'wave' | 'xy' | 'iv' | 'spectrum' | 'bode';
   /** 描画の枠(画面座標。y0 が下端、y1 が上端)。 */
   box: { x0: number; x1: number; y0: number; y1: number };
   /** 横軸の範囲 [s](実験室の拡大中は窓。T126)。グラフをなぞる操作はこの中の時刻を選ぶ。 */

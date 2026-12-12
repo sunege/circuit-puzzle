@@ -26,19 +26,23 @@ export interface LabGraphView {
   bodePhase: boolean;
 }
 
-/** グラフの種類。波形・XY(測定点が 2 つ以上)・スペクトル・周波数特性(信号源が 1 つ以上)。 */
-export type GraphMode = 'wave' | 'xy' | 'spectrum' | 'bode';
+/** グラフの種類。波形・XY(測定点が 2 つ以上)・I-V(トレーサーがあるとき。T293)・スペクトル・周波数特性(信号源が 1 つ以上)。 */
+export type GraphMode = 'wave' | 'xy' | 'iv' | 'spectrum' | 'bode';
 
-export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', spectrum: 'スペクトル', bode: '周波数特性' };
+export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', iv: 'I-V', spectrum: 'スペクトル', bode: '周波数特性' };
 
 /** 見出し行のボタンの短い表記(スマホの幅で 2 段目へ回りきらないように。T131)。 */
-export const GRAPH_MODE_SHORT: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', spectrum: 'FFT', bode: 'Bode' };
+export const GRAPH_MODE_SHORT: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', iv: 'I-V', spectrum: 'FFT', bode: 'Bode' };
 
 export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true };
 
-/** 測定点が 2 つ未満なら XY、信号源がなければ周波数特性は選べないので波形に戻す。 */
-export const effectiveMode = (view: LabGraphView, probeCount: number, sourceCount = 1): GraphMode =>
-  (view.mode === 'xy' && probeCount < 2) || (view.mode === 'bode' && sourceCount < 1) ? 'wave' : view.mode;
+/** 測定点が 2 つ未満なら XY、信号源がなければ周波数特性、トレーサーがなければ I-V は選べないので波形に戻す。 */
+export const effectiveMode = (view: LabGraphView, probeCount: number, sourceCount = 1, tracerCount = 1): GraphMode =>
+  (view.mode === 'xy' && probeCount < 2) || (view.mode === 'bode' && sourceCount < 1) || (view.mode === 'iv' && tracerCount < 1) ? 'wave' : view.mode;
+
+/** 盤のトレーサーが 0 → 1 個以上になったとき(置いた・貼り付けた・回路を開いた)は I-V にする(T293)。それ以外は同じ参照。 */
+export const modeOnTracerChange = (view: LabGraphView, before: number, after: number): LabGraphView =>
+  before < 1 && after >= 1 && view.mode !== 'iv' ? { ...view, mode: 'iv' } : view;
 
 /** 測定点 p を隠していれば true。 */
 export const isHidden = (view: LabGraphView | undefined, p: number): boolean => view?.hidden[p] === true;
