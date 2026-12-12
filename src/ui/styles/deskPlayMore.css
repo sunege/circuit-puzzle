@@ -153,6 +153,36 @@
   100% { transform: rotate(84deg); }
 }
 
+/* ---- テスターで測る(T303): 測るモードの十字のカーソルと、液晶ふうの読み ---- */
+.desk.measuring .desk-item {
+  cursor: crosshair;
+}
+
+.desk-lcd {
+  margin: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: #b9cbab;
+  color: #17230f;
+  border: 1px solid #6f8264;
+  border-radius: 6px;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.25);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  text-align: right;
+}
+
+.desk-lcd-value {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.desk-lcd-note {
+  margin: 0;
+  font-size: var(--font-s);
+}
+
 /* ---- 紙吹雪 ---- */
 .confetti {
   pointer-events: none;

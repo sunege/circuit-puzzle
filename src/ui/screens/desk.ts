@@ -1,6 +1,7 @@
 // ホームの作業机(T186・T301・T302)。買った飾りを GOODS の順に並べ、押すと動いて鳴り、名前と一言をポップオーバーで出す。
 // 狭い画面ではタブの下の横長の帯。一覧の両脇が空く PC 幅(DESK_SIDE_QUERY)では、左右の縦の棚に分けて置く。
 // 飾りの状態は純粋な `deskPlay.ts`、絵の動きは `deskAnim.ts`、音は `deskSound.ts`。
+// テスターで測る隠し要素(T303)は `deskTester.ts`(純粋)と `deskTesterPop.ts`(液晶と置き場所)。
 import type { GoodDef } from '../../game/economy';
 import { isDeskMuted, setDeskMuted } from '../../game/deskSave';
 import type { SaveData } from '../../game/progress';
@@ -9,16 +10,19 @@ import { CHAIN_MS } from '../deskChain';
 import { DESK_GOODS, clearedProgress, deskItems, deskKits } from '../deskModel';
 import type { DeskKit } from '../deskModel';
 import { chainSchedule, chaining, createDeskPlay, deskLine, deskView, nextChangeAt, pressDesk } from '../deskPlay';
-import type { DeskProgress } from '../deskPlay';
+import type { DeskEvent, DeskProgress } from '../deskPlay';
 import { chainSound, createDeskSound, soundForEvent } from '../deskSound';
+import { TESTER_ID, cancelMeasuring, pressTester } from '../deskTester';
 import { h } from '../dom';
 import { isDeskSide, onDeskSideChange } from '../layout';
 import { openPopover } from '../popover';
-import type { Popover } from '../popover';
+import type { AnchorRect, Popover } from '../popover';
 import { gotoLabExamples, gotoShop, updateSave } from '../state';
 import type { AppStore } from '../state';
 import { createItemAnim } from './deskAnim';
 import type { ItemAnim } from './deskAnim';
+import { TESTER_POP_WIDTH, createTesterBody, testerAnchor } from './deskTesterPop';
+import type { TesterBody } from './deskTesterPop';
 
 export interface Desk {
   el: HTMLElement;
@@ -76,6 +80,31 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     }, Math.max(20, at - now + 5));
   };
 
+  // テスターの測るモード: 出入りで十字のカーソル(.desk.measuring)を付け外しする
+  let testerBody: TesterBody | null = null;
+  const stopMeasuring = (): void => {
+    cancelMeasuring(play);
+    el.classList.remove('measuring');
+  };
+
+  const openPop = (good: GoodDef, anchor: () => AnchorRect, body: HTMLElement, width: number): void => {
+    popId = good.id;
+    // 両脇の棚は一覧の外にあるので、画面全体に広がる机そのものに置く
+    pop = openPopover(isDeskSide() ? el : host(), anchor, body, {
+      title: good.name,
+      className: 'desk-popover',
+      width,
+      ignoreOutside: (t) => items.contains(t),
+      onClose: () => {
+        pop = null;
+        popId = null;
+        stateEl = null;
+        testerBody = null;
+        stopMeasuring(); // 外を押す・Esc・✕ で測るのをやめる
+      },
+    });
+  };
+
   const openFact = (good: GoodDef, btn: HTMLElement, line: string | null): void => {
     const same = popId === good.id;
     if (same && line !== null && stateEl) {
@@ -84,23 +113,42 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     }
     close();
     if (same) return; // 動かない飾りは、もう一度押すと閉じる
-    popId = good.id;
-    // 両脇の棚は一覧の外にあるので、画面全体に広がる机そのものに置く
-    const box = isDeskSide() ? el : host();
     const state = line === null ? null : h('p', { class: 'desk-state', 'aria-live': 'polite' }, line);
     const body = h('div', {}, h('p', { class: 'desk-fact' }, good.fact ?? good.note), state);
+    openPop(good, () => btn.getBoundingClientRect(), body, 280);
     stateEl = state;
-    pop = openPopover(box, () => btn.getBoundingClientRect(), body, {
-      title: good.name,
-      className: 'desk-popover',
-      width: 280,
-      ignoreOutside: (t) => items.contains(t),
-      onClose: () => {
-        pop = null;
-        popId = null;
-        stateEl = null;
-      },
-    });
+  };
+
+  /** 押して起きたことの動きと音。 */
+  const animate = (id: string, event: DeskEvent, now: number): void => {
+    syncAll(now);
+    const view = deskView(play, now, progress);
+    anims.get(id)?.play(event, view);
+    const snd = soundForEvent(event, view);
+    if (snd) sound.play(snd.name, snd.arg);
+  };
+
+  const startMeasuring = (good: GoodDef, btn: HTMLElement, now: number): void => {
+    close(); // 閉じると測るモードも抜けるので、入る前に閉じる
+    if (!pressTester(play, TESTER_ID, now, progress)) return;
+    const body = createTesterBody();
+    body.say('測る物を押してください');
+    testerBody = body;
+    openPop(good, () => testerAnchor(btn, items, isDeskSide()), body.el, TESTER_POP_WIDTH);
+    el.classList.add('measuring');
+    animate(TESTER_ID, 'tester-on', now);
+  };
+
+  /** 測るモードで飾り・キットを押した: 相手は動かさず、テスターに読みを出して抜ける。 */
+  const measure = (targetId: string, now: number): void => {
+    const res = pressTester(play, targetId, now, progress);
+    el.classList.remove('measuring');
+    if (res?.kind === 'self') testerBody?.say('自分は測れません');
+    if (res?.kind === 'read') {
+      testerBody?.show(res.reading);
+      animate(TESTER_ID, 'tester-read', now);
+    }
+    pop?.reposition(); // 中身の高さが変わる
   };
 
   // 連鎖(8 つそろってトロフィーを押す): 番の来た飾りを順に動かし、終わったら様子を戻してから一言を出す
@@ -135,6 +183,14 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
   const press = (good: GoodDef, btn: HTMLElement): void => {
     const now = Date.now();
     if (chaining(play, now)) return; // 連鎖の途中は何も起きない
+    if (play.tester.measuring) {
+      measure(good.id, now);
+      return;
+    }
+    if (good.id === TESTER_ID) {
+      startMeasuring(good, btn, now);
+      return;
+    }
     // 長押し(トロフィーが回る)のあとの click は、押した扱いにせず一言だけ出す
     if (anims.get(good.id)?.consumeHold?.()) {
       openFact(good, btn, deskLine(good.id, play, now, progress));
@@ -148,11 +204,7 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     let line: string | null = null;
     if (res) {
       line = res.line;
-      syncAll(now);
-      const view = deskView(play, now, progress);
-      anims.get(good.id)?.play(res.event, view);
-      const snd = soundForEvent(res.event, view);
-      if (snd) sound.play(snd.name, snd.arg);
+      animate(good.id, res.event, now);
       schedule();
     }
     openFact(good, btn, line);
@@ -170,6 +222,10 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
   const kitButton = (kit: DeskKit): HTMLElement => {
     const btn = h('button', { class: 'desk-item desk-kit', type: 'button', 'aria-label': kit.label, title: kit.label, 'data-action': kit.id }, deskKitIcon(kit.id));
     btn.addEventListener('click', () => {
+      if (play.tester.measuring) {
+        measure(kit.id, Date.now()); // 測るときは回路例へ飛ばない
+        return;
+      }
       close();
       gotoLabExamples(store, kit.groupId);
     });

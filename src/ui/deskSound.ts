@@ -205,6 +205,8 @@ export function soundForEvent(event: DeskEvent, view: DeskView): { name: DeskSou
       return { name: 'beep' };
     case 'trophy-shine':
       return { name: 'chime' };
+    case 'tester-read':
+      return { name: 'beep' };
     default:
       return null;
   }

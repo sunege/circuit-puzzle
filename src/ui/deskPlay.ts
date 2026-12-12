@@ -1,5 +1,5 @@
 // 動く机の飾り(T301・T302、純粋)。飾りごとの「その場かぎりの状態」と、押したときの変化・時間で変わる分・様子の行の文。
-// DOM にも時計にも触れない(時刻 `now`(ms)は引数で受ける)。飾りを足すとき(T303 のテスターなど)は、
+// DOM にも時計にも触れない(時刻 `now`(ms)は引数で受ける)。飾りを足すときは、
 // `DeskPlay` に状態を足し、`PRESSES`・`LINES`・`CHANGES`・`deskView` に 1 行ずつ足す。
 import { CHAIN_MS, chainSteps } from './deskChain';
 import type { ChainStep } from './deskChain';
@@ -40,6 +40,8 @@ export interface DeskPlay {
   tube: { onAt: number | null; taps: number[]; distortUntil: number };
   scope: { presses: number; spinUntil: number };
   chain: { startedAt: number | null };
+  /** テスターの測るモード(T303。操作は deskTester.ts)。 */
+  tester: { measuring: boolean };
 }
 
 export function createDeskPlay(now: number): DeskPlay {
@@ -51,6 +53,7 @@ export function createDeskPlay(now: number): DeskPlay {
     tube: { onAt: null, taps: [], distortUntil: 0 },
     scope: { presses: 0, spinUntil: 0 },
     chain: { startedAt: null },
+    tester: { measuring: false },
   };
 }
 
@@ -74,6 +77,8 @@ export type DeskEvent =
   | 'tube-distort'
   | 'scope-spin'
   | 'trophy-shine'
+  | 'tester-on'
+  | 'tester-read'
   | 'chain-start'
   | 'chain-busy';
 

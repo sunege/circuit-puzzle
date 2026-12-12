@@ -9,14 +9,20 @@ const HOLD_MS = 500;
 /** リサジューの位相が 1 回りする時間(ms)。 */
 const LISS_TURN_MS = 2_000;
 const SHINE_MS = 900;
+const SWING_MS = 900;
 
-/** テスター: 今は連鎖で針が振り切れるだけ(押したときの動きは T303)。 */
-const testerAnim: Maker = (parts) => ({
-  sync: () => undefined,
-  play: () => undefined,
-  chain: (ms) => flash(parts, parts.icon(), 'a-swing', ms),
-  destroy: () => undefined,
-});
+/** テスター: 測るモードに入る・読むときと、連鎖で針が振れる。 */
+const testerAnim: Maker = (parts) => {
+  const swing = (ms: number): void => flash(parts, parts.icon(), 'a-swing', ms);
+  return {
+    sync: () => undefined,
+    play: (event) => {
+      if (event === 'tester-on' || event === 'tester-read') swing(SWING_MS);
+    },
+    chain: swing,
+    destroy: () => undefined,
+  };
+};
 
 const tubeAnim: Maker = (parts) => {
   const { icon } = parts;
@@ -89,7 +95,7 @@ const trophyAnim: Maker = (parts) => {
     pressed = true;
     held = false;
     timer = window.setTimeout(() => {
-      if (btn.closest('.desk.chaining')) return;
+      if (btn.closest('.desk.chaining, .desk.measuring')) return; // 測られている間も回らない
       held = true;
       kick(icon(), 'a-spin');
     }, HOLD_MS);
