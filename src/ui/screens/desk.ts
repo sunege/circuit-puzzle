@@ -2,6 +2,7 @@
 // 狭い画面ではタブの下の横長の帯。一覧の両脇が空く PC 幅(DESK_SIDE_QUERY)では、左右の縦の棚に分けて置く。
 // 飾りの状態は純粋な `deskPlay.ts`、絵の動きは `deskAnim.ts`、音は `deskSound.ts`。
 // テスターで測る隠し要素(T303)は `deskTester.ts`(純粋)と `deskTesterPop.ts`(液晶と置き場所)。
+// オシロのポップオーバーの「テニスで遊ぶ」(T304)は `tennis.ts`(画面)と `tennisModel.ts`(純粋な模型)。
 import type { GoodDef } from '../../game/economy';
 import { isDeskMuted, setDeskMuted } from '../../game/deskSave';
 import type { SaveData } from '../../game/progress';
@@ -20,9 +21,13 @@ import type { AnchorRect, Popover } from '../popover';
 import { gotoLabExamples, gotoShop, updateSave } from '../state';
 import type { AppStore } from '../state';
 import { createItemAnim } from './deskAnim';
+import { openTennis } from './tennis';
+import type { TennisGame } from './tennis';
 import type { ItemAnim } from './deskAnim';
 import { TESTER_POP_WIDTH, createTesterBody, testerAnchor } from './deskTesterPop';
 import type { TesterBody } from './deskTesterPop';
+
+const SCOPE_ID = 'desk-scope';
 
 export interface Desk {
   el: HTMLElement;
@@ -105,6 +110,18 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     });
   };
 
+  // オシロのポップオーバーの「🎾 テニスで遊ぶ」: ポップオーバーを閉じてテニスを開く(閉じたら止まる)
+  let tennis: TennisGame | null = null;
+  const tennisButton = (): HTMLElement => {
+    const btn = h('button', { class: 'btn desk-tennis', type: 'button', 'data-action': 'desk-tennis' }, '🎾 テニスで遊ぶ');
+    btn.addEventListener('click', () => {
+      close();
+      tennis?.close();
+      tennis = openTennis({ store, sound, onClose: () => (tennis = null) });
+    });
+    return btn;
+  };
+
   const openFact = (good: GoodDef, btn: HTMLElement, line: string | null): void => {
     const same = popId === good.id;
     if (same && line !== null && stateEl) {
@@ -114,7 +131,7 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     close();
     if (same) return; // 動かない飾りは、もう一度押すと閉じる
     const state = line === null ? null : h('p', { class: 'desk-state', 'aria-live': 'polite' }, line);
-    const body = h('div', {}, h('p', { class: 'desk-fact' }, good.fact ?? good.note), state);
+    const body = h('div', {}, h('p', { class: 'desk-fact' }, good.fact ?? good.note), state, good.id === SCOPE_ID ? tennisButton() : null);
     openPop(good, () => btn.getBoundingClientRect(), body, 280);
     stateEl = state;
   };
@@ -285,6 +302,7 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
       stopSide();
       window.clearTimeout(timer);
       stopChain();
+      tennis?.close();
       for (const anim of anims.values()) anim.destroy();
       anims.clear();
       sound.close();

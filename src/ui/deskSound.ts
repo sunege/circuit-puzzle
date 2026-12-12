@@ -1,10 +1,11 @@
 // 動く机の飾りの効果音(T301・T302)。Web Audio の合成で、音のファイルは使わない。
 // 最初に鳴らすときに AudioContext を作り、机を壊すとき `close` で閉じる。消音なら鳴らさず、AudioContext も作らない。
-// T303(テスター)・T304(テニス)は、`DeskSoundName` と `VOICES` に名前と鳴らし方を足す。
+// 新しい音は、`DeskSoundName` と `VOICES` に名前と鳴らし方を足す。テニス(T304)の音は `tennisSound`。
 import { TUBE_LIT_MS, TUBE_WARM_MS } from './deskPlay';
 import type { DeskEvent, DeskView } from './deskPlay';
+import type { TennisEvent } from './tennisModel';
 
-export type DeskSoundName = 'sip' | 'pour' | 'water' | 'sizzle' | 'led' | 'hum' | 'crunch' | 'beep' | 'chime';
+export type DeskSoundName = 'sip' | 'pour' | 'water' | 'sizzle' | 'led' | 'hum' | 'crunch' | 'beep' | 'chime' | 'pong' | 'tock' | 'whiff' | 'point';
 
 export interface DeskSound {
   /** 名前で鳴らす。`arg` は音ごとの調整(led は本数、sizzle は強さ 0〜1、hum は秒、beep は高さの倍率)。消音・AudioContext なしなら何もしない。 */
@@ -171,6 +172,18 @@ const VOICES: Record<DeskSoundName, Voice> = {
     const k = Math.min(1, Math.max(0.1, arg));
     noise(ctx, out, t, { dur: 0.12 + 0.28 * k, filter: 'highpass', freq: 3000, gain: k, attack: 0.008 });
   },
+  // ポン: 打つ(arg が大きいと高い。コンピュータは低め)
+  pong: (ctx, out, t, arg) => tone(ctx, out, t, { from: 520 * arg, to: 400 * arg, dur: 0.1, type: 'square', gain: 0.45 }),
+  // トッ: はねる・ネットに当たる(小さく)
+  tock: (ctx, out, t) => tone(ctx, out, t, { from: 200, to: 130, dur: 0.07, type: 'sine', gain: 0.5 }),
+  // スッ: 空振り
+  whiff: (ctx, out, t) => noise(ctx, out, t, { dur: 0.1, filter: 'bandpass', freq: 1800, gain: 0.25, attack: 0.03 }),
+  // 点が入った: arg 1 は上がる 2 音(自分の点)、0 は下がる 2 音(相手の点)
+  point: (ctx, out, t, arg) => {
+    const [a, b] = arg >= 0.5 ? [660, 990] : [330, 220];
+    tone(ctx, out, t, { from: a, dur: 0.14, type: 'square', gain: 0.35 });
+    tone(ctx, out, t + 0.14, { from: b, dur: 0.22, type: 'square', gain: 0.35 });
+  },
   // ポッ: 本数が増えるほど高い(全音ずつ)
   led: (ctx, out, t, arg) => {
     const n = Math.max(1, Math.round(arg));
@@ -207,6 +220,23 @@ export function soundForEvent(event: DeskEvent, view: DeskView): { name: DeskSou
       return { name: 'chime' };
     case 'tester-read':
       return { name: 'beep' };
+    default:
+      return null;
+  }
+}
+
+/** テニスで起きたことから、鳴らす音を決める(鳴らさないものは null)。 */
+export function tennisSound(event: TennisEvent): { name: DeskSoundName; arg?: number } | null {
+  switch (event.kind) {
+    case 'hit':
+      return { name: 'pong', arg: event.by === 'player' ? 1.15 : 0.85 };
+    case 'bounce':
+    case 'net':
+      return { name: 'tock' };
+    case 'whiff':
+      return { name: 'whiff' };
+    case 'point':
+      return { name: 'point', arg: event.by === 'player' ? 1 : 0 };
     default:
       return null;
   }
