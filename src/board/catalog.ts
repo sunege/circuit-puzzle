@@ -71,13 +71,14 @@ export const PART_TYPES: readonly PartType[] = [
   'multiplier',
   'delay',
   'keyboard',
+  'tracer',
   'acSource',
   'ammeter',
   'speaker',
 ];
 
-/** 実験室のトレイだけに出る種類(T89 信号源・T183 電流計・T194 スピーカー・T283 鍵盤)。`placeable` は false のまま。 */
-export const LAB_ONLY_TYPES: readonly PartType[] = ['acSource', 'ammeter', 'speaker', 'keyboard'];
+/** 実験室のトレイだけに出る種類(T89 信号源・T183 電流計・T194 スピーカー・T283 鍵盤・T292 カーブトレーサー)。`placeable` は false のまま。 */
+export const LAB_ONLY_TYPES: readonly PartType[] = ['acSource', 'ammeter', 'speaker', 'keyboard', 'tracer'];
 
 export const CATALOG: Record<PartType, PartDef> = {
   battery: {
@@ -317,6 +318,8 @@ export const CATALOG: Record<PartType, PartDef> = {
     terminals: [{ name: 'com', dx: 0, dy: 0 }, { name: 'out', dx: 3, dy: -1 }, { name: 'gate', dx: 3, dy: 1 }],
     placeable: false,
   },
+  // カーブトレーサー(T292): 鍵盤と同じ形。com(−)が左、+ が右上・step(B)が右下。実験室だけ。com は盤の GND につながる
+  tracer: { ...gate('tracer', 'カーブトレーサー'), terminals: [{ name: 'com', dx: 0, dy: 0 }, { name: 'plus', dx: 3, dy: -1 }, { name: 'step', dx: 3, dy: 1 }], placeable: false },
   transformer: {
     // トランス(T189): 左が一次 p1(上)・p2(下)、右が二次 s1(上)・s2(下)。p1・s1 が巻き始め。値は巻数比 n(n : 1)
     type: 'transformer',

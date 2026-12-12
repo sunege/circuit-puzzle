@@ -7,6 +7,11 @@ export const TERMINAL_MARKS: Partial<Record<PartType, readonly { x: number; y: n
     { x: 79, y: -35, text: '音' },
     { x: 79, y: 35, text: 'ゲート' },
   ],
+  tracer: [
+    { x: 10, y: -8, text: '−' },
+    { x: 86, y: -35, text: '+' },
+    { x: 86, y: 35, text: 'B' },
+  ],
 };
 
 /** 部品の原点 (ox, oy)・向き rot に置いた印を、ワールド座標の文字として返す。 */

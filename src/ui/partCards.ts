@@ -351,6 +351,13 @@ export const PART_CARDS: Record<PartType, PartCard> = {
   },
   delay: DELAY_CARD,
   keyboard: KEYBOARD_CARD,
+  tracer: {
+    lead: '素子の I-V 特性を描く。− は GND。',
+    points: [
+      '+ に素子をつなぎ、素子のもう一方を GND につなぐ。グラフが、横 = 素子の電圧・縦 = 流れる電流になる。',
+      '設定で「測るもの」(2 端子・トランジスタ)と「直列の抵抗」を選ぶ。トランジスタは B にベースをつなぐと、ベースの電流を 5 段に変えて線を 5 本重ねる。',
+    ],
+  },
 
 };
 

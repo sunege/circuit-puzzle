@@ -1,4 +1,5 @@
 import type { SourceParams } from '../sim/types';
+import type { TracerParams } from './tracer';
 import { CATALOG, familyOf } from './catalog';
 import type { PartFamily } from './catalog';
 import { limitIssues } from './limits';
@@ -39,6 +40,7 @@ export type PartType =
   | 'multiplier'
   | 'delay'
   | 'keyboard'
+  | 'tracer'
   | 'acSource'
   | 'ammeter'
   | 'speaker';
@@ -71,6 +73,7 @@ export interface PlacedPart {
   /** 調整(0〜1、0.001 刻み)。adjustable の部品(pot / varcap)だけが持つ。置いたときは 0.5(T45)。 */
   setting?: number;
   params?: SourceParams; // acSource・keyboard(鍵盤は wave・hz だけ使う。amplitude は 5 固定)
+  tracer?: TracerParams; // tracer(カーブトレーサー。T292)だけ。測るもの・直列の抵抗
   /** switch・spdt だけが持つ。時刻を決められる面で、最初の状態と切り替える時刻(T70)。 */
   timing?: SwitchTiming;
   fixed?: boolean; // ステージが置いた固定部品
@@ -168,6 +171,7 @@ export interface NewPart {
   /** adjustable の部品の調整。省くと DEFAULT_SETTING。 */
   setting?: number;
   params?: SourceParams;
+  tracer?: TracerParams;
   timing?: SwitchTiming;
   fixed?: boolean;
 }
@@ -188,6 +192,7 @@ export function addPart(board: BoardState, spec: NewPart): BoardState {
   if (value !== undefined) part.value = value;
   if (CATALOG[spec.type].adjustable) part.setting = roundSetting(spec.setting ?? DEFAULT_SETTING);
   if (spec.params) part.params = spec.params;
+  if (spec.tracer && spec.type === 'tracer') part.tracer = { ...spec.tracer };
   if (spec.timing && hasTiming(spec.type)) part.timing = spec.timing;
   if (spec.fixed) part.fixed = true;
   return { ...board, parts: [...board.parts, part] };

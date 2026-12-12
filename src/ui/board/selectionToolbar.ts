@@ -96,7 +96,7 @@ export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolba
       visible: (t) => t.kind !== 'part' || !t.part.fixed,
       onClick: on.delete,
     },
-    { id: 'source', icon: '∿', label: '設定', visible: (t) => on.source !== undefined && t.kind === 'part' && (t.part.type === 'acSource' || t.part.type === 'keyboard'), onClick: () => on.source?.() },
+    { id: 'source', icon: '∿', label: '設定', visible: (t) => on.source !== undefined && t.kind === 'part' && (t.part.type === 'acSource' || t.part.type === 'keyboard' || t.part.type === 'tracer'), onClick: () => on.source?.() },
     { id: 'info', icon: '?', label: '説明', visible: (t) => t.kind === 'part' && t.part.fixed === true, onClick: on.info },
   ]);
 }

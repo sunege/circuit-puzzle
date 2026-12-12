@@ -1,4 +1,4 @@
-// 実験室の信号源の設定シート(T89。鍵盤は keyboardSheet に渡す): 盤の信号源の params を変える。開いている間の変更は履歴に 1 件にまとめる。
+// 実験室の信号源の設定シート(T89。鍵盤・カーブトレーサーはそれぞれのシートに渡す): 盤の信号源の params を変える。開いている間の変更は履歴に 1 件にまとめる。
 import { setPartParams } from '../../board/model';
 import { LAB_DEFAULT_SOURCE } from '../../stages/lab';
 import type { Sheet } from '../sheet';
@@ -6,10 +6,12 @@ import { pushBoard, replaceBoard } from '../state';
 import type { AppStore } from '../state';
 import { openKeyboardSheet } from './keyboardSheet';
 import { openLabSource } from './labMode';
+import { openTracerSheet } from './tracerSheet';
 
 export function openSourceSheet(host: HTMLElement, store: AppStore, partId: string): Sheet | null {
   const part = store.getState().play?.history.present.parts.find((p) => p.id === partId);
   if (part?.type === 'keyboard') return openKeyboardSheet(host, store, partId); // 鍵盤(T283)
+  if (part?.type === 'tracer') return openTracerSheet(host, store, partId); // カーブトレーサー(T292)
   if (!part || part.type !== 'acSource') return null;
   let pushed = false;
   return openLabSource(host, part.params ?? LAB_DEFAULT_SOURCE, (next) => {

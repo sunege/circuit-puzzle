@@ -30,6 +30,7 @@ function bodyOf(type: PlacedPart['type']): Body | null {
       return rect(38, -40, 82, 40);
     case 'multiplier':
     case 'keyboard':
+    case 'tracer':
       return rect(24, -48, 96, 48);
     case 'delay':
       return rect(24, -36, 96, 36);

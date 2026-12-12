@@ -1,5 +1,6 @@
 import type { ElementSpec, KeyEvent, Netlist, NodeId, SpdtEvent, SwitchEvent } from '../sim/types';
 import { KEYBOARD_AMPLITUDE, KEY_HOLD_RATIO } from './keyboard';
+import { DEFAULT_TRACER_PARAMS } from './tracer';
 import type { Probe } from '../sim/probe';
 import { potResistances, varcapFarads } from './adjustable';
 import { GATE_OPS } from './gates';
@@ -54,11 +55,14 @@ export interface FaultDef {
 export const FAULT_OPEN_OHMS = 1e9;
 export const FAULT_SHORT_OHMS = 1e-3;
 
+/** 観測時間が分からないとき(`NetlistContext.durationS` がないとき)のトレーサーの掃く時間 [s] */
+const TRACER_DEFAULT_DURATION_S = 2;
+
 export interface NetlistContext {
   markers: Marker[];
   probes: StageProbe[];
   switchEvents?: { switch?: SwitchEvent[]; spdt?: SpdtEvent[] };
-  /** 観測時間 [s]。鍵盤(T283)の「測定で押す音」を、この 60 % まで押した形にする。なければ押しっぱなし */
+  /** 観測時間 [s]。鍵盤(T283)の「測定で押す音」を、この 60 % まで押した形にする。なければ押しっぱなし。カーブトレーサー(T292)の掃く時間にもなる(なければ 2 s) */
   durationS?: number;
   /** 今壊れている部品(交換していない故障。T104)。その部品を壊れた形で作る */
   fault?: FaultDef;
@@ -139,6 +143,10 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
       const notes: KeyEvent[] = [{ t: 0, hz: p.hz }];
       if (ctx.durationS !== undefined) notes.push({ t: KEY_HOLD_RATIO * ctx.durationS, hz: null });
       return [{ kind: 'keyboard', id, out: node('out'), gate: node('gate'), com: node('com'), wave, amplitude: KEYBOARD_AMPLITUDE, hz: p.hz, notes }];
+    }
+    case 'tracer': {
+      const p = part.tracer ?? DEFAULT_TRACER_PARAMS;
+      return [{ kind: 'tracer', id, plus: node('plus'), step: node('step'), mode: p.mode, ohms: p.ohms, durationS: ctx.durationS ?? TRACER_DEFAULT_DURATION_S }];
     }
     case 'switch':
       return [{ kind: 'switch', id, a: node('a'), b: node('b'), events: partSwitchEvents(part, ctx) as SwitchEvent[] }];
@@ -226,6 +234,11 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
     }
   }
   for (let i = 1; i < gnds.length; i++) uf.union(key(gnds[0].x, gnds[0].y), key(gnds[i].x, gnds[i].y));
+  // カーブトレーサー(T292)の − の端子は部品の中で GND につながる(GND マーカーと同じ節点)
+  for (const part of board.parts) {
+    const com = part.type === 'tracer' ? terminalPositions(part).find((t) => t.name === 'com') : undefined;
+    if (com) uf.union(key(gnds[0].x, gnds[0].y), key(com.x, com.y));
+  }
 
   // 節点番号: GND の成分が 0。端子かマーカーを含む成分だけに、出てきた順で 1 から振る。
   const nodeOf = new Map<string, NodeId>();

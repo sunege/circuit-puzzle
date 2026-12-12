@@ -1,5 +1,7 @@
 // 値の書式は盤面側(品物の表示名と共通)に置いた。UI からはここ経由で使う。
 import type { SourceParams, Wave } from '../sim/types';
+import { TRACER_MODE_LABELS } from '../board/tracer';
+import type { TracerParams } from '../board/tracer';
 
 export { formatValue } from '../board/items';
 
@@ -13,6 +15,8 @@ const volts = (amplitude: number, offset: number): string => {
 /** 鍵盤の名前札(T283)。「鍵盤 のこぎり波」 */
 export const formatKeyboard = (p: SourceParams): string => `鍵盤 ${KEYBOARD_WAVE_NAMES[p.wave ?? 'saw']}`;
 const KEYBOARD_WAVE_NAMES: Record<Wave, string> = { ...WAVE_NAMES, sine: '正弦波' };
+/** カーブトレーサーの名前札(T292)。「トレーサー 2 端子」「トレーサー トランジスタ」 */
+export const formatTracer = (p: TracerParams): string => `トレーサー ${TRACER_MODE_LABELS[p.mode]}`;
 export const formatHertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1000)} kHz` : `${short(hz)} Hz`);
 
 /**

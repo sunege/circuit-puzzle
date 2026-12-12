@@ -5,6 +5,7 @@ import type { ItemKey } from '../board/items';
 import { isValuedType, timingProblem } from '../board/model';
 import type { BoardState, GridPoint, Marker, PartType, PlacedPart, Rot, StageProbe, SwitchTiming, Wire } from '../board/model';
 import type { JudgeSpec } from '../judge/judge';
+import { readTracerParams } from '../board/tracer';
 import { readSourceParams } from '../sim/source';
 import type { SpdtEvent, SwitchEvent } from '../sim/types';
 import type { BlackBoxChoice, BlackBoxDef, FaultDef, SlotDef, StageDef } from './types';
@@ -66,6 +67,7 @@ export function part(v: unknown, path: string): PlacedPart {
   if (o.value !== undefined) p.value = num(o.value, `${path}.value`);
   if (o.setting !== undefined) p.setting = num(o.setting, `${path}.setting`); // 範囲は validateBoard が確かめる
   if (o.params !== undefined) p.params = readSourceParams(o.params, `${path}.params`, fail);
+  if (o.tracer !== undefined && p.type === 'tracer') p.tracer = readTracerParams(o.tracer); // T292。壊れた欄は既定に直す
   if (o.timing !== undefined) {
     const problem = timingProblem(o.timing);
     if (problem) fail(`${path}.timing`, `が不正です: ${problem}`);

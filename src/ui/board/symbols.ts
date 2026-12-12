@@ -278,6 +278,19 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         s('rect', { x: 37, y: -22, width: 8, height: 26, class: 'fill' }),
         s('rect', { x: 48, y: -22, width: 8, height: 26, class: 'fill' }),
       ];
+    case 'tracer':
+      // カーブトレーサー(T292): 鍵盤と同じ形の箱。共通(−)は左の端 (0, 0)、+ は右上 (120, -40)、B は右下 (120, 40)。
+      // 箱の中に小さな画面と曲線(ダイオードの I-V)。端子の印「−」「+」「B」は文字なので `terminalMarks.ts` が回さずに描く
+      return [
+        line(0, 0, 24, 0),
+        line(96, -40, 120, -40),
+        line(96, 40, 120, 40),
+        s('rect', { x: 24, y: -48, width: 72, height: 96 }),
+        s('rect', { x: 30, y: -24, width: 42, height: 48 }),
+        line(33, 6, 69, 6),
+        line(48, -21, 48, 21),
+        s('path', { d: 'M33 6 H50 Q60 6 64 -4 L68 -18' }),
+      ];
     case 'acSource':
       return [
         line(0, 0, 22, 0),

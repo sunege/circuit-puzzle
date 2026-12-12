@@ -102,6 +102,11 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
       const ig = at(`${id}:gate`);
       return into({ com: io + ig, out: -io, gate: -ig });
     }
+    case 'tracer': {
+      // T292。記録は + から外へ流れ出す向き。− からは GND へ同じ量が戻る(B の電流は記録しない)
+      const ip = at(`${id}:i`);
+      return into({ com: ip, plus: -ip, step: 0 });
+    }
     case 'transformer': {
       // 記録は p1・s1 へ流れ込む向き(T188)。p2・s2 からは同じ量が出る
       const ip = at(`${id}:p`);

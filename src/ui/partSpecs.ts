@@ -360,6 +360,14 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
     ],
     real: '実物のシンセの鍵盤は、鍵の位置を電圧に変えて発振器(VCO)に渡し、押している間だけゲートの電圧を出します。',
   },
+  tracer: {
+    rows: [
+      { label: '掃く電圧', value: '± 10 V の三角波(1 往復)', note: '2 端子。トランジスタは 0〜10 V の山を 5 回' },
+      { label: '直列の抵抗', value: `${ohmsText(1000)}(〜10 mA)・${ohmsText(100)}(〜100 mA)`, note: '設定で選ぶ。100 Ω では LED が焼けることがある' },
+      { label: 'B', value: 'ベース電流 10〜50 µA(5 段)', note: 'トランジスタのとき。つながなくても電圧が決まる(100 MΩ)' },
+      { label: '−', value: 'GND につながっている', note: '素子のもう一方を GND につなぐ' },
+    ],
+  },
   transformer: {
     rows: [
       { label: '巻数比', value: 'n : 1', note: `一次 : 二次。n は ${TRANSFORMER_RATIOS.join('・')}` },

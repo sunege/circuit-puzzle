@@ -5,6 +5,8 @@ import { judge } from '../judge/judge';
 import type { JudgeResult } from '../judge/judge';
 import type { Probe } from '../sim/probe';
 import { simulate } from '../sim/transient';
+import { tracerCurves } from '../sim/tracer';
+import type { IvCurve, TracerSpec } from '../sim/tracer';
 import type { NodeId, SimResult } from '../sim/types';
 import { labStageDt } from './lab';
 import { partHeat, partIdOf } from './burn';
@@ -27,6 +29,14 @@ export interface Evaluation {
   burned: Burn[];
   /** 熱くなった部品(T134。限度の BURN_HOT_RATIO 以上・焼けていない。issues があれば空) */
   hot: Hot[];
+  /** カーブトレーサー(T292)の I-V の線。盤にトレーサーがあるときだけ(なければ・issues があれば null) */
+  ivCurves: IvCurve[] | null;
+}
+
+/** 盤のトレーサー(1 個まで)が掃いた I-V の線。なければ null */
+function curvesOf(elements: readonly { kind: string }[], sim: SimResult): IvCurve[] | null {
+  const spec = elements.find((e): e is TracerSpec => e.kind === 'tracer');
+  return spec ? tracerCurves(sim, spec) : null;
 }
 
 /** 盤面(固定部品込み)を検証 → ネットリスト → シミュレーション → 判定する。UI もテストもこれを使う。 */
@@ -34,7 +44,7 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   const full = withStageFixtures(stage, board); // 固定部品が欠けていても評価できるようにする
   const playerCost = boardCost(full);
   const issues = validateBoard(full, constraintsOf(stage));
-  if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost, burned: [], hot: [] };
+  if (issues.length > 0) return { issues, sim: null, judge: null, probes: [], probeLabels: [], pointNodes: null, playerCost, burned: [], hot: [], ivCurves: null };
 
   const { netlist, probes, pointNodes } = boardToNetlist(full, netlistContextOf(stage, full));
   const dt = stage.lab ? labStageDt(stage, full) : stage.dtS; // 実験室は信号源の周波数に合わせる(T124)。回路例は面の刻み(T242)
@@ -42,5 +52,5 @@ export function evaluateBoard(stage: StageDef, board: BoardState): Evaluation {
   // 判定には電圧の測定点だけ(実験室の電流計は後ろに足してある。T183)
   const result = judge({ spec: stage.judge, target: getTarget(stage), result: sim, probes: probes.slice(0, activeProbes(stage, full).length), playerCost });
   const heat = partHeat(netlist, sim, dt ?? 1e-3, partIdOf, new Set(full.parts.filter((p) => p.type === 'speaker').map((p) => p.id)));
-  return { issues, sim, judge: result, probes, probeLabels: measuredProbes(stage, full).map((p) => p.label), pointNodes, playerCost, burned: heat.burned, hot: heat.hot };
+  return { issues, sim, judge: result, probes, probeLabels: measuredProbes(stage, full).map((p) => p.label), pointNodes, playerCost, burned: heat.burned, hot: heat.hot, ivCurves: curvesOf(netlist.elements, sim) };
 }
