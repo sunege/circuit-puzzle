@@ -1,4 +1,4 @@
-// 作業机の飾りの小さな絵(T186)。viewBox 40×40 の線と面の絵。色は styles/desk.css の .di-* が CSS の変数と飾りの色で当てる。
+// 作業机の飾りの小さな絵(T186)。`dp-*` の class は机の動き(deskAnim)の目印。viewBox 40×40 の線と面の絵。色は styles/desk.css の .di-* が CSS の変数と飾りの色で当てる。
 import { s } from './board/svg';
 
 type Shape = SVGElement;
@@ -65,7 +65,7 @@ function tester(): Shape[] {
     rect(12, 7, 16, 9, 'di-lcd di-edge', 1.5),
     line('M15 13 v-3 h3 v3 h-3 M21 10 v3 M24 10 h2 v3 h-2', 'di-line di-lcd-digit'),
     circle(20, 24, 5, 'di-body di-edge'),
-    line('M20 24 L23 20.5', 'di-line di-thick'),
+    line('M20 24 L23 20.5', 'di-line di-thick dp-needle'),
     circle(15, 33, 1.6, 'di-hole'),
     circle(25, 33, 1.6, 'di-red'),
   ];
@@ -108,10 +108,10 @@ function breadboard(): Shape[] {
 
 function tube(): Shape[] {
   return [
-    circle(20, 25, 7, 'di-hot-glow'),
-    s('path', { class: 'di-glass di-edge', d: 'M12 32 V13 a8 8 0 0 1 16 0 V32 Z' }),
+    circle(20, 25, 7, 'di-hot-glow dp-tube-glow'),
+    s('path', { class: 'di-glass di-edge dp-glass', d: 'M12 32 V13 a8 8 0 0 1 16 0 V32 Z' }),
     rect(15.5, 12, 9, 8, 'di-none di-plate'),
-    line('M16 28 l1.3 -4 l1.3 4 l1.4 -4 l1.4 4 l1.3 -4 l1.3 4', 'di-line di-heater'),
+    line('M16 28 l1.3 -4 l1.3 4 l1.4 -4 l1.4 4 l1.3 -4 l1.3 4', 'di-line di-heater dp-heater'),
     rect(10, 32, 20, 4, 'di-metal di-edge', 1),
     line('M15 36 V39 M20 36 V39 M25 36 V39', 'di-line di-dim'),
   ];
@@ -122,7 +122,8 @@ function scope(): Shape[] {
     rect(3, 7, 34, 27, 'di-body di-edge', 3),
     rect(6, 10, 21, 18, 'di-crt', 1.5),
     line('M8 14 H25 M8 19 H25 M8 24 H25 M11 12 V26 M16.5 12 V26 M22 12 V26', 'di-line di-crt-grid'),
-    line('M7 19 C10 11 13 11 16.5 19 S23 27 26 19', 'di-line di-crt-wave'),
+    line('M7 19 C10 11 13 11 16.5 19 S23 27 26 19', 'di-line di-crt-wave dp-wave'),
+    line('', 'di-line di-crt-wave dp-liss'), // 回るリサジュー(机で押したときだけ描く)
     circle(32, 14, 2.6, 'di-metal di-edge'),
     circle(32, 22, 2.6, 'di-metal di-edge'),
     rect(29.5, 27, 5, 2.5, 'di-accent', 0.8),
@@ -140,6 +141,7 @@ function trophy(): Shape[] {
     rect(13, 27, 14, 4, 'di-gold di-edge', 1),
     rect(10, 31, 20, 6, 'di-wood di-edge', 1.5),
     line('M15 9 C15 13 16 16 18 18', 'di-line di-shine'),
+    s('path', { class: 'dp-spark', d: 'M31 1 L32.3 5.2 L36.5 6.5 L32.3 7.8 L31 12 L29.7 7.8 L25.5 6.5 L29.7 5.2 Z' }),
   ];
 }
 
@@ -226,6 +228,19 @@ export function deskKitIcon(id: string): SVGSVGElement {
   const draw = KIT_ICONS[id];
   if (!draw) throw new Error(`${id} の絵はありません`);
   return svgOf(id, draw);
+}
+
+/** オシロの画面(中心 16.5, 19)に描くリサジュー図形の path。横の周波数 a・縦の周波数 b・位相のずれ phase(rad)。 */
+export function lissajousPath(a: number, b: number, phase: number): string {
+  const steps = 72;
+  let d = '';
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * 2 * Math.PI;
+    const x = 16.5 + 8.5 * Math.sin(a * t + phase);
+    const y = 19 - 7 * Math.sin(b * t);
+    d += `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`;
+  }
+  return d;
 }
 
 /** 絵のある飾りの id(テスト用)。 */

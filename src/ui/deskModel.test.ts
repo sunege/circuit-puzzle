@@ -64,6 +64,6 @@ describe('clearedProgress', () => {
     expect(none.total).toBeGreaterThan(100);
     const cleared = { cleared: true, stars: { clear: true, precision: false, cost: false } };
     const some = clearedProgress(save(0, { stages: { 1: { ...cleared }, 31: { ...cleared }, 9999: { ...cleared } } as SaveData['stages'] }));
-    expect(some).toEqual({ cleared: 2, total: none.total });
+    expect(some).toEqual({ cleared: 2, total: none.total, stars: 2 });
   });
 });

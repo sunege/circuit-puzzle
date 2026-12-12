@@ -1,15 +1,16 @@
-// ホームの作業机(T186・T301)。買った飾りを GOODS の順に並べ、押すと動いて鳴り、名前と一言をポップオーバーで出す。
+// ホームの作業机(T186・T301・T302)。買った飾りを GOODS の順に並べ、押すと動いて鳴り、名前と一言をポップオーバーで出す。
 // 狭い画面ではタブの下の横長の帯。一覧の両脇が空く PC 幅(DESK_SIDE_QUERY)では、左右の縦の棚に分けて置く。
 // 飾りの状態は純粋な `deskPlay.ts`、絵の動きは `deskAnim.ts`、音は `deskSound.ts`。
 import type { GoodDef } from '../../game/economy';
 import { isDeskMuted, setDeskMuted } from '../../game/deskSave';
 import type { SaveData } from '../../game/progress';
 import { deskIcon, deskKitIcon } from '../deskIcons';
-import { clearedProgress, deskItems, deskKits } from '../deskModel';
+import { CHAIN_MS } from '../deskChain';
+import { DESK_GOODS, clearedProgress, deskItems, deskKits } from '../deskModel';
 import type { DeskKit } from '../deskModel';
-import { createDeskPlay, deskLine, deskView, nextChangeAt, pressDesk } from '../deskPlay';
+import { chainSchedule, chaining, createDeskPlay, deskLine, deskView, nextChangeAt, pressDesk } from '../deskPlay';
 import type { DeskProgress } from '../deskPlay';
-import { createDeskSound, soundForEvent } from '../deskSound';
+import { chainSound, createDeskSound, soundForEvent } from '../deskSound';
 import { h } from '../dom';
 import { isDeskSide, onDeskSideChange } from '../layout';
 import { openPopover } from '../popover';
@@ -102,9 +103,48 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     });
   };
 
+  // 連鎖(8 つそろってトロフィーを押す): 番の来た飾りを順に動かし、終わったら様子を戻してから一言を出す
+  let chainTimers: number[] = [];
+  const stopChain = (): void => {
+    for (const t of chainTimers) window.clearTimeout(t);
+    chainTimers = [];
+    el.classList.remove('chaining');
+  };
+  const runChain = (good: GoodDef, btn: HTMLElement, now: number): void => {
+    close();
+    sound.stop('hum');
+    el.classList.add('chaining');
+    syncAll(now);
+    chainTimers = chainSchedule(play, now).map((step) =>
+      window.setTimeout(() => {
+        anims.get(step.id)?.chain(CHAIN_MS - (step.at - now));
+        const snd = chainSound(step.id);
+        if (snd) sound.play(snd.name, snd.arg);
+      }, step.at - now),
+    );
+    chainTimers.push(
+      window.setTimeout(() => {
+        stopChain();
+        syncAll(Date.now());
+        openFact(good, btn, '連鎖！');
+      }, CHAIN_MS + 20),
+    );
+    schedule();
+  };
+
   const press = (good: GoodDef, btn: HTMLElement): void => {
     const now = Date.now();
+    if (chaining(play, now)) return; // 連鎖の途中は何も起きない
+    // 長押し(トロフィーが回る)のあとの click は、押した扱いにせず一言だけ出す
+    if (anims.get(good.id)?.consumeHold?.()) {
+      openFact(good, btn, deskLine(good.id, play, now, progress));
+      return;
+    }
     const res = pressDesk(good.id, play, now, progress);
+    if (res?.event === 'chain-start') {
+      runChain(good, btn, now);
+      return;
+    }
     let line: string | null = null;
     if (res) {
       line = res.line;
@@ -150,8 +190,8 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     const muted = isDeskMuted(save);
     sound.setMuted(muted);
     paintMute(muted);
-    progress = clearedProgress(save);
     const view = deskItems(save);
+    progress = { ...clearedProgress(save), tennisBest: save.desk?.tennisBest, full: view.items.length === DESK_GOODS.length };
     mute.hidden = view.items.length === 0;
     const kits = deskKits(save);
     const key = [...view.items, ...kits].map((g) => g.id).join(',');
@@ -162,6 +202,7 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     shown = key;
     // 開いている一言は、描き直したボタンの位置に置き直せないので閉じる
     close();
+    stopChain();
     for (const anim of anims.values()) anim.destroy();
     anims.clear();
     const buttons = [...view.items.map(itemButton), ...kits.map(kitButton)];
@@ -187,6 +228,7 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
       close();
       stopSide();
       window.clearTimeout(timer);
+      stopChain();
       for (const anim of anims.values()) anim.destroy();
       anims.clear();
       sound.close();

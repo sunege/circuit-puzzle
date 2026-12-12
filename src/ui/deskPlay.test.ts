@@ -174,7 +174,7 @@ describe('ブレッドボード', () => {
 describe('動かない飾り・タイマー', () => {
   it('まだ動かない飾りは null(今までどおりポップオーバーだけ)', () => {
     const p = createDeskPlay(0);
-    for (const id of ['desk-tester', 'desk-tube', 'desk-scope', 'desk-trophy']) {
+    for (const id of ['desk-tester']) {
       expect(pressDesk(id, p, 0, PROG)).toBeNull();
       expect(deskLine(id, p, 0, PROG)).toBeNull();
     }

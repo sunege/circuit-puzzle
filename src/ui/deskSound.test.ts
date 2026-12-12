@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createDeskPlay, deskView } from './deskPlay';
 import type { DeskEvent } from './deskPlay';
-import { DESK_GAIN, createDeskSound, soundForEvent } from './deskSound';
+import { CHAIN_ORDER } from './deskChain';
+import { DESK_GAIN, chainSound, createDeskSound, soundForEvent } from './deskSound';
 
 const view = (leds = 0) => {
   const p = createDeskPlay(0);
@@ -20,8 +21,17 @@ describe('soundForEvent', () => {
   });
   it('LED は本数を渡す(本数で高くなる)。鳴らさないものは null', () => {
     expect(soundForEvent('board-led', view(3))).toEqual({ name: 'led', arg: 3 });
-    const silent: DeskEvent[] = ['plant-wilted', 'board-busy', 'board-reset'];
+    const silent: DeskEvent[] = ['plant-wilted', 'board-busy', 'board-reset', 'tube-warming', 'tube-tap', 'chain-start', 'chain-busy'];
     for (const e of silent) expect(soundForEvent(e, view())).toBeNull();
+  });
+  it('真空管はブーン(温め + 点灯の秒数)・ひずみの和音、オシロはピッ、トロフィーはチリン', () => {
+    expect(soundForEvent('tube-on', view())).toEqual({ name: 'hum', arg: 10.5 });
+    expect(soundForEvent('tube-distort', view())?.name).toBe('crunch');
+    expect(soundForEvent('scope-spin', view())?.name).toBe('beep');
+    expect(soundForEvent('trophy-shine', view())?.name).toBe('chime');
+  });
+  it('連鎖は 8 つの飾りのどれにも音がある', () => {
+    for (const id of CHAIN_ORDER) expect(chainSound(id)).not.toBeNull();
   });
 });
 

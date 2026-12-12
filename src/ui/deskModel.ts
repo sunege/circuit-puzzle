@@ -8,6 +8,7 @@ import type { SaveData } from '../game/progress';
 import { allStages } from '../stages';
 import { groupByWorld } from '../stages/worlds';
 import type { DeskProgress } from './deskPlay';
+import { worldStars } from './worldNav';
 
 /** 飾りの品物(GOODS の順)。 */
 export const DESK_GOODS: readonly GoodDef[] = GOODS.filter((g) => g.kind === 'desk');
@@ -46,8 +47,10 @@ export function deskKits(save: SaveData): DeskKit[] {
   return DESK_KITS.filter((k) => ownsGood(save, k.goodId));
 }
 
-/** ホームの一覧に並ぶ面(ワールドに入った面)のうち、クリアした数と全部の数。一覧の上の数と同じ数え方(T301)。 */
+/** ホームの一覧に並ぶ面(ワールドに入った面)のうち、クリアした数と全部の数・星の合計。一覧の上の数と同じ数え方(T301・T302)。 */
 export function clearedProgress(save: SaveData): DeskProgress {
-  const ids = groupByWorld(allStages()).flatMap((g) => g.stages.map((s) => s.id));
-  return { cleared: ids.filter((id) => isCleared(save, id)).length, total: ids.length };
+  const groups = groupByWorld(allStages());
+  const ids = groups.flatMap((g) => g.stages.map((s) => s.id));
+  const stars = groups.reduce((n, g) => n + worldStars(save, g.stages).got, 0);
+  return { cleared: ids.filter((id) => isCleared(save, id)).length, total: ids.length, stars };
 }

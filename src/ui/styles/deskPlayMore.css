@@ -1,0 +1,232 @@
+/* ---- 動く机の飾り(T302): 真空管・オシロ・トロフィー・連鎖と紙吹雪。共通の形は deskPlay.css ---- */
+
+/* ---- 真空管(消えている → 2.5 s かけて灯る → 消える) ---- */
+.desk-item .desk-icon[data-desk="desk-tube"] {
+  transition: filter 1s;
+}
+
+.desk-item .desk-icon .dp-tube-glow,
+.desk-item .desk-icon .dp-heater,
+.desk-item .desk-icon .dp-glass {
+  transition: opacity 1s, stroke 1s, fill 1s;
+}
+
+.desk-item .desk-icon[data-tube="off"] .dp-tube-glow { opacity: 0; }
+.desk-item .desk-icon[data-tube="off"] .dp-heater { stroke: var(--text-dim); }
+
+.desk-item .desk-icon[data-tube="warm"],
+.desk-item .desk-icon[data-tube="lit"] {
+  filter: drop-shadow(0 0 5px rgb(255 138 0 / 0.85));
+}
+
+.desk-item .desk-icon[data-tube="warm"] .dp-tube-glow,
+.desk-item .desk-icon[data-tube="lit"] .dp-tube-glow { opacity: 0.9; }
+.desk-item .desk-icon[data-tube="warm"] .dp-glass,
+.desk-item .desk-icon[data-tube="lit"] .dp-glass { fill: #ffa742; fill-opacity: 0.4; }
+
+/* 温まる間はゆっくり */
+.desk-item .desk-icon[data-tube="warm"],
+.desk-item .desk-icon[data-tube="warm"] .dp-tube-glow,
+.desk-item .desk-icon[data-tube="warm"] .dp-heater,
+.desk-item .desk-icon[data-tube="warm"] .dp-glass {
+  transition-duration: 2.5s;
+  transition-timing-function: ease-in;
+}
+
+.desk-item .desk-icon[data-tube="lit"],
+.desk-item .desk-icon[data-tube="lit"] * {
+  transition-duration: 0.3s;
+}
+
+/* ひずみ: 明るくちらつく */
+.desk-item .desk-icon.is-distort {
+  animation: dp-distort 0.14s steps(2, jump-none) infinite;
+}
+
+@keyframes dp-distort {
+  from { filter: brightness(1.7) drop-shadow(0 0 8px #ffb020); transform: translateX(-0.7px); }
+  to { filter: brightness(0.9) drop-shadow(0 0 3px #ff7a00); transform: translateX(0.7px); }
+}
+
+/* ---- オシロスコープ ---- */
+.desk-icon .dp-liss,
+.desk-icon.is-spin .dp-wave { display: none; }
+.desk-icon.is-spin .dp-liss { display: inline; stroke-width: 1.4; }
+
+.desk-item .desk-icon.a-run .dp-wave {
+  stroke-dasharray: 8 4;
+  stroke-width: 2.4;
+  animation: dp-run 0.4s linear infinite;
+}
+
+@keyframes dp-run {
+  to { stroke-dashoffset: -24; }
+}
+
+/* ---- 金のトロフィー ---- */
+.desk-item .desk-icon[data-desk="desk-trophy"] {
+  -webkit-touch-callout: none;
+}
+
+.desk-item[aria-label="金のトロフィー"] {
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.desk-icon .dp-spark {
+  fill: #fff7c2;
+  opacity: 0;
+  transform-origin: 31px 6.5px;
+}
+
+.desk-item .desk-icon.a-shine { animation: dp-shine 0.8s ease-out; }
+.desk-item .desk-icon.a-shine .dp-spark { animation: dp-spark 0.8s ease-out; }
+.desk-item .desk-icon.a-spin { animation: dp-spin 0.6s linear infinite; }
+
+@keyframes dp-shine {
+  30% { filter: brightness(1.6) drop-shadow(0 0 6px #ffd447); transform: scale(1.12); }
+}
+
+@keyframes dp-spark {
+  0% { opacity: 0; transform: scale(0.2); }
+  35% { opacity: 1; transform: scale(1.2) rotate(20deg); }
+  100% { opacity: 0; transform: scale(0.4) rotate(60deg); }
+}
+
+@keyframes dp-spin {
+  from { transform: rotateY(0); }
+  to { transform: rotateY(360deg); }
+}
+
+/* ---- 連鎖の短い動き ---- */
+.desk-item .desk-icon.a-spill {
+  transform-origin: 70% 85%;
+  animation: dp-spill 0.45s ease-in forwards;
+}
+
+@keyframes dp-spill {
+  to { transform: rotate(-90deg); }
+}
+
+.fx-spill {
+  position: absolute;
+  left: -18%;
+  bottom: 4%;
+  width: 62%;
+  height: 16%;
+  border-radius: 50%;
+  background: #6b4226;
+  opacity: 0;
+}
+
+.fx-spill.go {
+  animation: dp-puddle 0.5s ease-out 0.25s forwards;
+}
+
+@keyframes dp-puddle {
+  from { opacity: 0.9; transform: scale(0.2); }
+  to { opacity: 0.9; transform: scale(1); }
+}
+
+.desk-item .desk-icon.a-boing {
+  transform-origin: 50% 92%;
+  animation: dp-boing 0.8s ease-out;
+}
+
+@keyframes dp-boing {
+  25% { transform: scale(0.95, 1.4) translateY(-1px); }
+  50% { transform: scale(1.05, 0.9); }
+  75% { transform: scale(1, 1.12); }
+}
+
+.desk-icon .dp-needle {
+  transform-origin: 20px 24px;
+}
+
+.desk-item .desk-icon.a-swing .dp-needle {
+  animation: dp-swing 0.5s ease-in forwards;
+}
+
+@keyframes dp-swing {
+  60% { transform: rotate(92deg); }
+  75% { transform: rotate(72deg); }
+  100% { transform: rotate(84deg); }
+}
+
+/* ---- 紙吹雪 ---- */
+.confetti {
+  pointer-events: none;
+}
+
+.confetti.small {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+}
+
+.confetti .confetti-piece {
+  position: absolute;
+  width: 4px;
+  height: 6px;
+  background: var(--c);
+}
+
+.confetti.small .confetti-piece {
+  animation: dp-confetti 0.9s ease-out both;
+}
+
+@keyframes dp-confetti {
+  0% { opacity: 1; transform: translate(0, 0); }
+  60% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(180deg); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 12px)) rotate(300deg); }
+}
+
+.confetti.screen-wide {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+}
+
+.confetti.screen-wide .confetti-piece {
+  left: var(--x);
+  top: -12px;
+  width: 7px;
+  height: 11px;
+  animation: dp-rain 1.1s linear var(--delay) both;
+}
+
+@keyframes dp-rain {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--sway), 100vh) rotate(var(--spin)); }
+}
+
+/* ---- 動きを減らす設定: 揺れ・回転はやめて、色だけ変える(animation: none は deskPlay.css) ---- */
+@media (prefers-reduced-motion: reduce) {
+  .desk-item .desk-icon[data-desk="desk-tube"],
+  .desk-item .desk-icon[data-desk="desk-tube"] * {
+    transition: none;
+  }
+
+  .desk-item .desk-icon.is-distort {
+    filter: brightness(1.5) drop-shadow(0 0 7px #ffb020);
+  }
+
+  .desk-item .desk-icon.a-shine,
+  .desk-item .desk-icon.a-spin {
+    filter: brightness(1.4) drop-shadow(0 0 6px #ffd447);
+  }
+
+  .desk-item .desk-icon.a-shine .dp-spark {
+    opacity: 1;
+  }
+
+  .desk-item .desk-icon.a-swing .dp-needle {
+    transform: rotate(84deg);
+  }
+
+  .desk-item .desk-icon.a-run .dp-wave {
+    stroke: #c8ffd8;
+  }
+}

@@ -1,49 +1,36 @@
 // 動く机の飾りの「絵の動き」(T301)。飾りのボタンに付き、`DeskView`(純粋な状態)を絵に当て、`DeskEvent` で動きを始める。
-// 動きは styles/deskPlay.css の CSS アニメーション(`a-*` の class を付け直して始める)。動きを減らす設定では CSS が色だけにする。
+// 動きは styles/deskPlay.css・deskPlayMore.css の CSS アニメーション(`a-*` の class を付け直して始める)。動きを減らす設定では CSS が色だけにする。
 // 湯気・煙・しずくのようにはみ出す効果は、ボタンの中の重ねる層 `span.desk-fx`(pointer-events: none)に置く。
-// T302 は、飾りごとの作り方を `MAKERS` に足す。
+// 真空管・オシロ・トロフィー・テスターは deskAnimMore.ts。
 import { h } from '../dom';
 import { deskPlantIcon } from '../deskIcons';
-import type { DeskEvent, DeskView } from '../deskPlay';
+import { MORE_MAKERS } from './deskAnimMore';
+import { flash, kick } from './deskAnimParts';
+import type { ItemAnim, Maker, Parts } from './deskAnimParts';
 
-export interface ItemAnim {
-  /** 見た目を今の状態に合わせる(押したあと・時間で変わったとき)。 */
-  sync(view: DeskView): void;
-  /** 押して起きたことの動きを始める(sync のあとに呼ぶ)。 */
-  play(event: DeskEvent, view: DeskView): void;
-  /** 動いている最中のタイマーを止める。 */
-  destroy(): void;
-}
-
-/** 動きを始め直す(class を外し、レイアウトを確定させてから付ける)。 */
-export function kick(el: Element, cls: string): void {
-  el.classList.remove(cls);
-  void el.getBoundingClientRect();
-  el.classList.add(cls);
-}
+export type { ItemAnim } from './deskAnimParts';
 
 const fxSpan = (cls: string): HTMLSpanElement => h('span', { class: cls });
-
-interface Parts {
-  /** 絵(植物は段が変わると作り直す)。 */
-  icon(): SVGSVGElement;
-  fx: HTMLElement;
-  timers: number[];
-}
-
-type Maker = (parts: Parts) => ItemAnim;
 
 // ---- マグカップ ----
 
 const FILL_TOP = 13;
 const FILL_FULL_H = 21;
 
-const mugAnim: Maker = ({ icon, fx, timers }) => {
+const mugAnim: Maker = (parts) => {
+  const { icon, fx, timers } = parts;
   const pour = fxSpan('fx-pour');
-  fx.append(pour);
+  const spill = fxSpan('fx-spill');
+  fx.append(pour, spill);
   const fill = (): SVGElement | null => icon().querySelector('[data-part="mug-fill"]');
   const shine = (): SVGElement | null => icon().querySelector('.dp-shine');
   let tweening = false;
+  let pouring: number[] = [];
+  const stopPouring = (): void => {
+    for (const t of pouring) window.clearTimeout(t);
+    pouring = [];
+    tweening = false;
+  };
   const setFill = (level: number): void => {
     const hgt = (FILL_FULL_H * level) / 5;
     const el = fill();
@@ -64,21 +51,28 @@ const mugAnim: Maker = ({ icon, fx, timers }) => {
         // 上から注がれて 1/5 ずつ満ちる
         tweening = true;
         setFill(0);
-        for (let i = 1; i <= 5; i++) timers.push(window.setTimeout(() => {
+        for (let i = 1; i <= 5; i++) pouring.push(window.setTimeout(() => {
           setFill(i);
           if (i === 5) tweening = false;
         }, 120 * i + 150));
+        timers.push(...pouring);
       }
     },
-    destroy: () => {
-      tweening = false;
+    // 倒れてこぼれる
+    chain: (ms) => {
+      stopPouring();
+      flash(parts, icon(), 'a-spill', ms);
+      flash(parts, spill, 'go', ms);
+      timers.push(window.setTimeout(() => setFill(0), 250));
     },
+    destroy: stopPouring,
   };
 };
 
 // ---- 観葉植物 ----
 
-const plantAnim: Maker = ({ icon, fx }) => {
+const plantAnim: Maker = (parts) => {
+  const { icon, fx } = parts;
   fx.append(fxSpan('fx-drop d1'), fxSpan('fx-drop d2'), fxSpan('fx-drop d3'));
   let stage = 1;
   let wilted = false;
@@ -102,13 +96,16 @@ const plantAnim: Maker = ({ icon, fx }) => {
       }
       if (event === 'plant-wilted') kick(icon(), 'a-shiver');
     },
+    // ぴょこんと伸びる
+    chain: (ms) => flash(parts, icon(), 'a-boing', ms),
     destroy: () => undefined,
   };
 };
 
 // ---- はんだごて ----
 
-const ironAnim: Maker = ({ icon, fx }) => {
+const ironAnim: Maker = (parts) => {
+  const { icon, fx } = parts;
   fx.append(fxSpan('fx-smoke s1'), fxSpan('fx-smoke s2'), fxSpan('fx-smoke s3'), fxSpan('fx-puff'));
   return {
     sync: (view) => {
@@ -121,6 +118,13 @@ const ironAnim: Maker = ({ icon, fx }) => {
         kick(icon(), 'a-shake');
       }
       if (event === 'iron-heat') kick(icon(), 'a-nudge');
+    },
+    // いちばん熱くなって煙
+    chain: (ms) => {
+      icon().dataset.level = '3';
+      fx.dataset.level = '3';
+      flash(parts, fx, 'puff', ms);
+      flash(parts, icon(), 'a-shake', ms);
     },
     destroy: () => undefined,
   };
@@ -143,6 +147,11 @@ const boardAnim: Maker = ({ icon }) => {
         if (el) kick(el, 'a-in');
       }
     },
+    // 5 本がささって流れる
+    chain: () => {
+      for (let i = 0; i < 5; i++) led(i)?.classList.add('on');
+      kick(icon(), 'is-flow');
+    },
     destroy: () => undefined,
   };
 };
@@ -152,6 +161,7 @@ const MAKERS: Record<string, Maker> = {
   'desk-plant': plantAnim,
   'desk-iron': ironAnim,
   'desk-breadboard': boardAnim,
+  ...MORE_MAKERS,
 };
 
 /** 飾りのボタン(中に `svg.desk-icon` がある)に動きを付ける。まだ動かない飾りは null。 */
@@ -162,17 +172,18 @@ export function createItemAnim(id: string, btn: HTMLElement): ItemAnim | null {
   const fx = h('span', { class: 'desk-fx', 'aria-hidden': 'true' });
   btn.append(fx);
   const timers: number[] = [];
-  const anim = make({
+  const parts: Parts = {
+    btn,
     icon: () => {
       const cur = btn.querySelector('svg.desk-icon');
       return cur instanceof SVGSVGElement ? cur : first;
     },
     fx,
     timers,
-  });
+  };
+  const anim = make(parts);
   return {
-    sync: anim.sync,
-    play: anim.play,
+    ...anim,
     destroy: () => {
       for (const t of timers) window.clearTimeout(t);
       anim.destroy();
