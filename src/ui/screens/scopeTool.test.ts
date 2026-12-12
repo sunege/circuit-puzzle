@@ -14,49 +14,49 @@ const board0 = withFixedParts(stage.fixedParts, stage.reference);
 const out = stage.markers.find((m) => m.label === 'OUT') ?? { x: 0, y: 0 };
 const win = { t0: 0, t1: stage.durationS };
 
-function setup(measured = false) {
-  let present: BoardState = board0;
+function setup() {
   let pins: ScopePins = NO_SCOPE_PINS;
   let evals = 0;
   const tool = createScopeTool({
     refresh: () => {},
-    measured: () => measured,
     setStatus: () => {},
     evaluate: (b) => (evals++, evaluateBoard(stage, b)),
-    present: () => present,
+    present: () => board0,
   });
   tool.attach({ scopePins: () => pins, isScope: () => true } as unknown as BoardInteraction);
   return {
     tool,
     pin: (p: ScopePins) => ((pins = p), tool.changed()),
-    change: () => (present = { ...present }),
     evals: () => evals,
   };
 }
 
-describe('出力の前のオシロ(scopeTool)', () => {
-  it('ピンを立てると線の列ができ、盤を変えると薄くなって再評価はしない', () => {
+describe('オシロの線(scopeTool)', () => {
+  it('ピンを立てるといまの盤を評価し、いまの回路の評価から濃い線を作る', () => {
     const s = setup();
-    expect(s.tool.early()).toEqual([]);
+    const ev = evaluateBoard(stage, board0);
+    expect(s.tool.lines(ev, null)).toEqual([]);
+    const k = s.tool.key();
     s.pin({ ch: [out, null], order: [0] });
-    const lines = s.tool.early();
+    expect(s.evals()).toBe(1);
+    expect(s.tool.key()).not.toBe(k);
+    const lines = s.tool.lines(ev, null);
     expect(lines).toHaveLength(1);
     expect(lines[0].faded).toBe(false);
+    expect(lines[0].evaluation).toBe(ev);
     expect(scopeTraces(lines, win, 200)).toHaveLength(1);
-    const k = s.tool.key();
-    s.change();
-    expect(s.tool.early()[0].faded).toBe(true);
-    expect(s.tool.key()).not.toBe(k);
-    expect(s.evals()).toBe(1);
-    s.pin({ ch: [out, out], order: [0, 1] }); // 次にピンを立てると評価し直して濃く戻る
-    expect(s.tool.early().every((l) => !l.faded)).toBe(true);
-    expect(s.evals()).toBe(2);
   });
 
-  it('出力済みなら評価しない', () => {
-    const s = setup(true);
+  it('いまの回路が解けないときは最後の出力の評価を薄く、それもなければ線なし', () => {
+    const s = setup();
     s.pin({ ch: [out, null], order: [0] });
-    expect(s.evals()).toBe(0);
-    expect(s.tool.early()).toEqual([]);
+    const last = evaluateBoard(stage, board0);
+    const broken = { ...last, issues: ['回路が解けない'] };
+    const lines = s.tool.lines(broken, last);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].faded).toBe(true);
+    expect(lines[0].evaluation).toBe(last);
+    expect(s.tool.lines(null, null)).toEqual([]);
+    expect(s.tool.lines(broken, null)).toEqual([]);
   });
 });

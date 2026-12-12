@@ -10,11 +10,9 @@ import type { ScopePins } from '../scopeModel';
 export interface ScopeToolOptions {
   /** グラフを描き直す(measure.refresh)。 */
   refresh(): void;
-  /** もう「出力」したか。 */
-  measured(): boolean;
   /** 状態の行のオシロの案内(on = ピンを立てる状態)。 */
   setStatus(on: boolean): void;
-  /** 出力と同じ評価(同じ窓・同じ点の数)。 */
+  /** 出力と同じ評価(同じ窓・同じ点の数)。ピンを立てたとき、いまの盤の評価を済ませておく(済んでいれば何もしない)。 */
   evaluate(board: BoardState): Evaluation;
   /** いまの盤。 */
   present(): BoardState;
@@ -23,13 +21,11 @@ export interface ScopeToolOptions {
 export interface ScopeTool {
   /** 盤の操作をつなぐ(盤より先に作り、グラフはつなぐまで線を出さない)。 */
   attach(interaction: BoardInteraction): void;
-  /** 最後に「出力」した評価から、ピンのあるチャンネルの線(faded = 直前の出力として薄く)。 */
-  lines(evaluation: Evaluation, faded: boolean): ScopeLine[];
-  /** まだ「出力」していないとき、ピンを立てた時の評価から出す線(盤を変えたあとは薄く)。 */
-  early(): ScopeLine[];
+  /** いまの回路の評価 now からピンのあるチャンネルの線。now が解けない(null・検証エラー)ときは最後の出力の評価 last を薄く。どちらもなければ線なし。 */
+  lines(now: Evaluation | null, last: Evaluation | null): ScopeLine[];
   /** グラフを描き直すかどうかの判定の文字。 */
   key(): string;
-  /** ピンが変わった(出力の前なら評価し直して、線をすぐ描き直す)。 */
+  /** ピンが変わった(いまの盤を評価して、線をすぐ描き直す)。 */
   changed(): void;
   /** 状態の行の案内を直す(立てる状態の入り切り)。 */
   sync(): void;
@@ -50,28 +46,21 @@ export function buildScopeLines(pins: ScopePins | null, hidden: readonly boolean
 export function createScopeTool(opts: ScopeToolOptions): ScopeTool {
   const hidden: [boolean, boolean] = [false, false];
   let interaction: BoardInteraction | null = null;
-  let early: { board: BoardState; evaluation: Evaluation } | null = null; // 出力の前にピンを立てたときの評価
-  let serial = 0;
   const pins = () => interaction?.scopePins() ?? null;
+  const flip = (ch: 0 | 1): void => void (hidden[ch] = !hidden[ch]);
   return {
     attach: (i) => void (interaction = i),
-    lines: (evaluation, faded) => buildScopeLines(pins(), hidden, evaluation, faded, opts.refresh, (ch) => void (hidden[ch] = !hidden[ch])),
-    early() {
-      if (!early) return [];
-      return buildScopeLines(pins(), hidden, early.evaluation, early.board !== opts.present(), opts.refresh, (ch) => void (hidden[ch] = !hidden[ch]));
+    lines(now, last) {
+      if (canMeasure(now) && now) return buildScopeLines(pins(), hidden, now, false, opts.refresh, flip);
+      return last ? buildScopeLines(pins(), hidden, last, true, opts.refresh, flip) : [];
     },
     key: () => {
       const p = pins();
-      return p ? `${scopePinsKey(p)}|${hidden.join(',')}|${serial}|${early && early.board !== opts.present() ? 'f' : ''}` : '';
+      return p ? `${scopePinsKey(p)}|${hidden.join(',')}` : '';
     },
     changed() {
       const p = pins();
-      if (!opts.measured() && p && p.order.length > 0) {
-        const board = opts.present();
-        const evaluation = opts.evaluate(board); // 出力と同じ評価。解けない回路は線を出さない
-        early = canMeasure(evaluation) ? { board, evaluation } : null;
-        serial++;
-      }
+      if (p && p.order.length > 0) opts.evaluate(opts.present()); // 評価が済むと measure.refresh(ev) が呼ばれる
       opts.refresh();
     },
     sync: () => opts.setStatus(interaction?.isScope() ?? false),

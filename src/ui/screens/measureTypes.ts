@@ -65,9 +65,9 @@ export interface MeasureControllerOptions {
   labSweep?: LabSweep;
   /** 水平カーソルをドラッグ・キーで動かした(i 本目を電圧 v へ。T127)。 */
   onMoveCursor?(i: number, v: number): void;
-  /** オシロ(T257): 最後に「出力」した評価からグラフに重ねる線と、描き直しの判定の文字(ピン・出し隠し)。 */
   targetToggle?: TargetToggle; // 凡例の「目標」「許容幅」の出し隠し(パズルの面)
-  scope?: { lines(evaluation: Evaluation, faded: boolean): ScopeLine[]; early(): ScopeLine[]; key(): string };
+  /** オシロ(T257): いまの回路の評価 now(解けなければ最後の出力の評価 last を薄く)からグラフに重ねる線と、描き直しの判定の文字(ピン・出し隠し)。 */
+  scope?: { lines(now: Evaluation | null, last: Evaluation | null): ScopeLine[]; key(): string };
 }
 
 export interface MeasureController {

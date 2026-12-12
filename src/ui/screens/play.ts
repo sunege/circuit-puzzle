@@ -201,7 +201,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const zoom = createZoomToggle(stage, () => (measure.refresh(), puzzleHead?.sync())); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
   const targetToggle = stage.lab || stage.lesson ? undefined : createTargetToggle(() => measure.refresh()); // 目標・許容幅の出し隠し(パズルの面だけ)
-  const scopeTool = canScope(stage) ? createScopeTool({ refresh: () => measure.refresh(), measured: () => measure.last() !== null, setStatus: status.setScope, evaluate: (b) => evals.evaluateNow(b), present: presentBoard }) : null; // オシロ(T257)
+  const scopeTool = canScope(stage) ? createScopeTool({ refresh: () => measure.refresh(), setStatus: status.setScope, evaluate: (b) => evals.evaluateNow(b), present: presentBoard }) : null; // オシロ(T257)
   const measure = createMeasureController({
     stage,
     labView: viewScope?.get,

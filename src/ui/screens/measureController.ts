@@ -178,7 +178,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   };
 
   const drawGraph = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
-    const scopeLines = status !== 'none' && measurement ? opts.scope?.lines(measurement.evaluation, trace === 'ghost') : opts.scope?.early(); // オシロ(T257)
+    const scopeLines = opts.scope?.lines(status === 'fresh' && !liveAvailable() ? (measurement?.evaluation ?? null) : live, measurement?.evaluation ?? null); // オシロ(T257): いまの回路の評価から(盤を変えるとすぐ変わる)
     timing?.fit(opts.graphBody, scopeLines);
     geometry = (RENDERERS[timing?.active() ? 'timing' : (opts.mode?.get() ?? 'wave')])(graphSvg, {
       stage,
