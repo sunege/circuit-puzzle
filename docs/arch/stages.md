@@ -69,6 +69,7 @@ export type StageProbe =   // src/board/model.ts に置き、stages/types.ts か
 - `stageMarkers(stage, board?): Marker[]`(`types.ts`)が `stage.markers` にレールの各格子点 `{ label: 'GND', x, y: ground.y, rail: true }` を足して返す。board を渡すと `markerMoves` の位置で返し、`markerOff` の測定点を除く(「stage と `markerMoves`・`markerOff` の参照」の組でメモ化)。
 - **markers を受け取る関数(`connectionPoints`・`pointInfo`・`renderBoard`・`layoutAnnotations` など)には `stage.markers` ではなくこれを渡す。盤面があるなら board も渡す**(`evaluate.ts`・`diagnose.ts`・`ui/` の操作系)。想定解の `target.ts`・`reference.ts`・置き場所のヒントは渡さず面の定義の位置。
 - `netlistContextOf(stage, board?): NetlistContext`(`types.ts`。board の扱いは同じ)。`activeProbes(stage, board?)` は `markerOff` を除いたプローブ(電圧だけ)。`Evaluation.probeLabels` は `probes` と同じ並びの名前(issues があれば空)。
+- `namedPointLabels(stage)`(`types.ts`): 測定点(電圧のプローブ)でも論理の入力でもないマーカー(REF・SW など。実験室は空)。`renderBoard` は灰色の枠の札(`.marker.named`)で描く。こういう点を持つ面は、目標の文(`goal`)で「名前 は…」と説明する(`namedPoints.test.ts`)。
 - UI(`ui/placement.ts`): `markerAddCheck(board, stage, to)`(消えている番号の小さいラベルを `to` に出す。残りがなければ `MARKER_MAX`)・`markerRemoveCheck(board, stage, label)`(最後の 1 つは `MARKER_LAST`)。
 - `validateStage` は「`ground` が必須で盤の中」「markers に GND がない」「マーカー・固定部品の本体がレールの行にない」を検証する。
 

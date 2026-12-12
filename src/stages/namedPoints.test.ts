@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { allStages } from './index';
+import { namedPointLabels } from './types';
+
+describe('グラフに出ない点の名前', () => {
+  it('ワールド 15 の REF・SW などだけが名前の点で、目標の文で説明している', () => {
+    const found = allStages().flatMap((s) => {
+      const labels = [...namedPointLabels(s)];
+      for (const l of labels) expect(s.goal, `面 id ${s.id}`).toContain(`${l} は`);
+      return labels.length > 0 ? [[s.id, labels]] : [];
+    });
+    expect(found).toEqual([
+      [113, ['REF']],
+      [115, ['SW']],
+      [116, ['SW']],
+      [117, ['VIN']],
+      [118, ['SW']],
+      [119, ['A']],
+      [120, ['REF', 'VSET']],
+    ]);
+  });
+});

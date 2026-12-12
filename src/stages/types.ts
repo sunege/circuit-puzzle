@@ -180,6 +180,17 @@ export function stageMarkers(stage: StageDef, board?: MarkerBoard): Marker[] {
   return hit;
 }
 
+/**
+ * グラフに出ない点の名前(回路のつなぎ目につけた名札)。測定点でも論理の入力でもないマーカー。
+ * 盤では OUT と違う色で描く。実験室はすべて測定点なので空。
+ */
+export function namedPointLabels(stage: Pick<StageDef, 'lab' | 'markers' | 'probes' | 'judge'>): ReadonlySet<string> {
+  if (stage.lab) return new Set();
+  const graphed = new Set<string>(stage.judge.type === 'logic' ? stage.judge.inputs : []);
+  for (const p of stage.probes) if (p.kind === 'voltage') graphed.add(p.marker);
+  return new Set(stage.markers.map((m) => m.label).filter((l) => l !== 'GND' && !graphed.has(l)));
+}
+
 /** 消した測定点(`markerOff`)のプローブを除いた、この盤面のプローブ(T90)。 */
 export function activeProbes(stage: StageDef, board?: Pick<BoardState, 'markerOff'>): StageProbe[] {
   const off = board?.markerOff;

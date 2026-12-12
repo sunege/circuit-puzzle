@@ -6,6 +6,7 @@ import { movableFixedPartIds, movableMarkerLabels } from '../../stages/fixtures'
 import { withoutBlackBox } from '../../stages/blackBox';
 import type { BlackBoxDef } from '../../stages/blackBox';
 import { outsideBox, renderBlackBox, renderBoxTerminals, withBoxContents } from './blackBoxMark';
+import { namedPointLabels } from '../../stages/types';
 import type { StageDef } from '../../stages/types';
 import { CELL, rotatePx } from './geometry';
 import { renderCrossings } from './crossings';
@@ -84,7 +85,7 @@ function renderPart(part: PlacedPart, ann: Annotation | undefined, locked: boole
 /** OUT のタグの印: 動かせるなら「つまめる」印(⠿)、動かせないなら鍵、分からない(想定解を見る)ならなし(T88)。 */
 type MarkerIcon = 'grip' | 'lock' | null;
 
-function renderMarker(m: Marker, markers: readonly Marker[], icon: MarkerIcon): SVGElement[] {
+function renderMarker(m: Marker, markers: readonly Marker[], icon: MarkerIcon, named = false): SVGElement[] {
   if (m.rail) return []; // レールは renderRail がまとめて描く
   const x = px(m.x);
   const y = px(m.y);
@@ -118,7 +119,7 @@ function renderMarker(m: Marker, markers: readonly Marker[], icon: MarkerIcon): 
   return [
     s(
       'g',
-      { class: icon === 'grip' ? 'marker out movable' : 'marker out', 'data-marker': m.label },
+      { class: `marker out${named ? ' named' : ''}${icon === 'grip' ? ' movable' : ''}`, 'data-marker': m.label },
       s('circle', { cx: x, cy: y, r: 6.5, class: 'marker-ring' }),
       s('rect', { x: tag.x0, y: tag.y0, width: w, height: 17, rx: 4, class: 'marker-tag' }),
       s('text', { x: textX, y: y - 12.5, class: 'marker-text', 'text-anchor': 'middle' }, m.label),
@@ -166,6 +167,7 @@ export function renderBoard(
   switchAt?: SwitchAt,
   stage?: StageDef,
   box: BlackBoxDef | undefined = stage?.blackBox,
+  named: ReadonlySet<string> = stage ? namedPointLabels(stage) : new Set(),
 ): void {
   const shown = withoutBlackBox(board);
   const solved = box ? withBoxContents(shown, box) : shown; // 端子の点につないだ配線を浮いた端点にしない
@@ -221,7 +223,7 @@ export function renderBoard(
   const open = openTerminals(solved, markers)
     .filter((o) => !movingIds.has(o.partId) && outsideBox(box, o.point))
     .map((o) => s('circle', { cx: px(o.point.x), cy: px(o.point.y), r: 7, class: 'terminal-open' }));
-  const marks = markers.flatMap((m) => renderMarker(m, markers, movableMarkers ? (movableMarkers.has(m.label) ? 'grip' : 'lock') : null));
+  const marks = markers.flatMap((m) => renderMarker(m, markers, movableMarkers ? (movableMarkers.has(m.label) ? 'grip' : 'lock') : null, named.has(m.label)));
   // レールは配線・部品より下に描く(端子や配線の端点がレールの上に見えるように)
   svg.replaceChildren(s('g', { class: 'grid' }, ...grid), ...renderRail(markers), ...renderSlots(stage?.slots, board), ...(box ? renderBlackBox(box) : []), ...wires, ...parts, ...renderCrossings(shown, markers), ...(box ? renderBoxTerminals(box) : []), ...open, ...dots, ...marks);
 }
