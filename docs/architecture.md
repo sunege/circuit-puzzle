@@ -39,18 +39,21 @@ src/
 
 ## 3〜8 節の置き場所
 
-3〜8 節は `docs/arch/` に分けた。チケットの「読むもの」にある節だけを開く。関数名・節名は `grep -n 関数名 docs/arch/*.md` で行を探し、その節だけを Read の offset/limit で読む(ファイルを丸ごと読まない)。
+3〜8 節は `docs/arch/` に分けた(1 ファイルが 30 KB を超えそうなら小節で分ける)。チケットの「読むもの」にある節だけを開く。関数名・節名は `grep -n 関数名 docs/arch/*.md` で行を探し、その節だけを Read の offset/limit で読む(ファイルを丸ごと読まない)。
 
 | 節 | ファイル |
 | --- | --- |
 | 3 節 シミュレータ(src/sim) | [`docs/arch/sim.md`](arch/sim.md) |
 | 4 節 判定(src/judge) | [`docs/arch/judge.md`](arch/judge.md) |
-| 5 節 盤面モデル(src/board) | [`docs/arch/board.md`](arch/board.md) |
-| 6 節 ステージ定義(src/stages) | [`docs/arch/stages.md`](arch/stages.md) |
+| 5 節 盤面モデル(src/board): 座標と素子・公開関数・配線の電流・電位の色・値の候補(5.1・5.3〜5.6) | [`docs/arch/board.md`](arch/board.md) |
+| 5 節 盤面モデル(src/board): 型(5.2) | [`docs/arch/board-types.md`](arch/board-types.md) |
+| 6 節 ステージ定義(src/stages): 型・面の決まり・GND レール・固定部品・実験室 | [`docs/arch/stages.md`](arch/stages.md) |
+| 6 節 ステージ定義(src/stages): 公開関数・ブラックボックス・自作の問題・故障の面・盤面の評価・手がかり | [`docs/arch/stages-api.md`](arch/stages-api.md) |
 | 7 節 進行と経済(src/game) | [`docs/arch/game.md`](arch/game.md) |
 | 8 節 UI: 前書き・骨格・盤面の描画・配線と元に戻す(8・8.1・8.2・8.4) | [`docs/arch/ui-board.md`](arch/ui-board.md) |
 | 8 節 UI: 部品の配置と編集・ツールバーと画面の配分(8.3・8.9) | [`docs/arch/ui-edit.md`](arch/ui-edit.md) |
-| 8 節 UI: グラフ・測定・再生・電位の色・電流の表示(8.5・8.5b) | [`docs/arch/ui-graph.md`](arch/ui-graph.md) |
+| 8 節 UI: グラフの描画・試し表示・測定・演出と再生(8.5 の前半) | [`docs/arch/ui-graph.md`](arch/ui-graph.md) |
+| 8 節 UI: スペクトルの区間・measureController・電位の色と電流の札・電流の流れ(8.5 の後半・8.5b) | [`docs/arch/ui-graph-measure.md`](arch/ui-graph-measure.md) |
 | 8 節 UI: 値の変更とクリア・面 6〜10・テスター・オシロ・上限と想定解(8.6・8.8・8.10・8.10b・8.11) | [`docs/arch/ui-tools.md`](arch/ui-tools.md) |
 | 8 節 UI: ショップ・部品カード・はじめの案内(8.7・8.12・8.13) | [`docs/arch/ui-shop.md`](arch/ui-shop.md) |
 | 8 節 UI: 実験室の入口・play 画面・設定・回路例・問題を作る(8.14 の前半) | [`docs/arch/ui-lab.md`](arch/ui-lab.md) |
@@ -102,6 +105,7 @@ src/
 - 回路を含むキット(オマケ)は、持っていれば机にアイコンを出し、押すと回路例のそのキットの欄へ飛ぶ(実験室へ直に飛ばない・盤を置き換えない)。新しいキットは `DESK_KITS`(`ui/deskModel.ts`)と回路例の欄の両方に足す。
 - 全開放では品物を全部無料で使える。品物は買値で売り戻せる。部品は売らない(在庫に入る=置ける)ので、品物にコインを使っても部品が足りずに詰まらない。
 - 部品の値段・報酬・通しのテストの数字は、品物のために変えない。
+- 作業机の飾りの遊び(動き・音・テスター・連鎖・テニス。3.62)は遊びだけで、教育的な中身や授業での使い勝手は求めない。音は 🔇 で全部消え、消音中は AudioContext を作らない。動きを減らす設定では色の変化だけにする。
 
 **規約の例外**
 - `stage*.json`・`stages.test.ts`・CSS の 400 行超えは以前からで、規約の対象外として扱う。
