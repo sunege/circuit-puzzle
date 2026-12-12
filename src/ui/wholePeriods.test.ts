@@ -35,7 +35,7 @@ describe('wholePeriods(T227)', () => {
 
 describe('発振の面の音の長さ(T227)', () => {
   const base = getStage(30);
-  const stage: StageDef = { ...base, sound: true };
+  const stage: StageDef = { ...base, durationS: 3, sound: true }; // 周期が何回も入る長さで切り方を見る
   it('oscillation の面は目標が整数個の周期に切れる', () => {
     expect(base.judge.type).toBe('oscillation');
     const ref = getReferenceWave(stage);

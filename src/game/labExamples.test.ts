@@ -164,7 +164,7 @@ describe('札が消える条件', () => {
   });
   it('熱雑音の切り替えでは消えず、観測時間・盤の大きさを変えると消える', () => {
     expect(saveLabSettings(opened, { ...settings, noise: true }).lab?.example).toBe(stageKey(30));
-    expect(saveLabSettings(opened, { ...settings, durationS: 2 }).lab?.example).toBeUndefined();
+    expect(saveLabSettings(opened, { ...settings, durationS: 4 }).lab?.example).toBeUndefined();
     expect(saveLabSettings(opened, { ...settings, cols: 27, rows: 19 }).lab?.example).toBeUndefined();
   });
   it('盤を全部消すと消える', () => {
