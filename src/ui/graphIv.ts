@@ -65,7 +65,7 @@ function axisOf(lo: number, hi: number, floor0 = false): Axis {
   return { lo: Math.min(a, ticks[0] ?? a), hi: Math.max(b, ticks[ticks.length - 1] ?? b), ticks };
 }
 
-/** I-V のグラフを svg に描く。geometry.paths は空(時刻の演出・丸はない)。 */
+/** I-V のグラフを svg に描く。geometry.paths は測った線ごとの点の列(1 回目の演出の輝点と、再生の丸が使う。時刻の線はない)。 */
 export function renderIvGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometry {
   const { measured } = input;
   const W = svg.clientWidth || 360;
@@ -124,6 +124,16 @@ export function renderIvGraph(svg: SVGSVGElement, input: GraphInput): GraphGeome
 
   const toPoints = (pts: [number, number][]): string => pts.map(([v, i]) => `${X(v).toFixed(1)},${Y(i).toFixed(1)}`).join(' ');
   const box = { x0, x1, y0, y1 };
+  // 演出と再生の丸が使う線(画面の座標。y は枠に収める。測った線だけ)
+  const toXy = (pts: [number, number][]): Float64Array => {
+    const xy = new Float64Array(pts.length * 2);
+    pts.forEach(([v, i], k) => {
+      xy[k * 2] = X(v);
+      xy[k * 2 + 1] = Math.min(y0, Math.max(y1, Y(i)));
+    });
+    return xy;
+  };
+  const paths = main ? main.map((l) => toXy(l.pts)) : [];
   const data = appendDataLayer(svg, box); // 枠の外(縦軸の下端より下の負の電流)は切る
   const drawn = input.trace !== 'reserve';
   if (live && drawn) for (const l of live) data.append(s('polyline', { class: 'g-live probe-0', points: toPoints(l.pts) }));
@@ -159,8 +169,9 @@ export function renderIvGraph(svg: SVGSVGElement, input: GraphInput): GraphGeome
   }
 
   return {
-    n: 0,
-    paths: [],
+    n: paths.reduce((m, p) => Math.max(m, p.length / 2), 0),
+    paths,
+    pathClasses: main?.map((l, k) => (l.baseAmps === null ? '' : `g-iv step-${k}`)),
     xAt: () => x0,
     kind: 'iv',
     box,

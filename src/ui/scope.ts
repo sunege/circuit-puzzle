@@ -58,10 +58,12 @@ export function createScope(svg: SVGSVGElement, geometry: GraphGeometry): Scope 
   const hots: SVGElement[] = [];
   const spots: { halo: SVGElement; core: SVGElement }[] = [];
   geometry.paths.forEach((_, p) => {
-    const trail = s('polyline', { class: `g-out probe-${p}` });
-    const hot = s('polyline', { class: `g-out-hot probe-${p}`, filter: 'url(#g-scope-glow)' });
-    const halo = s('circle', { class: `g-spot-halo probe-${p}`, r: 8, filter: 'url(#g-scope-glow)' });
-    const core = s('circle', { class: `g-spot probe-${p}`, r: 3.5 });
+    const probe = geometry.kind === 'iv' ? 0 : p; // I-V は線が何本でも同じ色(段は pathClasses で濃さを変える)
+    const extra = geometry.pathClasses?.[p];
+    const trail = s('polyline', { class: `g-out probe-${probe}${extra ? ` ${extra}` : ''}` });
+    const hot = s('polyline', { class: `g-out-hot probe-${probe}`, filter: 'url(#g-scope-glow)' });
+    const halo = s('circle', { class: `g-spot-halo probe-${probe}`, r: 8, filter: 'url(#g-scope-glow)' });
+    const core = s('circle', { class: `g-spot probe-${probe}`, r: 3.5 });
     trails.push(trail);
     hots.push(hot);
     spots.push({ halo, core });

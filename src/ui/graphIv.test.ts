@@ -102,7 +102,9 @@ describe('renderIvGraph(T293)', () => {
     expect(withClass(svg, 'g-unit').map(textOf)).toEqual(['電圧 [V]', '電流 [mA]']);
     expect(withClass(svg, 'g-zero').length).toBeGreaterThanOrEqual(2); // 縦と横
     expect(geom.kind).toBe('iv');
-    expect(geom.paths).toEqual([]);
+    expect(geom.paths).toHaveLength(1); // 演出の輝点が走る線(測った線 1 本)
+    expect(geom.n).toBe(geom.paths[0].length / 2);
+    expect(geom.pathClasses).toEqual(['']);
     expect(geom.yRange?.lo).toBeLessThan(0); // 逆向きの電流(負)も入る
   });
 
@@ -114,8 +116,28 @@ describe('renderIvGraph(T293)', () => {
     expect(lines.map((l) => (l.getAttribute('class') ?? '').match(/step-(\d)/)?.[1])).toEqual(['0', '1', '2', '3', '4']);
     expect(withClass(svg, 'g-iv-tag').map(textOf)).toEqual(['10 µA', '20 µA', '30 µA', '40 µA', '50 µA']);
     expect(geom.yRange?.lo).toBe(0);
+    expect(geom.paths).toHaveLength(5);
+    expect(geom.pathClasses).toEqual(['g-iv step-0', 'g-iv step-1', 'g-iv step-2', 'g-iv step-3', 'g-iv step-4']);
+    for (const xy of geom.paths) {
+      for (let k = 0; k < xy.length / 2; k++) {
+        expect(xy[k * 2 + 1]).toBeGreaterThanOrEqual(geom.box.y1); // y は枠に収まる
+        expect(xy[k * 2 + 1]).toBeLessThanOrEqual(geom.box.y0);
+      }
+    }
     const yTicks = withClass(svg, 'g-tick').filter((t) => t.getAttribute('text-anchor') === 'end').map((t) => Number(textOf(t)));
     expect(Math.min(...yTicks)).toBe(0);
+  });
+
+  it('演出の予約(reserve)では線も札も描かず、軸は同じで、輝点が走る paths だけ返す', () => {
+    const solid = inputOf('resistor', 'npn');
+    const g1 = renderIvGraph(solid.svg as unknown as SVGSVGElement, solid.input);
+    const { svg, input } = inputOf('resistor', 'npn');
+    const g2 = renderIvGraph(svg as unknown as SVGSVGElement, { ...input, trace: 'reserve' });
+    expect(withClass(svg, 'g-iv')).toHaveLength(0);
+    expect(withClass(svg, 'g-iv-tag')).toHaveLength(0);
+    expect(g2.paths).toHaveLength(5);
+    expect(g2.yRange).toEqual(g1.yRange);
+    expect(Array.from(g2.paths[0])).toEqual(Array.from(g1.paths[0]));
   });
 
   it('札は枠の外へはみ出さない(右に入らなければ枠の内側の左へ寄せる)', () => {

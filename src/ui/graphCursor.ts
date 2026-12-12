@@ -86,7 +86,7 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
   /** p 本目の点(と当たりの丸)を作る。マウスを合わせている間だけ札を出す(タッチでは出さない)。 */
   const addDot = (): void => {
     const p = dots.length;
-    const dot = s('circle', { class: `g-cursor-dot probe-${p}`, r: 4 });
+    const dot = s('circle', { class: `g-cursor-dot probe-${last?.geometry.kind === 'iv' ? 0 : p}`, r: 4 });
     const hit = s('circle', { class: 'g-cursor-hit', r: HIT_R });
     hit.addEventListener('pointerenter', (e) => {
       if (e.pointerType !== 'mouse') return;
@@ -120,8 +120,20 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
       if (!layer.isConnected) svg.append(layer);
       // XY 表示(T98): 時刻の線と札は出さず、点の列の上の丸だけ
       for (const el of [line, labelBg, label]) el.style.display = geometry.kind === 'xy' || geometry.kind === 'iv' || geometry.kind === 'spectrum' || geometry.kind === 'bode' ? 'none' : '';
-      if (geometry.kind === 'spectrum' || geometry.kind === 'bode' || geometry.kind === 'iv') {
+      if (geometry.kind === 'spectrum' || geometry.kind === 'bode') {
         layer.style.display = 'none';
+        return;
+      }
+      if (geometry.kind === 'iv') {
+        // I-V(T293): 線ごとに、掃引の進み(t / durationS)の位置に丸を置く(色は 1 色)
+        layer.style.display = '';
+        while (dots.length < geometry.paths.length) addDot();
+        const f = durationS > 0 ? t / durationS : 0;
+        dots.forEach((_, p) => {
+          const spot = geometry.paths[p] ? spotAt(geometry.paths[p], f) : null;
+          putDot(p, spot?.x ?? null, spot?.y ?? null);
+        });
+        placeTip();
         return;
       }
       if (geometry.kind === 'xy') {
