@@ -1,6 +1,6 @@
 // お絵かきのキット(T300)の回路 9 つ: 実験室の回路例の欄「お絵かきのキット」。純粋なデータ。
 // ①〜⑦ はペン(4 周)の X・Y を回路に通して OUT1(横)・OUT2(縦)へ。⑧⑨ はペンなしで、信号源だけで絵を描く。
-// ペンは (3,5): − (3,5)・X (6,4)・Y (6,6)。− は部品の中で GND につながるので配線しない。
+// ペンは (3,5): − (3,5)・X (6,4)・Y (6,6)。− は部品の中で GND につながるが、浮いて見えないよう ⏚ にも配線する。
 import { PEN_PRESETS } from '../board/pen';
 import type { PenParams } from '../board/pen';
 import { Builder, S15 } from './labSamples';
@@ -21,7 +21,7 @@ function penParams(name: string): PenParams {
   return { points: preset.points.map(([x, y]): [number, number] => [x, y]), loops: 4 };
 }
 
-const pen = (name: string): Builder => new Builder().part('pen', 3, 5, 0, { pen: penParams(name) });
+const pen = (name: string): Builder => new Builder().part('pen', 3, 5, 0, { pen: penParams(name) }).wire([3, 5], [3, 12]);
 
 /** ① X を OUT1(12,3)、Y を OUT2(12,8)へそのまま。②〜⑦ の土台に使うときは、使う側だけ配線する。 */
 const xDirect = (b: Builder): Builder => b.wire([6, 4], [6, 3], [12, 3]);

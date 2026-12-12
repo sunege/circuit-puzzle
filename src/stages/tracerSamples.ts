@@ -1,5 +1,5 @@
 // カーブトレーサーのキット(T295)の回路 6 つ: 実験室の回路例の欄「カーブトレーサーのキット」。純粋なデータ。
-// ①〜⑤ は トレーサー(直列 1 kΩ)の + に素子、素子のもう片方を GND(− は部品の中で GND につながる)。⑥ は トレーサーの中の仕組み。
+// ①〜⑤ は トレーサー(直列 1 kΩ)の + に素子、素子のもう片方を GND。− は部品の中で GND につながるが、浮いて見えないよう ⏚ にも配線する。⑥ は トレーサーの中の仕組み。
 import type { Extra } from './labSamples';
 import { Builder, S15 } from './labSamples';
 import type { LabSample } from './labSamples';
@@ -17,7 +17,7 @@ const TWO: TracerParams = { mode: 'two', ohms: 1000 };
 const NPN: TracerParams = { mode: 'npn', ohms: 1000 };
 
 /** トレーサー (4,3): − (4,3)・+ (7,2)・B (7,4)。測定点は 1 つ以上要るので、OUT1 を + に置く(素子の電圧)。 */
-const tracer = (params: TracerParams): Builder => new Builder().part('tracer', 4, 3, 0, { tracer: params }).probe('OUT1', [7, 2]).without('OUT2', 'OUT3');
+const tracer = (params: TracerParams): Builder => new Builder().part('tracer', 4, 3, 0, { tracer: params }).wire([4, 3], [4, 12]).probe('OUT1', [7, 2]).without('OUT2', 'OUT3');
 
 /** 2 端子の素子を + (7,2) に置き、もう片方 (9,2) を GND の行へ。 */
 export function twoTerminal(type: 'resistor' | 'diode' | 'led' | 'zener', extra: Extra = {}): Builder {
