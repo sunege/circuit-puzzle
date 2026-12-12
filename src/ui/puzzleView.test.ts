@@ -11,6 +11,16 @@ describe('canViewPuzzle・canScope', () => {
     expect(canScope(getStage(3))).toBe(false);
   });
 
+  it('オシロは論理の判定のパズルの面にも出し、単元の面には出さない(T306)', () => {
+    for (const id of [60, 68, 71]) {
+      expect(canScope(getStage(id))).toBe(true);
+      expect(canViewPuzzle(getStage(id))).toBe(false);
+    }
+    expect(getStage(65).judge.type).toBe('waveform');
+    expect(canScope(getStage(65))).toBe(true);
+    expect(canScope({ ...getStage(68), lesson: true })).toBe(false);
+  });
+
   it('オシロはブラックボックスの面(44)に出し、実験室・単元の面には出さない', () => {
     expect(canViewPuzzle(getStage(44))).toBe(false);
     expect(canScope(getStage(44))).toBe(true);

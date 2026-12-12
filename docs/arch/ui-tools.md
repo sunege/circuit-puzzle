@@ -55,7 +55,8 @@
 
 ### 8.10b オシロ(T257)
 
-- 出す面: `puzzleView.ts` の `canScope(stage)` = `canViewPuzzle` の面 + ブラックボックスの面(左の軸が電圧なら)。実験室・単元の面には出さない。
+- 出す面: `puzzleView.ts` の `canScope(stage)` = `canViewPuzzle` の面 + ブラックボックスの面と論理の判定のパズルの面(T306。どちらも左の軸が電圧なら)。実験室・単元の面には出さない。
+- 論理の面の「タイミング」では線を重ねず、隠していないピンを CH1・CH2 の段にする(8.5 の T305・T306 の段落)。
 - `scopeModel.ts`(純粋): `ScopePins { ch: [点 | null, 点 | null]; order }`(`NO_SCOPE_PINS`)、`tapScopePin(pins, p)`(立っている点なら外す・空いたチャンネルへ CH1 → CH2・2 本なら先に立てたほうを移して番号を保つ)、`clearScopePins`、`scopePinCount`、`scopePinsKey`、`scopeSeries(evaluation, point, win, n) → Series | null`(`pointNodes` の節点の電圧を窓 win の n 点で。節点なし・評価なし・検証エラーは null)。
 - 盤: `board/scopeMode.ts` の `createScopeMode(ctx)`(ピンを立てる状態・ピン・絵 `.scope-pin.ch-N` = チャンネルの色の輪と「1」「2」の札。吹き出しなし。ピンは面を開いている間だけ)。`BoardInteraction` に `setScope(on)`・`isScope()`・`scopePins()`・`clearScopePins()`、`InteractionOptions.onScopeChange?()`(ピンが変わるたび)。テスターとオシロの立てる状態は同時に 1 つだけ(`setPinTool`)。gesture・tapGesture は `PinTool`(`testerMode.ts`。オンのほうに立てる。立てられる点はテスターと同じ)を受け取る。
 - グラフ: `GraphInput.scopeLines?: ScopeLine[]`(`{ ch; evaluation; point; hidden; toggle; faded }`)。`graphScope.ts` の `scopeTraces(lines, win, n)`(線が取れたチャンネルだけ。点は出力と同じ窓・点の数)・`scopeRangeSeries`(出している線だけ。左の軸の範囲に入れる)・`scopeLegendItems`(「オシロ1」「オシロ2」。`OwnToggle` の key `scope1`/`scope2`、隠すと `.off`)・`appendScopeLines`(`.g-scope.ch-N`、出力の線の上、太さ 1.5、`faded` は `.faded` = 不透明度 0.55)。色は `--scope-1`・`--scope-2`(`styles/scope.css`)。演出中(reserve)は描かない。判定・🔊・CSV・再生の輝点には入れない。

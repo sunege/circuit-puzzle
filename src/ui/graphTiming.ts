@@ -7,7 +7,7 @@ import { niceTicks } from './graphAxis';
 import { appendLegend, legendLine, placeLegend } from './graphLegend';
 import type { LegendItem } from './graphLegend';
 import type { Series } from './graphRange';
-import { splitOverline, TIMING_HIGH_V, TIMING_LAYOUT, timingBands, timingLanes } from './timingModel';
+import { splitOverline, TIMING_HIGH_V, TIMING_LAYOUT, pinLanes, timingBands, timingLanes } from './timingModel';
 import type { TimingCell, TimingLane } from './timingModel';
 
 const { legend: LEGEND_H, axis: AXIS_H, label: LABEL_W, minLane: MIN_LANE, maxLane: MAX_LANE, pad: PAD } = TIMING_LAYOUT;
@@ -25,9 +25,14 @@ function legendItems(measured: boolean): LegendItem[] {
   return items;
 }
 
-/** 出力の段は期待の数字だけにする(演出の間。線は演出が描くので、数字で結果を先に見せない)。 */
-const expectOnly = (lane: TimingLane): TimingLane =>
-  lane.kind === 'out' && lane.want ? { ...lane, cells: lane.want.map((b): TimingCell => ({ text: String(b) as '0' | '1', tone: 'expect' })) } : lane;
+/**
+ * 演出の間は結果を先に見せない: 出力の段は期待の数字だけ(線は演出が描く)、
+ * ピンの段は札だけ(波形のオシロが演出中に出ないのと同じ。高さは変えない)。
+ */
+const duringSweep = (lane: TimingLane): TimingLane => {
+  if (lane.kind === 'pin') return { ...lane, series: null, cells: [] };
+  return lane.kind === 'out' && lane.want ? { ...lane, cells: lane.want.map((b): TimingCell => ({ text: String(b) as '0' | '1', tone: 'expect' })) } : lane;
+};
 
 /** タイミングチャートを svg に描く。geometry.paths は出力の段の線(演出の輝点・再生の丸が上を動く)。 */
 export function renderTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometry {
@@ -41,7 +46,7 @@ export function renderTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphG
   const ghost = trace === 'ghost';
   const reserve = trace === 'reserve';
   const bands = timingBands(stage);
-  const lanes = timingLanes(stage, measured).map((l) => (reserve ? expectOnly(l) : l));
+  const lanes = timingLanes(stage, measured, pinLanes(stage, input.scopeLines)).map((l) => (reserve ? duringSweep(l) : l));
   const x0 = LABEL_W + 2;
   const x1 = W - RIGHT;
   const top = LEGEND_H;
@@ -68,23 +73,25 @@ export function renderTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphG
   bands.slice(1).forEach((b) => svg.append(s('line', { class: 'g-tm-sep', x1: XT(b.t0), x2: XT(b.t0), y1: top, y2: bottom })));
 
   // 線(期待の点線 → 測った電圧)と数字
+  // ピンの段は薄さを段ごとに持つ(出力の前の ghost に巻き込まない。盤を変えるまで濃いまま)
   const data = s('g', { class: ghost ? 'g-tm-data ghost' : 'g-tm-data' });
+  const layers = lanes.map((l) => (l.kind === 'pin' ? s('g', { class: l.faded ? 'g-tm-pin faded' : 'g-tm-pin' }) : data));
   lanes.forEach((lane, i) => {
     if (lane.want) data.append(s('polyline', { class: 'g-tm-expect', points: wantPoints(lane.want, i) }));
     if (!lane.series || (reserve && lane.kind === 'out')) return;
     const cls = lane.kind === 'out' ? `g-out g-tm-out ${lane.color}` : `g-tm-line c-${lane.color}`;
-    data.append(s('polyline', { class: cls, points: polyline(lane.series, i) }));
+    layers[i].append(s('polyline', { class: cls, points: polyline(lane.series, i) }));
   });
   lanes.forEach((lane, i) => {
     const cy = top + lh * i + lh / 2;
     lane.cells.forEach((cell, r) => {
       const cx = XT(bands[r]?.atS ?? 0);
-      data.append(
+      layers[i].append(
         s('g', { class: `g-tm-cell tone-${cell.tone} kind-${lane.kind}` }, s('rect', { class: 'g-tm-chip', x: cx - CHIP / 2, y: cy - CHIP / 2, width: CHIP, height: CHIP, rx: 4 }), s('text', { class: 'g-tm-num', x: cx, y: cy, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, cell.text)),
       );
     });
   });
-  svg.append(data);
+  svg.append(data, ...layers.filter((l) => l !== data));
   svg.append(s('rect', { class: 'g-frame', x: x0, y: top, width: x1 - x0, height: bottom - top }));
 
   // 左の札(右寄せ・太字。上線の合成文字は文字から除いて線を引く)

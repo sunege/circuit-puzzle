@@ -1,7 +1,8 @@
 // 論理の面のグラフの「タイミング | 波形」の切り替え(T305)。凡例の行の右端に置く。
 import type { StageDef } from '../../stages/types';
 import { h } from '../dom';
-import { timingLaneCount, timingMinHeight } from '../timingModel';
+import type { ScopeLine } from '../graphScope';
+import { pinLanes, timingLaneCount, timingMinHeight } from '../timingModel';
 
 type View = 'timing' | 'wave';
 
@@ -17,8 +18,8 @@ export interface TimingToggle {
   setDisabled(disabled: boolean): void;
   /** グラフを描き直すかどうかの判定用の文字。 */
   key(): string;
-  /** タイミングのとき、段が 22 px を割らない高さまでグラフ本体を広げる(波形のときは元に戻す)。 */
-  fit(body: HTMLElement): void;
+  /** タイミングのとき、(オシロのピンの段も入れて)段が 22 px を割らない高さまでグラフ本体を広げる(波形のときは元に戻す)。 */
+  fit(body: HTMLElement, pins: readonly ScopeLine[] | undefined): void;
 }
 
 /** 論理の判定のパズルの面(実験室・単元の面を除く)か。 */
@@ -54,8 +55,8 @@ export function createTimingToggle(stage: StageDef, onChange: () => void): Timin
       wave.disabled = disabled;
     },
     key: () => choice,
-    fit: (body) => {
-      body.style.minHeight = choice === 'timing' ? `${timingMinHeight(timingLaneCount(stage))}px` : '';
+    fit: (body, pins) => {
+      body.style.minHeight = choice === 'timing' ? `${timingMinHeight(timingLaneCount(stage, pinLanes(stage, pins).length))}px` : '';
     },
   };
 }

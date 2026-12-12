@@ -4,7 +4,7 @@ import type { BoardState } from '../board/model';
 import { evaluateBoard } from '../stages/evaluate';
 import { allStages, getStage } from '../stages';
 import type { StageDef } from '../stages/types';
-import { splitOverline, timingBands, timingLaneCount, timingLanes, timingMinHeight, TIMING_POINTS } from './timingModel';
+import { pinLanes, splitOverline, timingBands, timingLaneCount, timingLanes, timingMinHeight, TIMING_POINTS } from './timingModel';
 
 const solution = (stage: StageDef): BoardState => withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
 const logicStages = (): StageDef[] => allStages().filter((s) => s.judge.type === 'logic');
@@ -84,6 +84,20 @@ describe('timingLanes', () => {
     const a = lanes[0].series?.values ?? [];
     expect(a[0]).toBe(5);
     expect(a[a.length - 1]).toBe(0);
+  });
+
+  it('オシロのピンの段は入力と出力の間に入り、点の電圧を読む。隠したチャンネル・節点のない点は段にしない', () => {
+    const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires));
+    const line = (ch: 0 | 1, point: { x: number; y: number }, hidden = false) => ({ ch, evaluation: ev, point, hidden, toggle: () => {}, faded: false });
+    const nand = { x: 9, y: 5 }; // 最初の NAND の出力
+    const lanes = timingLanes(stage, ev, pinLanes(stage, [line(0, nand)]));
+    expect(lanes.map((l) => l.name)).toEqual(['A', 'B', 'CH1', 'OUT']);
+    expect(lanes[2].kind).toBe('pin');
+    expect(lanes[2].color).toBe('ch1');
+    expect(texts(lanes[2].cells)).toEqual(['0', '1', '1', '1']);
+    expect(pinLanes(stage, [line(1, nand), line(0, nand)]).map((l) => l.name)).toEqual(['CH1', 'CH2']);
+    expect(pinLanes(stage, [line(0, nand, true), line(1, { x: 99, y: 99 })])).toEqual([]);
+    expect(pinLanes(stage, undefined)).toEqual([]);
   });
 
   it('extra は入力と出力の間に入る', () => {

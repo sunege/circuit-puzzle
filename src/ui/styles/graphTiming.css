@@ -76,7 +76,8 @@
 .graph-svg .g-tm-over.c-probe-1 { stroke: var(--out-2); }
 
 /* 盤を変えたあとの前回の測定は薄く */
-.graph-svg .g-tm-data.ghost { opacity: 0.35; }
+.graph-svg .g-tm-data.ghost,
+.graph-svg .g-tm-pin.faded { opacity: 0.35; }
 
 /* 0・1 の数字(12 px 太字)と、線と重なっても読める暗い下地 */
 .graph-svg .g-tm-chip { fill: var(--surface); fill-opacity: 0.88; stroke: none; }

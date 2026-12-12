@@ -178,12 +178,12 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   };
 
   const drawGraph = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
-    const issues = live?.issues ?? [];
-    timing?.fit(opts.graphBody);
+    const scopeLines = status !== 'none' && measurement ? opts.scope?.lines(measurement.evaluation, trace === 'ghost') : opts.scope?.early(); // オシロ(T257)
+    timing?.fit(opts.graphBody, scopeLines);
     geometry = (RENDERERS[timing?.active() ? 'timing' : (opts.mode?.get() ?? 'wave')])(graphSvg, {
       stage,
       target,
-      issues,
+      issues: live?.issues ?? [],
       measured: status === 'none' ? null : (measurement?.evaluation ?? null),
       trace,
       live: trace !== 'reserve' && liveAvailable() ? live : null,
@@ -199,7 +199,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       onToggleProbe: opts.onToggleProbe,
       inputLine: inputs ? { band: inputs, hidden: inputHidden, toggle: toggleInput } : undefined,
       targetView: opts.targetToggle?.view(),
-      scopeLines: status !== 'none' && measurement ? opts.scope?.lines(measurement.evaluation, trace === 'ghost') : opts.scope?.early(), // オシロ(T257)
+      scopeLines,
       hidePrevious: previousHidden,
       onTogglePrevious: stage.lab ? undefined : togglePrevious,
       legendReserve: Math.max(opts.zoomButton?.offsetWidth ?? 0, timing?.el.offsetWidth ?? 0),

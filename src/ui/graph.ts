@@ -222,7 +222,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
   const items = lessonLayout ? [] : standardLegendItems({ lab, labBand: labBands, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle }, targetToggle: tv && { hidden: tv.targetHidden, toggle: tv.toggleTarget }, bandToggle: tv && { hidden: tv.bandHidden, toggle: tv.toggleBand } }).concat(scopeLegendItems(scopes));
   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
-  const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true);
+  const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true || stage.judge.type === 'logic'); // 論理はオシロ 2 本で切り替えボタンに届くので折り返す(T306)
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
   const span = Math.max(1e-12, win.t1 - win.t0);
   const XT = (sec: number): number => x0 + ((x1 - x0) * (sec - win.t0)) / span;

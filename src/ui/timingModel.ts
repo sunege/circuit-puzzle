@@ -3,6 +3,7 @@
 import { logicBit, nearestStepIndex } from '../judge/judge';
 import type { Evaluation } from '../stages/evaluate';
 import type { StageDef } from '../stages/types';
+import type { ScopeLine } from './graphScope';
 import { sampleWindow } from './graphRange';
 import type { Series } from './graphRange';
 import { readProbe } from '../sim/probe';
@@ -62,6 +63,8 @@ export interface TimingLane {
   cells: TimingCell[];
   /** 出力の段の、真理値表の期待(行ごと)。出力以外は null。 */
   want: (0 | 1)[] | null;
+  /** ピンの段だけ: 盤を変える前の評価の線(薄く描く)。 */
+  faded?: boolean;
 }
 
 /** 名前の上線の合成文字(U+0304)を分ける。`S̄` → { base: 'S', overline: true }。 */
@@ -121,8 +124,20 @@ export function voltageLane(
   return { ...base, series, cells, want: null };
 }
 
+/** オシロのピンの段(CH1 → CH2。T306)。隠したチャンネルと、点の電圧が取れないチャンネルは段にしない。 */
+export function pinLanes(stage: StageDef, lines: readonly ScopeLine[] | undefined): TimingLane[] {
+  return [...(lines ?? [])]
+    .filter((l) => !l.hidden)
+    .sort((a, b) => a.ch - b.ch)
+    .map((l): TimingLane => {
+      const base = { name: `CH${l.ch + 1}`, kind: 'pin' as const, color: l.ch === 0 ? ('ch1' as const) : ('ch2' as const) };
+      return { ...voltageLane(base, l.evaluation, l.point, stage), faded: l.faded };
+    })
+    .filter((lane) => lane.series !== null);
+}
+
 /**
- * タイミングチャートの段(上から 入力 → extra(オシロのピン。T306)→ 出力)。
+ * タイミングチャートの段(上から 入力 → extra(オシロのピン。pinLanes)→ 出力)。
  * evaluation が null(出力の前)なら、入力は真理値表の in の段差と数字、出力は期待の数字(tone expect)だけ。
  * 入力は judge.inputs の名前と同じ札の印(stage.markers)の点の電圧。出力は stage.probes の電圧と judge.logic のマス。
  */

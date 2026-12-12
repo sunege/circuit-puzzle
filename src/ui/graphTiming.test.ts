@@ -4,7 +4,7 @@ import { evaluateBoard } from '../stages/evaluate';
 import { getStage } from '../stages';
 import { getTarget } from '../stages/target';
 import type { StageDef } from '../stages/types';
-import type { GraphInput } from './graph';
+import { renderGraph, type GraphInput } from './graph';
 import { renderTimingGraph } from './graphTiming';
 
 // 子を覚える小さな偽の DOM(graphIv.test と同じ)
@@ -16,6 +16,7 @@ interface FakeEl {
   clientHeight: number;
   setAttribute(k: string, v: string): void;
   getAttribute(k: string): string | null;
+  addEventListener(): void;
   append(...c: (FakeEl | string)[]): void;
   replaceChildren(...c: (FakeEl | string)[]): void;
 }
@@ -24,6 +25,7 @@ function fakeEl(tag: string): FakeEl {
     tagName: tag, attrs: new Map(), children: [], clientWidth: 375, clientHeight: 180,
     setAttribute: (k, v) => void el.attrs.set(k, v),
     getAttribute: (k) => el.attrs.get(k) ?? null,
+    addEventListener: () => {},
     append: (...c) => void el.children.push(...c),
     replaceChildren: (...c) => void (el.children = [...c]),
   };
@@ -68,6 +70,45 @@ describe('renderTimingGraph', () => {
     expect(withClass(svg, 'g-tm-at')).toHaveLength(8);
     expect(geometry.paths).toHaveLength(2);
     expect((geometry.box.y0 - geometry.box.y1) / 5).toBeGreaterThanOrEqual(22);
+  });
+
+  it('ピン 2 本の面 71: 段 7 つで数字 56、段は 22 px 以上。出力の前でも線と数字を薄くせずに出し、演出中は札だけ', () => {
+    const stage = getStage(71);
+    const evaluation = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires));
+    const points = [stage.markers[0], stage.markers[1]];
+    const lines = ([0, 1] as const).map((ch) => ({ ch, evaluation, point: points[ch], hidden: false, toggle: () => {}, faded: false }));
+    const render = (trace: GraphInput['trace'], measured: boolean, faded = false) => {
+      const svg = fakeEl('svg');
+      const geometry = renderTimingGraph(svg as unknown as SVGSVGElement, { stage, target: getTarget(stage), issues: [], measured: measured ? evaluation : null, trace, scopeLines: lines.map((l) => ({ ...l, faded })) });
+      return { svg, geometry };
+    };
+    const solid = render('solid', true);
+    expect(withClass(solid.svg, 'g-tm-label').map((e) => e.children.join(''))).toEqual(['A', 'B', 'C', 'CH1', 'CH2', 'S', 'Cout']);
+    expect(withClass(solid.svg, 'g-tm-cell')).toHaveLength(56);
+    expect((solid.geometry.box.y0 - solid.geometry.box.y1) / 7).toBeGreaterThanOrEqual(22);
+    expect(solid.geometry.paths).toHaveLength(2);
+
+    const early = render('ghost', false); // 出力の前は trace が ghost
+    const pins = withClass(early.svg, 'g-tm-pin');
+    expect(pins.map((e) => e.getAttribute('class'))).toEqual(['g-tm-pin', 'g-tm-pin']);
+    for (const g of pins) expect([withClass(g, 'g-tm-line').length, withClass(g, 'g-tm-cell').length]).toEqual([1, 8]);
+    expect(withClass(render('ghost', false, true).svg, 'faded')).toHaveLength(2);
+
+    const sweep = render('reserve', true);
+    expect(withClass(sweep.svg, 'g-tm-label')).toHaveLength(7);
+    for (const g of withClass(sweep.svg, 'g-tm-pin')) expect(g.children).toHaveLength(0);
+  });
+
+  it('「波形」にピン 2 本を重ねた凡例は、切り替えボタンの幅を空けて折り返す', () => {
+    const stage = getStage(68);
+    const evaluation = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires));
+    const scopeLines = ([0, 1] as const).map((ch) => ({ ch, evaluation, point: stage.markers[ch + 1], hidden: false, toggle: () => {}, faded: false }));
+    const svg = fakeEl('svg');
+    renderGraph(svg as unknown as SVGSVGElement, { stage, target: getTarget(stage), issues: [], measured: evaluation, trace: 'solid', scopeLines, legendReserve: 130 });
+    const texts = all(withClass(svg, 'g-legend')[0]).filter((e) => e.tagName === 'text');
+    expect(texts.map((e) => e.children.join(''))).toEqual(['目標', '出力', 'オシロ1', 'オシロ2']);
+    expect(new Set(texts.map((e) => num(e, 'y'))).size).toBe(2);
+    for (const e of texts.filter((t) => num(t, 'y') === 8)) expect(num(e, 'x') + 30).toBeLessThanOrEqual(375 - 130);
   });
 
   it('出力の前: 数字は期待(expect)で、出力の線はなく paths は空', () => {
