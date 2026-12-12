@@ -38,3 +38,6 @@
 - ペンを持ち上げる(線を切る)こと
 
 ## 実装メモ
+- `src/sim/pen.ts` に `penPoint`・`penEmf`・`stampPen`・`penAmps` をまとめた(状態なし)。`stepper.ts` は呼ぶだけ。電流の slot は `<id>:x`・`<id>:y`、ショートは 2 本のうち大きい方で判定。
+- 型の網羅は `sim/shape.ts`(端子 x・y)と `board/potential.ts`(辺は x–GND・y–GND)だけ。`board/wireFlow.ts` は部品の種類で分けているので触っていない(T297 で `pen` の電流 `<id>:x`・`<id>:y` を com へ戻す形を足す)。
+- 周の境目は u = t·loops/T の小数部を `u − floor(u + 1e-9)` で出す(丸めで次の周の始点に入れる)。仕様の数値はテストすべて一発で通った。

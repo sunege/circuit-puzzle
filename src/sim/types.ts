@@ -52,6 +52,7 @@ export type ElementSpec =
   | { kind: 'delay'; id: string; inp: NodeId; out: NodeId; seconds: number } // T246。OUT = τ 秒前の入力(出力は GND に対して出す。±OPAMP_VSAT で切る)
   | { kind: 'keyboard'; id: string; out: NodeId; gate: NodeId; com: NodeId; wave: PeriodicWave; amplitude: number; hz: number; notes: KeyEvent[] } // T282。音(out–com)とゲート(gate–com)。シンセのキット
   | { kind: 'tracer'; id: string; plus: NodeId; step: NodeId; mode: 'two' | 'npn'; ohms: number; durationS: number } // T291。カーブトレーサー(− は GND)。+ に掃く電圧(内部抵抗 ohms)、step(B)にベース電流の段
+  | { kind: 'pen'; id: string; x: NodeId; y: NodeId; points: readonly (readonly [number, number])[]; loops: number; durationS: number } // T296。お絵かきペン(− は GND)。X・Y に絵(格子点の列。1 マス = 1 V)を一定の速さでなぞる電圧を出す
   | { kind: 'gate'; id: string; op: GateOp; inputs: NodeId[]; out: NodeId } // T116。論理ゲート(電源は内蔵、出力は GND に対して出す)
   | { kind: 'ammeter'; id: string; a: NodeId; b: NodeId };
 

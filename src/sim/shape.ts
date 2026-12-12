@@ -36,6 +36,8 @@ export function terminals(el: ElementSpec): NodeId[] {
       return [el.out, el.gate, el.com];
     case 'tracer':
       return [el.plus, el.step];
+    case 'pen':
+      return [el.x, el.y];
     case 'gate':
       return [...el.inputs, el.out];
   }

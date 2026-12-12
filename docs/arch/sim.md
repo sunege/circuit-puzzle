@@ -47,9 +47,12 @@
 | `transformer` | p1, p2, s1, s2, ratio | 結合コイル(`src/sim/transformer.ts`)。p1–p2 が一次・s1–s2 が二次、**p1 と s1 が巻き始め(点)**。`ratio` = 巻数比 n(一次 : 二次 = n : 1)。L1 = `XF_PRIMARY_H` = 10 H、L2 = L1/n²、結合 k = `XF_COUPLING` = 0.999、巻線抵抗 `XF_PRIMARY_OHMS` = 100 Ω(二次は /n²)。係数は `createStepper` の始めに素子ごと 1 回(`transformerModel`)、スタンプは `stampTransformer`。状態は `stepper.ts` が持つ(`DeviceBank` には入れない。`update` で ratio が変わったら `transformerModel` を作り直す)。p1・s1 へ流れ込む電流を `<id>:p`・`<id>:s`(負荷へ出しているときは負)に記録。直流は通らず、一次と二次は電気的につながらない |
 | `keyboard` | out, gate, com | 鍵盤(`src/sim/keyboard.ts`、T282。シンセのキット)。`wave`(`PeriodicWave`)・`amplitude`・`hz`(初めの高さ)・`notes: KeyEvent[]`(3.2)。**音**(out–com): 起電力は 3.2 の式、内部抵抗 0.1 Ω(`acSource` と同じノートン等価)。**ゲート**(gate–com): 押している間 `KEYBOARD_GATE_VOLTS` = 9 V・離すと 0 V、内部抵抗 `KEYBOARD_GATE_OHMS` = 100 Ω(コンデンサへ直接つないでもショートにならない)。状態(位相・直前の高さ)は `stepper.ts` が持つ(`DeviceBank` には入れない)。端子から外へ流れ出る電流を `<id>:out`・`<id>:gate` に記録。ショート(1 A)は音の `<id>:out` にだけ当てる |
 | `tracer` | plus, step | カーブトレーサー(`src/sim/tracer.ts`、T291。カーブトレーサーのキット)。`mode`(`'two' \| 'npn'`)・`ohms`(内部抵抗)・`durationS`(観測時間 T)。**− は GND**(節点を持たない)。**+**(plus–GND): 起電力 e(t) と内部抵抗 `ohms` のノートン等価。`two` は t/T を u として 0 → +`TRACER_VOLTS`(10 V。u = 0.25)→ 0(0.5)→ −10 V(0.75)→ 0(1)の三角波。`npn` は T を `TRACER_STEPS` = 5 つに分け、段 k = min(4, floor(5t/T))の中で 0 → 10 V → 0 の山(`tracerStep`・`tracerEmf`)。**B**(step–GND): `npn` は段 k で (k + 1) × `TRACER_STEP_AMPS`(10 µA)の電流を GND → B へ流し、`two` は 0 A。B–GND に 100 MΩ(`TRACER_STEP_SHUNT_OHMS`)。状態は持たない(時刻だけで決まる)。+ から外へ流れ出る電流を `<id>:i` に記録。ショートの判定には入れない。盤の部品・GND へのつなぎは T292 |
+| `pen` | x, y | お絵かきペン(`src/sim/pen.ts`、T296。お絵かきのキット)。`points`(格子点の列 `readonly (readonly [number, number])[]`。値がそのまま電圧 [V]、1 マス = 1 V)・`loops`(観測時間 `durationS` の間の周の数)。**− は GND**(節点を持たない)。**X**(x–GND)・**Y**(y–GND): それぞれ起電力 `penPoint` の x・y と内部抵抗 `SOURCE_RESISTANCE`(0.1 Ω)のノートン等価。状態は持たない(時刻だけで決まる)。端子から外へ流れ出る電流を `<id>:x`・`<id>:y` に記録。ショート(1 A)は信号源と同じく両方に当てる。`update` は `points`・`loops` を差し替える(その場で鳴らすでは使わない)。盤の部品・GND へのつなぎは T297 |
 | `ammeter` | a, b | 1 mΩ の抵抗。a→b の電流を記録する |
 
 **`tracerCurves(sim, spec)`**(`src/sim/tracer.ts`、T291): `simulate` の結果を I-V の線に切り分ける純粋な関数。`IvCurve { baseAmps: number | null; v: Float64Array; i: Float64Array }`(v = `sim.voltages[plus]`、i = `sim.currents['<id>:i']`)の配列を返す。`two` は全体 1 本(`baseAmps: null`)、`npn` は段ごとに 5 本(`baseAmps` = (k + 1)·10 µA)。時刻 t は kT/5 ≤ t < (k+1)T/5 の段 k に入る(境目のステップは次の段。終わりの端 t = T は最後の段)。
+
+**`penPoint(points, loops, durationS, t)`**(`src/sim/pen.ts`、T296): お絵かきペンの時刻 t の位置 `[x, y]`(= X・Y の起電力 [V])。最後の点から最初の点へ閉じた折れ線(長さ L)に沿って、始点から frac(t·loops/durationS)·L だけ進んだ点(線分の中は直線で補う。周の境目の丸めは 1e-9 まで次の周に入れる)。点が 0 個なら (0, 0)、L = 0 なら最初の点。
 
 - スピーカー(`speaker`)に専用の素子はない。`boardToNetlist` が `resistor`(`ohms: SPEAKER_OHMS` = 8 Ω、`src/board/speaker.ts`)にするだけ。
 - 抵抗(a→b。可変抵抗は `<id>:aw`・`<id>:wb`)の電流も `currents` に入る。
@@ -200,6 +203,6 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
 - 形(`sameShape`。`src/sim/shape.ts`): 節点の数・素子の並び・id・種類・端子の節点(論理ゲートは `op` も)・遅延の `seconds` が同じ。`terminals`・`validate` も shape.ts にある。
 - `update` で差し替わる値: 抵抗・容量・インダクタンス・電池の電圧・信号源のパラメータ・スイッチの events・トランスの巻数比(モデルを作り直す)・状態を持つ素子の定数(`DeviceBank.replaceElements`)。コンデンサの電圧・インダクタの電流・トランスの電流・乗算器の起電力・遅延のバッファ・素子の状態は引き継ぐ。
 - 熱雑音の強さ(√(2kT/(R·dt)))は作ったときの抵抗値のまま。`update` で抵抗を変えても作り直さない。
-- `update` は `tracer` の `mode`・`ohms`・`durationS` を差し替える(状態を持たないので引き継ぐものはない)。
+- `update` は `tracer` の `mode`・`ohms`・`durationS`、`pen` の `points`・`loops`・`durationS` を差し替える(状態を持たないので引き継ぐものはない)。
 - `update` は `keyboard` の `wave`・`amplitude`・`hz`・`notes` を差し替える(位相・今の鍵・`setKey` の鍵はそのまま)。端子の節点が変わると形が違う。
 - `setSwitch` は kind が `switch` の素子だけに効く(`spdt` には効かない)。

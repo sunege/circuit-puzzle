@@ -68,6 +68,11 @@ function edgesOf(el: ElementSpec, t: number): [number, number][] {
         [el.plus, 0],
         [el.step, 0],
       ]; // カーブトレーサー(T291)。− は GND
+    case 'pen':
+      return [
+        [el.x, 0],
+        [el.y, 0],
+      ]; // お絵かきペン(T296)。− は GND
     case 'gate':
       return [[el.out, 0]]; // 論理ゲート(T116)も同じ。入力は辺にしない
   }

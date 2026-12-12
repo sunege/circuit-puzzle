@@ -4,6 +4,7 @@ import { DeviceBank, MAX_DEVICE_ITERATIONS } from './devices';
 import { solveLinear } from './linalg';
 import { noiseGauss, thermalSources } from './noise';
 import { sameShape, validate } from './shape';
+import { penAmps, stampPen } from './pen';
 import { stampTracer, tracerAmps } from './tracer';
 import { sourceEmf } from './source';
 import { stampTransformer, transformerCurrents, transformerModel } from './transformer';
@@ -126,6 +127,9 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
       slot2[j] = addSlot(`${el.id}:gate`);
     } else if (el.kind === 'tracer') {
       slot1[j] = addSlot(`${el.id}:i`);
+    } else if (el.kind === 'pen') {
+      slot1[j] = addSlot(`${el.id}:x`);
+      slot2[j] = addSlot(`${el.id}:y`);
     } else if (el.kind === 'transformer') {
       slot1[j] = addSlot(`${el.id}:p`);
       slot2[j] = addSlot(`${el.id}:s`);
@@ -228,6 +232,9 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
           case 'tracer':
             stampTracer(sys, el, t);
             break;
+          case 'pen':
+            stampPen(sys, el, t);
+            break;
           case 'diode':
           case 'led':
           case 'zener':
@@ -272,6 +279,11 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
         if (short === null && Math.abs(amps) > SHORT_AMPS) short = { t, elementId: el.id, amps: Math.abs(amps) };
       } else if (el.kind === 'tracer') {
         curVals[slot1[j]] = tracerAmps(el, t, v(el.plus));
+      } else if (el.kind === 'pen') {
+        const [ax, ay] = penAmps(el, t, v(el.x), v(el.y));
+        curVals[slot1[j]] = ax;
+        curVals[slot2[j]] = ay;
+        if (short === null && Math.max(Math.abs(ax), Math.abs(ay)) > SHORT_AMPS) short = { t, elementId: el.id, amps: Math.max(Math.abs(ax), Math.abs(ay)) };
       } else if (el.kind === 'ammeter') {
         curVals[slot1[j]] = (v(el.a) - v(el.b)) / AMMETER_RESISTANCE;
       } else if (el.kind === 'resistor') {
