@@ -1,4 +1,4 @@
-// DC-DC コンバータの面(T308): 面 113 PWM・114 刻む・115 降圧の想定解の誤差 0 と、通らない・通る盤面の誤差(管理者が本物のシミュレータと判定で確かめた値)。
+// DC-DC コンバータの面(T308・T309): 面 113 PWM・114 刻む・115 降圧・116 同期整流・117 昇圧・118 反転の想定解の誤差 0 と、通らない・通る盤面の誤差(管理者が本物のシミュレータと判定で確かめた値)。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
@@ -125,5 +125,102 @@ describe('面 115 コイルでならす', () => {
   it('通らない: コンデンサを SW と GND の間に(ショート)', () => {
     const b = variant(st, { drop: ['p2', 'p3'], dropWires: ['w4', 'w5'], parts: [{ id: 'q3', type: 'capacitor', x: 14, y: 8, rot: 90, value: 1e-4 }] });
     expect(passes(st, b)).toBe(false);
+  });
+});
+
+describe('面 116 ダイオードを FET に', () => {
+  const st = getStage(116);
+  const nmosAt = (rot: 0 | 180): PlacedPart => (rot === 0 ? { id: 'a1', type: 'nmos', x: 11, y: 9, rot: 0 } : { id: 'a1', type: 'nmos', x: 13, y: 9, rot: 180 });
+  it('定義と想定解(誤差 0)', () => {
+    solves(st);
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.03 });
+    expect([st.durationS, st.fastWave]).toEqual([0.2, true]);
+  });
+  it('通らない: ダイオードのまま・何も置かない', () => {
+    const diode = variant(st, {
+      drop: ['p1'],
+      dropWires: ['w1', 'w2', 'w3'],
+      parts: [{ id: 'a1', type: 'diode', x: 14, y: 10, rot: 270 }],
+      wires: [w('z1', [14, 6], [14, 8]), w('z2', [14, 10], [14, 12])],
+    });
+    expectCase(st, diode, 0.1359, false);
+    expectCase(st, variant(st, { drop: ['p1'], dropWires: ['w1', 'w2', 'w3'] }), 0.5409, false);
+  });
+  it('通らない: FET(P)を下に(貫通電流でショート)', () => {
+    const b = variant(st, { drop: ['p1'], parts: [{ id: 'a1', type: 'pmos', x: 11, y: 9, rot: 0 }] });
+    expect(passes(st, b)).toBe(false);
+    expect(evaluateBoard(st, b).sim?.short).not.toBeNull();
+  });
+  it('合格: ダイオードと FET(N)の両方・FET(N)のドレインとソースが逆', () => {
+    const both = variant(st, {
+      parts: [{ id: 'a2', type: 'diode', x: 14, y: 10, rot: 270 }],
+      wires: [w('z1', [14, 6], [14, 8]), w('z2', [14, 10], [14, 12])],
+    });
+    expectCase(st, both, 0, true);
+    // 180 度回すと、ゲートは右、(11,8) がソース・(11,10) がドレインになる
+    const swapped = variant(st, {
+      drop: ['p1'],
+      dropWires: ['w1', 'w2', 'w3'],
+      parts: [nmosAt(180)],
+      wires: [w('z1', [11, 5], [13, 9]), w('z2', [13, 6], [11, 8]), w('z3', [11, 10], [11, 12])],
+    });
+    expectCase(st, swapped, 0, true);
+  });
+});
+
+describe('面 117 昇圧', () => {
+  const st = getStage(117);
+  it('定義と想定解(誤差 0)', () => {
+    solves(st);
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.05 });
+    expect([st.durationS, st.fastWave]).toEqual([0.2, true]);
+    expect(st.kit?.transistor?.types).toEqual(['nmos']);
+  });
+  it('通らない: コイルとコンデンサの値の違い', () => {
+    expectCase(st, variant(st, { value: { p1: 0.047 } }), 0.0976, false);
+    expectCase(st, variant(st, { value: { p1: 0.22 } }), 0.0782, false);
+    expectCase(st, variant(st, { value: { p4: 4.7e-5 } }), 0.0909, false);
+    expectCase(st, variant(st, { value: { p4: 2.2e-4 } }), 0.1022, false);
+  });
+  it('通らない: FET なし・ダイオードが逆・コンデンサなし', () => {
+    expectCase(st, variant(st, { drop: ['p2'], dropWires: ['w1', 'w2'] }), 0.4188, false);
+    const reversed = variant(st, { drop: ['p3'], parts: [{ id: 'a1', type: 'diode', x: 18, y: 4, rot: 180 }] });
+    expectCase(st, reversed, 0.7156, false);
+    expectCase(st, variant(st, { drop: ['p4'], dropWires: ['w8'] }), 0.6329, false);
+  });
+});
+
+describe('面 118 マイナスを作る', () => {
+  const st = getStage(118);
+  it('定義と想定解(誤差 0)', () => {
+    solves(st);
+    expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.04 });
+    expect([st.durationS, st.fastWave]).toEqual([0.2, true]);
+  });
+  it('通らない: コイルとコンデンサの値の違い', () => {
+    expectCase(st, variant(st, { value: { p1: 0.047 } }), 0.0591, false);
+    expectCase(st, variant(st, { value: { p1: 0.22 } }), 0.0772, false);
+    expectCase(st, variant(st, { value: { p3: 4.7e-5 } }), 0.0542, false);
+    expectCase(st, variant(st, { value: { p3: 2.2e-4 } }), 0.0769, false);
+  });
+  it('通らない: ダイオードが逆・降圧の形・コンデンサなし', () => {
+    const reversed = variant(st, { drop: ['p2'], parts: [{ id: 'a1', type: 'diode', x: 14, y: 6, rot: 0 }] });
+    expectCase(st, reversed, 2.2694, false);
+    const buck = variant(st, {
+      drop: ['p1', 'p2'],
+      dropWires: ['w1', 'w2'],
+      parts: [
+        { id: 'a1', type: 'inductor', x: 14, y: 6, rot: 0, value: 0.1 },
+        { id: 'a2', type: 'diode', x: 14, y: 10, rot: 270 },
+      ],
+      wires: [w('z1', [14, 6], [14, 8]), w('z2', [14, 10], [14, 12])],
+    });
+    expectCase(st, buck, 1.3491, false);
+    expectCase(st, variant(st, { drop: ['p3'], dropWires: ['w4', 'w5'] }), 0.4962, false);
+  });
+  it('出力は約 −3.2 V', () => {
+    const ev = evaluateBoard(st, solution(st));
+    const v = ev.sim?.voltages[ev.pointNodes?.['18,6'] ?? 0];
+    expect(v?.[v.length - 1]).toBeCloseTo(-3.22, 1);
   });
 });

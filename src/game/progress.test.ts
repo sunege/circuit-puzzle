@@ -219,7 +219,7 @@ describe('placeableItemCount', () => {
 
 describe('全ステージ', () => {
   it('全ステージが定義されている', () => {
-    expect(allStages()).toHaveLength(112);
+    expect(allStages()).toHaveLength(115);
   });
 });
 

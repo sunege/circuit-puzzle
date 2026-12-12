@@ -1,0 +1,387 @@
+{
+  "id": 116,
+  "title": "ダイオードを FET に",
+  "goal": "ダイオードは電流を通すたびに 0.7 V を失う。ダイオードの代わりに FET を、上の FET と交互に入れて、出力を約 2.9 V まで上げる",
+  "brief": "ダイオードの代わりの FET で約 2.9 V にする",
+  "durationS": 0.2,
+  "dtS": 0.00001,
+  "fastWave": true,
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.03
+  },
+  "board": {
+    "cols": 21,
+    "rows": 13
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 18,
+      "y": 6
+    },
+    {
+      "label": "SW",
+      "x": 13,
+      "y": 6
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 1,
+      "y": 10,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "tri",
+      "type": "acSource",
+      "x": 5,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 4.5,
+        "hz": 1000,
+        "wave": "triangle",
+        "offset": 4.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 5,
+      "y": 2,
+      "rot": 90,
+      "value": 20000,
+      "fixed": true
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "x": 3,
+      "y": 4,
+      "rot": 90,
+      "value": 10000,
+      "fixed": true
+    },
+    {
+      "id": "u1",
+      "type": "opamp",
+      "x": 7,
+      "y": 5,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "q1",
+      "type": "pmos",
+      "x": 11,
+      "y": 5,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "rl",
+      "type": "resistor",
+      "x": 18,
+      "y": 8,
+      "rot": 90,
+      "value": 100,
+      "fixed": true
+    },
+    {
+      "id": "l1",
+      "type": "inductor",
+      "x": 14,
+      "y": 6,
+      "rot": 0,
+      "value": 0.1,
+      "fixed": true
+    },
+    {
+      "id": "c1",
+      "type": "capacitor",
+      "x": 16,
+      "y": 8,
+      "rot": 90,
+      "value": 0.0001,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 1,
+        "y": 10
+      },
+      "to": {
+        "x": 1,
+        "y": 2
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 1,
+        "y": 2
+      },
+      "to": {
+        "x": 5,
+        "y": 2
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 3,
+        "y": 4
+      },
+      "to": {
+        "x": 5,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 5,
+        "y": 4
+      },
+      "to": {
+        "x": 7,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 3,
+        "y": 6
+      },
+      "to": {
+        "x": 3,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 5,
+        "y": 10
+      },
+      "to": {
+        "x": 5,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 5,
+        "y": 6
+      },
+      "to": {
+        "x": 7,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 10,
+        "y": 5
+      },
+      "to": {
+        "x": 11,
+        "y": 5
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 5,
+        "y": 2
+      },
+      "to": {
+        "x": 13,
+        "y": 2
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 13,
+        "y": 2
+      },
+      "to": {
+        "x": 13,
+        "y": 4
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw11",
+      "from": {
+        "x": 13,
+        "y": 6
+      },
+      "to": {
+        "x": 14,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw12",
+      "from": {
+        "x": 18,
+        "y": 6
+      },
+      "to": {
+        "x": 18,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw13",
+      "from": {
+        "x": 18,
+        "y": 10
+      },
+      "to": {
+        "x": 18,
+        "y": 12
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw14",
+      "from": {
+        "x": 16,
+        "y": 6
+      },
+      "to": {
+        "x": 18,
+        "y": 6
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw15",
+      "from": {
+        "x": 16,
+        "y": 6
+      },
+      "to": {
+        "x": 16,
+        "y": 8
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw16",
+      "from": {
+        "x": 16,
+        "y": 10
+      },
+      "to": {
+        "x": 16,
+        "y": 12
+      },
+      "fixed": true
+    }
+  ],
+  "partNames": {
+    "b1": "電源",
+    "rl": "負荷"
+  },
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "kit": {
+    "transistor": {
+      "count": 2,
+      "types": [
+        "nmos",
+        "pmos"
+      ]
+    },
+    "diode": {
+      "count": 1
+    }
+  },
+  "hints": [
+    "上の FET(P)が切れている間だけ、下を通したい",
+    "同じ合図で FET(P)と FET(N)が交互に入る(論理の面の CMOS と同じ形)",
+    "FET(N)のゲートを PWM の合図、ドレインを SW、ソースを GND につなぐ"
+  ],
+  "circuitName": "同期整流(上下が同時に入ると貫通電流で電源が短絡する)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "nmos",
+        "x": 11,
+        "y": 9,
+        "rot": 0
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 11,
+          "y": 5
+        },
+        "to": {
+          "x": 11,
+          "y": 9
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 13,
+          "y": 6
+        },
+        "to": {
+          "x": 13,
+          "y": 8
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 13,
+          "y": 10
+        },
+        "to": {
+          "x": 13,
+          "y": 12
+        }
+      }
+    ]
+  }
+}

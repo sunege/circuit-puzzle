@@ -35,7 +35,7 @@ const cleared = (save: SaveData, ...ids: number[]): SaveData => ({
 });
 
 describe('回路例の並び', () => {
-  it('見本、ワールド 1〜15、シンセ・トレーサー・お絵かきのキットの順で、全 112 面と見本が並ぶ', () => {
+  it('見本、ワールド 1〜15、シンセ・トレーサー・お絵かきのキットの順で、全 115 面と見本が並ぶ', () => {
     const groups = labExampleGroups(createInitialSave());
     expect(groups.map((g) => g.id)).toEqual([0, ...Array.from({ length: 15 }, (_, i) => i + 1), KIT_GROUP_ID, KIT_TRACER_GROUP_ID, KIT_PEN_GROUP_ID]);
     expect(groups[0].items).toHaveLength(LAB_SAMPLES.length);

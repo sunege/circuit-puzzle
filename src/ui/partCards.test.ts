@@ -79,6 +79,7 @@ describe('debutCardType / nextPreview', () => {
     expect(nextPreview(71)?.newPart).toBe('transformer');
     expect(nextPreview(98)?.id).toBe(99);
     expect(nextPreview(99)?.newPart).toBe('multiplier');
-    expect(nextPreview(115)).toBeNull();
+    expect(nextPreview(115)?.id).toBe(116);
+    expect(nextPreview(118)).toBeNull();
   });
 });
