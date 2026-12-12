@@ -28,7 +28,7 @@ export const WORLDS: readonly WorldDef[] = [
   { id: 12, title: 'シンセサイザー 1: 音を作る', stages: [92, 93, 94, 95, 96, 97], opensAfter: 30 },
   { id: 13, title: 'シンセサイザー 2: 音を動かす', stages: [98, 99, 100, 101, 102, 103, 104], opensAfter: 30 },
   { id: 14, title: 'エフェクター', stages: [105, 106, 107, 108, 112, 109, 110, 111], opensAfter: 30 },
-  { id: 15, title: 'DC-DC コンバータ', stages: [113, 114, 115, 116, 117, 118, 119, 120], opensAfter: 30 },
+  { id: 15, title: 'DC-DC コンバータ', stages: [113, 114, 115, 116, 117, 118, 119, 121, 120], opensAfter: 30 },
 ];
 
 // 以下の関数は、ワールドの一覧を省くと WORLDS を使う(テストで並びを入れ替えて確かめられるように引数で受ける)。
