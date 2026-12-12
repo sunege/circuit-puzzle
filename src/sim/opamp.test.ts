@@ -167,4 +167,11 @@ describe('opampModel の切り替え', () => {
     expect(opampModel.next(el, 'low', volts(1, 0, -9), ['high', 'low'])).toBe('linear');
     expect(opampModel.next(el, 'linear', volts(0, 0, 9.5), ['high', 'linear'])).toBe('linear');
   });
+
+  it('収束するとき、線形のまま ±10 V を超えていれば飽和へ戻す(T309)', () => {
+    expect(opampModel.settle?.(el, 'linear', volts(0, 0, -11900))).toBe('low');
+    expect(opampModel.settle?.(el, 'linear', volts(0, 0, 11900))).toBe('high');
+    expect(opampModel.settle?.(el, 'linear', volts(0, 0, 9.5))).toBe('linear');
+    expect(opampModel.settle?.(el, 'high', volts(0, 0, 9))).toBe('high');
+  });
 });

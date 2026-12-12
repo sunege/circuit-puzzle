@@ -136,6 +136,13 @@ describe('面 116 ダイオードを FET に', () => {
     expect(st.judge).toEqual({ type: 'waveform', tolerance: 0.03 });
     expect([st.durationS, st.fastWave]).toEqual([0.2, true]);
   });
+  it('想定解で比較器の出力が ±9 V を超えず、火花の警告が出ない', () => {
+    const ev = evaluateBoard(st, solution(st));
+    expect(ev.sim?.spark).toBeNull();
+    expect(ev.sim?.warnings).toEqual([]);
+    const g = ev.sim?.voltages[ev.pointNodes?.['10,5'] ?? 0] ?? new Float64Array();
+    expect(Math.max(...g.map(Math.abs))).toBeLessThan(9.1);
+  });
   it('通らない: ダイオードのまま・何も置かない', () => {
     const diode = variant(st, {
       drop: ['p1'],

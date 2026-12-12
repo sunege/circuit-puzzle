@@ -26,6 +26,9 @@ import type { ElementSpec, NodeId } from './types';
 /** 1 ステップの中で、状態を持つ素子を切り替えて解き直す回数の上限 */
 export const MAX_DEVICE_ITERATIONS = 40;
 
+/** 線形の解を「あり得ない」とみなす、±OPAMP_VSAT からの超え幅 [V](T309)。境目のわずかな超えでは動かさない。 */
+const OPAMP_SETTLE_MARGIN = 1;
+
 /**
  * 状態ごとに線形な素子(区分線形)のモデル。
  * 1 ステップの中で「今の状態でスタンプ → 解く → 矛盾していれば状態を切り替える」を収束するまで繰り返す。
@@ -41,6 +44,11 @@ export interface StatefulModel<E extends ElementSpec, S extends string> {
    * 「同じ状態に 2 回目に入るなら別の状態にする」のような、素子ごとの規則を書くのに使う。
    */
   next(el: E, state: S, v: (node: NodeId) => number, history: readonly S[]): S;
+  /**
+   * どの素子も切り替えない(収束する)ときにだけ呼ぶ(T309)。今の状態の解があり得ないなら移るべき状態、なければ state。
+   * history を見る next の規則で、あり得ない解に固まるのを外す。
+   */
+  settle?(el: E, state: S, v: (node: NodeId) => number): S;
   /** 1 回の反復で、矛盾した素子をいっせいに切り替える('all')か、1 個だけ切り替える('one')か */
   flip: 'all' | 'one';
   /** flip が 'one' のとき、1 個ずつ数える組の名前。同じ group のモデルはまとめて 1 個。省略時はモデルごと */
@@ -231,6 +239,14 @@ export const opampModel: StatefulModel<OpampSpec, OpampState> = {
     if (to !== state && to !== 'linear' && history.includes(to)) return 'linear';
     return to;
   },
+  // 線形のまま ±VSAT を大きく超えた解は飽和へ戻す(T309)。ほかの素子の切り替えの途中(FET の貫通電流で電源が沈むなど)で
+  // 上下を 1 回ずつ通ると、next は線形から出られず、出力が A·(v₊ − v₋) の何 kV にもなる。
+  settle(el, state, v) {
+    if (state !== 'linear') return state;
+    const out = v(el.out);
+    if (out > OPAMP_VSAT + OPAMP_SETTLE_MARGIN) return 'high';
+    return out < -(OPAMP_VSAT + OPAMP_SETTLE_MARGIN) ? 'low' : state;
+  },
 };
 
 /** kind ごとのモデルの表 */
@@ -315,7 +331,18 @@ export class DeviceBank {
       const best = one.get(key);
       if (!best || this.rank(change) < this.rank(best)) one.set(key, change);
     });
+    if (all.length === 0 && one.size === 0) return this.settleChanges(v);
     return [...all, ...one.values()].sort((a, b) => a.index - b.index);
+  }
+
+  /** 収束するはずのときに、あり得ない解のままの素子(settle)。 */
+  private settleChanges(v: (node: NodeId) => number): Change[] {
+    const out: Change[] = [];
+    this.entries.forEach((e, index) => {
+      const to = e.model.settle?.(e.el, e.state, v) ?? e.state;
+      if (to !== e.state) out.push({ index, to });
+    });
+    return out;
   }
 
   /** propose の結果を当てはめる。 */
