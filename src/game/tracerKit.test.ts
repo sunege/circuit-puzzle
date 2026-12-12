@@ -75,7 +75,7 @@ describe('回路例の欄「カーブトレーサーのキット」', () => {
     const ids = labExampleGroups(createInitialSave()).map((g) => g.id);
     expect(ids.slice(-3)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, 97]);
     expect(KIT_TRACER_GROUP_ID).toBe(98);
-    expect(ids.slice(0, -3)).toEqual(Array.from({ length: 15 }, (_, i) => i));
+    expect(ids.slice(0, -3)).toEqual(Array.from({ length: 16 }, (_, i) => i));
     const g = groupOf(createInitialSave(), KIT_TRACER_GROUP_ID);
     expect(g.title).toBe('カーブトレーサーのキット');
     expect(g.items.map((i) => i.name)).toEqual(['抵抗はまっすぐ', 'ダイオード', 'LED', 'ツェナーダイオード', 'トランジスタ(NPN)', '中の仕組み']);

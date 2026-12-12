@@ -42,8 +42,8 @@ describe('想定解の重なり', () => {
 });
 
 describe('ステージ定義の検証', () => {
-  it('109 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜112 を返す', () => {
-    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112]);
+  it('112 面すべて validateStage を通り、id 順に 1〜47・50〜58・60〜115 を返す', () => {
+    expect(allStages().map((s) => s.id)).toEqual([...Array.from({ length: 47 }, (_, i) => i + 1), 50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115]);
   });
 
   it('coach は面 1 だけ。省略か true だけ受け付ける', () => {
@@ -54,7 +54,7 @@ describe('ステージ定義の検証', () => {
   });
 
   it('存在しない面は例外', () => {
-    expect(() => getStage(113)).toThrow();
+    expect(() => getStage(116)).toThrow();
   });
 
   it('ground がない・盤の外・markers に GND がある定義は拒否する', () => {
@@ -105,9 +105,9 @@ describe('ステージ定義の検証', () => {
   it('全面の GND レールは最下段で、OUT は右端から 2〜3 列目(13 列なら x = 10 か 11)・レールから 4 マス以上・OUT どうしは 3 マス以上離れている', () => {
     for (const stage of allStages()) {
       expect(stage.ground.y).toBe(stage.board.rows - 1);
-      // 論理の面の入力の名前の印(A・B)は信号源の端子に付くので、OUT の位置の規則から外す(T114)
-      const names = stage.judge.type === 'logic' ? stage.judge.inputs : [];
-      const outs = stage.markers.filter((k) => !names.includes(k.label));
+      // 測定点と OUT が対象。論理の面の入力の名前の印(A・B。T114)と、回路の途中の点の印(REF・SW。T308)は外す
+      const probed = new Set(stage.probes.flatMap((p) => (p.kind === 'voltage' ? [p.marker] : [])));
+      const outs = stage.markers.filter((k) => probed.has(k.label) || k.label.startsWith('OUT'));
       for (const m of outs) {
         expect(stage.ground.y - m.y, `ステージ ${stage.id} の ${m.label}`).toBeGreaterThanOrEqual(4);
         // 面 96 は、オペアンプを 180 度回して出力を左に向ける(− から GND への配線が入力の鎖と交わらないため。T229)

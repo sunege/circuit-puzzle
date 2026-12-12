@@ -86,7 +86,7 @@ describe('回路例の欄「お絵かきのキット」', () => {
     const ids = labExampleGroups(createInitialSave()).map((g) => g.id);
     expect(ids.slice(-3)).toEqual([KIT_GROUP_ID, KIT_TRACER_GROUP_ID, KIT_PEN_GROUP_ID]);
     expect(KIT_PEN_GROUP_ID).toBe(97);
-    expect(ids.slice(0, -3)).toEqual(Array.from({ length: 15 }, (_, i) => i));
+    expect(ids.slice(0, -3)).toEqual(Array.from({ length: 16 }, (_, i) => i));
     const g = groupOf(createInitialSave(), KIT_PEN_GROUP_ID);
     expect(g.title).toBe('お絵かきのキット');
     expect(g.items.map((i) => i.name)).toEqual(['ペンの絵をそのまま', '半分にする', '左右を反転', '上へずらす', '角を丸める', '斜めにする', '頭を切る', 'リサージュ', '円を描く']);

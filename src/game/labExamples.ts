@@ -51,7 +51,7 @@ export interface LabExampleGroup {
   items: LabExampleItem[];
 }
 
-/** 欄「シンセのキット」の id(T286。ワールド 1〜14 と見本 0 の外)。 */
+/** 欄「シンセのキット」の id(T286。ワールド 1〜15 と見本 0 の外)。 */
 export const KIT_GROUP_ID = 99;
 /** 欄「カーブトレーサーのキット」の id(T295)。 */
 export const KIT_TRACER_GROUP_ID = 98;

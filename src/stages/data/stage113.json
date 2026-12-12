@@ -1,0 +1,205 @@
+{
+  "id": 113,
+  "title": "PWM を作る",
+  "goal": "スイッチを速く入れたり切ったりして、入っている時間の割合で電圧を決める。その合図(PWM)を、三角波と比べる電圧から作る。+9 V の時間が 2/3 の方形波を OUT に出す",
+  "brief": "+9 V の時間が 2/3 の方形波を OUT に出す",
+  "durationS": 0.005,
+  "dtS": 0.00001,
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "board": {
+    "cols": 15,
+    "rows": 13
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 5
+    },
+    {
+      "label": "REF",
+      "x": 6,
+      "y": 4
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 1,
+      "y": 10,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "tri",
+      "type": "acSource",
+      "x": 5,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 4.5,
+        "hz": 1000,
+        "wave": "triangle",
+        "offset": 4.5
+      },
+      "fixed": true
+    }
+  ],
+  "partNames": {
+    "b1": "電源"
+  },
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "kit": {
+    "opamp": {
+      "count": 1
+    },
+    "resistor": {
+      "count": 3,
+      "values": [
+        4700,
+        10000,
+        20000
+      ]
+    },
+    "diode": {
+      "count": 1
+    }
+  },
+  "hints": [
+    "オペアンプの帰還をつながないと、+ と − のどちらが高いかで ±9 V に振り切れる(比較器)",
+    "三角波が比べる電圧より高い時間が 2/3 になるのは、比べる電圧が 3 V のとき",
+    "9 V → 20 kΩ → REF → 10 kΩ → GND で 3 V。比較器の + に三角波、− に REF"
+  ],
+  "circuitName": "PWM(パルス幅変調)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 5,
+        "y": 2,
+        "rot": 90,
+        "value": 20000
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 3,
+        "y": 4,
+        "rot": 90,
+        "value": 10000
+      },
+      {
+        "id": "p3",
+        "type": "opamp",
+        "x": 7,
+        "y": 5,
+        "rot": 0
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 1,
+          "y": 10
+        },
+        "to": {
+          "x": 1,
+          "y": 2
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 1,
+          "y": 2
+        },
+        "to": {
+          "x": 5,
+          "y": 2
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 3,
+          "y": 4
+        },
+        "to": {
+          "x": 5,
+          "y": 4
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 5,
+          "y": 4
+        },
+        "to": {
+          "x": 7,
+          "y": 4
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 3,
+          "y": 6
+        },
+        "to": {
+          "x": 3,
+          "y": 12
+        }
+      },
+      {
+        "id": "w6",
+        "from": {
+          "x": 5,
+          "y": 10
+        },
+        "to": {
+          "x": 5,
+          "y": 6
+        }
+      },
+      {
+        "id": "w7",
+        "from": {
+          "x": 5,
+          "y": 6
+        },
+        "to": {
+          "x": 7,
+          "y": 6
+        }
+      },
+      {
+        "id": "w8",
+        "from": {
+          "x": 10,
+          "y": 5
+        },
+        "to": {
+          "x": 12,
+          "y": 5
+        }
+      }
+    ]
+  }
+}

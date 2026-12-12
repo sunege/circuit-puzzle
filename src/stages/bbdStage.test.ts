@@ -94,7 +94,7 @@ describe('面 id 112(画面の面 106)遅延を組む(バケツリレー)', () =
   it('ワールド 14 の並び: 108 と 109 の間に入り、画面の番号は 106(112)・107(109)・109(111)', () => {
     expect(WORLDS[13].stages).toEqual([105, 106, 107, 108, 112, 109, 110, 111]);
     expect([105, 106, 107, 108, 112, 109, 110, 111].map((id) => displayNo(id))).toEqual([102, 103, 104, 105, 106, 107, 108, 109]);
-    expect([nextStageId(108), nextStageId(112), nextStageId(111)]).toEqual([112, 109, null]);
+    expect([nextStageId(108), nextStageId(112), nextStageId(111)]).toEqual([112, 109, 113]);
   });
 
   it('id 105〜111 をクリア済みから始めても、112 も 109〜111 も遊べる', () => {
