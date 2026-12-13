@@ -17,7 +17,7 @@ describe('currentChapterId', () => {
   });
   it('全部修了 → 最後の章', () => {
     const last = allChapters().length;
-    expect(last).toBe(11);
+    expect(last).toBe(12);
     expect(currentChapterId(allChapters(), saveWith([...ids(1), ...ids(2), ...ids(3), ...ids(4), ...ids(5), ...ids(6), ...ids(7), ...ids(8), ...ids(9), ...ids(10), ...ids(11)]))).toBe(last);
   });
 });
