@@ -1,0 +1,175 @@
+{
+  "id": 700,
+  "title": "三角の電圧",
+  "goal": "コンデンサに三角の電圧をかけ、流れる電流の形を見る",
+  "durationS": 3,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "電圧",
+      "x": 2,
+      "y": 5
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 5,
+        "hz": 1,
+        "wave": "triangle",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "a1",
+      "type": "ammeter",
+      "x": 8,
+      "y": 8,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 8
+      },
+      "to": {
+        "x": 2,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 2,
+        "y": 5
+      },
+      "to": {
+        "x": 2,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 2,
+        "y": 2
+      },
+      "to": {
+        "x": 8,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 8,
+        "y": 2
+      },
+      "to": {
+        "x": 8,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 8,
+        "y": 6
+      },
+      "to": {
+        "x": 8,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 8,
+        "y": 10
+      },
+      "to": {
+        "x": 8,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 12
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "capacitor",
+      "x": 8,
+      "y": 4,
+      "rot": 90
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "電圧",
+      "label": "電圧"
+    },
+    {
+      "kind": "current",
+      "fixedPartId": "a1",
+      "label": "電流"
+    }
+  ],
+  "limits": {
+    "capacitor": 1
+  },
+  "allowedValues": {
+    "capacitor": [
+      1e-05,
+      0.0001,
+      0.001
+    ]
+  },
+  "hints": [
+    "点線の場所にコンデンサを置きます。"
+  ],
+  "circuitName": "コンデンサと三角波",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "capacitor",
+        "x": 8,
+        "y": 4,
+        "rot": 90,
+        "value": 0.0001
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

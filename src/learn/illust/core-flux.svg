@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <text x="160" y="16" font-size="13" text-anchor="middle" class="il-f-ink">1 つの鉄心に 2 つの巻線</text>
+  <path d="M90 40 H230 V160 H90 Z M122 72 V128 H198 V72 Z" fill-rule="evenodd" class="il-f-soft il-s-ink" stroke-width="2"/>
+  <path d="M106 56 H214 V144 H106 Z" class="il-f-none il-s-accent" stroke-width="2" stroke-dasharray="6 4"/>
+  <polygon points="160,56 150,50 150,62" class="il-f-accent"/>
+  <polygon points="160,144 170,138 170,150" class="il-f-accent"/>
+  <text x="160" y="104" font-size="13" font-weight="700" text-anchor="middle" class="il-f-accent">磁束 Φ</text>
+  <path d="M84 64 L128 70 M84 76 L128 82 M84 88 L128 94 M84 100 L128 106 M84 112 L128 118 M84 124 L128 130 M84 136 L128 142" class="il-f-none il-s-flow" stroke-width="3"/>
+  <path d="M84 64 H44 V86 M44 114 V136 H84" class="il-f-none il-s-ink" stroke-width="2"/>
+  <circle cx="44" cy="100" r="14" class="il-f-card il-s-ink" stroke-width="2"/>
+  <path d="M35 100 Q39.5 92 44 100 T53 100" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="44" y="160" font-size="12" text-anchor="middle" class="il-f-dim">交流</text>
+  <path d="M192 82 L236 88 M192 100 L236 106 M192 118 L236 124" class="il-f-none il-s-flow" stroke-width="3"/>
+  <path d="M236 82 H276 V88 M276 112 V124 H236" class="il-f-none il-s-ink" stroke-width="2"/>
+  <rect x="268" y="88" width="16" height="24" class="il-f-card il-s-ink" stroke-width="2"/>
+  <text x="276" y="140" font-size="12" text-anchor="middle" class="il-f-dim">負荷</text>
+  <text x="62" y="184" font-size="12" text-anchor="middle" class="il-f-ink">一次: N₁ 回</text>
+  <text x="250" y="184" font-size="12" text-anchor="middle" class="il-f-ink">二次: N₂ 回</text>
+  <text x="160" y="184" font-size="12" text-anchor="middle" class="il-f-dim">鉄心</text>
+</svg>

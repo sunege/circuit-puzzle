@@ -1,0 +1,345 @@
+{
+  "id": 715,
+  "title": "コンデンサで平らに",
+  "goal": "平滑のコンデンサに流れる電流と、リップルを見る(ゲームの中だけの電源です。実物のコンセントには、さわらない・つながない)",
+  "durationS": 0.6,
+  "dtS": 0.0001,
+  "board": {
+    "cols": 19,
+    "rows": 15
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 16,
+      "y": 3
+    }
+  ],
+  "ground": {
+    "y": 14
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 12,
+      "rot": 90,
+      "params": {
+        "amplitude": 141.4,
+        "hz": 60,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 16,
+      "y": 5,
+      "rot": 90,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "xf1",
+      "type": "transformer",
+      "x": 4,
+      "y": 4,
+      "rot": 0,
+      "value": 10,
+      "fixed": true
+    },
+    {
+      "id": "d1",
+      "type": "diode",
+      "x": 7,
+      "y": 3,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "d2",
+      "type": "diode",
+      "x": 7,
+      "y": 5,
+      "rot": 0,
+      "fixed": true
+    },
+    {
+      "id": "d3",
+      "type": "diode",
+      "x": 0,
+      "y": 12,
+      "rot": 270,
+      "fixed": true
+    },
+    {
+      "id": "d4",
+      "type": "diode",
+      "x": 7,
+      "y": 10,
+      "rot": 270,
+      "fixed": true
+    },
+    {
+      "id": "a1",
+      "type": "ammeter",
+      "x": 10,
+      "y": 6,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 12
+      },
+      "to": {
+        "x": 2,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 16,
+        "y": 3
+      },
+      "to": {
+        "x": 16,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 16,
+        "y": 7
+      },
+      "to": {
+        "x": 16,
+        "y": 14
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 2,
+        "y": 3
+      },
+      "to": {
+        "x": 4,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 4,
+        "y": 5
+      },
+      "to": {
+        "x": 4,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 4,
+        "y": 12
+      },
+      "to": {
+        "x": 7,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 7,
+        "y": 3
+      },
+      "to": {
+        "x": 7,
+        "y": 1
+      }
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 7,
+        "y": 1
+      },
+      "to": {
+        "x": 0,
+        "y": 1
+      }
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 0,
+        "y": 1
+      },
+      "to": {
+        "x": 0,
+        "y": 10
+      }
+    },
+    {
+      "id": "fw10",
+      "from": {
+        "x": 0,
+        "y": 12
+      },
+      "to": {
+        "x": 0,
+        "y": 14
+      }
+    },
+    {
+      "id": "fw11",
+      "from": {
+        "x": 9,
+        "y": 5
+      },
+      "to": {
+        "x": 9,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw12",
+      "from": {
+        "x": 7,
+        "y": 5
+      },
+      "to": {
+        "x": 7,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw13",
+      "from": {
+        "x": 7,
+        "y": 10
+      },
+      "to": {
+        "x": 7,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw14",
+      "from": {
+        "x": 7,
+        "y": 12
+      },
+      "to": {
+        "x": 7,
+        "y": 14
+      }
+    },
+    {
+      "id": "fw15",
+      "from": {
+        "x": 9,
+        "y": 3
+      },
+      "to": {
+        "x": 10,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw16",
+      "from": {
+        "x": 10,
+        "y": 3
+      },
+      "to": {
+        "x": 16,
+        "y": 3
+      }
+    },
+    {
+      "id": "fw17",
+      "from": {
+        "x": 10,
+        "y": 8
+      },
+      "to": {
+        "x": 10,
+        "y": 14
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "current",
+      "fixedPartId": "a1",
+      "label": "C の電流"
+    }
+  ],
+  "hints": [
+    "整流した出力と GND の間にコンデンサを置きます。"
+  ],
+  "circuitName": "平滑回路(コンデンサインプット)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "capacitor",
+        "x": 10,
+        "y": 3,
+        "rot": 90,
+        "value": 0.001
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 10,
+          "y": 5
+        },
+        "to": {
+          "x": 10,
+          "y": 6
+        }
+      }
+    ]
+  },
+  "lesson": true,
+  "limits": {
+    "capacitor": 1
+  },
+  "allowedValues": {
+    "capacitor": [
+      0.0001,
+      0.00047,
+      0.001,
+      0.0022
+    ],
+    "resistor": [
+      100,
+      1000
+    ]
+  }
+}

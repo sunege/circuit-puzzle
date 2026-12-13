@@ -1,0 +1,205 @@
+{
+  "id": 711,
+  "title": "一次と二次の電流",
+  "goal": "コンセントの交流をトランスで下げ、一次と二次の電流を比べる(ゲームの中だけの電源です。実物のコンセントには、さわらない・つながない)",
+  "durationS": 0.5,
+  "dtS": 0.0001,
+  "board": {
+    "cols": 15,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "入力",
+      "x": 2,
+      "y": 7
+    },
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 141.4,
+        "hz": 60,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "xf1",
+      "type": "transformer",
+      "x": 5,
+      "y": 8,
+      "rot": 0,
+      "value": 10,
+      "fixed": true
+    },
+    {
+      "id": "a1",
+      "type": "ammeter",
+      "x": 5,
+      "y": 9,
+      "rot": 90,
+      "fixed": true
+    },
+    {
+      "id": "a2",
+      "type": "ammeter",
+      "x": 12,
+      "y": 10,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 2,
+        "y": 7
+      },
+      "to": {
+        "x": 5,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 5,
+        "y": 11
+      },
+      "to": {
+        "x": 5,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 8,
+        "y": 7
+      },
+      "to": {
+        "x": 8,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 8,
+        "y": 6
+      },
+      "to": {
+        "x": 12,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 12,
+        "y": 6
+      },
+      "to": {
+        "x": 12,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 8,
+        "y": 9
+      },
+      "to": {
+        "x": 8,
+        "y": 12
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    },
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "current",
+      "fixedPartId": "a1",
+      "label": "一次の電流"
+    },
+    {
+      "kind": "current",
+      "fixedPartId": "a2",
+      "label": "二次の電流"
+    }
+  ],
+  "limits": {
+    "resistor": 1
+  },
+  "allowedValues": {
+    "resistor": [
+      10,
+      100,
+      1000
+    ],
+    "transformer": [
+      5,
+      10,
+      20
+    ]
+  },
+  "hints": [
+    "点線の場所に負荷の抵抗を置きます。"
+  ],
+  "circuitName": "電源トランスと負荷",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 12,
+        "y": 8,
+        "rot": 90,
+        "value": 10
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

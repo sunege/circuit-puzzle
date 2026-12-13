@@ -1,0 +1,1818 @@
+{
+  "id": 11,
+  "title": "数学 1: 変化と積み重ね",
+  "lead": "微分・積分・指数関数を、回路の波形の上で学ぶ。",
+  "worlds": [],
+  "applied": true,
+  "lessons": [
+    {
+      "id": "c11-deriv",
+      "title": "変化の速さ(微分)",
+      "lead": "グラフの傾きで、変化の速さを数で表す。",
+      "stages": [],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "平均の変化の速さ",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 1,
+                "v": 1.97,
+                "text": "1.97 V"
+              },
+              {
+                "t": 2,
+                "v": 3.885,
+                "text": "3.89 V"
+              }
+            ],
+            "caption": "10 kΩ・100 µF・5 V。0.5 秒に閉じる"
+          },
+          "body": [
+            "第 2 章の RC の充電で、OUT は 1 秒に 1.97 V、2 秒に 3.89 V でした。",
+            "この 1 秒の間に 1.92 V 上がったので、**平均の変化の速さ**は 1 秒あたり 1.92 V です。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{\\Delta v}{\\Delta t} = \\frac{3.89 - 1.97}{2 - 1} = 1.92\\,\\mathrm{V}/\\mathrm{s}",
+              "caption": "平均の変化の速さ(V/s)"
+            },
+            "$\\Delta$(デルタ)は「差」の印です。$\\Delta v$ は電圧の差 [V]、$\\Delta t$ は時間の差 [s] です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "2〜3 秒の平均",
+          "question": "OUT は 2 秒に 3.89 V、3 秒に 4.59 V。この間の平均の変化の速さは何 V/s?",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 2,
+                "v": 3.885,
+                "text": "3.89 V"
+              },
+              {
+                "t": 3,
+                "v": 4.589,
+                "text": "4.59 V"
+              }
+            ]
+          },
+          "unit": "V/s",
+          "answer": 0.7,
+          "hint": "$\\frac{\\Delta v}{\\Delta t}$ に、電圧の差と時間の差を入れます。",
+          "explain": "$\\frac{4.59 - 3.89}{3 - 2} = 0.70$ V/s。後になるほど、ゆっくりになります。"
+        },
+        {
+          "kind": "text",
+          "title": "間を縮めると接線",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "tangents": [
+              {
+                "probe": "OUT",
+                "t": 1,
+                "text": "傾き 3.03 V/s"
+              }
+            ]
+          },
+          "body": [
+            "$\\Delta t$ をどんどん小さくすると、2 点を結ぶ線は、その時刻でグラフに触れる**接線**(tangent)に近づきます。",
+            "接線の傾きを、その時刻の**変化の速さ**とします。これが**微分**(derivative)です。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{dv}{dt} = \\lim_{\\Delta t \\to 0} \\frac{\\Delta v}{\\Delta t}",
+              "caption": "微分(ディーブイ・ディーティーと読む)"
+            },
+            "$\\lim$ は「近づけた先の値」(極限、limit)です。1 秒の接線の傾きは 3.03 V/s でした。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "速いのはどちら?",
+          "question": "接線を 1 秒と 2 秒に引きました。OUT の変化が速いのは?",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "tangents": [
+              {
+                "probe": "OUT",
+                "t": 1,
+                "text": "1 秒"
+              },
+              {
+                "probe": "OUT",
+                "t": 2,
+                "text": "2 秒"
+              }
+            ]
+          },
+          "options": [
+            {
+              "label": "1 秒",
+              "why": "1 秒の接線のほうが急です(3.03 V/s と 1.12 V/s)。満ちてくるほど、ゆっくり上がります。",
+              "correct": true
+            },
+            {
+              "label": "2 秒",
+              "why": "2 秒の接線は 1 秒より寝ています。傾きが小さいほど、変化はゆっくりです。"
+            },
+            {
+              "label": "同じ",
+              "why": "接線の傾きが違います。RC の充電は、はじめが速く、だんだん遅くなります。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電流は電荷の速さ",
+          "figure": {
+            "kind": "circuit",
+            "stage": 812,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ],
+            "callouts": [
+              {
+                "part": "p1",
+                "text": "Q = Cv"
+              }
+            ]
+          },
+          "body": [
+            "コンデンサにたまる**電荷** $Q$ [C](クーロン)は、電圧に比例します: $Q = Cv$。",
+            "電流は「1 秒あたりに流れこむ電荷」、つまり電荷の変化の速さです。",
+            {
+              "kind": "formula",
+              "tex": "i = \\frac{dQ}{dt} = C\\,\\frac{dv}{dt}",
+              "caption": "コンデンサの電流(C は容量 [F])"
+            },
+            {
+              "kind": "point",
+              "text": "コンデンサの電流は、**電圧の傾き**に比例する。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "傾きから電流",
+          "question": "1 秒の OUT の傾きは 3.03 V/s。100 µF のコンデンサに流れる電流は何 mA?",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "tangents": [
+              {
+                "probe": "OUT",
+                "t": 1,
+                "text": "3.03 V/s"
+              }
+            ]
+          },
+          "unit": "mA",
+          "answer": 0.303,
+          "hint": "$i = C\\,\\frac{dv}{dt}$。100 µF = 0.0001 F。",
+          "explain": "0.0001 × 3.03 = 0.000303 A = **0.303 mA**。"
+        },
+        {
+          "kind": "text",
+          "title": "電流計と比べる",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "marks": [
+              {
+                "t": 1,
+                "v": 0.000303,
+                "text": "0.303 mA"
+              }
+            ]
+          },
+          "body": [
+            "電流計の線では、1 秒で 0.303 mA。傾きから計算した値と同じです。",
+            "電流の線は、OUT の傾きと同じ形で、はじめが大きく、だんだん 0 へ向かいます。",
+            {
+              "kind": "point",
+              "text": "グラフの傾きを測れば、電流計がなくても電流がわかる。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "傾きが 0 なら",
+          "question": "コンデンサの電圧が変わらない(傾きが 0)とき、流れる電流は?",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "tangents": [
+              {
+                "probe": "OUT",
+                "t": 3,
+                "text": "ほぼ平ら"
+              }
+            ]
+          },
+          "options": [
+            {
+              "label": "0",
+              "why": "$i = C\\,\\frac{dv}{dt}$ で傾きが 0 なら電流も 0。第 2 章の「満ちると止まる」と同じです。",
+              "correct": true
+            },
+            {
+              "label": "いちばん大きい",
+              "why": "電流は電圧の大きさではなく、電圧の**傾き**で決まります。"
+            },
+            {
+              "label": "電圧に比例",
+              "why": "比例するのは電圧の傾きです。電圧が高くても、変わらなければ電流は流れません。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "平均の変化の速さは $\\frac{\\Delta v}{\\Delta t}$。間を縮めた極限が微分 $\\frac{dv}{dt}$(接線の傾き)。",
+        "コンデンサの電流は $i = C\\,\\frac{dv}{dt}$。",
+        "電圧が変わらなければ、コンデンサに電流は流れない。"
+      ]
+    },
+    {
+      "id": "c11-rules",
+      "title": "よく使う微分",
+      "lead": "べき・sin の微分と、コイルの電圧。",
+      "stages": [],
+      "prereq": [
+        "c11-deriv"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "まっすぐなら傾きは一定",
+          "figure": {
+            "kind": "wave",
+            "stage": 700,
+            "show": "reference",
+            "probes": [
+              "電圧"
+            ],
+            "tangents": [
+              {
+                "probe": "電圧",
+                "t": 0.1,
+                "text": "20 V/s"
+              }
+            ],
+            "caption": "5 V・1 Hz の三角の電圧を 100 µF に"
+          },
+          "body": [
+            "この三角の電圧は、0.25 秒で 5 V 上がります。傾きは 20 V/s で一定です。",
+            {
+              "kind": "formula",
+              "tex": "v = at \\;\\Rightarrow\\; \\frac{dv}{dt} = a",
+              "caption": "直線の微分は、その傾き"
+            },
+            "下りの間は −20 V/s です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "三角の電圧から四角の電流",
+          "figure": {
+            "kind": "wave",
+            "stage": 700,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "marks": [
+              {
+                "v": 0.002,
+                "text": "2 mA"
+              }
+            ]
+          },
+          "body": [
+            "コンデンサの電流は $i = C\\,\\frac{dv}{dt}$ でした。",
+            {
+              "kind": "formula",
+              "tex": "i = 100\\,\\mu\\mathrm{F} \\times 20\\,\\mathrm{V}/\\mathrm{s} = 2\\,\\mathrm{mA}"
+            },
+            "上りの間は +2 mA、下りの間は −2 mA。傾きが一定なので、電流は平らな**四角**になります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "べきの微分",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "関数",
+              "微分"
+            ],
+            "rows": [
+              [
+                "5(定数)",
+                "0"
+              ],
+              [
+                "t",
+                "1"
+              ],
+              [
+                "t²",
+                "2t"
+              ],
+              [
+                "t³",
+                "3t²"
+              ],
+              [
+                "tⁿ",
+                "n tⁿ⁻¹"
+              ]
+            ]
+          },
+          "body": [
+            "$t^n$(t の n 乗)の微分は、肩の数を前に出して 1 減らします。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{d}{dt}\\,t^n = n\\,t^{n-1}"
+            },
+            "定数倍はそのまま、足し算は 1 つずつ微分します: $\\frac{d}{dt}\\left(3t^2 + 5\\right) = 6t$。",
+            {
+              "kind": "point",
+              "text": "定数(時間で変わらない数)の微分は 0。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "べきの微分を使う",
+          "question": "$v = 2t^3$ [V] のとき、$t = 2$ 秒の傾き $\\frac{dv}{dt}$ は何 V/s?",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "関数",
+              "微分"
+            ],
+            "rows": [
+              [
+                "t³",
+                "3t²"
+              ],
+              [
+                "2t³",
+                "?"
+              ]
+            ]
+          },
+          "unit": "V/s",
+          "answer": 24,
+          "hint": "$2t^3$ の微分は $6t^2$。",
+          "explain": "$6 \\times 2^2 = 24$ V/s。"
+        },
+        {
+          "kind": "text",
+          "title": "sin の微分は cos",
+          "figure": {
+            "kind": "wave",
+            "stage": 701,
+            "show": "reference",
+            "probes": [
+              "電圧"
+            ],
+            "tangents": [
+              {
+                "probe": "電圧",
+                "t": 0,
+                "text": "31.4 V/s"
+              },
+              {
+                "probe": "電圧",
+                "t": 0.25,
+                "text": "山は 0"
+              }
+            ]
+          },
+          "body": [
+            "sin の電圧 $v = V\\sin\\omega t$ の接線は、0 を上へ横切るところで一番急、山では平らです。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{d}{dt}\\,\\sin\\omega t = \\omega\\cos\\omega t"
+            },
+            "$\\omega$(オメガ)は**角周波数**(angular frequency)$\\omega = 2\\pi f$ [rad/s]。1 Hz なら 6.28 です。",
+            "5 V・1 Hz なら、0 秒の傾きは $5 \\times 6.28 = 31.4$ V/s です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電流は 1/4 周期早い",
+          "figure": {
+            "kind": "wave",
+            "stage": 701,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "marks": [
+              {
+                "t": 0,
+                "v": 0.00314,
+                "text": "3.14 mA"
+              },
+              {
+                "t": 0.25,
+                "text": "電圧の山"
+              }
+            ]
+          },
+          "body": [
+            "コンデンサの電流は電圧の傾きなので、cos の形になります。",
+            {
+              "kind": "formula",
+              "tex": "i = C\\,\\frac{dv}{dt} = C\\omega V\\cos\\omega t"
+            },
+            "山の高さは $C\\omega V$ = 100 µF × 6.28 × 5 V = 3.14 mA。グラフも 3.14 mA です。",
+            {
+              "kind": "point",
+              "text": "電流の山は、電圧の山より **1/4 周期早く**来る。"
+            }
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "周波数を変える",
+          "stage": 701,
+          "part": "v1",
+          "prompt": "周波数を変えて、電流の山の高さを比べよう。$\\omega$ が前に出ることを確かめる。",
+          "options": [
+            {
+              "label": "1 Hz",
+              "hz": 1
+            },
+            {
+              "label": "2 Hz",
+              "hz": 2
+            },
+            {
+              "label": "4 Hz",
+              "hz": 4
+            }
+          ],
+          "view": "wave",
+          "probe": "電流"
+        },
+        {
+          "kind": "choice",
+          "title": "4 Hz の電流",
+          "question": "同じ 5 V で 4 Hz にすると、電流の山は?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 701,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "options": [
+            {
+              "label": "12.6 mA",
+              "why": "$\\omega$ が 4 倍なので $C\\omega V$ も 4 倍。3.14 × 4 = 12.6 mA。",
+              "correct": true
+            },
+            {
+              "label": "3.14 mA",
+              "why": "電圧の山は同じでも、速く揺れるほど傾きが大きくなります。"
+            },
+            {
+              "label": "0.79 mA",
+              "why": "逆です。周波数が高いほど、コンデンサには電流が流れやすくなります。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "中の関数の傾きをかける",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "関数",
+              "微分"
+            ],
+            "rows": [
+              [
+                "sin ωt",
+                "ω cos ωt"
+              ],
+              [
+                "cos ωt",
+                "−ω sin ωt"
+              ],
+              [
+                "e^(at)",
+                "a e^(at)"
+              ],
+              [
+                "e^(−t/τ)",
+                "(−1/τ)·同じ"
+              ]
+            ]
+          },
+          "body": [
+            "$\\sin\\omega t$ は「$\\omega t$ の sin」です。中の $\\omega t$ の傾き $\\omega$ が前に出ました。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{d}{dt}\\,f\\left(g(t)\\right) = f'\\left(g(t)\\right)\\,g'(t)",
+              "caption": "合成関数の微分(chain rule)"
+            },
+            "$f'$ は f の微分です。この章では右の表の形だけ使います。$e$ は 11-5 で扱います。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "コイルの電圧",
+          "figure": {
+            "kind": "wave",
+            "stage": 702,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "tangents": [
+              {
+                "probe": "電流",
+                "t": 0.25,
+                "text": "0.1 A/s"
+              }
+            ],
+            "caption": "±1 V・1 Hz の四角の電圧を 10 H に"
+          },
+          "body": [
+            "コイルは電流の変化に逆らう電圧を出します(第 5 章)。その大きさは電流の傾きに比例します。",
+            {
+              "kind": "formula",
+              "tex": "v = L\\,\\frac{di}{dt}",
+              "caption": "L はインダクタンス(inductance)[H]"
+            },
+            "1 V を 10 H にかけると、電流は 1 秒に 0.1 A ずつ増えます。四角の電圧で、電流は**三角**になります。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "1 H なら",
+          "question": "1 V を 1 H のコイルにかけると、電流は 1 秒に何 A 増える?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 702,
+            "show": "reference",
+            "set": {
+              "p1": 1
+            },
+            "highlight": [
+              "p1"
+            ]
+          },
+          "unit": "A",
+          "answer": 1,
+          "hint": "$\\frac{di}{dt} = \\frac{v}{L}$。",
+          "explain": "1 V ÷ 1 H = **1 A/s**。L が小さいほど、電流は速く変わります。"
+        }
+      ],
+      "summary": [
+        "$\\frac{d}{dt}t^n = n\\,t^{n-1}$、$\\frac{d}{dt}\\sin\\omega t = \\omega\\cos\\omega t$。",
+        "sin の電圧では、コンデンサの電流は 1/4 周期早く、山は $C\\omega V$。",
+        "コイルの電圧は $v = L\\,\\frac{di}{dt}$。"
+      ]
+    },
+    {
+      "id": "c11-integ",
+      "title": "積み重ね(積分)",
+      "lead": "面積で、たまった量を表す。",
+      "stages": [],
+      "prereq": [
+        "c11-deriv"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "電流 × 時間 = 電荷",
+          "figure": {
+            "kind": "wave",
+            "stage": 700,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "areas": [
+              {
+                "probe": "電流",
+                "from": 0,
+                "to": 0.25,
+                "text": "0.5 mC"
+              }
+            ]
+          },
+          "body": [
+            "2 mA が 0.25 秒流れると、たまる電荷は $0.002 \\times 0.25 = 0.0005$ C = 0.5 mC です。",
+            "グラフでは、電流の線と 0 の横線の間の**面積**がその量です。",
+            "面積 0.5 mC を 100 µF で割ると 5 V。三角の電圧が 0 から 5 V へ上がった分です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "変わる電流は細かく分ける",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "areas": [
+              {
+                "probe": "電流",
+                "from": 0,
+                "to": 3,
+                "text": "0.46 mC"
+              }
+            ]
+          },
+          "body": [
+            "電流が変わるときは、細い長方形に分けて足します。幅を 0 に近づけた極限が**積分**(integral)です。",
+            {
+              "kind": "formula",
+              "tex": "Q = \\int_{0}^{3} i\\,dt",
+              "caption": "0 秒から 3 秒までの電流の積分"
+            },
+            "$\\int$(インテグラル)は Sum の S を伸ばした形。$dt$ は「細い時間の幅」です。",
+            "RC の充電の 0〜3 秒では 0.46 mC でした。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "電荷から電圧",
+          "question": "0.46 mC が 100 µF にたまると、電圧は何 V?",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 3,
+                "v": 4.589,
+                "text": "?"
+              }
+            ]
+          },
+          "unit": "V",
+          "answer": 4.6,
+          "hint": "$v = \\frac{Q}{C}$。0.46 mC = 0.00046 C。",
+          "explain": "0.00046 ÷ 0.0001 = **4.6 V**。グラフの 3 秒の OUT(4.59 V)と同じです。"
+        },
+        {
+          "kind": "text",
+          "title": "電圧は電流の積分",
+          "figure": {
+            "kind": "wave",
+            "stage": 700,
+            "show": "reference",
+            "probes": [
+              "電圧"
+            ]
+          },
+          "body": [
+            "$Q = Cv$ と $Q = \\int i\\,dt$ を合わせると、コンデンサの電圧は電流を積み重ねたものです。",
+            {
+              "kind": "formula",
+              "tex": "v = \\frac{1}{C}\\int i\\,dt"
+            },
+            "四角の電流を積み重ねると、まっすぐ上がってまっすぐ下がる**三角**の電圧になります。",
+            {
+              "kind": "point",
+              "text": "微分で三角 → 四角、積分で四角 → 三角。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "コイルは電圧を積む",
+          "figure": {
+            "kind": "wave",
+            "stage": 702,
+            "show": "reference",
+            "probes": [
+              "電圧"
+            ],
+            "areas": [
+              {
+                "probe": "電圧",
+                "from": 0,
+                "to": 0.5,
+                "text": "0.5 V·s"
+              }
+            ]
+          },
+          "body": [
+            "$v = L\\,\\frac{di}{dt}$ をひっくり返すと、コイルの電流は電圧の積分です。",
+            {
+              "kind": "formula",
+              "tex": "i = \\frac{1}{L}\\int v\\,dt"
+            },
+            "1 V が 0.5 秒かかると面積は 0.5 V·s。これを 10 H で割ると 0.05 A です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "電流の山",
+          "question": "面積 0.5 V·s(1 V × 0.5 秒)を 10 H で割ると、電流の山は何 mA?",
+          "figure": {
+            "kind": "wave",
+            "stage": 702,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "marks": [
+              {
+                "t": 0.5,
+                "text": "山"
+              }
+            ]
+          },
+          "unit": "mA",
+          "answer": 50,
+          "hint": "$i = \\frac{1}{L}\\int v\\,dt$。",
+          "explain": "0.5 ÷ 10 = 0.05 A = **50 mA**。グラフも約 50 mA です。"
+        },
+        {
+          "kind": "choice",
+          "title": "負の面積",
+          "question": "電流が負の間(0.25〜0.75 秒)、コンデンサの電圧はどうなる?",
+          "figure": {
+            "kind": "wave",
+            "stage": 700,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "areas": [
+              {
+                "probe": "電流",
+                "from": 0.25,
+                "to": 0.75,
+                "text": "負の面積"
+              }
+            ]
+          },
+          "options": [
+            {
+              "label": "下がる",
+              "why": "0 の横線より下の面積は負として足します。電荷が出ていくので電圧は下がります。",
+              "correct": true
+            },
+            {
+              "label": "上がる",
+              "why": "負の電流は、コンデンサから電荷を運び出します。"
+            },
+            {
+              "label": "変わらない",
+              "why": "電流が 0 でない間は、電荷が出入りして電圧が変わります。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "wave",
+            "stage": 700,
+            "show": "reference",
+            "probes": [
+              "電圧"
+            ]
+          }
+        }
+      ],
+      "summary": [
+        "積分 $\\int i\\,dt$ は、線と 0 の横線の間の面積(下は負)。",
+        "$v = \\frac{1}{C}\\int i\\,dt$、$i = \\frac{1}{L}\\int v\\,dt$。",
+        "四角を積分すると三角になる。"
+      ]
+    },
+    {
+      "id": "c11-ftc",
+      "title": "微分と積分は逆向き",
+      "lead": "積分してから微分すると、元に戻る。",
+      "stages": [],
+      "prereq": [
+        "c11-deriv",
+        "c11-integ"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "2 つの向き",
+          "figure": {
+            "kind": "wave",
+            "stage": 700,
+            "show": "reference",
+            "probes": [
+              "電圧"
+            ],
+            "tangents": [
+              {
+                "probe": "電圧",
+                "t": 0.1,
+                "text": "傾き = i/C"
+              }
+            ]
+          },
+          "body": [
+            "コンデンサの電圧を微分すると電流($\\div C$)、電流を積分すると電圧($\\div C$)でした。",
+            "積み重ねた量の増える速さは、そのとき積んでいる量です。これを**微分積分学の基本定理**(fundamental theorem of calculus)といいます。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{d}{dt}\\int_{0}^{t} f(s)\\,ds = f(t)",
+              "caption": "s は積分の中だけで使う時間の文字"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "原始関数",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "f(t)",
+              "原始関数 F(t)"
+            ],
+            "rows": [
+              [
+                "1",
+                "t"
+              ],
+              [
+                "t",
+                "t²/2"
+              ],
+              [
+                "tⁿ",
+                "tⁿ⁺¹/(n+1)"
+              ],
+              [
+                "cos ωt",
+                "sin ωt / ω"
+              ],
+              [
+                "e^(at)",
+                "e^(at) / a"
+              ]
+            ]
+          },
+          "body": [
+            "微分すると $f$ になる関数 $F$ を、$f$ の**原始関数**(antiderivative)といいます。",
+            "定数を足しても微分は同じなので、原始関数は 1 つに決まりません。",
+            {
+              "kind": "formula",
+              "tex": "\\int f(t)\\,dt = F(t) + K",
+              "caption": "不定積分。K は積分定数"
+            },
+            "微分の表を右から左へ読めば、原始関数の表になります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "面積は差で計算する",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "f(t)",
+              "原始関数 F(t)"
+            ],
+            "rows": [
+              [
+                "t",
+                "t²/2"
+              ],
+              [
+                "3t²",
+                "t³"
+              ]
+            ]
+          },
+          "body": [
+            "決まった区間の積分(**定積分**)は、原始関数の差で計算できます。",
+            {
+              "kind": "formula",
+              "tex": "\\int_{a}^{b} f(t)\\,dt = F(b) - F(a)"
+            },
+            "例: $\\int_0^{2} t\\,dt = \\frac{2^2}{2} - 0 = 2$。底辺 2・高さ 2 の三角形の面積と同じです。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "定積分",
+          "question": "電流 $i = 3t^2$ [mA] が 0 秒から 2 秒まで流れると、運ぶ電荷 $\\int_0^{2} 3t^2\\,dt$ は何 mC?",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "f(t)",
+              "原始関数 F(t)"
+            ],
+            "rows": [
+              [
+                "3t²",
+                "t³"
+              ]
+            ]
+          },
+          "unit": "mC",
+          "answer": 8,
+          "hint": "$3t^2$ の原始関数は $t^3$。$F(2) - F(0)$ を計算します。",
+          "explain": "$2^3 - 0^3 = 8$ mC。"
+        },
+        {
+          "kind": "text",
+          "title": "はじめの値が積分定数",
+          "figure": {
+            "kind": "wave",
+            "stage": 702,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "marks": [
+              {
+                "v": 0,
+                "text": "はじめは 0"
+              }
+            ]
+          },
+          "body": [
+            "回路では、積分定数は**はじめの値**です。",
+            {
+              "kind": "formula",
+              "tex": "i(t) = i(0) + \\frac{1}{L}\\int_{0}^{t} v(s)\\,ds"
+            },
+            "このコイルは電流 0 から始まったので、三角の電流は 0〜50 mA の間を上下します。−25〜+25 mA にはなりません。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "放電ははじめの電圧から",
+          "figure": {
+            "kind": "wave",
+            "stage": 814,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 2,
+                "v": 4.318,
+                "text": "はじめ 4.32 V"
+              }
+            ],
+            "caption": "10 kΩ・100 µF。2 秒で放電へ"
+          },
+          "body": [
+            "2 秒で電池から抵抗へ切り替えると、コンデンサは 4.32 V から放電を始めます。",
+            {
+              "kind": "formula",
+              "tex": "v(t) = v(2) + \\frac{1}{C}\\int_{2}^{t} i(s)\\,ds"
+            },
+            "電流は負(出ていく)なので、電圧は 4.32 V から下がります。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "はじめに 2 V なら",
+          "question": "同じ四角の電流でも、はじめに 2 V たまっていたら、三角の電圧はどうなる?",
+          "figure": {
+            "kind": "wave",
+            "stage": 700,
+            "show": "reference",
+            "probes": [
+              "電圧"
+            ]
+          },
+          "options": [
+            {
+              "label": "2 V 上にずれる",
+              "why": "積分した分に、はじめの 2 V が足されます。形と大きさは同じです。",
+              "correct": true
+            },
+            {
+              "label": "三角が大きくなる",
+              "why": "三角の大きさは電流の面積で決まります。はじめの値は足されるだけです。"
+            },
+            {
+              "label": "四角になる",
+              "why": "形は電流の積分で決まるので、三角のままです。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "積分してから微分すると元に戻る(微分積分学の基本定理)。",
+        "定積分は $F(b) - F(a)$。原始関数には積分定数がある。",
+        "回路の積分定数は、はじめの電圧・電流。"
+      ]
+    },
+    {
+      "id": "c11-exp",
+      "title": "指数関数と e",
+      "lead": "傾きが自分と同じ関数と、時定数の意味。",
+      "stages": [],
+      "prereq": [
+        "c11-rules"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "同じ割合で増える",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "t",
+              "2^t",
+              "増え方"
+            ],
+            "rows": [
+              [
+                "0",
+                "1",
+                "+1"
+              ],
+              [
+                "1",
+                "2",
+                "+2"
+              ],
+              [
+                "2",
+                "4",
+                "+4"
+              ],
+              [
+                "3",
+                "8",
+                "+8"
+              ]
+            ]
+          },
+          "body": [
+            "$2^t$ は 1 秒ごとに 2 倍になります。このような $a^t$ を**指数関数**(exponential function)といいます。",
+            "増える速さは、いまの値に比例します: 値が 2 倍なら、増える速さも 2 倍です。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{d}{dt}\\,a^t = k\\,a^t",
+              "caption": "k は a で決まる定数"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ネイピア数 e",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "n",
+              "(1 + 1/n)ⁿ"
+            ],
+            "rows": [
+              [
+                "1",
+                "2"
+              ],
+              [
+                "10",
+                "2.594"
+              ],
+              [
+                "100",
+                "2.705"
+              ],
+              [
+                "1000",
+                "2.717"
+              ],
+              [
+                "→ ∞",
+                "e = 2.718…"
+              ]
+            ],
+            "caption": "n を大きくすると e に近づく"
+          },
+          "body": [
+            "$k = 1$ になる a を $e$ とします(ネイピア数、Napier's number)。$e = 2.71828\\ldots$",
+            {
+              "kind": "formula",
+              "tex": "\\frac{d}{dt}\\,e^t = e^t,\\quad \\frac{d}{dt}\\,e^{at} = a\\,e^{at}"
+            },
+            "$e^t$ は「微分しても変わらない」関数です。$e^{at}$ は 11-2 の合成関数の微分で $a$ が前に出ます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "自然対数",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "y",
+              "ln y"
+            ],
+            "rows": [
+              [
+                "1",
+                "0"
+              ],
+              [
+                "2",
+                "0.693"
+              ],
+              [
+                "e",
+                "1"
+              ],
+              [
+                "10",
+                "2.303"
+              ]
+            ]
+          },
+          "body": [
+            "$e^x = y$ となる $x$ を、$y$ の**自然対数**(natural logarithm)$\\ln y$ といいます。",
+            {
+              "kind": "formula",
+              "tex": "e^{\\ln y} = y,\\quad \\ln\\left(e^x\\right) = x"
+            },
+            "指数と対数は逆の向きの計算です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "減っていく指数",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "marks": [
+              {
+                "t": 0.5,
+                "v": 0.0005,
+                "text": "0.5 mA"
+              },
+              {
+                "t": 1.5,
+                "v": 0.000184,
+                "text": "τ 後に 37%"
+              }
+            ]
+          },
+          "body": [
+            "RC の充電の電流は、閉じてから $e^{-t/\\tau}$ の形で減ります。",
+            {
+              "kind": "formula",
+              "tex": "i = I_0\\,e^{-t/\\tau},\\quad \\frac{di}{dt} = -\\frac{i}{\\tau}",
+              "caption": "τ は時定数 RC [s]"
+            },
+            "減る速さが、いまの値に比例します。だから τ ごとに同じ割合(37%)に減ります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "はじめの接線は τ で届く",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "tangents": [
+              {
+                "probe": "OUT",
+                "t": 0.51,
+                "text": "はじめの傾き"
+              }
+            ],
+            "marks": [
+              {
+                "v": 5,
+                "text": "5 V"
+              },
+              {
+                "t": 1.5,
+                "text": "τ 後"
+              }
+            ]
+          },
+          "body": [
+            "閉じた直後の OUT の傾きは $\\frac{5\\,\\mathrm{V}}{\\tau}$ = 5 V/s です。",
+            "この傾きのまま上がり続ければ、ちょうど τ = 1 秒で 5 V に届きます。これが時定数の、もう 1 つの意味です。",
+            {
+              "kind": "point",
+              "text": "実際は傾きがだんだん小さくなるので、τ 秒では 63% までしか届かない。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "63% の正体",
+          "question": "$1 - e^{-1}$ は何 %?(閉じて τ 後の OUT が 5 V の何 % か)",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 1.5,
+                "v": 3.16,
+                "text": "3.16 V"
+              }
+            ]
+          },
+          "unit": "%",
+          "answer": 63.2,
+          "hint": "$e^{-1} = \\frac{1}{e} \\approx 0.368$。",
+          "explain": "$1 - 0.368 = 0.632$ = **63.2%**。5 V × 0.632 = 3.16 V で、グラフと同じです。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "number",
+          "title": "半分になる時間",
+          "question": "電流が $e^{-t/\\tau}$ で減るとき、半分になるのは τ の何倍の時間?",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "marks": [
+              {
+                "t": 0.5,
+                "v": 0.0005,
+                "text": "0.5 mA"
+              },
+              {
+                "v": 0.00025,
+                "text": "半分"
+              }
+            ]
+          },
+          "unit": "倍",
+          "answer": 0.693,
+          "hint": "$e^{-t/\\tau} = \\frac{1}{2}$ の両辺の $\\ln$ をとります。$\\ln\\frac{1}{2} = -\\ln 2$。",
+          "explain": "$\\frac{t}{\\tau} = \\ln 2 = 0.693$。閉じて 0.69 秒(1.19 秒)で 0.25 mA です。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "choice",
+          "title": "τ を 2 倍に",
+          "question": "容量を 2 倍にして τ を 2 倍にすると、閉じた直後の OUT の傾きは?",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "tangents": [
+              {
+                "probe": "OUT",
+                "t": 0.51,
+                "text": "V/τ"
+              }
+            ]
+          },
+          "options": [
+            {
+              "label": "半分",
+              "why": "はじめの傾きは $\\frac{V}{\\tau}$。τ が 2 倍なら半分です。",
+              "correct": true
+            },
+            {
+              "label": "2 倍",
+              "why": "τ が大きいほど、ゆっくり上がります。"
+            },
+            {
+              "label": "変わらない",
+              "why": "はじめの傾きは $\\frac{V}{\\tau}$ で、τ で変わります。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "$\\frac{d}{dt}e^{at} = a\\,e^{at}$。e = 2.718…、$\\ln$ は e の指数の逆。",
+        "$e^{-t/\\tau}$ は τ ごとに 37% に減る。",
+        "はじめの接線は τ 秒で最後の値に届く。"
+      ]
+    },
+    {
+      "id": "c11-ode",
+      "title": "微分方程式を解く",
+      "lead": "回路の決まりから式を立て、RC の充電の式を導く。",
+      "stages": [],
+      "prereq": [
+        "c11-ftc",
+        "c11-exp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "回路から式を立てる",
+          "figure": {
+            "kind": "circuit",
+            "stage": 812,
+            "show": "reference",
+            "highlight": [
+              "r1",
+              "p1"
+            ],
+            "callouts": [
+              {
+                "part": "r1",
+                "text": "Ri"
+              },
+              {
+                "part": "p1",
+                "text": "v"
+              }
+            ]
+          },
+          "body": [
+            "閉じたあと、電池の 5 V は抵抗とコンデンサに分かれます: $V = Ri + v$。",
+            "コンデンサの電流は $i = C\\,\\frac{dv}{dt}$ なので、",
+            {
+              "kind": "formula",
+              "tex": "RC\\,\\frac{dv}{dt} + v = V"
+            },
+            "未知の関数 $v(t)$ とその微分を含む式を、**微分方程式**(differential equation)といいます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "変数を分ける",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "関数",
+              "v で微分"
+            ],
+            "rows": [
+              [
+                "ln v",
+                "1/v"
+              ],
+              [
+                "ln(V − v)",
+                "−1/(V − v)"
+              ]
+            ]
+          },
+          "body": [
+            "$v$ を左へ、$t$ を右へ集めます(**変数分離**、separation of variables)。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{dv}{V - v} = \\frac{dt}{RC}"
+            },
+            "両辺を積分します。左は $\\ln$ の微分を逆に使います。",
+            {
+              "kind": "formula",
+              "tex": "-\\ln\\left(V - v\\right) = \\frac{t}{RC} + K"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "はじめの値で決める",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 0.5,
+                "text": "t = 0"
+              },
+              {
+                "t": 1.5,
+                "v": 3.16,
+                "text": "t = τ"
+              }
+            ]
+          },
+          "body": [
+            "閉じた瞬間($t = 0$)は $v = 0$ なので $K = -\\ln V$。代入して整理します。",
+            {
+              "kind": "formula",
+              "tex": "\\ln\\frac{V - v}{V} = -\\frac{t}{RC}"
+            },
+            {
+              "kind": "formula",
+              "tex": "v = V\\left(1 - e^{-t/RC}\\right)",
+              "caption": "RC の充電の式"
+            },
+            {
+              "kind": "point",
+              "text": "$RC$ = τ。式からも、τ ごとに残りが 37% になることがわかる。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "2τ 後の電圧",
+          "question": "5 V・τ = 1 秒で、充電を始めて 2 秒後の電圧は何 V?",
+          "figure": {
+            "kind": "wave",
+            "stage": 814,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 2,
+                "text": "2 秒"
+              }
+            ]
+          },
+          "unit": "V",
+          "answer": 4.32,
+          "hint": "$5\\left(1 - e^{-2}\\right)$。$e^{-2} \\approx 0.135$。",
+          "explain": "$5 \\times (1 - 0.135) = 4.32$ V。グラフの 2 秒も 4.32 V です。"
+        },
+        {
+          "kind": "text",
+          "title": "放電の式",
+          "figure": {
+            "kind": "wave",
+            "stage": 814,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 2,
+                "v": 4.318,
+                "text": "V₀ = 4.32 V"
+              },
+              {
+                "t": 3,
+                "v": 1.589,
+                "text": "1.59 V"
+              }
+            ]
+          },
+          "body": [
+            "電池を外すと、式の右辺が 0 になります。はじめの電圧を $V_0$ とすると、",
+            {
+              "kind": "formula",
+              "tex": "RC\\,\\frac{dv}{dt} + v = 0 \\;\\Rightarrow\\; v = V_0\\,e^{-t/RC}"
+            },
+            "4.32 V から放電して 1 秒後(3 秒)は $4.32 \\times 0.368 = 1.59$ V。グラフも 1.59 V です。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "容量を変える",
+          "stage": 812,
+          "part": "p1",
+          "prompt": "容量を変えて、式の τ = RC が変わる様子を見よう。",
+          "options": [
+            {
+              "label": "10 µF",
+              "value": 1e-05
+            },
+            {
+              "label": "100 µF",
+              "value": 0.0001
+            },
+            {
+              "label": "1000 µF",
+              "value": 0.001
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT"
+        },
+        {
+          "kind": "choice",
+          "title": "落ち着いた先",
+          "question": "十分に時間がたって $\\frac{dv}{dt} = 0$ になると、$RC\\,\\frac{dv}{dt} + v = V$ から $v$ は?",
+          "figure": {
+            "kind": "wave",
+            "stage": 812,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "tangents": [
+              {
+                "probe": "OUT",
+                "t": 3,
+                "text": "傾き → 0"
+              }
+            ]
+          },
+          "options": [
+            {
+              "label": "$v = V$",
+              "why": "傾きの項が 0 なので $v = V$。電池と同じ 5 V に落ち着きます。",
+              "correct": true
+            },
+            {
+              "label": "$v = 0$",
+              "why": "0 になるのは放電(右辺が 0)のときです。"
+            },
+            {
+              "label": "$v = RC$",
+              "why": "$RC$ は時間 [s] で、電圧ではありません。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "回路の決まりから $RC\\,\\frac{dv}{dt} + v = V$ を立てる。",
+        "変数分離で解くと $v = V\\left(1 - e^{-t/RC}\\right)$、放電は $V_0\\,e^{-t/RC}$。",
+        "積分定数は、はじめの電圧で決まる。"
+      ]
+    },
+    {
+      "id": "c11-osc",
+      "title": "揺れの方程式",
+      "lead": "2 回微分すると符号が逆で元に戻る。LC の揺れの式。",
+      "stages": [],
+      "prereq": [
+        "c11-rules",
+        "c11-ode"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "LC の式を立てる",
+          "figure": {
+            "kind": "circuit",
+            "stage": 703,
+            "show": "reference",
+            "highlight": [
+              "l1",
+              "p1"
+            ]
+          },
+          "body": [
+            "0.5 秒でコンデンサをコイルにつなぎかえます。コイルの電圧はコンデンサの電圧、コイルの電流はコンデンサから出る電流です。",
+            {
+              "kind": "formula",
+              "tex": "v = L\\,\\frac{di}{dt},\\quad i = -C\\,\\frac{dv}{dt}"
+            },
+            "2 つを合わせると、$v$ を 2 回微分した**2 階微分**(second derivative)の式になります。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{d^2 v}{dt^2} = -\\frac{1}{LC}\\,v"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "2 回微分して逆向きに戻る",
+          "figure": {
+            "kind": "wave",
+            "stage": 703,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.45,
+            "caption": "10 H・100 µF・5 V"
+          },
+          "body": [
+            "cos は 2 回微分すると、$-\\omega^2$ 倍の自分に戻ります。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{d^2}{dt^2}\\cos\\omega t = -\\omega^2\\cos\\omega t"
+            },
+            "式と比べると $\\omega^2 = \\frac{1}{LC}$。揺れの角周波数が決まります。",
+            {
+              "kind": "formula",
+              "tex": "\\omega = \\frac{1}{\\sqrt{LC}},\\quad f = \\frac{1}{2\\pi\\sqrt{LC}}"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "周波数を求める",
+          "question": "10 H と 100 µF の揺れの周波数は何 Hz?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 703,
+            "show": "reference",
+            "highlight": [
+              "l1",
+              "p1"
+            ],
+            "callouts": [
+              {
+                "part": "l1",
+                "text": "10 H"
+              },
+              {
+                "part": "p1",
+                "text": "100 µF"
+              }
+            ]
+          },
+          "unit": "Hz",
+          "answer": 5.03,
+          "hint": "$LC = 10 \\times 0.0001 = 0.001$、$\\sqrt{0.001} \\approx 0.0316$。",
+          "explain": "$\\omega = 1/0.0316 = 31.6$ rad/s、$f = 31.6/6.28 = $ **5.03 Hz**。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
+          "title": "グラフで周期を確かめる",
+          "figure": {
+            "kind": "wave",
+            "stage": 703,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.45,
+            "marks": [
+              {
+                "t": 0.5,
+                "text": "0.5 秒"
+              },
+              {
+                "t": 0.7,
+                "text": "0.7 秒"
+              }
+            ]
+          },
+          "body": [
+            "5.03 Hz なら周期は約 0.2 秒です。",
+            "グラフでは 0.5 秒の山の次の山が 0.7 秒。周期 0.2 秒で合っています。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電流は 1/4 周期ずれる",
+          "figure": {
+            "kind": "wave",
+            "stage": 703,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "fromS": 0.45,
+            "marks": [
+              {
+                "t": 0.55,
+                "v": -0.0157,
+                "text": "15.7 mA"
+              }
+            ]
+          },
+          "body": [
+            "$v = V\\cos\\omega t$ なら、電流は $i = -C\\,\\frac{dv}{dt} = C\\omega V\\sin\\omega t$。",
+            "電流の山は $C\\omega V = V\\sqrt{\\frac{C}{L}}$ = 5 × 0.00316 = 15.8 mA。グラフは 15.7 mA です。",
+            {
+              "kind": "point",
+              "text": "電圧が 0 を横切るとき、電流が山(谷)になる。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "電圧が 0 のとき",
+          "question": "電圧が 0 を横切る瞬間、エネルギーはどこにある?",
+          "figure": {
+            "kind": "wave",
+            "stage": 703,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.45,
+            "marks": [
+              {
+                "t": 0.55,
+                "text": "電圧 0"
+              }
+            ]
+          },
+          "options": [
+            {
+              "label": "コイル",
+              "why": "電流が山なので、コイルの $\\frac{1}{2}Li^2$ にあります。",
+              "correct": true
+            },
+            {
+              "label": "コンデンサ",
+              "why": "コンデンサのエネルギー $\\frac{1}{2}Cv^2$ は、電圧が 0 なら 0 です。"
+            },
+            {
+              "label": "なくなった",
+              "why": "抵抗がなければ、エネルギーはコイルとコンデンサを行き来するだけです。"
+            }
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "容量を変える",
+          "stage": 703,
+          "part": "p1",
+          "prompt": "容量を変えて、周期が $\\sqrt{C}$ で変わる様子を見よう。",
+          "options": [
+            {
+              "label": "10 µF",
+              "value": 1e-05
+            },
+            {
+              "label": "100 µF",
+              "value": 0.0001
+            },
+            {
+              "label": "1000 µF",
+              "value": 0.001
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.45
+        },
+        {
+          "kind": "text",
+          "title": "抵抗があると減っていく",
+          "figure": {
+            "kind": "wave",
+            "stage": 843,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "caption": "100 Ω を入れた LC(第 5 章)"
+          },
+          "body": [
+            "100 Ω の抵抗を入れると、式に傾きの項が加わります(q はコンデンサの電荷)。",
+            {
+              "kind": "formula",
+              "tex": "L\\,\\frac{d^2 q}{dt^2} + R\\,\\frac{dq}{dt} + \\frac{q}{C} = 0"
+            },
+            "解は $e^{-\\alpha t}\\cos\\omega t$ の形で、揺れながら減ります。$\\alpha = \\frac{R}{2L}$ = 5 /s です。"
+          ]
+        }
+      ],
+      "summary": [
+        "LC の式は $\\frac{d^2v}{dt^2} = -\\frac{1}{LC}\\,v$。",
+        "解は cos で、$f = \\frac{1}{2\\pi\\sqrt{LC}}$。電流は 1/4 周期ずれ、山は $V\\sqrt{C/L}$。",
+        "抵抗があると $e^{-\\alpha t}$ で減る($\\alpha = R/2L$)。"
+      ]
+    }
+  ]
+}

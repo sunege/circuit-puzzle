@@ -1,0 +1,1689 @@
+{
+  "id": 12,
+  "title": "電源アダプタ",
+  "lead": "コンセントの交流から 5 V の直流を作る回路を、式で見積もって確かめる。",
+  "worlds": [
+    9
+  ],
+  "applied": true,
+  "lessons": [
+    {
+      "id": "c12-rms",
+      "title": "実効値",
+      "lead": "100 V の交流の山は 141 V。熱で比べた電圧。",
+      "stages": [
+        72
+      ],
+      "prereq": [
+        "c11-integ"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "100 V なのに山は 141 V",
+          "figure": {
+            "kind": "wave",
+            "stage": 711,
+            "show": "reference",
+            "probes": [
+              "入力"
+            ],
+            "marks": [
+              {
+                "v": 141.4,
+                "text": "山 141 V"
+              }
+            ],
+            "fromS": 0.45
+          },
+          "body": [
+            "コンセントの「AC 100 V」は、山の高さではありません。山は約 **141 V** です。",
+            "100 V は**実効値**(RMS 値、effective value)という、熱で比べた電圧です。",
+            "ワールド 9 の電源は、本物と同じ 141 V・60 Hz(西日本。東日本は 50 Hz)です。",
+            {
+              "kind": "warn",
+              "text": "本物のコンセントは危険です。さわらない・つながない。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "熱で比べる",
+          "figure": {
+            "kind": "illust",
+            "name": "heat",
+            "alt": "抵抗が熱を出す図"
+          },
+          "body": [
+            "抵抗が出す熱(電力)は $p = \\frac{v^2}{R}$。交流では、時間とともに変わります。",
+            "1 周期の平均の電力が、ある直流の電圧と同じになるとき、その直流の電圧を実効値 $V_\\mathrm{rms}$ とします。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{V_\\mathrm{rms}^2}{R} = \\frac{1}{T}\\int_{0}^{T} \\frac{v^2}{R}\\,dt",
+              "caption": "T は周期 [s]"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "2 乗を回路で作る",
+          "figure": {
+            "kind": "circuit",
+            "stage": 710,
+            "show": "reference",
+            "highlight": [
+              "m1"
+            ],
+            "callouts": [
+              {
+                "part": "m1",
+                "text": "X × Y ÷ 10"
+              }
+            ]
+          },
+          "body": [
+            "**乗算器**(multiplier)は、X と Y の電圧をかけて 10 で割った電圧を出す部品です。",
+            "X と Y に同じ電圧をつなぐと、$\\frac{v^2}{10}$ が出ます。",
+            "山 5 V の交流を入れてみます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "2 乗の平均は山の半分",
+          "figure": {
+            "kind": "wave",
+            "stage": 710,
+            "show": "reference",
+            "probes": [
+              "2 乗"
+            ],
+            "areas": [
+              {
+                "probe": "2 乗",
+                "from": 0.016666666666666666,
+                "to": 0.03333333333333333,
+                "text": "1 周期"
+              }
+            ],
+            "marks": [
+              {
+                "v": 1.25,
+                "text": "平均 1.25 V"
+              }
+            ]
+          },
+          "body": [
+            "2 乗はいつも 0 以上。山は $\\frac{25}{10} = 2.5$ V で、平均はちょうど半分の 1.25 V です。",
+            {
+              "kind": "formula",
+              "tex": "\\sin^2\\omega t = \\frac{1 - \\cos 2\\omega t}{2}",
+              "caption": "cos の部分は平均すると 0"
+            },
+            "1 周期の面積 ÷ 周期 = 1.25 V。グラフで測った値も 1.25 V です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "実効値の式",
+          "figure": {
+            "kind": "wave",
+            "stage": 710,
+            "show": "reference",
+            "probes": [
+              "入力"
+            ],
+            "marks": [
+              {
+                "v": 3.54,
+                "text": "実効値 3.54 V"
+              }
+            ]
+          },
+          "body": [
+            "2 乗(square)して、平均(mean)して、平方根(root)をとるので **RMS** です。",
+            {
+              "kind": "formula",
+              "tex": "V_\\mathrm{rms} = \\sqrt{\\frac{1}{T}\\int_{0}^{T} v^2\\,dt} = \\frac{V_\\mathrm{p}}{\\sqrt{2}}",
+              "caption": "$V_\\mathrm{p}$ は山の高さ"
+            },
+            "山 5 V なら $\\sqrt{10 \\times 1.25} = 3.54$ V = $\\frac{5}{\\sqrt{2}}$ です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "100 V の山",
+          "question": "実効値 100 V の交流の山は何 V?",
+          "figure": {
+            "kind": "wave",
+            "stage": 711,
+            "show": "reference",
+            "probes": [
+              "入力"
+            ],
+            "fromS": 0.45
+          },
+          "unit": "V",
+          "answer": 141,
+          "hint": "$V_\\mathrm{p} = \\sqrt{2}\\,V_\\mathrm{rms}$。$\\sqrt{2} \\approx 1.414$。",
+          "explain": "100 × 1.414 = **141 V**。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "choice",
+          "title": "ふつうの平均では?",
+          "question": "sin の電圧の、1 周期のふつうの平均は?",
+          "figure": {
+            "kind": "wave",
+            "stage": 710,
+            "show": "reference",
+            "probes": [
+              "入力"
+            ],
+            "areas": [
+              {
+                "probe": "入力",
+                "from": 0.016666666666666666,
+                "to": 0.025,
+                "text": "正"
+              },
+              {
+                "probe": "入力",
+                "from": 0.025,
+                "to": 0.03333333333333333,
+                "text": "負"
+              }
+            ]
+          },
+          "options": [
+            {
+              "label": "0 V",
+              "why": "正の面積と負の面積が打ち消し合います。だから 2 乗してから平均します。",
+              "correct": true
+            },
+            {
+              "label": "山の半分",
+              "why": "山の半分になるのは、2 乗の平均です。"
+            },
+            {
+              "label": "実効値と同じ",
+              "why": "ふつうの平均は 0 なので、熱の目安になりません。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "トランスの出力",
+          "question": "トランスで 1/10 にした出力は、山 14.1 V です。実効値は何 V?",
+          "figure": {
+            "kind": "wave",
+            "stage": 711,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "remove": [
+              "p1"
+            ],
+            "marks": [
+              {
+                "v": 14.1,
+                "text": "14.1 V"
+              }
+            ],
+            "fromS": 0.45
+          },
+          "unit": "V",
+          "answer": 10,
+          "hint": "$V_\\mathrm{rms} = \\frac{V_\\mathrm{p}}{\\sqrt{2}}$。",
+          "explain": "14.1 ÷ 1.414 = **10 V**。100 V の 1/10 です。",
+          "tolerance": 0.03
+        }
+      ],
+      "summary": [
+        "実効値は、同じ熱を出す直流の電圧。$V_\\mathrm{rms} = \\sqrt{\\frac{1}{T}\\int_0^T v^2\\,dt}$。",
+        "sin なら $V_\\mathrm{rms} = V_\\mathrm{p}/\\sqrt{2}$。AC 100 V の山は 141 V。",
+        "ふつうの平均は 0 なので、2 乗してから平均する。"
+      ]
+    },
+    {
+      "id": "c12-xformer",
+      "title": "トランスの原理",
+      "lead": "磁束の変化で、電圧を巻数の比に変える。",
+      "stages": [
+        72,
+        74
+      ],
+      "prereq": [
+        "c11-rules",
+        "c12-rms"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "鉄心と 2 つの巻線",
+          "figure": {
+            "kind": "illust",
+            "name": "core-flux",
+            "alt": "鉄心に一次と二次の巻線が巻かれ、磁束が鉄心の中を回る図"
+          },
+          "body": [
+            "**トランス**(transformer)は、1 つの鉄心に 2 つの巻線を巻いたものです。",
+            "一次巻線の交流が鉄心に**磁束** $\\Phi$ [Wb] を作り、その変化が二次巻線に電圧を生みます(**電磁誘導**、electromagnetic induction)。",
+            {
+              "kind": "formula",
+              "tex": "v = N\\,\\frac{d\\Phi}{dt}",
+              "caption": "ファラデーの法則。N は巻数"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "巻数の比で電圧が決まる",
+          "figure": {
+            "kind": "wave",
+            "stage": 711,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "remove": [
+              "p1"
+            ],
+            "marks": [
+              {
+                "v": 14.1,
+                "text": "14.1 V"
+              }
+            ],
+            "fromS": 0.45
+          },
+          "body": [
+            "同じ磁束が両方の巻線を通るので、電圧は巻数に比例します。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{v_1}{v_2} = \\frac{N_1}{N_2} = n",
+              "caption": "n は巻数比"
+            },
+            "部品の値は巻数比 n です。10 なら 141 V が 14.1 V になります。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "巻数比を変える",
+          "stage": 711,
+          "part": "xf1",
+          "prompt": "巻数比を変えて、OUT の山を比べよう(負荷 10 Ω)。",
+          "options": [
+            {
+              "label": "5",
+              "value": 5
+            },
+            {
+              "label": "10",
+              "value": 10
+            },
+            {
+              "label": "20",
+              "value": 20
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.45
+        },
+        {
+          "kind": "text",
+          "title": "電流は逆の比",
+          "figure": {
+            "kind": "wave",
+            "stage": 711,
+            "show": "reference",
+            "probes": [
+              "一次の電流",
+              "二次の電流"
+            ],
+            "fromS": 0.45
+          },
+          "body": [
+            "トランスは電力をほとんど失わないので、$v_1 i_1 \\approx v_2 i_2$。電流は電圧と逆の比になります。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{i_2}{i_1} \\approx n"
+            },
+            "負荷 10 Ω では、二次 1.18 A に対して一次は 0.123 A(約 1/10)です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "一次の電流",
+          "question": "巻数比 10 のトランスで、二次に 1 A 流すと、一次には約何 A 流れる?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 711,
+            "show": "reference",
+            "highlight": [
+              "xf1"
+            ]
+          },
+          "unit": "A",
+          "answer": 0.1,
+          "hint": "$i_1 \\approx \\frac{i_2}{n}$。",
+          "explain": "1 ÷ 10 = **0.1 A**。電圧を下げると、電流は増やせます。"
+        },
+        {
+          "kind": "text",
+          "title": "負荷がなくても流れる",
+          "figure": {
+            "kind": "wave",
+            "stage": 711,
+            "show": "reference",
+            "probes": [
+              "一次の電流"
+            ],
+            "remove": [
+              "p1"
+            ],
+            "marks": [
+              {
+                "v": 0.0375,
+                "text": "37.5 mA"
+              }
+            ],
+            "fromS": 0.45
+          },
+          "body": [
+            "負荷を外しても、一次には 37.5 mA 流れます。鉄心に磁束を作るための**磁化電流**(magnetizing current)です。",
+            "一次巻線は 10 H のコイルなので、11-2 の $v = L\\,\\frac{di}{dt}$ から、山は $\\frac{V_\\mathrm{p}}{\\omega L_1}$ です。",
+            {
+              "kind": "point",
+              "text": "磁化電流は電圧より 1/4 周期遅れる。平均すると電力を使わない。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "磁化電流",
+          "question": "一次のインダクタンス 10 H に、山 141 V・60 Hz をかけます。磁化電流の山は何 mA?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 711,
+            "show": "reference",
+            "remove": [
+              "p1"
+            ],
+            "highlight": [
+              "xf1"
+            ]
+          },
+          "unit": "mA",
+          "answer": 37.5,
+          "hint": "$\\omega = 2\\pi \\times 60 = 377$ rad/s。$\\frac{V_\\mathrm{p}}{\\omega L_1}$。",
+          "explain": "141 ÷ (377 × 10) = 0.0375 A = **37.5 mA**。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
+          "title": "巻線の抵抗で少し下がる",
+          "figure": {
+            "kind": "wave",
+            "stage": 711,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "v": 11.76,
+                "text": "11.8 V"
+              }
+            ],
+            "fromS": 0.45
+          },
+          "body": [
+            "負荷 10 Ω では、OUT の山は 14.1 V ではなく 11.8 V です。巻線の抵抗(このゲームでは一次 100 Ω・二次 1 Ω)で下がります。",
+            "二次の電力 6.9 W に対し、一次から 8.4 W 入り、差は巻線の熱です(効率 83%)。",
+            "本物の電源トランスの効率は 80〜95% くらいです。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "直流を入れると?",
+          "question": "一次に電池(直流)をつなぎっぱなしにすると、二次の電圧は?",
+          "figure": {
+            "kind": "wave",
+            "stage": 712,
+            "show": "reference",
+            "probes": [
+              "入力",
+              "OUT"
+            ]
+          },
+          "options": [
+            {
+              "label": "すぐ 0 になる",
+              "why": "磁束が変わらなければ $\\frac{d\\Phi}{dt} = 0$ なので、二次に電圧は出ません。",
+              "correct": true
+            },
+            {
+              "label": "1/n の直流が出る",
+              "why": "トランスは変化を伝えます。変わらない直流は伝わりません。"
+            },
+            {
+              "label": "n 倍の直流が出る",
+              "why": "電磁誘導は磁束の**変化**で起きます。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "$v = N\\,\\frac{d\\Phi}{dt}$。電圧は巻数比、電流は逆の比。",
+        "負荷がなくても磁化電流 $\\frac{V_\\mathrm{p}}{\\omega L_1}$ が流れる。",
+        "直流は伝わらない。"
+      ]
+    },
+    {
+      "id": "c12-mutual",
+      "title": "変化だけを伝える",
+      "lead": "相互インダクタンスと、パルストランス。",
+      "stages": [
+        73
+      ],
+      "prereq": [
+        "c11-exp",
+        "c12-xformer"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "方形波を入れる",
+          "figure": {
+            "kind": "wave",
+            "stage": 712,
+            "show": "reference",
+            "probes": [
+              "入力",
+              "OUT"
+            ],
+            "caption": "巻数比 1。二次は開いたまま"
+          },
+          "body": [
+            "一次に 0 V と 9 V を行き来する方形波を入れ、二次は開いたままにします。",
+            "9 V に変わった瞬間、OUT に 9 V が出て、そのあと減っていきます。平らな間は伝わりません。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "相互インダクタンス",
+          "figure": {
+            "kind": "circuit",
+            "stage": 712,
+            "show": "reference",
+            "highlight": [
+              "p1",
+              "a1"
+            ],
+            "callouts": [
+              {
+                "part": "a1",
+                "text": "一次の電流"
+              }
+            ]
+          },
+          "body": [
+            "一次の電流の変化が、二次に電圧を生みます。比例の定数を**相互インダクタンス**(mutual inductance)$M$ [H] といいます。",
+            {
+              "kind": "formula",
+              "tex": "v_2 = M\\,\\frac{di_1}{dt},\\quad M = k\\sqrt{L_1 L_2}",
+              "caption": "k は結合係数(coupling coefficient)"
+            },
+            "このゲームのトランス(巻数比 1)は $L_1 = L_2 = 10$ H、$k = 0.999$ なので $M = 9.99$ H です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "一次の電流の傾き",
+          "figure": {
+            "kind": "wave",
+            "stage": 712,
+            "show": "reference",
+            "probes": [
+              "一次の電流"
+            ],
+            "tangents": [
+              {
+                "probe": "一次の電流",
+                "t": 0.05,
+                "text": "0.556 A/s"
+              }
+            ]
+          },
+          "body": [
+            "0.05 秒の一次の電流の傾きは 0.556 A/s。",
+            {
+              "kind": "formula",
+              "tex": "v_2 = 9.99 \\times 0.556 = 5.55\\,\\mathrm{V}"
+            },
+            "グラフの OUT は 5.45 V。ほぼ同じです。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "OUT を予想",
+          "question": "0.1 秒の一次の電流の傾きは 0.337 A/s。$M = 9.99$ H のとき、OUT は何 V?",
+          "figure": {
+            "kind": "wave",
+            "stage": 712,
+            "show": "reference",
+            "probes": [
+              "一次の電流"
+            ],
+            "tangents": [
+              {
+                "probe": "一次の電流",
+                "t": 0.1,
+                "text": "0.337 A/s"
+              }
+            ]
+          },
+          "unit": "V",
+          "answer": 3.37,
+          "hint": "$v_2 = M\\,\\frac{di_1}{dt}$。",
+          "explain": "9.99 × 0.337 = **3.37 V**。グラフの OUT は 3.30 V です。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
+          "title": "なぜ減っていくか",
+          "figure": {
+            "kind": "wave",
+            "stage": 712,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 0.1,
+                "v": 3.3,
+                "text": "τ 後に 37%"
+              }
+            ]
+          },
+          "body": [
+            "一次は 10 H と巻線の 100 Ω の直列です。11-6 と同じ形の式で、電流は $\\tau = \\frac{L_1}{R}$ で満ちていきます。",
+            {
+              "kind": "formula",
+              "tex": "i_1 = \\frac{V}{R}\\left(1 - e^{-t/\\tau}\\right),\\quad \\frac{di_1}{dt} = \\frac{V}{L_1}\\,e^{-t/\\tau}"
+            },
+            "だから OUT は $\\frac{M}{L_1}V e^{-t/\\tau} \\approx 9\\,e^{-t/0.1}$ V。0.1 秒で 37% になります。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "τ を求める",
+          "question": "一次が 10 H、巻線の抵抗が 100 Ω のとき、τ は何秒?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 712,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "unit": "秒",
+          "answer": 0.1,
+          "hint": "$\\tau = \\frac{L}{R}$(RL の時定数)。",
+          "explain": "10 ÷ 100 = **0.1 秒**。"
+        },
+        {
+          "kind": "choice",
+          "title": "0 V に戻ると",
+          "question": "0.25 秒で入力が 9 V から 0 V に戻ると、OUT は?",
+          "figure": {
+            "kind": "wave",
+            "stage": 712,
+            "show": "reference",
+            "probes": [
+              "入力"
+            ]
+          },
+          "options": [
+            {
+              "label": "下向きのとげ",
+              "why": "一次の電流が減る($\\frac{di_1}{dt} < 0$)ので、OUT は負になります。",
+              "correct": true
+            },
+            {
+              "label": "何も出ない",
+              "why": "電流が変わる間は、二次に電圧が出ます。"
+            },
+            {
+              "label": "上向きのとげ",
+              "why": "電流が減るときは、増えるときと逆向きです。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "wave",
+            "stage": 712,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 0.25,
+                "text": "0 V に戻る"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "text",
+          "title": "パルストランス",
+          "figure": {
+            "kind": "wave",
+            "stage": 712,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "set": {
+              "p1": 10
+            },
+            "caption": "巻数比 10"
+          },
+          "body": [
+            "変化だけを伝え、直流は通さず、一次と二次は電気的につながりません(**絶縁**、isolation)。",
+            "この性質で、スイッチを入れる合図だけを、電圧の違う回路へ安全に伝えます(**パルストランス**)。",
+            "巻数比 10 にすると、とげも 1/10 になります。"
+          ]
+        }
+      ],
+      "summary": [
+        "$v_2 = M\\,\\frac{di_1}{dt}$、$M = k\\sqrt{L_1 L_2}$。",
+        "一次の電流は $\\tau = L_1/R$ で満ち、二次の電圧は $e^{-t/\\tau}$ で減る。",
+        "変化だけを伝え、一次と二次を絶縁する。"
+      ]
+    },
+    {
+      "id": "c12-dot",
+      "title": "巻線の向き",
+      "lead": "巻き始めの印で、出力の向きが決まる。",
+      "stages": [
+        74
+      ],
+      "prereq": [
+        "c12-xformer"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "巻き始めの点",
+          "figure": {
+            "kind": "circuit",
+            "stage": 713,
+            "show": "reference",
+            "highlight": [
+              "p1",
+              "p2"
+            ]
+          },
+          "body": [
+            "トランスの記号の**点**(ドット、dot)は、巻き始めの印です。",
+            "一次の点の側が + のとき、二次の点の側も + になります。",
+            "このゲームのトランスでは、左上(一次)と右上(二次)の端子が点の側です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "同じ向きと逆向き",
+          "figure": {
+            "kind": "wave",
+            "stage": 713,
+            "show": "reference"
+          },
+          "body": [
+            "上のトランスは、点の側を OUT1 に、下のトランスは点の側を GND につないでいます。",
+            {
+              "kind": "formula",
+              "tex": "v_\\mathrm{OUT1} = \\frac{v_1}{10},\\quad v_\\mathrm{OUT2} = -\\frac{v_1}{20}"
+            },
+            "OUT2 は OUT1 と山と谷が逆です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "OUT2 の山",
+          "question": "巻数比 20 のトランスに山 141 V を入れると、OUT2 の山の大きさは何 V?",
+          "figure": {
+            "kind": "wave",
+            "stage": 713,
+            "show": "reference",
+            "probes": [
+              "OUT2"
+            ]
+          },
+          "unit": "V",
+          "answer": 7.07,
+          "hint": "$\\frac{V_\\mathrm{p}}{n}$。",
+          "explain": "141 ÷ 20 = **7.07 V**。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "choice",
+          "title": "向きをそろえるには",
+          "question": "OUT2 を OUT1 と同じ向きにするには?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 713,
+            "show": "reference",
+            "highlight": [
+              "p2"
+            ]
+          },
+          "options": [
+            {
+              "label": "二次の 2 本をつなぎかえる",
+              "why": "点の側を OUT2 につなげば、同じ向きになります。",
+              "correct": true
+            },
+            {
+              "label": "巻数比を変える",
+              "why": "巻数比で変わるのは大きさだけです。"
+            },
+            {
+              "label": "負荷の抵抗を変える",
+              "why": "向きは巻線のつなぎ方で決まります。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "+ と − の電源",
+          "figure": {
+            "kind": "wave",
+            "stage": 713,
+            "show": "reference",
+            "caption": "OUT1 と OUT2 は逆向き"
+          },
+          "body": [
+            "逆向きの 2 つの出力を整流すると、GND に対して + と − の電源が作れます。",
+            "第 9 章のプッシュプルや、ワールド 10 のアンプが使う ±9 V のような電源です。",
+            "本物の電源トランスは、1 つの鉄心に二次巻線を 2 つ巻いたり、真ん中から線を出したり(センタータップ)します。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "点から入る電流",
+          "question": "一次の点の側から電流が流れこむと、二次の電流はどちらへ流れ出す?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 713,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ],
+            "callouts": [
+              {
+                "part": "p1",
+                "text": "点の側"
+              }
+            ]
+          },
+          "options": [
+            {
+              "label": "二次の点の側から外へ",
+              "why": "二次の点の側が + になるので、負荷へは点の側から流れ出します。",
+              "correct": true
+            },
+            {
+              "label": "二次の点の側へ流れこむ",
+              "why": "点の側どうしは同じ向きの電圧です。負荷へは点の側から出ていきます。"
+            },
+            {
+              "label": "流れない",
+              "why": "負荷がつながっていれば、二次にも電流が流れます。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "点は巻き始めの印。点の側どうしは同じ向きの電圧。",
+        "つなぎ方で、同じ向きの出力も逆向きの出力も作れる。",
+        "逆向きの 2 つで + と − の電源を作る。"
+      ]
+    },
+    {
+      "id": "c12-bridge",
+      "title": "ブリッジ整流",
+      "lead": "ダイオード 2 個ぶんの落ちと、全波の平均。",
+      "stages": [
+        75
+      ],
+      "prereq": [
+        "c12-rms"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "負の半分も上へ",
+          "figure": {
+            "kind": "circuit",
+            "stage": 714,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3",
+              "p4",
+              "p5"
+            ]
+          },
+          "body": [
+            "4 つのダイオードで、どちら向きの電流も負荷へ同じ向きに流します(第 3 章)。",
+            "電流はいつも、ダイオードを 2 つ通ります。",
+            {
+              "kind": "formula",
+              "tex": "v_\\mathrm{out} = \\left|v_2\\right| - 2V_\\mathrm{F}",
+              "caption": "$V_\\mathrm{F}$ は順方向電圧(forward voltage)、約 0.7 V"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "2 個ぶん落ちる",
+          "figure": {
+            "kind": "wave",
+            "stage": 714,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "v": 14.1,
+                "text": "14.1 V"
+              },
+              {
+                "v": 12.7,
+                "text": "12.7 V"
+              }
+            ]
+          },
+          "body": [
+            "二次の山は 14.1 V。OUT の山は 12.7 V です。",
+            "差の 1.4 V が、ダイオード 2 個ぶん($2 \\times 0.7$ V)です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "落ちたあとの山",
+          "question": "二次の山が 24 V で、ダイオードが 1 個 0.7 V のとき、ブリッジの出力の山は何 V?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 714,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3",
+              "p4",
+              "p5"
+            ]
+          },
+          "unit": "V",
+          "answer": 22.6,
+          "hint": "ダイオード 2 個ぶんを引きます。",
+          "explain": "24 − 1.4 = **22.6 V**。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "全波の平均",
+          "figure": {
+            "kind": "wave",
+            "stage": 710,
+            "show": "reference",
+            "probes": [
+              "入力"
+            ],
+            "areas": [
+              {
+                "probe": "入力",
+                "from": 0.016666666666666666,
+                "to": 0.025,
+                "text": "半周期の面積"
+              }
+            ]
+          },
+          "body": [
+            "正の半周期の面積は、積分で求められます。",
+            {
+              "kind": "formula",
+              "tex": "\\int_{0}^{T/2} V_\\mathrm{p}\\sin\\omega t\\,dt = \\frac{2V_\\mathrm{p}}{\\omega}"
+            },
+            "半周期 $\\frac{T}{2} = \\frac{\\pi}{\\omega}$ で割ると、平均は $\\frac{2V_\\mathrm{p}}{\\pi}$。山 5 V なら 3.18 V で、グラフの面積から求めた値も 3.18 V です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "平均を計算",
+          "question": "山 12.7 V のきれいな全波(sin の絶対値)の平均は何 V?",
+          "figure": {
+            "kind": "wave",
+            "stage": 714,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ]
+          },
+          "unit": "V",
+          "answer": 8.08,
+          "hint": "$\\frac{2V_\\mathrm{p}}{\\pi}$。$\\pi \\approx 3.14$。",
+          "explain": "2 × 12.7 ÷ 3.14 = **8.08 V**。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "text",
+          "title": "実際の平均は 7.2 V",
+          "figure": {
+            "kind": "wave",
+            "stage": 714,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "v": 7.19,
+                "text": "平均 7.2 V"
+              }
+            ]
+          },
+          "body": [
+            "回路の OUT の平均は 7.2 V で、8.08 V より低くなります。",
+            "ダイオードは 1.4 V を超えるまで流れないので、谷の近くは 0 V が続きます。巻線の抵抗でも少し下がります。",
+            {
+              "kind": "point",
+              "text": "式は「きれいな形」の見積もり。回路では、ずれの理由を考える。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "平均と実効値",
+          "question": "全波整流のきれいな形で、大きいのはどちら?",
+          "figure": {
+            "kind": "wave",
+            "stage": 714,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ]
+          },
+          "options": [
+            {
+              "label": "実効値",
+              "why": "実効値 $\\frac{V_\\mathrm{p}}{\\sqrt{2}} = 0.707V_\\mathrm{p}$、平均 $\\frac{2V_\\mathrm{p}}{\\pi} = 0.637V_\\mathrm{p}$。2 乗は大きい値を重く数えます。",
+              "correct": true
+            },
+            {
+              "label": "平均",
+              "why": "$\\frac{2}{\\pi} = 0.637$、$\\frac{1}{\\sqrt{2}} = 0.707$ です。"
+            },
+            {
+              "label": "同じ",
+              "why": "方形波なら同じですが、sin の形では違います。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "ブリッジの出力は $\\left|v_2\\right| - 2V_\\mathrm{F}$。",
+        "sin の半周期の平均は $\\frac{2V_\\mathrm{p}}{\\pi}$。",
+        "回路の値は、ダイオードと巻線の分だけ式より低い。"
+      ]
+    },
+    {
+      "id": "c12-ripple",
+      "title": "リップルの見積もり",
+      "lead": "放電を直線とみなして、揺れの大きさを見積もる。",
+      "stages": [
+        76
+      ],
+      "prereq": [
+        "c11-integ",
+        "c11-exp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "コンデンサで平らに",
+          "figure": {
+            "kind": "wave",
+            "stage": 715,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.5,
+            "caption": "1000 µF・負荷 1 kΩ"
+          },
+          "body": [
+            "整流した山でコンデンサを充電し、谷の間はコンデンサが負荷へ電流を出します。",
+            "残った揺れを**リップル**(ripple)$\\Delta V$ といいます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "コンデンサの電流",
+          "figure": {
+            "kind": "wave",
+            "stage": 715,
+            "show": "reference",
+            "probes": [
+              "C の電流"
+            ],
+            "fromS": 0.5
+          },
+          "body": [
+            "山の近くだけ、49 mA の短い充電。残りの時間は −11.4 mA で放電します。",
+            "−11.4 mA は負荷の電流(11.4 V ÷ 1 kΩ)です。",
+            {
+              "kind": "point",
+              "text": "1 周期で入る電荷と出る電荷は同じ(正と負の面積が等しい)。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "放電を直線とみなす",
+          "figure": {
+            "kind": "wave",
+            "stage": 715,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.5
+          },
+          "body": [
+            "τ = RC = 1 秒は、半周期の 8.3 ms よりずっと長いので、放電はほぼ直線です。",
+            "放電の時間を半周期 $\\frac{1}{2f}$ とみなし、電流 $I$ 一定で積分します。",
+            {
+              "kind": "formula",
+              "tex": "\\Delta V \\approx \\frac{1}{C}\\int i\\,dt = \\frac{I}{2fC}"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "見積もり",
+          "question": "$I$ = 11.4 mA、$f$ = 60 Hz、$C$ = 1000 µF のとき、リップル $\\Delta V$ の見積もりは何 V?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 715,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "unit": "V",
+          "answer": 0.095,
+          "hint": "$\\frac{I}{2fC} = \\frac{0.0114}{2 \\times 60 \\times 0.001}$。",
+          "explain": "0.0114 ÷ 0.12 = **0.095 V**。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
+          "title": "見積もりと比べる",
+          "figure": {
+            "kind": "wave",
+            "stage": 715,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.5,
+            "marks": [
+              {
+                "v": 11.4,
+                "text": "11.40 V"
+              },
+              {
+                "v": 11.33,
+                "text": "11.33 V"
+              }
+            ]
+          },
+          "body": [
+            "回路の揺れは 11.33〜11.40 V で、0.07 V です。見積もりの 0.095 V より小さめです。",
+            "実際の放電の時間は、充電の分だけ半周期より短いからです。",
+            {
+              "kind": "point",
+              "text": "見積もりが大きめに出るので、部品を選ぶときは安全な側になる。"
+            }
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "容量を変える",
+          "stage": 715,
+          "part": "p1",
+          "prompt": "容量を変えて、リップルが $\\frac{1}{C}$ で変わる様子を見よう。",
+          "options": [
+            {
+              "label": "100 µF",
+              "value": 0.0001
+            },
+            {
+              "label": "470 µF",
+              "value": 0.00047
+            },
+            {
+              "label": "1000 µF",
+              "value": 0.001
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.5
+        },
+        {
+          "kind": "choice",
+          "title": "負荷を重く",
+          "question": "負荷を 100 Ω にして電流を増やすと、リップルは?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 715,
+            "show": "reference",
+            "set": {
+              "r1": 100
+            },
+            "highlight": [
+              "r1"
+            ]
+          },
+          "options": [
+            {
+              "label": "大きくなる",
+              "why": "$\\Delta V \\approx \\frac{I}{2fC}$ は電流に比例します。回路では 0.33 V になります。",
+              "correct": true
+            },
+            {
+              "label": "小さくなる",
+              "why": "電流が増えると、谷の間に出ていく電荷が増えます。"
+            },
+            {
+              "label": "変わらない",
+              "why": "リップルは負荷の電流で変わります。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "wave",
+            "stage": 715,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "set": {
+              "r1": 100
+            },
+            "fromS": 0.5
+          }
+        },
+        {
+          "kind": "text",
+          "title": "突入電流",
+          "figure": {
+            "kind": "wave",
+            "stage": 715,
+            "show": "reference",
+            "probes": [
+              "C の電流"
+            ],
+            "marks": [
+              {
+                "v": 0.503,
+                "text": "0.5 A"
+              }
+            ]
+          },
+          "body": [
+            "電源を入れた瞬間、空のコンデンサは線と同じです。大きな**突入電流**(inrush current)が流れます。",
+            "このゲームでは 0.5 A(巻線の抵抗が絞る)。本物では数十 A になることもあり、抵抗やサーミスタで抑えます。"
+          ]
+        }
+      ],
+      "summary": [
+        "リップルの見積もりは $\\Delta V \\approx \\frac{I}{2fC}$(大きめに出る)。",
+        "1 周期で、コンデンサに入る電荷と出る電荷は同じ。",
+        "電源を入れた瞬間に突入電流が流れる。"
+      ]
+    },
+    {
+      "id": "c12-zener",
+      "title": "ツェナーの定電圧",
+      "lead": "抵抗の選び方と、電力の見積もり。",
+      "stages": [
+        77
+      ],
+      "prereq": [
+        "c12-ripple"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "ツェナーの定電圧回路",
+          "figure": {
+            "kind": "circuit",
+            "stage": 716,
+            "show": "reference",
+            "highlight": [
+              "p1",
+              "p2"
+            ]
+          },
+          "body": [
+            "抵抗 $R$ で電流を絞り、**ツェナーダイオード**(Zener diode)が余りの電流を引き受けて、**ツェナー電圧** $V_Z$ にそろえます(第 6 章)。",
+            {
+              "kind": "formula",
+              "tex": "I_R = \\frac{V_\\mathrm{in} - V_Z}{R} = I_Z + I_L",
+              "caption": "$I_Z$ はツェナー、$I_L$ は負荷の電流"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電流の分かれ方",
+          "figure": {
+            "kind": "wave",
+            "stage": 716,
+            "show": "reference",
+            "probes": [
+              "ツェナーの電流"
+            ],
+            "fromS": 0.1
+          },
+          "body": [
+            "入力の山 11.2 V・470 Ω なら $I_R$ = 13 mA。負荷 1 kΩ が 5.1 mA を取り、残りの約 8 mA がツェナーへ流れます。",
+            "入力のリップルの分、ツェナーの電流は 5.3〜7.9 mA で揺れます。OUT は 5.11 V のままです。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "抵抗の電流",
+          "question": "入力 11.2 V、$V_Z$ = 5.1 V、$R$ = 470 Ω のとき、$I_R$ は何 mA?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 716,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "unit": "mA",
+          "answer": 13.0,
+          "hint": "$\\frac{V_\\mathrm{in} - V_Z}{R}$。",
+          "explain": "6.1 ÷ 470 = 0.013 A = **13 mA**。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
+          "title": "抵抗の選び方",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "R",
+              "ツェナー",
+              "OUT"
+            ],
+            "rows": [
+              [
+                "220 Ω",
+                "15〜19 mA",
+                "5.14 V"
+              ],
+              [
+                "470 Ω",
+                "5〜8 mA",
+                "5.11 V"
+              ],
+              [
+                "1 kΩ",
+                "0〜1.5 mA",
+                "5.08〜5.10"
+              ]
+            ],
+            "hl": [
+              1
+            ]
+          },
+          "body": [
+            "一番重い負荷で、入力が一番低いときでも、ツェナーに少し電流が残るように選びます。",
+            {
+              "kind": "formula",
+              "tex": "R < \\frac{V_\\mathrm{in,min} - V_Z}{I_{L,\\max} + I_{Z,\\min}}"
+            },
+            "小さくしすぎると、ふだんのツェナーと抵抗の熱が増えます。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "抵抗を変える",
+          "stage": 716,
+          "part": "p1",
+          "prompt": "抵抗を変えて、ツェナーの電流を比べよう。",
+          "options": [
+            {
+              "label": "220 Ω",
+              "value": 220
+            },
+            {
+              "label": "470 Ω",
+              "value": 470
+            },
+            {
+              "label": "1 kΩ",
+              "value": 1000
+            }
+          ],
+          "view": "wave",
+          "probe": "ツェナーの電流",
+          "fromS": 0.1
+        },
+        {
+          "kind": "number",
+          "title": "ツェナーの熱",
+          "question": "$V_Z$ = 5.1 V で、ツェナーに 7.9 mA 流れるときの電力は何 mW?",
+          "figure": {
+            "kind": "wave",
+            "stage": 716,
+            "show": "reference",
+            "probes": [
+              "ツェナーの電流"
+            ],
+            "fromS": 0.1
+          },
+          "unit": "mW",
+          "answer": 40,
+          "hint": "$P = V_Z I_Z$。",
+          "explain": "5.1 × 7.9 = **40 mW**。抵抗では $\\frac{6.1^2}{470} = 79$ mW です。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "choice",
+          "title": "100 Ω の負荷",
+          "question": "負荷を 100 Ω(5.1 V なら 51 mA)にすると、OUT は?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 716,
+            "show": "reference",
+            "set": {
+              "r1": 100
+            },
+            "highlight": [
+              "r1"
+            ]
+          },
+          "options": [
+            {
+              "label": "下がる",
+              "why": "$I_R$ は 13 mA しかないので足りません。ツェナーに流れなくなり、ただの分圧(約 1.9 V)になります。",
+              "correct": true
+            },
+            {
+              "label": "5.1 V のまま",
+              "why": "ツェナーが引き受けられるのは余りの電流だけです。"
+            },
+            {
+              "label": "上がる",
+              "why": "負荷が重くなると、R で落ちる電圧が増えます。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "wave",
+            "stage": 716,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "set": {
+              "r1": 100
+            },
+            "fromS": 0.1
+          }
+        },
+        {
+          "kind": "text",
+          "title": "重い負荷には",
+          "figure": {
+            "kind": "wave",
+            "stage": 716,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "set": {
+              "r1": 100
+            },
+            "fromS": 0.1,
+            "marks": [
+              {
+                "v": 1.8,
+                "text": "約 1.8 V"
+              }
+            ]
+          },
+          "body": [
+            "100 Ω に 5.1 V を出すには、$R$ を 100 Ω 以下にしなければなりません。",
+            "すると、負荷が軽いときは 50 mA 以上がツェナーを流れ、熱くなります。",
+            "そこで、電流はトランジスタに出させます(次の単元)。"
+          ]
+        }
+      ],
+      "summary": [
+        "$I_R = \\frac{V_\\mathrm{in} - V_Z}{R} = I_Z + I_L$。",
+        "R は「重い負荷・低い入力」でもツェナーに電流が残るように選ぶ。",
+        "重い負荷では熱が大きく、ツェナーだけでは向かない。"
+      ]
+    },
+    {
+      "id": "c12-series",
+      "title": "シリーズレギュレータ",
+      "lead": "エミッタフォロワで電流を出し、効率と熱を見積もる。",
+      "stages": [
+        78,
+        79
+      ],
+      "prereq": [
+        "c12-zener"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "エミッタフォロワで電流を出す",
+          "figure": {
+            "kind": "circuit",
+            "stage": 717,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3"
+            ]
+          },
+          "body": [
+            "ツェナーでベースを 5.1 V に固定し、エミッタから出力します(第 9 章のエミッタフォロワ)。",
+            {
+              "kind": "formula",
+              "tex": "V_\\mathrm{out} = V_Z - V_\\mathrm{BE} \\approx 5.1 - 0.7 = 4.4\\,\\mathrm{V}"
+            },
+            "負荷の電流はコレクタから流れ、ツェナーの側はベースの小さな電流だけです。この形を**シリーズレギュレータ**(series regulator)といいます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "重くなっても 4.4 V",
+          "figure": {
+            "kind": "wave",
+            "stage": 717,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.05,
+            "marks": [
+              {
+                "t": 0.15,
+                "text": "100 Ω をつなぐ"
+              },
+              {
+                "v": 4.4,
+                "text": "4.4 V"
+              }
+            ]
+          },
+          "body": [
+            "0.15 秒で 100 Ω をつないでも、OUT は 4.41 V から 4.40 V になるだけです。",
+            "ツェナーだけ(前の単元)では、約 1.8 V まで下がりました。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "出力の電圧",
+          "question": "$V_Z$ = 6.2 V のツェナーに替えると、出力は約何 V?($V_\\mathrm{BE}$ = 0.7 V)",
+          "figure": {
+            "kind": "circuit",
+            "stage": 717,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3"
+            ]
+          },
+          "unit": "V",
+          "answer": 5.5,
+          "hint": "$V_Z - V_\\mathrm{BE}$。",
+          "explain": "6.2 − 0.7 = **5.5 V**。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "text",
+          "title": "入力の揺れを吸収する",
+          "figure": {
+            "kind": "wave",
+            "stage": 717,
+            "show": "reference",
+            "probes": [
+              "入力",
+              "OUT"
+            ],
+            "fromS": 0.05
+          },
+          "body": [
+            "重い負荷で、入力のリップルは 8.0〜10.8 V に増えました。それでも OUT はほぼ一定です。",
+            "差の電圧は、トランジスタのコレクタとエミッタの間にかかります。",
+            {
+              "kind": "formula",
+              "tex": "V_\\mathrm{CE} = V_\\mathrm{in} - V_\\mathrm{out}"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "効率",
+          "figure": {
+            "kind": "wave",
+            "stage": 717,
+            "show": "reference",
+            "probes": [
+              "入力"
+            ],
+            "fromS": 0.15,
+            "marks": [
+              {
+                "v": 9.29,
+                "text": "平均 9.3 V"
+              }
+            ]
+          },
+          "body": [
+            "入力から出る電流は、ほぼそのまま出力へ流れます。だから**効率**(efficiency)は電圧の比で決まります。",
+            {
+              "kind": "formula",
+              "tex": "\\eta = \\frac{P_\\mathrm{out}}{P_\\mathrm{in}} \\approx \\frac{V_\\mathrm{out}}{V_\\mathrm{in}}"
+            },
+            "100 Ω をつないだあとの入力の平均は 9.3 V。$\\eta = \\frac{4.4}{9.3} = 47\\%$ です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "トランジスタの熱",
+          "question": "入力 9.3 V、出力 4.4 V、負荷の電流 48 mA のとき、トランジスタの電力は何 W?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 717,
+            "show": "reference",
+            "highlight": [
+              "p3"
+            ]
+          },
+          "unit": "W",
+          "answer": 0.235,
+          "hint": "$P = V_\\mathrm{CE} \\times I$。",
+          "explain": "(9.3 − 4.4) × 0.048 = **0.235 W**。この熱を放熱板で逃がします。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "choice",
+          "title": "効率を上げるには",
+          "question": "効率を上げるために、トランスの出力を下げて入力を低くすると?",
+          "figure": {
+            "kind": "wave",
+            "stage": 717,
+            "show": "reference",
+            "probes": [
+              "入力"
+            ],
+            "fromS": 0.05
+          },
+          "options": [
+            {
+              "label": "谷が保てるぎりぎりまでなら上がる",
+              "why": "$\\eta \\approx \\frac{V_\\mathrm{out}}{V_\\mathrm{in}}$ なので上がります。ただ、リップルの谷が $V_\\mathrm{out}$ + 約 1 V を下回ると、OUT が保てません。",
+              "correct": true
+            },
+            {
+              "label": "どこまで下げても上がる",
+              "why": "入力が出力より低くなると、トランジスタは電圧を作れません。"
+            },
+            {
+              "label": "変わらない",
+              "why": "入力と出力の差がトランジスタの熱です。差を減らせば熱も減ります。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "本物の AC アダプタ",
+          "figure": {
+            "kind": "wave",
+            "stage": 717,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.05
+          },
+          "body": [
+            "ワールド 9 の形(トランス → 整流 → 平滑 → 定電圧)は**リニア電源**です。仕組みが簡単で静かですが、重く、熱が出ます。",
+            "今の AC アダプタの多くは**スイッチング電源**で、ワールド 15 の DC-DC と同じく速く切り替えて、効率 85〜90% を出します。"
+          ]
+        }
+      ],
+      "summary": [
+        "シリーズレギュレータは $V_\\mathrm{out} = V_Z - V_\\mathrm{BE}$。電流はトランジスタが出す。",
+        "効率は $\\eta \\approx V_\\mathrm{out}/V_\\mathrm{in}$。差はトランジスタの熱。",
+        "今の AC アダプタはスイッチング電源で効率が高い。"
+      ]
+    }
+  ]
+}

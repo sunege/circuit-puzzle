@@ -1,0 +1,166 @@
+{
+  "id": 712,
+  "title": "一次の電流の傾き",
+  "goal": "方形波をトランスに入れ、一次の電流の傾きと OUT を比べる",
+  "durationS": 0.5,
+  "dtS": 0.0001,
+  "board": {
+    "cols": 15,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "入力",
+      "x": 2,
+      "y": 7
+    },
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 4.5,
+        "hz": 2,
+        "wave": "square",
+        "offset": 4.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "a1",
+      "type": "ammeter",
+      "x": 5,
+      "y": 9,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 2,
+        "y": 7
+      },
+      "to": {
+        "x": 5,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 5,
+        "y": 11
+      },
+      "to": {
+        "x": 5,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 8,
+        "y": 7
+      },
+      "to": {
+        "x": 8,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 8,
+        "y": 6
+      },
+      "to": {
+        "x": 12,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 8,
+        "y": 9
+      },
+      "to": {
+        "x": 8,
+        "y": 12
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    },
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "current",
+      "fixedPartId": "a1",
+      "label": "一次の電流"
+    }
+  ],
+  "limits": {
+    "transformer": 1
+  },
+  "allowedValues": {
+    "transformer": [
+      1,
+      10
+    ]
+  },
+  "hints": [
+    "点線の場所にトランスを置きます。"
+  ],
+  "circuitName": "パルストランス(二次は開いたまま)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "transformer",
+        "x": 5,
+        "y": 8,
+        "rot": 0,
+        "value": 1
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}
