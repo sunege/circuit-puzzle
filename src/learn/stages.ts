@@ -1,6 +1,10 @@
 // 単元の面(id 800〜899 は基本、700〜799 は応用編。T141・T317)。allStages() には入れない。
 import { validateStage } from '../stages/validate';
 import type { StageDef } from '../stages/types';
+import lesson700 from './data/lesson700.json';
+import lesson701 from './data/lesson701.json';
+import lesson702 from './data/lesson702.json';
+import lesson703 from './data/lesson703.json';
 import lesson801 from './data/lesson801.json';
 import lesson802 from './data/lesson802.json';
 import lesson803 from './data/lesson803.json';
@@ -106,7 +110,7 @@ export function isLessonStageId(id: number): boolean {
   return (id >= LESSON_STAGE_ID_MIN && id <= LESSON_STAGE_ID_MAX) || (id >= APPLIED_LESSON_STAGE_ID_MIN && id <= APPLIED_LESSON_STAGE_ID_MAX);
 }
 
-const RAW: unknown[] = [lesson801, lesson802, lesson803, lesson804, lesson805, lesson806, lesson807, lesson808, lesson809, lesson810, lesson811, lesson812, lesson813, lesson814, lesson815, lesson816, lesson817, lesson818, lesson819, lesson820, lesson821, lesson822, lesson823, lesson824, lesson825, lesson826, lesson827, lesson828, lesson829, lesson830, lesson831, lesson832, lesson833, lesson834, lesson835, lesson836, lesson837, lesson838, lesson840, lesson841, lesson842, lesson843, lesson844, lesson845, lesson846, lesson847, lesson850, lesson851, lesson852, lesson853, lesson854, lesson855, lesson856, lesson857, lesson860, lesson861, lesson862, lesson863, lesson864, lesson865, lesson866, lesson867, lesson868, lesson869, lesson870, lesson871, lesson872, lesson873, lesson874, lesson875, lesson876, lesson877, lesson878, lesson879, lesson880, lesson881, lesson882, lesson883, lesson884, lesson885, lesson886, lesson887, lesson888, lesson889, lesson890, lesson891, lesson892, lesson893, lesson894, lesson895, lesson896, lesson897, lesson898, lesson899];
+const RAW: unknown[] = [lesson700, lesson701, lesson702, lesson703, lesson801, lesson802, lesson803, lesson804, lesson805, lesson806, lesson807, lesson808, lesson809, lesson810, lesson811, lesson812, lesson813, lesson814, lesson815, lesson816, lesson817, lesson818, lesson819, lesson820, lesson821, lesson822, lesson823, lesson824, lesson825, lesson826, lesson827, lesson828, lesson829, lesson830, lesson831, lesson832, lesson833, lesson834, lesson835, lesson836, lesson837, lesson838, lesson840, lesson841, lesson842, lesson843, lesson844, lesson845, lesson846, lesson847, lesson850, lesson851, lesson852, lesson853, lesson854, lesson855, lesson856, lesson857, lesson860, lesson861, lesson862, lesson863, lesson864, lesson865, lesson866, lesson867, lesson868, lesson869, lesson870, lesson871, lesson872, lesson873, lesson874, lesson875, lesson876, lesson877, lesson878, lesson879, lesson880, lesson881, lesson882, lesson883, lesson884, lesson885, lesson886, lesson887, lesson888, lesson889, lesson890, lesson891, lesson892, lesson893, lesson894, lesson895, lesson896, lesson897, lesson898, lesson899];
 
 let cache: StageDef[] | null = null;
 
