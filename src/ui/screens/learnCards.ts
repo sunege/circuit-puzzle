@@ -67,8 +67,8 @@ function choice(card: Card<'choice'>, ctx: CardContext): HTMLElement {
   card.options.forEach((opt, i) => {
     const fig = tiled ? figureEl(opt.figure) : null;
     const b = tiled
-      ? h('button', { class: 'learn-choice has-figure', type: 'button' }, h('span', { class: 'learn-choice-fig' }, fig), h('span', { class: 'learn-choice-label' }, opt.label))
-      : h('button', { class: 'learn-choice', type: 'button' }, opt.label);
+      ? h('button', { class: 'learn-choice has-figure', type: 'button' }, h('span', { class: 'learn-choice-fig' }, fig), h('span', { class: 'learn-choice-label' }, ...inline(opt.label)))
+      : h('button', { class: 'learn-choice', type: 'button' }, ...inline(opt.label));
     const why = h('p', { class: 'learn-why', role: 'status' });
     b.addEventListener('click', () => {
       if (!solved) pick(i);

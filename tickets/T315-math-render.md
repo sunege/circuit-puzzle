@@ -37,3 +37,8 @@ T314 の式の木を MathML にして、本文の `$…$`・選択肢・式の�
 
 ## 対象外
 新しい命令、章・単元のデータ、図の caption・見出しの数式。
+
+## 実装メモ
+- `mathEl` の戻りは `MathMLElement | HTMLElement`(読めない式は `code`)。
+- 関数名の後ろの U+2061 は、次がかっこでなければ `rspace="0.17em"`(無いと「sinωt」と詰まる)。
+- 選択肢の中は `math-style: normal`(分数が小さすぎた)。式の箱は `overflow-y: hidden` と上下 6px の余白(縦のスクロールバーが出た)。

@@ -87,6 +87,33 @@
   color: var(--text-dim);
 }
 
+/* 数式(MathML。T315)。色は文字の色を引き継ぐ */
+math.learn-math {
+  font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", math;
+  font-size: 1.05em;
+}
+
+/* 選択肢は場所があるので、分数を小さくしない */
+.learn-choice math.learn-math {
+  math-style: normal;
+}
+
+/* 式の箱: 中央に置き、はみ出したら箱の中で横に流す(margin の auto なら左端が切れない) */
+.learn-formula-text:has(> math) {
+  align-self: stretch;
+  min-width: 0;
+  padding: 6px 0; /* 記号は行の高さから少しはみ出す(縦のスクロールバーを出さない) */
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.learn-formula-text > math.learn-math[display="block"] {
+  width: max-content;
+  margin: 0 auto;
+  padding: 0 2px;
+  font-size: 1em;
+}
+
 .learn-point,
 .learn-warn {
   --bar: var(--warn);
