@@ -1,7 +1,7 @@
 {
   "id": 66,
   "title": "抵抗のいらない NOT",
-  "goal": "A が 1(5 V)のとき OUT を 0 に、A が 0 のとき 1 にする(NOT)。FET(P)と FET(N)を組み合わせる",
+  "goal": "A が 1(5 V)のとき OUT を 0 に、A が 0 のとき 1 にする(NOT)。FET(P)と FET(N)を組み合わせる。OUT は抵抗で 2.5 V につないであるので、FET が 5 V か GND へつながないと、0 でも 1 でもない電圧になります。",
   "durationS": 2,
   "board": {
     "cols": 13,
@@ -96,7 +96,16 @@
       "x": 11,
       "y": 8,
       "rot": 90,
-      "value": 100000,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "b9",
+      "type": "battery",
+      "x": 11,
+      "y": 10,
+      "rot": 90,
+      "value": 2.5,
       "fixed": true
     }
   ],
@@ -134,18 +143,6 @@
       "to": {
         "x": 11,
         "y": 8
-      },
-      "fixed": true
-    },
-    {
-      "id": "fw2",
-      "from": {
-        "x": 11,
-        "y": 10
-      },
-      "to": {
-        "x": 11,
-        "y": 12
       },
       "fixed": true
     }

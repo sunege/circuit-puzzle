@@ -96,4 +96,73 @@ describe('通ってはいけない盤面(面 66・67)', () => {
     const b = solution(s);
     fails(s, without(b, 'p2'), 'P 1 個');
   });
+
+  // OUT の抵抗は 1 kΩ で 2.5 V の電池につながる(T312)。片方の型だけでは通せない。
+  const outs = (s: StageDef, b: BoardState): number[] => (evaluateBoard(s, b).judge?.logic ?? []).map((r) => r[0].v);
+  const expectOuts = (s: StageDef, b: BoardState, want: number[], label: string): void => {
+    const v = outs(s, b);
+    want.forEach((e, i) => expect(v[i], `${label} 行 ${i + 1}`).toBeCloseTo(e, 2));
+  };
+
+  it('面 66: 想定解の OUT は 0.002・0.002・4.997・4.997 V', () => {
+    const s = getStage(66);
+    expectOuts(s, solution(s), [0.002, 0.002, 4.997, 4.997], '想定解');
+    expect(evaluateBoard(s, solution(s)).judge?.stars).toEqual({ clear: true, precision: true, cost: true });
+  });
+
+  it('面 66: FET(N)を抜くと OUT が 2.5 V に落ちて不合格', () => {
+    const s = getStage(66);
+    const b = without(solution(s), 'p2');
+    expectOuts(s, b, [2.5, 2.5, 4.997, 4.997], 'N なし');
+    fails(s, b, 'N なし');
+  });
+
+  it('面 66: FET(P)を抜くと OUT が 2.5 V までしか上がらず不合格', () => {
+    const s = getStage(66);
+    const b = without(solution(s), 'p1');
+    expectOuts(s, b, [0.002, 0.002, 2.5, 2.5], 'P なし');
+    fails(s, b, 'P なし');
+  });
+
+  it('面 67: 想定解の OUT は 0.005・4.997・4.997・4.999 V', () => {
+    const s = getStage(67);
+    expectOuts(s, solution(s), [0.005, 4.997, 4.997, 4.999], '想定解');
+    expect(evaluateBoard(s, solution(s)).judge?.stars).toEqual({ clear: true, precision: true, cost: true });
+  });
+
+  it('面 67: FET(N)2 個を抜くと不合格', () => {
+    const s = getStage(67);
+    const b = without(solution(s), 'p3', 'p4');
+    expectOuts(s, b, [2.5, 4.997, 4.997, 4.999], 'N なし');
+    fails(s, b, 'N なし');
+  });
+
+  it('面 67: FET(P)2 個を抜くと不合格', () => {
+    const s = getStage(67);
+    const b = without(solution(s), 'p1', 'p2');
+    expectOuts(s, b, [0.005, 2.5, 2.5, 2.5], 'P なし');
+    fails(s, b, 'P なし');
+  });
+
+  it('面 67: N の代わりに 10 kΩ を置いても不合格(OUT は 2.273 V)', () => {
+    const s = getStage(67);
+    const b = without(solution(s), 'p3', 'p4');
+    const sub: BoardState = {
+      parts: [...b.parts, { id: 'x9', type: 'resistor', x: 9, y: 8, rot: 90, value: 10000 }],
+      wires: [...b.wires, wire('x1', [9, 7], [9, 8]), wire('x2', [9, 10], [9, 12])],
+    };
+    expect(outs(s, sub)[0]).toBeCloseTo(2.273, 2);
+    fails(s, sub, 'N の代わりに抵抗');
+  });
+
+  it('面 67: P の代わりに 10 kΩ を置いても不合格(OUT は 2.727 V)', () => {
+    const s = getStage(67);
+    const b = without(solution(s), 'p1', 'p2');
+    const sub: BoardState = {
+      parts: [...b.parts, { id: 'x9', type: 'resistor', x: 7, y: 1, rot: 90, value: 10000 }],
+      wires: [...b.wires, wire('x1', [6, 1], [7, 1]), wire('x2', [7, 3], [7, 6]), wire('x3', [7, 6], [8, 6])],
+    };
+    expectOuts(s, sub, [0.006, 2.727, 2.727, 2.727], 'P の代わりに抵抗');
+    fails(s, sub, 'P の代わりに抵抗');
+  });
 });

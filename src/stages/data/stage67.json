@@ -1,7 +1,7 @@
 {
   "id": 67,
   "title": "CMOS の NAND",
-  "goal": "A と B が両方 1 のときだけ OUT を 0 に、それ以外は 1 にする(NAND)。FET(P)と FET(N)を 2 個ずつ使う",
+  "goal": "A と B が両方 1 のときだけ OUT を 0 に、それ以外は 1 にする(NAND)。FET(P)と FET(N)を 2 個ずつ使う。OUT は抵抗で 2.5 V につないであるので、FET が 5 V か GND へつながないと、0 でも 1 でもない電圧になります。",
   "durationS": 2,
   "board": {
     "cols": 13,
@@ -120,7 +120,16 @@
       "x": 11,
       "y": 8,
       "rot": 90,
-      "value": 100000,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "b9",
+      "type": "battery",
+      "x": 11,
+      "y": 10,
+      "rot": 90,
+      "value": 2.5,
       "fixed": true
     }
   ],
@@ -194,18 +203,6 @@
       "to": {
         "x": 11,
         "y": 8
-      },
-      "fixed": true
-    },
-    {
-      "id": "fw2",
-      "from": {
-        "x": 11,
-        "y": 10
-      },
-      "to": {
-        "x": 11,
-        "y": 12
       },
       "fixed": true
     }
