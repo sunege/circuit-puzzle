@@ -47,6 +47,7 @@
 - 「論理の面のタイミングチャート(フェーズ 3.63)」→ [`docs/spec/3.63-timing-chart.md`](spec/3.63-timing-chart.md)
 - 「DC-DC コンバータの面(フェーズ 3.64)」→ [`docs/spec/3.64-dcdc.md`](spec/3.64-dcdc.md)
 - 「授業向けの手直し(フェーズ 3.65)」→ [`docs/spec/3.65-classroom-fixes.md`](spec/3.65-classroom-fixes.md)
+- 「学ぶの応用編(フェーズ 3.66)」→ [`docs/spec/3.66-learn-applied.md`](spec/3.66-learn-applied.md)
 
 ## 素子仕様
 
