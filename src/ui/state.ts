@@ -237,7 +237,7 @@ export function gotoStage(store: AppStore, stageId: number): void {
   });
 }
 
-/** 単元の面(800〜899)を遊ぶ。`learn` は残るので、`returnToLesson` で同じカードへ戻れる(T144)。 */
+/** 単元の面を遊ぶ。`learn` は残るので、`returnToLesson` で同じカードへ戻れる(T144)。 */
 export function gotoLessonStage(store: AppStore, stageId: number): void {
   setDynamicStage(getLessonStage(stageId));
   gotoStage(store, stageId);

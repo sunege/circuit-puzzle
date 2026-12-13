@@ -1,0 +1,62 @@
+/* 「学ぶ」の応用編: 一覧の区切り・前提の単元・ヒントの札(T317) */
+
+/* ---- 一覧の「応用編」の見出し(章の見出しより一段目立つ区切り) ---- */
+.learn-part {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 3px solid var(--accent);
+}
+
+.learn-part-head {
+  margin: 0 0 var(--space-1);
+  font-size: 22px;
+  color: var(--accent);
+}
+
+.learn-part-lead {
+  margin: 0;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+/* ---- 単元の行の「前提: 11-1」 ---- */
+.learn-prereq {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+/* ---- 単元の 1 枚目の上の前提の単元 ---- */
+.learn-prereq-box {
+  max-width: 640px;
+  margin: 0 auto var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.learn-prereq-head {
+  width: 100%;
+  margin: 0;
+  font-size: var(--font-s);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.learn-prereq-open .learn-check {
+  margin-left: var(--space-1);
+}
+
+/* ---- ヒントのシートの「応用」の札 ---- */
+.hint-lesson-tag {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: var(--font-s);
+  font-weight: 600;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}

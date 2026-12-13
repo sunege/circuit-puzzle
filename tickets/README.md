@@ -27,7 +27,7 @@ CMOS の面が FET(P)だけで合格する抜けをふさぐ。詳しくは `doc
 | T314 | [数式の記法を読む](T314-math-parse.md) | なし | 完了 |
 | T315 | [数式を MathML で描く](T315-math-render.md) | T314 | 完了 |
 | T316 | [波形の図の接線と面積](T316-wave-tangent-area.md) | なし | 完了 |
-| T317 | [応用編の章](T317-learn-applied-chapters.md) | なし | 未着手 |
+| T317 | [応用編の章](T317-learn-applied-chapters.md) | なし | 完了 |
 
 | ID | モデル | だめなとき | 理由 |
 | --- | --- | --- | --- |

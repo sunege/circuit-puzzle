@@ -27,7 +27,7 @@ src/
   board/      盤面モデル(DOM 禁止)。catalog.ts(部品の種類・端子・値)・model.ts(BoardState と編集・検証)・netlist.ts(boardToNetlist)・history.ts・wireFlow.ts
   stages/     ステージ定義(DOM 禁止)。types.ts(StageDef)・data/stageNN.json・index.ts(getStage / allStages)・evaluate.ts(evaluateBoard)・worlds.ts・lab.ts(実験室)
   game/       進行と経済(DOM 禁止。localStorage は save.ts だけ)。progress.ts(SaveData)・economy.ts・save.ts
-  learn/      「学ぶ」(DOM 禁止・純粋)。types.ts・chapters.ts(allChapters / getLesson)・stages.ts(単元の面 800〜899)・data/(章・単元の JSON。書き換えない)
+  learn/      「学ぶ」(DOM 禁止・純粋)。types.ts・chapters.ts(allChapters / getLesson)・stages.ts(単元の面 700〜799・800〜899)・data/(章・単元の JSON。書き換えない)
   e2e/        DOM なしの通しテスト(全面の想定解で進行を再現)
   ui/         画面(DOM を触ってよいのはここだけ)
     app.ts(画面の切り替え)・store.ts・state.ts(AppState と遷移)・tray.ts・graph*.ts・popover.ts
@@ -92,7 +92,7 @@ src/
 - 実験室の `judge` には電圧の測定点だけを渡す(目標が OUT1〜3 の 3 本ぶんなので、電流計を渡すと例外)。電流計は実験室で 2 個まで(「電流1」「電流2」)。
 
 **学ぶ(`src/learn`)**
-- 単元の面の id は 800〜899(第 N 章は 800 + 10(N−1) から。10-5 は空きの 815〜819・838 を使った)。いまは全部埋まっている。応用編(第 11 章〜)は 700〜799 で、第 N 章は 700 + 10(N−11) から(T317 で使えるようにする)。
+- 単元の面の id は 800〜899(基本。第 N 章は 800 + 10(N−1) から。10-5 は空きの 815〜819・838 を使った)。いまは全部埋まっている。応用編(第 11 章〜)は 700〜799 で、第 N 章は 700 + 10(N−11) から。範囲は `learn/stages.ts` の定数と `stages/validate.ts` の 2 か所にある。
 - 単元の面(`stage.lesson`)はパズルでなく学びの場: 星・コイン・コスト・結果シートを出さない。使える値だけを並べる。パズルの面・実験室・自作の問題の見た目は、学ぶのための変更で変えない。
 - カードはすべて見出し(`title`、24 文字まで)を持ち、`text`・`choice`・`number` には図が必ずある(`format.test.ts` で守る)。
 - 問いのカードの `figure` は問いの回路にし、答えが分かる図(出力の波形・答えの回路)は `answerFigure` に置く。

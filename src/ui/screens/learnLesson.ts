@@ -1,5 +1,6 @@
 // 単元の画面: カードを 1 枚ずつ進め、最後にまとめ(T142)。
 import { getLesson, lessonNo, nextLessonId } from '../../learn/chapters';
+import { isLearned } from '../../learn/progress';
 import { canPlay } from '../../game/progress';
 import { getStage } from '../../stages';
 import { displayNo } from '../../stages/worlds';
@@ -84,22 +85,37 @@ export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string
     );
   };
 
+  // 前提の単元があれば、1 枚目のカードの上に出す(鍵はかけない。T317)
+  const prereqBox = (ids: readonly string[]): HTMLElement => {
+    const save = store.getState().save;
+    const buttons = ids.map((id) => {
+      const b = h(
+        'button',
+        { class: 'btn learn-prereq-open', type: 'button' },
+        `${lessonNo(id)} ${getLesson(id).title}`,
+        isLearned(save, id) ? h('span', { class: 'learn-check', 'aria-label': '修了' }, '✓') : null,
+      );
+      b.addEventListener('click', () => gotoLearn(store, id));
+      return b;
+    });
+    return h('div', { class: 'learn-prereq-box' }, h('p', { class: 'learn-prereq-head' }, '先に読むとわかりやすい単元'), ...buttons);
+  };
+
   const show = (): void => {
     const { card, done } = learn();
     body.scrollTop = 0;
     if (card >= total) {
       showSummary();
     } else {
-      body.replaceChildren(
-        renderCard(lesson.cards[card], {
-          done: done.includes(card),
-          onDone: () => {
-            markCardDone(store, card);
-            paint();
-          },
-          onBuild: (stageId) => gotoLessonStage(store, stageId),
-        }),
-      );
+      const el = renderCard(lesson.cards[card], {
+        done: done.includes(card),
+        onDone: () => {
+          markCardDone(store, card);
+          paint();
+        },
+        onBuild: (stageId) => gotoLessonStage(store, stageId),
+      });
+      body.replaceChildren(...(card === 0 && lesson.prereq ? [prereqBox(lesson.prereq), el] : [el]));
     }
     paint();
   };

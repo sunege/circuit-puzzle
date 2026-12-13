@@ -225,7 +225,7 @@ describe('validateStage の lesson', () => {
   const raw = (): Record<string, unknown> => JSON.parse(JSON.stringify(lessonStages()[0]));
   it('受け入れ・拒否', () => {
     expect(() => validateStage(raw())).not.toThrow();
-    expect(() => validateStage({ ...raw(), id: 700 })).toThrow();
+    expect(() => validateStage({ ...raw(), id: 699 })).toThrow();
     expect(() => validateStage({ ...raw(), lab: true })).toThrow();
     const noLesson = raw();
     delete noLesson.lesson;

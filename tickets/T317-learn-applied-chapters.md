@@ -44,3 +44,8 @@
 
 ## 対象外
 第 11・12 章のデータ(T318・T319)、パズルの見出しの「学ぶ」の変更(ワールド 9〜15 の章ができれば、今の仕組みで出る)。
+
+## 実装メモ
+- `checkChapterOrder` は `learn/chapters.ts`。id の範囲は `learn/stages.ts` の定数と `stages/validate.ts` の `isLessonRange`(import すると循環するので別に書いた)。
+- `learn.test.ts` の「id 700 の lesson は不正」は、700 が単元の面になったので 699 に直した。CSS は `styles/learnApplied.css`。
+- 応用編の見出し・前提の行と箱・ヒントの札は、データがないので画面では未確認(T318 で見る)。

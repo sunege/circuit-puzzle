@@ -19,7 +19,13 @@ function lessonRow(store: AppStore, chapterIdx: number, lessonIdx: number): HTML
     'button',
     { class: learned ? 'learn-lesson learned' : 'learn-lesson', type: 'button', 'data-lesson-id': lesson.id },
     h('span', { class: 'learn-no' }, lessonNo(lesson.id)),
-    h('span', { class: 'learn-lesson-text' }, h('span', { class: 'learn-lesson-title' }, lesson.title), h('span', { class: 'learn-lesson-lead' }, lesson.lead)),
+    h(
+      'span',
+      { class: 'learn-lesson-text' },
+      h('span', { class: 'learn-lesson-title' }, lesson.title),
+      h('span', { class: 'learn-lesson-lead' }, lesson.lead),
+      lesson.prereq ? h('span', { class: 'learn-prereq' }, `前提: ${lesson.prereq.map(lessonNo).join('・')}`) : null,
+    ),
     learned ? h('span', { class: 'learn-check', 'aria-label': '修了' }, '✓') : null,
   );
   b.addEventListener('click', () => gotoLearn(store, lesson.id));
@@ -45,6 +51,22 @@ function chapterSection(store: AppStore, chapterIdx: number): HTMLElement {
   );
 }
 
+/** 応用編の区切り。最初の応用編の章の前に出す(T317)。 */
+function appliedPartHead(): HTMLElement {
+  return h(
+    'div',
+    { class: 'learn-part' },
+    h('h2', { class: 'learn-part-head' }, '応用編'),
+    h('p', { class: 'learn-part-lead' }, '高校の範囲を超えて学びたい人向けです。微分・積分・複素数などの数式を使います。数学の章から読むとわかりやすくなります。'),
+  );
+}
+
+function chapterList(store: AppStore): HTMLElement[] {
+  const chapters = allChapters();
+  const firstApplied = chapters.findIndex((c) => c.applied);
+  return chapters.flatMap((_, i) => (i === firstApplied ? [appliedPartHead(), chapterSection(store, i)] : [chapterSection(store, i)]));
+}
+
 function mountList(root: HTMLElement, store: AppStore): () => void {
   const list = h('div', { class: 'learn-list' });
   const nav = createSectionNav(list, {
@@ -56,7 +78,7 @@ function mountList(root: HTMLElement, store: AppStore): () => void {
   });
   const renderList = (): void => {
     const save = store.getState().save;
-    list.replaceChildren(...allChapters().map((_, i) => chapterSection(store, i)));
+    list.replaceChildren(...chapterList(store));
     const items = chapterNavItems(save, allChapters());
     const sum = sumItems(items);
     nav.render(items, { text: learnedText(sum), label: `単元の修了 ${sum.got} / ${sum.total}` });

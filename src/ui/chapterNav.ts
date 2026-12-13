@@ -9,7 +9,7 @@ export function chapterNavItems(save: SaveData, chapters: readonly ChapterDef[])
   return chapters.map((chapter) => {
     const got = learnedCount(save, chapter);
     const total = chapter.lessons.length;
-    return { id: chapter.id, title: chapter.title, sub: `単元 ${total}`, got, total, complete: got === total, locked: false };
+    return { id: chapter.id, title: chapter.title, sub: chapter.applied ? `応用・単元 ${total}` : `単元 ${total}`, got, total, complete: got === total, locked: false };
   });
 }
 

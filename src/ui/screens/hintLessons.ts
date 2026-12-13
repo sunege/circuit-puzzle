@@ -1,5 +1,5 @@
-// ヒントのシートの「この面に効く単元」(T145)。単元の面(800〜899)には出さない。
-import { lessonNo, lessonsForStage } from '../../learn/chapters';
+// ヒントのシートの「この面に効く単元」(T145)。単元の面には出さない。
+import { chapterOf, lessonNo, lessonsForStage } from '../../learn/chapters';
 import { isLearned } from '../../learn/progress';
 import { isLessonStageId } from '../../learn/stages';
 import { h } from '../dom';
@@ -22,6 +22,7 @@ export function hintLessons(store: AppStore, stageId: number, beforeLeave: () =>
         'button',
         { class: 'btn hint-lesson', type: 'button' },
         `${lessonNo(l.id)} ${l.title}`,
+        chapterOf(l.id).applied ? h('span', { class: 'hint-lesson-tag' }, '応用') : null,
         learned ? h('span', { class: 'learn-check', 'aria-label': '修了' }, '✓') : null,
       );
       b.addEventListener('click', () => {

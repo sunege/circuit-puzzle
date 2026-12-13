@@ -144,10 +144,24 @@ function card(v: unknown, path: string): LessonCard {
   }
 }
 
+function prereqList(v: unknown, path: string, earlier: ReadonlySet<string>): string[] {
+  const list = arr(v, path);
+  if (list.length < 1 || list.length > 3) fail(path, 'は 1〜3 個でなければなりません');
+  const ids = list.map((x, i) => {
+    const id = str(x, `${path}[${i}]`);
+    if (!earlier.has(id)) fail(`${path}[${i}]`, `の ${id} は前に並ぶ単元ではありません`);
+    return id;
+  });
+  if (new Set(ids).size !== ids.length) fail(path, 'が重なっています');
+  return ids;
+}
+
 function lesson(v: unknown, path: string, seen: Set<string>, puzzleIds: Set<number>): LessonDef {
   const o = obj(v, path);
   const id = str(o.id, `${path}.id`);
   if (seen.has(id)) fail(`${path}.id`, `の ${id} が重なっています`);
+  // 自分を `seen` に足す前に確かめる(前に並ぶ単元だけが入っている)
+  const pre = o.prereq === undefined ? {} : { prereq: prereqList(o.prereq, `${path}.prereq`, seen) };
   seen.add(id);
   const cards = arr(o.cards, `${path}.cards`);
   if (cards.length === 0) fail(`${path}.cards`, 'は 1 つ以上必要です');
@@ -163,6 +177,7 @@ function lesson(v: unknown, path: string, seen: Set<string>, puzzleIds: Set<numb
     cards: cards.map((c, i) => card(c, `${path}.cards[${i}]`)),
     summary: richList(o.summary, `${path}.summary`, 1, 4),
     stages,
+    ...pre,
   };
 }
 
@@ -171,8 +186,10 @@ export function parseChapter(raw: unknown, seen: Set<string> = new Set()): Chapt
   const o = obj(raw, 'chapter');
   const id = num(o.id, 'id');
   if (!Number.isInteger(id) || id < 1) fail('id', 'は正の整数でなければなりません');
+  if (o.applied !== undefined && o.applied !== true) fail('applied', 'は省略か true でなければなりません');
+  const applied = o.applied === true;
   const worlds = arr(o.worlds, 'worlds');
-  if (worlds.length === 0) fail('worlds', 'は 1 つ以上必要です');
+  if (worlds.length === 0 && !applied) fail('worlds', 'は 1 つ以上必要です(空でよいのは応用編の章だけ)');
   const lessons = arr(o.lessons, 'lessons');
   if (lessons.length === 0) fail('lessons', 'は 1 つ以上必要です');
   const puzzleIds = new Set(allStages().map((s) => s.id));
@@ -186,7 +203,18 @@ export function parseChapter(raw: unknown, seen: Set<string> = new Set()): Chapt
       return n;
     }),
     lessons: lessons.map((l, i) => lesson(l, `lessons[${i}]`, seen, puzzleIds)),
+    ...(applied ? { applied: true as const } : {}),
   };
+}
+
+/** 章の並びの検証: id は 1 から順、応用編の章のあとに基本の章は来ない。不正なら Error。 */
+export function checkChapterOrder(chapters: readonly ChapterDef[]): void {
+  let applied = false;
+  chapters.forEach((c, i) => {
+    if (c.id !== i + 1) fail(`chapters[${i}].id`, `は ${i + 1} でなければなりません(${c.id})`);
+    if (applied && !c.applied) fail(`chapters[${i}]`, `の第 ${c.id} 章: 応用編の章のあとに基本の章は置けません`);
+    if (c.applied) applied = true;
+  });
 }
 
 let cache: ChapterDef[] | null = null;
@@ -194,7 +222,9 @@ let cache: ChapterDef[] | null = null;
 export function allChapters(): ChapterDef[] {
   if (!cache) {
     const seen = new Set<string>();
-    cache = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen), parseChapter(chapter6, seen), parseChapter(chapter7, seen), parseChapter(chapter8, seen), parseChapter(chapter9, seen), parseChapter(chapter10, seen)];
+    const chapters = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen), parseChapter(chapter6, seen), parseChapter(chapter7, seen), parseChapter(chapter8, seen), parseChapter(chapter9, seen), parseChapter(chapter10, seen)];
+    checkChapterOrder(chapters);
+    cache = chapters;
   }
   return cache;
 }

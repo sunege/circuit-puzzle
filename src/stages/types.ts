@@ -69,7 +69,7 @@ export interface StageDef {
   inputSource?: string;
   /** 自作の問題(T108)。実験室の盤面から作る。手持ちを使わず(`isInventoryFree`)、上限は `limits` のとおり、値は実験室の候補。id は読み込んだ順に 1000 から */
   custom?: true;
-  /** 単元の中の面(T141)。id は 800〜899。手持ちを使わず(`isInventoryFree`)、allStages() には入らない */
+  /** 単元の中の面(T141)。id は 700〜799(応用編)か 800〜899。手持ちを使わず(`isInventoryFree`)、allStages() には入らない */
   lesson?: true;
   /** 練習の面(T73)。一覧のカードと play のヘッダーに「練習」の札を出す */
   practice?: true;

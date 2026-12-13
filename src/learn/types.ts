@@ -140,12 +140,14 @@ export interface LessonDef {
   cards: LessonCard[];
   summary: string[]; // まとめ(1〜4 行)
   stages: number[]; // 「これで解ける」面の id(空でもよい)
+  prereq?: string[]; // 先に読むとわかりやすい単元(前に並ぶ単元の id。1〜3 個。鍵はかけない。T317)
 }
 
 export interface ChapterDef {
   id: number; // 1 から
   title: string;
   lead: string;
-  worlds: number[]; // 見出しに「学ぶ」を出すワールドの id(T145)
+  worlds: number[]; // 見出しに「学ぶ」を出すワールドの id(T145)。応用編の章だけは空でよい
+  applied?: true; // 応用編の章(第 11 章〜。T317)
   lessons: LessonDef[];
 }

@@ -6,6 +6,11 @@ import {
 } from './validateParse';
 
 /** JSON から読んだ値を検証して StageDef にする。不正なら理由つきの Error。 */
+/** 単元のステージの id(応用編 700〜799・基本 800〜899。src/learn/stages.ts の範囲と同じ) */
+function isLessonRange(id: number): boolean {
+  return (id >= 700 && id <= 799) || (id >= 800 && id <= 899);
+}
+
 export function validateStage(raw: unknown): StageDef {
   const o = obj(raw, 'stage');
   const b = obj(o.board, 'board');
@@ -86,11 +91,11 @@ export function validateStage(raw: unknown): StageDef {
   if (o.lesson !== undefined) {
     if (o.lesson !== true) fail('lesson', 'は省略か true でなければなりません');
     if (stage.lab || stage.custom) fail('lesson', 'は実験室・自作の問題には付けられません');
-    if (stage.id < 800 || stage.id > 899) fail('lesson', 'のステージの id は 800〜899 でなければなりません');
+    if (!isLessonRange(stage.id)) fail('lesson', 'のステージの id は 700〜799 か 800〜899 でなければなりません');
     if (stage.kit) fail('lesson', 'のステージには kit を付けられません');
     stage.lesson = true;
-  } else if (stage.id >= 800 && stage.id <= 899) {
-    fail('id', 'の 800〜899 は単元のステージ(lesson)だけです');
+  } else if (isLessonRange(stage.id)) {
+    fail('id', 'の 700〜799 と 800〜899 は単元のステージ(lesson)だけです');
   }
   if (o.partNames !== undefined) {
     const names: Record<string, string> = {};
