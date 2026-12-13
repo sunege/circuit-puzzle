@@ -46,6 +46,7 @@
 - 「動く机の飾り(フェーズ 3.62)」→ [`docs/spec/3.62-desk-play.md`](spec/3.62-desk-play.md)
 - 「論理の面のタイミングチャート(フェーズ 3.63)」→ [`docs/spec/3.63-timing-chart.md`](spec/3.63-timing-chart.md)
 - 「DC-DC コンバータの面(フェーズ 3.64)」→ [`docs/spec/3.64-dcdc.md`](spec/3.64-dcdc.md)
+- 「授業向けの手直し(フェーズ 3.65)」→ [`docs/spec/3.65-classroom-fixes.md`](spec/3.65-classroom-fixes.md)
 
 ## 素子仕様
 
