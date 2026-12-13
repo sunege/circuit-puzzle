@@ -48,3 +48,8 @@
 
 ## 対象外
 MathML の描画・CSS(T315)。新しい章・単元の面。spec にない命令。
+
+## 実装メモ
+- 木の型は `learn/math.ts` の `MathNode`。`\mathrm{rms}` は upright の `mi` 1 つ('rms')にまとめる。`\infty`・`\partial` は `mo` でなく `mi`(演算子の間隔を付けない)。
+- `'` と後ろの `^` は 1 つの `sup`(row)。`\{ \}` も `\left` なしでは `stretchy: false`。`\frac`・`\sqrt`・飾りの引数は `{…}` なしの 1 字も可。
+- T315 へ: `learnText.ts` の `inline` は式を `$…$` のまま、式の箱の `tex` も文字のまま出している。選択肢の label は検証だけ `rich` にしたので、描く側も `inline` を通す必要がある。

@@ -7,9 +7,9 @@ import { tableBlockEl } from '../learnTable';
 /** 強調(`**語**`)は strong.learn-em、ほかはテキスト。 */
 export function inline(text: string): Node[] {
   return parseInline(text).map((f) => {
-    if (!f.em) return document.createTextNode(f.text);
-    const e = h('strong', { class: 'learn-em' }, f.text);
-    return e;
+    const s = 'tex' in f ? `$${f.tex}$` : f.text; // 式は T315 で MathML にする
+    if (!f.em) return document.createTextNode(s);
+    return h('strong', { class: 'learn-em' }, s);
   });
 }
 
@@ -21,7 +21,7 @@ export function blockEl(block: LessonBlock): HTMLElement {
   if (typeof block === 'string') return h('p', {}, ...inline(block));
   switch (block.kind) {
     case 'formula':
-      return h('div', { class: 'learn-formula' }, block.caption ? h('span', { class: 'learn-formula-caption' }, block.caption) : null, h('span', { class: 'learn-formula-text' }, block.text));
+      return h('div', { class: 'learn-formula' }, block.caption ? h('span', { class: 'learn-formula-caption' }, block.caption) : null, h('span', { class: 'learn-formula-text' }, 'tex' in block ? block.tex : block.text));
     case 'point':
       return tagged('learn-point', 'ポイント', block.text);
     case 'warn':

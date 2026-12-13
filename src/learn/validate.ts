@@ -5,6 +5,7 @@ import type { BoardState } from '../board/model';
 import { stageMarkers, withStageFixtures } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { illustNames } from './illust';
+import { MathError, mathError, parseMath } from './math';
 import { hasPairedEmphasis } from './richText';
 import { getLessonStage, isLessonStageId } from './stages';
 import { symbolFigure } from './validateSymbol';
@@ -39,9 +40,11 @@ function optTrue(v: unknown, path: string): true | undefined {
   return true;
 }
 
-/** 強調を使える文字列(`**` が対になっていること) */
+/** 強調と式を使える文字列(`**` と `$` が対で、式が読めること) */
 export function rich(v: unknown, path: string): string {
   const s = str(v, path);
+  const reason = mathError(s);
+  if (reason !== null) fail(path, `の式: ${reason}`);
   if (!hasPairedEmphasis(s)) fail(path, 'の ** が対になっていません');
   return s;
 }
@@ -67,15 +70,27 @@ export function title(v: unknown, path: string): string {
   return t;
 }
 
+/** 式の箱。text(普通の文字)と tex(`$` で囲まない式)のどちらか一方 */
+function formula(o: Obj, path: string): LessonBlock {
+  if ((o.text === undefined) === (o.tex === undefined)) fail(path, 'は text と tex のどちらか一方だけを持ちます');
+  const caption = o.caption !== undefined ? { caption: str(o.caption, `${path}.caption`) } : {};
+  if (o.tex === undefined) return { kind: 'formula', text: str(o.text, `${path}.text`), ...caption };
+  const tex = str(o.tex, `${path}.tex`);
+  try {
+    parseMath(tex);
+  } catch (e) {
+    if (e instanceof MathError) fail(`${path}.tex`, `の式: ${e.message}`);
+    throw e;
+  }
+  return { kind: 'formula', tex, ...caption };
+}
+
 export function block(v: unknown, path: string): LessonBlock {
   if (typeof v === 'string') return rich(v, path);
   const o = obj(v, path);
   switch (o.kind) {
-    case 'formula': {
-      const out: Extract<LessonBlock, { kind: 'formula' }> = { kind: 'formula', text: str(o.text, `${path}.text`) };
-      if (o.caption !== undefined) out.caption = str(o.caption, `${path}.caption`);
-      return out;
-    }
+    case 'formula':
+      return formula(o, path);
     case 'point':
       return { kind: 'point', text: rich(o.text, `${path}.text`) };
     case 'warn':

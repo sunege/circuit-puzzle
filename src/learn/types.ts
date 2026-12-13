@@ -10,10 +10,11 @@ export interface TableData {
 }
 export type TableFigure = { kind: 'table' } & TableData;
 
-/** 文 1 つ(`**語**` で強調)か、ブロック */
+/** 文 1 つ(`**語**` で強調、`$…$` で式)か、ブロック */
 export type LessonBlock =
   | string
   | { kind: 'formula'; text: string; caption?: string } // 式の箱(text は大きく。caption は上に小さく)
+  | { kind: 'formula'; tex: string; caption?: string } // 式の箱の数式(`$` で囲まない。T314)
   | { kind: 'point'; text: string } // ポイント
   | { kind: 'warn'; text: string } // 注意
   | ({ kind: 'table' } & TableData); // 表

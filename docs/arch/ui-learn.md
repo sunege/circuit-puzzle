@@ -31,7 +31,7 @@
 #### 書式・図
 
 - `ui/staticBoard.ts` の `staticBoardSvg(stage, board, label)`(操作できない図。`createReferenceSvg` もこれを使い `reference-svg` クラスを足す)。`screens/learnFigure.ts` の `figureEl(figure)`(`.learn-figure`)が circuit・wave・levels・illust・table・symbol を出す。`fixed` は `withStageFixtures(stage, EMPTY_BOARD)`、`reference` は想定解。
-- `learn/types.ts` の `LessonFigure`(図の型の和。`validate.ts`・`chapters.ts`・`learnFigure.ts` が使う)。`learn/figure.ts` の `figureBoard(stage, fig)`(図の盤面。`learnCircuit.ts`・`wave.ts` も使う)・`editParts`(`tweak.ts` も使う)。`learn/richText.ts` の `parseInline`(`learnText.ts` が使う)・`hasPairedEmphasis`(`validate.ts` が使う)。`learn/validateSymbol.ts` の `symbolFigure`(`validate.ts` が呼ぶ)。`learn/tweak.ts` の `tweakReadings`(`learnTweak.ts` が使う)。
+- `learn/types.ts` の `LessonFigure`(図の型の和。`validate.ts`・`chapters.ts`・`learnFigure.ts` が使う)。`learn/figure.ts` の `figureBoard(stage, fig)`(図の盤面。`learnCircuit.ts`・`wave.ts` も使う)・`editParts`(`tweak.ts` も使う)。`learn/richText.ts` の `parseInline`(`learnText.ts` が使う。断片は `{ text, em }` か式の `{ tex, em }`)・`hasPairedEmphasis`(式の外の `**` を数える。`validate.ts` が使う)。`learn/math.ts`(式。T314)の `parseMath(tex): MathNode`(読めなければ `MathError`)・`splitMath(text)`(本文を `$` で分ける)・`mathError(text)`(`rich` が使う)・型 `MathNode`。式の箱の `LessonBlock` は `text` か `tex`(`$` で囲まない)の一方。`learn/validateSymbol.ts` の `symbolFigure`(`validate.ts` が呼ぶ)。`learn/tweak.ts` の `tweakReadings`(`learnTweak.ts` が使う)。
 
 **回路の図**(circuit)
 

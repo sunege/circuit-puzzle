@@ -73,7 +73,7 @@ function card(v: unknown, path: string): LessonCard {
       let correct = 0;
       const options = opts.map((x, i) => {
         const q = obj(x, `${path}.options[${i}]`);
-        const out: { label: string; correct?: true; why: string; figure?: LessonFigure } = { label: str(q.label, `${path}.options[${i}].label`), why: rich(q.why, `${path}.options[${i}].why`) };
+        const out: { label: string; correct?: true; why: string; figure?: LessonFigure } = { label: rich(q.label, `${path}.options[${i}].label`), why: rich(q.why, `${path}.options[${i}].why`) };
         if (q.figure !== undefined) out.figure = figure(q.figure, `${path}.options[${i}].figure`);
         if (q.correct !== undefined) {
           if (q.correct !== true) fail(`${path}.options[${i}].correct`, 'は省略か true でなければなりません');
