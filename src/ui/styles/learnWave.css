@@ -74,6 +74,45 @@
   stroke-linejoin: round;
 }
 
+/* 塗り(面積。T316)。色は線と同じでうすく */
+.wave-svg .wv-area {
+  fill: var(--out);
+  opacity: 0.25;
+}
+
+.wave-svg .wv-area.c1 {
+  fill: var(--out-2);
+}
+
+.wave-svg .wv-area.c2 {
+  fill: var(--out-3);
+}
+
+.wave-svg .wv-area.c3 {
+  fill: var(--out-4);
+}
+
+/* 接線(T316) */
+.wave-svg .wv-tangent {
+  stroke: var(--text);
+  stroke-width: 1.2;
+}
+
+.wave-svg .wv-tangent-dot {
+  fill: var(--text);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.wave-svg .wv-note-text {
+  fill: var(--text);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
 .wave-legend {
   display: flex;
   flex-wrap: wrap;

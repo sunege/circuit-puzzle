@@ -65,6 +65,19 @@ export interface WaveMark {
   v?: number; // 値。電圧は V、電流は A
   text: string; // 16 文字まで
 }
+/** 波形の図の接線(T316): 線 probe の時刻 t の傾き */
+export interface WaveTangent {
+  probe: string; // 図が描く線の名前
+  t: number; // 時刻 [s]
+  text?: string; // 16 文字まで
+}
+/** 波形の図の塗り(T316): 線 probe と 0 の横線の間の from〜to */
+export interface WaveArea {
+  probe: string;
+  from: number; // [s]
+  to: number; // [s]。from より大きい
+  text?: string; // 16 文字まで
+}
 export interface WaveFigure {
   kind: 'wave';
   stage: number; // 単元の面
@@ -73,6 +86,8 @@ export interface WaveFigure {
   remove?: string[];
   probes?: string[]; // 描く測定点か印(markers)の label。省くと測定点の全部(電圧と電流を混ぜない)
   marks?: WaveMark[]; // 0〜4 個
+  tangents?: WaveTangent[]; // 1〜3 個
+  areas?: WaveArea[]; // 1〜2 個
   fromS?: number; // この時刻から描く(0 より大きく durationS より小さい。省くと 0 から)
   caption?: string;
 }

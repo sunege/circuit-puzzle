@@ -86,6 +86,52 @@ export function tweakWaveData(stage: StageDef, card: TweakCard): WaveData {
   return data;
 }
 
+function lineNamed(data: WaveData, label: string): WaveLine {
+  const line = data.lines.find((l) => l.label === label);
+  if (!line) throw new Error(`波形の図に線 ${label} がありません`);
+  return line;
+}
+
+/** 時刻 t の値(点の間は線形補間。範囲の外は端の値) */
+export function sampleAt(times: ArrayLike<number>, values: ArrayLike<number>, t: number): number {
+  const n = times.length;
+  if (t <= times[0]!) return values[0]!;
+  for (let i = 1; i < n; i++) {
+    const t1 = times[i]!;
+    if (t > t1) continue;
+    const t0 = times[i - 1]!;
+    return values[i - 1]! + ((values[i]! - values[i - 1]!) * (t - t0)) / (t1 - t0);
+  }
+  return values[n - 1]!;
+}
+
+/** from〜to の折れ線の点。両端は線形補間した値で切る(面積の計算と塗りで共通) */
+export function sliceLine(times: ArrayLike<number>, values: ArrayLike<number>, from: number, to: number): { t: number; v: number }[] {
+  const out = [{ t: from, v: sampleAt(times, values, from) }];
+  for (let i = 0; i < times.length; i++) if (times[i]! > from && times[i]! < to) out.push({ t: times[i]!, v: values[i]! });
+  out.push({ t: to, v: sampleAt(times, values, to) });
+  return out;
+}
+
+/** 線 label の時刻 t の傾き(接線。T316)。t にいちばん近い点の中心差分(端は片側) */
+export function waveSlope(data: WaveData, label: string, t: number): number {
+  const { values } = lineNamed(data, label);
+  const { times } = data;
+  let i = 0;
+  for (let k = 1; k < times.length; k++) if (Math.abs(times[k]! - t) < Math.abs(times[i]! - t)) i = k;
+  const a = Math.max(0, i - 1);
+  const b = Math.min(times.length - 1, i + 1);
+  return (values[b]! - values[a]!) / (times[b]! - times[a]!);
+}
+
+/** 線 label と 0 の間の from〜to の面積(台形の和。T316) */
+export function waveArea(data: WaveData, label: string, from: number, to: number): number {
+  const pts = sliceLine(data.times, lineNamed(data, label).values, from, to);
+  let sum = 0;
+  for (let i = 1; i < pts.length; i++) sum += ((pts[i]!.v + pts[i - 1]!.v) / 2) * (pts[i]!.t - pts[i - 1]!.t);
+  return sum;
+}
+
 /** 縦軸の範囲。0 と全部の値と印の v を含み、上に 1 割ほどの余白(lo が 0 より下なら下にも)。 */
 export function waveYRange(lines: readonly WaveLine[], marks: readonly WaveMark[] = []): { lo: number; hi: number } {
   let lo = 0;

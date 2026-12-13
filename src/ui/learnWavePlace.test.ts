@@ -3,7 +3,7 @@ import { allChapters } from '../learn/chapters';
 import { getLessonStage } from '../learn/stages';
 import type { LessonFigure, WaveFigure } from '../learn/types';
 import { waveFigureData, waveYRange } from '../learn/wave';
-import { WAVE_H, WAVE_PLOT, WAVE_W, inside, placeMarkTexts, plotFor, timeTicks, valueTicks } from './learnWavePlace';
+import { WAVE_H, WAVE_PLOT, WAVE_W, clipTangent, inside, placeAreaText, placeMarkTexts, plotFor, timeTicks, valueTicks } from './learnWavePlace';
 
 const map = (dur: number, lo: number, hi: number) => ({
   px: (t: number) => WAVE_PLOT.x0 + (t / dur) * (WAVE_PLOT.x1 - WAVE_PLOT.x0),
@@ -79,6 +79,43 @@ describe('placeMarkTexts', () => {
         }
       });
     }
+  });
+});
+
+describe('clipTangent(T316)', () => {
+  const frame = { t0: 0, t1: 3, lo: 0, hi: 5.5 };
+  const inFrame = (p: { t: number; v: number }): boolean => p.t >= frame.t0 && p.t <= frame.t1 && p.v >= frame.lo && p.v <= frame.hi;
+  it('枠の上下へはみ出す接線は、枠の中で切れる', () => {
+    const [a, b] = clipTangent(1, 1.97, 3.03, frame)!;
+    expect(inFrame(a) && inFrame(b)).toBe(true);
+    expect(a.v).toBeCloseTo(0);
+    expect(b.v).toBeCloseTo(5.5);
+    const m = map(3, 0, 5.5);
+    for (const p of [a, b]) expect(inside({ x0: m.px(p.t), x1: m.px(p.t), y0: m.py(p.v), y1: m.py(p.v) })).toBe(true);
+  });
+  it('右下がり・水平は横幅いっぱい、枠に入らなければ null', () => {
+    const [a, b] = clipTangent(1.5, 3, -0.5, frame)!;
+    expect([a.t, b.t]).toEqual([0, 3]);
+    expect(clipTangent(1, 2, 0, frame)).toEqual([{ t: 0, v: 2 }, { t: 3, v: 2 }]);
+    expect(clipTangent(1, 9, 0, frame)).toBeNull();
+    expect(clipTangent(1, 20, 1, frame)).toBeNull();
+  });
+});
+
+describe('placeAreaText(T316)', () => {
+  const m = map(3, 0, 0.55);
+  const decay = Array.from({ length: 251 }, (_, k) => ({ x: m.px(0.5 + k / 100), y: m.py(0.5 * Math.exp(-k / 100)) }));
+  it('塗りの中に収まるなら中に置く', () => {
+    const p = placeAreaText('電気の量 Q', decay, m.py(0));
+    expect(p.box.y1).toBeLessThan(m.py(0));
+    for (const q of decay) if (q.x >= p.box.x0 && q.x <= p.box.x1) expect(q.y).toBeLessThan(p.box.y0);
+  });
+  it('細い塗りは上に置き、先の札と重ならない', () => {
+    const thin = decay.slice(0, 11);
+    const a = placeAreaText('電気の量 Q', thin, m.py(0));
+    expect(inside(a.box)).toBe(true);
+    const b = placeAreaText('電気の量 Q', thin, m.py(0), WAVE_PLOT, [a.box]);
+    expect(b.box.y0).toBeGreaterThanOrEqual(a.box.y1);
   });
 });
 

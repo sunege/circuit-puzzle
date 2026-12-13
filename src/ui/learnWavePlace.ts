@@ -152,6 +152,74 @@ export function placeMarkTexts(
   return placed;
 }
 
+/** 接線の見える部分: 点 (t, v) を通る傾き slope の直線を、時刻 t0〜t1・値 lo〜hi の枠で切る(T316)。枠に入らなければ null */
+export function clipTangent(
+  t: number,
+  v: number,
+  slope: number,
+  frame: { t0: number; t1: number; lo: number; hi: number },
+): [{ t: number; v: number }, { t: number; v: number }] | null {
+  let a = frame.t0;
+  let b = frame.t1;
+  if (slope === 0) {
+    if (v < frame.lo || v > frame.hi) return null;
+  } else {
+    const atLo = t + (frame.lo - v) / slope;
+    const atHi = t + (frame.hi - v) / slope;
+    a = Math.max(a, Math.min(atLo, atHi));
+    b = Math.min(b, Math.max(atLo, atHi));
+  }
+  if (!(a < b)) return null;
+  const on = (tt: number): { t: number; v: number } => ({ t: tt, v: Math.min(frame.hi, Math.max(frame.lo, v + slope * (tt - t))) });
+  return [on(a), on(b)];
+}
+
+/** 塗りの札を置く横の位置(塗りの幅に対する割合)。真ん中から順に試す */
+const AREA_SPOTS = [0.5, 0.35, 0.65, 0.2, 0.8];
+
+/**
+ * 塗りの札の置き場所(T316)。top は塗りの上の線の点(左から右)、baseY は 0 の横線。
+ * 塗りの中に字が収まる所 → なければ塗りの真ん中の上。先に置いた札(others)と重ならないようにする。
+ */
+export function placeAreaText(
+  text: string,
+  top: ReadonlyArray<{ x: number; y: number }>,
+  baseY: number,
+  plot: Box = WAVE_PLOT,
+  others: ReadonlyArray<Box> = [],
+  avoid: ReadonlyArray<ReadonlyArray<{ x: number; y: number }>> = [],
+  font = WAVE_FONT,
+): PlacedMarkText {
+  const w = textWidth(text, font);
+  const left = top[0]!.x;
+  const right = top[top.length - 1]!.x;
+  const clampX = (x: number): number => Math.min(plot.x1 - w / 2, Math.max(plot.x0 + w / 2, x));
+  /** 箱の横の範囲にかかる上の線の y(端の分は、すぐ外の点まで含める) */
+  const ysUnder = (x: number): number[] =>
+    top.filter((p, i) => (top[i + 1]?.x ?? p.x) >= x - w / 2 && (top[i - 1]?.x ?? p.x) <= x + w / 2).map((p) => p.y);
+  const free = (b: Box): boolean => !others.some((o) => overlaps(o, b)) && !avoid.some((pts) => segmentsHit(pts, b));
+  if (w + 4 <= right - left) {
+    for (const spot of AREA_SPOTS) {
+      const x = Math.min(right - w / 2 - 2, Math.max(left + w / 2 + 2, left + (right - left) * spot));
+      const ys = ysUnder(x);
+      const from = Math.max(...ys.map((y) => Math.min(y, baseY)));
+      const to = Math.min(...ys.map((y) => Math.max(y, baseY)));
+      if (to - from < font * 1.05 + 6) continue;
+      const y = (from + to) / 2 + font * 0.38;
+      const box = boxOf(x, y, 'middle', w, font);
+      if (free(box)) return { x, y, anchor: 'middle', box };
+    }
+  }
+  const x = clampX((left + right) / 2);
+  let y = Math.max(plot.y0 + font * 0.9, Math.min(baseY, ...ysUnder(x)) - 6);
+  let box = boxOf(x, y, 'middle', w, font);
+  for (let guard = 0; guard < 6 && others.some((o) => overlaps(o, box)); guard++) {
+    y += LINE;
+    box = boxOf(x, y, 'middle', w, font);
+  }
+  return { x, y, anchor: 'middle', box };
+}
+
 export interface Tick {
   value: number; // 軸の値(縦は表示の単位: V か mA)
   label: string;

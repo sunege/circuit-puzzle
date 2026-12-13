@@ -11,7 +11,7 @@ import { getLessonStage, isLessonStageId } from './stages';
 import { symbolFigure } from './validateSymbol';
 import { tableOf } from './validateTable';
 import { LEVEL_PARTS } from './types';
-import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, LevelPart, WaveFigure, WaveMark } from './types';
+import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, LevelPart, WaveArea, WaveFigure, WaveMark, WaveTangent } from './types';
 
 export type Obj = Record<string, unknown>;
 
@@ -214,7 +214,56 @@ function wave(o: Obj, path: string): WaveFigure {
     if (list.length > 4) fail(`${path}.marks`, 'は 4 個までです');
     out.marks = list.map((m, i) => waveMark(m, `${path}.marks[${i}]`, stage.durationS, out.fromS ?? 0));
   }
+  const drawn: DrawnLines = { names: out.probes ?? stage.probes.map((p) => p.label), fromS: out.fromS ?? 0, durationS: stage.durationS };
+  if (o.tangents !== undefined) out.tangents = waveList(o.tangents, `${path}.tangents`, 3, (v, p) => waveTangent(v, p, drawn));
+  if (o.areas !== undefined) out.areas = waveList(o.areas, `${path}.areas`, 2, (v, p) => waveArea(v, p, drawn));
   return out;
+}
+
+/** 接線・塗りが使う、図の線の名前と描く時間の範囲 */
+interface DrawnLines {
+  names: readonly string[];
+  fromS: number;
+  durationS: number;
+}
+
+function waveList<T>(v: unknown, path: string, max: number, one: (item: unknown, path: string) => T): T[] {
+  const list = arr(v, path);
+  if (list.length < 1 || list.length > max) fail(path, `は 1〜${max} 個でなければなりません`);
+  return list.map((x, i) => one(x, `${path}[${i}]`));
+}
+
+function waveProbe(v: unknown, path: string, drawn: DrawnLines): string {
+  const probe = str(v, path);
+  if (!drawn.names.includes(probe)) fail(path, `の ${probe} は図が描く線(${drawn.names.join('・')})にありません`);
+  return probe;
+}
+
+function waveTime(v: unknown, path: string, drawn: DrawnLines): number {
+  const t = num(v, path);
+  if (t < drawn.fromS || t > drawn.durationS) fail(path, `は ${drawn.fromS}〜${drawn.durationS} 秒でなければなりません`);
+  return t;
+}
+
+/** 図の中の短い札(省ける。16 文字まで) */
+function waveText(v: unknown, path: string): { text?: string } {
+  if (v === undefined) return {};
+  const text = str(v, path);
+  if ([...text].length > 16) fail(path, 'は 16 文字までです');
+  return { text };
+}
+
+function waveTangent(v: unknown, path: string, drawn: DrawnLines): WaveTangent {
+  const o = obj(v, path);
+  return { probe: waveProbe(o.probe, `${path}.probe`, drawn), t: waveTime(o.t, `${path}.t`, drawn), ...waveText(o.text, `${path}.text`) };
+}
+
+function waveArea(v: unknown, path: string, drawn: DrawnLines): WaveArea {
+  const o = obj(v, path);
+  const from = waveTime(o.from, `${path}.from`, drawn);
+  const to = waveTime(o.to, `${path}.to`, drawn);
+  if (!(from < to)) fail(`${path}.to`, `は from(${from})より大きくなければなりません`);
+  return { probe: waveProbe(o.probe, `${path}.probe`, drawn), from, to, ...waveText(o.text, `${path}.text`) };
 }
 
 /** 波形の図・「動かす」の fromS(0 より大きく durationS より小さい) */

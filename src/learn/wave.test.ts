@@ -3,7 +3,7 @@ import { allChapters, parseChapter } from './chapters';
 import { getLessonStage } from './stages';
 import { tweakBoard } from './tweak';
 import type { LessonCard, WaveFigure } from './types';
-import { WAVE_POINTS, tweakWaveData, waveFigureData, waveYRange } from './wave';
+import { WAVE_POINTS, tweakWaveData, waveArea, waveFigureData, waveSlope, waveYRange } from './wave';
 import type { WaveData } from './wave';
 
 type TweakCard = Extract<LessonCard, { kind: 'tweak' }>;
@@ -189,6 +189,34 @@ describe('waveYRange', () => {
   });
 });
 
+describe('waveSlope・waveArea(T316)', () => {
+  const d = (): WaveData => dataOf(wf(812));
+  const rel = (got: number, want: number): number => Math.abs(got - want) / Math.abs(want);
+  it('傾き(τ = 1 秒)と電流の線', () => {
+    expect(waveSlope(d(), 'OUT', 1)).toBeCloseTo(3.03, 2);
+    expect(waveSlope(d(), 'OUT', 2)).toBeCloseTo(1.115, 2);
+    const data = d();
+    const i = data.lines.findIndex((l) => l.label === '電流');
+    expect(rel(waveSlope(data, 'OUT', 1) * 1e-4, at(data, i, 1))).toBeLessThan(0.01);
+    expect(rel(at(data, i, 1), 0.000303)).toBeLessThan(0.01);
+  });
+  it('面積', () => {
+    expect(rel(waveArea(d(), '電流', 0, 3), 0.000461)).toBeLessThan(0.01);
+    expect(Math.abs(waveArea(d(), '電流', 0, 0.4))).toBeLessThan(1e-7);
+  });
+  it('両端は線形補間、端は片側差分、ない線は Error', () => {
+    const line: WaveData = { durationS: 2, startS: 0, times: new Float64Array([0, 1, 2]), lines: [{ label: 'a', kind: 'voltage', values: new Float64Array([0, 2, 6]) }] };
+    expect(waveArea(line, 'a', 0.5, 1.5)).toBeCloseTo(0.5 * 1.5 + 0.5 * 3);
+    expect(waveSlope(line, 'a', 0)).toBeCloseTo(2);
+    expect(waveSlope(line, 'a', 1)).toBeCloseTo(3);
+    expect(waveSlope(line, 'a', 2)).toBeCloseTo(4);
+    expect(Number.isFinite(waveSlope(d(), 'OUT', 0))).toBe(true);
+    expect(Number.isFinite(waveSlope(d(), 'OUT', 3))).toBe(true);
+    expect(() => waveSlope(d(), 'nothing', 1)).toThrow('nothing');
+    expect(() => waveArea(d(), 'nothing', 0, 1)).toThrow('nothing');
+  });
+});
+
 describe('wave・flips の検証の拒否', () => {
   const withCard = (c: unknown) => {
     const ch = JSON.parse(JSON.stringify(allChapters()[1])) as { lessons: { cards: unknown[] }[] };
@@ -219,6 +247,23 @@ describe('wave・flips の検証の拒否', () => {
     expect(() => parseChapter(tw({}, [{ label: 'a', flips: [99] }, { label: 'b', flips: [2] }]))).toThrow('観測時間');
     expect(() => parseChapter(tw({ probe: 'OUT' }))).toThrow('view');
     expect(() => parseChapter(tw({ view: 'graph' }))).toThrow();
+  });
+  it('tangents・areas(T316)', () => {
+    const v = (over: Record<string, unknown>) => () => parseChapter(wave({ stage: 812, probes: ['OUT'], ...over }));
+    const tan = (over: Record<string, unknown> = {}) => ({ probe: 'OUT', t: 1, ...over });
+    const area = (over: Record<string, unknown> = {}) => ({ probe: 'OUT', from: 1, to: 2, ...over });
+    expect(v({ tangents: [tan({ text: '傾き' }), tan({ t: 3 })], areas: [area({ text: 'x'.repeat(16) }), area()] })).not.toThrow();
+    expect(v({ tangents: [tan({ probe: 'nothing' })] })).toThrow('図が描く線');
+    expect(v({ tangents: [tan({ probe: '電流' })] })).toThrow('図が描く線');
+    expect(v({ areas: [area({ probe: '電流' })] })).toThrow('図が描く線');
+    expect(v({ tangents: [tan({ t: 3.1 })] })).toThrow('0〜3 秒');
+    expect(v({ fromS: 1, areas: [area({ from: 0.5 })] })).toThrow('1〜3 秒');
+    expect(v({ areas: [area({ from: 2, to: 1 })] })).toThrow('より大きく');
+    expect(v({ tangents: [tan(), tan(), tan(), tan()] })).toThrow('1〜3 個');
+    expect(v({ areas: [] })).toThrow('1〜2 個');
+    expect(v({ areas: [area(), area(), area()] })).toThrow('1〜2 個');
+    expect(v({ tangents: [tan({ text: 'x'.repeat(17) })] })).toThrow('16 文字');
+    expect(v({ areas: [area({ text: '' })] })).toThrow('空でない');
   });
   it('fromS(T170)', () => {
     expect(() => parseChapter(wave({ fromS: 1, marks: [{ t: 1.5, text: 'x' }] }))).not.toThrow();

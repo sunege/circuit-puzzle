@@ -1,11 +1,11 @@
 // 単元の波形の図(T151): 横は時間、縦は電圧(電流は mA)。印(縦・横の破線、点)を重ねる。T152 の「動かす」も waveSvg を使う。
 import type { WaveFigure, WaveMark } from '../learn/types';
 import { getLessonStage } from '../learn/stages';
-import { waveFigureData, waveYRange } from '../learn/wave';
-import type { WaveLine } from '../learn/wave';
+import { sampleAt, sliceLine, waveFigureData, waveSlope, waveYRange } from '../learn/wave';
+import type { WaveData, WaveLine } from '../learn/wave';
 import { s } from './board/svg';
 import { h } from './dom';
-import { WAVE_FONT, WAVE_H, WAVE_W, placeMarkTexts, plotFor, timeTicks, valueTicks } from './learnWavePlace';
+import { WAVE_FONT, WAVE_H, WAVE_W, clipTangent, placeAreaText, placeMarkTexts, plotFor, timeTicks, valueTicks } from './learnWavePlace';
 
 export interface WaveSvgLine {
   values: ArrayLike<number>;
@@ -23,10 +23,23 @@ export interface WaveSvgInput {
   lines: WaveSvgLine[];
   range: { lo: number; hi: number };
   marks?: readonly WaveMark[];
+  /** 接線(T316)。line は lines の番号、v は時刻 t の値、slope は 1 秒あたりの変化 */
+  tangents?: readonly { line: number; t: number; v: number; slope: number; text?: string }[];
+  /** 線と 0 の間の塗り(T316) */
+  areas?: readonly { line: number; from: number; to: number; text?: string }[];
   label?: string; // aria-label
 }
 
 const num = (x: number): string => String(Math.round(x * 10) / 10);
+type Point = { x: number; y: number };
+const pathOf = (pts: readonly Point[]): string => pts.map((p, k) => `${k === 0 ? 'M' : 'L'}${num(p.x)} ${num(p.y)}`).join('');
+const colorOf = (l: WaveSvgLine | undefined, i: number): number => Math.min(l?.color ?? i, 3);
+
+/** a から b まで 2 px ごとの点(札が接線に重ならないようにするため) */
+function dense(a: Point, b: Point): Point[] {
+  const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+  return Array.from({ length: n + 1 }, (_, k) => ({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n }));
+}
 
 /** 線を何本でも描ける波形の svg。 */
 export function waveSvg(input: WaveSvgInput): SVGSVGElement {
@@ -56,6 +69,17 @@ export function waveSvg(input: WaveSvgInput): SVGSVGElement {
   svg.append(text('wv-axis', x1, WAVE_H - 4, 'end', '時間(秒)'));
   if (lo < 0) svg.append(s('line', { class: 'wv-zero', x1: x0, x2: x1, y1: py(0), y2: py(0) }));
 
+  // 塗り(線と 0 の間。線より先に)
+  const baseY = py(Math.min(hi, Math.max(lo, 0)));
+  const areas = (input.areas ?? []).flatMap((a) => {
+    const line = input.lines[a.line];
+    if (!line) return [];
+    const top = sliceLine(input.times, line.values, Math.max(startS, a.from), Math.min(input.durationS, a.to)).map((p) => ({ x: px(p.t), y: py(Math.min(hi, Math.max(lo, p.v))) }));
+    const d = `${pathOf(top)}L${num(top[top.length - 1]!.x)} ${num(baseY)}L${num(top[0]!.x)} ${num(baseY)}Z`;
+    svg.append(s('path', { class: `wv-area c${colorOf(line, a.line)}`, d }));
+    return [{ top, text: a.text }];
+  });
+
   // 印の破線(線より先に)
   const marks = input.marks ?? [];
   for (const m of marks) {
@@ -69,19 +93,40 @@ export function waveSvg(input: WaveSvgInput): SVGSVGElement {
     .map((l, i) => ({ l, i }))
     .sort((a, b) => order[a.l.style] - order[b.l.style])
     .forEach(({ l, i }) => {
-      const c = Math.min(l.color ?? i, 3);
-      const d = Array.from(l.values, (v, k) => `${k === 0 ? 'M' : 'L'}${num(px(input.times[k] ?? 0))} ${num(py(v))}`).join('');
-      svg.append(s('path', { class: `wv-line c${c} ${l.style}`, d }));
+      const d = pathOf(Array.from(l.values, (v, k) => ({ x: px(input.times[k] ?? 0), y: py(v) })));
+      svg.append(s('path', { class: `wv-line c${colorOf(l, i)} ${l.style}`, d }));
     });
 
-  // 印の点と文字
-  const avoid = input.lines.map((l) => Array.from(l.values, (v, k) => ({ x: px(input.times[k] ?? 0), y: py(v) })));
-  const placed = placeMarkTexts(marks, { px, py }, plot, WAVE_W, WAVE_FONT, avoid);
+  // 接線(枠で切る)
+  const tangents = (input.tangents ?? []).map((t) => {
+    const seg = clipTangent(t.t, t.v, t.slope, { t0: startS, t1: input.durationS, lo, hi });
+    const ends = seg?.map((p) => ({ x: px(p.t), y: py(p.v) })) ?? [];
+    const [a, b] = ends;
+    if (a && b) svg.append(s('line', { class: 'wv-tangent', x1: num(a.x), y1: num(a.y), x2: num(b.x), y2: num(b.y) }));
+    return { ...t, points: a && b ? dense(a, b) : [] };
+  });
+  for (const t of tangents) svg.append(s('circle', { class: 'wv-tangent-dot', cx: px(t.t), cy: py(t.v), r: 3.5 }));
+
+  // 印の点と文字(接線の札は印の札の続きに置いて、重ならないようにする)
+  const avoid = [...input.lines.map((l) => Array.from(l.values, (v, k) => ({ x: px(input.times[k] ?? 0), y: py(v) }))), ...tangents.map((t) => t.points)];
+  const labeled = tangents.flatMap((t) => (t.text !== undefined ? [{ t: t.t, v: t.v, text: t.text }] : []));
+  const placed = placeMarkTexts([...marks, ...labeled], { px, py }, plot, WAVE_W, WAVE_FONT, avoid);
   marks.forEach((m, i) => {
     if (m.t !== undefined && m.v !== undefined) svg.append(s('circle', { class: 'wv-dot', cx: px(m.t), cy: py(m.v), r: 4 }));
     const p = placed[i];
     if (p) svg.append(text('wv-mark-text', p.x, p.y, p.anchor, m.text));
   });
+  labeled.forEach((t, i) => {
+    const p = placed[marks.length + i];
+    if (p) svg.append(text('wv-note-text', p.x, p.y, p.anchor, t.text));
+  });
+  const boxes = placed.map((p) => p.box);
+  for (const a of areas) {
+    if (a.text === undefined) continue;
+    const p = placeAreaText(a.text, a.top, baseY, plot, boxes, avoid);
+    boxes.push(p.box);
+    svg.append(text('wv-note-text', p.x, p.y, p.anchor, a.text));
+  }
   return svg;
 }
 
@@ -98,12 +143,30 @@ function figureLines(lines: readonly WaveLine[]): WaveSvgLine[] {
   return lines.map((l, i) => ({ values: l.values, kind: l.kind, label: l.label, style: i === 0 ? 'main' : 'sub', color: i }));
 }
 
+/** 図の接線・塗り(probe の名前)を、waveSvg の線の番号と値にする */
+function figureShapes(data: WaveData, fig: WaveFigure): Pick<WaveSvgInput, 'tangents' | 'areas'> {
+  const lineOf = (probe: string): number => data.lines.findIndex((l) => l.label === probe);
+  return {
+    tangents: fig.tangents?.map((t) => {
+      const slope = waveSlope(data, t.probe, t.t);
+      const line = lineOf(t.probe);
+      return { line, t: t.t, v: sampleAt(data.times, data.lines[line]!.values, t.t), slope, text: t.text };
+    }),
+    areas: fig.areas?.map((a) => ({ line: lineOf(a.probe), from: a.from, to: a.to, text: a.text })),
+  };
+}
+
 export function waveFigureEl(fig: WaveFigure): HTMLElement {
   const data = waveFigureData(getLessonStage(fig.stage), fig);
   const lines = figureLines(data.lines);
   const range = waveYRange(data.lines, fig.marks);
-  const label = `時間のグラフ(${data.startS}〜${data.durationS} 秒)${fig.marks?.map((m) => `、${m.text}`).join('') ?? ''}`;
-  const svg = waveSvg({ startS: data.startS, durationS: data.durationS, times: data.times, lines, range, marks: fig.marks, label });
+  const notes = [
+    ...(fig.marks ?? []).map((m) => m.text),
+    ...(fig.tangents ?? []).map((t) => (t.text !== undefined ? `接線: ${t.text}` : '接線')),
+    ...(fig.areas ?? []).map((a) => (a.text !== undefined ? `面積: ${a.text}` : '面積')),
+  ];
+  const label = `時間のグラフ(${data.startS}〜${data.durationS} 秒)${notes.map((n) => `、${n}`).join('')}`;
+  const svg = waveSvg({ startS: data.startS, durationS: data.durationS, times: data.times, lines, range, marks: fig.marks, ...figureShapes(data, fig), label });
   return h(
     'figure',
     { class: 'learn-figure learn-wave' },
