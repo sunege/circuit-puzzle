@@ -22,7 +22,7 @@ export function blockEl(block: LessonBlock): HTMLElement {
   if (typeof block === 'string') return h('p', {}, ...inline(block));
   switch (block.kind) {
     case 'formula':
-      return h('div', { class: 'learn-formula' }, block.caption ? h('span', { class: 'learn-formula-caption' }, block.caption) : null, h('span', { class: 'learn-formula-text' }, 'tex' in block ? mathEl(block.tex, 'block') : block.text));
+      return h('div', { class: 'learn-formula' }, block.caption ? h('span', { class: 'learn-formula-caption' }, ...inline(block.caption)) : null, h('span', { class: 'learn-formula-text' }, 'tex' in block ? mathEl(block.tex, 'block') : block.text));
     case 'point':
       return tagged('learn-point', 'ポイント', block.text);
     case 'warn':

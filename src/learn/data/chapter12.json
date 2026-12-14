@@ -56,10 +56,10 @@
           },
           "body": [
             "抵抗が出す熱(電力)は $p = \\frac{v^2}{R}$。交流では、時間とともに変わります。",
-            "1 周期の平均の電力が、ある直流の電圧と同じになるとき、その直流の電圧を実効値 $V_\\mathrm{rms}$ とします。",
+            "1 周期の平均の電力が、ある直流の電圧と同じになるとき、その直流の電圧を実効値 $V_\\mathrm{e}$ とします。",
             {
               "kind": "formula",
-              "tex": "\\frac{V_\\mathrm{rms}^2}{R} = \\frac{1}{T}\\int_{0}^{T} \\frac{v^2}{R}\\,dt",
+              "tex": "\\frac{V_\\mathrm{e}^2}{R} = \\frac{1}{T}\\int_{0}^{T} \\frac{v^2}{R}\\,dt",
               "caption": "T は周期 [s]"
             }
           ]
@@ -143,7 +143,7 @@
             "2 乗(square)して、平均(mean)して、平方根(root)をとるので **RMS** です。",
             {
               "kind": "formula",
-              "tex": "V_\\mathrm{rms} = \\sqrt{\\frac{1}{T}\\int_{0}^{T} v^2\\,dt} = \\frac{V_\\mathrm{p}}{\\sqrt{2}}",
+              "tex": "V_\\mathrm{e} = \\sqrt{\\frac{1}{T}\\int_{0}^{T} v^2\\,dt} = \\frac{V_\\mathrm{p}}{\\sqrt{2}}",
               "caption": "$V_\\mathrm{p}$ は山の高さ"
             },
             "山 5 V なら $\\sqrt{10 \\times 1.25} = 3.54$ V = $\\frac{5}{\\sqrt{2}}$ です。"
@@ -164,7 +164,7 @@
           },
           "unit": "V",
           "answer": 141,
-          "hint": "$V_\\mathrm{p} = \\sqrt{2}\\,V_\\mathrm{rms}$。$\\sqrt{2} \\approx 1.414$。",
+          "hint": "$V_\\mathrm{p} = \\sqrt{2}\\,V_\\mathrm{e}$。$\\sqrt{2} \\approx 1.414$。",
           "explain": "100 × 1.414 = **141 V**。",
           "tolerance": 0.02
         },
@@ -234,14 +234,14 @@
           },
           "unit": "V",
           "answer": 10,
-          "hint": "$V_\\mathrm{rms} = \\frac{V_\\mathrm{p}}{\\sqrt{2}}$。",
+          "hint": "$V_\\mathrm{e} = \\frac{V_\\mathrm{p}}{\\sqrt{2}}$。",
           "explain": "14.1 ÷ 1.414 = **10 V**。100 V の 1/10 です。",
           "tolerance": 0.03
         }
       ],
       "summary": [
-        "実効値は、同じ熱を出す直流の電圧。$V_\\mathrm{rms} = \\sqrt{\\frac{1}{T}\\int_0^T v^2\\,dt}$。",
-        "sin なら $V_\\mathrm{rms} = V_\\mathrm{p}/\\sqrt{2}$。AC 100 V の山は 141 V。",
+        "実効値は、同じ熱を出す直流の電圧。$V_\\mathrm{e} = \\sqrt{\\frac{1}{T}\\int_0^T v^2\\,dt}$。",
+        "sin なら $V_\\mathrm{e} = V_\\mathrm{p}/\\sqrt{2}$。AC 100 V の山は 141 V。",
         "ふつうの平均は 0 なので、2 乗してから平均する。"
       ]
     },
@@ -355,8 +355,8 @@
         },
         {
           "kind": "number",
-          "title": "一次の電流",
-          "question": "巻数比 10 のトランスで、二次に 1 A 流すと、一次には約何 A 流れる?",
+          "title": "二次の電流",
+          "question": "巻数比 10 のトランスで、一次に 0.1 A 流れています。二次には約何 A 流れる?",
           "figure": {
             "kind": "circuit",
             "stage": 711,
@@ -366,9 +366,9 @@
             ]
           },
           "unit": "A",
-          "answer": 0.1,
-          "hint": "$i_1 \\approx \\frac{i_2}{n}$。",
-          "explain": "1 ÷ 10 = **0.1 A**。電圧を下げると、電流は増やせます。"
+          "answer": 1,
+          "hint": "$i_2 \\approx n\\,i_1$。",
+          "explain": "0.1 × 10 = **1 A**。電圧を 1/10 に下げると、電流は 10 倍に増やせます。"
         },
         {
           "kind": "text",
@@ -418,7 +418,7 @@
           "unit": "mA",
           "answer": 37.5,
           "hint": "$\\omega = 2\\pi \\times 60 = 377$ rad/s。$\\frac{V_\\mathrm{p}}{\\omega L_1}$。",
-          "explain": "141 ÷ (377 × 10) = 0.0375 A = **37.5 mA**。",
+          "explain": "$\\omega = 2\\pi \\times 60 = 377$ rad/s。$i = \\frac{V_\\mathrm{p}}{\\omega L_1} = \\frac{141}{377 \\times 10} = 0.0375$ A = **37.5 mA**。",
           "tolerance": 0.05
         },
         {
@@ -441,7 +441,9 @@
           },
           "body": [
             "負荷 10 Ω では、OUT の山は 14.1 V ではなく 11.8 V です。巻線の抵抗(このゲームでは一次 100 Ω・二次 1 Ω)で下がります。",
-            "二次の電力 6.9 W に対し、一次から 8.4 W 入り、差は巻線の熱です(効率 83%)。",
+            "二次の電力は、実効値(12-1)で $\\frac{V_\\mathrm{e}^2}{R} = \\frac{\\left(11.8/\\sqrt{2}\\right)^2}{10} = 6.9$ W です。",
+            "巻線の熱は、電流の実効値(山 ÷ √2)の 2 乗 × 抵抗です。二次は 1 Ω × (1.18 A ÷ √2)² = 0.69 W、一次は 100 Ω × (0.123 A ÷ √2)² = 0.76 W。",
+            "一次から入る電力は 6.9 + 0.69 + 0.76 = 8.4 W。効率は 6.9 ÷ 8.4 = 83% です。",
             "本物の電源トランスの効率は 80〜95% くらいです。"
           ]
         },
@@ -1579,7 +1581,7 @@
             "fromS": 0.05
           },
           "body": [
-            "重い負荷で、入力のリップルは 8.0〜10.8 V に増えました。それでも OUT はほぼ一定です。",
+            "0.15 秒で 100 Ω をつなぐと、入力はリップルで 9.0〜9.3 V の間を上下します。それでも OUT は 4.4 V のままです。",
             "差の電圧は、トランジスタのコレクタとエミッタの間にかかります。",
             {
               "kind": "formula",
@@ -1643,12 +1645,18 @@
             "probes": [
               "入力"
             ],
-            "fromS": 0.05
+            "fromS": 0.05,
+            "marks": [
+              {
+                "v": 9.0,
+                "text": "谷 9.0 V"
+              }
+            ]
           },
           "options": [
             {
-              "label": "谷が保てるぎりぎりまでなら上がる",
-              "why": "$\\eta \\approx \\frac{V_\\mathrm{out}}{V_\\mathrm{in}}$ なので上がります。ただ、リップルの谷が $V_\\mathrm{out}$ + 約 1 V を下回ると、OUT が保てません。",
+              "label": "入力の谷が足りるうちは上がる",
+              "why": "$\\eta \\approx \\frac{V_\\mathrm{out}}{V_\\mathrm{in}}$ なので上がります。ただ、リップルで入力がいちばん下がった所(**谷**。いまは 9.0 V)が $V_\\mathrm{out}$ + 約 1 V を下回ると、OUT が保てません。",
               "correct": true
             },
             {
