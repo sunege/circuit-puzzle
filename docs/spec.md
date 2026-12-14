@@ -48,6 +48,7 @@
 - 「DC-DC コンバータの面(フェーズ 3.64)」→ [`docs/spec/3.64-dcdc.md`](spec/3.64-dcdc.md)
 - 「授業向けの手直し(フェーズ 3.65)」→ [`docs/spec/3.65-classroom-fixes.md`](spec/3.65-classroom-fixes.md)
 - 「学ぶの応用編(フェーズ 3.66)」→ [`docs/spec/3.66-learn-applied.md`](spec/3.66-learn-applied.md)
+- 「学ぶの応用編 2(フェーズ 3.67)」→ [`docs/spec/3.67-learn-applied-2.md`](spec/3.67-learn-applied-2.md)
 
 ## 素子仕様
 
