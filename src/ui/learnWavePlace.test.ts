@@ -53,7 +53,7 @@ describe('placeMarkTexts', () => {
     expect(p!.y).toBeGreaterThan(m.py(3.2)); // 点より下
     expect(inside(p!.box)).toBe(true);
   });
-  it('第 2 章の全部の波形の図で、印の文字が図に収まり重ならない', () => {
+  it('全章の全部の波形の図で、印の文字が図に収まり重ならない', () => {
     const figs: WaveFigure[] = [];
     const visit = (f: LessonFigure | undefined): void => {
       if (f?.kind === 'wave') figs.push(f);
@@ -79,7 +79,7 @@ describe('placeMarkTexts', () => {
         }
       });
     }
-  });
+  }, 30000);
 });
 
 describe('clipTangent(T316)', () => {

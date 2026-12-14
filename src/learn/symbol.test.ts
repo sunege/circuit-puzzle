@@ -23,9 +23,9 @@ describe('symbol の図の検証', () => {
     expect(() => figure(fig([]), 'f')).toThrow('1〜4');
     expect(() => figure(fig([item, item, item, item, item]), 'f')).toThrow('1〜4');
   });
-  it('全章のデータに symbol の図が 18 枚ある', () => {
+  it('全章のデータに symbol の図が 19 枚ある', () => {
     let n = 0;
     for (const c of allChapters()) for (const l of c.lessons) for (const card of l.cards) if ('figure' in card && card.figure?.kind === 'symbol') n++;
-    expect(n).toBe(18);
+    expect(n).toBe(19);
   });
 });
