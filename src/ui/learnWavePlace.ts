@@ -81,6 +81,7 @@ export function placeMarkTexts(
   width = WAVE_W,
   font = WAVE_FONT,
   avoid: ReadonlyArray<ReadonlyArray<{ x: number; y: number }>> = [],
+  taken: ReadonlyArray<Box> = [], // 先に置いてある文字(軸の名前など)
 ): PlacedMarkText[] {
   const placed: PlacedMarkText[] = [];
   for (const mk of marks) {
@@ -143,7 +144,7 @@ export function placeMarkTexts(
       anchor = pick.a;
     }
     let box = boxOf(x, y, anchor, w, font);
-    for (let guard = 0; guard < 6 && placed.some((p) => overlaps(p.box, box)); guard++) {
+    for (let guard = 0; guard < 6 && (taken.some((b) => overlaps(b, box)) || placed.some((p) => overlaps(p.box, box))); guard++) {
       y += LINE;
       box = boxOf(x, y, anchor, w, font);
     }

@@ -4,6 +4,7 @@ import { circuitFigureEl } from '../learnCircuit';
 import { illustFigureEl } from '../learnIllust';
 import { waveFigureEl } from '../learnWave';
 import { levelsFigureEl } from '../learnLevels';
+import { plotFigureEl } from '../learnPlot';
 import { symbolFigureEl } from '../learnSymbol';
 import { tableFigureEl } from '../learnTable';
 
@@ -24,6 +25,6 @@ export function figureEl(figure: LessonFigure | undefined): HTMLElement | null {
     case 'symbol':
       return symbolFigureEl(figure);
     case 'plot':
-      return null; // 描画は T322
+      return plotFigureEl(figure);
   }
 }

@@ -32,3 +32,10 @@ T321 の `PlotFigure` を学ぶのカードの図として描く。
 フェーザ図(T323)・周波数特性の図(T324)、曲線の動き。
 
 ## 実装メモ
+
+## 実装メモ
+
+- jsdom はないので、`plotFigureEl` のテストは偽の `document`(`vi.stubGlobal`)。純粋な所は `plotFrame`・`plotSegments`・`xTickLabels`。
+- 横の目盛りの札は重なるとき何本おきかに間引く(−2π〜2π は π ごと。格子の線は π/2 ごとのまま)。
+- `placeMarkTexts` に引数 `taken`(先に置いた文字の箱)を足した。印の札が `y.label`(左上)に重ならない。
+- 線の種類は `pl-line.c0〜c3` + `dash`。凡例は `wave-legend`・`wave-sample` を流用。
