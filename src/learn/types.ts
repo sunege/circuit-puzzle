@@ -132,7 +132,13 @@ export interface PlotFigure {
   curves: PlotCurve[]; // 1〜4 個
   params?: Record<string, number>; // 式で使える名前つきの数
   marks?: PlotMark[]; // 0〜4 個
+  circle?: PlotCircle; // グラフの左に単位円(ゲート 71)
   caption?: string;
+}
+/** 関数のグラフの左に描く単位円(ゲート 71)。縦の縮尺と原点の高さはグラフと同じ。点の高さをグラフの点(x = angle, y = sin angle)へ破線でつなぐ */
+export interface PlotCircle {
+  angle: number; // 点の角 [rad]。x の範囲の中
+  label?: string; // 点の名前(4 文字まで。省くと P)
 }
 /** フェーザ図の矢印(T323)。re・im は始点から先までの成分 */
 export interface PhasorArrow {

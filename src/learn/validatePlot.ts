@@ -83,5 +83,14 @@ export function plotFigure(o: Record<string, unknown>, path: string): PlotFigure
     if (marks.length > 4) fail(`${path}.marks`, 'は 4 個までです');
     out.marks = marks.map((m, i) => mark(m, `${path}.marks[${i}]`, x, y));
   }
+  if (o.circle !== undefined) {
+    const c = obj(o.circle, `${path}.circle`);
+    const angle = num(c.angle, `${path}.circle.angle`);
+    if (angle < x.from || angle > x.to) fail(`${path}.circle.angle`, `は x の範囲 ${x.from}〜${x.to} の中でなければなりません`);
+    // 円が縦に収まるよう、y は −1〜1 を含めて決めておく
+    if (!y || y.from > -1 || y.to < 1) fail(`${path}.y`, 'は circle があるとき、−1〜1 を含めて書かなければなりません');
+    out.circle = { angle };
+    if (c.label !== undefined) out.circle.label = short(c.label, `${path}.circle.label`, 4);
+  }
   return out;
 }

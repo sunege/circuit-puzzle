@@ -5,6 +5,7 @@ import type { PlotCurve, PlotFigure } from '../learn/types';
 import { s } from './board/svg';
 import { h } from './dom';
 import { figCaption } from './learnInline';
+import { circleEls, circleWidth } from './learnPlotCircle';
 import { WAVE_FONT, WAVE_H, WAVE_W, placeMarkTexts, plotFor, textWidth } from './learnWavePlace';
 import type { Box, MarkInput } from './learnWavePlace';
 
@@ -18,7 +19,9 @@ export interface PlotFrame {
 
 /** 値 → px の変換と、座標軸の位置 */
 export function plotFrame(fig: PlotFigure, data: PlotData): PlotFrame {
-  const plot = plotFor(data.yTicks.map((t) => t.label));
+  const base = plotFor(data.yTicks.map((t) => t.label));
+  const shift = fig.circle ? circleWidth(data.yRange) : 0; // 左の単位円のぶん右へ(ゲート 71)
+  const plot = { ...base, x0: base.x0 + shift, x1: base.x1 + shift };
   const { from, to } = fig.x;
   const [lo, hi] = data.yRange;
   const px = (x: number): number => plot.x0 + ((x - from) / (to - from)) * (plot.x1 - plot.x0);
@@ -83,7 +86,8 @@ function plotSvg(fig: PlotFigure): SVGSVGElement {
   const frame = plotFrame(fig, data);
   const { plot, px, py, zeroX, zeroY } = frame;
   const { x0, y0, x1, y1 } = plot;
-  const svg = s('svg', { class: 'plot-svg', viewBox: `0 0 ${WAVE_W} ${WAVE_H}`, role: 'img', 'aria-label': ariaLabel(fig) });
+  const width = WAVE_W + (fig.circle ? circleWidth(data.yRange) : 0);
+  const svg = s('svg', { class: `plot-svg${fig.circle ? ' has-circle' : ''}`, viewBox: `0 0 ${num(width)} ${WAVE_H}`, role: 'img', 'aria-label': ariaLabel(fig) });
   const text = (cls: string, x: number, y: number, anchor: Anchor, content: string): SVGTextElement =>
     s('text', { class: cls, x, y, 'font-size': WAVE_FONT, 'text-anchor': anchor }, content);
   const line = (cls: string, ax: number, ay: number, bx: number, by: number): SVGLineElement =>
@@ -102,6 +106,10 @@ function plotSvg(fig: PlotFigure): SVGSVGElement {
   }
   if (zeroX !== null) svg.append(line('pl-zero', zeroX, y0, zeroX, y1));
   if (zeroY !== null) svg.append(line('pl-zero', x0, zeroY, x1, zeroY));
+  if (fig.circle && zeroY !== null) {
+    const { angle } = fig.circle;
+    svg.append(...circleEls(fig.circle, data.yRange, { zeroY, pointX: px(angle), pointY: py(Math.sin(angle)) }));
+  }
   if (fig.x.label !== undefined) svg.append(text('pl-axis', x1, WAVE_H - 4, 'end', fig.x.label));
   const taken: Box[] = [];
   if (fig.y?.label !== undefined) {
@@ -126,7 +134,7 @@ function plotSvg(fig: PlotFigure): SVGSVGElement {
 
   // 印の点と文字
   const input: MarkInput[] = marks.map((m) => ({ t: m.x, v: m.y, text: m.text }));
-  const placed = placeMarkTexts(input, { px, py }, plot, WAVE_W, WAVE_FONT, segments.flat(), taken);
+  const placed = placeMarkTexts(input, { px, py }, plot, width, WAVE_FONT, segments.flat(), taken);
   marks.forEach((m, i) => {
     if (m.x !== undefined && m.y !== undefined) svg.append(s('circle', { class: 'pl-dot', cx: px(m.x), cy: py(m.y), r: 4 }));
     const p = placed[i]!;
