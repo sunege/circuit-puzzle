@@ -5,6 +5,7 @@ import { illustFigureEl } from '../learnIllust';
 import { waveFigureEl } from '../learnWave';
 import { levelsFigureEl } from '../learnLevels';
 import { plotFigureEl } from '../learnPlot';
+import { phasorFigureEl } from '../learnPhasor';
 import { symbolFigureEl } from '../learnSymbol';
 import { tableFigureEl } from '../learnTable';
 
@@ -26,5 +27,7 @@ export function figureEl(figure: LessonFigure | undefined): HTMLElement | null {
       return symbolFigureEl(figure);
     case 'plot':
       return plotFigureEl(figure);
+    case 'phasor':
+      return phasorFigureEl(figure);
   }
 }

@@ -13,7 +13,7 @@
 | T320 | [数式の命令を足す](T320-math-commands.md) | なし | 完了 |
 | T321 | [式の計算と関数のグラフの型・検証](T321-expr-plot-data.md) | なし | 完了 |
 | T322 | [関数のグラフを描く](T322-plot-render.md) | T321 | 完了 |
-| T323 | [フェーザ図](T323-phasor-figure.md) | なし | 未着手 |
+| T323 | [フェーザ図](T323-phasor-figure.md) | なし | 完了 |
 | T324 | [周波数特性の図](T324-bode-figure.md) | T321・T322 | 未着手 |
 
 | ID | モデル | だめなとき | 理由 |

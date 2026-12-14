@@ -134,7 +134,32 @@ export interface PlotFigure {
   marks?: PlotMark[]; // 0〜4 個
   caption?: string;
 }
-export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure;
+/** フェーザ図の矢印(T323)。re・im は始点から先までの成分 */
+export interface PhasorArrow {
+  re: number;
+  im: number;
+  from?: number; // 始点をこの番号の矢印の先にする(前に並ぶ矢印だけ。省くと原点)
+  label: string; // 1〜12 文字(`_` を除く)。`_` のあとは下付き
+  dot?: true; // 名前の最初の字の上に点
+  dash?: true; // 破線
+  proj?: true; // 先から両軸へ垂線の破線
+}
+/** フェーザ図の角の弧。from の矢印(または正の実軸 're')から to の矢印まで */
+export interface PhasorArc {
+  from: number | 're';
+  to: number;
+  text?: string; // 8 文字まで
+}
+export interface PhasorFigure {
+  kind: 'phasor';
+  arrows: PhasorArrow[]; // 1〜4 個
+  circle?: number; // 原点を中心とする円の半径
+  arcs?: PhasorArc[]; // 0〜2 個
+  axes?: { re?: string; im?: string }; // 軸の名前(既定「実軸」「虚軸」)
+  ticks?: number; // 目盛りの間隔(省くと目盛りなし)
+  caption?: string;
+}
+export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure;
 
 /** value・remove・flips・hz・setting のどれか 1 つ。setting は可変抵抗・可変コンデンサのつまみ 0〜1。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })。hz は交流電源の周波数 */
 export interface TweakOption {

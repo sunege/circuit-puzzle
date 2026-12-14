@@ -10,6 +10,7 @@ import { hasPairedEmphasis } from './richText';
 import { getLessonStage, isLessonStageId } from './stages';
 import { symbolFigure } from './validateSymbol';
 import { plotFigure } from './validatePlot';
+import { phasorFigure } from './validatePhasor';
 import { tableOf } from './validateTable';
 import { LEVEL_PARTS } from './types';
 import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, LevelPart, WaveArea, WaveFigure, WaveMark, WaveTangent } from './types';
@@ -342,6 +343,9 @@ export function figure(v: unknown, path: string): LessonFigure {
     case 'plot':
       out = plotFigure(o, path);
       break;
+    case 'phasor':
+      out = phasorFigure(o, path);
+      break;
     case 'illust': {
       const name = str(o.name, `${path}.name`);
       if (!illustNames().includes(name)) fail(`${path}.name`, `の挿し絵 ${name} がありません`);
@@ -349,7 +353,7 @@ export function figure(v: unknown, path: string): LessonFigure {
       break;
     }
     default:
-      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol・plot のどれかでなければなりません');
+      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol・plot・phasor のどれかでなければなりません');
   }
   if (o.caption !== undefined) out.caption = str(o.caption, `${path}.caption`);
   return out;
