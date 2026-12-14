@@ -56,7 +56,7 @@ export function waveSvg(input: WaveSvgInput): SVGSVGElement {
     s('text', { class: cls, x, y, 'font-size': WAVE_FONT, 'text-anchor': anchor }, content);
 
   // 目盛りと格子
-  for (const t of timeTicks(startS, input.durationS)) {
+  for (const t of timeTicks(startS, input.durationS, plot)) {
     const x = px(t.value);
     svg.append(s('line', { class: 'wv-grid', x1: x, x2: x, y1: y0, y2: y1 }));
     svg.append(text('wv-tick', x, y1 + 15, x < x0 + 6 ? 'start' : x > x1 - 6 ? 'end' : 'middle', t.label));

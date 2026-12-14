@@ -3,7 +3,7 @@ import { allChapters } from '../learn/chapters';
 import { getLessonStage } from '../learn/stages';
 import type { LessonFigure, WaveFigure } from '../learn/types';
 import { waveFigureData, waveYRange } from '../learn/wave';
-import { WAVE_H, WAVE_PLOT, WAVE_W, clipTangent, inside, placeAreaText, placeMarkTexts, plotFor, timeTicks, valueTicks } from './learnWavePlace';
+import { WAVE_H, WAVE_PLOT, WAVE_W, clipTangent, inside, placeAreaText, placeMarkTexts, plotFor, textWidth, timeTicks, valueTicks } from './learnWavePlace';
 
 const map = (dur: number, lo: number, hi: number) => ({
   px: (t: number) => WAVE_PLOT.x0 + (t / dur) * (WAVE_PLOT.x1 - WAVE_PLOT.x0),
@@ -131,6 +131,18 @@ describe('目盛り', () => {
     expect(t.length).toBeGreaterThanOrEqual(4);
     expect(t[0]).toBeCloseTo(2);
     expect(t.at(-1)).toBeCloseTo(3);
+  });
+  it('数字の長い狭い窓は本数を減らし、隣の数字と重ならない(T327)', () => {
+    for (const [from, to] of [[0.0055, 0.006], [0.005, 0.006]] as const) {
+      const t = timeTicks(from, to);
+      expect(t.length).toBeGreaterThanOrEqual(2);
+      const boxes = t.map((tick) => {
+        const x = WAVE_PLOT.x0 + ((tick.value - from) / (to - from)) * (WAVE_PLOT.x1 - WAVE_PLOT.x0);
+        const w = textWidth(tick.label);
+        return { x0: x - w / 2, x1: x + w / 2 };
+      });
+      for (let i = 1; i < boxes.length; i++) expect(boxes[i]!.x0).toBeGreaterThan(boxes[i - 1]!.x1);
+    }
   });
   it('電流は mA の文字、値は A のまま', () => {
     const t = valueTicks(0, 0.001, 'current');

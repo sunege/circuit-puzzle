@@ -1,0 +1,108 @@
+// 第 15 章「AM ラジオ」(T327): データと波形の数値。数値は計画で測った実測。
+import { describe, expect, it } from 'vitest';
+import { allChapters, chaptersForWorld, getLesson, lessonNo } from './chapters';
+import { getLessonStage } from './stages';
+import type { LessonCard, WaveFigure } from './types';
+import { tweakWaveData, waveFigureData } from './wave';
+import type { WaveData } from './wave';
+
+type TweakCard = Extract<LessonCard, { kind: 'tweak' }>;
+
+const LESSONS = ['c15-am', 'c15-resonance', 'c15-q', 'c15-detect', 'c15-germa', 'c15-coupling', 'c15-preamp', 'c15-superhet'];
+
+/** 単元 lessonId の n 枚目(1 から数える)のカードの波形の図 */
+function figOf(lessonId: string, n: number): WaveData {
+  const card = getLesson(lessonId).cards[n - 1]!;
+  const fig = 'figure' in card ? card.figure : undefined;
+  if (fig?.kind !== 'wave') throw new Error(`${lessonId} の ${n} 枚目に波形の図がありません`);
+  return waveFigureData(getLessonStage(fig.stage), fig as WaveFigure);
+}
+function tweakOf(lessonId: string, n: number): WaveData {
+  const card = getLesson(lessonId).cards[n - 1] as TweakCard;
+  if (card.kind !== 'tweak') throw new Error(`${lessonId} の ${n} 枚目は「動かす」ではありません`);
+  return tweakWaveData(getLessonStage(card.stage), card);
+}
+const lineOf = (d: WaveData, label: string): Float64Array => {
+  const l = d.lines.find((x) => x.label === label);
+  if (!l) throw new Error(`no line ${label}`);
+  return l.values;
+};
+const maxOf = (d: WaveData, label: string): number => Math.max(...Array.from(lineOf(d, label)));
+const minOf = (d: WaveData, label: string): number => Math.min(...Array.from(lineOf(d, label)));
+const meanOf = (d: WaveData, label: string): number => Array.from(lineOf(d, label)).reduce((a, b) => a + b, 0) / d.times.length;
+/** 「動かす」の線の最大・最小を選択肢の順に */
+const maxima = (d: WaveData): number[] => d.lines.map((l) => Math.max(...Array.from(l.values)));
+const minima = (d: WaveData): number[] => d.lines.map((l) => Math.min(...Array.from(l.values)));
+/** 相対誤差 rel の内側 */
+const near = (actual: number, expected: number, rel: number): void => {
+  expect(Math.abs(actual - expected), `${actual} ≒ ${expected}`).toBeLessThanOrEqual(Math.abs(expected) * rel);
+};
+
+describe('第 15 章のデータ', () => {
+  it('応用編の章で、ワールド 11 の「学ぶ」になる', () => {
+    const c15 = allChapters()[14]!;
+    expect(c15.applied).toBe(true);
+    expect(c15.worlds).toEqual([11]);
+    expect(chaptersForWorld(11)).toEqual([c15]);
+  });
+  it('単元とカードの数・解ける面・前提の単元', () => {
+    expect(allChapters()[14]!.lessons.map((l) => l.id)).toEqual(LESSONS);
+    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([7, 8, 8, 7, 6, 7, 6, 8]);
+    expect(LESSONS.map((id) => getLesson(id).stages)).toEqual([[86], [86], [87, 91], [88], [89, 91], [90], [91], []]);
+    expect(LESSONS.map((id) => getLesson(id).prereq)).toEqual([
+      ['c13-trig'],
+      ['c13-imp', 'c11-osc'],
+      ['c15-resonance', 'c13-db'],
+      ['c15-am', 'c11-exp'],
+      ['c15-detect'],
+      ['c13-lpf'],
+      ['c15-germa', 'c14-opamp'],
+      ['c13-trig', 'c15-q'],
+    ]);
+    expect(lessonNo('c15-superhet')).toBe('15-8');
+  });
+});
+
+describe('第 15 章の図の数値', () => {
+  it('15-2: 共振の山(741)', () => {
+    const m = maxima(tweakOf('c15-resonance', 5));
+    [0.0316, 0.3055, 0.0348].forEach((v, i) => near(m[i]!, v, 0.03));
+    expect(m[1]!).toBeGreaterThan(5 * m[0]!);
+    expect(m[1]!).toBeGreaterThan(5 * m[2]!);
+  });
+  it('15-3: A 局と B 局(742)', () => {
+    const d = tweakOf('c15-q', 4);
+    near(maxima(d)[0]!, 1.313, 0.03);
+    near(minima(d)[0]!, -1.399, 0.03);
+    near(maxima(d)[1]!, 2.706, 0.03);
+  });
+  it('15-4: 検波の時定数(743)', () => {
+    const d = tweakOf('c15-detect', 5);
+    [1.442, 1.282, 1.028].forEach((v, i) => near(maxima(d)[i]!, v, 0.03));
+    [0.059, 0.19, 0.521].forEach((v, i) => expect(Math.abs(minima(d)[i]! - v)).toBeLessThanOrEqual(0.02));
+  });
+  it('15-5: 弱い電波は検波できない(744)', () => {
+    const d = figOf('c15-germa', 2);
+    for (const v of lineOf(d, 'OUT')) expect(Math.abs(v)).toBeLessThan(1e-6);
+  });
+  it('15-6: 直流を切る(745)', () => {
+    const d = figOf('c15-coupling', 1);
+    near(minOf(d, '検波'), 0.3625, 0.03);
+    near(maxOf(d, '検波'), 1.394, 0.03);
+    near(meanOf(d, '検波'), 0.8121, 0.03);
+    const plus = figOf('c15-coupling', 2);
+    near(minOf(plus, '+ 入力'), -0.3264, 0.03);
+    near(maxOf(plus, '+ 入力'), 0.5301, 0.03);
+  });
+  it('15-7: 増幅してから検波(746)', () => {
+    const d = figOf('c15-preamp', 1);
+    near(minOf(d, 'OUT'), 1.18, 0.03);
+    near(maxOf(d, 'OUT'), 3.44, 0.03);
+    near(maxOf(figOf('c15-preamp', 3), '増幅後'), 3.916, 0.03);
+  });
+  it('15-8: 局部発振で局を選ぶ(747)', () => {
+    const m = maxima(tweakOf('c15-superhet', 6));
+    near(m[0]!, 0.675, 0.03);
+    near(m[1]!, 0.6396, 0.03);
+  });
+});

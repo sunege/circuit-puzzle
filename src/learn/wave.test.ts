@@ -230,6 +230,11 @@ describe('wave・flips の検証の拒否', () => {
     expect(() => parseChapter(wave({ marks: [{ t: 1, v: 3, text: 'x' }] }))).not.toThrow();
     expect(() => parseChapter(tw({ view: 'wave' }))).not.toThrow();
   });
+  it('hz は 100000 以下(T327)', () => {
+    const hz = (value: number) => tw({ stage: 820, part: 'v1' }, [{ label: 'a', hz: 5 }, { label: 'b', hz: value }]);
+    expect(() => parseChapter(hz(50000))).not.toThrow();
+    expect(() => parseChapter(hz(100001))).toThrow('100000 以下');
+  });
   it('wave', () => {
     expect(() => parseChapter(wave({ stage: 6 }))).toThrow('単元のステージではありません');
     expect(() => parseChapter(wave({ probes: ['nothing'] }))).toThrow('測定点');

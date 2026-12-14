@@ -20,6 +20,7 @@ import chapter11 from './data/chapter11.json';
 import chapter12 from './data/chapter12.json';
 import chapter13 from './data/chapter13.json';
 import chapter14 from './data/chapter14.json';
+import chapter15 from './data/chapter15.json';
 
 function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: string }): TweakOption {
   const o = obj(v, path);
@@ -40,7 +41,7 @@ function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: st
   if (hasHz) {
     if (part.type !== 'acSource') fail(`${path}.hz`, `は 交流電源にだけ付けられます(${part.type})`);
     const hz = num(o.hz, `${path}.hz`);
-    if (!(hz > 0 && hz <= 1000)) fail(`${path}.hz`, `は 0 より大きく 1000 以下でなければなりません(${hz})`);
+    if (!(hz > 0 && hz <= 100000)) fail(`${path}.hz`, `は 0 より大きく 100000 以下でなければなりません(${hz})`);
     return { label, hz };
   }
   if (hasFlips) {
@@ -226,7 +227,7 @@ let cache: ChapterDef[] | null = null;
 export function allChapters(): ChapterDef[] {
   if (!cache) {
     const seen = new Set<string>();
-    const chapters = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen), parseChapter(chapter6, seen), parseChapter(chapter7, seen), parseChapter(chapter8, seen), parseChapter(chapter9, seen), parseChapter(chapter10, seen), parseChapter(chapter11, seen), parseChapter(chapter12, seen), parseChapter(chapter13, seen), parseChapter(chapter14, seen)];
+    const chapters = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen), parseChapter(chapter6, seen), parseChapter(chapter7, seen), parseChapter(chapter8, seen), parseChapter(chapter9, seen), parseChapter(chapter10, seen), parseChapter(chapter11, seen), parseChapter(chapter12, seen), parseChapter(chapter13, seen), parseChapter(chapter14, seen), parseChapter(chapter15, seen)];
     checkChapterOrder(chapters);
     cache = chapters;
   }

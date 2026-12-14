@@ -226,9 +226,14 @@ export interface Tick {
   label: string;
 }
 
-/** 横軸の目盛り(秒)。4〜6 本。startS〜durationS(端を含む)。 */
-export function timeTicks(startS: number, durationS: number): Tick[] {
-  return niceTicks(startS, durationS, 6).map((value) => ({ value, label: fmtTick(value) }));
+/** 横軸の目盛り(秒)。startS〜durationS(端を含む)。上限 6 本で、数字が隣と接するときは減らす(上限 2 本まで)。 */
+export function timeTicks(startS: number, durationS: number, plot: Box = WAVE_PLOT): Tick[] {
+  for (let max = 6; ; max--) {
+    const ticks = niceTicks(startS, durationS, max).map((value) => ({ value, label: fmtTick(value) }));
+    if (max <= 2 || ticks.length < 2) return ticks;
+    const gap = ((plot.x1 - plot.x0) * (ticks[1]!.value - ticks[0]!.value)) / (durationS - startS);
+    if (gap >= Math.max(...ticks.map((t) => textWidth(t.label))) + 6) return ticks;
+  }
 }
 
 /** 縦軸の目盛り。lo・hi は内部の値(V か A)。電流は mA で出す。value は内部の値。 */
