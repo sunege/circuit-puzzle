@@ -1,0 +1,103 @@
+/* 単元の周波数特性の図(T324)。線の色と種類は関数のグラフ(learnPlot.css)と同じ並び */
+.learn-bode .bode-svg {
+  display: block;
+  width: 100%;
+  max-width: 400px; /* 文字が 16 px を超えない大きさ */
+  height: auto;
+  margin: 0 auto;
+}
+
+.bode-svg .bd-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.bode-svg .bd-grid.major {
+  stroke: var(--text-dim);
+  stroke-width: 1;
+  stroke-opacity: 0.7;
+}
+
+.bode-svg .bd-grid.minor {
+  stroke-width: 0.6;
+}
+
+.bode-svg .bd-zero {
+  stroke: var(--text-dim);
+  stroke-width: 1.2;
+}
+
+.bode-svg .bd-frame {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.bode-svg .bd-tick,
+.bode-svg .bd-axis {
+  fill: var(--text-dim);
+}
+
+.bode-svg .bd-line {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.bode-svg .bd-line.c1 {
+  stroke: var(--out-2);
+}
+
+.bode-svg .bd-line.c2 {
+  stroke: var(--out-3);
+  stroke-dasharray: 9 3 2 3;
+}
+
+.bode-svg .bd-mark {
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+/* 回路で測った点。線の色で、縁を地の色にして線と分ける */
+.bode-svg .bd-dot {
+  fill: var(--out);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.bode-svg .bd-dot.c1 {
+  fill: var(--out-2);
+}
+
+.bode-svg .bd-dot.c2 {
+  fill: var(--out-3);
+}
+
+.bode-svg .bd-mark-text,
+.bode-svg .bd-point-text {
+  fill: var(--accent);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.bode-svg .bd-point-text {
+  fill: var(--out);
+}
+
+.bode-svg .bd-point-text.c1 {
+  fill: var(--out-2);
+}
+
+.bode-svg .bd-point-text.c2 {
+  fill: var(--out-3);
+}
+
+.learn-choice-fig .learn-bode .bode-svg {
+  width: 100%;
+  max-height: 160px;
+}

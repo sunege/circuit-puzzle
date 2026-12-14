@@ -1,5 +1,6 @@
 // 単元のカードの図(T143)。回路の図は learnCircuit.ts(T147)、高さの図は learnLevels.ts・挿し絵は learnIllust.ts(T148)。
 import type { LessonFigure } from '../../learn/types';
+import { bodeFigureEl } from '../learnBode';
 import { circuitFigureEl } from '../learnCircuit';
 import { illustFigureEl } from '../learnIllust';
 import { waveFigureEl } from '../learnWave';
@@ -29,5 +30,7 @@ export function figureEl(figure: LessonFigure | undefined): HTMLElement | null {
       return plotFigureEl(figure);
     case 'phasor':
       return phasorFigureEl(figure);
+    case 'bode':
+      return bodeFigureEl(figure);
   }
 }

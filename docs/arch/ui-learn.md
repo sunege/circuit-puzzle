@@ -33,13 +33,15 @@
 
 #### 書式・図
 
-- `ui/staticBoard.ts` の `staticBoardSvg(stage, board, label)`(操作できない図。`createReferenceSvg` もこれを使い `reference-svg` クラスを足す)。`screens/learnFigure.ts` の `figureEl(figure)`(`.learn-figure`)が circuit・wave・levels・illust・table・symbol・plot・phasor を出す。`fixed` は `withStageFixtures(stage, EMPTY_BOARD)`、`reference` は想定解。
+- `ui/staticBoard.ts` の `staticBoardSvg(stage, board, label)`(操作できない図。`createReferenceSvg` もこれを使い `reference-svg` クラスを足す)。`screens/learnFigure.ts` の `figureEl(figure)`(`.learn-figure`)が circuit・wave・levels・illust・table・symbol・plot・phasor・bode を出す。`fixed` は `withStageFixtures(stage, EMPTY_BOARD)`、`reference` は想定解。
 - `learn/types.ts` の `LessonFigure`(図の型の和。`validate.ts`・`chapters.ts`・`learnFigure.ts` が使う)。`learn/figure.ts` の `figureBoard(stage, fig)`(図の盤面。`learnCircuit.ts`・`wave.ts` も使う)・`editParts`(`tweak.ts` も使う)。`learn/richText.ts` の `parseInline`(`learnText.ts` が使う。断片は `{ text, em }` か式の `{ tex, em }`)・`hasPairedEmphasis`(式の外の `**` を数える。`validate.ts` が使う)。`learn/math.ts`(式。T314)の `parseMath(tex): MathNode`(読めなければ `MathError`)・`splitMath(text)`(本文を `$` で分ける)・`mathError(text)`(`rich` が使う)・型 `MathNode`。式の箱の `LessonBlock` は `text` か `tex`(`$` で囲まない)の一方。`learn/validateSymbol.ts` の `symbolFigure`(`validate.ts` が呼ぶ)。`learn/tweak.ts` の `tweakReadings`(`learnTweak.ts` が使う)。
 - 図の中の式(T321): `learn/expr.ts`(純粋。表示の数式とは別)の `parseExpr(src): Expr`(読めなければ `ExprError`)・`evalExpr(e, env)`(`t` は `x` と同じ)・`exprNames(e)`(変数 x と params の名前。定数・関数は除く)・`RESERVED_NAMES`。
 - 関数のグラフ(T321・T322): `types.ts` の `PlotFigure`(`PlotAxis`・`PlotCurve`・`PlotMark`)、検証は `learn/validatePlot.ts` の `plotFigure`、描く前の計算は純粋な `learn/plot.ts` の `plotData(fig): PlotData`(401 点・範囲・目盛り `Tick`)・`plotSamples`・`piLabel`。
 - 関数のグラフの描画(T322): `ui/learnPlot.ts` の `plotFigureEl(fig)`(`figure.learn-figure.learn-plot` > `svg.plot-svg` 320×192・凡例・`figcaption`。印の札は `placeMarkTexts`、横の目盛りの札は重なるときは間引く)と、DOM を使わない `plotFrame`(値 → px)・`plotSegments`・`xTickLabels`。CSS は `styles/learnPlot.css`。
 - フェーザ図(T323): `types.ts` の `PhasorFigure`(`PhasorArrow`・`PhasorArc`)、検証は `learn/validatePhasor.ts` の `phasorFigure`、配置は純粋な `learn/phasor.ts` の `phasorLayout(fig): PhasorLayout`(viewBox 280×280・縦横同じ縮尺・札の位置と `box`)・`phasorLabel(fig)`(読み上げ)・`splitSubscript`(`_` のあとは下付き)。
 - フェーザ図の描画(T323): `ui/learnPhasor.ts` の `phasorFigureEl(fig)`(`figure.learn-figure.learn-phasor` > `svg.phasor-svg`)。矢印の色は番号で `--out`・`--out-2`・`--out-3`・`--out-4`。CSS は `styles/learnPhasor.css`。
+- 周波数特性の図(T324): `types.ts` の `BodeFigure`(`BodeCurve`。係数は降べき)、検証は `learn/validateBode.ts` の `bodeFigure`(`fMax / fMin` は 2〜1e6)、描く前の計算は純粋な `learn/bode.ts` の `bodeResponse(num, den, f)`・`bodeData(fig): BodeData`(241 点・範囲・目盛り `FreqTick`)・`coefValue`・`freqLabel`。
+- 周波数特性の図の描画(T324): `ui/learnBode.ts` の `bodeFigureEl(fig)`(`figure.learn-figure.learn-bode` > `svg.bode-svg` 320×192、位相ありは 320×332・凡例・`figcaption`)と、DOM を使わない `bodeFreqLabels`(重ならない横の札を選ぶ)。CSS は `styles/learnBode.css`。
 - 数式の描画(T315): `ui/learnMath.ts` の `mathEl(tex, 'inline' | 'block')`(`math.learn-math`。読めない式は `code`)と、DOM を使わない `mathSpec(node): MathSpec`。`screens/learnText.ts` の `inline`・`blockEl` が使う(選択肢の label も `inline`)。CSS は `styles/learn.css` の「数式」(字体・式の箱の横スクロール・選択肢では分数を小さくしない)。
 
 **回路の図**(circuit)

@@ -159,7 +159,25 @@ export interface PhasorFigure {
   ticks?: number; // 目盛りの間隔(省くと目盛りなし)
   caption?: string;
 }
-export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure;
+/** 周波数特性の図の曲線(T324)。係数は s の降べき。文字列は params・pi・e の式(expr.ts) */
+export interface BodeCurve {
+  num: (number | string)[]; // 1〜6 個
+  den: (number | string)[]; // 1〜6 個。先頭は 0 でない
+  label?: string; // 12 文字まで
+}
+export interface BodeFigure {
+  kind: 'bode';
+  curves: BodeCurve[]; // 1〜3 個
+  params?: Record<string, number>;
+  fMin: number; // [Hz]。0 より大きい
+  fMax: number; // [Hz]。fMax / fMin は 2〜1e6
+  gain?: 'db' | 'ratio'; // 縦軸: dB(既定)か倍
+  phase?: true; // 下に位相のグラフ(度)も描く
+  marks?: { f: number; text: string }[]; // 0〜3 個。縦の破線
+  points?: { curve?: number; f: number; gain: number; text?: string }[]; // 0〜12 個。回路で測った点(gain は縦軸の単位)
+  caption?: string;
+}
+export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure | BodeFigure;
 
 /** value・remove・flips・hz・setting のどれか 1 つ。setting は可変抵抗・可変コンデンサのつまみ 0〜1。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })。hz は交流電源の周波数 */
 export interface TweakOption {

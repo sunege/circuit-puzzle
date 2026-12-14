@@ -5,7 +5,7 @@ import { plotSamples, plotXs } from './plot';
 import type { PlotAxis, PlotCurve, PlotFigure, PlotMark } from './types';
 import { arr, fail, num, obj, optTrue, str } from './validate';
 
-function short(v: unknown, path: string, max: number): string {
+export function short(v: unknown, path: string, max: number): string {
   const s = str(v, path);
   if ([...s].length > max) fail(path, `は ${max} 文字までです`);
   return s;
@@ -23,7 +23,7 @@ function axis(v: unknown, path: string): PlotAxis {
   return out;
 }
 
-function paramsOf(v: unknown, path: string): Record<string, number> {
+export function paramsOf(v: unknown, path: string): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [name, raw] of Object.entries(obj(v, path))) {
     const p = `${path}.${name}`;

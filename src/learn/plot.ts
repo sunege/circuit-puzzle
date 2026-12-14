@@ -46,7 +46,7 @@ function tickStep(span: number, count: (step: number) => number): number {
   }
 }
 
-function ticksBetween(lo: number, hi: number, step?: number): Tick[] {
+export function ticksBetween(lo: number, hi: number, step?: number): Tick[] {
   const first = (s: number): number => Math.ceil(lo / s - 1e-9);
   const last = (s: number): number => Math.floor(hi / s + 1e-9);
   const s = step ?? tickStep(hi - lo, (c) => last(c) - first(c) + 1);
