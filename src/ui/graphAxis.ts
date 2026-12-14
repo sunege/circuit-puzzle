@@ -12,7 +12,12 @@ export function niceTicks(lo: number, hi: number, maxCount = 5): number[] {
   const step = (f <= 1.5 ? 1 : f <= 3 ? 2 : f <= 7 ? 5 : 10) * pow;
   const ticks: number[] = [];
   const first = Math.ceil(lo / step - 1e-9) * step;
-  for (let v = first; v <= hi + step * 1e-9; v += step) ticks.push(Number(v.toPrecision(10)));
+  // 足し算をくり返すと 0 が 6.9e-18 のようになるので、掛け算で作る
+  for (let i = 0; ; i++) {
+    const v = first + i * step;
+    if (v > hi + step * 1e-9) break;
+    ticks.push(Math.abs(v) < step * 1e-6 ? 0 : Number(v.toPrecision(10)));
+  }
   return ticks;
 }
 

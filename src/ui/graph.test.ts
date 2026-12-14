@@ -13,6 +13,11 @@ describe('niceTicks', () => {
     expect(niceTicks(0, 10, 5)).toEqual([0, 2, 4, 6, 8, 10]);
     expect(niceTicks(-6, 6, 5)).toContain(0);
   });
+  it('0 の目盛りは足し算の誤差なしの 0', () => {
+    const t = niceTicks(-0.06, 0.06, 5);
+    expect(t).toEqual([-0.06, -0.04, -0.02, 0, 0.02, 0.04, 0.06]);
+    expect(Object.is(t[3], 0)).toBe(true);
+  });
   it('幅が 0 なら 1 点だけ返す', () => {
     expect(niceTicks(3, 3)).toEqual([3]);
   });
