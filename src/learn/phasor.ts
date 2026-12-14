@@ -16,6 +16,8 @@ const TIP_GAP = 10; // 矢印の先から札まで
 const SIDE_GAP = 12; // 継ぎ足した矢印の真ん中から札まで
 const ARC_RATIO = 0.3;
 const ARC_MIN = 18;
+/** 札の点の高さ(ベースラインから、字の大きさに対する割合)。大文字の頭から少し離す(ゲート 71) */
+const DOT_RISE = 1.0;
 
 export interface Point {
   x: number;
@@ -79,7 +81,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 function placeText(text: string, px: number, py: number, ux: number, uy: number, dot = false, font = PHASOR_FONT): PhasorText {
   const anchor = ux > 0.3 ? 'start' : ux < -0.3 ? 'end' : 'middle';
   const w = labelWidth(text, font);
-  const up = font * (dot ? 0.75 : 0.5);
+  const up = font * (dot ? 0.85 : 0.5);
   const down = font * 0.5;
   const offset = anchor === 'start' ? 0 : anchor === 'end' ? w : w / 2;
   const left = clamp(px - offset, EDGE, PHASOR_SIZE - EDGE - w);
@@ -161,7 +163,7 @@ export function phasorLayout(fig: PhasorFigure): PhasorLayout {
         : placeText(a.label, (x0 + x1) / 2 + uy * SIDE_GAP, (y0 + y1) / 2 - ux * SIDE_GAP, uy, -ux, a.dot);
     const [base] = splitSubscript(a.label);
     const first = [...base][0] ?? '';
-    const dot = a.dot ? { x: label.box.x0 + (charWidth(first) * PHASOR_FONT) / 2, y: label.y - PHASOR_FONT * 0.92 } : null;
+    const dot = a.dot ? { x: label.box.x0 + (charWidth(first) * PHASOR_FONT) / 2, y: label.y - PHASOR_FONT * DOT_RISE } : null;
     return { x0, y0, x1, y1, label, dot };
   });
 

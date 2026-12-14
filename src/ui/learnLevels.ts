@@ -4,6 +4,7 @@ import type { LevelsFigure } from '../learn/types';
 import { potentialColor } from './board/potentialLayer';
 import { s } from './board/svg';
 import { h } from './dom';
+import { figCaption } from './learnInline';
 import { linkEls } from './learnLevelsParts';
 
 const ARROW = { down: '↓', up: '↑', flat: '' } as const;
@@ -40,5 +41,5 @@ export function levelsFigureEl(fig: LevelsFigure): HTMLElement {
     k.lines.forEach((line, i) => t.append(s('tspan', { x: k.textX, y: top + i * LINE_H }, i === 0 && ARROW[k.arrow] ? `${ARROW[k.arrow]} ${line}` : line)));
     svg.append(t);
   }
-  return h('figure', { class: 'learn-figure learn-levels' }, svg, fig.caption ? h('figcaption', { class: 'learn-figure-caption' }, fig.caption) : null);
+  return h('figure', { class: 'learn-figure learn-levels' }, svg, figCaption(fig.caption));
 }

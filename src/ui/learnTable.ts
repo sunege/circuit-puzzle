@@ -1,6 +1,7 @@
 // 表(真理値表など。T172)。ブロックにも図にも置ける。
 import type { TableData } from '../learn/types';
 import { h } from './dom';
+import { figCaption, inline } from './learnInline';
 
 function cellClass(text: string, split: boolean): string {
   const cls: string[] = [];
@@ -24,10 +25,10 @@ export function tableEl(t: TableData): HTMLTableElement {
 
 /** 図としての表: `figure.learn-figure.learn-table-fig` に表と `figcaption`。 */
 export function tableFigureEl(t: TableData): HTMLElement {
-  return h('figure', { class: 'learn-figure learn-table-fig' }, tableEl(t), t.caption ? h('figcaption', { class: 'learn-figure-caption' }, t.caption) : null);
+  return h('figure', { class: 'learn-figure learn-table-fig' }, tableEl(t), figCaption(t.caption));
 }
 
 /** 本文のブロックとしての表: 表の下に小さく `caption`。 */
 export function tableBlockEl(t: TableData): HTMLElement {
-  return h('div', { class: 'learn-table-block' }, tableEl(t), t.caption ? h('p', { class: 'learn-table-caption' }, t.caption) : null);
+  return h('div', { class: 'learn-table-block' }, tableEl(t), t.caption ? h('p', { class: 'learn-table-caption' }, ...inline(t.caption)) : null);
 }

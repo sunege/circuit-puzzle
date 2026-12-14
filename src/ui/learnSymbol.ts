@@ -3,6 +3,7 @@ import type { SymbolFigure, SymbolItem } from '../learn/types';
 import { symbolShapes, SYMBOL_LETTER } from './board/symbols';
 import { s } from './board/svg';
 import { h } from './dom';
+import { figCaption } from './learnInline';
 import { pinLabels, symbolFont, symbolScale, tileBox } from './learnSymbolLayout';
 
 type Shapes = SVGElement[];
@@ -70,6 +71,6 @@ export function symbolFigureEl(fig: SymbolFigure): HTMLElement {
     'figure',
     { class: 'learn-figure learn-symbol-fig' },
     h('div', { class: 'learn-symbol-row' }, ...fig.items.map((it) => tileEl(it, fig.items.length))),
-    fig.caption ? h('figcaption', { class: 'learn-figure-caption' }, fig.caption) : null,
+    figCaption(fig.caption),
   );
 }

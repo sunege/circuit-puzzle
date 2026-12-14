@@ -97,12 +97,13 @@ function card(v: unknown, path: string): LessonCard {
         kind: 'number',
         title: t,
         question: rich(o.question, `${path}.question`),
-        unit: str(o.unit, `${path}.unit`),
+        unit: o.unit === '' ? '' : str(o.unit, `${path}.unit`),
         answer: num(o.answer, `${path}.answer`),
         hint: rich(o.hint, `${path}.hint`),
         explain: rich(o.explain, `${path}.explain`),
         ...fig,
       };
+      if (o.answerFigure !== undefined) out.answerFigure = figure(o.answerFigure, `${path}.answerFigure`);
       if (o.tolerance !== undefined) {
         const t = num(o.tolerance, `${path}.tolerance`);
         if (!(t > 0 && t <= 0.5)) fail(`${path}.tolerance`, 'は 0 より大きく 0.5 以下でなければなりません');

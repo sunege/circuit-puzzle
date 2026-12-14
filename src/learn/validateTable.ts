@@ -1,6 +1,6 @@
 // 表(ブロックと図で共通)の検証(T172)。
 import type { TableData } from './types';
-import { arr, fail, str } from './validate';
+import { arr, fail, rich, str } from './validate';
 
 function chars(s: string): number {
   return [...s].length;
@@ -38,7 +38,7 @@ export function tableData(o: Record<string, unknown>, path: string): TableData {
     if (new Set(hl).size !== hl.length) fail(`${path}.hl`, 'は重ならない番号でなければなりません');
     out.hl = hl;
   }
-  if (o.caption !== undefined) out.caption = str(o.caption, `${path}.caption`);
+  if (o.caption !== undefined) out.caption = rich(o.caption, `${path}.caption`);
   return out;
 }
 

@@ -4,6 +4,7 @@ import type { PhasorArrowLayout, PhasorText } from '../learn/phasor';
 import type { PhasorFigure } from '../learn/types';
 import { s } from './board/svg';
 import { h } from './dom';
+import { figCaption } from './learnInline';
 
 const HEAD = 9; // 矢印の先の長さ
 const HEAD_HALF = 4.5;
@@ -26,6 +27,16 @@ function textEl(cls: string, t: PhasorText, font = PHASOR_FONT): SVGTextElement 
   const el = s('text', { class: cls, x: num(t.x), y: num(t.y), 'font-size': font, 'text-anchor': t.anchor }, base);
   if (sub) el.append(s('tspan', { 'font-size': PHASOR_FONT * SUB_SCALE, dy: PHASOR_FONT * 0.22 }, sub));
   return el;
+}
+
+/** 点つきの札: 最初の字だけを点の真下に中央そろえで置き、残りをその右に続ける(字の幅の見積もりがずれても点が字の中央に来る。ゲート 71) */
+function dotLabelEls(cls: string, t: PhasorText, dot: { x: number }): SVGTextElement[] {
+  const [base, sub] = splitSubscript(t.text);
+  const [first = '', ...rest] = [...base];
+  const head = s('text', { class: cls, x: num(dot.x), y: num(t.y), 'font-size': PHASOR_FONT, 'text-anchor': 'middle' }, first);
+  const tail = rest.join('') + (sub ? `_${sub}` : '');
+  if (!tail) return [head];
+  return [head, textEl(cls, { ...t, x: t.box.x0 + 2 * (dot.x - t.box.x0), anchor: 'start', text: tail })];
 }
 
 function arrowEls(a: PhasorArrowLayout, color: string, dash: boolean): SVGElement[] {
@@ -57,9 +68,9 @@ export function phasorFigureEl(fig: PhasorFigure): HTMLElement {
   for (const name of [lay.axisNames.re, lay.axisNames.im]) svg.append(textEl('ph-axis-name', name, PHASOR_AXIS_FONT));
   for (const a of lay.arcs) if (a.label) svg.append(textEl('ph-arc-text', a.label));
   lay.arrows.forEach((a, i) => {
-    svg.append(textEl(`ph-label c${i}`, a.label));
+    svg.append(...(a.dot ? dotLabelEls(`ph-label c${i}`, a.label, a.dot) : [textEl(`ph-label c${i}`, a.label)]));
     if (a.dot) svg.append(s('circle', { class: `ph-dot c${i}`, cx: num(a.dot.x), cy: num(a.dot.y), r: 1.8 }));
   });
 
-  return h('figure', { class: 'learn-figure learn-phasor' }, svg, fig.caption ? h('figcaption', { class: 'learn-figure-caption' }, fig.caption) : null);
+  return h('figure', { class: 'learn-figure learn-phasor' }, svg, figCaption(fig.caption));
 }

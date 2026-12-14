@@ -2,6 +2,7 @@
 import { illustSvg } from '../learn/illust';
 import type { IllustFigure } from '../learn/types';
 import { h } from './dom';
+import { figCaption } from './learnInline';
 
 export function illustFigureEl(fig: IllustFigure): HTMLElement {
   const box = h('div', { class: 'learn-illust-art' });
@@ -11,5 +12,5 @@ export function illustFigureEl(fig: IllustFigure): HTMLElement {
     svg.setAttribute('role', 'img');
     svg.setAttribute('aria-label', fig.alt);
   }
-  return h('figure', { class: 'learn-figure learn-illust' }, box, fig.caption ? h('figcaption', { class: 'learn-figure-caption' }, fig.caption) : null);
+  return h('figure', { class: 'learn-figure learn-illust' }, box, figCaption(fig.caption));
 }

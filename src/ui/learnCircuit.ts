@@ -21,6 +21,7 @@ import { boardRect } from './board/labels';
 import { createPotentialLayer } from './board/potentialLayer';
 import { s } from './board/svg';
 import { h } from './dom';
+import { figCaption } from './learnInline';
 import { formatCurrent } from './format';
 import { NOTE_MARGIN_X, NOTE_MARGIN_Y, anchorPin, arrowWidth, bodyRect, compactVisible, markerScale, figureViewBox, grow, markRects, placeNotes, preferLayout, toEdges } from './learnCircuitPlace';
 import type { FigureNote, PlacedNote } from './learnCircuitPlace';
@@ -305,6 +306,6 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
     fig.potential
       ? h('div', { class: 'fig-legend' }, h('span', { class: 'fig-legend-bar', 'aria-hidden': 'true' }), '赤 = 高い・青 = 低い')
       : null,
-    fig.caption ? h('figcaption', { class: 'learn-figure-caption' }, fig.caption) : null,
+    figCaption(fig.caption),
   );
 }

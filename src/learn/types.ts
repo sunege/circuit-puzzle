@@ -177,7 +177,27 @@ export interface BodeFigure {
   points?: { curve?: number; f: number; gain: number; text?: string }[]; // 0〜12 個。回路で測った点(gain は縦軸の単位)
   caption?: string;
 }
-export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure | BodeFigure;
+/** ブロック線図の箱 1 つ(ゲート 71) */
+export interface BlockItem {
+  label: string; // 箱の中(10 文字まで)
+  sub?: string; // 箱の下(10 文字まで)
+}
+/** ブロック線図(ゲート 71): 左から右へ箱を矢印でつなぐ。signals は矢印の上の名前(blocks.length + 1 個。'' はその矢印に出さない) */
+export interface BlocksFigure {
+  kind: 'blocks';
+  blocks: BlockItem[]; // 1〜4 個
+  signals?: string[];
+  caption?: string;
+}
+/** 1 つの図 */
+export type SingleFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure | BodeFigure | BlocksFigure;
+/** 2 つの図を横に並べる(ゲート 71。狭い画面では縦に積む)。caption は 2 つの下に 1 つ */
+export interface PairFigure {
+  kind: 'pair';
+  figures: [SingleFigure, SingleFigure];
+  caption?: string;
+}
+export type LessonFigure = SingleFigure | PairFigure;
 
 /** value・remove・flips・hz・setting のどれか 1 つ。setting は可変抵抗・可変コンデンサのつまみ 0〜1。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })。hz は交流電源の周波数 */
 export interface TweakOption {
@@ -199,7 +219,7 @@ export type LessonCard =
       answerFigure?: LessonFigure; // 正解を選んだあとに出す図(T167)
       options: { label: string; correct?: true; why: string; figure?: LessonFigure }[]; // figure は全部の選択肢にあるか、どれにもないか
     }
-  | { kind: 'number'; title: string; question: string; figure?: LessonFigure; unit: string; answer: number; tolerance?: number; hint: string; explain: string }
+  | { kind: 'number'; title: string; question: string; figure?: LessonFigure; answerFigure?: LessonFigure; unit: string; answer: number; tolerance?: number; hint: string; explain: string } // unit は '' なら単位なし。answerFigure は答えたあとに出す(ゲート 71)
   | { kind: 'tweak'; title: string; stage: number; part: string; prompt: string; options: TweakOption[]; view?: 'readings' | 'wave'; probe?: string; fromS?: number }
   | { kind: 'build'; title: string; stage: number; prompt: string };
 

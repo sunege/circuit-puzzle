@@ -4,7 +4,7 @@ import { withFixedParts } from '../board/fixed';
 import { evaluateBoard } from '../stages/evaluate';
 import { allChapters, getLesson, lessonNo } from './chapters';
 import { getLessonStage } from './stages';
-import type { LessonCard, WaveFigure } from './types';
+import type { LessonCard, LessonFigure, WaveFigure } from './types';
 import { tweakWaveData, waveFigureData } from './wave';
 import type { WaveData } from './wave';
 
@@ -35,11 +35,14 @@ const near = (actual: number, expected: number, rel: number): void => {
   expect(Math.abs(actual - expected), `${actual} ≒ ${expected}`).toBeLessThanOrEqual(Math.abs(expected) * rel);
 };
 
-/** 第 13 章のカードの図(`figure`)の種類ごとの枚数 */
+/** 第 13 章のカードの図(`figure`)の種類ごとの枚数。pair は中の 2 つも数える(ゲート 71) */
 function countFigures(): Record<string, number> {
   const n: Record<string, number> = {};
-  for (const l of allChapters()[12]!.lessons)
-    for (const c of l.cards) if ('figure' in c && c.figure) n[c.figure.kind] = (n[c.figure.kind] ?? 0) + 1;
+  const add = (f: LessonFigure): void => {
+    n[f.kind] = (n[f.kind] ?? 0) + 1;
+    if (f.kind === 'pair') f.figures.forEach(add);
+  };
+  for (const l of allChapters()[12]!.lessons) for (const c of l.cards) if ('figure' in c && c.figure) add(c.figure);
   return n;
 }
 
@@ -67,8 +70,10 @@ describe('第 13 章のデータ', () => {
   });
   it('図の種類: フェーザ図・関数のグラフ・周波数特性の図', () => {
     const n = countFigures();
-    expect(n['phasor']).toBe(22);
+    expect(n['phasor']).toBe(23);
     expect(n['bode']).toBe(6);
+    expect(n['pair']).toBe(3);
+    expect(n['blocks']).toBe(2);
     expect(n['plot']).toBeGreaterThanOrEqual(1);
   });
 });

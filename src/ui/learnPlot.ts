@@ -4,6 +4,7 @@ import type { PlotData, Tick } from '../learn/plot';
 import type { PlotCurve, PlotFigure } from '../learn/types';
 import { s } from './board/svg';
 import { h } from './dom';
+import { figCaption } from './learnInline';
 import { WAVE_FONT, WAVE_H, WAVE_W, placeMarkTexts, plotFor, textWidth } from './learnWavePlace';
 import type { Box, MarkInput } from './learnWavePlace';
 
@@ -148,6 +149,6 @@ export function plotFigureEl(fig: PlotFigure): HTMLElement {
     { class: 'learn-figure learn-plot' },
     plotSvg(fig),
     legendEl(fig.curves),
-    fig.caption ? h('figcaption', { class: 'learn-figure-caption' }, fig.caption) : null,
+    figCaption(fig.caption),
   );
 }

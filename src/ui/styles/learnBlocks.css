@@ -1,0 +1,73 @@
+/* 単元のブロック線図と、図を 2 つ並べる pair(ゲート 71) */
+.learn-blocks .blocks-svg {
+  display: block;
+  width: 100%;
+  max-width: calc(var(--blocks-w, 320px) * 1.15); /* 字が 16 px を大きく超えない */
+  height: auto;
+  margin: 0 auto;
+}
+
+.blocks-svg .bl-box {
+  fill: var(--surface-2);
+  stroke: var(--text);
+  stroke-width: 1.4;
+}
+
+.blocks-svg .bl-arrow {
+  stroke: var(--text-dim);
+  stroke-width: 1.6;
+}
+
+.blocks-svg .bl-head {
+  fill: var(--text-dim);
+}
+
+.blocks-svg .bl-label {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.blocks-svg .bl-sub,
+.blocks-svg .bl-signal {
+  fill: var(--text-dim);
+}
+
+/* pair: 2 つの図を横に並べ、入りきらなければ縦に積む。中の図の枠は外す */
+.learn-pair-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.learn-pair-item {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.learn-pair-item.is-phasor {
+  flex: 2 1 180px;
+}
+
+.learn-pair-item.is-plot,
+.learn-pair-item.is-wave {
+  flex: 3 1 260px;
+}
+
+/* 横長のブロック線図は 1 段を取る(もう 1 つの図はその下) */
+.learn-pair-item.is-blocks {
+  flex-basis: 100%;
+}
+
+.learn-pair-item > .learn-figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* 並べた円の図は小さめ(縦に積んだときに大きくなりすぎない) */
+.learn-pair-item .phasor-svg {
+  max-width: 240px;
+}

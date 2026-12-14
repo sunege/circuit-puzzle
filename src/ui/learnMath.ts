@@ -16,6 +16,8 @@ const el = (tag: string, children: MathSpec[], attrs?: Record<string, string>): 
 const token = (tag: string, text: string, attrs?: Record<string, string>): MathSpec => ({ tag, ...(attrs ? { attrs } : {}), text });
 
 const APPLY = '⁡'; // math.ts が関数名のあとに入れる、見えない関数適用
+/** 点の飾りの位置(lspace で右へ、height と voffset で字との間を空ける) */
+const DOT_PAD = { lspace: '0.1em', depth: '0', height: '0.2em', voffset: '-0.35em' };
 
 /** 並び。関数名と引数の間は TeX と同じく細く空ける(すぐ後がかっこなら空けない) */
 function rowSpecs(nodes: MathNode[]): MathSpec[] {
@@ -63,8 +65,12 @@ export function mathSpec(node: MathNode): MathSpec {
       if (under) return el('munder', [base, mathSpec(under)]);
       return el('mover', over ? [base, mathSpec(over)] : [base]);
     }
-    case 'accent':
-      return el('mover', [mathSpec(node.base), token('mo', node.mark, node.stretchy ? { stretchy: 'true' } : undefined)], { accent: 'true' });
+    case 'accent': {
+      const mark = token('mo', node.mark, node.stretchy ? { stretchy: 'true' } : undefined);
+      // 点(\dot・\ddot)はそのままだと字に重なり、斜体の字の左に寄る。少し上げて右へずらす(ゲート 71)
+      const over = node.mark === '˙' || node.mark === '¨' ? el('mpadded', [mark], DOT_PAD) : mark;
+      return el('mover', [mathSpec(node.base), over], { accent: 'true' });
+    }
   }
 }
 

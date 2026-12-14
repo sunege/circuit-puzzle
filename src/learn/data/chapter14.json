@@ -32,7 +32,7 @@
           },
           "body": [
             "スピーカーのコイルは、電気から見るとほぼ抵抗です。このゲームのスピーカーは 8 Ω の抵抗として計算します。",
-            "ステージ 77 の 1000 Hz の信号は振れ幅 1 V なので、スピーカーの電流の山は $\\frac{1}{8}$ = 0.125 A です。"
+            "ステージ 77 の 1000 Hz の信号は振幅 1 V なので、スピーカーの電流の山は $\\frac{1}{8}$ = 0.125 A です。"
           ]
         },
         {
@@ -88,9 +88,9 @@
                 "label": "p [mW]"
               }
             ],
-            "caption": "振れ幅 1 V を 8 Ω に。横軸は ωt"
+            "caption": "振幅 1 V を 8 Ω に。横軸は ωt"
           },
-          "question": "振れ幅 1 V の sin を 8 Ω のスピーカーにかけると、平均の電力は何 mW?",
+          "question": "振幅 1 V の sin を 8 Ω のスピーカーにかけると、平均の電力は何 mW?",
           "unit": "mW",
           "answer": 62.5,
           "hint": "$P = \\frac{V_\\mathrm{m}^2}{2R} = \\frac{1^2}{2 \\times 8}$。",
@@ -232,7 +232,7 @@
               "sp1"
             ]
           },
-          "question": "このゲームのスピーカーは 1 W を超えると焼けます。sin の振れ幅は何 V まで?",
+          "question": "このゲームのスピーカーは 1 W を超えると焼けます。sin の振幅は何 V まで?",
           "unit": "V",
           "answer": 4,
           "hint": "$\\frac{V_\\mathrm{m}^2}{2R} = 1$ を $V_\\mathrm{m}$ について解きます。",
@@ -1136,12 +1136,12 @@
             ]
           },
           "body": [
-            "スピーカーへの電力は、振れ幅 $V_\\mathrm{p}$ と山の電流 $I_\\mathrm{p} = \\frac{V_\\mathrm{p}}{R}$ で $P_\\mathrm{out} = \\frac{V_\\mathrm{p}I_\\mathrm{p}}{2}$(14-1)。比をとると $I_\\mathrm{p}$ が消えます。",
+            "スピーカーへの電力は、振幅 $V_\\mathrm{p}$ と山の電流 $I_\\mathrm{p} = \\frac{V_\\mathrm{p}}{R}$ で $P_\\mathrm{out} = \\frac{V_\\mathrm{p}I_\\mathrm{p}}{2}$(14-1)。比をとると $I_\\mathrm{p}$ が消えます。",
             {
               "kind": "formula",
               "tex": "\\eta = \\frac{P_\\mathrm{out}}{P_\\mathrm{in}} = \\frac{V_\\mathrm{p}I_\\mathrm{p}/2}{2V_\\mathrm{CC}I_\\mathrm{p}/\\pi} = \\frac{\\pi}{4}\\cdot\\frac{V_\\mathrm{p}}{V_\\mathrm{CC}}"
             },
-            "このようにトランジスタが半周期ずつ受け持つ形を **B 級**(class B)といいます。効率は、出力の振れ幅に比例します。"
+            "このようにトランジスタが半周期ずつ受け持つ形を **B 級**(class B)といいます。効率は、出力の振幅に比例します。"
           ]
         },
         {
@@ -1535,7 +1535,7 @@
         {
           "kind": "number",
           "title": "声だけ 20 倍",
-          "question": "$v_a$ = 声 + ハム、$v_b$ = ハム のとき、OUT の振れ幅は何 V?(声 ±0.05 V、$\\frac{R_2}{R_1}$ = 20)",
+          "question": "$v_a$ = 声 + ハム、$v_b$ = ハム のとき、OUT の振幅は何 V?(声 ±0.05 V、$\\frac{R_2}{R_1}$ = 20)",
           "figure": {
             "kind": "wave",
             "stage": 737,
@@ -1602,7 +1602,7 @@
               "p3"
             ]
           },
-          "question": "+ 側の $R_2$ を 10 kΩ にすると、OUT に残るハムの振れ幅は何 V?(ハム ±0.5 V)",
+          "question": "+ 側の $R_2$ を 10 kΩ にすると、OUT に残るハムの振幅は何 V?(ハム ±0.5 V)",
           "unit": "V",
           "answer": 0.455,
           "hint": "+ 側からのハムの倍率は $\\left(1 + 20\\right) \\times \\frac{10}{1 + 10}$、− 側からは −20 倍です。",

@@ -5,6 +5,7 @@ import { sampleAt, sliceLine, waveFigureData, waveSlope, waveYRange } from '../l
 import type { WaveData, WaveLine } from '../learn/wave';
 import { s } from './board/svg';
 import { h } from './dom';
+import { figCaption } from './learnInline';
 import { WAVE_FONT, WAVE_H, WAVE_W, clipTangent, placeAreaText, placeMarkTexts, plotFor, timeTicks, valueTicks } from './learnWavePlace';
 
 export interface WaveSvgLine {
@@ -172,6 +173,6 @@ export function waveFigureEl(fig: WaveFigure): HTMLElement {
     { class: 'learn-figure learn-wave' },
     svg,
     lines.length > 1 ? waveLegendEl(lines) : null,
-    fig.caption ? h('figcaption', { class: 'learn-figure-caption' }, fig.caption) : null,
+    figCaption(fig.caption),
   );
 }

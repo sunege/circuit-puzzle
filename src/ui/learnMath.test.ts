@@ -38,7 +38,8 @@ describe('mathSpec', () => {
   it('飾り・根号', () => {
     const dot = spec('\\dot{V}');
     expect(dot.attrs).toEqual({ accent: 'true' });
-    expect(shape(dot)).toBe('mover(mi V, mo ˙)');
+    expect(shape(dot)).toBe('mover(mi V, mpadded(mo ˙))');
+    expect(dot.children?.[1]?.attrs).toEqual({ lspace: '0.1em', depth: '0', height: '0.2em', voffset: '-0.35em' });
     const over = spec('\\overline{ab}');
     expect(over.attrs).toEqual({ accent: 'true' });
     expect(over.tag).toBe('mover');

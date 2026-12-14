@@ -101,6 +101,7 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
     feedback.replaceChildren(
       h('p', { class: ok ? 'learn-why right' : 'learn-why' }, shown ? answerText(card.answer, card.unit) : '正解!'),
       h('p', { class: 'learn-explain' }, ...inline(card.explain)),
+      card.answerFigure ? h('div', { class: 'learn-answer-figure' }, h('p', { class: 'learn-answer-label' }, '答えの図'), figureEl(card.answerFigure) ?? '') : '',
     );
     ctx.onDone();
   };
@@ -129,7 +130,7 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
     titleEl(card.title),
     figureEl(card.figure),
     h('p', { class: 'learn-question' }, ...inline(card.question)),
-    h('div', { class: 'learn-answer-row' }, input, h('span', { class: 'learn-unit' }, card.unit), submit),
+    h('div', { class: 'learn-answer-row' }, input, card.unit ? h('span', { class: 'learn-unit' }, card.unit) : null, submit),
     reveal,
     feedback,
   );

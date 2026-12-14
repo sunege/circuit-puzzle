@@ -5,6 +5,7 @@ import type { Tick } from '../learn/plot';
 import type { BodeFigure } from '../learn/types';
 import { s } from './board/svg';
 import { h } from './dom';
+import { figCaption } from './learnInline';
 import { plotSegments } from './learnPlot';
 import { WAVE_FONT, WAVE_H, WAVE_W, placeMarkTexts, plotFor, textWidth } from './learnWavePlace';
 import type { Box, MarkInput } from './learnWavePlace';
@@ -172,6 +173,6 @@ export function bodeFigureEl(fig: BodeFigure): HTMLElement {
     { class: 'learn-figure learn-bode' },
     bodeSvg(fig),
     legendEl(fig),
-    fig.caption ? h('figcaption', { class: 'learn-figure-caption' }, fig.caption) : null,
+    figCaption(fig.caption),
   );
 }

@@ -12,9 +12,10 @@ import { symbolFigure } from './validateSymbol';
 import { plotFigure } from './validatePlot';
 import { phasorFigure } from './validatePhasor';
 import { bodeFigure } from './validateBode';
+import { blocksFigure } from './validateBlocks';
 import { tableOf } from './validateTable';
 import { LEVEL_PARTS } from './types';
-import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, LevelPart, WaveArea, WaveFigure, WaveMark, WaveTangent } from './types';
+import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, LevelPart, LevelsFigure, PairFigure, SingleFigure, WaveArea, WaveFigure, WaveMark, WaveTangent } from './types';
 
 export type Obj = Record<string, unknown>;
 
@@ -291,7 +292,7 @@ function waveMark(v: unknown, path: string, durationS: number, fromS: number): W
   return out;
 }
 
-function levels(o: Obj, path: string): LessonFigure {
+function levels(o: Obj, path: string): LevelsFigure {
   const pts = arr(o.points, `${path}.points`);
   if (pts.length < 2 || pts.length > 5) fail(`${path}.points`, 'は 2〜5 個でなければなりません');
   const points = pts.map((x, i) => {
@@ -302,7 +303,7 @@ function levels(o: Obj, path: string): LessonFigure {
     if (optTrue(q.hide, `${path}.points[${i}].hide`)) point.hide = true;
     return point;
   });
-  const out: LessonFigure = { kind: 'levels', points };
+  const out: LevelsFigure = { kind: 'levels', points };
   if (o.steps !== undefined) {
     const steps = arr(o.steps, `${path}.steps`);
     if (steps.length !== points.length - 1) fail(`${path}.steps`, `は ${points.length - 1} 個でなければなりません`);
@@ -324,7 +325,21 @@ function levels(o: Obj, path: string): LessonFigure {
 
 export function figure(v: unknown, path: string): LessonFigure {
   const o = obj(v, path);
-  let out: LessonFigure;
+  if (o.kind !== 'pair') return single(o, path);
+  const list = arr(o.figures, `${path}.figures`);
+  if (list.length !== 2) fail(`${path}.figures`, 'はちょうど 2 個でなければなりません');
+  const figures = list.map((x, i) => {
+    const f = obj(x, `${path}.figures[${i}]`);
+    if (f.kind === 'pair') fail(`${path}.figures[${i}].kind`, 'に pair は入れられません');
+    return single(f, `${path}.figures[${i}]`);
+  });
+  const out: PairFigure = { kind: 'pair', figures: [figures[0]!, figures[1]!] };
+  if (o.caption !== undefined) out.caption = rich(o.caption, `${path}.caption`);
+  return out;
+}
+
+function single(o: Obj, path: string): SingleFigure {
+  let out: SingleFigure;
   switch (o.kind) {
     case 'circuit':
       out = circuit(o, path);
@@ -350,6 +365,9 @@ export function figure(v: unknown, path: string): LessonFigure {
     case 'bode':
       out = bodeFigure(o, path);
       break;
+    case 'blocks':
+      out = blocksFigure(o, path);
+      break;
     case 'illust': {
       const name = str(o.name, `${path}.name`);
       if (!illustNames().includes(name)) fail(`${path}.name`, `の挿し絵 ${name} がありません`);
@@ -357,8 +375,8 @@ export function figure(v: unknown, path: string): LessonFigure {
       break;
     }
     default:
-      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol・plot・phasor・bode のどれかでなければなりません');
+      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol・plot・phasor・bode・blocks・pair のどれかでなければなりません');
   }
-  if (o.caption !== undefined) out.caption = str(o.caption, `${path}.caption`);
+  if (o.caption !== undefined) out.caption = rich(o.caption, `${path}.caption`);
   return out;
 }

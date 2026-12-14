@@ -19,7 +19,7 @@ export function canAdvance(done: readonly number[], card: number): boolean {
 
 /** 数値カードの「答え: 900 Ω」。 */
 export function answerText(answer: number, unit: string): string {
-  return `答え: ${answer} ${unit}`;
+  return unit ? `答え: ${answer} ${unit}` : `答え: ${answer}`;
 }
 
 /** 一覧の「N / M 修了」。 */
