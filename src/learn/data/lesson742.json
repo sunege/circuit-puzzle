@@ -1,0 +1,129 @@
+{
+  "id": 742,
+  "title": "2 つの局を分ける",
+  "goal": "可変コンデンサで、A 局と B 局のどちらかに合わせる",
+  "durationS": 0.006,
+  "dtS": 2e-07,
+  "board": {
+    "cols": 15,
+    "rows": 11
+  },
+  "judge": {
+    "type": "envelope",
+    "tolerance": 0.08,
+    "fromS": 0.002
+  },
+  "ground": {
+    "y": 10
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 4,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 6,
+        "hz": 25000,
+        "mod": {
+          "depth": 0.5,
+          "hz": 500
+        },
+        "extra": {
+          "amplitude": 6,
+          "hz": 40000,
+          "mod": {
+            "depth": 0.5,
+            "hz": 750
+          }
+        }
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 4,
+      "y": 8,
+      "rot": 0,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "l1",
+      "type": "inductor",
+      "x": 6,
+      "y": 8,
+      "rot": 90,
+      "value": 8.8e-05,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "varcap": 1
+  },
+  "allowedValues": {
+    "varcap": [
+      1e-06,
+      1e-05
+    ]
+  },
+  "hints": [
+    "B 局は A 局より周波数が高いので、共振させるには容量を小さくします。"
+  ],
+  "circuitName": "選局(可変コンデンサ)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "varcap",
+        "x": 12,
+        "y": 8,
+        "rot": 90,
+        "value": 1e-06,
+        "setting": 0.255
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 6,
+          "y": 8
+        },
+        "to": {
+          "x": 12,
+          "y": 8
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 12,
+          "y": 8
+        },
+        "to": {
+          "x": 12,
+          "y": 6
+        }
+      }
+    ]
+  },
+  "lesson": true
+}

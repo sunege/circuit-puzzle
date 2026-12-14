@@ -1,0 +1,116 @@
+{
+  "id": 730,
+  "title": "スピーカーの電力",
+  "goal": "1000 Hz・振れ幅 1 V の信号をスピーカー(8 Ω)につなぎ、電圧を見る",
+  "durationS": 0.01,
+  "dtS": 0.0001,
+  "board": {
+    "cols": 15,
+    "rows": 11
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 10
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 1,
+        "hz": 500,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "v2",
+      "type": "acSource",
+      "x": 5,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 1,
+        "hz": 1000,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "sp1",
+      "type": "speaker",
+      "x": 12,
+      "y": 6,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 12,
+        "y": 8
+      },
+      "to": {
+        "x": 12,
+        "y": 10
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {},
+  "hints": [
+    "スピーカーは、電流の向きが変わるたびにコーンが前後に動いて音を出します。1 秒間の揺れの回数(Hz)が多いほど、高い音になります。"
+  ],
+  "circuitName": "スピーカー",
+  "reference": {
+    "parts": [],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 5,
+          "y": 8
+        },
+        "to": {
+          "x": 5,
+          "y": 6
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 5,
+          "y": 6
+        },
+        "to": {
+          "x": 12,
+          "y": 6
+        }
+      }
+    ]
+  },
+  "lesson": true
+}

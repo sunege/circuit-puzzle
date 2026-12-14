@@ -1,0 +1,192 @@
+{
+  "id": 722,
+  "title": "周波数で変わる分圧",
+  "goal": "抵抗とコンデンサの分圧で、周波数によって OUT の揺れが変わる様子を見る",
+  "durationS": 4,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "入力",
+      "x": 2,
+      "y": 5
+    },
+    {
+      "label": "OUT",
+      "x": 7,
+      "y": 2
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 5,
+        "hz": 1,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 4,
+      "y": 2,
+      "rot": 0,
+      "value": 1000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 8
+      },
+      "to": {
+        "x": 2,
+        "y": 5
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 2,
+        "y": 5
+      },
+      "to": {
+        "x": 2,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 2,
+        "y": 2
+      },
+      "to": {
+        "x": 4,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 6,
+        "y": 2
+      },
+      "to": {
+        "x": 7,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 7,
+        "y": 2
+      },
+      "to": {
+        "x": 8,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 8,
+        "y": 2
+      },
+      "to": {
+        "x": 8,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 8,
+        "y": 6
+      },
+      "to": {
+        "x": 8,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 12
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "capacitor",
+      "x": 8,
+      "y": 4,
+      "rot": 90
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    },
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "limits": {
+    "capacitor": 1
+  },
+  "allowedValues": {
+    "capacitor": [
+      1e-05,
+      0.0001,
+      0.001
+    ]
+  },
+  "hints": [
+    "点線の場所にコンデンサを置きます。"
+  ],
+  "circuitName": "RC のローパス",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "capacitor",
+        "x": 8,
+        "y": 4,
+        "rot": 90,
+        "value": 0.0001
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

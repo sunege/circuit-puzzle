@@ -1,0 +1,163 @@
+{
+  "id": 720,
+  "title": "sin の電圧とコイル",
+  "goal": "コイルに sin の電圧をかけ、流れる電流の形と遅れを見る",
+  "durationS": 3,
+  "board": {
+    "cols": 13,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "電圧",
+      "x": 8,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 5,
+        "hz": 1,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    },
+    {
+      "id": "a1",
+      "type": "ammeter",
+      "x": 8,
+      "y": 2,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 8
+      },
+      "to": {
+        "x": 2,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 2,
+        "y": 2
+      },
+      "to": {
+        "x": 8,
+        "y": 2
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 8,
+        "y": 4
+      },
+      "to": {
+        "x": 8,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 8,
+        "y": 6
+      },
+      "to": {
+        "x": 8,
+        "y": 7
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 8,
+        "y": 9
+      },
+      "to": {
+        "x": 8,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 12
+      }
+    }
+  ],
+  "slots": [
+    {
+      "type": "inductor",
+      "x": 8,
+      "y": 7,
+      "rot": 90
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "電圧",
+      "label": "電圧"
+    },
+    {
+      "kind": "current",
+      "fixedPartId": "a1",
+      "label": "電流"
+    }
+  ],
+  "limits": {
+    "inductor": 1
+  },
+  "allowedValues": {
+    "inductor": [
+      1,
+      10
+    ]
+  },
+  "hints": [
+    "点線の場所にコイルを置きます。"
+  ],
+  "circuitName": "コイルと正弦波",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "inductor",
+        "x": 8,
+        "y": 7,
+        "rot": 90,
+        "value": 10
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

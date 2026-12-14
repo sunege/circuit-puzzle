@@ -1,0 +1,180 @@
+{
+  "id": 731,
+  "title": "非反転増幅の入力",
+  "goal": "非反転増幅で、− 入力の電圧が + 入力と同じになる様子を見る",
+  "durationS": 0.01,
+  "dtS": 0.0001,
+  "board": {
+    "cols": 15,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 8
+    },
+    {
+      "label": "入力",
+      "x": 2,
+      "y": 10
+    },
+    {
+      "label": "− 入力",
+      "x": 2,
+      "y": 6
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 0.05,
+        "hz": 500,
+        "wave": "sine",
+        "offset": 0
+      },
+      "fixed": true
+    }
+  ],
+  "fixedWires": [],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "voltage",
+      "marker": "入力",
+      "label": "入力"
+    },
+    {
+      "kind": "voltage",
+      "marker": "− 入力",
+      "label": "− 入力"
+    }
+  ],
+  "limits": {
+    "opamp": 1,
+    "resistor": 2
+  },
+  "allowedValues": {
+    "resistor": [
+      1000,
+      4700,
+      20000
+    ]
+  },
+  "hints": [
+    "マイクの声は小さすぎて、そのままではスピーカーを動かせません。オペアンプの非反転増幅で、電圧を大きくします。"
+  ],
+  "circuitName": "マイクアンプ(非反転増幅)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "opamp",
+        "x": 2,
+        "y": 8,
+        "rot": 0
+      },
+      {
+        "id": "p2",
+        "type": "resistor",
+        "x": 2,
+        "y": 6,
+        "rot": 0,
+        "value": 20000
+      },
+      {
+        "id": "p3",
+        "type": "resistor",
+        "x": 0,
+        "y": 6,
+        "rot": 0,
+        "value": 1000
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 2,
+          "y": 9
+        },
+        "to": {
+          "x": 2,
+          "y": 10
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 2,
+          "y": 7
+        },
+        "to": {
+          "x": 2,
+          "y": 6
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 0,
+          "y": 6
+        },
+        "to": {
+          "x": 0,
+          "y": 12
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 4,
+          "y": 6
+        },
+        "to": {
+          "x": 5,
+          "y": 6
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 5,
+          "y": 6
+        },
+        "to": {
+          "x": 5,
+          "y": 8
+        }
+      },
+      {
+        "id": "w6",
+        "from": {
+          "x": 5,
+          "y": 8
+        },
+        "to": {
+          "x": 12,
+          "y": 8
+        }
+      }
+    ]
+  },
+  "lesson": true
+}

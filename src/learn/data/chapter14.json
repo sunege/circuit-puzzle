@@ -1,0 +1,1657 @@
+{
+  "id": 14,
+  "title": "オーディオアンプ",
+  "lead": "マイクの小さな声をスピーカーで鳴らすアンプを、式で確かめる。",
+  "worlds": [
+    10
+  ],
+  "applied": true,
+  "lessons": [
+    {
+      "id": "c14-power",
+      "title": "音の大きさと電力",
+      "lead": "スピーカーに届く電力と、耳の対数の感じ方。",
+      "stages": [
+        80
+      ],
+      "prereq": [
+        "c12-rms",
+        "c13-db"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "スピーカーは 8 Ω",
+          "figure": {
+            "kind": "circuit",
+            "stage": 730,
+            "show": "reference",
+            "highlight": [
+              "sp1"
+            ]
+          },
+          "body": [
+            "スピーカーのコイルは、電気から見るとほぼ抵抗です。このゲームのスピーカーは 8 Ω の抵抗として計算します。",
+            "ステージ 77 の 1000 Hz の信号は振れ幅 1 V なので、スピーカーの電流の山は $\\frac{1}{8}$ = 0.125 A です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "瞬間の電力と平均",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)^2",
+                "label": "sin² ωt"
+              },
+              {
+                "y": "0.5+0*x",
+                "label": "平均 1/2",
+                "dash": true
+              }
+            ],
+            "caption": "横軸は ωt [rad]"
+          },
+          "body": [
+            "各瞬間の電力は $p = vi = \\frac{v^2}{R}$ です。$v = V_\\mathrm{m}\\sin\\omega t$ を入れると、",
+            {
+              "kind": "formula",
+              "tex": "p = \\frac{V_\\mathrm{m}^2}{R}\\sin^2\\omega t = \\frac{V_\\mathrm{m}^2}{2R}\\left(1 - \\cos 2\\omega t\\right)",
+              "caption": "cos の 2 倍角の公式(13-3 の加法定理で α = β)"
+            },
+            "$\\cos 2\\omega t$ の平均は 0 なので、平均の電力は $\\frac{V_\\mathrm{m}^2}{2R}$ です。実効値 $V_\\mathrm{e} = \\frac{V_\\mathrm{m}}{\\sqrt{2}}$(12-1)を使うと、直流と同じ形になります。",
+            {
+              "kind": "formula",
+              "tex": "P = \\frac{V_\\mathrm{e}^2}{R}"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "1 V の電力",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "1000*sin(x)^2/8",
+                "label": "p [mW]"
+              }
+            ],
+            "caption": "振れ幅 1 V を 8 Ω に。横軸は ωt"
+          },
+          "question": "振れ幅 1 V の sin を 8 Ω のスピーカーにかけると、平均の電力は何 mW?",
+          "unit": "mW",
+          "answer": 62.5,
+          "hint": "$P = \\frac{V_\\mathrm{m}^2}{2R} = \\frac{1^2}{2 \\times 8}$。",
+          "explain": "$\\frac{1}{16}$ W = **62.5 mW**。実効値なら $V_\\mathrm{e}$ = 0.707 V、$\\frac{0.707^2}{8}$ = 0.0625 W で同じです。"
+        },
+        {
+          "kind": "text",
+          "title": "耳は対数で感じる",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "電力の比",
+              "dB"
+            ],
+            "rows": [
+              [
+                "1/10",
+                "−10"
+              ],
+              [
+                "1/2",
+                "−3.0"
+              ],
+              [
+                "1",
+                "0"
+              ],
+              [
+                "2",
+                "+3.0"
+              ],
+              [
+                "10",
+                "+10"
+              ],
+              [
+                "100",
+                "+20"
+              ]
+            ]
+          },
+          "body": [
+            "電力を 2 倍にしても、音が 2 倍の大きさには聞こえません。人の感じ方は、おおよそ電力の**比の対数**に比例します。",
+            "そこで音の強さの違いは dB で表します。電力の比なので 10 倍の $\\log$ です(13-8)。",
+            {
+              "kind": "formula",
+              "tex": "L = 10\\log_{10}\\frac{P_2}{P_1}\\;[\\mathrm{dB}]"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "2 倍の電力",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0.1,
+              "to": 10,
+              "label": "電力の比"
+            },
+            "curves": [
+              {
+                "y": "10*log10(x)",
+                "label": "dB"
+              }
+            ],
+            "marks": [
+              {
+                "x": 2,
+                "text": "2 倍"
+              },
+              {
+                "x": 10,
+                "y": 10,
+                "text": "10 倍 = 10 dB"
+              }
+            ]
+          },
+          "question": "電力を 2 倍にすると、何 dB 大きくなる?($\\log_{10}2$ ≒ 0.301)",
+          "unit": "dB",
+          "answer": 3.01,
+          "hint": "$10\\log_{10}2$。",
+          "explain": "$10 \\times 0.301$ = **3.01 dB**。電圧なら $\\sqrt{2}$ 倍(1.41 倍)です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "choice",
+          "title": "2 倍の大きさに聞こえる",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "電力",
+              "dB"
+            ],
+            "rows": [
+              [
+                "× 2",
+                "+3"
+              ],
+              [
+                "× 4",
+                "+6"
+              ],
+              [
+                "× 10",
+                "+10"
+              ],
+              [
+                "× 100",
+                "+20"
+              ]
+            ]
+          },
+          "question": "音が「2 倍くらい大きくなった」と感じるのは、電力をおよそ何倍にしたとき?",
+          "options": [
+            {
+              "label": "約 10 倍(+10 dB)",
+              "why": "目安として、+10 dB でおよそ 2 倍の大きさに聞こえるといわれます。電力では 10 倍、電圧では $\\sqrt{10}$ ≒ 3.16 倍です。",
+              "correct": true
+            },
+            {
+              "label": "2 倍(+3 dB)",
+              "why": "+3 dB は「少し大きくなった」と分かるくらいです。"
+            },
+            {
+              "label": "4 倍(+6 dB)",
+              "why": "+6 dB では、まだ 2 倍には聞こえません。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "焼けない電圧",
+          "figure": {
+            "kind": "circuit",
+            "stage": 730,
+            "show": "reference",
+            "highlight": [
+              "sp1"
+            ]
+          },
+          "question": "このゲームのスピーカーは 1 W を超えると焼けます。sin の振れ幅は何 V まで?",
+          "unit": "V",
+          "answer": 4,
+          "hint": "$\\frac{V_\\mathrm{m}^2}{2R} = 1$ を $V_\\mathrm{m}$ について解きます。",
+          "explain": "$V_\\mathrm{m}^2 = 2 \\times 8 \\times 1 = 16$、$V_\\mathrm{m}$ = **4 V**。1 V の 16 倍の電力で、+12 dB です。"
+        }
+      ],
+      "summary": [
+        "平均の電力は $P = \\frac{V_\\mathrm{e}^2}{R} = \\frac{V_\\mathrm{m}^2}{2R}$。",
+        "音の強さの違いは $10\\log_{10}\\frac{P_2}{P_1}$ dB。電力 2 倍で +3 dB、10 倍で +10 dB。"
+      ]
+    },
+    {
+      "id": "c14-opamp",
+      "title": "理想のオペアンプ",
+      "lead": "差を大きくするだけの部品から、正確な倍率を作る。",
+      "stages": [
+        81
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "オペアンプ",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "part": "opamp",
+                "label": "オペアンプ",
+                "pins": true
+              }
+            ]
+          },
+          "body": [
+            "**オペアンプ**(operational amplifier)は、2 つの入力の差を大きくして出す部品です。",
+            {
+              "kind": "formula",
+              "tex": "v_\\mathrm{out} = A\\left(v_+ - v_-\\right)",
+              "caption": "A は開ループの増幅率"
+            },
+            "理想のオペアンプは、(1)$A$ がとても大きい(このゲームでは $10^5$)、(2)入力に電流が流れない、とみなします。出力は電源の範囲(ゲームでは ±9 V)を超えられません。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "とても小さい差",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "part": "opamp",
+                "label": "オペアンプ",
+                "pins": true
+              }
+            ]
+          },
+          "question": "$A = 10^5$ のオペアンプが 1.05 V を出しているとき、$v_+ - v_-$ は何 µV?",
+          "unit": "µV",
+          "answer": 10.5,
+          "hint": "$v_+ - v_- = \\frac{v_\\mathrm{out}}{A}$。",
+          "explain": "$\\frac{1.05}{100000} = 0.0000105$ V = **10.5 µV**。測れないほど小さい差です。"
+        },
+        {
+          "kind": "text",
+          "title": "仮想短絡",
+          "figure": {
+            "kind": "wave",
+            "stage": 731,
+            "show": "reference",
+            "probes": [
+              "入力",
+              "− 入力"
+            ]
+          },
+          "body": [
+            "出力を − 入力へ戻す(**負帰還**、negative feedback)と、オペアンプは差がほぼ 0 になるように出力を動かします。",
+            "その結果 $v_- \\approx v_+$ になります。線でつないでいないのに同じ電圧になるので、**仮想短絡**(virtual short)といいます。",
+            "ステージ 78 の回路で、+ 入力(マイク)と − 入力の電圧は重なっています。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "非反転増幅を導く",
+          "figure": {
+            "kind": "circuit",
+            "stage": 731,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3"
+            ],
+            "callouts": [
+              {
+                "part": "p2",
+                "text": "Rf(帰り)"
+              },
+              {
+                "part": "p3",
+                "text": "Rs(GND へ)"
+              }
+            ]
+          },
+          "body": [
+            "− 入力に電流は流れないので、$R_f$(帰りの 20 kΩ)と $R_s$(GND への 1 kΩ)には同じ電流が流れ、ただの分圧です。",
+            {
+              "kind": "formula",
+              "tex": "v_- = \\frac{R_s}{R_s + R_f}\\,v_\\mathrm{out}"
+            },
+            "仮想短絡 $v_- = v_+ = v_\\mathrm{in}$ を入れて、$v_\\mathrm{out}$ について解きます。",
+            {
+              "kind": "formula",
+              "tex": "G = \\frac{v_\\mathrm{out}}{v_\\mathrm{in}} = \\frac{R_s + R_f}{R_s} = 1 + \\frac{R_f}{R_s}"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "ステージ 78 の倍率",
+          "question": "$R_f$ = 20 kΩ、$R_s$ = 1 kΩ の非反転増幅の倍率は?",
+          "figure": {
+            "kind": "wave",
+            "stage": 731,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "marks": [
+              {
+                "v": 1.05,
+                "text": "1.05 V"
+              }
+            ]
+          },
+          "unit": "倍",
+          "answer": 21,
+          "hint": "$1 + \\frac{R_f}{R_s}$。",
+          "explain": "$1 + 20$ = **21 倍**。±0.05 V が ±1.05 V になります。"
+        },
+        {
+          "kind": "tweak",
+          "title": "帰りの抵抗を変える",
+          "stage": 731,
+          "part": "p2",
+          "prompt": "帰りの抵抗 $R_f$ を変えて、OUT の大きさが $1 + \\frac{R_f}{R_s}$ 倍になるか見よう($R_s$ = 1 kΩ)。",
+          "options": [
+            {
+              "label": "1 kΩ(2 倍)",
+              "value": 1000
+            },
+            {
+              "label": "4.7 kΩ(5.7 倍)",
+              "value": 4700
+            },
+            {
+              "label": "20 kΩ(21 倍)",
+              "value": 20000
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT"
+        },
+        {
+          "kind": "choice",
+          "title": "入力を入れ替えたら",
+          "figure": {
+            "kind": "circuit",
+            "stage": 731,
+            "show": "reference",
+            "highlight": [
+              "p1",
+              "p2"
+            ]
+          },
+          "question": "帰りの抵抗を − 入力ではなく + 入力に戻し、マイクを − 入力につなぐと?",
+          "options": [
+            {
+              "label": "出力が +9 V か −9 V に張り付く",
+              "why": "出力が増えると + 入力が上がり、差がさらに増えます(**正帰還**)。差を 0 にする向きに働かないので、仮想短絡は成り立ちません。",
+              "correct": true
+            },
+            {
+              "label": "倍率が −21 倍になる",
+              "why": "逆向きの増幅(反転増幅)は、帰還を − 入力に戻したまま、マイクを抵抗を通して − 入力へ入れる形です。"
+            },
+            {
+              "label": "同じく 21 倍",
+              "why": "帰還の向きが逆になると、増幅にはなりません。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "理想のオペアンプ: $A$ がとても大きく、入力に電流が流れない。",
+        "負帰還をかけると $v_- \\approx v_+$(仮想短絡)。",
+        "非反転増幅の倍率は $1 + \\frac{R_f}{R_s}$。"
+      ]
+    },
+    {
+      "id": "c14-feedback",
+      "title": "負帰還の式",
+      "lead": "倍率が A によらなくなる理由を式で見る。",
+      "stages": [
+        81,
+        83
+      ],
+      "prereq": [
+        "c14-opamp",
+        "c11-rules"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "帰還の割合 β",
+          "figure": {
+            "kind": "circuit",
+            "stage": 731,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3"
+            ],
+            "caption": "β は OUT のうち − 入力へ戻る割合"
+          },
+          "body": [
+            "出力のうち、− 入力へ戻る割合を $\\beta$ とします。非反転増幅では分圧の比です。",
+            {
+              "kind": "formula",
+              "tex": "\\beta = \\frac{R_s}{R_s + R_f} = \\frac{1}{21}",
+              "caption": "ステージ 78 の 1 kΩ と 20 kΩ"
+            },
+            "オペアンプは、入力と戻ってきた電圧の差を $A$ 倍します。",
+            {
+              "kind": "formula",
+              "tex": "v_\\mathrm{out} = A\\left(v_\\mathrm{in} - \\beta v_\\mathrm{out}\\right)"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "閉ループの倍率",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "A",
+              "Aβ",
+              "G"
+            ],
+            "rows": [
+              [
+                "100",
+                "4.76",
+                "17.36"
+              ],
+              [
+                "10⁴",
+                "476",
+                "20.956"
+              ],
+              [
+                "10⁵",
+                "4762",
+                "20.996"
+              ]
+            ],
+            "caption": "β = 1/21"
+          },
+          "body": [
+            "$v_\\mathrm{out}$ を左へ集めて解きます。",
+            {
+              "kind": "formula",
+              "tex": "v_\\mathrm{out}\\left(1 + A\\beta\\right) = A\\,v_\\mathrm{in}"
+            },
+            {
+              "kind": "formula",
+              "tex": "G = \\frac{A}{1 + A\\beta}"
+            },
+            "$A\\beta$ を**ループ利得**(loop gain)といいます。$A\\beta \\gg 1$ なら、分母の 1 が無視できて $G \\approx \\frac{1}{\\beta}$ です。仮想短絡を使わずに、14-2 と同じ $1 + \\frac{R_f}{R_s}$ が出ます。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "A が 1000 なら",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "part": "opamp",
+                "label": "A = 1000",
+                "pins": true
+              }
+            ]
+          },
+          "question": "$A$ = 1000 のオペアンプで $\\beta = \\frac{1}{21}$ の非反転増幅を作ると、倍率は?($A\\beta$ = 47.6)",
+          "unit": "倍",
+          "answer": 20.57,
+          "hint": "$G = \\frac{A}{1 + A\\beta} = \\frac{1000}{1 + 47.6}$。",
+          "explain": "$\\frac{1000}{48.6}$ = **20.57 倍**。理想の 21 倍より 2% 小さいだけです。",
+          "tolerance": 0.005
+        },
+        {
+          "kind": "text",
+          "title": "A を変えたときの倍率",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 1000,
+              "label": "A"
+            },
+            "curves": [
+              {
+                "y": "x/(1+x/21)",
+                "label": "G"
+              },
+              {
+                "y": "21+0*x",
+                "label": "1/β = 21",
+                "dash": true
+              }
+            ],
+            "y": {
+              "from": 0,
+              "to": 25,
+              "step": 5
+            },
+            "marks": [
+              {
+                "x": 1000,
+                "y": 20.57,
+                "text": "A = 1000"
+              }
+            ]
+          },
+          "body": [
+            "横軸を $A$ にとって $G = \\frac{A}{1 + A/21}$ を描きました。$A$ が数百を超えると、ほとんど 21 に張り付きます。",
+            "このゲームのオペアンプは $A = 10^5$ なので、$G = \\frac{10^5}{1 + 4762}$ = 20.996 倍です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ばらつきに強い",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "A",
+              "G"
+            ],
+            "rows": [
+              [
+                "10⁵",
+                "20.9956"
+              ],
+              [
+                "0.9 × 10⁵",
+                "20.9951"
+              ],
+              [
+                "0.5 × 10⁵",
+                "20.9912"
+              ]
+            ],
+            "caption": "A が半分でも G は 0.02% しか変わらない"
+          },
+          "body": [
+            "本物のオペアンプの $A$ は、同じ型番でも数倍ばらつき、温度でも変わります。$G$ の変わる割合を、$G$ を $A$ で微分して求めます。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{dG}{G} = \\frac{1}{1 + A\\beta}\\cdot\\frac{dA}{A}"
+            },
+            "$A = 10^5$ なら $1 + A\\beta$ = 4763 です。$A$ が 10% 変わっても、$G$ は 0.002% しか変わりません。倍率は抵抗の比だけで決まります。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "帰還を強くすると",
+          "figure": {
+            "kind": "circuit",
+            "stage": 731,
+            "show": "reference",
+            "highlight": [
+              "p2"
+            ]
+          },
+          "question": "$\\beta$ を大きくする($R_f$ を小さくする)と、$A$ のばらつきの影響は?",
+          "options": [
+            {
+              "label": "小さくなる",
+              "why": "$1 + A\\beta$ が大きくなるので、$\\frac{dG}{G}$ は小さくなります。そのかわり倍率 $\\frac{1}{\\beta}$ は下がります。",
+              "correct": true
+            },
+            {
+              "label": "大きくなる",
+              "why": "ループ利得 $A\\beta$ が大きいほど、帰還がよく効きます。"
+            },
+            {
+              "label": "変わらない",
+              "why": "$\\frac{dG}{G}$ には $1 + A\\beta$ が入っています。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ひずみも小さくなる",
+          "figure": {
+            "kind": "wave",
+            "stage": 733,
+            "show": "reference",
+            "probes": [
+              "OP 出力",
+              "OUT"
+            ]
+          },
+          "body": [
+            "同じ理由で、オペアンプの出力から先(帰還の輪の中)で生じる誤差も、$\\frac{1}{1 + A\\beta}$ に小さくなります。",
+            "ステージ 80 では、帰りの抵抗をスピーカーからとって、トランジスタの 0.7 V の誤差まで輪の中に入れました。14-5 で波形を見ます。",
+            {
+              "kind": "point",
+              "text": "負帰還は、倍率を少し捨てるかわりに、正確さ(ばらつき・ひずみの少なさ)を得るしくみ。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "負帰還の倍率は $G = \\frac{A}{1 + A\\beta}$。$A\\beta \\gg 1$ で $\\frac{1}{\\beta}$。",
+        "$A$ のばらつきや、輪の中の誤差は $\\frac{1}{1 + A\\beta}$ に小さくなる。"
+      ]
+    },
+    {
+      "id": "c14-follower",
+      "title": "電流を足すエミッタフォロワ",
+      "lead": "トランジスタで電流を β + 1 倍にしてスピーカーへ。",
+      "stages": [
+        82
+      ],
+      "prereq": [
+        "c14-opamp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "オペアンプだけでは足りない",
+          "figure": {
+            "kind": "circuit",
+            "stage": 732,
+            "show": "reference",
+            "highlight": [
+              "sp1"
+            ]
+          },
+          "body": [
+            "±1.05 V を 8 Ω にかけると、電流の山は $\\frac{1.05}{8}$ = 0.131 A です。",
+            "このゲームのオペアンプは、そんなに大きな電流を出すと焼けます(本物も数十 mA くらいまで)。電圧はそのままで、電流だけを増やす段が要ります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "エミッタフォロワ",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "part": "npn",
+                "label": "NPN",
+                "pins": true
+              },
+              {
+                "part": "pnp",
+                "label": "PNP",
+                "pins": true
+              }
+            ]
+          },
+          "body": [
+            "NPN のベースに電圧をかけ、エミッタから負荷へ出すつなぎ方を**エミッタフォロワ**(emitter follower)といいます。",
+            "エミッタの電圧はベースより約 0.7 V 低く、ベースの動きにそのまま付いていきます(電圧の倍率は約 1)。電流はベースの電流の $\\beta + 1$ 倍です。",
+            {
+              "kind": "formula",
+              "tex": "v_E = v_B - 0.7,\\quad i_E = i_B + i_C = (\\beta + 1)\\,i_B",
+              "caption": "β は電流増幅率。このゲームでは 100"
+            },
+            "電圧はそのままで電流を約 100 倍にするので、**電流を足す**段です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "ベースの電流",
+          "figure": {
+            "kind": "circuit",
+            "stage": 732,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "question": "スピーカーに 0.131 A を流すとき、NPN のベースの電流は何 mA?($\\beta$ = 100)",
+          "unit": "mA",
+          "answer": 1.3,
+          "hint": "$i_B = \\frac{i_E}{\\beta + 1}$。",
+          "explain": "$\\frac{0.131}{101}$ = 0.00130 A = **1.30 mA**。オペアンプにはこれくらいなら出せます。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "text",
+          "title": "押す側と引く側",
+          "figure": {
+            "kind": "wave",
+            "stage": 732,
+            "show": "reference",
+            "probes": [
+              "OP 出力",
+              "OUT"
+            ]
+          },
+          "body": [
+            "+ の半周期は NPN が電流を押し出し、− の半周期は PNP が引き込みます(**プッシュプル**、push-pull)。",
+            "ステージ 79 の回路は、ダイオード 2 本で NPN と PNP のベースを 0.7 V ずつずらしてあるので、OUT はオペアンプの出力(図の「OP 出力」)とほぼ同じ形です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ベースの抵抗が大きいと",
+          "figure": {
+            "kind": "wave",
+            "stage": 732,
+            "show": "reference",
+            "probes": [
+              "OP 出力",
+              "OUT"
+            ],
+            "set": {
+              "p3": 10000,
+              "p4": 10000
+            },
+            "marks": [
+              {
+                "v": 0.62,
+                "text": "0.62 V"
+              }
+            ]
+          },
+          "body": [
+            "NPN のベースの電流は、+9 V から上の抵抗(2.2 kΩ)を通って来ます。この抵抗を 10 kΩ にすると、OUT の山は ±0.62 V でつぶれます。",
+            "OUT が $V$ のとき、ベースは $V + 0.7$ なので、抵抗が流せる電流は $\\frac{9 - (V + 0.7)}{R}$ です。これが要るベースの電流 $\\frac{V/8}{101}$ より少ないと、それ以上上がれません。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "つぶれる高さ",
+          "figure": {
+            "kind": "circuit",
+            "stage": 732,
+            "show": "reference",
+            "set": {
+              "p3": 10000,
+              "p4": 10000
+            },
+            "highlight": [
+              "p3"
+            ]
+          },
+          "question": "上の抵抗が 10 kΩ のとき、$\\frac{9 - (V + 0.7)}{10000} = \\frac{V/8}{101}$ となる $V$ は何 V?",
+          "unit": "V",
+          "answer": 0.62,
+          "hint": "左辺は $\\frac{8.3 - V}{10000}$、右辺は $\\frac{V}{808}$。両辺に 10000 を掛けると $8.3 - V = 12.38V$。",
+          "explain": "$V = \\frac{8.3}{13.38}$ = **0.62 V**。回路の山 0.619 V と合います。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "choice",
+          "title": "もっと小さい抵抗",
+          "figure": {
+            "kind": "circuit",
+            "stage": 732,
+            "show": "reference",
+            "highlight": [
+              "p3",
+              "p4"
+            ]
+          },
+          "question": "2.2 kΩ のかわりに 220 Ω にすると?",
+          "options": [
+            {
+              "label": "トランジスタが焼ける",
+              "why": "ダイオードとベースの電流が大きくなり、音がなくても NPN と PNP に大きな電流が流れ続けます(ステージ 79 のヒント)。",
+              "correct": true
+            },
+            {
+              "label": "音が大きくなる",
+              "why": "OUT の大きさはオペアンプの出力で決まります。抵抗は、電流を足りるようにするだけです。"
+            },
+            {
+              "label": "何も変わらない",
+              "why": "電流が流れすぎて、熱が問題になります。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "エミッタフォロワ: 電圧はベース − 0.7 V、電流はベースの $\\beta + 1$ 倍。",
+        "NPN が押し、PNP が引くプッシュプルで、スピーカーの大きな電流を出す。",
+        "ベースへ流す電流が足りないと、波の山がつぶれる。"
+      ]
+    },
+    {
+      "id": "c14-crossover",
+      "title": "クロスオーバーひずみと負帰還",
+      "lead": "0.7 V の不感帯を、負帰還が跳び越えて埋める。",
+      "stages": [
+        83
+      ],
+      "prereq": [
+        "c14-feedback",
+        "c14-follower"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "ダイオードを外すと",
+          "figure": {
+            "kind": "wave",
+            "stage": 734,
+            "show": "reference",
+            "probes": [
+              "OP 出力",
+              "OUT"
+            ]
+          },
+          "body": [
+            "ベースを両方ともオペアンプの出力に直結し、帰りの抵抗もオペアンプの出力からとった回路です(図の「OP 出力」がオペアンプの出力)。",
+            "OUT の山は ±0.35 V しかなく、0 V の付近が平らにつぶれています。オペアンプの出力は、きれいな ±1.05 V の sin です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "不感帯",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": -2,
+              "to": 2,
+              "label": "ベースの電圧 [V]",
+              "step": 0.5
+            },
+            "curves": [
+              {
+                "y": "((x-0.7)+abs(x-0.7))/2+((x+0.7)-abs(x+0.7))/2",
+                "label": "OUT"
+              },
+              {
+                "y": "x",
+                "label": "ひずみなし",
+                "dash": true
+              }
+            ],
+            "marks": [
+              {
+                "x": 0.7,
+                "text": "0.7 V"
+              },
+              {
+                "x": -0.7,
+                "text": "−0.7 V"
+              }
+            ]
+          },
+          "body": [
+            "NPN が電流を流すのは、ベースがエミッタより 0.7 V 高いときだけです。PNP は 0.7 V 低いときだけです。",
+            "ベースの電圧 $v$ が −0.7 V〜+0.7 V の間は、どちらも流れず OUT は 0 V です(**不感帯**、dead zone)。",
+            "$v > 0.7$ なら $v_\\mathrm{OUT} = v - 0.7$、$|v| \\le 0.7$ なら $v_\\mathrm{OUT} = 0$、$v < -0.7$ なら $v_\\mathrm{OUT} = v + 0.7$ です(図の実線)。",
+            "NPN と PNP が受け持ちを渡す所でひずむので、**クロスオーバーひずみ**(crossover distortion)といいます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "帰還の中に入れる",
+          "figure": {
+            "kind": "wave",
+            "stage": 733,
+            "show": "reference",
+            "probes": [
+              "OP 出力",
+              "OUT"
+            ]
+          },
+          "body": [
+            "帰りの抵抗をスピーカーからとると(ステージ 80 の回路)、OUT はきれいな ±1.05 V の sin に戻ります。",
+            "かわりに、オペアンプの出力が 0 V の前後で ±0.7 V ずつ**跳んで**います。足りない 0.7 V を、オペアンプが自分で足しています。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "跳んだ先",
+          "question": "ステージ 80 の回路で OUT が 0.32 V の瞬間、オペアンプの出力は何 V?",
+          "figure": {
+            "kind": "wave",
+            "stage": 733,
+            "show": "reference",
+            "probes": [
+              "OP 出力",
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 0.0021,
+                "text": "OUT 0.32 V"
+              }
+            ]
+          },
+          "unit": "V",
+          "answer": 1.02,
+          "hint": "NPN が流しているので、ベース(オペアンプの出力)はエミッタ(OUT)より 0.7 V 高いです。",
+          "explain": "0.32 + 0.7 = **1.02 V**。回路では 1.03 V です。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "text",
+          "title": "なぜ埋まるか",
+          "figure": {
+            "kind": "wave",
+            "stage": 733,
+            "show": "reference",
+            "probes": [
+              "OP 出力",
+              "OUT"
+            ],
+            "marks": [
+              {
+                "t": 0.002,
+                "text": "0 V を通る"
+              }
+            ]
+          },
+          "body": [
+            "スピーカーの電圧が − 入力へ戻るので、OUT が目標($21v_\\mathrm{in}$)より少しでも低いと、オペアンプの出力は $A$ 倍の速さで上がります。",
+            "OUT が目標に追いつくまで(つまりベースが 0.7 V を越えるまで)上がり続けるので、不感帯は輪の中で消されます。14-3 の「輪の中の誤差は $\\frac{1}{1 + A\\beta}$」です。",
+            {
+              "kind": "warn",
+              "text": "本物のオペアンプは出力の動く速さ(スルーレート)に限りがあり、0.7 V を跳ぶのに時間がかかる。高い音ほど少しひずみが残るので、本物のアンプは 79 のダイオードのような工夫(バイアス)と負帰還を両方使う。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "オペアンプの出力の山",
+          "figure": {
+            "kind": "wave",
+            "stage": 733,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ]
+          },
+          "question": "ステージ 80 の回路で、オペアンプの出力の山は、OUT の山 1.05 V と比べて?",
+          "options": [
+            {
+              "label": "0.7 V 高い",
+              "why": "山では NPN が流しているので、ベースはエミッタより 0.7 V 高い 1.76 V です。",
+              "correct": true
+            },
+            {
+              "label": "同じ",
+              "why": "帰還で同じになるのは、− 入力と + 入力(とその 21 倍の OUT)です。"
+            },
+            {
+              "label": "0.7 V 低い",
+              "why": "ベースはエミッタより高くないと、NPN は流れません。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "wave",
+            "stage": 733,
+            "show": "reference",
+            "probes": [
+              "OP 出力",
+              "OUT"
+            ],
+            "marks": [
+              {
+                "v": 1.76,
+                "text": "1.76 V"
+              }
+            ]
+          }
+        }
+      ],
+      "summary": [
+        "ベースを直結したプッシュプルは、±0.7 V の不感帯でクロスオーバーひずみが出る。",
+        "負帰還の輪の中に入れると、オペアンプの出力が 0.7 V を跳び越えて埋める。"
+      ]
+    },
+    {
+      "id": "c14-efficiency",
+      "title": "効率",
+      "lead": "電池から出た電力のうち、何割が音になるか。",
+      "stages": [],
+      "prereq": [
+        "c14-follower",
+        "c12-bridge"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "電池の電流",
+          "figure": {
+            "kind": "wave",
+            "stage": 735,
+            "show": "reference",
+            "probes": [
+              "電池の電流"
+            ],
+            "marks": [
+              {
+                "v": 0.13,
+                "text": "0.13 A"
+              }
+            ]
+          },
+          "body": [
+            "図の回路は、ステージ 80 の +9 V の電池に電流計を入れたものです。",
+            "+9 V の電池は、NPN が流す + の半周期だけ電流を出します。形は sin の上半分で、山は 0.13 A です(− の半周期は −9 V の電池が受け持つ)。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "平均の電流",
+          "figure": {
+            "kind": "wave",
+            "stage": 735,
+            "show": "reference",
+            "probes": [
+              "電池の電流"
+            ],
+            "areas": [
+              {
+                "probe": "電池の電流",
+                "from": 0.001,
+                "to": 0.003,
+                "text": "1 周期の電荷"
+              }
+            ]
+          },
+          "body": [
+            "電池が出す電力は、電流の平均で決まります。山 $I_\\mathrm{p}$ の半波の平均は、12-5 の $|\\sin|$ の平均 $\\frac{2}{\\pi}$ の半分です(半周期は 0 なので)。",
+            {
+              "kind": "formula",
+              "tex": "\\overline{i} = \\frac{1}{T}\\int_0^{T/2} I_\\mathrm{p}\\sin\\omega t\\,dt = \\frac{I_\\mathrm{p}}{\\pi}"
+            },
+            "2 つの電池から出る電力の合計は $P_\\mathrm{in} = 2V_\\mathrm{CC}\\frac{I_\\mathrm{p}}{\\pi}$($V_\\mathrm{CC}$ = 9 V)です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "平均の電流",
+          "figure": {
+            "kind": "wave",
+            "stage": 735,
+            "show": "reference",
+            "probes": [
+              "電池の電流"
+            ],
+            "marks": [
+              {
+                "v": 0.13,
+                "text": "0.13 A"
+              }
+            ]
+          },
+          "question": "山 0.13 A の半波の、平均の電流は何 mA?",
+          "unit": "mA",
+          "answer": 41.4,
+          "hint": "$\\frac{I_\\mathrm{p}}{\\pi} = \\frac{0.13}{3.14}$。",
+          "explain": "$\\frac{0.13}{3.14}$ = 0.0414 A = **41.4 mA**。グラフの値の平均は 40.9 mA です。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "text",
+          "title": "効率の式",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 1,
+              "label": "Vp / Vcc"
+            },
+            "curves": [
+              {
+                "y": "pi/4*x*100",
+                "label": "η [%]"
+              }
+            ],
+            "y": {
+              "from": 0,
+              "to": 100,
+              "step": 20
+            },
+            "marks": [
+              {
+                "x": 1,
+                "y": 78.54,
+                "text": "78.5%"
+              }
+            ]
+          },
+          "body": [
+            "スピーカーへの電力は、振れ幅 $V_\\mathrm{p}$ と山の電流 $I_\\mathrm{p} = \\frac{V_\\mathrm{p}}{R}$ で $P_\\mathrm{out} = \\frac{V_\\mathrm{p}I_\\mathrm{p}}{2}$(14-1)。比をとると $I_\\mathrm{p}$ が消えます。",
+            {
+              "kind": "formula",
+              "tex": "\\eta = \\frac{P_\\mathrm{out}}{P_\\mathrm{in}} = \\frac{V_\\mathrm{p}I_\\mathrm{p}/2}{2V_\\mathrm{CC}I_\\mathrm{p}/\\pi} = \\frac{\\pi}{4}\\cdot\\frac{V_\\mathrm{p}}{V_\\mathrm{CC}}"
+            },
+            "このようにトランジスタが半周期ずつ受け持つ形を **B 級**(class B)といいます。効率は、出力の振れ幅に比例します。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "ステージ 80 の効率",
+          "figure": {
+            "kind": "circuit",
+            "stage": 735,
+            "show": "reference",
+            "highlight": [
+              "b1",
+              "a1"
+            ]
+          },
+          "question": "$V_\\mathrm{p}$ = 1.05 V、$V_\\mathrm{CC}$ = 9 V のとき、効率は何 %?",
+          "unit": "%",
+          "answer": 9.2,
+          "hint": "$\\frac{\\pi}{4}$ = 0.785、$\\frac{1.05}{9}$ = 0.117。",
+          "explain": "$0.785 \\times 0.117$ = 0.092 = **9.2%**。測った電流からは、$P_\\mathrm{out}$ = $\\frac{1.05^2}{16}$ = 68.9 mW、$P_\\mathrm{in}$ = 2 × 9 × 0.0409 = 0.736 W で 9.4% です。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
+          "title": "大きく鳴らすと",
+          "figure": {
+            "kind": "wave",
+            "stage": 735,
+            "show": "reference",
+            "probes": [
+              "電池の電流"
+            ],
+            "set": {
+              "rg1": 330
+            }
+          },
+          "body": [
+            "GND への抵抗を 330 Ω にして倍率を $1 + \\frac{20}{0.33}$ = 61.6 倍にすると、OUT は ±3.08 V、電池の電流の平均は 0.120 A です。",
+            "$P_\\mathrm{out} = \\frac{3.08^2}{16}$ = 0.59 W、$P_\\mathrm{in}$ = 2 × 9 × 0.120 = 2.16 W で、効率は 27% です(式では $0.785 \\times \\frac{3.08}{9}$ = 27%)。",
+            {
+              "kind": "point",
+              "text": "B 級の効率は最大でも π/4 = 78.5%($V_\\mathrm{p} = V_\\mathrm{CC}$ のとき)。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "残りはどこへ",
+          "figure": {
+            "kind": "circuit",
+            "stage": 735,
+            "show": "reference",
+            "highlight": [
+              "p4",
+              "p5"
+            ]
+          },
+          "question": "電池から出た電力のうち、スピーカーに届かなかった分はどこへ行く?",
+          "options": [
+            {
+              "label": "トランジスタの熱",
+              "why": "トランジスタのコレクタとエミッタの間の電圧 × 電流が、熱になります。だから本物のアンプには放熱板が付いています。",
+              "correct": true
+            },
+            {
+              "label": "電池に戻る",
+              "why": "この回路では、電池に電流が戻ることはありません。"
+            },
+            {
+              "label": "オペアンプの熱",
+              "why": "オペアンプが出すのはベースの小さな電流だけです。大きな電流はトランジスタを通ります。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "もっと効率よく",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "方式",
+              "効率の上限"
+            ],
+            "rows": [
+              [
+                "B 級",
+                "78.5%"
+              ],
+              [
+                "D 級",
+                "90% を超える"
+              ]
+            ]
+          },
+          "body": [
+            "トランジスタを半端に開くから熱が出ます。全開と全閉だけを速く切り替えれば、熱はほとんど出ません。",
+            "これを使うのが **D 級アンプ**(class D)で、効率は 90% を超えます。スマホや薄いテレビのアンプは、たいてい D 級です(第 15 ワールドの DC-DC コンバータと同じ考え)。"
+          ]
+        }
+      ],
+      "summary": [
+        "電池の平均電流は半波の平均 $\\frac{I_\\mathrm{p}}{\\pi}$。",
+        "B 級の効率 $\\eta = \\frac{\\pi}{4}\\cdot\\frac{V_\\mathrm{p}}{V_\\mathrm{CC}}$(最大 78.5%)。",
+        "損はトランジスタの熱になる。"
+      ]
+    },
+    {
+      "id": "c14-volume",
+      "title": "音量つまみと dB",
+      "lead": "分圧の比を dB で読む。耳に合わせたつまみ。",
+      "stages": [
+        84
+      ],
+      "prereq": [
+        "c13-db",
+        "c14-opamp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "アンプの前で小さく",
+          "figure": {
+            "kind": "wave",
+            "stage": 736,
+            "show": "reference",
+            "probes": [
+              "+ 入力"
+            ],
+            "marks": [
+              {
+                "v": 0.03,
+                "text": "0.03 V"
+              }
+            ]
+          },
+          "body": [
+            "ステージ 81 は、±0.1 V の声を可変抵抗の分圧で小さくしてから、21 倍のアンプに入れます。",
+            "つまみ 0.3 で + 入力は ±0.03 V、OUT は 21 倍の ±0.63 V です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "0.3 倍は何 dB",
+          "figure": {
+            "kind": "circuit",
+            "stage": 736,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "question": "分圧の比 0.3 は何 dB?($\\log_{10}0.3$ ≒ −0.523)",
+          "unit": "dB",
+          "answer": -10.5,
+          "hint": "$20\\log_{10}0.3$。",
+          "explain": "$20 \\times (-0.523)$ = **−10.5 dB**。21 倍(+26.4 dB)と足して +15.9 dB、つまり 0.1 V × 6.3 倍 = 0.63 V です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "tweak",
+          "title": "つまみを回す",
+          "stage": 736,
+          "part": "p1",
+          "prompt": "つまみの位置を変えて、OUT の大きさを比べよう。",
+          "options": [
+            {
+              "label": "0.1",
+              "setting": 0.1
+            },
+            {
+              "label": "0.3",
+              "setting": 0.3
+            },
+            {
+              "label": "1.0",
+              "setting": 1
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT"
+        },
+        {
+          "kind": "text",
+          "title": "つまみの位置と dB",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0.01,
+              "to": 1,
+              "label": "つまみの位置 x"
+            },
+            "curves": [
+              {
+                "y": "20*log10(x)",
+                "label": "B カーブ"
+              }
+            ],
+            "y": {
+              "from": -40,
+              "to": 0,
+              "step": 10
+            },
+            "marks": [
+              {
+                "x": 0.5,
+                "y": -6.02,
+                "text": "−6 dB"
+              },
+              {
+                "x": 0.1,
+                "y": -20,
+                "text": "−20 dB"
+              }
+            ]
+          },
+          "body": [
+            "比が位置にそのまま比例する可変抵抗(**B カーブ**)で、位置 $x$ の比を dB で描きました。",
+            "0.5 まで回しても −6 dB、0.1 で −20 dB。音が小さく聞こえる範囲は、0 の近くにぎゅっと詰まっています。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "耳に合わせた A カーブ",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0.01,
+              "to": 1,
+              "label": "つまみの位置 x"
+            },
+            "curves": [
+              {
+                "y": "20*log10(x)",
+                "label": "B カーブ"
+              },
+              {
+                "y": "40*(x-1)",
+                "label": "A カーブ",
+                "dash": true
+              }
+            ],
+            "y": {
+              "from": -40,
+              "to": 0,
+              "step": 10
+            }
+          },
+          "body": [
+            "音量つまみには、位置に対して比が指数で変わる**A カーブ**(audio taper)の可変抵抗を使います。たとえば $10^{2(x-1)}$ なら、dB は位置に比例します。",
+            {
+              "kind": "formula",
+              "tex": "20\\log_{10}10^{2(x-1)} = 40(x - 1)\\;\\mathrm{dB}"
+            },
+            "耳は dB で感じる(14-1)ので、回した量と聞こえる変わり方がそろいます。このゲームの可変抵抗は B カーブです。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "半分まで回すと",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0.01,
+              "to": 1,
+              "label": "つまみの位置 x"
+            },
+            "curves": [
+              {
+                "y": "20*log10(x)",
+                "label": "B カーブ"
+              }
+            ],
+            "y": {
+              "from": -40,
+              "to": 0,
+              "step": 10
+            }
+          },
+          "question": "B カーブのつまみを 1.0 から 0.5 にすると、音の大きさの変わり方は?",
+          "options": [
+            {
+              "label": "−6 dB で、少し小さくなるだけ",
+              "why": "電圧が半分なら $20\\log_{10}0.5$ = −6 dB。電力は 1/4 ですが、「半分の大きさ」(約 −10 dB)にも届きません。",
+              "correct": true
+            },
+            {
+              "label": "半分の大きさに聞こえる",
+              "why": "半分の大きさに聞こえるのは、約 −10 dB(電圧 0.32 倍)です。"
+            },
+            {
+              "label": "ほとんど聞こえなくなる",
+              "why": "聞こえなくなるのは、0 のすぐ近くまで回したときです。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "なぜアンプの前なのか",
+          "figure": {
+            "kind": "circuit",
+            "stage": 736,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "body": [
+            "ステージ 81 の帰りの抵抗は、スピーカーからとってあります。アンプの後ろで小さくしても、負帰還が「目標より小さい」と見て元に戻してしまいます。",
+            "また、アンプの前の小さな電圧なら、可変抵抗に大きな電流が流れません。"
+          ]
+        }
+      ],
+      "summary": [
+        "分圧の比 0.3 は −10.5 dB。倍率の dB と足せば全体の dB。",
+        "B カーブは位置と比が比例、A カーブは位置と dB が比例(耳に合う)。"
+      ]
+    },
+    {
+      "id": "c14-diff",
+      "title": "差動増幅と同相除去",
+      "lead": "2 本の線の差だけを大きくして、同じだけ乗ったハムを消す。",
+      "stages": [
+        85
+      ],
+      "prereq": [
+        "c14-opamp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "ハムの乗ったマイク",
+          "figure": {
+            "kind": "wave",
+            "stage": 737,
+            "show": "reference",
+            "probes": [
+              "混ざった波",
+              "ハム"
+            ]
+          },
+          "body": [
+            "ステージ 82 のマイクの線には、電灯線の 50 Hz のハムが ±0.5 V 乗っています。声はたった ±0.05 V です。",
+            "もう 1 本の線には、同じハムだけが乗っています。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "差動増幅の回路",
+          "figure": {
+            "kind": "circuit",
+            "stage": 737,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3",
+              "p4",
+              "p5"
+            ]
+          },
+          "body": [
+            "− 側は「ハム」から $R_1$ = 1 kΩ、帰りが $R_2$ = 20 kΩ。+ 側は「混ざった波」から $R_1$ = 1 kΩ、+ 入力から GND へ $R_2$ = 20 kΩ です。",
+            "入力が 2 つあるので、**重ね合わせ**(superposition)で 1 つずつ考えます。抵抗とオペアンプの回路は線形なので、それぞれの入力だけのときの出力を足せばよいのです。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "重ね合わせで導く",
+          "figure": {
+            "kind": "circuit",
+            "stage": 737,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3",
+              "p4",
+              "p5"
+            ]
+          },
+          "body": [
+            "「ハム」$v_b$ だけのとき(+ 側は 0 V)は、反転増幅で $-\\frac{R_2}{R_1}v_b$ です。",
+            "「混ざった波」$v_a$ だけのときは、+ 入力が分圧で $\\frac{R_2}{R_1 + R_2}v_a$ になり、それを非反転増幅で $1 + \\frac{R_2}{R_1}$ 倍します。",
+            {
+              "kind": "formula",
+              "tex": "v_o = \\left(1 + \\frac{R_2}{R_1}\\right)\\frac{R_2}{R_1 + R_2}\\,v_a - \\frac{R_2}{R_1}\\,v_b"
+            },
+            {
+              "kind": "formula",
+              "tex": "= \\frac{R_1 + R_2}{R_1}\\cdot\\frac{R_2}{R_1 + R_2}\\,v_a - \\frac{R_2}{R_1}\\,v_b = \\frac{R_2}{R_1}\\left(v_a - v_b\\right)"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "声だけ 20 倍",
+          "question": "$v_a$ = 声 + ハム、$v_b$ = ハム のとき、OUT の振れ幅は何 V?(声 ±0.05 V、$\\frac{R_2}{R_1}$ = 20)",
+          "figure": {
+            "kind": "wave",
+            "stage": 737,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ]
+          },
+          "unit": "V",
+          "answer": 1.0,
+          "hint": "$v_a - v_b$ は声だけです。",
+          "explain": "$20 \\times 0.05$ = **1.0 V**。ハムは引き算で消えます。"
+        },
+        {
+          "kind": "text",
+          "title": "同相と差動",
+          "figure": {
+            "kind": "wave",
+            "stage": 737,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ]
+          },
+          "body": [
+            "2 本の線に同じだけ乗る成分を**同相**(common mode)、線の間の差を**差動**(differential)といいます。",
+            "差動増幅は、差動を $\\frac{R_2}{R_1}$ 倍にし、同相を 0 倍にします。長いマイクの線に乗る雑音は、2 本にほぼ同じだけ乗るので、これで消せます(業務用のマイクの線が 3 本なのはこのため)。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "抵抗がずれると",
+          "stage": 737,
+          "part": "p3",
+          "prompt": "+ 入力から GND への抵抗($R_2$)を変えて、ハムの消え方を見よう。",
+          "options": [
+            {
+              "label": "20 kΩ(そろう)",
+              "value": 20000
+            },
+            {
+              "label": "22 kΩ(10% ずれ)",
+              "value": 22000
+            },
+            {
+              "label": "10 kΩ(半分)",
+              "value": 10000
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT"
+        },
+        {
+          "kind": "number",
+          "title": "残るハム",
+          "figure": {
+            "kind": "circuit",
+            "stage": 737,
+            "show": "reference",
+            "set": {
+              "p3": 10000
+            },
+            "highlight": [
+              "p3"
+            ]
+          },
+          "question": "+ 側の $R_2$ を 10 kΩ にすると、OUT に残るハムの振れ幅は何 V?(ハム ±0.5 V)",
+          "unit": "V",
+          "answer": 0.455,
+          "hint": "+ 側からのハムの倍率は $\\left(1 + 20\\right) \\times \\frac{10}{1 + 10}$、− 側からは −20 倍です。",
+          "explain": "+ 側は 21 × 0.909 = 19.09 倍、差し引き 19.09 − 20 = −0.91 倍。0.5 V × 0.91 = **0.455 V**(向きは逆)です。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
+          "title": "同相除去比",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "+ 側の R₂",
+              "同相の倍率",
+              "CMRR"
+            ],
+            "rows": [
+              [
+                "20 kΩ",
+                "0",
+                "∞"
+              ],
+              [
+                "22 kΩ",
+                "0.087",
+                "47 dB"
+              ],
+              [
+                "10 kΩ",
+                "0.91",
+                "27 dB"
+              ]
+            ]
+          },
+          "body": [
+            "差動の倍率と同相の倍率の比を dB で表したものを**同相除去比**(CMRR、common-mode rejection ratio)といいます。",
+            {
+              "kind": "formula",
+              "tex": "\\mathrm{CMRR} = 20\\log_{10}\\frac{G_\\mathrm{d}}{G_\\mathrm{c}}"
+            },
+            "22 kΩ(10% ずれ)なら $G_\\mathrm{c}$ = $21 \\times \\frac{22}{23} - 20$ = 0.087 なので、$20\\log_{10}\\frac{20}{0.087}$ = 47 dB です。0.1% の精密な抵抗なら、約 80 dB になります。"
+          ]
+        }
+      ],
+      "summary": [
+        "差動増幅 $v_o = \\frac{R_2}{R_1}(v_a - v_b)$ は重ね合わせで導ける。",
+        "2 本に同じだけ乗る同相(ハム)は消え、差動(声)だけが大きくなる。",
+        "抵抗の比がずれると同相が残る。その度合いが CMRR。"
+      ]
+    }
+  ]
+}
