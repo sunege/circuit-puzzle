@@ -56,6 +56,21 @@ describe('parseMath', () => {
     expect(parseMath('\\quad')).toEqual({ t: 'space', em: 1 });
   });
 
+  it('T320: 逆三角関数・記号・\\overline', () => {
+    expect(find('\\phi = -\\arctan\\omega RC', 'arctan')).toEqual([{ t: 'mi', v: 'arctan', upright: true }]);
+    expect(find('\\arcsin(x)', 'arcsin')).toEqual([{ t: 'mi', v: 'arcsin', upright: true }]);
+    expect(find('\\arccos x', 'arccos')).toEqual([{ t: 'mi', v: 'arccos', upright: true }]);
+    expect(() => parseMath('\\arcsin(x)')).not.toThrow();
+    expect(find('R_1 \\parallel R_2', '∥')).toEqual([{ t: 'mo', v: '∥' }]);
+    expect(find('a \\equiv b', '≡')).toEqual([{ t: 'mo', v: '≡' }]);
+    expect(find('x \\sim y', '∼')).toEqual([{ t: 'mo', v: '∼' }]);
+    expect(parseMath('\\overline{z}')).toEqual({ t: 'accent', base: mi('z'), mark: '‾', stretchy: true });
+    expect(parseMath('\\overline z')).toEqual(parseMath('\\overline{z}'));
+    expect(parseMath('\\overline{V_1 + V_2}').t).toBe('accent');
+    expect(parseMath('\\bar{z}')).toEqual({ t: 'accent', base: mi('z'), mark: '¯' });
+    expect(() => parseMath('\\overline{')).toThrow(MathError);
+  });
+
   it('かっこは \\left \\right だけ伸びる', () => {
     expect(find('v(t)', '(')).toEqual([{ t: 'mo', v: '(', stretchy: false }]);
     expect(find('\\left( x \\right)', '(')).toEqual([{ t: 'mo', v: '(', stretchy: true }]);

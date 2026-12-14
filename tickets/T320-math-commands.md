@@ -28,3 +28,7 @@
 ほかの命令(`\underbrace`・`\begin{cases}` など)、計算用の式(T321)。
 
 ## 実装メモ
+- `\overline{…}` は木の `accent` に `stretchy?: true` を足して表した(`mark` は `'‾'`(U+203E)。`AccentMark` に追加)。MathML は `<mo stretchy="true">‾</mo>`。`\bar` は従来どおり `¯`・伸ばさない。
+- `arcsin`・`arccos`・`arctan` は `FUNCTIONS` に足しただけ(`\sin` と同じ扱い)。`\equiv`・`\sim`・`\parallel` は `SYMBOLS` に足した(`mo`)。
+- 3.66 の「使える記法」(`docs/spec/3.66-learn-applied.md`)に、足した命令を書き足した。
+- 仕様からの逸脱なし。プレビューの確認は省略(ticket 指定どおり、既存の描画の経路)。

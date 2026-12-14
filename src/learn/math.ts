@@ -1,6 +1,6 @@
 // 「学ぶ」の数式(T314): TeX の一部を読んで式の木にする。描くのは ui の側。
 
-export type AccentMark = '˙' | '¨' | '¯' | '^' | '→';
+export type AccentMark = '˙' | '¨' | '¯' | '‾' | '^' | '→';
 
 export type MathNode =
   | { t: 'mi'; v: string; upright?: true } // 変数・関数名。upright は立体
@@ -13,7 +13,7 @@ export type MathNode =
   | { t: 'sqrt'; c: MathNode; index?: MathNode }
   | { t: 'script'; base: MathNode; sub?: MathNode; sup?: MathNode } // 右下・右上
   | { t: 'limits'; base: MathNode; under?: MathNode; over?: MathNode } // \sum \prod \lim の添え字(式の箱では下と上)
-  | { t: 'accent'; base: MathNode; mark: AccentMark };
+  | { t: 'accent'; base: MathNode; mark: AccentMark; stretchy?: true }; // stretchy は \overline(中身の幅まで伸びる)
 
 export class MathError extends Error {}
 
@@ -29,12 +29,12 @@ const GREEK_UPPER: Record<string, string> = {
 };
 const SYMBOLS: Record<string, string> = {
   times: '×', cdot: '⋅', pm: '±', mp: '∓', div: '÷', approx: '≈', simeq: '≃', neq: '≠', le: '≤', leq: '≤',
-  ge: '≥', geq: '≥', ll: '≪', gg: '≫', propto: '∝', to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒',
+  ge: '≥', geq: '≥', ll: '≪', gg: '≫', propto: '∝', equiv: '≡', sim: '∼', parallel: '∥', to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒',
   leftrightarrow: '↔', ldots: '…', cdots: '⋯', angle: '∠', circ: '∘', prime: '′', '%': '%',
 };
 const SPACES: Record<string, number> = { ',': 0.17, ';': 0.28, quad: 1 };
 const LIMIT_OPS: Record<string, string> = { sum: '∑', prod: '∏', lim: 'lim' };
-const FUNCTIONS = ['sin', 'cos', 'tan', 'exp', 'log', 'ln', 'arg', 'max', 'min', 'Re', 'Im'];
+const FUNCTIONS = ['sin', 'cos', 'tan', 'arcsin', 'arccos', 'arctan', 'exp', 'log', 'ln', 'arg', 'max', 'min', 'Re', 'Im'];
 const ACCENTS: Record<string, AccentMark> = { dot: '˙', ddot: '¨', bar: '¯', hat: '^', vec: '→' };
 const CHAR_OPS = "+-=<>()[]|,/!:;";
 const FENCES = '()[]|';
@@ -228,6 +228,7 @@ class Parser {
     if (em !== undefined) return { node: { t: 'space', em } };
     const accent = lookup(ACCENTS, name);
     if (accent) return { node: { t: 'accent', base: this.argument(`\\${name}`), mark: accent } };
+    if (name === 'overline') return { node: { t: 'accent', base: this.argument('\\overline'), mark: '‾', stretchy: true } };
     const limit = lookup(LIMIT_OPS, name);
     if (limit) return { node: { t: 'mo', v: limit }, limits: true };
     if (FUNCTIONS.includes(name)) return { node: { t: 'mi', v: name, upright: true }, func: true };

@@ -39,6 +39,11 @@ describe('mathSpec', () => {
     const dot = spec('\\dot{V}');
     expect(dot.attrs).toEqual({ accent: 'true' });
     expect(shape(dot)).toBe('mover(mi V, mo ˙)');
+    const over = spec('\\overline{ab}');
+    expect(over.attrs).toEqual({ accent: 'true' });
+    expect(over.tag).toBe('mover');
+    expect(over.children?.[1]).toEqual({ tag: 'mo', attrs: { stretchy: 'true' }, text: '‾' });
+    expect(spec('\\bar{x}').children?.[1]).toEqual({ tag: 'mo', text: '¯' });
     expect(shape(spec('\\sqrt[3]{x}'))).toBe('mroot(mi x, mn 3)');
     expect(shape(spec('\\sqrt{x}'))).toBe('msqrt(mi x)');
   });

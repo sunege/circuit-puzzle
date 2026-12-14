@@ -64,7 +64,7 @@ export function mathSpec(node: MathNode): MathSpec {
       return el('mover', over ? [base, mathSpec(over)] : [base]);
     }
     case 'accent':
-      return el('mover', [mathSpec(node.base), token('mo', node.mark)], { accent: 'true' });
+      return el('mover', [mathSpec(node.base), token('mo', node.mark, node.stretchy ? { stretchy: 'true' } : undefined)], { accent: 'true' });
   }
 }
 
