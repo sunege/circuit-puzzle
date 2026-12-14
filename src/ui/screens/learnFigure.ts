@@ -23,5 +23,7 @@ export function figureEl(figure: LessonFigure | undefined): HTMLElement | null {
       return tableFigureEl(figure);
     case 'symbol':
       return symbolFigureEl(figure);
+    case 'plot':
+      return null; // 描画は T322
   }
 }

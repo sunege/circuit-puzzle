@@ -107,7 +107,34 @@ export interface SymbolFigure {
   items: SymbolItem[]; // 1〜4 個
   caption?: string;
 }
-export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure;
+/** 関数のグラフの軸(T321)。step は目盛りの間隔 */
+export interface PlotAxis {
+  from: number;
+  to: number; // from より大きい
+  label?: string;
+  step?: number; // 正
+}
+export interface PlotCurve {
+  y: string; // x の式(expr.ts)
+  label?: string; // 12 文字まで。凡例に出す
+  dash?: true;
+}
+/** 関数のグラフの印。x だけ: 縦の破線 / y だけ: 横の破線 / 両方: 点 */
+export interface PlotMark {
+  x?: number;
+  y?: number;
+  text: string; // 16 文字まで
+}
+export interface PlotFigure {
+  kind: 'plot';
+  x: PlotAxis & { pi?: true }; // pi は目盛りを π/2 ごとにする
+  y?: PlotAxis; // 省くと曲線から自動
+  curves: PlotCurve[]; // 1〜4 個
+  params?: Record<string, number>; // 式で使える名前つきの数
+  marks?: PlotMark[]; // 0〜4 個
+  caption?: string;
+}
+export type LessonFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure;
 
 /** value・remove・flips・hz・setting のどれか 1 つ。setting は可変抵抗・可変コンデンサのつまみ 0〜1。flips はスイッチ・切替スイッチの切り替える時刻(timing は { start: 0, flips })。hz は交流電源の周波数 */
 export interface TweakOption {

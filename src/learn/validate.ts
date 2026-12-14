@@ -9,6 +9,7 @@ import { MathError, mathError, parseMath } from './math';
 import { hasPairedEmphasis } from './richText';
 import { getLessonStage, isLessonStageId } from './stages';
 import { symbolFigure } from './validateSymbol';
+import { plotFigure } from './validatePlot';
 import { tableOf } from './validateTable';
 import { LEVEL_PARTS } from './types';
 import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, LevelPart, WaveArea, WaveFigure, WaveMark, WaveTangent } from './types';
@@ -34,7 +35,7 @@ export function num(v: unknown, path: string): number {
   if (typeof v !== 'number' || !Number.isFinite(v)) fail(path, 'は有限の数でなければなりません');
   return v as number;
 }
-function optTrue(v: unknown, path: string): true | undefined {
+export function optTrue(v: unknown, path: string): true | undefined {
   if (v === undefined) return undefined;
   if (v !== true) fail(path, 'は省略か true でなければなりません');
   return true;
@@ -338,6 +339,9 @@ export function figure(v: unknown, path: string): LessonFigure {
     case 'symbol':
       out = symbolFigure(o, path);
       break;
+    case 'plot':
+      out = plotFigure(o, path);
+      break;
     case 'illust': {
       const name = str(o.name, `${path}.name`);
       if (!illustNames().includes(name)) fail(`${path}.name`, `の挿し絵 ${name} がありません`);
@@ -345,7 +349,7 @@ export function figure(v: unknown, path: string): LessonFigure {
       break;
     }
     default:
-      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol のどれかでなければなりません');
+      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol・plot のどれかでなければなりません');
   }
   if (o.caption !== undefined) out.caption = str(o.caption, `${path}.caption`);
   return out;
