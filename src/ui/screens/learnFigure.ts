@@ -10,6 +10,7 @@ import { waveFigureEl } from '../learnWave';
 import { levelsFigureEl } from '../learnLevels';
 import { plotFigureEl } from '../learnPlot';
 import { phasorFigureEl } from '../learnPhasor';
+import { polesFigureEl } from '../learnPoles';
 import { symbolFigureEl } from '../learnSymbol';
 import { tableFigureEl } from '../learnTable';
 
@@ -33,6 +34,8 @@ function singleEl(figure: SingleFigure): HTMLElement {
       return phasorFigureEl(figure);
     case 'bode':
       return bodeFigureEl(figure);
+    case 'poles':
+      return polesFigureEl(figure);
     case 'blocks':
       return blocksFigureEl(figure);
   }

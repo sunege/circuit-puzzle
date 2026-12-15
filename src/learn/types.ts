@@ -183,6 +183,23 @@ export interface BodeFigure {
   points?: { curve?: number; f: number; gain: number; text?: string }[]; // 0〜12 個。回路で測った点(gain は縦軸の単位)
   caption?: string;
 }
+/** 極・零点の図の系(T329)。係数の書き方は BodeCurve と同じ */
+export interface PolesSystem {
+  num: (number | string)[]; // 1〜5 個。全部 0 は不可
+  den: (number | string)[]; // 2〜5 個。先頭は 0 でない
+  label?: string; // 12 文字まで
+}
+/** 極・零点の図(T329): H(s) の極(×)と零点(○)を s 平面に描く */
+export interface PolesFigure {
+  kind: 'poles';
+  systems: PolesSystem[]; // 1〜3 個
+  params?: Record<string, number>;
+  re?: { min: number; max: number }; // 横(σ)の範囲。省くと自動
+  im?: { min: number; max: number }; // 縦(ω)の範囲。省くと自動
+  circle?: { r: number | string; label?: string }; // 原点を中心の破線の円。label は 8 文字まで
+  values?: true; // 極・零点の座標の札
+  caption?: string;
+}
 /** ブロック線図の箱 1 つ(ゲート 71) */
 export interface BlockItem {
   label: string; // 箱の中(10 文字まで)
@@ -196,7 +213,7 @@ export interface BlocksFigure {
   caption?: string;
 }
 /** 1 つの図 */
-export type SingleFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure | BodeFigure | BlocksFigure;
+export type SingleFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure | BodeFigure | PolesFigure | BlocksFigure;
 /** 2 つの図を横に並べる(ゲート 71。狭い画面では縦に積む)。caption は 2 つの下に 1 つ */
 export interface PairFigure {
   kind: 'pair';

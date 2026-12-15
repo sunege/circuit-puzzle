@@ -6,7 +6,7 @@ import { arr, fail, num, obj, optTrue, str } from './validate';
 import { paramsOf, short } from './validatePlot';
 
 /** 数か、params・定数だけを使う式。値が有限であること */
-function coef(v: unknown, path: string, params: Record<string, number>): number | string {
+export function coef(v: unknown, path: string, params: Record<string, number>): number | string {
   if (typeof v !== 'string') return num(v, path);
   try {
     const unknown = exprNames(parseExpr(v)).find((n) => !Object.hasOwn(params, n));

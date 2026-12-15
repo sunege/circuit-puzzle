@@ -1,0 +1,104 @@
+/* 単元の極・零点の図(T329)。系の色は周波数特性の図(learnBode.css)と同じ並び */
+.learn-poles .poles-svg {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.poles-svg .c0,
+.poles-sample.c0 {
+  --po-color: var(--out);
+}
+
+.poles-svg .c1,
+.poles-sample.c1 {
+  --po-color: var(--out-2);
+}
+
+.poles-svg .c2,
+.poles-sample.c2 {
+  --po-color: var(--out-3);
+}
+
+.poles-svg .po-stable {
+  fill: var(--accent);
+  fill-opacity: 0.09;
+}
+
+.poles-svg .po-grid {
+  stroke: var(--border);
+  stroke-width: 0.7;
+}
+
+.poles-svg .po-axis {
+  stroke: var(--text-dim);
+  stroke-width: 1.2;
+}
+
+.poles-svg .po-axis.jw {
+  stroke-width: 2.4;
+}
+
+.poles-svg .po-frame {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.poles-svg .po-tick,
+.poles-svg .po-axis-name,
+.poles-svg .po-stable-text {
+  fill: var(--text-dim);
+}
+
+.poles-svg .po-circle {
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.2;
+  stroke-dasharray: 5 4;
+}
+
+.poles-svg .po-pole {
+  stroke: var(--po-color);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.poles-svg .po-zero {
+  fill: var(--surface);
+  stroke: var(--po-color);
+  stroke-width: 2.4;
+}
+
+.poles-svg .po-out {
+  fill: var(--po-color);
+}
+
+.poles-svg .po-circle-text,
+.poles-svg .po-count,
+.poles-svg .po-value {
+  fill: var(--text-dim);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.poles-svg .po-count,
+.poles-svg .po-value {
+  fill: var(--po-color);
+}
+
+.poles-sample {
+  color: var(--po-color);
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.learn-choice-fig .learn-poles .poles-svg {
+  width: 100%;
+  max-height: 160px;
+}

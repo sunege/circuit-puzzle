@@ -4,14 +4,14 @@ import { ticksBetween } from './plot';
 import type { Tick } from './plot';
 import type { BodeFigure } from './types';
 
-interface Complex {
+export interface Complex {
   re: number;
   im: number;
 }
 
-const add = (a: Complex, b: Complex): Complex => ({ re: a.re + b.re, im: a.im + b.im });
-const mul = (a: Complex, b: Complex): Complex => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
-const div = (a: Complex, b: Complex): Complex => {
+export const add = (a: Complex, b: Complex): Complex => ({ re: a.re + b.re, im: a.im + b.im });
+export const mul = (a: Complex, b: Complex): Complex => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+export const div = (a: Complex, b: Complex): Complex => {
   const d = b.re * b.re + b.im * b.im;
   return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d };
 };
@@ -19,7 +19,7 @@ const magnitude = (a: Complex): number => Math.hypot(a.re, a.im);
 const angleDeg = (a: Complex): number => (Math.atan2(a.im, a.re) * 180) / Math.PI;
 
 /** 降べきの係数の多項式の s での値 */
-const polynomial = (coefs: readonly number[], s: Complex): Complex => coefs.reduce<Complex>((acc, c) => add(mul(acc, s), { re: c, im: 0 }), { re: 0, im: 0 });
+export const polynomial = (coefs: readonly number[], s: Complex): Complex => coefs.reduce<Complex>((acc, c) => add(mul(acc, s), { re: c, im: 0 }), { re: 0, im: 0 });
 
 /** H(j2πf) の大きさと位相。係数は降べき、位相は −180〜180 */
 export function bodeResponse(num: number[], den: number[], f: number): { ratio: number; db: number; phaseDeg: number } {
