@@ -173,6 +173,12 @@ describe('第 12 章の図の数値', () => {
     within(heavyLate, 'OUT', 1.88, 1.9, 0.01);
     expect(maxOf(heavyLate, 'ツェナーの電流')).toBeCloseTo(0, 5);
     expect(minOf(tweakOf('c12-zener'), '220 Ω')).toBeGreaterThanOrEqual(15e-3);
+    // 「重い負荷には」: R = 100 Ω・負荷 1 kΩ のツェナーの電流は 36〜39 mA(R の約 43 mA = ツェナー + 負荷 5.2 mA)。電力 5.1 V × 38 mA ≈ 0.19 W は 470 Ω のとき(40 mW)の約 5 倍
+    const lowR = dataOf(716, ['OUT', 'ツェナーの電流'], { fromS: 0.25, set: { p1: 100 } });
+    within(lowR, 'ツェナーの電流', 36e-3, 39e-3, 1e-3);
+    near(maxOf(lowR, 'OUT') / 1e3 + maxOf(lowR, 'ツェナーの電流'), 43e-3, 0.03);
+    // R = 100 Ω でも 100 Ω の負荷には足りない(OUT 4.6〜4.7 V)ので、「100 Ω より小さく」
+    expect(maxOf(dataOf(716, ['OUT'], { fromS: 0.25, set: { p1: 100, r1: 100 } }), 'OUT')).toBeLessThan(4.8);
     // 「抵抗の選び方」の表: 0.3 秒ごろの 1 周期(R = 220 Ω・470 Ω・1 kΩ)
     const tableRows: [number, number, number, number][] = [
       [220, 18.8e-3, 19.4e-3, 5.14],
