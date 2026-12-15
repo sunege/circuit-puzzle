@@ -954,13 +954,24 @@
           "kind": "text",
           "title": "帰還の中に入れる",
           "figure": {
-            "kind": "wave",
-            "stage": 733,
-            "show": "reference",
-            "probes": [
-              "OP 出力",
-              "OUT"
-            ]
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "circuit",
+                "stage": 733,
+                "show": "reference"
+              },
+              {
+                "kind": "wave",
+                "stage": 733,
+                "show": "reference",
+                "probes": [
+                  "OP 出力",
+                  "OUT"
+                ]
+              }
+            ],
+            "caption": "帰りの抵抗をスピーカーからとった回路と、その波形"
           },
           "body": [
             "帰りの抵抗をスピーカーからとると(ステージ 80 の回路)、OUT はきれいな ±1.05 V の sin に戻ります。",
