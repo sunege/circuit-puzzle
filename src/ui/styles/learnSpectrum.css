@@ -1,0 +1,55 @@
+/* 単元のスペクトルの図(T331)。塗った棒が計算、枠だけの棒が理論 */
+.learn-spectrum .spectrum-svg {
+  display: block;
+  width: 100%;
+  max-width: 400px; /* 文字が 16 px を超えない大きさ */
+  height: auto;
+  margin: 0 auto;
+}
+
+.spectrum-svg .sp-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.spectrum-svg .sp-zero {
+  stroke: var(--text-dim);
+  stroke-width: 1.2;
+}
+
+.spectrum-svg .sp-tick,
+.spectrum-svg .sp-axis {
+  fill: var(--text-dim);
+}
+
+.spectrum-svg .sp-bar {
+  fill: var(--out);
+}
+
+.spectrum-svg .sp-expect {
+  fill: none;
+  stroke: var(--out-2);
+  stroke-width: 1.8;
+}
+
+.sp-sample {
+  display: inline-block;
+  width: 10px;
+  height: 12px;
+  margin-right: 4px;
+  box-sizing: border-box;
+  vertical-align: -1px;
+}
+
+.sp-sample.measured {
+  background: var(--out);
+}
+
+.sp-sample.theory {
+  border: 2px solid var(--out-2);
+}
+
+.learn-choice-fig .learn-spectrum .spectrum-svg {
+  width: 100%;
+  max-height: 160px;
+}

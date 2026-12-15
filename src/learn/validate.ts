@@ -14,6 +14,7 @@ import { phasorFigure } from './validatePhasor';
 import { bodeFigure } from './validateBode';
 import { polesFigure } from './validatePoles';
 import { responseFigure } from './validateResponse';
+import { spectrumFigure } from './validateSpectrum';
 import { blocksFigure } from './validateBlocks';
 import { tableOf } from './validateTable';
 import { LEVEL_PARTS } from './types';
@@ -108,7 +109,7 @@ export function block(v: unknown, path: string): LessonBlock {
   }
 }
 
-function baseBoard(stage: StageDef, show: 'fixed' | 'reference'): BoardState {
+export function baseBoard(stage: StageDef, show: 'fixed' | 'reference'): BoardState {
   return show === 'fixed' ? withStageFixtures(stage, EMPTY_BOARD) : withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
 }
 
@@ -144,8 +145,8 @@ function callout(v: unknown, path: string, stage: StageDef, ids: Set<string>): F
   return out;
 }
 
-/** 回路の図と波形の図に共通の remove・set */
-function editFields(o: Obj, path: string, stage: StageDef, parts: BoardState['parts'], ids: Set<string>, out: { remove?: string[]; set?: Record<string, number> }): void {
+/** 回路の図・波形の図・スペクトルの図に共通の remove・set */
+export function editFields(o: Obj, path: string, stage: StageDef, parts: BoardState['parts'], ids: Set<string>, out: { remove?: string[]; set?: Record<string, number> }): void {
   if (o.remove !== undefined) out.remove = idList(o.remove, `${path}.remove`, ids);
   if (o.set !== undefined) {
     const set = obj(o.set, `${path}.set`);
@@ -373,6 +374,9 @@ function single(o: Obj, path: string): SingleFigure {
     case 'response':
       out = responseFigure(o, path);
       break;
+    case 'spectrum':
+      out = spectrumFigure(o, path);
+      break;
     case 'blocks':
       out = blocksFigure(o, path);
       break;
@@ -383,7 +387,7 @@ function single(o: Obj, path: string): SingleFigure {
       break;
     }
     default:
-      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol・plot・phasor・bode・poles・response・blocks・pair のどれかでなければなりません');
+      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol・plot・phasor・bode・poles・response・spectrum・blocks・pair のどれかでなければなりません');
   }
   if (o.caption !== undefined) out.caption = rich(o.caption, `${path}.caption`);
   return out;

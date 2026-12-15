@@ -8,7 +8,7 @@ import { activeProbes, withStageFixtures } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { nearestStepIndex } from '../judge/judge';
 import { readProbe } from '../sim/probe';
-import type { CircuitFigure, WaveFigure } from './types';
+import type { CircuitFigure, SpectrumFigure, WaveFigure } from './types';
 
 /** 部品を外し(配線は残す)、値を入れる。 */
 export function editParts(board: BoardState, remove: readonly string[] = [], set: Readonly<Record<string, number>> = {}): BoardState {
@@ -21,7 +21,7 @@ export function editParts(board: BoardState, remove: readonly string[] = [], set
 }
 
 /** 図の盤(`show` の盤から `remove` を外し、`set` を入れたもの)。 */
-export function figureBoard(stage: StageDef, fig: CircuitFigure | WaveFigure): BoardState {
+export function figureBoard(stage: StageDef, fig: CircuitFigure | WaveFigure | SpectrumFigure): BoardState {
   const base = fig.show === 'fixed' ? withStageFixtures(stage, EMPTY_BOARD) : withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
   return editParts(base, fig.remove, fig.set);
 }

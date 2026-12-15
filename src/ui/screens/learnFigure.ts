@@ -12,6 +12,7 @@ import { plotFigureEl } from '../learnPlot';
 import { phasorFigureEl } from '../learnPhasor';
 import { polesFigureEl } from '../learnPoles';
 import { responseFigureEl } from '../learnResponse';
+import { spectrumFigureEl } from '../learnSpectrum';
 import { symbolFigureEl } from '../learnSymbol';
 import { tableFigureEl } from '../learnTable';
 
@@ -39,6 +40,8 @@ function singleEl(figure: SingleFigure): HTMLElement {
       return polesFigureEl(figure);
     case 'response':
       return responseFigureEl(figure);
+    case 'spectrum':
+      return spectrumFigureEl(figure);
     case 'blocks':
       return blocksFigureEl(figure);
   }

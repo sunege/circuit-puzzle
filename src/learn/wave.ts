@@ -6,7 +6,7 @@ import type { StageDef } from '../stages/types';
 import { readProbe, sampleUniform } from '../sim/probe';
 import { figureBoard } from './figure';
 import { tweakBoard } from './tweak';
-import type { LessonCard, WaveFigure, WaveMark } from './types';
+import type { LessonCard, SpectrumFigure, WaveFigure, WaveMark } from './types';
 
 type TweakCard = Extract<LessonCard, { kind: 'tweak' }>;
 
@@ -36,19 +36,25 @@ function evaluated(stage: StageDef, ev: Evaluation, what: string): NonNullable<E
   return ev.sim;
 }
 
-/** 面の印(markers)の電圧の線(測定点にない名前) */
-function markerLine(stage: StageDef, ev: Evaluation, sim: NonNullable<Evaluation['sim']>, label: string, startS: number, outLabel: string): WaveLine {
+/** 測定点か印(markers)の label の、シミュレーションの点そのままの値(間引かない。スペクトルの図も使う) */
+export function simSeries(stage: StageDef, ev: Evaluation, sim: NonNullable<Evaluation['sim']>, label: string): { kind: WaveLine['kind']; values: Float64Array } {
+  const probe = ev.probes[ev.probeLabels.indexOf(label)];
+  if (probe) return { kind: probe.kind, values: readProbe(sim, probe) };
   const m = stageMarkers(stage).find((q) => q.label === label);
   const node = m ? ev.pointNodes?.[`${m.x},${m.y}`] : undefined;
   if (node === undefined) throw new Error(`測定点・印 ${label} がありません(または回路につながっていません)`);
-  return { label: outLabel, kind: 'voltage', values: sampleUniform(sim.times, readProbe(sim, { kind: 'voltage', node }), WAVE_POINTS, startS) };
+  return { kind: 'voltage', values: readProbe(sim, { kind: 'voltage', node }) };
 }
 
 function lineOf(stage: StageDef, ev: Evaluation, sim: NonNullable<Evaluation['sim']>, label: string, startS: number, outLabel = label): WaveLine {
-  const i = ev.probeLabels.indexOf(label);
-  const probe = ev.probes[i];
-  if (i < 0 || !probe) return markerLine(stage, ev, sim, label, startS, outLabel);
-  return { label: outLabel, kind: probe.kind, values: sampleUniform(sim.times, readProbe(sim, probe), WAVE_POINTS, startS) };
+  const series = simSeries(stage, ev, sim, label);
+  return { label: outLabel, kind: series.kind, values: sampleUniform(sim.times, series.values, WAVE_POINTS, startS) };
+}
+
+/** 図の盤(`figureBoard`)を計算する。ボードが不正なら Error */
+export function figureSim(stage: StageDef, fig: WaveFigure | SpectrumFigure): { ev: Evaluation; sim: NonNullable<Evaluation['sim']> } {
+  const ev = evaluateBoard(stage, figureBoard(stage, fig));
+  return { ev, sim: evaluated(stage, ev, `単元のステージ ${stage.id} の図`) };
 }
 
 const figCache = new WeakMap<WaveFigure, WaveData>();
@@ -57,8 +63,7 @@ const figCache = new WeakMap<WaveFigure, WaveData>();
 export function waveFigureData(stage: StageDef, fig: WaveFigure): WaveData {
   let data = figCache.get(fig);
   if (!data) {
-    const ev = evaluateBoard(stage, figureBoard(stage, fig));
-    const sim = evaluated(stage, ev, `単元のステージ ${stage.id} の図`);
+    const { ev, sim } = figureSim(stage, fig);
     const labels = fig.probes ?? ev.probeLabels;
     const startS = fig.fromS ?? 0;
     data = { durationS: stage.durationS, startS, times: timesOf(stage.durationS, startS), lines: labels.map((l) => lineOf(stage, ev, sim, l, startS)) };

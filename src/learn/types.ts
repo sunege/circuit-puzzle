@@ -211,6 +211,20 @@ export interface ResponseFigure {
   points?: { curve?: number; t: number; y: number; text?: string }[]; // 0〜12 個。回路で測った値(丸)
   caption?: string;
 }
+/** スペクトルの図(T331): 単元の面の波を、基本の周波数の何倍かごとの振幅に分けた棒 */
+export interface SpectrumFigure {
+  kind: 'spectrum';
+  stage: number; // 単元の面
+  show: 'fixed' | 'reference';
+  set?: Record<string, number>;
+  remove?: string[];
+  probe: string; // 測定点か印の label(電圧)
+  fundamental: number; // 基本の周波数 [Hz]
+  harmonics: number; // 何倍まで描くか(2〜16)
+  fromS: number; // この時刻から面の終わりまでを使う(周期の整数倍)
+  expect?: number[]; // 理論の振幅 [V]。1 倍から順に harmonics 個以下
+  caption?: string;
+}
 /** ブロック線図の箱 1 つ(ゲート 71) */
 export interface BlockItem {
   label: string; // 箱の中(10 文字まで)
@@ -224,7 +238,7 @@ export interface BlocksFigure {
   caption?: string;
 }
 /** 1 つの図 */
-export type SingleFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure | BodeFigure | PolesFigure | ResponseFigure | BlocksFigure;
+export type SingleFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure | BodeFigure | PolesFigure | ResponseFigure | SpectrumFigure | BlocksFigure;
 /** 2 つの図を横に並べる(ゲート 71。狭い画面では縦に積む)。caption は 2 つの下に 1 つ */
 export interface PairFigure {
   kind: 'pair';

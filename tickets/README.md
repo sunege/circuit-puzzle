@@ -43,7 +43,7 @@
 | T328 | [式の関数 sgn・floor を足す](T328-expr-sgn-floor.md) | なし | 完了 |
 | T329 | [極・零点の図](T329-poles-figure.md) | なし | 完了 |
 | T330 | [応答の図(ステップ応答・インパルス応答)](T330-response-figure.md) | T329 | 完了 |
-| T331 | [スペクトルの図(倍音の棒)](T331-spectrum-figure.md) | なし | 未着手 |
+| T331 | [スペクトルの図(倍音の棒)](T331-spectrum-figure.md) | なし | 完了 |
 
 表の順に 1 枚ずつ進める(どれも `types.ts` の `LessonFigure`・`validate.ts` の kind の分岐・`learnFigure.ts`・`index.css` を触る)。
 
