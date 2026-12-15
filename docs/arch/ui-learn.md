@@ -14,6 +14,7 @@
   - 第 15 章「AM ラジオ」(`chapter15.json`・応用編・`worlds: [11]`・単元 `c15-*`・単元の面 740〜747)。ワールド 11 の見出しの「学ぶ」と、id 86〜91 のヒントのシートがここを開く。
   - 第 16 章「数学 3: フーリエとラプラス」(`chapter16.json`・応用編・`worlds: []`・単元 `c16-*` は `stages` が空・単元の面 750〜752。第 17・18 章の面 760〜765・770〜777 もここで登録した)。図は極・零点の図・応答の図・スペクトルの図を使う。
   - 第 17 章「シンセサイザー 1」(`chapter17.json`・応用編・ワールド 12・単元 `c17-*`。単元の面 760〜765)。図は波形・スペクトル・極零点・ボード線図を使う。
+  - 第 18 章「シンセサイザー 2」(`chapter18.json`・応用編・ワールド 13・単元 `c18-*`。単元の面 770〜777)。図は波形・応答・極零点・表・記号を使う。
 - 状態(`state.ts`): `ScreenId` に `'learn'`。`AppState.learn: LearnState | null`(`{ lessonId: string | null; card; done: number[] }`。`lessonId` が null なら一覧、`card === cards.length` ならまとめ)。
   - `gotoLearn(store, lessonId = null, focusChapter?, returnStage?)`(`play` を捨てて最初のカードから。単元を開くときだけ `returnStage` を `LearnState.returnStage?: number`(ヒントから来た元の面)に覚える。カード・単元の面の行き来では保ち、一覧へ行くと消える。一覧へ行くときは `LearnState.focus?: LearnFocus`(`{ chapter } | { lesson }`)に、`focusChapter` があればその章、単元から戻るなら直前の `lessonId` を入れる。一覧が使ったら `clearLearnFocus`)・`setLearnCard`・`markCardDone`(重ならない)・`finishLesson(store): number`(`applyLearned` で記録して増えたコインを返す。2 回目からは 0)。`gotoStageSelect` は `learn` を null にする。`returnToStage(store)`(`gotoStage(store, returnStage)` で元の面を開き直し、`learn` を null に。`returnStage` がなければ一覧へ)。
 - `app.ts` の `screenKey` は `learn:<lessonId ?? 'list'>`(カードの移動では作り直さない)。`screens/homeTabs.ts` の `homeTabs(store, 'puzzle' | 'learn')` → `nav.home-tabs`。`screens/learnLesson.ts` の `mountLesson`(`.learn-progress`・`.learn-body`・`.learn-nav`・`.learn-summary`・`button.learn-stage`)。

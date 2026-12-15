@@ -46,7 +46,7 @@
 | T331 | [スペクトルの図(倍音の棒)](T331-spectrum-figure.md) | なし | 完了 |
 | T332 | [第 16 章「数学 3: フーリエとラプラス」を取り込む(単元の面 750〜777 をまとめて登録)](T332-learn-chapter16.md) | T331 | 完了 |
 | T333 | [第 17 章「シンセサイザー 1」を取り込む](T333-learn-chapter17.md) | T332 | 完了 |
-| T334 | [第 18 章「シンセサイザー 2」を取り込む](T334-learn-chapter18.md) | T333 | 未着手 |
+| T334 | [第 18 章「シンセサイザー 2」を取り込む](T334-learn-chapter18.md) | T333 | 完了 |
 
 表の順に 1 枚ずつ進める(T328〜T331 はどれも `types.ts` の `LessonFigure`・`validate.ts` の kind の分岐・`learnFigure.ts`・`index.css` を、T332〜T334 はどれも `chapters.ts` と数を決め打ちしたテストを触る)。
 

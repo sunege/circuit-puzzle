@@ -27,8 +27,8 @@ describe('ワールドの星(T55)', () => {
 });
 
 describe('ワールドの「学ぶ」(T145)', () => {
-  it('見出しに「学ぶ」が出るのはワールド 1〜12(9〜12 は応用編の第 12・14・15・17 章)', () => {
+  it('見出しに「学ぶ」が出るのはワールド 1〜13(9〜13 は応用編の第 12・14・15・17・18 章)', () => {
     const ids = groupByWorld(allStages()).filter((g) => chaptersForWorld(g.world.id).length > 0).map((g) => g.world.id);
-    expect(ids).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(ids).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   });
 });
