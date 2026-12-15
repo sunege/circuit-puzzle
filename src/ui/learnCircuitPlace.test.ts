@@ -7,7 +7,7 @@ import { stageMarkers, withStageFixtures } from '../stages/types';
 import { contentBounds } from './board/geometry';
 import { boardRect } from './board/labels';
 import type { Rect } from './board/labels';
-import { anchorPin, bodyRect, compactVisible, figureViewBox, grow, leaderCrosses, markRects, placeNotes, preferLayout, scaledLabelRects, toEdges } from './learnCircuitPlace';
+import { anchorPin, bodyRect, compactVisible, figureViewBox, grow, leaderCrosses, markRects, markerScale, placeNotes, preferLayout, scaledLabelRects, scaledMarkerRect, toEdges } from './learnCircuitPlace';
 import { figureFont } from './learnFigFont';
 import type { FigureNote } from './learnCircuitPlace';
 
@@ -113,6 +113,14 @@ describe('図の小道具', () => {
       expect(r.x1).toBeLessThanOrEqual(view.x + view.w + 1e-6);
     }
     expect(rects.length).toBe(markers.filter((m) => !m.rail && m.label !== 'GND').length + 1);
+  });
+  it('scaledMarkerRect: タグを外した印(label が空)は点だけの長方形で、タグのある印より小さい', () => {
+    const { markers } = setup('c5-pi', 'π 型');
+    const m = markers.find((k) => !k.rail && k.label !== 'GND')!;
+    const full = scaledMarkerRect(m, markers, 20);
+    const bare = scaledMarkerRect({ ...m, label: '' }, markers, 20);
+    expect(bare.x1 - bare.x0).toBeLessThan(full.x1 - full.x0);
+    expect(bare.x1 - bare.x0).toBeCloseTo(14 * markerScale(20), 6);
   });
   it('leaderCrosses', () => {
     const { board } = setup('c1-tester', '切れていると?');

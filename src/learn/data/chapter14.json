@@ -891,7 +891,10 @@
               {
                 "kind": "circuit",
                 "stage": 734,
-                "show": "reference"
+                "show": "reference",
+                "tagOut": [
+                  "OP 出力"
+                ]
               },
               {
                 "kind": "wave",
@@ -961,7 +964,10 @@
               {
                 "kind": "circuit",
                 "stage": 733,
-                "show": "reference"
+                "show": "reference",
+                "tagOut": [
+                  "OP 出力"
+                ]
               },
               {
                 "kind": "wave",
@@ -996,7 +1002,7 @@
             "caption": "帰りの抵抗をスピーカーからとった回路と、その波形(0〜0.004 秒)"
           },
           "body": [
-            "帰りの抵抗をスピーカーからとると(ステージ 80 の回路)、OUT は入力($\\pm 0.05$ V)の 21 倍、きれいな ±1.05 V の sin に戻ります。そのかわり、オペアンプの出力は 0 V の前後で ±0.7 V ずつ**跳んで**います(図の矢印)。",
+            "帰りの抵抗をスピーカーからとると(上の回路)、OUT は入力($\\pm 0.05$ V)の 21 倍、きれいな ±1.05 V の sin に戻ります。そのかわり、オペアンプの出力は 0 V の前後で ±0.7 V ずつ**跳んで**います(図の矢印)。",
             "これは、足りない 0.7 V をオペアンプが自分で足しているからです。まず、オペアンプは + 入力と − 入力の差を $A = 10^5$ 倍して出力します。− 入力には OUT の $\\frac{1}{21}$ が戻ってきます。",
             {
               "kind": "formula",
@@ -1012,23 +1018,37 @@
         {
           "kind": "number",
           "title": "跳んだ先",
-          "question": "ステージ 80 の回路で OUT が 0.32 V の瞬間、オペアンプの出力は何 V?",
+          "question": "上の回路で、OUT が 0.32 V の瞬間、オペアンプの出力は何 V?",
           "figure": {
-            "kind": "wave",
-            "stage": 733,
-            "show": "reference",
-            "probes": [
-              "OP 出力",
-              "OUT"
-            ],
-            "marks": [
+            "kind": "pair",
+            "figures": [
               {
-                "t": 0.0021,
-                "text": "OUT 0.32 V"
+                "kind": "circuit",
+                "stage": 733,
+                "show": "reference",
+                "tagOut": [
+                  "OP 出力"
+                ]
+              },
+              {
+                "kind": "wave",
+                "stage": 733,
+                "show": "reference",
+                "probes": [
+                  "OP 出力",
+                  "OUT"
+                ],
+                "marks": [
+                  {
+                    "t": 0.0021,
+                    "text": "OUT 0.32 V"
+                  }
+                ],
+                "dtS": 1e-5,
+                "toS": 0.004
               }
             ],
-            "dtS": 1e-5,
-            "toS": 0.004
+            "caption": "帰りの抵抗をスピーカーからとった回路と、その波形(0〜0.004 秒)"
           },
           "unit": "V",
           "answer": 1.02,
@@ -1069,16 +1089,30 @@
           "kind": "choice",
           "title": "オペアンプの出力の山",
           "figure": {
-            "kind": "wave",
-            "stage": 733,
-            "show": "reference",
-            "probes": [
-              "OUT"
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "circuit",
+                "stage": 733,
+                "show": "reference",
+                "tagOut": [
+                  "OP 出力"
+                ]
+              },
+              {
+                "kind": "wave",
+                "stage": 733,
+                "show": "reference",
+                "probes": [
+                  "OUT"
+                ],
+                "dtS": 1e-5,
+                "toS": 0.004
+              }
             ],
-            "dtS": 1e-5,
-            "toS": 0.004
+            "caption": "帰りの抵抗をスピーカーからとった回路と、その波形(0〜0.004 秒)"
           },
-          "question": "ステージ 80 の回路で、オペアンプの出力の山は、OUT の山 1.05 V と比べて?",
+          "question": "上の回路で、オペアンプの出力の山は、OUT の山 1.05 V と比べて?",
           "options": [
             {
               "label": "0.7 V 高い",

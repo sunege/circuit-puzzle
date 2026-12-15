@@ -41,6 +41,7 @@ export interface CircuitFigure {
   atS?: number; // 札・電流・電位の色・流れを見せる時刻(0〜durationS。省くと最後の時刻)
   highlight?: string[]; // 目立たせる部品の id
   callouts?: FigureCallout[]; // 1〜3 個
+  tagOut?: string[]; // 印(OUT など)の名前。その印のタグを点から外して、引き出し線つきの札に出す(点のまわりに空きがないとき)。1〜2 個
   caption?: string;
 }
 /** 高さの図の、段と段の間の素子(T182) */

@@ -244,6 +244,13 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   const { cols, rows } = stage.board;
   const base = lessonBoardSvg(stage, board);
   const { svg, content } = base;
+  // タグを外に出す印(tagOut): 点だけ残し、タグは引き出し線つきの札(吹き出し)に出す。置き場所の計算では、タグのない印として扱う
+  const tagOut = new Set(fig.tagOut ?? []);
+  for (const g of Array.from(svg.querySelectorAll('g.marker.out'))) {
+    if (!tagOut.has(g.getAttribute('data-marker') ?? '')) continue;
+    for (const el of Array.from(g.children)) if (!el.classList.contains('marker-ring')) el.remove();
+  }
+  const placeMarkers = markers.map((m) => (tagOut.has(m.label) ? { ...m, label: '' } : m));
   const visible = grow(toEdges(content), NOTE_MARGIN_X, NOTE_MARGIN_Y);
 
   let ev: Evaluation | null = null;
@@ -266,7 +273,7 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   highlight(svg, fig.highlight ?? []);
 
   // 札・吹き出しで表示の範囲が広がって図が縮むなら、文字を大きくして置き直す(settleFont)
-  const notes = [...notesOf(stage, fig, board, markers, ev), ...(fig.currents && source ? currentNotes(source, board, markers, t) : [])];
+  const notes = [...notesOf(stage, fig, board, markers, ev), ...[...tagOut].map((label): FigureNote => ({ kind: 'callout', text: label, pin: anchorPin(board, markers, { marker: label }) ?? { x: 0, y: 0 } })), ...(fig.currents && source ? currentNotes(source, board, markers, t) : [])];
   // 値の文字は図で動かす(applyFont)ので、動かしたあとの箱(labelRects)も避ける
   let applied = base.font;
   let last: BoxRect = content;
@@ -275,8 +282,8 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
       applyFont(svg, font, board, minShrinkFont(last));
       applied = font;
     }
-    const r = placeNotes(board, markers, notes, vis, boardRect(cols, rows), font, [...labelRects(svg, font), ...badgeRects(svg, font)], wideX);
-    last = figureViewBox(content, [...r.placed.map((n) => n.rect), ...markRects(markers, font), ...labelRects(svg, font)]);
+    const r = placeNotes(board, placeMarkers, notes, vis, boardRect(cols, rows), font, [...labelRects(svg, font), ...badgeRects(svg, font)], wideX);
+    last = figureViewBox(content, [...r.placed.map((n) => n.rect), ...markRects(placeMarkers, font), ...labelRects(svg, font)]);
     return { ...r, view: last };
   };
   const settle = (vis: Rect, wideX?: number): { font: number; rest: FigureNote[] } => {

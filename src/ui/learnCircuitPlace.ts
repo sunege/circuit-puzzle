@@ -125,9 +125,9 @@ export const markerScale = (font: number): number => font / MARKER_TEXT_PX;
 
 /** 拡大した印(点とタグ)の長方形。 */
 export function scaledMarkerRect(m: Marker, markers: readonly Marker[], font: number): Rect {
-  const tag = markerTagRect(m, markers);
   const x = m.x * CELL;
   const y = m.y * CELL;
+  const tag = m.label === '' ? { x0: x, y0: y, x1: x, y1: y } : markerTagRect(m, markers); // label が '' はタグを外した印(点だけ)
   const k = markerScale(font);
   const r = { x0: Math.min(x - 7, tag.x0), y0: Math.min(y - 7, tag.y0), x1: Math.max(x + 7, tag.x1), y1: Math.max(y + 7, tag.y1) };
   return { x0: x + (r.x0 - x) * k, y0: y + (r.y0 - y) * k, x1: x + (r.x1 - x) * k, y1: y + (r.y1 - y) * k };

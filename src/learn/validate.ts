@@ -182,6 +182,15 @@ function circuit(o: Obj, path: string): CircuitFigure {
     if (list.length < 1 || list.length > 3) fail(`${path}.callouts`, 'は 1〜3 個でなければなりません');
     out.callouts = list.map((c, i) => callout(c, `${path}.callouts[${i}]`, stage, ids));
   }
+  if (o.tagOut !== undefined) {
+    const list = arr(o.tagOut, `${path}.tagOut`);
+    if (list.length < 1 || list.length > 2) fail(`${path}.tagOut`, 'は 1〜2 個でなければなりません');
+    out.tagOut = list.map((v, i) => {
+      const label = str(v, `${path}.tagOut[${i}]`);
+      if (!stage.markers.some((m) => m.label === label)) fail(`${path}.tagOut[${i}]`, `の印「${label}」がステージ ${stage.id} にありません`);
+      return label;
+    });
+  }
   for (const k of ['readings', 'currents', 'potential', 'flow'] as const) {
     const t = optTrue(o[k], `${path}.${k}`);
     if (t) out[k] = t;

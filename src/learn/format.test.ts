@@ -88,6 +88,9 @@ describe('parseChapter の新しい拒否', () => {
     expect(() => parseChapter(withCard(circuit({ set: { zz: 1000 } })))).toThrow();
     expect(() => parseChapter(withCard(circuit({ callouts: [{ part: 'a1', marker: 'OUT', text: 'x' }] })))).toThrow();
     expect(() => parseChapter(withCard(circuit({ remove: ['p1'], highlight: ['p1'] })))).toThrow();
+    expect(() => parseChapter(withCard(circuit({ stage: 733, tagOut: ['OP 出力'] })))).not.toThrow();
+    expect(() => parseChapter(withCard(circuit({ stage: 733, tagOut: ['ない印'] })))).toThrow('tagOut');
+    expect(() => parseChapter(withCard(circuit({ stage: 733, tagOut: [] })))).toThrow('tagOut');
     expect(() => parseChapter(withCard(text({ figure: { kind: 'illust', name: 'nothing', alt: 'a' } })))).toThrow();
     const lv = (steps: string[]) => text({ figure: { kind: 'levels', points: [{ label: 'a', v: 0 }, { label: 'b', v: 1 }], steps } });
     expect(() => parseChapter(withCard(lv(['x'])))).not.toThrow();
