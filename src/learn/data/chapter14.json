@@ -1166,21 +1166,35 @@
           "kind": "text",
           "title": "電池の電流",
           "figure": {
-            "kind": "wave",
-            "stage": 735,
-            "show": "reference",
-            "probes": [
-              "電池の電流"
-            ],
-            "marks": [
+            "kind": "pair",
+            "figures": [
               {
-                "v": 0.13,
-                "text": "0.13 A"
+                "kind": "circuit",
+                "stage": 735,
+                "show": "reference",
+                "highlight": [
+                  "a1"
+                ]
+              },
+              {
+                "kind": "wave",
+                "stage": 735,
+                "show": "reference",
+                "probes": [
+                  "電池の電流"
+                ],
+                "marks": [
+                  {
+                    "v": 0.13,
+                    "text": "0.13 A"
+                  }
+                ]
               }
-            ]
+            ],
+            "caption": "+9 V の電池に電流計(強調)を入れた回路と、その電流の波形"
           },
           "body": [
-            "図の回路は、ステージ 80 の +9 V の電池に電流計を入れたものです。",
+            "上の回路は、ステージ 80 の回路の +9 V の電池に、電流計を入れたものです。",
             "+9 V の電池は、NPN が流す + の半周期だけ電流を出します。形は sin の上半分で、山は 0.13 A です(− の半周期は −9 V の電池が受け持つ)。"
           ]
         },
