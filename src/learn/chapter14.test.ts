@@ -13,7 +13,9 @@ const LESSONS = ['c14-power', 'c14-opamp', 'c14-feedback', 'c14-follower', 'c14-
 /** 単元 lessonId の n 枚目(1 から数える)のカードの波形の図 */
 function figOf(lessonId: string, n: number): WaveData {
   const card = getLesson(lessonId).cards[n - 1]!;
-  const fig = 'figure' in card ? card.figure : undefined;
+  const top = 'figure' in card ? card.figure : undefined;
+  // 回路図と並べた pair なら、中の波形の図を使う
+  const fig = top?.kind === 'pair' ? top.figures.find((f) => f.kind === 'wave') : top;
   if (fig?.kind !== 'wave') throw new Error(`${lessonId} の ${n} 枚目に波形の図がありません`);
   return waveFigureData(getLessonStage(fig.stage), fig as WaveFigure);
 }
