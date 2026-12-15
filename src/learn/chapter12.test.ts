@@ -168,6 +168,10 @@ describe('第 12 章の図の数値', () => {
     const heavy = dataOf(716, ['OUT', 'ツェナーの電流'], { fromS: 0.1, set: { r1: 100 } });
     expect(maxOf(heavy, 'OUT')).toBeLessThan(1.905); // 「1.9 V 以下」は小数 2 桁の丸め(実測 1.902 V)
     expect(maxOf(heavy, 'ツェナーの電流')).toBeCloseTo(0, 5);
+    // 落ち着いたあと(0.25 秒から)は OUT が 1.88〜1.90 V(「約 1.9 V」)で、ツェナーの電流は 0 のまま。11.2 V ÷ (470 + 100) × 100 = 1.96 V より少し低い
+    const heavyLate = dataOf(716, ['OUT', 'ツェナーの電流'], { fromS: 0.25, set: { r1: 100 } });
+    within(heavyLate, 'OUT', 1.88, 1.9, 0.01);
+    expect(maxOf(heavyLate, 'ツェナーの電流')).toBeCloseTo(0, 5);
     expect(minOf(tweakOf('c12-zener'), '220 Ω')).toBeGreaterThanOrEqual(15e-3);
     // 「抵抗の選び方」の表: 0.3 秒ごろの 1 周期(R = 220 Ω・470 Ω・1 kΩ)
     const tableRows: [number, number, number, number][] = [
