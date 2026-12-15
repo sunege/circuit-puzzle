@@ -54,7 +54,8 @@ function lineOf(stage: StageDef, ev: Evaluation, sim: NonNullable<Evaluation['si
 
 /** 図の盤(`figureBoard`)を計算する。ボードが不正なら Error */
 export function figureSim(stage: StageDef, fig: WaveFigure | SpectrumFigure): { ev: Evaluation; sim: NonNullable<Evaluation['sim']> } {
-  const ev = evaluateBoard(stage, figureBoard(stage, fig));
+  const fine = fig.kind === 'wave' && fig.dtS !== undefined ? { ...stage, dtS: fig.dtS } : stage; // 図だけ刻みを細かくできる
+  const ev = evaluateBoard(fine, figureBoard(fine, fig));
   return { ev, sim: evaluated(stage, ev, `単元のステージ ${stage.id} の図`) };
 }
 

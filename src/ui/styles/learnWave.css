@@ -92,6 +92,20 @@
   fill: var(--out-4);
 }
 
+/* 跳びの両矢印 */
+.wave-svg .wv-span {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.wave-svg .wv-span-head {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* 接線(T316) */
 .wave-svg .wv-tangent {
   stroke: var(--text);

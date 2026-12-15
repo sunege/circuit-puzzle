@@ -1,5 +1,5 @@
 // 単元の波形の図(T151): 横は時間、縦は電圧(電流は mA)。印(縦・横の破線、点)を重ねる。T152 の「動かす」も waveSvg を使う。
-import type { WaveFigure, WaveMark } from '../learn/types';
+import type { WaveFigure, WaveMark, WaveSpan } from '../learn/types';
 import { getLessonStage } from '../learn/stages';
 import { sampleAt, sliceLine, waveFigureData, waveSlope, waveYRange } from '../learn/wave';
 import type { WaveData, WaveLine } from '../learn/wave';
@@ -28,6 +28,8 @@ export interface WaveSvgInput {
   tangents?: readonly { line: number; t: number; v: number; slope: number; text?: string }[];
   /** 線と 0 の間の塗り(T316) */
   areas?: readonly { line: number; from: number; to: number; text?: string }[];
+  /** 跳びの矢印(上の端 to と下の端 from を結ぶ両矢印) */
+  spans?: readonly WaveSpan[];
   label?: string; // aria-label
 }
 
@@ -98,6 +100,16 @@ export function waveSvg(input: WaveSvgInput): SVGSVGElement {
       svg.append(s('path', { class: `wv-line c${colorOf(l, i)} ${l.style}`, d }));
     });
 
+  // 跳びの両矢印(線の上に重ねる)。札は矢印の右、上から 1/4 のあたり
+  for (const sp of input.spans ?? []) {
+    const x = px(sp.t);
+    const [ya, yb] = [py(sp.to), py(sp.from)];
+    const head = 5;
+    svg.append(s('line', { class: 'wv-span', x1: x, x2: x, y1: ya, y2: yb }));
+    svg.append(s('path', { class: 'wv-span-head', d: `M${num(x - 3)} ${num(ya + head)}L${num(x)} ${num(ya)}L${num(x + 3)} ${num(ya + head)}M${num(x - 3)} ${num(yb - head)}L${num(x)} ${num(yb)}L${num(x + 3)} ${num(yb - head)}` }));
+    if (sp.text !== undefined) svg.append(text('wv-note-text', x + 7, ya + (yb - ya) / 4, 'start', sp.text));
+  }
+
   // 接線(枠で切る)
   const tangents = (input.tangents ?? []).map((t) => {
     const seg = clipTangent(t.t, t.v, t.slope, { t0: startS, t1: input.durationS, lo, hi });
@@ -165,9 +177,10 @@ export function waveFigureEl(fig: WaveFigure): HTMLElement {
     ...(fig.marks ?? []).map((m) => m.text),
     ...(fig.tangents ?? []).map((t) => (t.text !== undefined ? `接線: ${t.text}` : '接線')),
     ...(fig.areas ?? []).map((a) => (a.text !== undefined ? `面積: ${a.text}` : '面積')),
+    ...(fig.spans ?? []).map((sp) => sp.text ?? '跳び'),
   ];
   const label = `時間のグラフ(${data.startS}〜${data.endS} 秒)${notes.map((n) => `、${n}`).join('')}`;
-  const svg = waveSvg({ startS: data.startS, durationS: data.endS, times: data.times, lines, range, marks: fig.marks, ...figureShapes(data, fig), label });
+  const svg = waveSvg({ startS: data.startS, durationS: data.endS, times: data.times, lines, range, marks: fig.marks, spans: fig.spans, ...figureShapes(data, fig), label });
   return h(
     'figure',
     { class: 'learn-figure learn-wave' },

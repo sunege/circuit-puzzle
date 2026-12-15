@@ -85,6 +85,14 @@ describe('第 14 章の図の数値', () => {
     near(valueAt(d, 'OUT', 0.0021), 0.324, 0.05);
     near(valueAt(d, 'OP 出力', 0.0021), 1.028, 0.03);
   });
+  it('14-5 の 3 枚目: 細かい刻み(dtS)で 0〜0.004 秒を描くと、OP 出力は 0.001 秒の前後で ±0.7 V を跳ぶ', () => {
+    const d = figOf('c14-crossover', 3);
+    expect(d.endS).toBeCloseTo(0.004, 9);
+    const at = (label: string, t: number): number => lineOf(d, label)[Math.round((t / d.endS) * (d.times.length - 1))]!; // 描く範囲は 0〜endS
+    near(maxOf(d, 'OUT'), 1.05, 0.01);
+    near(at('OP 出力', 0.00099), 0.73, 0.05);
+    near(at('OP 出力', 0.00101), -0.73, 0.05);
+  });
   it('14-6: 電池の電流(735)', () => {
     const d = figOf('c14-efficiency', 1);
     near(maxOf(d, '電池の電流'), 0.13, 0.02);

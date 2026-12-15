@@ -2,7 +2,7 @@
 import { withFixedParts } from '../board/fixed';
 import { EMPTY_BOARD } from '../board/model';
 import type { BoardState } from '../board/model';
-import { stageMarkers, withStageFixtures } from '../stages/types';
+import { ALLOWED_DT_S, stageMarkers, withStageFixtures } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { illustNames } from './illust';
 import { MathError, mathError, parseMath } from './math';
@@ -18,7 +18,7 @@ import { spectrumFigure } from './validateSpectrum';
 import { blocksFigure } from './validateBlocks';
 import { tableOf } from './validateTable';
 import { LEVEL_PARTS } from './types';
-import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, LevelPart, LevelsFigure, PairFigure, SingleFigure, WaveArea, WaveFigure, WaveMark, WaveTangent } from './types';
+import type { CircuitFigure, FigureCallout, LessonBlock, LessonFigure, LevelPart, LevelsFigure, PairFigure, SingleFigure, WaveArea, WaveFigure, WaveMark, WaveSpan, WaveTangent } from './types';
 
 export type Obj = Record<string, unknown>;
 
@@ -236,6 +236,12 @@ function wave(o: Obj, path: string): WaveFigure {
   const drawn: DrawnLines = { names: out.probes ?? stage.probes.map((p) => p.label), fromS: out.fromS ?? 0, durationS: endS };
   if (o.tangents !== undefined) out.tangents = waveList(o.tangents, `${path}.tangents`, 3, (v, p) => waveTangent(v, p, drawn));
   if (o.areas !== undefined) out.areas = waveList(o.areas, `${path}.areas`, 2, (v, p) => waveArea(v, p, drawn));
+  if (o.spans !== undefined) out.spans = waveList(o.spans, `${path}.spans`, 2, (v, p) => waveSpan(v, p, drawn));
+  if (o.dtS !== undefined) {
+    const dtS = num(o.dtS, `${path}.dtS`);
+    if (!ALLOWED_DT_S.includes(dtS)) fail(`${path}.dtS`, `は ${ALLOWED_DT_S.join('・')} のどれかでなければなりません`);
+    out.dtS = dtS;
+  }
   return out;
 }
 
@@ -283,6 +289,14 @@ function waveArea(v: unknown, path: string, drawn: DrawnLines): WaveArea {
   const to = waveTime(o.to, `${path}.to`, drawn);
   if (!(from < to)) fail(`${path}.to`, `は from(${from})より大きくなければなりません`);
   return { probe: waveProbe(o.probe, `${path}.probe`, drawn), from, to, ...waveText(o.text, `${path}.text`) };
+}
+
+function waveSpan(v: unknown, path: string, drawn: DrawnLines): WaveSpan {
+  const o = obj(v, path);
+  const from = num(o.from, `${path}.from`);
+  const to = num(o.to, `${path}.to`);
+  if (!(from < to)) fail(`${path}.to`, `は from(${from})より大きくなければなりません`);
+  return { t: waveTime(o.t, `${path}.t`, drawn), from, to, ...waveText(o.text, `${path}.text`) };
 }
 
 /** 波形の図・「動かす」の fromS(0 より大きく durationS より小さい) */

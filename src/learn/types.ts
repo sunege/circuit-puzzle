@@ -78,6 +78,13 @@ export interface WaveArea {
   to: number; // [s]。from より大きい
   text?: string; // 16 文字まで
 }
+/** 波形の図の跳びの矢印: 時刻 t に、値 from〜to を結ぶ両矢印。札は矢印の右、上から 1/4 のあたり */
+export interface WaveSpan {
+  t: number; // 時刻 [s]
+  from: number; // 値(下の端)
+  to: number; // 値(上の端。from より大きい)
+  text?: string; // 16 文字まで
+}
 export interface WaveFigure {
   kind: 'wave';
   stage: number; // 単元の面
@@ -88,6 +95,8 @@ export interface WaveFigure {
   marks?: WaveMark[]; // 0〜4 個
   tangents?: WaveTangent[]; // 1〜3 個
   areas?: WaveArea[]; // 1〜2 個
+  spans?: WaveSpan[]; // 1〜2 個
+  dtS?: number; // 図だけの時間刻み [s](ALLOWED_DT_S のどれか。省くと面の刻み。面の刻みが粗くて線が階段になるときに細かくする)
   fromS?: number; // この時刻から描く(0 より大きく durationS より小さい。省くと 0 から)
   toS?: number; // この時刻まで描く(fromS より大きく durationS 以下。省くと durationS まで。拡大図に使う)
   yFrom?: number; // 縦軸の下端(yTo と一緒に付ける。省くと値から決める。拡大図に使う。線は枠を出ないようにする)
