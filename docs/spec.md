@@ -49,6 +49,7 @@
 - 「授業向けの手直し(フェーズ 3.65)」→ [`docs/spec/3.65-classroom-fixes.md`](spec/3.65-classroom-fixes.md)
 - 「学ぶの応用編(フェーズ 3.66)」→ [`docs/spec/3.66-learn-applied.md`](spec/3.66-learn-applied.md)
 - 「学ぶの応用編 2(フェーズ 3.67)」→ [`docs/spec/3.67-learn-applied-2.md`](spec/3.67-learn-applied-2.md)
+- 「学ぶの応用編 3(フェーズ 3.68)」→ [`docs/spec/3.68-learn-applied-3.md`](spec/3.68-learn-applied-3.md)
 
 ## 素子仕様
 
