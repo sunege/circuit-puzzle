@@ -35,6 +35,15 @@ describe('mathSpec', () => {
     expect(shape(byTag('\\int_0^T v', 'msubsup')[0]!)).toBe('msubsup(mo ∫, mn 0, mi T)');
   });
 
+  it('右上が、はみ出す大文字に食い込まないように離す', () => {
+    expect(shape(spec('V_\\mathrm{e}^2'))).toBe('msubsup(mi V, mi e, mrow(mspace(), mn 2))');
+    expect(byTag('V^2', 'mspace')[0]!.attrs).toEqual({ width: '0.20em' });
+    expect(shape(spec('T^2'))).toBe('msup(mi T, mrow(mspace(), mn 2))');
+    expect(shape(spec('v^2'))).toBe('msup(mi v, mn 2)');
+    expect(shape(spec('R^2'))).toBe('msup(mi R, mn 2)');
+    expect(shape(spec('V_1'))).toBe('msub(mi V, mn 1)');
+  });
+
   it('飾り・根号', () => {
     const dot = spec('\\dot{V}');
     expect(dot.attrs).toEqual({ accent: 'true' });

@@ -19,6 +19,27 @@ const APPLY = '⁡'; // math.ts が関数名のあとに入れる、見えない
 /** 点の飾りの位置(lspace で右へ、height と voffset で字との間を空ける) */
 const DOT_PAD = { lspace: '0.1em', depth: '0', height: '0.2em', voffset: '-0.35em' };
 
+/**
+ * 斜体の大文字の右上が、字の送り幅からはみ出す量(em。STIX Two Math の実測)。
+ * ブラウザは右上の字を送り幅の位置に置くので、はみ出す字は 2 乗の 2 が食い込む。
+ */
+const OVERHANG: Record<string, number> = {
+  C: 0.02, E: 0.02, F: 0.05, H: 0.05, I: 0.05, J: 0.06, K: 0.06, M: 0.05, N: 0.07, P: 0.01,
+  T: 0.05, U: 0.07, V: 0.1, W: 0.1, X: 0.08, Y: 0.11, Z: 0.03,
+};
+/** はみ出しのほかに空ける量(em) */
+const SUP_GAP = 0.04;
+/** 右上の字の大きさ(もとの字に対する比) */
+const SUP_SCALE = 0.7;
+
+/** 右上の字。はみ出す大文字のあとは、その分だけ右へ離す(右下の字は動かさない) */
+function supSpec(base: MathNode, sup: MathNode): MathSpec {
+  const over = base.t === 'mi' && !base.upright ? OVERHANG[base.v] : undefined;
+  if (over === undefined) return mathSpec(sup);
+  const width = `${((over + SUP_GAP) / SUP_SCALE).toFixed(2)}em`;
+  return el('mrow', [{ tag: 'mspace', attrs: { width } }, mathSpec(sup)]);
+}
+
 /** 並び。関数名と引数の間は TeX と同じく細く空ける(すぐ後がかっこなら空けない) */
 function rowSpecs(nodes: MathNode[]): MathSpec[] {
   return nodes.map((n, i) => {
@@ -52,9 +73,9 @@ export function mathSpec(node: MathNode): MathSpec {
     case 'script': {
       const { sub, sup } = node;
       const base = mathSpec(node.base);
-      if (sub && sup) return el('msubsup', [base, mathSpec(sub), mathSpec(sup)]);
+      if (sub && sup) return el('msubsup', [base, mathSpec(sub), supSpec(node.base, sup)]);
       if (sub) return el('msub', [base, mathSpec(sub)]);
-      return el('msup', sup ? [base, mathSpec(sup)] : [base]);
+      return el('msup', sup ? [base, supSpec(node.base, sup)] : [base]);
     }
     case 'limits': {
       const { under, over } = node;
