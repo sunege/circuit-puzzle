@@ -205,7 +205,7 @@ describe('waveSlope・waveArea(T316)', () => {
     expect(Math.abs(waveArea(d(), '電流', 0, 0.4))).toBeLessThan(1e-7);
   });
   it('両端は線形補間、端は片側差分、ない線は Error', () => {
-    const line: WaveData = { durationS: 2, startS: 0, times: new Float64Array([0, 1, 2]), lines: [{ label: 'a', kind: 'voltage', values: new Float64Array([0, 2, 6]) }] };
+    const line: WaveData = { durationS: 2, startS: 0, endS: 2, times: new Float64Array([0, 1, 2]), lines: [{ label: 'a', kind: 'voltage', values: new Float64Array([0, 2, 6]) }] };
     expect(waveArea(line, 'a', 0.5, 1.5)).toBeCloseTo(0.5 * 1.5 + 0.5 * 3);
     expect(waveSlope(line, 'a', 0)).toBeCloseTo(2);
     expect(waveSlope(line, 'a', 1)).toBeCloseTo(3);

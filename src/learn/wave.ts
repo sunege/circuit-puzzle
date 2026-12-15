@@ -21,13 +21,14 @@ export interface WaveLine {
 export interface WaveData {
   durationS: number;
   startS: number; // 描き始める時刻(fromS。なければ 0)
-  times: Float64Array; // startS〜durationS の等間隔
+  endS: number; // 描き終わる時刻(toS。なければ durationS)
+  times: Float64Array; // startS〜endS の等間隔
   lines: WaveLine[];
 }
 
-function timesOf(durationS: number, startS: number): Float64Array {
+function timesOf(endS: number, startS: number): Float64Array {
   const t = new Float64Array(WAVE_POINTS);
-  for (let i = 0; i < WAVE_POINTS; i++) t[i] = startS + (i * (durationS - startS)) / (WAVE_POINTS - 1);
+  for (let i = 0; i < WAVE_POINTS; i++) t[i] = startS + (i * (endS - startS)) / (WAVE_POINTS - 1);
   return t;
 }
 
@@ -46,9 +47,9 @@ export function simSeries(stage: StageDef, ev: Evaluation, sim: NonNullable<Eval
   return { kind: 'voltage', values: readProbe(sim, { kind: 'voltage', node }) };
 }
 
-function lineOf(stage: StageDef, ev: Evaluation, sim: NonNullable<Evaluation['sim']>, label: string, startS: number, outLabel = label): WaveLine {
+function lineOf(stage: StageDef, ev: Evaluation, sim: NonNullable<Evaluation['sim']>, label: string, startS: number, outLabel = label, endS?: number): WaveLine {
   const series = simSeries(stage, ev, sim, label);
-  return { label: outLabel, kind: series.kind, values: sampleUniform(sim.times, series.values, WAVE_POINTS, startS) };
+  return { label: outLabel, kind: series.kind, values: sampleUniform(sim.times, series.values, WAVE_POINTS, startS, endS) };
 }
 
 /** 図の盤(`figureBoard`)を計算する。ボードが不正なら Error */
@@ -66,7 +67,8 @@ export function waveFigureData(stage: StageDef, fig: WaveFigure): WaveData {
     const { ev, sim } = figureSim(stage, fig);
     const labels = fig.probes ?? ev.probeLabels;
     const startS = fig.fromS ?? 0;
-    data = { durationS: stage.durationS, startS, times: timesOf(stage.durationS, startS), lines: labels.map((l) => lineOf(stage, ev, sim, l, startS)) };
+    const endS = fig.toS ?? stage.durationS;
+    data = { durationS: stage.durationS, startS, endS, times: timesOf(endS, startS), lines: labels.map((l) => lineOf(stage, ev, sim, l, startS, l, endS)) };
     figCache.set(fig, data);
   }
   return data;
@@ -85,7 +87,7 @@ export function tweakWaveData(stage: StageDef, card: TweakCard): WaveData {
       const ev = evaluateBoard(stage, tweakBoard(stage, card, i));
       return lineOf(stage, ev, evaluated(stage, ev, `単元のステージ ${stage.id} の選択肢 ${opt.label}`), probe, startS, opt.label);
     });
-    data = { durationS: stage.durationS, startS, times: timesOf(stage.durationS, startS), lines };
+    data = { durationS: stage.durationS, startS, endS: stage.durationS, times: timesOf(stage.durationS, startS), lines };
     tweakCache.set(card, data);
   }
   return data;
@@ -137,8 +139,9 @@ export function waveArea(data: WaveData, label: string, from: number, to: number
   return sum;
 }
 
-/** 縦軸の範囲。0 と全部の値と印の v を含み、上に 1 割ほどの余白(lo が 0 より下なら下にも)。 */
-export function waveYRange(lines: readonly WaveLine[], marks: readonly WaveMark[] = []): { lo: number; hi: number } {
+/** 縦軸の範囲。0 と全部の値と印の v を含み、上に 1 割ほどの余白(lo が 0 より下なら下にも)。fixed(拡大図の yFrom・yTo)があればそれをそのまま使う。 */
+export function waveYRange(lines: readonly WaveLine[], marks: readonly WaveMark[] = [], fixed?: { lo: number; hi: number }): { lo: number; hi: number } {
+  if (fixed) return fixed;
   let lo = 0;
   let hi = 0;
   for (const l of lines) {

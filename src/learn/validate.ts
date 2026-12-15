@@ -216,12 +216,24 @@ function wave(o: Obj, path: string): WaveFigure {
   }
   if (new Set(chosen.map((p) => p.kind)).size > 1) fail(`${path}.probes`, 'は電圧と電流を混ぜられません');
   if (o.fromS !== undefined) out.fromS = waveFromS(o.fromS, `${path}.fromS`, stage.durationS);
+  if (o.toS !== undefined) {
+    const toS = num(o.toS, `${path}.toS`);
+    if (!(toS > (out.fromS ?? 0) && toS <= stage.durationS)) fail(`${path}.toS`, `は ${out.fromS ?? 0} 秒より大きく ${stage.durationS} 秒以下でなければなりません`);
+    out.toS = toS;
+  }
+  if ((o.yFrom === undefined) !== (o.yTo === undefined)) fail(`${path}.yFrom`, 'と yTo は一緒に付けます');
+  if (o.yFrom !== undefined && o.yTo !== undefined) {
+    out.yFrom = num(o.yFrom, `${path}.yFrom`);
+    out.yTo = num(o.yTo, `${path}.yTo`);
+    if (!(out.yFrom < out.yTo)) fail(`${path}.yTo`, `は yFrom(${out.yFrom})より大きくなければなりません`);
+  }
+  const endS = out.toS ?? stage.durationS;
   if (o.marks !== undefined) {
     const list = arr(o.marks, `${path}.marks`);
     if (list.length > 4) fail(`${path}.marks`, 'は 4 個までです');
-    out.marks = list.map((m, i) => waveMark(m, `${path}.marks[${i}]`, stage.durationS, out.fromS ?? 0));
+    out.marks = list.map((m, i) => waveMark(m, `${path}.marks[${i}]`, endS, out.fromS ?? 0));
   }
-  const drawn: DrawnLines = { names: out.probes ?? stage.probes.map((p) => p.label), fromS: out.fromS ?? 0, durationS: stage.durationS };
+  const drawn: DrawnLines = { names: out.probes ?? stage.probes.map((p) => p.label), fromS: out.fromS ?? 0, durationS: endS };
   if (o.tangents !== undefined) out.tangents = waveList(o.tangents, `${path}.tangents`, 3, (v, p) => waveTangent(v, p, drawn));
   if (o.areas !== undefined) out.areas = waveList(o.areas, `${path}.areas`, 2, (v, p) => waveArea(v, p, drawn));
   return out;

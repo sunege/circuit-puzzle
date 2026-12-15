@@ -160,14 +160,14 @@ function figureShapes(data: WaveData, fig: WaveFigure): Pick<WaveSvgInput, 'tang
 export function waveFigureEl(fig: WaveFigure): HTMLElement {
   const data = waveFigureData(getLessonStage(fig.stage), fig);
   const lines = figureLines(data.lines);
-  const range = waveYRange(data.lines, fig.marks);
+  const range = waveYRange(data.lines, fig.marks, fig.yFrom !== undefined && fig.yTo !== undefined ? { lo: fig.yFrom, hi: fig.yTo } : undefined);
   const notes = [
     ...(fig.marks ?? []).map((m) => m.text),
     ...(fig.tangents ?? []).map((t) => (t.text !== undefined ? `接線: ${t.text}` : '接線')),
     ...(fig.areas ?? []).map((a) => (a.text !== undefined ? `面積: ${a.text}` : '面積')),
   ];
-  const label = `時間のグラフ(${data.startS}〜${data.durationS} 秒)${notes.map((n) => `、${n}`).join('')}`;
-  const svg = waveSvg({ startS: data.startS, durationS: data.durationS, times: data.times, lines, range, marks: fig.marks, ...figureShapes(data, fig), label });
+  const label = `時間のグラフ(${data.startS}〜${data.endS} 秒)${notes.map((n) => `、${n}`).join('')}`;
+  const svg = waveSvg({ startS: data.startS, durationS: data.endS, times: data.times, lines, range, marks: fig.marks, ...figureShapes(data, fig), label });
   return h(
     'figure',
     { class: 'learn-figure learn-wave' },

@@ -48,7 +48,7 @@ describe('第 12 章のデータ', () => {
     expect(c12.applied).toBe(true);
     expect(c12.worlds).toEqual([9]);
     expect(c12.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(c12.lessons.map((l) => l.cards.length)).toEqual([8, 9, 8, 6, 7, 8, 8, 8]);
+    expect(c12.lessons.map((l) => l.cards.length)).toEqual([8, 9, 8, 6, 7, 10, 8, 8]);
     expect(lessonNo('c12-series')).toBe('12-8');
     expect(chaptersForWorld(9)).toEqual([c12]);
   });
@@ -133,6 +133,24 @@ describe('第 12 章の図の数値', () => {
     near(maxOf(d, 'C の電流'), 49e-3, 0.05);
     near(minOf(d, 'C の電流'), -11.4e-3, 0.03);
     near(maxOf(dataOf(715, ['C の電流']), 'C の電流'), 0.5, 0.03);
+  });
+  it('12-6 の拡大図: 描く範囲 toS・縦軸 yFrom〜yTo に線と印が収まり、見積もりの式の数値が通る', () => {
+    const figs = getLesson('c12-ripple').cards.flatMap((c) => (c.kind === 'text' && c.figure?.kind === 'wave' && c.figure.toS !== undefined ? [c.figure] : []));
+    expect(figs.length).toBe(3);
+    for (const f of figs) {
+      const d = waveFigureData(getLessonStage(f.stage), f);
+      expect(d.endS).toBeCloseTo(0.5333, 6);
+      expect(d.times[d.times.length - 1]).toBeCloseTo(0.5333, 6);
+      if (f.yFrom === undefined || f.yTo === undefined) continue;
+      expect([f.yFrom, f.yTo]).toEqual([11.32, 11.41]);
+      expect(minOf(d, 'OUT')).toBeGreaterThan(f.yFrom);
+      expect(maxOf(d, 'OUT')).toBeLessThan(f.yTo);
+      for (const m of f.marks ?? []) if (m.v !== undefined) expect(m.v > f.yFrom && m.v < f.yTo).toBe(true);
+    }
+    // 放電の塗り: 電流 −11.4 mA × 約 6 ms ≒ 放電した電荷(−68 µC)。見積もりの半周期(8.3 ms)なら −95 µC → ÷ 1000 µF = 0.095 V
+    const cur = dataOf(715, ['C の電流'], { fromS: 0.5, toS: 0.5333 });
+    near(waveArea(cur, 'C の電流', 0.5053, 0.5113), -11.4e-3 * 0.006, 0.05);
+    near((11.4e-3 * (1 / 120)) / 1e-3, 0.095, 0.01);
   });
   it('716: ツェナーの定電圧', () => {
     const d = dataOf(716, ['OUT', 'ツェナーの電流'], { fromS: 0.1 });

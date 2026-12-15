@@ -155,6 +155,14 @@ describe('目盛り', () => {
     expect(small.x0).toBeLessThan(WAVE_PLOT.x1 - 150);
     expect(plotFor(valueTicks(0, 9, 'voltage').map((v) => v.label)).x0).toBe(WAVE_PLOT.x0);
   });
+  it('拡大図の縦軸(11.32〜11.41 V)は、目盛りの文字が隣と同じにならない', () => {
+    const labels = valueTicks(11.32, 11.41, 'voltage').map((v) => v.label);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(labels).toContain('11.32 V');
+    expect(labels).toContain('11.40 V');
+    // 重ならないときは今までの文字(有効数字 3 桁)のまま
+    expect(valueTicks(0, 12, 'voltage').map((v) => v.label)).toEqual(['0', '2 V', '4 V', '6 V', '8 V', '10 V', '12 V']);
+  });
   it('寸法は定数どおり', () => {
     expect(WAVE_W / WAVE_H).toBeGreaterThan(1.5);
   });

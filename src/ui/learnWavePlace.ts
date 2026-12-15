@@ -240,7 +240,20 @@ export function timeTicks(startS: number, durationS: number, plot: Box = WAVE_PL
 export function valueTicks(lo: number, hi: number, kind: 'voltage' | 'current'): Tick[] {
   const k = kind === 'current' ? 1000 : 1;
   const unit = kind === 'current' ? 'mA' : 'V';
-  return niceTicks(lo * k, hi * k, 5).map((v) => ({ value: v / k, label: v === 0 ? '0' : `${fmtTick(v)} ${unit}` }));
+  const vals = niceTicks(lo * k, hi * k, 5);
+  const labels = tickLabels(vals);
+  return vals.map((v, i) => ({ value: v / k, label: v === 0 ? '0' : `${labels[i]} ${unit}` }));
+}
+
+/** 目盛りの数字。有効数字 3 桁(fmtTick)で隣と同じになるとき(拡大図の 11.32・11.34 V など)は、違いが出る桁まで増やす。 */
+function tickLabels(vals: readonly number[]): string[] {
+  const plain = vals.map(fmtTick);
+  if (new Set(plain).size === plain.length) return plain;
+  for (let digits = 1; digits <= 8; digits++) {
+    const fixed = vals.map((v) => v.toFixed(digits));
+    if (new Set(fixed).size === fixed.length) return fixed;
+  }
+  return plain;
 }
 
 /** 印の値の文字(図の外に出さない確認用)。 */

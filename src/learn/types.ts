@@ -89,6 +89,9 @@ export interface WaveFigure {
   tangents?: WaveTangent[]; // 1〜3 個
   areas?: WaveArea[]; // 1〜2 個
   fromS?: number; // この時刻から描く(0 より大きく durationS より小さい。省くと 0 から)
+  toS?: number; // この時刻まで描く(fromS より大きく durationS 以下。省くと durationS まで。拡大図に使う)
+  yFrom?: number; // 縦軸の下端(yTo と一緒に付ける。省くと値から決める。拡大図に使う。線は枠を出ないようにする)
+  yTo?: number; // 縦軸の上端(yFrom より大きい)
   caption?: string;
 }
 /** 回路記号の図の 1 つ(T181)。part・ground・alt はちょうど 1 つ */
