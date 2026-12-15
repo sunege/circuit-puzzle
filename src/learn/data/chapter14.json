@@ -886,13 +886,24 @@
           "kind": "text",
           "title": "ダイオードを外すと",
           "figure": {
-            "kind": "wave",
-            "stage": 734,
-            "show": "reference",
-            "probes": [
-              "OP 出力",
-              "OUT"
-            ]
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "circuit",
+                "stage": 734,
+                "show": "reference"
+              },
+              {
+                "kind": "wave",
+                "stage": 734,
+                "show": "reference",
+                "probes": [
+                  "OP 出力",
+                  "OUT"
+                ]
+              }
+            ],
+            "caption": "ベースを両方ともオペアンプの出力につないだ回路と、その波形"
           },
           "body": [
             "ベースを両方ともオペアンプの出力に直結し、帰りの抵抗もオペアンプの出力からとった回路です(図の「OP 出力」がオペアンプの出力)。",
