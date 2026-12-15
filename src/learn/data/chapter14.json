@@ -329,12 +329,12 @@
             ],
             "callouts": [
               {
-                "part": "p2",
-                "text": "Rf(帰り)"
-              },
-              {
                 "part": "p3",
                 "text": "Rs(GND へ)"
+              },
+              {
+                "part": "p2",
+                "text": "Rf(帰り)"
               }
             ]
           },
