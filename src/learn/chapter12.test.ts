@@ -157,6 +157,14 @@ describe('第 12 章の図の数値', () => {
     within(d, 'OUT', 5.11, 5.11, 0.02);
     near(minOf(d, 'ツェナーの電流'), 5.3e-3, 0.05);
     near(maxOf(d, 'ツェナーの電流'), 7.9e-3, 0.05);
+    // 立ち上がり(コンデンサが充電中。0.1 秒ごろの 1 周期は 5.3〜6.1 mA)と、落ち着いたあとのリップルの揺れ(0.3 秒ごろの 1 周期)は別
+    const early = dataOf(716, ['OUT', 'ツェナーの電流'], { fromS: 0.1, toS: 0.1167 });
+    near(minOf(early, 'ツェナーの電流'), 5.3e-3, 0.05);
+    const late = dataOf(716, ['OUT', 'ツェナーの電流'], { fromS: 0.2833 });
+    near(minOf(late, 'ツェナーの電流'), 7.7e-3, 0.03);
+    near(maxOf(late, 'ツェナーの電流'), 7.9e-3, 0.03);
+    expect(rippleOf(late, 'ツェナーの電流')).toBeLessThan(0.3e-3);
+    expect(rippleOf(late, 'OUT')).toBeLessThan(1e-3);
     const heavy = dataOf(716, ['OUT', 'ツェナーの電流'], { fromS: 0.1, set: { r1: 100 } });
     expect(maxOf(heavy, 'OUT')).toBeLessThan(1.905); // 「1.9 V 以下」は小数 2 桁の丸め(実測 1.902 V)
     expect(maxOf(heavy, 'ツェナーの電流')).toBeCloseTo(0, 5);
