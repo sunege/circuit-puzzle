@@ -26,3 +26,6 @@
 ほかの関数(`mod`・和の記号など)、図の種類(T329〜T331)。
 
 ## 実装メモ
+- `FUNCS` に `sgn: Math.sign`・`floor: Math.floor` を足しただけ。`RESERVED_NAMES` には自動で入る。
+- 3.67 の 2 節の関数一覧に 1 行書き足した。
+- params に `sgn`・`floor` を使うと不正になるテストは `plot.test.ts` の不正の表に足した(式の計算のテストは `expr.test.ts`)。

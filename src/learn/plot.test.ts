@@ -32,6 +32,8 @@ describe('関数のグラフの検証(T321)', () => {
     [{ curves: [{ y: 'x', label: 'a'.repeat(13) }] }, 'label は 12 文字まで'],
     [{ curves: Array.from({ length: 5 }, () => ({ y: 'x' })) }, 'curves は 1〜4 個'],
     [{ params: { pi: 3 } }, '予約されています'],
+    [{ params: { sgn: 1 } }, '予約されています'],
+    [{ params: { floor: 1 } }, '予約されています'],
     [{ params: { '1a': 3 } }, '英字で始まる'],
     [{ x: { from: 1, to: 1 } }, 'より大きく'],
     [{ x: { from: 0, to: 1, step: 0 } }, 'step は 0 より大きい'],

@@ -17,6 +17,17 @@ describe('式の計算(T321)', () => {
     expect(run('ln(e)')).toBeCloseTo(1);
   });
 
+  it('sgn と floor(T328)', () => {
+    expect(run('sgn(x)', { x: -2 })).toBe(-1);
+    expect(run('sgn(x)', { x: 0 })).toBe(0);
+    expect(run('sgn(x)', { x: 3 })).toBe(1);
+    expect(run('floor(2.7)')).toBe(2);
+    expect(run('floor(-0.5)')).toBe(-1);
+    const saw = 'x/pi - 2*floor((x+pi)/(2*pi))';
+    expect(run(saw, { x: Math.PI / 2 })).toBeCloseTo(0.5);
+    expect(run(saw, { x: (3 * Math.PI) / 2 })).toBeCloseTo(-0.5);
+  });
+
   it('計算できない点はそのまま返す', () => {
     expect(run('1/x', { x: 0 })).toBe(Infinity);
     expect(run('sqrt(-1)')).toBeNaN();

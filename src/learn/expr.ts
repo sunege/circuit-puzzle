@@ -21,6 +21,8 @@ const FUNCS = {
   log10: Math.log10,
   sqrt: Math.sqrt,
   abs: Math.abs,
+  sgn: Math.sign,
+  floor: Math.floor,
 } as const;
 type FuncName = keyof typeof FUNCS;
 
