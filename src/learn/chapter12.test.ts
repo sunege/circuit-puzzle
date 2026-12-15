@@ -169,6 +169,18 @@ describe('第 12 章の図の数値', () => {
     expect(maxOf(heavy, 'OUT')).toBeLessThan(1.905); // 「1.9 V 以下」は小数 2 桁の丸め(実測 1.902 V)
     expect(maxOf(heavy, 'ツェナーの電流')).toBeCloseTo(0, 5);
     expect(minOf(tweakOf('c12-zener'), '220 Ω')).toBeGreaterThanOrEqual(15e-3);
+    // 「抵抗の選び方」の表: 0.3 秒ごろの 1 周期(R = 220 Ω・470 Ω・1 kΩ)
+    const tableRows: [number, number, number, number][] = [
+      [220, 18.8e-3, 19.4e-3, 5.14],
+      [470, 7.7e-3, 7.9e-3, 5.12],
+      [1000, 1.4e-3, 1.5e-3, 5.1],
+    ];
+    for (const [r, lo, hi, out] of tableRows) {
+      const row = dataOf(716, ['OUT', 'ツェナーの電流'], { fromS: 0.2833, set: { p1: r } });
+      near(minOf(row, 'ツェナーの電流'), lo, 0.04); // 表は小数 1 桁の丸め(1.467 → 1.5)
+      near(maxOf(row, 'ツェナーの電流'), hi, 0.04);
+      near(maxOf(row, 'OUT'), out, 0.002);
+    }
   });
   it('717: 重くなっても同じ電圧', () => {
     within(dataOf(717, ['OUT'], { fromS: 0.05 }), 'OUT', 4.4, 4.41, 0.01);
