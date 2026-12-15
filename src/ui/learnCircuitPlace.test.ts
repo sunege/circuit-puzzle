@@ -24,6 +24,29 @@ function setup(lessonId: string, title: string) {
   return { stage, board, markers, content, fig };
 }
 
+describe('placeNotes: 印のタグを外に出した札(tagOut)', () => {
+  for (const id of [733, 734]) {
+    it(`ステージ ${id}: OP 出力の札は、点の右に外れて斜めの引き出し線で、札は部品・ほかの印に重ならない`, () => {
+      const fig: CircuitFigure = { kind: 'circuit', stage: id, show: 'reference', tagOut: ['OP 出力'] };
+      const stage = getLessonStage(id);
+      const board = withStageFixtures(stage, figureBoard(stage, fig));
+      const markers = stageMarkers(stage, board);
+      const content = contentBounds(board, markers, stage.board.cols, stage.board.rows, 0.6, 4);
+      const font = figureFont(content);
+      const pin = anchorPin(board, markers, { marker: 'OP 出力' })!;
+      const bare = markers.map((m) => (m.label === 'OP 出力' ? { ...m, label: '' } : m));
+      const { placed, rest } = placeNotes(board, bare, [{ kind: 'callout', text: 'OP 出力', pin, tag: true }], grow(toEdges(content), 20, 40), boardRect(stage.board.cols, stage.board.rows), font);
+      expect(rest).toEqual([]);
+      const n = placed[0]!;
+      expect(n.rect.x0).toBeGreaterThan(pin.x + 6); // 札が点の真上・真下でなく右にずれる → 引き出し線は斜め
+      const gap = Math.max(0, pin.y - n.rect.y1, n.rect.y0 - pin.y);
+      expect(n.rect.x0 - pin.x).toBeGreaterThanOrEqual(0.45 * gap - 1e-6); // 鉛直から 24° 以上かたむく
+      for (const p of board.parts) expect(overlap(n.rect, bodyRect(p)), p.id).toBe(false);
+      for (const m of markers.filter((k) => !k.rail && k.label !== 'OP 出力')) expect(overlap(n.rect, scaledMarkerRect(m, markers, font)), m.label).toBe(false);
+    });
+  }
+});
+
 describe('placeNotes', () => {
   it('吹き出しと札が重ならず、部品にも重ならない(1-3 抵抗を求める + 札)', () => {
     const { stage, board, markers, content } = setup('c1-ohm', '抵抗を求める');

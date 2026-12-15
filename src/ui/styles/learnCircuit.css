@@ -58,6 +58,19 @@
   stroke-dasharray: 5 3; /* 配線と見まちがえないように破線 */
 }
 
+/* 印のタグを外に出した札(tagOut): 前の単元などの OUT のタグと同じオレンジ */
+.board-svg .fig-tag .fig-box {
+  fill: var(--out);
+}
+
+.board-svg .fig-tag .fig-text {
+  fill: var(--out-text);
+}
+
+.board-svg .fig-tag .fig-leader {
+  stroke: var(--out);
+}
+
 .board-svg .fig-pin {
   fill: var(--accent);
 }

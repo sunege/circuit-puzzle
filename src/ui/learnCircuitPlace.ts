@@ -35,6 +35,8 @@ export interface FigureNote {
   pin: { x: number; y: number };
   /** 電流の札だけ: 付け先の候補(長い区間から。pin は最初の候補) */
   spots?: NoteSpot[];
+  /** 印のタグを外に出したもの(tagOut): 印のタグと同じオレンジで描き、引き出し線が斜めになるよう、ピンの右上・右下に置く(引き出し線は鉛直から 24° 以上かたむく) */
+  tag?: true;
 }
 
 export interface PlacedNote extends FigureNote {
@@ -190,16 +192,16 @@ const leaderEnd = (pin: Pt, rect: Rect): Pt => ({ x: Math.min(Math.max(pin.x, re
  * 引き出し線(ピン → 札の縁)が、配線か部品の記号を横切るか(ピンが乗っている配線・部品は除く)。横切ると配線と見まちがえる。
  * texts を渡すと、値の文字(大きくしたもの)にかかる場合も横切るとみなす(T160)。
  */
-export function leaderCrosses(board: BoardState, pin: Pt, rect: Rect, texts: readonly Rect[] = []): boolean {
+export function leaderCrosses(board: BoardState, pin: Pt, rect: Rect, texts: readonly Rect[] = [], wiresOk = false, partsOk = false): boolean {
   const end = leaderEnd(pin, rect);
   if (Math.hypot(end.x - pin.x, end.y - pin.y) < 1) return false;
-  for (const w of board.wires) {
+  for (const w of wiresOk ? [] : board.wires) {
     const a = { x: w.from.x * CELL, y: w.from.y * CELL };
     const b = { x: w.to.x * CELL, y: w.to.y * CELL };
     if (segmentsCross(a, b, pin, pin)) continue; // ピンが乗っている配線
     if (segmentsCross(a, b, pin, end)) return true;
   }
-  for (const part of board.parts) {
+  for (const part of partsOk ? [] : board.parts) {
     const r = bodyRect(part);
     if (insideRect(r, pin)) continue;
     if (segmentHitsRect(r, pin, end)) return true;
@@ -224,6 +226,20 @@ function placeOne(
   const over = 16 + h / 2; // ピンをこれだけ上下にずらすと、下・上の候補がピンを中心にした位置になる
   // 電流の札は、まず長い区間から順にそのそば(遊ぶ画面と同じ)。次に最初の付け先のまわりを、ピンをずらして探す。
   // ピンの上に重ねる位置を先に試す(部品・印のピンでは部品・印に重なるので選ばれない。格子の点の吹き出しが、切れた所などの上に乗る)
+  // 印のタグの札(tag)は、引き出し線が配線に沿わないよう、ピンの少し右の上か下に置く(札の左端がピンより右 = 線は斜めになる)
+  // 札の置き場所の候補(ピンの右の上・下。引き出し線は鉛直から 24° 以上かたむく)。ピンに近い順
+  const tagRects: Rect[] = [];
+  if (note.tag) {
+    const p = note.pin;
+    for (let up = -200; up <= 200; up += 10) {
+      for (let dx = 20; dx <= 220; dx += 10) {
+        const rect = { x0: p.x + dx, y0: p.y + up - h / 2, x1: p.x + dx + w, y1: p.y + up + h / 2 };
+        const gap = Math.max(0, p.y - rect.y1, rect.y0 - p.y);
+        if (dx >= 0.45 * gap) tagRects.push(rect);
+      }
+    }
+    tagRects.sort((a, b) => Math.hypot(a.x0 - p.x, (a.y0 + a.y1) / 2 - p.y) - Math.hypot(b.x0 - p.x, (b.y0 + b.y1) / 2 - p.y));
+  }
   const tries: { spot: NoteSpot; dx: number; dy: number }[] = [
     ...spots.map((spot) => ({ spot, dx: 0, dy: 0 })),
     ...[[0, over] as const, [0, -over] as const, ...PIN_SHIFTS.slice(1).map(([dx, dy]) => [dx * CELL, dy * CELL] as const)].map(([dx, dy]) => ({
@@ -237,6 +253,11 @@ function placeOne(
   let fallback: { rect: Rect; spot: NoteSpot } | null = null;
   for (const wide of wideX > 0 ? [0, wideX] : [0]) {
     const vis = wide === 0 ? visible : { ...visible, x0: visible.x0 - wide, x1: visible.x1 + wide };
+    // 印のタグの札: 配線や部品の枠とは斜めに交わってよい(沿って重なるのが困る)が、値の文字は横切らない
+    for (const cand of note.tag ? tagRects : []) {
+      const { rect, free } = placeCalloutScored(board, markers, note.pin, w, used, vis, h, bounds, [cand]);
+      if (free && !leaderCrosses(board, note.pin, rect, texts, true, true)) return { rect, spot: spots[0] };
+    }
     for (const { spot, dx, dy } of tries) {
       const { rect, free } = placeCalloutScored(board, markers, { x: spot.pin.x + dx, y: spot.pin.y + dy }, w, used, vis, h, bounds);
       if (!free) continue;

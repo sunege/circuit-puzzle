@@ -311,6 +311,7 @@ export function placeCalloutScored(
   visible?: Rect,
   height = CALLOUT_H,
   bounds?: Rect,
+  only?: Rect[], // あれば、この候補だけを試す(図が置き場所を自分で決めるとき)
 ): { rect: Rect; free: boolean } {
   // 動かない障害物(配線・端子・値の文字・鍵の印)は覚えたものを写して使う(足すのは taken と visible の帯だけ)
   const obstacles = [...staticCalloutObstacles(board, markers, bounds)];
@@ -331,7 +332,7 @@ export function placeCalloutScored(
   const h = height;
   const box = (x0: number, y0: number): Rect => ({ x0, y0, x1: x0 + width, y1: y0 + h });
   // 右・左・上・下、続いて斜め(上と下の候補が配線や記号に重なる狭い所の逃げ場)の順に試す
-  const cands: Rect[] = [
+  const cands: Rect[] = only ?? [
     box(pin.x + 14, pin.y - h / 2),
     box(pin.x - 14 - width, pin.y - h / 2),
     box(pin.x - width / 2, pin.y - 16 - h),

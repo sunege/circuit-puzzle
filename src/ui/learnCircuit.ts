@@ -99,10 +99,10 @@ function noteEl(n: PlacedNote, font: number): SVGGElement {
   }
   return s(
     'g',
-    { class: n.kind === 'callout' ? 'fig-callout' : 'fig-reading' },
+    { class: n.kind === 'callout' ? `fig-callout${n.tag ? ' fig-tag' : ''}` : 'fig-reading' },
     n.leader ? s('line', { class: 'fig-leader', ...n.leader }) : null,
-    n.kind === 'callout' ? s('circle', { class: 'fig-pin', cx: n.pin.x, cy: n.pin.y, r: 3.5 }) : null,
-    s('rect', { class: 'fig-box', x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: n.kind === 'callout' ? 8 : 5 }),
+    n.kind === 'callout' && !n.tag ? s('circle', { class: 'fig-pin', cx: n.pin.x, cy: n.pin.y, r: 3.5 }) : null,
+    s('rect', { class: 'fig-box', x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: n.tag ? 4 : n.kind === 'callout' ? 8 : 5 }),
     s('text', { class: 'fig-text', x: (x0 + x1) / 2, y: cy, 'font-size': font }, n.text),
   );
 }
@@ -273,7 +273,7 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   highlight(svg, fig.highlight ?? []);
 
   // 札・吹き出しで表示の範囲が広がって図が縮むなら、文字を大きくして置き直す(settleFont)
-  const notes = [...notesOf(stage, fig, board, markers, ev), ...[...tagOut].map((label): FigureNote => ({ kind: 'callout', text: label, pin: anchorPin(board, markers, { marker: label }) ?? { x: 0, y: 0 } })), ...(fig.currents && source ? currentNotes(source, board, markers, t) : [])];
+  const notes = [...notesOf(stage, fig, board, markers, ev), ...[...tagOut].map((label): FigureNote => ({ kind: 'callout', text: label, pin: anchorPin(board, markers, { marker: label }) ?? { x: 0, y: 0 }, tag: true })), ...(fig.currents && source ? currentNotes(source, board, markers, t) : [])];
   // 値の文字は図で動かす(applyFont)ので、動かしたあとの箱(labelRects)も避ける
   let applied = base.font;
   let last: BoxRect = content;
