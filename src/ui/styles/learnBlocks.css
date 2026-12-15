@@ -51,6 +51,7 @@
 }
 
 .learn-pair-item.is-plot,
+.learn-pair-item.is-response,
 .learn-pair-item.is-wave {
   flex: 3 1 260px;
 }

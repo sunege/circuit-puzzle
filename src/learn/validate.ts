@@ -13,6 +13,7 @@ import { plotFigure } from './validatePlot';
 import { phasorFigure } from './validatePhasor';
 import { bodeFigure } from './validateBode';
 import { polesFigure } from './validatePoles';
+import { responseFigure } from './validateResponse';
 import { blocksFigure } from './validateBlocks';
 import { tableOf } from './validateTable';
 import { LEVEL_PARTS } from './types';
@@ -369,6 +370,9 @@ function single(o: Obj, path: string): SingleFigure {
     case 'poles':
       out = polesFigure(o, path);
       break;
+    case 'response':
+      out = responseFigure(o, path);
+      break;
     case 'blocks':
       out = blocksFigure(o, path);
       break;
@@ -379,7 +383,7 @@ function single(o: Obj, path: string): SingleFigure {
       break;
     }
     default:
-      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol・plot・phasor・bode・poles・blocks・pair のどれかでなければなりません');
+      return fail(`${path}.kind`, 'は circuit・wave・levels・illust・table・symbol・plot・phasor・bode・poles・response・blocks・pair のどれかでなければなりません');
   }
   if (o.caption !== undefined) out.caption = rich(o.caption, `${path}.caption`);
   return out;

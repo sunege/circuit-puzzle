@@ -76,8 +76,8 @@ function piTicks(from: number, to: number): Tick[] {
   return out;
 }
 
-/** 曲線の値に 0 を含めて上下に 5% を足し、目盛りの区切りに広げる */
-function autoRange(curves: (number | null)[][]): [number, number] {
+/** 曲線の値に 0 を含めて上下に 5% を足し、目盛りの区切りに広げる(応答の図も使う) */
+export function autoRange(curves: (number | null)[][]): [number, number] {
   let min = 0;
   let max = 0;
   for (const c of curves) {

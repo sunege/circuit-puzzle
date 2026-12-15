@@ -11,6 +11,7 @@ import { levelsFigureEl } from '../learnLevels';
 import { plotFigureEl } from '../learnPlot';
 import { phasorFigureEl } from '../learnPhasor';
 import { polesFigureEl } from '../learnPoles';
+import { responseFigureEl } from '../learnResponse';
 import { symbolFigureEl } from '../learnSymbol';
 import { tableFigureEl } from '../learnTable';
 
@@ -36,6 +37,8 @@ function singleEl(figure: SingleFigure): HTMLElement {
       return bodeFigureEl(figure);
     case 'poles':
       return polesFigureEl(figure);
+    case 'response':
+      return responseFigureEl(figure);
     case 'blocks':
       return blocksFigureEl(figure);
   }

@@ -1,0 +1,94 @@
+/* 単元の応答の図(T330)。線の色と種類は関数のグラフ(learnPlot.css)と同じ並び */
+.learn-response .response-svg {
+  display: block;
+  width: 100%;
+  max-width: 400px; /* 文字が 16 px を超えない大きさ */
+  height: auto;
+  margin: 0 auto;
+}
+
+.response-svg .rs-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.response-svg .rs-zero {
+  stroke: var(--text-dim);
+  stroke-width: 1.2;
+}
+
+.response-svg .rs-tick,
+.response-svg .rs-axis {
+  fill: var(--text-dim);
+}
+
+.response-svg .rs-line {
+  fill: none;
+  stroke: var(--out);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.response-svg .rs-line.c1 {
+  stroke: var(--out-2);
+}
+
+.response-svg .rs-line.c2 {
+  stroke: var(--out-3);
+  stroke-dasharray: 9 3 2 3;
+}
+
+/* ステップの入力の高さ(y = 1) */
+.response-svg .rs-input {
+  stroke: var(--text-dim);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.response-svg .rs-mark {
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+/* 回路で測った点。線の色で、縁を地の色にして線と分ける */
+.response-svg .rs-dot {
+  fill: var(--out);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.response-svg .rs-dot.c1 {
+  fill: var(--out-2);
+}
+
+.response-svg .rs-dot.c2 {
+  fill: var(--out-3);
+}
+
+.response-svg .rs-mark-text,
+.response-svg .rs-point-text {
+  fill: var(--accent);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.response-svg .rs-point-text {
+  fill: var(--out);
+}
+
+.response-svg .rs-point-text.c1 {
+  fill: var(--out-2);
+}
+
+.response-svg .rs-point-text.c2 {
+  fill: var(--out-3);
+}
+
+.learn-choice-fig .learn-response .response-svg {
+  width: 100%;
+  max-height: 160px;
+}

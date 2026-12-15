@@ -200,6 +200,17 @@ export interface PolesFigure {
   values?: true; // 極・零点の座標の札
   caption?: string;
 }
+/** 応答の図(T330): H(s) にステップかインパルスを入れたときの出力。曲線の書き方は BodeCurve と同じ */
+export interface ResponseFigure {
+  kind: 'response';
+  input: 'step' | 'impulse';
+  curves: BodeCurve[]; // 1〜3 個。den は 2〜5 個、num は den 以下(インパルスは den より少ない)
+  params?: Record<string, number>;
+  tMax: number; // [s]。0 から tMax まで描く
+  marks?: { t: number; text: string }[]; // 0〜3 個。縦の破線(0 < t ≤ tMax)
+  points?: { curve?: number; t: number; y: number; text?: string }[]; // 0〜12 個。回路で測った値(丸)
+  caption?: string;
+}
 /** ブロック線図の箱 1 つ(ゲート 71) */
 export interface BlockItem {
   label: string; // 箱の中(10 文字まで)
@@ -213,7 +224,7 @@ export interface BlocksFigure {
   caption?: string;
 }
 /** 1 つの図 */
-export type SingleFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure | BodeFigure | PolesFigure | BlocksFigure;
+export type SingleFigure = CircuitFigure | LevelsFigure | IllustFigure | WaveFigure | TableFigure | SymbolFigure | PlotFigure | PhasorFigure | BodeFigure | PolesFigure | ResponseFigure | BlocksFigure;
 /** 2 つの図を横に並べる(ゲート 71。狭い画面では縦に積む)。caption は 2 つの下に 1 つ */
 export interface PairFigure {
   kind: 'pair';
