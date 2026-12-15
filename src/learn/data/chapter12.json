@@ -1495,7 +1495,7 @@
             "probes": [
               "ツェナーの電流"
             ],
-            "fromS": 0.1
+            "fromS": 0.25
           },
           "unit": "mW",
           "answer": 40,
