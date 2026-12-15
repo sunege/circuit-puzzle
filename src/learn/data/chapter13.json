@@ -298,16 +298,17 @@
             "kind": "plot",
             "x": {
               "from": 0,
-              "to": 0.04,
-              "label": "時間 [s]"
+              "to": 40,
+              "label": "時間 [ms]",
+              "step": 10
             },
             "curves": [
               {
-                "y": "sin(2*pi*50*x)",
+                "y": "sin(2*pi*0.05*x)",
                 "label": "sin ωt"
               },
               {
-                "y": "sin(2*pi*50*x-pi/2)",
+                "y": "sin(2*pi*0.05*x-pi/2)",
                 "label": "π/2 遅れ",
                 "dash": true
               }
@@ -1862,22 +1863,32 @@
           "kind": "number",
           "title": "遅れを時間に",
           "figure": {
-            "kind": "wave",
-            "stage": 721,
-            "show": "reference",
-            "probes": [
-              "入力",
-              "C の電圧"
-            ],
-            "fromS": 1,
-            "marks": [
+            "kind": "pair",
+            "figures": [
               {
-                "t": 1.25,
-                "text": "入力の山"
+                "kind": "circuit",
+                "stage": 721,
+                "show": "reference"
               },
               {
-                "t": 1.339,
-                "text": "C の山"
+                "kind": "wave",
+                "stage": 721,
+                "show": "reference",
+                "probes": [
+                  "入力",
+                  "C の電圧"
+                ],
+                "fromS": 1,
+                "marks": [
+                  {
+                    "t": 1.25,
+                    "text": "入力の山"
+                  },
+                  {
+                    "t": 1.339,
+                    "text": "C の山"
+                  }
+                ]
               }
             ]
           },
@@ -2052,10 +2063,12 @@
                 "y": 0.7071,
                 "text": "0.707"
               }
-            ]
+            ],
+            "caption": "|H| = 1 から 1/√2 倍(電力は半分)に下がる所が ωRC = 1"
           },
           "body": [
-            "$\\omega RC = 1$ になる周波数を**カットオフ周波数**(cutoff frequency)$f_\\mathrm{c}$ といいます。",
+            "通る側(ここでは低い周波数)の $|H| = 1$ から、出力の**電力が半分**になる周波数を**カットオフ周波数**(cutoff frequency)$f_\\mathrm{c}$ といいます。電力は電圧の 2 乗なので、電圧は $\\frac{1}{\\sqrt{2}}$ 倍(0.707 倍)です。",
+            "この回路では、$|H| = \\frac{1}{\\sqrt{1 + (\\omega RC)^2}}$ が $\\frac{1}{\\sqrt{2}}$ になるのは $\\omega RC = 1$ のときです。",
             {
               "kind": "formula",
               "tex": "f_\\mathrm{c} = \\frac{1}{2\\pi RC}"

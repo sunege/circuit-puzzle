@@ -72,7 +72,7 @@ describe('第 13 章のデータ', () => {
     const n = countFigures();
     expect(n['phasor']).toBe(22);
     expect(n['bode']).toBe(6);
-    expect(n['pair']).toBe(2);
+    expect(n['pair']).toBe(3);
     expect(n['blocks']).toBe(2);
     expect(n['plot']).toBeGreaterThanOrEqual(1);
   });
