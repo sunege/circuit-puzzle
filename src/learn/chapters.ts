@@ -22,6 +22,7 @@ import chapter13 from './data/chapter13.json';
 import chapter14 from './data/chapter14.json';
 import chapter15 from './data/chapter15.json';
 import chapter16 from './data/chapter16.json';
+import chapter17 from './data/chapter17.json';
 
 function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: string }): TweakOption {
   const o = obj(v, path);
@@ -229,7 +230,7 @@ let cache: ChapterDef[] | null = null;
 export function allChapters(): ChapterDef[] {
   if (!cache) {
     const seen = new Set<string>();
-    const chapters = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen), parseChapter(chapter6, seen), parseChapter(chapter7, seen), parseChapter(chapter8, seen), parseChapter(chapter9, seen), parseChapter(chapter10, seen), parseChapter(chapter11, seen), parseChapter(chapter12, seen), parseChapter(chapter13, seen), parseChapter(chapter14, seen), parseChapter(chapter15, seen), parseChapter(chapter16, seen)];
+    const chapters = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen), parseChapter(chapter6, seen), parseChapter(chapter7, seen), parseChapter(chapter8, seen), parseChapter(chapter9, seen), parseChapter(chapter10, seen), parseChapter(chapter11, seen), parseChapter(chapter12, seen), parseChapter(chapter13, seen), parseChapter(chapter14, seen), parseChapter(chapter15, seen), parseChapter(chapter16, seen), parseChapter(chapter17, seen)];
     checkChapterOrder(chapters);
     cache = chapters;
   }
