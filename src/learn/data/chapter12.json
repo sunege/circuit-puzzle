@@ -1672,16 +1672,32 @@
           "kind": "text",
           "title": "入力の揺れを吸収する",
           "figure": {
-            "kind": "wave",
-            "stage": 717,
-            "show": "reference",
-            "probes": [
-              "入力",
-              "OUT"
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "circuit",
+                "stage": 717,
+                "show": "reference",
+                "highlight": [
+                  "p2",
+                  "p3"
+                ]
+              },
+              {
+                "kind": "wave",
+                "stage": 717,
+                "show": "reference",
+                "probes": [
+                  "入力",
+                  "OUT"
+                ],
+                "fromS": 0.05
+              }
             ],
-            "fromS": 0.05
+            "caption": "$V_Z$ = 5.1 V の回路(最初の図)の入力と OUT"
           },
           "body": [
+            "前のカードの 6.2 V のツェナーは忘れて、最初の 5.1 V のツェナーの回路(出力 4.4 V)に戻ります。",
             "0.15 秒で 100 Ω をつなぐと、入力はリップルで 9.0〜9.3 V の間を上下します。それでも OUT は 4.4 V のままです。",
             "差の電圧は、トランジスタのコレクタとエミッタの間にかかります。",
             {
