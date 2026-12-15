@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <path d="M8 70 H51" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="59,70 51,65 51,75" class="il-f-ink"/>
+  <text x="26" y="58" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">vin</text>
+  <circle cx="70" cy="70" r="11" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <text x="56" y="62" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">+</text>
+  <text x="82" y="102" font-size="14" font-weight="700" text-anchor="middle" class="il-f-accent">−</text>
+  <path d="M81 70 H112" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="120,70 112,65 112,75" class="il-f-ink"/>
+  <text x="100" y="52" font-size="11" text-anchor="middle" class="il-f-dim">v₊ − v₋</text>
+  <rect x="120" y="50" width="70" height="40" rx="4" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="155" y="68" font-size="15" font-weight="700" text-anchor="middle" class="il-f-ink">A</text>
+  <text x="155" y="83" font-size="10" text-anchor="middle" class="il-f-dim">オペアンプ</text>
+  <path d="M190 70 H292" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="300,70 292,65 292,75" class="il-f-ink"/>
+  <text x="272" y="58" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">vout</text>
+  <circle cx="235" cy="70" r="3.5" class="il-f-ink"/>
+  <path d="M235 70 V150 H198" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="190,150 198,145 198,155" class="il-f-accent"/>
+  <rect x="120" y="130" width="70" height="40" rx="4" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="155" y="148" font-size="15" font-weight="700" text-anchor="middle" class="il-f-accent">β</text>
+  <text x="155" y="163" font-size="10" text-anchor="middle" class="il-f-dim">帰す割合</text>
+  <path d="M120 150 H70 V90" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="70,81 65,90 75,90" class="il-f-accent"/>
+  <text x="80" y="124" font-size="11" class="il-f-accent">v₋ = βvout</text>
+  <text x="160" y="190" font-size="11" text-anchor="middle" class="il-f-dim">出力の一部を差し引いて、差を縮める</text>
+</svg>

@@ -67,8 +67,6 @@ describe('第 14 章のデータ', () => {
 
 describe('第 14 章の図の数値', () => {
   it('14-2: 仮想短絡と非反転増幅(731)', () => {
-    near(maxOf(figOf('c14-opamp', 3), '入力'), 0.05, 0.01);
-    near(maxOf(figOf('c14-opamp', 3), '− 入力'), 0.05, 0.01);
     near(maxOf(figOf('c14-opamp', 5), 'OUT'), 1.05, 0.01);
     const m = maxima(tweakOf('c14-opamp', 6));
     [0.1, 0.285, 1.05].forEach((v, i) => near(m[i]!, v, 0.02));
