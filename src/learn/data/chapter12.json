@@ -1708,6 +1708,45 @@
         },
         {
           "kind": "text",
+          "title": "トランジスタの電力",
+          "figure": {
+            "kind": "circuit",
+            "stage": 717,
+            "show": "reference",
+            "highlight": [
+              "p3"
+            ]
+          },
+          "body": [
+            "負荷の電流は、トランジスタのコレクタからエミッタへ流れます。その両端には $V_\\mathrm{CE}$ がかかるので、トランジスタの電力は、電圧と電流の積です。",
+            {
+              "kind": "formula",
+              "tex": "P = V_\\mathrm{CE} \\times I = (V_\\mathrm{in} - V_\\mathrm{out}) \\times I"
+            },
+            "たとえば $V_\\mathrm{CE}$ = 5 V で、電流が 0.1 A なら、5 × 0.1 = 0.5 W です。この電力が、すべて熱になります。",
+            "入力と出力の差が大きいほど、また負荷の電流が大きいほど、トランジスタは熱くなります。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "トランジスタの熱",
+          "question": "入力 9.3 V、出力 4.4 V、負荷の電流 48 mA のとき、トランジスタの電力は何 W?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 717,
+            "show": "reference",
+            "highlight": [
+              "p3"
+            ]
+          },
+          "unit": "W",
+          "answer": 0.235,
+          "hint": "$P = V_\\mathrm{CE} \\times I$。",
+          "explain": "(9.3 − 4.4) × 0.048 = **0.235 W**。この熱を放熱板で逃がします。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
           "title": "効率",
           "figure": {
             "kind": "wave",
@@ -1734,27 +1773,9 @@
           ]
         },
         {
-          "kind": "number",
-          "title": "トランジスタの熱",
-          "question": "入力 9.3 V、出力 4.4 V、負荷の電流 48 mA のとき、トランジスタの電力は何 W?",
-          "figure": {
-            "kind": "circuit",
-            "stage": 717,
-            "show": "reference",
-            "highlight": [
-              "p3"
-            ]
-          },
-          "unit": "W",
-          "answer": 0.235,
-          "hint": "$P = V_\\mathrm{CE} \\times I$。",
-          "explain": "(9.3 − 4.4) × 0.048 = **0.235 W**。この熱を放熱板で逃がします。",
-          "tolerance": 0.05
-        },
-        {
           "kind": "choice",
           "title": "効率を上げるには",
-          "question": "効率を上げるために、トランスの出力を下げて入力を低くすると?",
+          "question": "効率を上げるために、トランスの出力を下げて入力を低くすると、出力と効率はどうなる?",
           "figure": {
             "kind": "wave",
             "stage": 717,
@@ -1762,27 +1783,28 @@
             "probes": [
               "入力"
             ],
-            "fromS": 0.05,
+            "fromS": 0.25,
             "marks": [
               {
                 "v": 9.0,
-                "text": "谷 9.0 V"
+                "text": "リップルの最下点 9.0 V"
               }
-            ]
+            ],
+            "caption": "入力の電圧。リップルで 9.0〜9.3 V の間を上下する"
           },
           "options": [
             {
-              "label": "入力の谷が足りるうちは上がる",
-              "why": "$\\eta \\approx \\frac{V_\\mathrm{out}}{V_\\mathrm{in}}$ なので上がります。ただ、リップルで入力がいちばん下がった所(**谷**。いまは 9.0 V)が $V_\\mathrm{out}$ + 約 1 V を下回ると、OUT が保てません。",
+              "label": "最下点が約 5.4 V 以上なら、出力は 4.4 V のまま、効率が上がる",
+              "why": "$\\eta \\approx \\frac{V_\\mathrm{out}}{V_\\mathrm{in}}$ なので、入力を下げるほど効率は上がります。ただ、リップルの最下点(いまは 9.0 V)が $V_\\mathrm{out}$ + 約 1 V = 約 5.4 V を下回ると、$V_\\mathrm{CE}$ が足りず、OUT が 4.4 V を保てません。",
               "correct": true
             },
             {
-              "label": "どこまで下げても上がる",
-              "why": "入力が出力より低くなると、トランジスタは電圧を作れません。"
+              "label": "入力をどこまで下げても、出力は 4.4 V のまま、効率が上がる",
+              "why": "入力が出力に近づくと、$V_\\mathrm{CE}$ が小さくなりすぎて、トランジスタは出力を保てません。"
             },
             {
-              "label": "変わらない",
-              "why": "入力と出力の差がトランジスタの熱です。差を減らせば熱も減ります。"
+              "label": "入力を下げても、効率は変わらない",
+              "why": "入力と出力の差がトランジスタの熱です。差を減らせば熱も減り、効率が上がります。"
             }
           ]
         },

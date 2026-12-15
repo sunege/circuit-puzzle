@@ -48,7 +48,7 @@ describe('第 12 章のデータ', () => {
     expect(c12.applied).toBe(true);
     expect(c12.worlds).toEqual([9]);
     expect(c12.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(c12.lessons.map((l) => l.cards.length)).toEqual([8, 9, 8, 6, 7, 10, 8, 8]);
+    expect(c12.lessons.map((l) => l.cards.length)).toEqual([8, 9, 8, 6, 7, 10, 8, 9]);
     expect(lessonNo('c12-series')).toBe('12-8');
     expect(chaptersForWorld(9)).toEqual([c12]);
   });
@@ -195,5 +195,8 @@ describe('第 12 章の図の数値', () => {
   it('717: 重くなっても同じ電圧', () => {
     within(dataOf(717, ['OUT'], { fromS: 0.05 }), 'OUT', 4.4, 4.41, 0.01);
     near(waveArea(dataOf(717, ['入力'], { fromS: 0.05 }), '入力', 0.2, 0.3) / 0.1, 9.29, 0.02);
+    const late = dataOf(717, ['入力'], { fromS: 0.25 }); // 12-8 の「リップルの最下点 9.0 V」
+    near(minOf(late, '入力'), 8.99, 0.01);
+    near(maxOf(late, '入力'), 9.33, 0.01);
   });
 });
