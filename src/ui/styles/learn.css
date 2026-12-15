@@ -98,6 +98,43 @@ math.learn-math {
   math-style: normal;
 }
 
+/* 根号(learnMath.ts の sqrtEl)。記号と上の棒を 1 本の線で、中身の左と上の余白に重ねる */
+.learn-sqrt {
+  position: relative;
+  padding: 0.15em 0.06em 0.04em 0.73em;
+}
+
+.learn-sqrt-sign,
+.learn-sqrt-sign > span {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.learn-sqrt-sign > span {
+  overflow: hidden;
+}
+
+.learn-sqrt-sign svg {
+  position: absolute;
+  top: 0.034em; /* 線の太さの半分 */
+  left: 0;
+  width: 0.72em;
+  height: calc(100% - 0.12em);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.068em; /* STIX Two Math の棒の太さ */
+}
+
+.learn-sqrt-sign path {
+  vector-effect: non-scaling-stroke;
+}
+
+.learn-sqrt-sign .learn-sqrt-thick {
+  stroke-width: 0.095em;
+}
+
 /* 式の箱: 中央に置き、はみ出したら箱の中で横に流す(margin の auto なら左端が切れない) */
 .learn-formula-text:has(> math) {
   align-self: stretch;

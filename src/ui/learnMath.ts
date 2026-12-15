@@ -74,7 +74,35 @@ export function mathSpec(node: MathNode): MathSpec {
   }
 }
 
+/** Firefox は根号の重ね描きを確かめていないので、ブラウザの msqrt のまま出す */
+const NATIVE_SQRT = typeof CSS !== 'undefined' && CSS.supports('-moz-appearance', 'none');
+
+/**
+ * 根号を自分で描く。ブラウザの msqrt は記号(字形)と上の棒を別々に描き、字形の寸法と画素への丸めで段差が出る。
+ * 記号から棒までを 1 本の線にして、棒は右へ長く伸ばし、中身の幅で切る(高さは中身に合わせて縦だけ伸びる)。
+ */
+function sqrtEl(children: MathSpec[]): MathMLElement {
+  const svg = svgEl('svg', { viewBox: '0 0 72 100', preserveAspectRatio: 'none', role: 'img', 'aria-label': 'ルート' });
+  svg.append(svgEl('path', { d: 'M2 56 L15 48 L35 100 L62 0 H99999' }), svgEl('path', { class: 'learn-sqrt-thick', d: 'M16.5 52 L34 97' }));
+  const clip = document.createElement('span');
+  clip.append(svg);
+  const sign = document.createElementNS(NS, 'mtext');
+  sign.setAttribute('class', 'learn-sqrt-sign');
+  sign.append(clip);
+  const row = document.createElementNS(NS, 'mrow') as MathMLElement;
+  row.setAttribute('class', 'learn-sqrt');
+  row.append(sign, ...children.map(build));
+  return row;
+}
+
+function svgEl(tag: string, attrs: Record<string, string>): SVGElement {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+
 function build(spec: MathSpec): MathMLElement {
+  if (spec.tag === 'msqrt' && !NATIVE_SQRT) return sqrtEl(spec.children ?? []);
   const node = document.createElementNS(NS, spec.tag) as MathMLElement;
   for (const [k, v] of Object.entries(spec.attrs ?? {})) node.setAttribute(k, v);
   if (spec.text !== undefined) node.textContent = spec.text;
