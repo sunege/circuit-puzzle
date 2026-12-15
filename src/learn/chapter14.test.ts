@@ -29,9 +29,12 @@ const lineOf = (d: WaveData, label: string): Float64Array => {
   if (!l) throw new Error(`no line ${label}`);
   return l.values;
 };
+/** 時刻 t の値(描く点の間は線形補間。範囲は startS〜endS) */
 const valueAt = (d: WaveData, label: string, t: number): number => {
-  const i = Math.round(((t - d.startS) / (d.durationS - d.startS)) * (d.times.length - 1));
-  return lineOf(d, label)[i]!;
+  const x = ((t - d.startS) / (d.endS - d.startS)) * (d.times.length - 1);
+  const i = Math.min(d.times.length - 2, Math.floor(x));
+  const v = lineOf(d, label);
+  return v[i]! + (v[i + 1]! - v[i]!) * (x - i);
 };
 const maxOf = (d: WaveData, label: string): number => Math.max(...Array.from(lineOf(d, label)));
 const meanOf = (d: WaveData, label: string): number => Array.from(lineOf(d, label)).reduce((a, b) => a + b, 0) / d.times.length;
@@ -88,10 +91,9 @@ describe('第 14 章の図の数値', () => {
   it('14-5 の 3 枚目: 細かい刻み(dtS)で 0〜0.004 秒を描くと、OP 出力は 0.001 秒の前後で ±0.7 V を跳ぶ', () => {
     const d = figOf('c14-crossover', 3);
     expect(d.endS).toBeCloseTo(0.004, 9);
-    const at = (label: string, t: number): number => lineOf(d, label)[Math.round((t / d.endS) * (d.times.length - 1))]!; // 描く範囲は 0〜endS
     near(maxOf(d, 'OUT'), 1.05, 0.01);
-    near(at('OP 出力', 0.00099), 0.73, 0.05);
-    near(at('OP 出力', 0.00101), -0.73, 0.05);
+    near(valueAt(d, 'OP 出力', 0.00097), 0.8, 0.05); // 跳ぶ直前(0.001 秒のすぐ前後は点の間が跳びをまたぐので避ける)
+    near(valueAt(d, 'OP 出力', 0.00103), -0.8, 0.05);
   });
   it('14-6: 電池の電流(735)', () => {
     const d = figOf('c14-efficiency', 1);
