@@ -1,0 +1,2269 @@
+{
+  "id": 16,
+  "title": "数学 3: フーリエとラプラス",
+  "lead": "波を音の高さごとに分ける見方と、微分方程式を割り算にする見方を学ぶ。",
+  "worlds": [],
+  "applied": true,
+  "lessons": [
+    {
+      "id": "c16-fourier",
+      "title": "フーリエ級数",
+      "lead": "角のある波も、整数倍の sin を足して作れる。",
+      "stages": [],
+      "prereq": [
+        "c13-trig"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "sin を足して角を作る",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sgn(sin(x))",
+                "label": "方形波",
+                "dash": true
+              },
+              {
+                "y": "4/pi*sin(x)",
+                "label": "1 つ"
+              },
+              {
+                "y": "4/pi*(sin(x)+sin(3*x)/3)",
+                "label": "2 つ"
+              },
+              {
+                "y": "4/pi*(sin(x)+sin(3*x)/3+sin(5*x)/5+sin(7*x)/7+sin(9*x)/9)",
+                "label": "5 つ"
+              }
+            ],
+            "y": {
+              "from": -1.5,
+              "to": 1.5,
+              "step": 0.5
+            }
+          },
+          "body": [
+            "第 17 章のシンセサイザーは、方形波・三角波・パルス波のような角のある波から音を作ります。こうした波も、周波数が整数倍の sin を足して作れます。これを**フーリエ級数**(Fourier series)と呼びます。",
+            "図は、振幅 1 の方形波(破線)に近づけるように、sin を 1 つ、2 つ、5 つと足していったものです。足すほど角に近づきます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "方形波の式",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "4/pi*sin(x)",
+                "label": "1 倍"
+              },
+              {
+                "y": "4/(3*pi)*sin(3*x)",
+                "label": "3 倍"
+              },
+              {
+                "y": "4/(5*pi)*sin(5*x)",
+                "label": "5 倍"
+              }
+            ]
+          },
+          "body": [
+            "振幅 $V$ の方形波は、次の和で書けます。$\\omega = 2\\pi f$ は方形波の角周波数です。",
+            {
+              "kind": "formula",
+              "tex": "v = \\frac{4V}{\\pi}\\left(\\sin\\omega t + \\frac{1}{3}\\sin 3\\omega t + \\frac{1}{5}\\sin 5\\omega t + \\cdots\\right)"
+            },
+            "出てくるのは 1 倍・3 倍・5 倍…の**奇数倍**の sin だけで、n 倍の sin の振幅は $\\frac{4V}{n\\pi}$ です。高い音ほど小さくなります。",
+            "もとの周波数 $f$ の sin を**基本波**、n 倍の周波数の sin を **n 倍音**(harmonic)と呼びます。図は、$V = 1$ の 1 倍・3 倍・5 倍の 3 つを別々に描いたものです。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "1 倍の振幅",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "5*sgn(sin(x))",
+                "label": "方形波"
+              }
+            ],
+            "caption": "振幅 5 V の方形波"
+          },
+          "question": "振幅 5 V の方形波の、1 倍(基本波)の振幅は何 V?($\\pi$ ≒ 3.14)",
+          "unit": "V",
+          "answer": 6.366,
+          "hint": "$\\frac{4V}{n\\pi}$ に $V = 5$、$n = 1$ を入れます。",
+          "explain": "$\\frac{4 \\times 5}{3.14}$ ≒ **6.37 V**。方形波の山 5 V より大きくなります(16-2 で理由を見ます)。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "number",
+          "title": "3 倍の振幅",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "5*sgn(sin(x))",
+                "label": "方形波",
+                "dash": true
+              },
+              {
+                "y": "20/pi*sin(x)",
+                "label": "1 倍"
+              }
+            ]
+          },
+          "question": "同じ方形波(振幅 5 V)の、3 倍音の振幅は何 V?",
+          "unit": "V",
+          "answer": 2.122,
+          "hint": "$n = 3$ です。1 倍の 6.37 V の 3 分の 1。",
+          "explain": "$\\frac{4 \\times 5}{3\\pi}$ ≒ **2.12 V**。5 倍音は 1.27 V、7 倍音は 0.91 V と続きます。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "係数を取り出す",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)*sin(3*x)",
+                "label": "sin θ sin 3θ"
+              },
+              {
+                "y": "sin(x)*sin(x)",
+                "label": "sin θ sin θ",
+                "dash": true
+              }
+            ]
+          },
+          "body": [
+            "なぜ $\\frac{4V}{n\\pi}$ になるのでしょう。鍵は、違う倍の sin を掛けて 1 周期で積分すると 0 になることです。13-3 の「積を和に」で:",
+            {
+              "kind": "formula",
+              "tex": "\\sin m\\theta\\,\\sin n\\theta = \\frac{1}{2}\\cos(m - n)\\theta - \\frac{1}{2}\\cos(m + n)\\theta"
+            },
+            "$m \\neq n$ なら、どちらの cos も 1 周期で山と谷が打ち消し、積分は 0。$m = n$ のときだけ $\\frac{1}{2}$ が残り、0〜$2\\pi$ の積分は $\\pi$ です(図の 2 つの曲線の面積)。",
+            "だから、波 $v$ に $\\sin n\\theta$ を掛けて 1 周期積分すると、n 倍音の振幅 $b_n$ だけが取り出せます($\\theta = \\omega t$)。",
+            {
+              "kind": "formula",
+              "tex": "b_n = \\frac{1}{\\pi}\\int_0^{2\\pi} v\\,\\sin n\\theta\\,d\\theta"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "方形波の係数を出す",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sgn(sin(x))",
+                "label": "v",
+                "dash": true
+              },
+              {
+                "y": "sgn(sin(x))*sin(3*x)",
+                "label": "v sin 3θ"
+              }
+            ],
+            "caption": "$V = 1$、$n = 3$。前半分も後ろ半分も、積の面積は同じ向き"
+          },
+          "body": [
+            "方形波は、前半分($0 \\sim \\pi$)が $V$、後ろ半分が $-V$ です。",
+            {
+              "kind": "formula",
+              "tex": "b_n = \\frac{1}{\\pi}\\left(\\int_0^{\\pi} V\\sin n\\theta\\,d\\theta - \\int_{\\pi}^{2\\pi} V\\sin n\\theta\\,d\\theta\\right)"
+            },
+            {
+              "kind": "formula",
+              "tex": "\\int_0^{\\pi}\\sin n\\theta\\,d\\theta = \\left[-\\frac{\\cos n\\theta}{n}\\right]_0^{\\pi} = \\frac{1 - \\cos n\\pi}{n}",
+              "caption": "前半分の積分"
+            },
+            "n が奇数なら $\\cos n\\pi = -1$ で、前半分の積分は $\\frac{2}{n}$。後ろ半分の積分はその符号を逆にしたものなので、引くと 2 倍になり、$b_n = \\frac{1}{\\pi} \\cdot 2V \\cdot \\frac{2}{n} = \\frac{4V}{n\\pi}$。",
+            "n が偶数なら $\\cos n\\pi = 1$ で、前半分も後ろ半分も積分が 0。偶数倍音は出てきません。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "三角波は 1/n² で小さくなる",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "2/pi*asin(sin(x))",
+                "label": "三角波",
+                "dash": true
+              },
+              {
+                "y": "8/pi^2*(sin(x)-sin(3*x)/9)",
+                "label": "2 つ"
+              }
+            ]
+          },
+          "body": [
+            "振幅 $V$ の三角波も奇数倍だけですが、振幅は $\\frac{1}{n^2}$ で小さくなります。",
+            {
+              "kind": "formula",
+              "tex": "v = \\frac{8V}{\\pi^2}\\left(\\sin\\omega t - \\frac{1}{9}\\sin 3\\omega t + \\frac{1}{25}\\sin 5\\omega t - \\cdots\\right)"
+            },
+            "三角波は、方形波を積分した波です(ステージ 89 の発振器)。$\\int \\sin n\\omega t\\,dt = -\\frac{\\cos n\\omega t}{n\\omega}$ なので、積分すると n 倍音はさらに $\\frac{1}{n}$ 倍になります。",
+            "3 倍音は 1 倍の $\\frac{1}{9}$ しかなく、図のように 2 つ足しただけでほぼ重なります。",
+            {
+              "kind": "point",
+              "text": "段(跳び)のある方形波は $\\frac{1}{n}$、折れ目だけの三角波は $\\frac{1}{n^2}$。形がなめらかなほど、高い倍音は速く小さくなる。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "方形波にない音",
+          "figure": {
+            "kind": "wave",
+            "stage": 750,
+            "show": "reference",
+            "probes": [
+              "方形波"
+            ]
+          },
+          "question": "250 Hz の方形波に含まれない音は?",
+          "options": [
+            {
+              "label": "500 Hz",
+              "why": "500 Hz は 2 倍音です。方形波は奇数倍音だけで、偶数倍音は 0 です。",
+              "correct": true
+            },
+            {
+              "label": "750 Hz",
+              "why": "750 Hz は 3 倍音で、1 倍の $\\frac{1}{3}$ の振幅で入っています。"
+            },
+            {
+              "label": "1250 Hz",
+              "why": "1250 Hz は 5 倍音で、1 倍の $\\frac{1}{5}$ の振幅で入っています。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "周期的な波は、整数倍の sin の和(フーリエ級数)で書ける。",
+        "方形波は奇数倍だけで振幅 $\\frac{4V}{n\\pi}$、三角波は $\\frac{8V}{n^2\\pi^2}$。",
+        "n 倍音の振幅は、$\\sin n\\omega t$ を掛けて 1 周期積分すると取り出せる。"
+      ]
+    },
+    {
+      "id": "c16-spectrum",
+      "title": "スペクトル",
+      "lead": "波を、何倍の音がどれだけ入っているかの棒グラフで表す。",
+      "stages": [],
+      "prereq": [
+        "c16-fourier"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "スペクトル",
+          "figure": {
+            "kind": "spectrum",
+            "stage": 750,
+            "show": "reference",
+            "caption": "方形波(振幅 5 V)",
+            "probe": "方形波",
+            "fundamental": 250,
+            "harmonics": 9,
+            "fromS": 0,
+            "expect": [
+              6.366,
+              0,
+              2.122,
+              0,
+              1.273,
+              0,
+              0.909,
+              0,
+              0.707
+            ]
+          },
+          "body": [
+            "16-1 の係数を、横に「何倍の音か」、縦に振幅をとって棒で並べたものを**スペクトル**(spectrum)と呼びます。",
+            "塗った棒は、250 Hz・振幅 5 V の方形波をゲームの計算で分けた振幅、枠だけの棒(理論)は式 $\\frac{4V}{n\\pi}$ です。ぴったり重なり、偶数倍は 0 です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "三角波のスペクトル",
+          "figure": {
+            "kind": "spectrum",
+            "stage": 750,
+            "show": "reference",
+            "caption": "三角波(振幅 5 V)",
+            "probe": "三角波",
+            "fundamental": 250,
+            "harmonics": 9,
+            "fromS": 0,
+            "expect": [
+              4.053,
+              0,
+              0.45,
+              0,
+              0.162,
+              0,
+              0.0827,
+              0,
+              0.05
+            ]
+          },
+          "body": [
+            "同じ 250 Hz・振幅 5 V の三角波です。枠(理論)は式 $\\frac{8V}{n^2\\pi^2}$。",
+            "1 倍は 4.05 V ありますが、3 倍は 0.45 V、5 倍は 0.16 V と、方形波よりずっと速く小さくなります。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "1250 Hz の音",
+          "figure": {
+            "kind": "spectrum",
+            "stage": 750,
+            "show": "reference",
+            "probe": "方形波",
+            "fundamental": 250,
+            "harmonics": 9,
+            "fromS": 0
+          },
+          "question": "250 Hz・振幅 5 V の方形波に入っている、1250 Hz の音の振幅は何 V?",
+          "unit": "V",
+          "answer": 1.273,
+          "hint": "1250 Hz は何倍音でしょう。n 倍音の振幅は $\\frac{4V}{n\\pi}$。",
+          "explain": "1250 ÷ 250 = 5 倍音なので、$\\frac{4 \\times 5}{5\\pi} = \\frac{4}{\\pi}$ ≒ **1.27 V**。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "ゲームの計算で分ける",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(3*x+0.8)",
+                "label": "ずれた 3 倍"
+              },
+              {
+                "y": "cos(0.8)*sin(3*x)",
+                "label": "sin の分",
+                "dash": true
+              },
+              {
+                "y": "sin(0.8)*cos(3*x)",
+                "label": "cos の分",
+                "dash": true
+              }
+            ],
+            "caption": "ずれた波 = sin の形 + cos の形"
+          },
+          "body": [
+            "図の棒は、測定点の波 $v$ から次の 2 つを 1 周期の整数倍の区間(長さ $T$)で積分して求めています。",
+            {
+              "kind": "formula",
+              "tex": "a_k = \\frac{2}{T}\\int v\\cos k\\omega t\\,dt,\\quad b_k = \\frac{2}{T}\\int v\\sin k\\omega t\\,dt"
+            },
+            "波がずれていると、k 倍音は sin だけでなく cos の形も持ちます。13-3 の合成の公式で、振幅は $\\sqrt{a_k^2 + b_k^2}$ です。",
+            "オイラーの公式(13-5)の $e^{-j\\theta} = \\cos\\theta - j\\sin\\theta$ を使うと、2 つを 1 つの複素数の積分にまとめられます。",
+            {
+              "kind": "formula",
+              "tex": "\\sqrt{a_k^2 + b_k^2} = \\frac{2}{T}\\left|\\int v\\,e^{-jk\\omega t}\\,dt\\right|"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "ずらしても",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sgn(sin(x))",
+                "label": "もと"
+              },
+              {
+                "y": "sgn(sin(x-pi/2))",
+                "label": "遅らせた",
+                "dash": true
+              }
+            ]
+          },
+          "question": "方形波を 4 分の 1 周期だけ遅らせると、スペクトルの棒はどうなる?",
+          "options": [
+            {
+              "label": "変わらない",
+              "why": "遅らせると、各倍音の sin と cos の割合(位相)は変わりますが、振幅 $\\sqrt{a_k^2 + b_k^2}$ は変わりません。スペクトルは振幅だけを見ます。",
+              "correct": true
+            },
+            {
+              "label": "偶数倍が出てくる",
+              "why": "ずらしても方形波の形は同じなので、偶数倍音は 0 のままです。"
+            },
+            {
+              "label": "全部 0 になる",
+              "why": "ずらしても波の大きさは変わりません。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "山より大きい 1 倍",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "5*sgn(sin(x))",
+                "label": "方形波"
+              },
+              {
+                "y": "20/pi*sin(x)",
+                "label": "1 倍だけ",
+                "dash": true
+              },
+              {
+                "y": "20/pi*(sin(x)+sin(3*x)/3)",
+                "label": "3 倍まで"
+              }
+            ]
+          },
+          "question": "±5 V の方形波なのに、1 倍の音の振幅は 6.37 V と 5 V より大きい。なぜ?",
+          "options": [
+            {
+              "label": "3 倍・5 倍…の音が、山の所では引き算になるから",
+              "why": "図の破線(1 倍だけ)は真ん中で 1.27 倍まで上がります。そこでは 3 倍音が谷なので、足すと山が下がって平らになります。",
+              "correct": true
+            },
+            {
+              "label": "ゲームの計算の誤差",
+              "why": "式でも $\\frac{4}{\\pi}$ ≒ 1.27 倍で、誤差ではありません。"
+            },
+            {
+              "label": "方形波の山が本当は 6.37 V",
+              "why": "方形波の値は、いつも +5 V か −5 V です。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "同じ高さ、違う音色",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "spectrum",
+                "stage": 750,
+                "show": "reference",
+                "caption": "方形波",
+                "probe": "方形波",
+                "fundamental": 250,
+                "harmonics": 9,
+                "fromS": 0
+              },
+              {
+                "kind": "spectrum",
+                "stage": 750,
+                "show": "reference",
+                "caption": "三角波",
+                "probe": "三角波",
+                "fundamental": 250,
+                "harmonics": 9,
+                "fromS": 0
+              }
+            ]
+          },
+          "body": [
+            "方形波と三角波は、どちらも 250 Hz の高さに聞こえます。耳は、いちばん低い 1 倍の音の高さを「音の高さ」として聞くからです。",
+            "違うのは倍音の混ざり方で、これが**音色**(timbre)の違いになります。高い倍音が多い方形波は明るく鋭い音、少ない三角波は柔らかい音です。",
+            {
+              "kind": "point",
+              "text": "音の高さ = 1 倍の音の周波数、音色 = スペクトルの形。第 17 章のシンセサイザーは、このスペクトルを回路で作り変える。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "スペクトルは、何倍の音がどれだけの振幅で入っているかの棒グラフ。",
+        "k 倍音の振幅は $\\frac{2}{T}\\left|\\int v\\,e^{-jk\\omega t}dt\\right|$(周期の整数倍で積分)。",
+        "音の高さは 1 倍の音、音色はスペクトルの形で決まる。"
+      ]
+    },
+    {
+      "id": "c16-laplace",
+      "title": "ラプラス変換",
+      "lead": "時間の関数を s の関数に移すと、微分方程式が割り算で解ける。",
+      "stages": [],
+      "prereq": [
+        "c13-euler",
+        "c11-exp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "なぜ変換するか",
+          "figure": {
+            "kind": "blocks",
+            "blocks": [
+              {
+                "label": "微分方程式",
+                "sub": "時間 t"
+              },
+              {
+                "label": "割り算",
+                "sub": "s の式"
+              },
+              {
+                "label": "答え",
+                "sub": "時間 t"
+              }
+            ],
+            "signals": [
+              "",
+              "変換",
+              "逆変換",
+              ""
+            ]
+          },
+          "body": [
+            "第 11 章では、RC 回路の微分方程式を変数分離で解きました。回路が大きくなると、微分方程式を直接解くのは大変です。",
+            "**ラプラス変換**(Laplace transform)は、時間 $t$ の関数を、複素数 $s$ の関数に移す道具です。移った先では微分が $s$ の掛け算になり、微分方程式がただの割り算になります。解いたら、表を逆に読んで時間の関数に戻します。",
+            "13-8 のデシベル(対数)が、掛け算を足し算にしたのと似た考えです。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ラプラス変換の定義",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6,
+              "label": "t [s]"
+            },
+            "curves": [
+              {
+                "y": "exp(-0.5*x)*cos(3*x)",
+                "label": "重みの実部"
+              },
+              {
+                "y": "exp(-0.5*x)",
+                "label": "e^(−σt)",
+                "dash": true
+              }
+            ],
+            "caption": "$s = 0.5 + 3j$ の重み $e^{-st}$ の実部"
+          },
+          "body": [
+            "時間の関数 $f(t)$ のラプラス変換 $F(s)$ は、次の積分です。$\\mathcal{L}$ は「ラプラス変換する」という記号です。",
+            {
+              "kind": "formula",
+              "tex": "F(s) = \\mathcal{L}[f(t)] = \\int_0^{\\infty} f(t)\\,e^{-st}\\,dt"
+            },
+            "$s = \\sigma + j\\omega$ は複素数(13-4)です。$e^{-st} = e^{-\\sigma t}\\,e^{-j\\omega t}$ は、$e^{-\\sigma t}$ で減っていく重みと、$e^{-j\\omega t}$ で回る重みの積です。",
+            "$f(t)$ にこの重みを掛けて、$t = 0$ から ∞ まで積み重ねた値が $F(s)$ です。$t < 0$(スイッチを入れる前)は考えません。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "1 の変換",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 4,
+              "label": "t [s]"
+            },
+            "curves": [
+              {
+                "y": "exp(-x)",
+                "label": "s = 1"
+              },
+              {
+                "y": "exp(-2*x)",
+                "label": "s = 2"
+              }
+            ]
+          },
+          "body": [
+            "いちばん簡単な $f(t) = 1$($t = 0$ から 1 のまま)を変換します。",
+            {
+              "kind": "formula",
+              "tex": "\\mathcal{L}[1] = \\int_0^{\\infty} e^{-st}\\,dt = \\left[-\\frac{e^{-st}}{s}\\right]_0^{\\infty} = \\frac{1}{s}"
+            },
+            "$\\sigma > 0$ なら $t \\to \\infty$ で $e^{-st} \\to 0$ になるので、残るのは $t = 0$ の $\\frac{1}{s}$ だけです。",
+            "$s$ が実数なら、$\\frac{1}{s}$ は図の $e^{-st}$ の下の面積です。$s = 1$ で 1、$s = 2$ で $\\frac{1}{2}$。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "指数関数の変換",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 5,
+              "label": "s(実数)"
+            },
+            "curves": [
+              {
+                "y": "1/x",
+                "label": "1/s",
+                "dash": true
+              },
+              {
+                "y": "1/(x+1)",
+                "label": "1/(s+1)"
+              }
+            ],
+            "y": {
+              "from": 0,
+              "to": 2,
+              "step": 0.5
+            }
+          },
+          "body": [
+            "$f(t) = e^{-at}$ では、$e^{-at}e^{-st} = e^{-(s + a)t}$ なので、1 の変換の $s$ を $s + a$ に置き換えるだけです。",
+            {
+              "kind": "formula",
+              "tex": "\\mathcal{L}[e^{-at}] = \\int_0^{\\infty} e^{-(s + a)t}\\,dt = \\frac{1}{s + a}"
+            },
+            "RC 回路の $e^{-t/RC}$ なら $a = \\frac{1}{RC}$。11-5 の指数関数が、$s$ の世界では $\\frac{1}{s + a}$ という簡単な分数になります。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "面積で確かめる",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 3,
+              "label": "t [s]"
+            },
+            "curves": [
+              {
+                "y": "5*exp(-2*x)",
+                "label": "5e⁻²ᵗ"
+              }
+            ]
+          },
+          "question": "$\\mathcal{L}[5e^{-2t}]$ の、$s = 0$ での値は?(図の曲線の下の面積と同じ)",
+          "unit": "",
+          "answer": 2.5,
+          "hint": "$\\mathcal{L}[e^{-at}] = \\frac{1}{s + a}$ を 5 倍して、$s = 0$ を入れます。",
+          "explain": "$\\frac{5}{s + 2}$ に $s = 0$ で $\\frac{5}{2}$ = **2.5**。$s = 0$ では重み $e^{-st}$ が 1 なので、ただの面積 $\\int_0^\\infty 5e^{-2t}dt$ です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "sin と cos の変換",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)",
+                "label": "sin ωt"
+              },
+              {
+                "y": "cos(x)",
+                "label": "cos ωt",
+                "dash": true
+              }
+            ]
+          },
+          "body": [
+            "オイラーの公式(13-5)で sin を 2 つの指数関数に分けると、指数関数の変換が使えます。",
+            {
+              "kind": "formula",
+              "tex": "\\sin\\omega t = \\frac{e^{j\\omega t} - e^{-j\\omega t}}{2j}"
+            },
+            {
+              "kind": "formula",
+              "tex": "\\mathcal{L}[\\sin\\omega t] = \\frac{1}{2j}\\left(\\frac{1}{s - j\\omega} - \\frac{1}{s + j\\omega}\\right) = \\frac{\\omega}{s^2 + \\omega^2}",
+              "caption": "通分すると分子は 2jω"
+            },
+            "同じように $\\mathcal{L}[\\cos\\omega t] = \\frac{s}{s^2 + \\omega^2}$ です。揺れは、分母の $s^2 + \\omega^2$ に表れます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "変換の表",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6,
+              "label": "t [s]"
+            },
+            "curves": [
+              {
+                "y": "1+0*x",
+                "label": "1"
+              },
+              {
+                "y": "exp(-x)",
+                "label": "e⁻ᵗ"
+              },
+              {
+                "y": "sin(2*x)",
+                "label": "sin 2t"
+              }
+            ],
+            "caption": "表の左の関数(t ≥ 0)"
+          },
+          "body": [
+            "よく使う変換を表にします。積分は足し算と定数倍をそのまま通すので、$\\mathcal{L}[af + bg] = aF + bG$($a$・$b$ は定数)。これを**線形性**と呼びます。",
+            {
+              "kind": "table",
+              "head": [
+                "f(t)",
+                "F(s)"
+              ],
+              "rows": [
+                [
+                  "1(ステップ)",
+                  "1/s"
+                ],
+                [
+                  "e⁻ᵃᵗ",
+                  "1/(s + a)"
+                ],
+                [
+                  "sin ωt",
+                  "ω/(s²+ω²)"
+                ],
+                [
+                  "cos ωt",
+                  "s/(s²+ω²)"
+                ],
+                [
+                  "δ(t)",
+                  "1"
+                ]
+              ],
+              "caption": "δ(t) は 16-7 のインパルス"
+            },
+            "逆に、$s$ の式がこの表の形の足し算になっていれば、表を右から左へ読んで時間の関数に戻せます(逆変換)。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "線形性",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 4,
+              "label": "t [s]"
+            },
+            "curves": [
+              {
+                "y": "3+2*exp(-x)",
+                "label": "3 + 2e⁻ᵗ"
+              },
+              {
+                "y": "3+0*x",
+                "label": "3",
+                "dash": true
+              },
+              {
+                "y": "2*exp(-x)",
+                "label": "2e⁻ᵗ",
+                "dash": true
+              }
+            ],
+            "y": {
+              "from": 0,
+              "to": 6,
+              "step": 1
+            }
+          },
+          "question": "$\\mathcal{L}[3 + 2e^{-t}]$ は?",
+          "options": [
+            {
+              "label": "$\\frac{3}{s} + \\frac{2}{s + 1}$",
+              "why": "線形性で、1 の変換 $\\frac{1}{s}$ の 3 倍と、$e^{-t}$ の変換 $\\frac{1}{s + 1}$ の 2 倍を足します。",
+              "correct": true
+            },
+            {
+              "label": "$\\frac{5}{s + 1}$",
+              "why": "3 と $2e^{-t}$ は別の関数なので、別々に変換してから足します。"
+            },
+            {
+              "label": "$\\frac{6}{s(s + 1)}$",
+              "why": "変換は足し算をそのまま通します。掛け算にはなりません。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "$F(s) = \\int_0^\\infty f(t)e^{-st}dt$。$s = \\sigma + j\\omega$ は複素数。",
+        "$\\mathcal{L}[1] = \\frac{1}{s}$、$\\mathcal{L}[e^{-at}] = \\frac{1}{s + a}$、$\\mathcal{L}[\\sin\\omega t] = \\frac{\\omega}{s^2 + \\omega^2}$。",
+        "足し算と定数倍はそのまま通る(線形性)。表を逆に読めば時間に戻る。"
+      ]
+    },
+    {
+      "id": "c16-sdomain",
+      "title": "微分は s を掛ける",
+      "lead": "時間の微分は s の掛け算、積分は s の割り算になる。",
+      "stages": [],
+      "prereq": [
+        "c16-laplace",
+        "c11-ode"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "微分の変換",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 4,
+              "label": "t [s]"
+            },
+            "curves": [
+              {
+                "y": "exp(-x)",
+                "label": "f = e⁻ᵗ"
+              },
+              {
+                "y": "-exp(-x)",
+                "label": "f′ = −e⁻ᵗ",
+                "dash": true
+              }
+            ]
+          },
+          "body": [
+            "$f(t)$ の微分 $f'(t)$ を変換します。積の微分 $(fg)' = f'g + fg'$ を 0〜∞ で積分した**部分積分**を使います。",
+            {
+              "kind": "formula",
+              "tex": "\\int_0^{\\infty} f'e^{-st}\\,dt = \\left[f\\,e^{-st}\\right]_0^{\\infty} - \\int_0^{\\infty} f\\cdot(-s)\\,e^{-st}\\,dt"
+            },
+            {
+              "kind": "formula",
+              "tex": "= -f(0) + s\\int_0^{\\infty} f\\,e^{-st}\\,dt",
+              "caption": "$t \\to \\infty$ で $f e^{-st} \\to 0$"
+            },
+            {
+              "kind": "formula",
+              "tex": "\\mathcal{L}[f'] = sF(s) - f(0)"
+            },
+            "微分が「$s$ を掛けて、はじめの値 $f(0)$ を引く」になりました。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "指数関数で確かめる",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 3,
+              "label": "t [s]"
+            },
+            "curves": [
+              {
+                "y": "exp(-2*x)",
+                "label": "e⁻²ᵗ"
+              },
+              {
+                "y": "-2*exp(-2*x)",
+                "label": "微分",
+                "dash": true
+              }
+            ],
+            "caption": "$a = 2$ の例"
+          },
+          "body": [
+            "$f = e^{-at}$ で確かめます。$f' = -ae^{-at}$ なので、左の変換は $-\\frac{a}{s + a}$。",
+            {
+              "kind": "formula",
+              "tex": "sF(s) - f(0) = \\frac{s}{s + a} - 1 = \\frac{s - (s + a)}{s + a} = -\\frac{a}{s + a}"
+            },
+            "同じになりました。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "積分は s で割る",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 4,
+              "label": "t [s]"
+            },
+            "curves": [
+              {
+                "y": "exp(-x)",
+                "label": "f = e⁻ᵗ"
+              },
+              {
+                "y": "1-exp(-x)",
+                "label": "0〜t の積分",
+                "dash": true
+              }
+            ]
+          },
+          "body": [
+            "$g(t) = \\int_0^t f\\,dt$ とおくと、$g' = f$、$g(0) = 0$ です。微分の式に入れると $sG(s) = F(s)$。",
+            {
+              "kind": "formula",
+              "tex": "\\mathcal{L}\\left[\\int_0^t f\\,dt\\right] = \\frac{F(s)}{s}"
+            },
+            "積分は $s$ で割る。ステップ(1)の変換が $\\frac{1}{s}$ なのも、ステップがインパルス(16-7)の積分だからです。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "素子の式",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "part": "resistor",
+                "label": "R"
+              },
+              {
+                "part": "capacitor",
+                "label": "1/(sC)"
+              },
+              {
+                "part": "inductor",
+                "label": "sL"
+              }
+            ],
+            "caption": "s 領域のインピーダンス"
+          },
+          "body": [
+            "はじめの値が 0 なら、コンデンサとコイルの式は $s$ の掛け算になります(大文字は変換)。",
+            {
+              "kind": "formula",
+              "tex": "i = C\\frac{dv}{dt} \\;\\to\\; I = sCV,\\quad v = L\\frac{di}{dt} \\;\\to\\; V = sLI"
+            },
+            "コンデンサは $\\frac{1}{sC}$、コイルは $sL$ の抵抗のように扱えます。これを **s 領域のインピーダンス**と呼びます。13-6 の $\\frac{1}{j\\omega C}$・$j\\omega L$ の $j\\omega$ を $s$ にしたものです。",
+            {
+              "kind": "table",
+              "head": [
+                "素子",
+                "時間",
+                "s の式"
+              ],
+              "rows": [
+                [
+                  "抵抗",
+                  "v = Ri",
+                  "R"
+                ],
+                [
+                  "コンデンサ",
+                  "i=C·dv/dt",
+                  "1/(sC)"
+                ],
+                [
+                  "コイル",
+                  "v=L·di/dt",
+                  "sL"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "RC の式を変換する",
+          "figure": {
+            "kind": "circuit",
+            "stage": 751,
+            "show": "reference",
+            "highlight": [
+              "p1",
+              "p2"
+            ]
+          },
+          "body": [
+            "図の上の回路(1 kΩ と 1 µF のローパス)に、$t = 0$ で 0 V から 1 V に上がる入力(**ステップ**)を入れます。C の電圧 $v$ は 11-6 の微分方程式に従います。",
+            {
+              "kind": "formula",
+              "tex": "RC\\frac{dv}{dt} + v = 1"
+            },
+            "両辺を変換します。$v(0) = 0$、右辺の 1 は $\\frac{1}{s}$。",
+            {
+              "kind": "formula",
+              "tex": "RC\\,sV + V = \\frac{1}{s} \\;\\Rightarrow\\; V = \\frac{1}{s(RCs + 1)}"
+            },
+            "微分方程式が、$V$ についての 1 次方程式(割り算)になりました。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "部分分数で戻す",
+          "figure": {
+            "kind": "wave",
+            "stage": 751,
+            "show": "reference",
+            "probes": [
+              "入力",
+              "ローパス"
+            ],
+            "marks": [
+              {
+                "t": 0.001,
+                "v": 0.632,
+                "text": "τ で 63%"
+              }
+            ]
+          },
+          "body": [
+            "$\\tau = RC$ とおき、分母の因数ごとの分数に分けます(**部分分数分解**)。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{1}{s(\\tau s + 1)} = \\frac{1}{s} - \\frac{\\tau}{\\tau s + 1} = \\frac{1}{s} - \\frac{1}{s + \\frac{1}{\\tau}}",
+              "caption": "右辺を通分すると左辺に戻る"
+            },
+            "表を逆に読むと、$v = 1 - e^{-t/\\tau}$。11-6 で変数分離で解いた答えと同じです。",
+            "図は回路の「ローパス」の電圧で、$t = \\tau$ = 1 ms で 63% まで上がっています。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "2 ms の電圧",
+          "figure": {
+            "kind": "wave",
+            "stage": 751,
+            "show": "reference",
+            "probes": [
+              "ローパス"
+            ],
+            "marks": [
+              {
+                "t": 0.002,
+                "text": "2 ms"
+              }
+            ]
+          },
+          "question": "$\\tau$ = 1 kΩ × 1 µF = 1 ms です。$t$ = 2 ms の $v$ は何 V?($e^{-2}$ ≒ 0.135)",
+          "unit": "V",
+          "answer": 0.865,
+          "hint": "$v = 1 - e^{-t/\\tau}$ に $t/\\tau = 2$。",
+          "explain": "1 − 0.135 = **0.865 V**。回路でも 0.865 V です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "choice",
+          "title": "はじめの値",
+          "figure": {
+            "kind": "circuit",
+            "stage": 751,
+            "show": "reference",
+            "highlight": [
+              "p2"
+            ]
+          },
+          "question": "C がはじめ 2 V に充電されていたら、変換した式はどう変わる?",
+          "options": [
+            {
+              "label": "$RC\\,(sV - 2) + V = \\frac{1}{s}$",
+              "why": "$\\mathcal{L}[v'] = sV - v(0)$ の $v(0)$ が 2 になります。はじめの値は、$s$ の式の中で入力のように働きます(18-3)。",
+              "correct": true
+            },
+            {
+              "label": "変わらない",
+              "why": "はじめの値は $\\mathcal{L}[f'] = sF - f(0)$ の $f(0)$ に入ります。"
+            },
+            {
+              "label": "答えの $v$ に 2 を足すだけ",
+              "why": "2 V は、$e^{-t/\\tau}$ で消えていく分にも入ります。答えは $v = 1 + e^{-t/\\tau}$ です。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "$\\mathcal{L}[f'] = sF(s) - f(0)$、積分は $\\frac{F}{s}$。",
+        "はじめの値が 0 なら、C は $\\frac{1}{sC}$、L は $sL$ の抵抗のように扱える。",
+        "微分方程式を変換 → 割り算 → 部分分数 → 表を逆に読む、で解ける。"
+      ]
+    },
+    {
+      "id": "c16-tf",
+      "title": "伝達関数",
+      "lead": "出力と入力の s の式の比で、回路の性質を 1 つの式に表す。",
+      "stages": [],
+      "prereq": [
+        "c16-sdomain",
+        "c13-lpf"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "伝達関数",
+          "figure": {
+            "kind": "circuit",
+            "stage": 751,
+            "show": "reference",
+            "highlight": [
+              "p1",
+              "p2"
+            ]
+          },
+          "body": [
+            "はじめの値が全部 0 のとき、出力の変換 $Y(s)$ と入力の変換 $X(s)$ の比を**伝達関数**(transfer function)と呼びます。",
+            {
+              "kind": "formula",
+              "tex": "H(s) = \\frac{Y(s)}{X(s)}"
+            },
+            "16-4 の s の式を使うと、RC のローパスは $R$ と $\\frac{1}{sC}$ の分圧です。",
+            {
+              "kind": "formula",
+              "tex": "H(s) = \\frac{\\frac{1}{sC}}{R + \\frac{1}{sC}} = \\frac{1}{RCs + 1}",
+              "caption": "分母と分子に sC を掛ける"
+            },
+            "入力がどんな波でも、出力は $Y = H(s)\\,X(s)$。$H(s)$ は回路だけで決まります。ステップなら $X = \\frac{1}{s}$ で、16-4 の $V$ になります。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "ハイパスの伝達関数",
+          "figure": {
+            "kind": "circuit",
+            "stage": 751,
+            "show": "reference",
+            "highlight": [
+              "p3",
+              "p4"
+            ]
+          },
+          "question": "図の下の回路(CR のハイパス。出力は R の電圧)の $H(s)$ は?",
+          "options": [
+            {
+              "label": "$\\frac{RCs}{RCs + 1}$",
+              "why": "$\\frac{R}{R + \\frac{1}{sC}}$ の分母と分子に $sC$ を掛けます。",
+              "correct": true
+            },
+            {
+              "label": "$\\frac{1}{RCs + 1}$",
+              "why": "それは C の電圧を出力にしたローパスです。"
+            },
+            {
+              "label": "$RCs$",
+              "why": "$R$ と $\\frac{1}{sC}$ の分圧なので、分母に $RCs + 1$ が残ります。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "s = jω で周波数特性",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "tau",
+                  1
+                ],
+                "label": "ローパス"
+              },
+              {
+                "num": [
+                  "tau",
+                  0
+                ],
+                "den": [
+                  "tau",
+                  1
+                ],
+                "label": "ハイパス"
+              }
+            ],
+            "fMin": 10,
+            "fMax": 10000,
+            "params": {
+              "tau": 0.001
+            },
+            "marks": [
+              {
+                "f": 159.15,
+                "text": "fc"
+              }
+            ]
+          },
+          "body": [
+            "sin の入力に対しては、$s$ を $j\\omega$ に置くと、13-7 の周波数特性になります。",
+            {
+              "kind": "formula",
+              "tex": "H(j\\omega) = \\frac{1}{1 + j\\omega RC}"
+            },
+            "図は $RC$ = 1 ms のローパスとハイパスで、どちらも $f_\\mathrm{c} = \\frac{1}{2\\pi RC}$ ≒ 159 Hz で $\\frac{1}{\\sqrt{2}}$ 倍(−3 dB)です。",
+            {
+              "kind": "point",
+              "text": "伝達関数は、sin を入れたときの周波数特性と、ステップを入れたときの時間の応答の、両方を 1 つの式に持っている。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "ステージ 92 の RC",
+          "figure": {
+            "kind": "circuit",
+            "stage": 763,
+            "show": "reference"
+          },
+          "question": "ステージ 92 のローパスは 4.7 kΩ と 0.1 µF です。$H(s) = \\frac{1}{RCs + 1}$ の $RC$ は何 ms?",
+          "unit": "ms",
+          "answer": 0.47,
+          "hint": "$RC = 4700 \\times 0.1 \\times 10^{-6}$ [s]。",
+          "explain": "$4.7 \\times 10^{-4}$ s = **0.47 ms**。カットオフは $\\frac{1}{2\\pi \\times 4.7 \\times 10^{-4}}$ ≒ 339 Hz です(17-5)。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "2 次の伝達関数",
+          "figure": {
+            "kind": "circuit",
+            "stage": 752,
+            "show": "reference"
+          },
+          "body": [
+            "図は、抵抗・コイル・コンデンサの直列で、C の電圧を出力にした回路です。$R$ と $sL$ と $\\frac{1}{sC}$ の分圧で:",
+            {
+              "kind": "formula",
+              "tex": "H(s) = \\frac{\\frac{1}{sC}}{R + sL + \\frac{1}{sC}} = \\frac{1}{LCs^2 + RCs + 1}"
+            },
+            "分母が $s$ の 2 次式になりました。分母の $s$ の最高の次数を、その回路(系)の**次数**と呼びます。RC のローパスは 1 次、この回路は 2 次です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "直流では",
+          "figure": {
+            "kind": "circuit",
+            "stage": 752,
+            "show": "reference"
+          },
+          "question": "図の 2 次の回路で、$s = 0$(直流)のときの $H$ は?",
+          "unit": "",
+          "answer": 1,
+          "hint": "$H(s) = \\frac{1}{LCs^2 + RCs + 1}$ に $s = 0$ を入れます。",
+          "explain": "$\\frac{1}{0 + 0 + 1}$ = **1**。直流ではコイルはただの線、コンデンサは切れた線なので、入力がそのまま出ます。ステップを入れて十分たったあとの出力も $H(0)$ 倍です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "つなぐと掛け算",
+          "figure": {
+            "kind": "blocks",
+            "blocks": [
+              {
+                "label": "H₁(s)"
+              },
+              {
+                "label": "H₂(s)"
+              }
+            ],
+            "signals": [
+              "X(s)",
+              "",
+              "Y(s)"
+            ]
+          },
+          "body": [
+            "回路を 2 つつなぐと、前の出力が後ろの入力なので、伝達関数は掛け算になります。",
+            {
+              "kind": "formula",
+              "tex": "Y = H_2(s)\\,H_1(s)\\,X"
+            },
+            "ただし、後ろの回路が前の回路から電流を取ると、前の $H_1$ が変わってしまいます。オペアンプのボルテージフォロワ(第 14 章)で間を分けると、そのまま掛け算になります。"
+          ]
+        }
+      ],
+      "summary": [
+        "伝達関数 $H(s) = \\frac{Y(s)}{X(s)}$(はじめの値は 0)。RC のローパスは $\\frac{1}{RCs + 1}$。",
+        "$s = j\\omega$ で周波数特性、$\\frac{H(s)}{s}$ の逆変換でステップ応答。",
+        "分母の次数が系の次数。つないだ回路は掛け算。"
+      ]
+    },
+    {
+      "id": "c16-poles",
+      "title": "極と零点",
+      "lead": "H(s) が無限大になる点と 0 になる点で、回路の動きがわかる。",
+      "stages": [],
+      "prereq": [
+        "c16-tf"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "極と零点",
+          "figure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "tau",
+                  1
+                ],
+                "label": "ローパス"
+              }
+            ],
+            "params": {
+              "tau": 0.001
+            },
+            "values": true
+          },
+          "body": [
+            "$H(s)$ の分母が 0 になる $s$ を**極**(pole)、分子が 0 になる $s$ を**零点**(zero)と呼びます。",
+            "$s$ は複素数なので、横に実部 σ、縦に虚部 ω をとった平面(**s 平面**)に、極を ×、零点を ○ で描きます。",
+            "RC のローパス $\\frac{1}{\\tau s + 1}$ の極は $s = -\\frac{1}{\\tau}$。$\\tau$ = 1 ms なら −1000 です。零点はありません。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "極が時間の形を決める",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 5,
+              "label": "t [ms]"
+            },
+            "curves": [
+              {
+                "y": "exp(-x)",
+                "label": "e^(−1000t)"
+              }
+            ],
+            "marks": [
+              {
+                "x": 1,
+                "y": 0.368,
+                "text": "1 ms で 37%"
+              }
+            ]
+          },
+          "body": [
+            "16-4 の部分分数で見たように、$\\frac{1}{s + a}$ は時間に戻すと $e^{-at}$ でした。極 $s = p$ が 1 つあるごとに、答えに $e^{pt}$ が 1 つ出てきます。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{1}{s - p} \\;\\to\\; e^{pt}"
+            },
+            "極 −1000 なら $e^{-1000t}$ で、1 ms ごとに $\\frac{1}{e}$(約 37%)に減ります。極が左に遠いほど、速く消えます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "複素数の極は揺れる",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 10,
+              "label": "t [s]"
+            },
+            "curves": [
+              {
+                "y": "exp(-0.3*x)*cos(3*x)",
+                "label": "揺れ"
+              },
+              {
+                "y": "exp(-0.3*x)",
+                "label": "e^(σt)",
+                "dash": true
+              }
+            ]
+          },
+          "body": [
+            "極が複素数 $p = \\sigma + j\\omega$ のとき、オイラーの公式(13-5)で:",
+            {
+              "kind": "formula",
+              "tex": "e^{pt} = e^{\\sigma t}\\,e^{j\\omega t} = e^{\\sigma t}(\\cos\\omega t + j\\sin\\omega t)"
+            },
+            "係数が実数の分母では、複素数の極は必ず $\\sigma \\pm j\\omega$ の組(共役)で出てきて、2 つを合わせると $e^{\\sigma t}\\cos(\\omega t + \\phi)$ の実数の揺れになります。",
+            "虚部 $\\omega$ が揺れの速さ(角周波数)、実部 σ が大きさの変わり方です。図は σ = −0.3、$\\omega$ = 3 の例です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "左半分なら安定",
+          "figure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1,
+                  0.4,
+                  1
+                ],
+                "label": "σ < 0"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1,
+                  0,
+                  1
+                ],
+                "label": "σ = 0"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1,
+                  -0.4,
+                  1
+                ],
+                "label": "σ > 0"
+              }
+            ]
+          },
+          "body": [
+            "σ < 0(s 平面の左半分)なら $e^{\\sigma t}$ で揺れが消えます。これを**安定**(stable)と呼びます。",
+            "σ = 0(縦の軸の上)なら揺れがいつまでも続き、σ > 0(右半分)なら揺れがどんどん大きくなります。",
+            "抵抗・コイル・コンデンサだけの回路は、抵抗で熱を出して損をするので、極は必ず左半分です。オペアンプで出力を入力へ戻す回路は、右半分に出ることがあります(17-6)。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "ステップを入れると",
+          "figure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1,
+                  -2,
+                  5
+                ]
+              }
+            ],
+            "values": true
+          },
+          "question": "$H(s) = \\frac{1}{s^2 - 2s + 5}$ の極は $1 \\pm 2j$ です。ステップを入れると、出力は?",
+          "options": [
+            {
+              "label": "揺れながら大きくなる",
+              "why": "実部 1 が正(右半分)なので $e^{t}$ で大きくなり、虚部 2 で揺れます。",
+              "correct": true
+            },
+            {
+              "label": "揺れながら消える",
+              "why": "消えるのは実部が負(左半分)のときです。"
+            },
+            {
+              "label": "揺れずに 1 に近づく",
+              "why": "虚部があるので揺れ、実部が正なので大きくなります。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ハイパスの零点",
+          "figure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  "tau",
+                  0
+                ],
+                "den": [
+                  "tau",
+                  1
+                ],
+                "label": "ハイパス"
+              }
+            ],
+            "params": {
+              "tau": 0.001
+            },
+            "values": true
+          },
+          "body": [
+            "CR のハイパス $\\frac{\\tau s}{\\tau s + 1}$ は、分子が $s = 0$ で 0 になります。零点が原点にあるのは、直流($s = 0$)を通さないということです。",
+            "極はローパスと同じ −1000 なので、消える速さは同じです。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "2 次の系の極",
+          "figure": {
+            "kind": "circuit",
+            "stage": 752,
+            "show": "reference"
+          },
+          "question": "16-5 の 2 次の回路($R$ = 20 Ω、$L$ = 0.1 H、$C$ = 10 µF)の極は $-\\frac{R}{2L} \\pm j\\omega_\\mathrm{d}$ の形です。消える速さ $\\frac{R}{2L}$ は?",
+          "unit": "1/s",
+          "answer": 100,
+          "hint": "$\\frac{20}{2 \\times 0.1}$。",
+          "explain": "**100**。極は図のとおり −100 ± j995 で、揺れは $e^{-100t}$ で消えます。10 ms で約 37%。",
+          "tolerance": 0.02,
+          "answerFigure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "L*C",
+                  "R*C",
+                  1
+                ]
+              }
+            ],
+            "params": {
+              "L": 0.1,
+              "C": 1e-05,
+              "R": 20
+            },
+            "values": true
+          }
+        }
+      ],
+      "summary": [
+        "分母が 0 の点が極(×)、分子が 0 の点が零点(○)。",
+        "極 $p$ ごとに、時間の答えに $e^{pt}$ が出る。虚部は揺れの速さ、実部は消える速さ。",
+        "極が左半分なら安定。ハイパスは原点に零点がある。"
+      ]
+    },
+    {
+      "id": "c16-step",
+      "title": "ステップ応答と極",
+      "lead": "極の位置を見れば、ステップを入れたときの形がわかる。",
+      "stages": [],
+      "prereq": [
+        "c16-poles"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "ステップ応答",
+          "figure": {
+            "kind": "response",
+            "input": "step",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "tau",
+                  1
+                ],
+                "label": "ローパス"
+              }
+            ],
+            "params": {
+              "tau": 0.001
+            },
+            "marks": [
+              {
+                "t": 0.001,
+                "text": "τ"
+              }
+            ],
+            "points": [
+              {
+                "t": 0.0005,
+                "y": 0.3979
+              },
+              {
+                "t": 0.001,
+                "y": 0.6339
+              },
+              {
+                "t": 0.002,
+                "y": 0.8646
+              },
+              {
+                "t": 0.003,
+                "y": 0.9499
+              },
+              {
+                "t": 0.005,
+                "y": 0.9932
+              }
+            ],
+            "tMax": 0.005
+          },
+          "body": [
+            "$t = 0$ で 0 から 1 に上がる入力(ステップ)を入れたときの出力を**ステップ応答**(step response)と呼びます。変換は $\\frac{H(s)}{s}$ です。",
+            "線は RC のローパス($\\tau$ = 1 ms)の式 $1 - e^{-t/\\tau}$、丸は 16-4 の回路(1 kΩ・1 µF)をゲームで計算した値です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "部分分数と極",
+          "figure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "tau",
+                  1,
+                  0
+                ],
+                "label": "H(s)/s"
+              }
+            ],
+            "params": {
+              "tau": 0.001
+            },
+            "values": true
+          },
+          "body": [
+            "16-4 の部分分数を、極で見直します。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{1}{s}\\cdot\\frac{1}{\\tau s + 1} = \\frac{1}{s} - \\frac{1}{s + \\frac{1}{\\tau}}"
+            },
+            "原点の極からの $\\frac{1}{s}$ が最後の値 1 を、極 $-\\frac{1}{\\tau}$ からの $e^{-t/\\tau}$ が近づき方を決めます。ステップを入れることは、原点に極を 1 つ足すことと同じです。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ハイパスは跳ねて消える",
+          "figure": {
+            "kind": "response",
+            "input": "step",
+            "curves": [
+              {
+                "num": [
+                  "tau",
+                  0
+                ],
+                "den": [
+                  "tau",
+                  1
+                ],
+                "label": "ハイパス"
+              }
+            ],
+            "params": {
+              "tau": 0.001
+            },
+            "points": [
+              {
+                "t": 0.0005,
+                "y": 0.602
+              },
+              {
+                "t": 0.001,
+                "y": 0.3661
+              },
+              {
+                "t": 0.002,
+                "y": 0.1354
+              },
+              {
+                "t": 0.003,
+                "y": 0.05005
+              }
+            ],
+            "tMax": 0.005
+          },
+          "body": [
+            "CR のハイパスでは、原点の零点がステップの原点の極を消します。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{1}{s}\\cdot\\frac{\\tau s}{\\tau s + 1} = \\frac{\\tau}{\\tau s + 1} = \\frac{1}{s + \\frac{1}{\\tau}} \\;\\to\\; e^{-t/\\tau}"
+            },
+            "入力が上がった瞬間に 1 に跳ね、$e^{-t/\\tau}$ で 0 に戻ります。丸は 16-4 の回路の「ハイパス」の値です。シンセサイザーの「ポーン」(18-4)はこの形です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "1 ms のハイパス",
+          "figure": {
+            "kind": "response",
+            "input": "step",
+            "curves": [
+              {
+                "num": [
+                  "tau",
+                  0
+                ],
+                "den": [
+                  "tau",
+                  1
+                ],
+                "label": "ハイパス"
+              }
+            ],
+            "params": {
+              "tau": 0.001
+            },
+            "marks": [
+              {
+                "t": 0.001,
+                "text": "1 ms"
+              }
+            ],
+            "tMax": 0.005
+          },
+          "question": "$\\tau$ = 1 ms のハイパスに 1 V のステップを入れました。$t$ = 1 ms の出力は何 V?($e^{-1}$ ≒ 0.368)",
+          "unit": "V",
+          "answer": 0.368,
+          "hint": "ハイパスのステップ応答は $e^{-t/\\tau}$。",
+          "explain": "$e^{-1}$ ≒ **0.368 V**。回路では 0.366 V です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "インパルス応答",
+          "figure": {
+            "kind": "response",
+            "input": "impulse",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "tau",
+                  1
+                ],
+                "label": "ローパス"
+              }
+            ],
+            "params": {
+              "tau": 0.001
+            },
+            "tMax": 0.005
+          },
+          "body": [
+            "ほんの一瞬だけの大きな入力(面積 1)を**インパルス**(impulse)と呼び、δ(t) と書きます。変換は 1 です(16-3 の表)。",
+            "だから、インパルスを入れたときの出力(**インパルス応答**)の変換は $H(s)$ そのものです。ローパスなら $\\frac{1}{\\tau}e^{-t/\\tau}$:たたいた瞬間に $\\frac{1}{\\tau}$ = 1000 に跳ねて消えます。",
+            "インパルスはステップの微分なので、インパルス応答はステップ応答の微分です。ドラム(18-7)はインパルス応答で鳴ります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "極が遠いほど速い",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "poles",
+                "systems": [
+                  {
+                    "num": [
+                      1
+                    ],
+                    "den": [
+                      0.001,
+                      1
+                    ],
+                    "label": "τ = 1 ms"
+                  },
+                  {
+                    "num": [
+                      1
+                    ],
+                    "den": [
+                      0.0005,
+                      1
+                    ],
+                    "label": "τ = 0.5 ms"
+                  }
+                ]
+              },
+              {
+                "kind": "response",
+                "input": "step",
+                "curves": [
+                  {
+                    "num": [
+                      1
+                    ],
+                    "den": [
+                      0.001,
+                      1
+                    ],
+                    "label": "τ = 1 ms"
+                  },
+                  {
+                    "num": [
+                      1
+                    ],
+                    "den": [
+                      0.0005,
+                      1
+                    ],
+                    "label": "τ = 0.5 ms"
+                  }
+                ],
+                "tMax": 0.005
+              }
+            ]
+          },
+          "body": [
+            "極を左へ 2 倍遠ざける($\\tau$ を半分にする)と、応答は 2 倍速く 1 に近づきます。",
+            "極と原点の距離が「1 秒あたりに消える速さ」です。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "速いのは",
+          "figure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  0.005,
+                  1
+                ],
+                "label": "極 −200"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  0.0002,
+                  1
+                ],
+                "label": "極 −5000"
+              }
+            ]
+          },
+          "question": "極が −200 のローパスと、−5000 のローパス。ステップ応答が速く 1 に近づくのは?",
+          "options": [
+            {
+              "label": "−5000",
+              "why": "$\\tau = \\frac{1}{5000}$ = 0.2 ms。−200 は $\\tau$ = 5 ms で、25 倍ゆっくりです。",
+              "correct": true
+            },
+            {
+              "label": "−200",
+              "why": "−200 は原点に近く、$\\tau$ = 5 ms とゆっくりです。"
+            },
+            {
+              "label": "同じ",
+              "why": "極の位置で速さが決まります。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "ステップ応答の変換は $\\frac{H(s)}{s}$、インパルス応答の変換は $H(s)$。",
+        "ローパスは $1 - e^{-t/\\tau}$、ハイパスは跳ねて $e^{-t/\\tau}$ で消える。",
+        "極が左に遠いほど速く落ち着く。"
+      ]
+    },
+    {
+      "id": "c16-q",
+      "title": "2 次の系と Q",
+      "lead": "Q が大きいほど、極が縦の軸に近づき、揺れが長く残る。",
+      "stages": [],
+      "prereq": [
+        "c16-step",
+        "c11-osc"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "2 次の系の形",
+          "figure": {
+            "kind": "circuit",
+            "stage": 752,
+            "show": "reference"
+          },
+          "body": [
+            "16-5 の 2 次の回路の伝達関数を、分母と分子を $LC$ で割って書き直します。",
+            {
+              "kind": "formula",
+              "tex": "H(s) = \\frac{1}{LCs^2 + RCs + 1} = \\frac{\\omega_0^2}{s^2 + \\frac{\\omega_0}{Q}s + \\omega_0^2}"
+            },
+            {
+              "kind": "formula",
+              "tex": "\\omega_0 = \\frac{1}{\\sqrt{LC}},\\quad Q = \\frac{1}{R}\\sqrt{\\frac{L}{C}}"
+            },
+            "$\\omega_0$ は 11-7 の揺れの角周波数、$Q$ は 15-3 の Q と同じものです(直列の回路なので $\\frac{1}{R}$ が付きます)。2 次の系は、この 2 つの数だけで形が決まります。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "ω₀",
+          "figure": {
+            "kind": "circuit",
+            "stage": 752,
+            "show": "reference",
+            "highlight": [
+              "f1",
+              "f2"
+            ]
+          },
+          "question": "$L$ = 0.1 H、$C$ = 10 µF の $\\omega_0$ は何 rad/s?($\\sqrt{0.1 \\times 10^{-5}} = 10^{-3}$)",
+          "unit": "rad/s",
+          "answer": 1000,
+          "hint": "$\\omega_0 = \\frac{1}{\\sqrt{LC}}$。",
+          "explain": "$\\frac{1}{10^{-3}}$ = **1000 rad/s**。周波数は $\\frac{1000}{2\\pi}$ ≒ 159 Hz です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "number",
+          "title": "Q",
+          "figure": {
+            "kind": "circuit",
+            "stage": 752,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "question": "$R$ = 20 Ω のときの $Q$ は?($\\sqrt{\\frac{L}{C}} = \\sqrt{10^4}$ = 100 Ω)",
+          "unit": "",
+          "answer": 5,
+          "hint": "$Q = \\frac{1}{R}\\sqrt{\\frac{L}{C}}$。",
+          "explain": "$\\frac{100}{20}$ = **5**。$R$ = 100 Ω なら 1、200 Ω なら 0.5 です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "極は円の上を動く",
+          "figure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.0002,
+                  1
+                ],
+                "label": "Q = 5"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.001,
+                  1
+                ],
+                "label": "Q = 1"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.002,
+                  1
+                ],
+                "label": "Q = 0.5"
+              }
+            ],
+            "circle": {
+              "r": 1000,
+              "label": "ω₀"
+            }
+          },
+          "body": [
+            "分母 $s^2 + \\frac{\\omega_0}{Q}s + \\omega_0^2 = 0$ を解くと($Q > \\frac{1}{2}$ のとき):",
+            {
+              "kind": "formula",
+              "tex": "s = -\\frac{\\omega_0}{2Q} \\pm j\\omega_0\\sqrt{1 - \\frac{1}{4Q^2}}"
+            },
+            "極の大きさ $|s|$ はいつも $\\omega_0$ で、極は半径 $\\omega_0$ の円(破線)の上に乗ります。Q が大きいほど実部 $-\\frac{\\omega_0}{2Q}$ が 0 に近づき、極は縦の軸に近づきます。",
+            "Q = 0.5 では 2 つの極が −1000 で重なり(「2」の印)、それより小さい Q では実数の極 2 つに分かれて揺れなくなります。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "抵抗を変える",
+          "stage": 752,
+          "part": "p1",
+          "prompt": "抵抗を変えて Q を変え、ステップを入れたときの OUT を比べよう。",
+          "options": [
+            {
+              "label": "20 Ω(Q = 5)",
+              "value": 20
+            },
+            {
+              "label": "100 Ω(Q = 1)",
+              "value": 100
+            },
+            {
+              "label": "200 Ω(Q = 0.5)",
+              "value": 200
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT"
+        },
+        {
+          "kind": "text",
+          "title": "ステップ応答",
+          "figure": {
+            "kind": "response",
+            "input": "step",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.0002,
+                  1
+                ],
+                "label": "Q = 5"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.001,
+                  1
+                ],
+                "label": "Q = 1"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.002,
+                  1
+                ],
+                "label": "Q = 0.5"
+              }
+            ],
+            "points": [
+              {
+                "t": 0.001,
+                "y": 0.4406
+              },
+              {
+                "t": 0.002,
+                "y": 1.261
+              },
+              {
+                "t": 0.00315,
+                "y": 1.717
+              },
+              {
+                "t": 0.005,
+                "y": 0.9018
+              },
+              {
+                "t": 0.0063,
+                "y": 0.4864
+              },
+              {
+                "t": 0.01,
+                "y": 1.319
+              },
+              {
+                "t": 0.015,
+                "y": 1.13
+              },
+              {
+                "t": 0.02,
+                "y": 0.9278
+              }
+            ],
+            "tMax": 0.02
+          },
+          "body": [
+            "線は式、丸は図の回路($R$ = 20 Ω)をゲームで計算した値です。",
+            "Q = 5 は 1.7 まで行き過ぎ、$\\omega_\\mathrm{d}$ ≒ 995 rad/s(約 158 Hz)で揺れながら $e^{-100t}$ で落ち着きます。Q = 1 は 1.16 まで少し行き過ぎます。Q = 0.5 は行き過ぎずに 1 に近づきます(**臨界制動**)。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "周波数特性の山",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.0002,
+                  1
+                ],
+                "label": "Q = 5"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.001,
+                  1
+                ],
+                "label": "Q = 1"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.002,
+                  1
+                ],
+                "label": "Q = 0.5"
+              }
+            ],
+            "fMin": 10,
+            "fMax": 2000,
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 159.15,
+                "text": "f₀"
+              }
+            ]
+          },
+          "body": [
+            "$s = j\\omega$ にすると、$\\omega = \\omega_0$ で $H = \\frac{\\omega_0^2}{j\\omega_0^2/Q}$、大きさはちょうど $Q$ です。Q = 5 では $f_0$ ≒ 159 Hz に 5 倍の山があります(15-3 の共振の山)。",
+            {
+              "kind": "point",
+              "text": "時間の揺れが長く残る系ほど、周波数特性の山が鋭い。同じ極を、時間と周波数の 2 つの見方で見ている。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "Q を上げると",
+          "figure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  1e-06,
+                  0.0002,
+                  1
+                ],
+                "label": "Q = 5"
+              }
+            ],
+            "circle": {
+              "r": 1000,
+              "label": "ω₀"
+            }
+          },
+          "question": "Q をもっと大きくすると、極はどこへ動く?",
+          "options": [
+            {
+              "label": "縦の軸(σ = 0)に近づく",
+              "why": "実部 $-\\frac{\\omega_0}{2Q}$ が 0 に近づき、揺れがなかなか消えません。抵抗が 0(Q が無限大)なら軸の上で、揺れが続きます(11-7)。",
+              "correct": true
+            },
+            {
+              "label": "原点に近づく",
+              "why": "極の大きさ $|s|$ は $\\omega_0$ のままです。円の上を動きます。"
+            },
+            {
+              "label": "左へ遠ざかる",
+              "why": "左へ遠ざかるのは Q を 0.5 より小さくしたときの、片方の実数の極です。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "2 次の系は $\\frac{\\omega_0^2}{s^2 + \\frac{\\omega_0}{Q}s + \\omega_0^2}$。直列 RLC は $\\omega_0 = \\frac{1}{\\sqrt{LC}}$、$Q = \\frac{1}{R}\\sqrt{\\frac{L}{C}}$。",
+        "極は半径 $\\omega_0$ の円の上。Q が大きいほど縦の軸に近づき、揺れが長く残る。",
+        "Q = 0.5 で行き過ぎがなくなる(臨界制動)。$\\omega_0$ での周波数特性の山は Q 倍。"
+      ]
+    }
+  ]
+}

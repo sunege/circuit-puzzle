@@ -1,0 +1,174 @@
+{
+  "id": 762,
+  "title": "パルス波",
+  "goal": "三角波とくらべる電圧で、パルスの幅が変わる様子を見る",
+  "durationS": 0.024,
+  "dtS": 1e-05,
+  "board": {
+    "cols": 15,
+    "rows": 11
+  },
+  "judge": {
+    "type": "waveform",
+    "fromS": 0.012,
+    "tolerance": 0.25,
+    "precision": 0.08
+  },
+  "ground": {
+    "y": 10
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 12,
+      "y": 5
+    },
+    {
+      "label": "三角波",
+      "x": 9,
+      "y": 6
+    },
+    {
+      "label": "くらべる電圧",
+      "x": 9,
+      "y": 4
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "voltage",
+      "marker": "三角波",
+      "label": "三角波"
+    },
+    {
+      "kind": "voltage",
+      "marker": "くらべる電圧",
+      "label": "くらべる電圧"
+    }
+  ],
+  "limits": {
+    "opamp": 2,
+    "pot": 1,
+    "resistor": 1
+  },
+  "allowedValues": {
+    "pot": [
+      10000
+    ],
+    "resistor": [
+      10000
+    ]
+  },
+  "hints": [
+    "オペアンプの + に三角波、− にくらべる電圧。+ が高い間だけ OUT が +9 V。"
+  ],
+  "circuitName": "パルス幅変調(PWM)",
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 9,
+      "y": 8,
+      "rot": 90,
+      "params": {
+        "amplitude": 5,
+        "hz": 250,
+        "wave": "triangle"
+      },
+      "fixed": true
+    },
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 1,
+      "y": 8,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [],
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "opamp",
+        "x": 9,
+        "y": 5,
+        "rot": 0
+      },
+      {
+        "id": "p2",
+        "type": "pot",
+        "x": 5,
+        "y": 3,
+        "rot": 90,
+        "value": 10000,
+        "setting": 0.72
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 9,
+          "y": 8
+        },
+        "to": {
+          "x": 9,
+          "y": 6
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 1,
+          "y": 8
+        },
+        "to": {
+          "x": 1,
+          "y": 3
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 1,
+          "y": 3
+        },
+        "to": {
+          "x": 5,
+          "y": 3
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 5,
+          "y": 5
+        },
+        "to": {
+          "x": 5,
+          "y": 10
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 6,
+          "y": 4
+        },
+        "to": {
+          "x": 9,
+          "y": 4
+        }
+      }
+    ]
+  },
+  "lesson": true
+}
