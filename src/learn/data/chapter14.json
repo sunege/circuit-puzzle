@@ -1798,7 +1798,9 @@
             ]
           },
           "body": [
-            "差動の倍率と同相の倍率の比を dB で表したものを**同相除去比**(CMRR、common-mode rejection ratio)といいます。",
+            "2 本の入力を $v_a$・$v_b$ とします。差($v_\\mathrm{d} = v_a - v_b$)が差動入力、2 本に共通の分($v_\\mathrm{c} = \\frac{v_a + v_b}{2}$)が同相入力です。ここでは声が差動、ハムが同相にあたります。",
+            "差動入力だけを入れたときの出力を $v_\\mathrm{d}$ で割ったものが**差動の倍率** $G_\\mathrm{d}$、同相入力だけを入れたときの出力を $v_\\mathrm{c}$ で割ったものが**同相の倍率** $G_\\mathrm{c}$ です。この回路の理想は $G_\\mathrm{d} = \\frac{R_2}{R_1}$ = 20、$G_\\mathrm{c} = 0$ です。",
+            "$G_\\mathrm{d}$ と $G_\\mathrm{c}$ の比を dB で表したものを**同相除去比**(CMRR、common-mode rejection ratio)といいます。",
             {
               "kind": "formula",
               "tex": "\\mathrm{CMRR} = 20\\log_{10}\\frac{G_\\mathrm{d}}{G_\\mathrm{c}}"
