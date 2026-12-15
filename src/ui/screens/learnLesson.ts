@@ -7,6 +7,7 @@ import { displayNo } from '../../stages/worlds';
 import { h } from '../dom';
 import { finishLesson, gotoLearn, gotoLessonStage, gotoStage, markCardDone, returnToStage, setLearnCard } from '../state';
 import type { AppStore } from '../state';
+import { createLearnCalcMemory } from './learnCalc';
 import { renderCard } from './learnCards';
 import { inline } from './learnText';
 import { canAdvance, counterText, progressRatio } from './learnModel';
@@ -17,6 +18,7 @@ export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string
   const total = lesson.cards.length;
   const learn = (): { card: number; done: number[] } => store.getState().learn ?? { card: 0, done: [] };
   let earned = 0;
+  const calc = createLearnCalcMemory();
   // ヒントから来たなら、← とまとめで元の面へ戻る(T237)
   const returnStage = store.getState().learn?.returnStage;
 
@@ -114,6 +116,7 @@ export function mountLesson(root: HTMLElement, store: AppStore, lessonId: string
           paint();
         },
         onBuild: (stageId) => gotoLessonStage(store, stageId),
+        calc,
       });
       body.replaceChildren(...(card === 0 && lesson.prereq ? [prereqBox(lesson.prereq), el] : [el]));
     }

@@ -1,0 +1,107 @@
+/* ---- 「学ぶ」の数値カードの電卓(ゲート 71) ---- */
+
+.learn-number-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.learn-number-tools .learn-reveal {
+  margin-top: 0;
+}
+
+.learn-calc-toggle[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+.learn-calc {
+  max-width: 360px;
+  margin-top: var(--space-3);
+  padding: var(--space-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.learn-calc[hidden] {
+  display: none;
+}
+
+.learn-calc-screen {
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.learn-calc-screen:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.learn-calc-expr {
+  min-height: 1.5em;
+  line-height: 1.5;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+.learn-calc-result {
+  min-height: 1.5em;
+  line-height: 1.5;
+  font-size: var(--font-l);
+  font-weight: 600;
+}
+
+.learn-calc-result.error {
+  font-size: var(--font-s);
+  line-height: 27px; /* 結果の行と同じ高さ(キーが動かない) */
+  font-weight: 400;
+  color: var(--danger);
+}
+
+.learn-calc-keys {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.learn-calc-key {
+  min-width: 0;
+  height: var(--tap);
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-m);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  touch-action: manipulation; /* 続けて押しても拡大しない */
+}
+
+.learn-calc-key.digit {
+  font-size: var(--font-l);
+  background: var(--surface);
+}
+
+.learn-calc-key.equal {
+  grid-column: span 2;
+  font-size: var(--font-l);
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.learn-calc-key:active {
+  filter: brightness(0.9);
+}
+
+.learn-calc-use {
+  grid-column: span 3;
+  padding: 0 var(--space-2);
+}

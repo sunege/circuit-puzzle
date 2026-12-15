@@ -5,6 +5,8 @@ import { h } from '../dom';
 import { answerText } from './learnModel';
 import { figureEl } from './learnFigure';
 import { tweak } from './learnTweak';
+import { learnCalc } from './learnCalc';
+import type { LearnCalcMemory } from './learnCalc';
 import { build } from './learnBuild';
 import { blockEl, inline } from './learnText';
 
@@ -17,6 +19,8 @@ export interface CardContext {
   onDone: () => void;
   /** 「組む」カードの「盤で組む」: 単元の面へ行く(T144) */
   onBuild: (stageId: number) => void;
+  /** 数値カードの電卓の開閉と式(カードをまたいで残す) */
+  calc: LearnCalcMemory;
 }
 
 function titleEl(t: string): HTMLElement {
@@ -91,6 +95,9 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
   const submit = h('button', { class: 'btn learn-answer', type: 'button' }, '答える');
   const reveal = h('button', { class: 'btn learn-reveal', type: 'button' }, '答えを見る');
   const feedback = h('div', { class: 'learn-feedback', role: 'status' });
+  const calc = learnCalc(ctx.calc, (text) => {
+    if (!solved) input.value = text;
+  });
   let solved = false;
 
   const solve = (shown: boolean, ok: boolean): void => {
@@ -98,6 +105,7 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
     input.disabled = true;
     submit.disabled = true;
     reveal.hidden = true;
+    calc.lockAnswer();
     feedback.replaceChildren(
       h('p', { class: ok ? 'learn-why right' : 'learn-why' }, shown ? answerText(card.answer, card.unit) : '正解!'),
       h('p', { class: 'learn-explain' }, ...inline(card.explain)),
@@ -131,8 +139,9 @@ function number(card: Card<'number'>, ctx: CardContext): HTMLElement {
     figureEl(card.figure),
     h('p', { class: 'learn-question' }, ...inline(card.question)),
     h('div', { class: 'learn-answer-row' }, input, card.unit ? h('span', { class: 'learn-unit' }, card.unit) : null, submit),
-    reveal,
+    h('div', { class: 'learn-number-tools' }, reveal, calc.toggle),
     feedback,
+    calc.panel,
   );
 }
 
