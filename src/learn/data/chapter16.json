@@ -1250,7 +1250,7 @@
               "kind": "formula",
               "tex": "H(s) = \\frac{Y(s)}{X(s)}"
             },
-            "RC のローパスなら、前のカードの分圧の式がそのまま $H(s)$ です。",
+            "RC のローパスなら、前のページの分圧の式がそのまま $H(s)$ です。",
             {
               "kind": "formula",
               "tex": "H(s) = \\frac{\\frac{1}{sC}}{R + \\frac{1}{sC}} = \\frac{1}{RCs + 1}",
@@ -1429,7 +1429,7 @@
           },
           "body": [
             "sin は、回る矢印 $e^{j\\omega t}$ の虚部でした(13-5)。$e^{j\\omega t}$ は、$e^{st}$ の $s$ を $j\\omega$ にしたものです。sin は増えも減りもしないので $\\sigma = 0$、残るのが $j\\omega$ です。",
-            "前のカードの「$H(s)$ 倍」に $s = j\\omega$ を入れると、sin の倍率になります。",
+            "前のページの「$H(s)$ 倍」に $s = j\\omega$ を入れると、sin の倍率になります。",
             {
               "kind": "formula",
               "tex": "e^{j\\omega t} \\;\\to\\; H(j\\omega)\\,e^{j\\omega t}"
