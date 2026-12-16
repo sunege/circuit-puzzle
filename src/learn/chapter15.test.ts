@@ -47,7 +47,7 @@ describe('第 15 章のデータ', () => {
   });
   it('単元とカードの数・解ける面・前提の単元', () => {
     expect(allChapters()[14]!.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 8, 8, 7, 6, 7, 6, 8]);
+    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 9, 8, 7, 6, 7, 6, 8]);
     expect(LESSONS.map((id) => getLesson(id).stages)).toEqual([[86], [86], [87, 91], [88], [89, 91], [90], [91], []]);
     expect(LESSONS.map((id) => getLesson(id).prereq)).toEqual([
       ['c13-trig'],
@@ -65,7 +65,7 @@ describe('第 15 章のデータ', () => {
 
 describe('第 15 章の図の数値', () => {
   it('15-2: 共振の山(741)', () => {
-    const m = maxima(tweakOf('c15-resonance', 5));
+    const m = maxima(tweakOf('c15-resonance', 6));
     [0.0316, 0.3055, 0.0348].forEach((v, i) => near(m[i]!, v, 0.03));
     expect(m[1]!).toBeGreaterThan(5 * m[0]!);
     expect(m[1]!).toBeGreaterThan(5 * m[2]!);
