@@ -87,6 +87,23 @@
   stroke: var(--accent);
 }
 
+/* 波形の図と同じ 2 色(15-8 の A 局・B 局) */
+.learn-illust .il-f-out {
+  fill: var(--out);
+}
+
+.learn-illust .il-f-out2 {
+  fill: var(--out-2);
+}
+
+.learn-illust .il-s-out {
+  stroke: var(--out);
+}
+
+.learn-illust .il-s-out2 {
+  stroke: var(--out-2);
+}
+
 .learn-illust svg path,
 .learn-illust svg line {
   stroke-linecap: round;

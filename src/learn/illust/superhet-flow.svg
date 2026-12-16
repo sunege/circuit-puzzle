@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 176">
+  <text x="44" y="16" font-size="12" text-anchor="middle" class="il-f-dim">電波を受ける</text>
+  <rect x="8" y="24" width="72" height="44" rx="4" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="44" y="51" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">アンテナ</text>
+  <path d="M80 46 H98" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="106,46 96,40 96,52" class="il-f-ink"/>
+  <text x="138" y="16" font-size="12" text-anchor="middle" class="il-f-dim">局をずらす</text>
+  <rect x="106" y="24" width="64" height="44" rx="4" class="il-f-soft il-s-accent" stroke-width="2.5"/>
+  <text x="138" y="51" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">掛け算</text>
+  <path d="M170 46 H188" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="196,46 186,40 186,52" class="il-f-ink"/>
+  <text x="232" y="16" font-size="12" text-anchor="middle" class="il-f-dim">窓(固定)</text>
+  <rect x="196" y="24" width="72" height="44" rx="4" class="il-f-soft il-s-flow" stroke-width="2.5"/>
+  <text x="232" y="51" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">同調回路</text>
+  <path d="M268 46 H286" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="294,46 284,40 284,52" class="il-f-ink"/>
+  <text x="323" y="16" font-size="12" text-anchor="middle" class="il-f-dim">声を取り出す</text>
+  <rect x="294" y="24" width="58" height="44" rx="4" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="323" y="51" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">検波</text>
+  <path d="M138 112 V78" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="138,69 132,79 144,79" class="il-f-ink"/>
+  <rect x="98" y="112" width="80" height="44" rx="4" class="il-f-soft il-s-accent" stroke-width="2.5"/>
+  <text x="138" y="139" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">局部発振</text>
+  <text x="138" y="171" font-size="12" text-anchor="middle" class="il-f-dim">ラジオの中で作る sin</text>
+</svg>

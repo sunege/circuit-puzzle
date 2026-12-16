@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260">
+  <text x="10" y="18" font-size="14" font-weight="700" text-anchor="start" class="il-f-ink">掛け算の前</text>
+  <path d="M122.0 92 V58" class="il-f-none il-s-out" stroke-width="5"/>
+  <path d="M182.0 92 V58" class="il-f-none il-s-out2" stroke-width="5"/>
+  <path d="M167.6 92 V44" class="il-f-none il-s-dim" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <text x="167.6" y="38" font-size="12" font-weight="700" text-anchor="middle" class="il-f-dim">局部発振 36.4</text>
+  <path d="M16 92 H346" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="122.0" y="109" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">A 局</text>
+  <text x="122.0" y="124" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">25</text>
+  <text x="182.0" y="109" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">B 局</text>
+  <text x="182.0" y="124" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">40</text>
+  <text x="346" y="109" font-size="12" text-anchor="end" class="il-f-dim">周波数 [kHz]</text>
+  <path d="M8 134 H352" class="il-f-none il-s-line" stroke-width="1.5"/>
+  <text x="10" y="156" font-size="14" font-weight="700" text-anchor="start" class="il-f-ink">掛け算のあと</text>
+  <rect x="54.6" y="188" width="26" height="32" rx="3" class="il-f-soft il-s-flow" stroke-width="2.5"/>
+  <text x="86.6" y="206" font-size="13" font-weight="700" text-anchor="start" class="il-f-flow">← 窓</text>
+  <path d="M67.6 220 V198" class="il-f-none il-s-out" stroke-width="5"/>
+  <path d="M36.4 220 V198" class="il-f-none il-s-out2" stroke-width="5"/>
+  <path d="M267.6 220 V198" class="il-f-none il-s-out" stroke-width="5"/>
+  <path d="M327.6 220 V198" class="il-f-none il-s-out2" stroke-width="5"/>
+  <path d="M16 220 H346" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="36.4" y="237" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">B 局</text>
+  <text x="36.4" y="252" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">3.6</text>
+  <text x="67.6" y="237" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">A 局</text>
+  <text x="67.6" y="252" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">11.4</text>
+  <text x="267.6" y="237" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">A 局</text>
+  <text x="267.6" y="252" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">61.4</text>
+  <text x="327.6" y="237" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">B 局</text>
+  <text x="327.6" y="252" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">76.4</text>
+  <text x="54" y="178" font-size="12" text-anchor="middle" class="il-f-dim">差の周波数</text>
+  <text x="297.6" y="178" font-size="12" text-anchor="middle" class="il-f-dim">和の周波数</text>
+</svg>

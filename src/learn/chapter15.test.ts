@@ -48,7 +48,7 @@ describe('第 15 章のデータ', () => {
   });
   it('単元とカードの数・解ける面・前提の単元', () => {
     expect(allChapters()[14]!.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 9, 9, 14, 6, 7, 6, 8]);
+    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 9, 9, 14, 6, 7, 6, 14]);
     expect(LESSONS.map((id) => getLesson(id).stages)).toEqual([[86], [86], [87, 91], [88], [89, 91], [90], [91], []]);
     expect(LESSONS.map((id) => getLesson(id).prereq)).toEqual([
       ['c13-trig'],
@@ -118,8 +118,18 @@ describe('第 15 章の図の数値', () => {
     near(maxOf(figOf('c15-preamp', 3), '増幅後'), 3.916, 0.03);
   });
   it('15-8: 局部発振で局を選ぶ(747)', () => {
-    const m = maxima(tweakOf('c15-superhet', 6));
+    const m = maxima(tweakOf('c15-superhet', 11));
     near(m[0]!, 0.675, 0.03);
     near(m[1]!, 0.6396, 0.03);
+    // 9 枚目の「山」の印(2.7 ms・4.7 ms): IF の振幅は A 局の声の周期 2 ms でくり返す
+    const d = figOf('c15-superhet', 9);
+    expect(maxOf(d, 'アンテナ')).toBeGreaterThan(2);
+    const ifFig = getLesson('c15-superhet').cards[8]!;
+    const pair = 'figure' in ifFig ? ifFig.figure : undefined;
+    if (pair?.kind !== 'pair') throw new Error('9 枚目は 2 つの図');
+    const ifd = waveFigureData(getLessonStage(747), pair.figures[1] as WaveFigure);
+    const v = lineOf(ifd, 'IF');
+    const ampNear = (t: number): number => Math.max(...Array.from(v).filter((_, i) => Math.abs(ifd.times[i]! - t) < 1e-4).map(Math.abs));
+    for (const t of [0.0027, 0.0047]) expect(ampNear(t)).toBeGreaterThan(2 * ampNear(0.0037));
   });
 });

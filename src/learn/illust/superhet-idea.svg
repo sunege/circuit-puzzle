@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 262">
+  <text x="10" y="18" font-size="14" font-weight="700" class="il-f-ink">これまで: 窓を局まで動かす</text>
+  <rect x="148" y="46" width="32" height="54" rx="3" class="il-f-soft il-s-dim" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="248" y="46" width="32" height="54" rx="3" class="il-f-soft il-s-flow" stroke-width="2.5"/>
+  <text x="264" y="40" font-size="13" font-weight="700" text-anchor="middle" class="il-f-flow">窓</text>
+  <path d="M186 60 H236" class="il-f-none il-s-flow" stroke-width="2.5"/>
+  <polygon points="244,60 234,54 234,66" class="il-f-flow"/>
+  <path d="M164 100 V70" class="il-f-none il-s-out" stroke-width="5"/>
+  <path d="M264 100 V70" class="il-f-none il-s-out2" stroke-width="5"/>
+  <path d="M16 100 H344" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="164" y="117" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">A 局</text>
+  <text x="264" y="117" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">B 局</text>
+  <text x="344" y="117" font-size="12" text-anchor="end" class="il-f-dim">周波数 →</text>
+  <path d="M8 132 H352" class="il-f-none il-s-line" stroke-width="1.5"/>
+  <text x="10" y="156" font-size="14" font-weight="700" class="il-f-ink">この単元: 局を窓まで動かす</text>
+  <rect x="48" y="184" width="32" height="54" rx="3" class="il-f-soft il-s-flow" stroke-width="2.5"/>
+  <text x="64" y="178" font-size="13" font-weight="700" text-anchor="middle" class="il-f-flow">窓(固定)</text>
+  <path d="M164 238 V208" class="il-f-none il-s-out" stroke-width="3" stroke-dasharray="3 6"/>
+  <path d="M264 238 V208" class="il-f-none il-s-out2" stroke-width="5"/>
+  <path d="M64 238 V208" class="il-f-none il-s-out" stroke-width="5"/>
+  <path d="M158 199 H96" class="il-f-none il-s-out" stroke-width="2.5"/>
+  <polygon points="88,199 98,193 98,205" class="il-f-out"/>
+  <path d="M16 238 H344" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="64" y="255" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">A 局</text>
+  <text x="264" y="255" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">B 局</text>
+  <text x="344" y="255" font-size="12" text-anchor="end" class="il-f-dim">周波数 →</text>
+</svg>

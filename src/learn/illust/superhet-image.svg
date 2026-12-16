@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 156">
+  <path d="M70.6 112 V76" class="il-f-none il-s-out" stroke-width="5"/>
+  <path d="M289.4 112 V76" class="il-f-none il-s-high" stroke-width="5"/>
+  <path d="M180 112 V34" class="il-f-none il-s-dim" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <text x="180" y="20" font-size="13" font-weight="700" text-anchor="middle" class="il-f-dim">局部発振</text>
+  <path d="M174 52 H80.6" class="il-f-none il-s-out" stroke-width="2"/>
+  <polygon points="70.6,52 80.6,46 80.6,58" class="il-f-out"/>
+  <text x="125.3" y="43" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">差 11.4 kHz</text>
+  <path d="M186 52 H279.4" class="il-f-none il-s-high" stroke-width="2"/>
+  <polygon points="289.4,52 279.4,46 279.4,58" class="il-f-high"/>
+  <text x="234.7" y="43" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">差 11.4 kHz</text>
+  <path d="M16 112 H344" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="70.6" y="130" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">A 局</text>
+  <text x="70.6" y="147" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">25 kHz</text>
+  <text x="180" y="147" font-size="12" font-weight="700" text-anchor="middle" class="il-f-dim">36.4 kHz</text>
+  <text x="289.4" y="130" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">別の局</text>
+  <text x="289.4" y="147" font-size="12" font-weight="700" text-anchor="middle" class="il-f-ink">47.8 kHz</text>
+</svg>
