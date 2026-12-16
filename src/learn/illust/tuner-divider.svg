@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <rect x="6" y="36" width="92" height="48" rx="4" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="52" y="56" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">アンテナ</text>
+  <text x="52" y="74" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">からの信号</text>
+  <path d="M98 60 H118 L123 50 L133 70 L143 50 L153 70 L163 50 L173 70 L178 60 H280" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="148" y="38" font-size="14" font-weight="700" text-anchor="middle" class="il-f-ink">R = 1 kΩ</text>
+  <text x="286" y="65" font-size="14" font-weight="700" class="il-f-ink">OUT</text>
+  <circle cx="218" cy="60" r="3.5" class="il-f-ink"/>
+  <path d="M218 60 V96 M218 152 V174" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <rect x="168" y="96" width="100" height="56" rx="4" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="218" y="117" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">同調回路</text>
+  <text x="218" y="142" font-size="17" font-style="italic" font-family="'Times New Roman', Times, serif" text-anchor="middle" class="il-f-ink">Z</text>
+  <circle cx="220" cy="126" r="1.4" class="il-f-ink"/>
+  <path d="M208 127 V145 M229 127 V145" class="il-f-none il-s-ink" stroke-width="1.4"/>
+  <text x="218" y="191" font-size="14" font-weight="700" text-anchor="middle" class="il-f-ink">GND</text>
+</svg>
