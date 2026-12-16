@@ -50,7 +50,7 @@ function spectrumSvg(fig: SpectrumFigure): SVGSVGElement {
 function legendEl(fig: SpectrumFigure): HTMLElement | null {
   if (!fig.expect) return null;
   const item = (cls: string, name: string): HTMLElement => h('li', {}, h('span', { class: `sp-sample ${cls}`, 'aria-hidden': 'true' }), name);
-  return h('ul', { class: 'wave-legend' }, item('measured', 'ゲームの計算'), item('theory', '理論'));
+  return h('ul', { class: 'wave-legend' }, item('measured', 'シミュレータの計算'), item('theory', '理論'));
 }
 
 export function spectrumFigureEl(fig: SpectrumFigure): HTMLElement {

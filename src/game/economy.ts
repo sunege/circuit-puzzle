@@ -108,7 +108,7 @@ export const GOODS: readonly GoodDef[] = [
   { id: 'desk-iron', kind: 'desk', name: 'はんだごて', price: 100, note: '部品をつなぐ道具', fact: '先は 300 ℃ 以上。はんだを溶かして、部品と導線をつなぎます。' },
   { id: 'desk-breadboard', kind: 'desk', name: 'ブレッドボード', price: 120, note: '差すだけで回路を組める板', fact: '縦に並んだ 5 つの穴は、中でつながっています。' },
   { id: 'desk-tube', kind: 'desk', name: '真空管', price: 150, note: 'ガラスの中の増幅の部品', fact: 'トランジスタより前の時代に、音や信号を大きくしていた部品です。' },
-  { id: 'desk-scope', kind: 'desk', name: 'オシロスコープ', price: 250, note: '波形を見る計測器', fact: '電圧の変わり方を波形で見る計測器。このゲームのグラフもその仲間です。' },
+  { id: 'desk-scope', kind: 'desk', name: 'オシロスコープ', price: 250, note: '波形を見る計測器', fact: '電圧の変わり方を波形で見る計測器。このシミュレータのグラフもその仲間です。' },
   { id: 'desk-trophy', kind: 'desk', name: '金のトロフィー', price: 500, note: '机の主役', fact: '腕のいい回路の作り手のしるし。' },
 ];
 
