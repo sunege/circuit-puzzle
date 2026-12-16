@@ -1,1347 +1,185 @@
 {
   "id": 18,
-  "title": "シンセサイザー 2",
-  "lead": "音量の形と、掛け算で作る音を、式と回路で確かめる。",
+  "title": "シンセサイザー 1",
+  "lead": "音の高さと音色を、発振器とフィルタの式で確かめる。",
   "worlds": [
-    13
+    12
   ],
   "applied": true,
   "lessons": [
     {
-      "id": "c18-pwm",
-      "title": "PWM で掛け算",
-      "lead": "Y に比例した時間だけ X を通して、ならすと掛け算になる。",
+      "id": "c17-osc",
+      "title": "発振器の周期",
+      "lead": "積分とくらべるの 2 つのオペアンプで、音の高さが決まる。",
       "stages": [
-        98
+        92,
+        93
       ],
       "prereq": [
-        "c17-pulse"
+        "c11-integ"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "3 段の掛け算",
-          "figure": {
-            "kind": "pair",
-            "figures": [
-              {
-                "kind": "circuit",
-                "stage": 770,
-                "show": "reference"
-              },
-              {
-                "kind": "blocks",
-                "blocks": [
-                  {
-                    "label": "くらべる",
-                    "sub": "オペアンプ",
-                    "input": "刻み(三角波)"
-                  },
-                  {
-                    "label": "開け閉め",
-                    "sub": "FET",
-                    "input": "X"
-                  },
-                  {
-                    "label": "ならす",
-                    "sub": "ローパス"
-                  }
-                ],
-                "signals": [
-                  "Y",
-                  "パルス",
-                  "",
-                  "OUT"
-                ]
-              }
-            ]
-          },
-          "body": [
-            "ステージ 95「乗算器を組む」は、2 つの電圧 X と Y を掛け算して OUT に出す回路を組む面です。回路は 3 段でできています。",
-            {
-              "kind": "list",
-              "items": [
-                "**くらべる**: オペアンプで、Y と速い三角波(刻み。0〜5 V・2 kHz)をくらべ、パルスを作る([[c17-pulse]])。",
-                "**開け閉め**: そのパルスで FET を開け閉めし、X を通したり止めたりする。",
-                "**ならす**: ローパスで刻みをならす([[c17-lpf]])。"
-              ]
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "通す時間は Y に比例",
-          "figure": {
-            "kind": "wave",
-            "stage": 777,
-            "show": "reference",
-            "probes": [
-              "X",
-              "開け閉め"
-            ],
-            "fromS": 0.03
-          },
-          "body": [
-            "オペアンプの + に刻み、− に Y が入っています。刻みが Y より上の間は OUT が +9 V になって FET が開き(導通)、点「開け閉め」を GND に落とします。刻みが Y より下の間だけ、X が 1 kΩ を通って「開け閉め」に出ます。",
-            "刻みは 0〜5 V を一定の速さで上り下りするので、X を通す時間の割合(デューティ比)は $D = \\frac{v_Y}{5}$ です。",
-            "図は Y が約 1.2 V のところで、X は 4 分の 1 くらいの時間だけ通っています。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "平均がデューティ比 × X",
+          "title": "2 つのオペアンプ",
           "figure": {
             "kind": "circuit",
-            "stage": 770,
+            "stage": 760,
             "show": "reference",
-            "highlight": [
-              "p4",
-              "p5"
-            ]
-          },
-          "body": [
-            "刻み(2 kHz)は X(50 Hz)より 40 倍速いので、1 回の刻みの間、X はほぼ一定です。その間の「開け閉め」の平均は、通した時間の割合 × X です。",
-            {
-              "kind": "formula",
-              "tex": "\\overline{v} = D\\,v_X = \\frac{v_X\\,v_Y}{5}"
-            },
-            "平均を取り出すのがローパスです。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "平均",
-          "figure": {
-            "kind": "blocks",
-            "blocks": [
+            "callouts": [
               {
-                "label": "くらべる",
-                "input": "刻み"
+                "part": "f2",
+                "text": "積分"
               },
               {
-                "label": "開け閉め",
-                "input": "X = 4 V"
-              },
-              {
-                "label": "ならす"
-              }
-            ],
-            "signals": [
-              "Y = 2.5 V",
-              "",
-              "",
-              "?"
-            ]
-          },
-          "question": "Y = 2.5 V、X = 4 V のとき、「開け閉め」の平均は何 V?",
-          "unit": "V",
-          "answer": 2,
-          "hint": "$D = \\frac{v_Y}{5}$。",
-          "explain": "$D = 0.5$ なので $0.5 \\times 4$ = **2 V**。$\\frac{4 \\times 2.5}{5}$ = 2 V。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "ならすローパス",
-          "figure": {
-            "kind": "bode",
-            "curves": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  0.001,
-                  1
-                ],
-                "label": "|H|"
-              }
-            ],
-            "fMin": 10,
-            "fMax": 10000,
-            "gain": "ratio",
-            "marks": [
-              {
-                "f": 50,
-                "text": "X"
-              },
-              {
-                "f": 2000,
-                "text": "刻み"
+                "part": "f1",
+                "text": "くらべる"
               }
             ]
           },
           "body": [
-            "ならすのは 10 kΩ と 0.1 µF のローパスで、$f_\\mathrm{c} = \\frac{1}{2\\pi RC}$ ≒ 159 Hz です。",
-            "X の 50 Hz は 0.95 倍でほぼ通り、2 kHz の刻みは 0.08 倍に削られます。刻みが信号より十分速いので、2 つを分けられるのです。"
+            "ステージ 89 の発振器は、2 つのオペアンプでできています。下のオペアンプは**積分**([[c11-integ]])で、OUT の ±9 V を積み重ねて三角波を作ります。上のオペアンプは**くらべる**役で、三角波が端まで来たら OUT を反対の電圧に切り替えます。",
+            "この 2 つが交互に働いて、OUT に方形波、下のオペアンプの出力に三角波が出続けます。"
           ]
         },
         {
-          "kind": "number",
-          "title": "50 Hz の |H|",
-          "figure": {
-            "kind": "bode",
-            "curves": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  0.001,
-                  1
-                ],
-                "label": "|H|"
-              }
-            ],
-            "fMin": 10,
-            "fMax": 10000,
-            "gain": "ratio",
-            "marks": [
-              {
-                "f": 50,
-                "text": "50 Hz"
-              }
-            ]
-          },
-          "question": "$\\omega RC$ = 2π × 50 × 10⁻³ ≒ 0.314。50 Hz の $|H| = \\frac{1}{\\sqrt{1 + (\\omega RC)^2}}$ は?($\\sqrt{1.099}$ ≒ 1.048)",
-          "unit": "",
-          "answer": 0.954,
-          "hint": "$\\frac{1}{1.048}$。",
-          "explain": "**0.954**。OUT の山は $\\frac{5 \\times 5}{5} \\times 0.954$ ≒ 4.8 V の見込みで、回路では 4.56 V です(ならしきれない刻みのぶん、少し小さい)。",
-          "tolerance": 0.02
-        },
-        {
           "kind": "text",
-          "title": "OUT の振幅",
+          "title": "切り替わる電圧",
           "figure": {
             "kind": "wave",
-            "stage": 770,
+            "stage": 760,
             "show": "reference",
             "probes": [
               "OUT",
-              "Y"
-            ]
-          },
-          "body": [
-            "Y は 0.15 秒で 0 → 5 V、0.3 秒で 0 V に戻る三角波です。OUT の X の振幅は、Y に合わせて 0 から大きくなり、また 0 に戻ります。"
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "刻みを遅くすると",
-          "figure": {
-            "kind": "circuit",
-            "stage": 770,
-            "show": "reference",
-            "highlight": [
-              "p4",
-              "p5"
-            ]
-          },
-          "question": "刻みを 2 kHz から 200 Hz に遅くすると、OUT はどうなる?",
-          "options": [
-            {
-              "label": "ギザギザが残る",
-              "why": "200 Hz は X の 50 Hz に近く、ローパス(159 Hz)で削りきれません。カットオフを下げると、今度は X まで削れてしまいます。刻みは信号より十分速くします。",
-              "correct": true
-            },
-            {
-              "label": "掛け算がもっと正確になる",
-              "why": "ゆっくり刻むほど、ならすのが難しくなります。"
-            },
-            {
-              "label": "何も変わらない",
-              "why": "刻みの速さは、ならせるかどうかを決めます。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "Y と速い三角波をくらべたパルスで X を開け閉めすると、通す割合が $\\frac{v_Y}{5}$ になる。",
-        "ローパスでならすと、平均 $\\frac{v_X v_Y}{5}$(掛け算)が残る。",
-        "刻みは信号より十分速く、カットオフはその間に置く。"
-      ]
-    },
-    {
-      "id": "c18-vca",
-      "title": "乗算器と VCA",
-      "lead": "Y の電圧で X の音量を決める。",
-      "stages": [
-        99
-      ],
-      "prereq": [
-        "c18-pwm"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "乗算器",
-          "figure": {
-            "kind": "symbol",
-            "items": [
-              {
-                "part": "multiplier",
-                "label": "乗算器",
-                "pins": true
-              }
-            ]
-          },
-          "body": [
-            "ステージ 96 からは、[[c18-pwm]] の掛け算を 1 つの IC にまとめた**乗算器**(multiplier)を使います。",
-            {
-              "kind": "formula",
-              "tex": "v_\\mathrm{OUT} = \\frac{v_X\\,v_Y}{10}"
-            },
-            "÷10 は、±10 V どうしを掛けても出力が ±10 V に収まるように決めたものです。本物のアナログ乗算器の IC も、多くがこの形です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "VCA",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 0.1,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "5*sin(2*pi*50*x)",
-                "label": "X",
-                "dash": true
-              },
-              {
-                "y": "80*x",
-                "label": "Y"
-              },
-              {
-                "y": "5*sin(2*pi*50*x)*80*x/10",
-                "label": "OUT"
-              }
-            ]
-          },
-          "body": [
-            "X に音、Y にゆっくり変わる電圧を入れると、Y が音量のつまみになります。電圧で増幅率を決める増幅器を **VCA**(Voltage Controlled Amplifier)と呼びます。",
-            {
-              "kind": "formula",
-              "tex": "\\text{ゲイン} = \\frac{v_Y}{10}"
-            },
-            "図は X(50 Hz・振幅 5 V)と、0.1 秒で 0 → 8 V に上がる Y を掛けたものです。OUT の振幅が Y に比例して大きくなります。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "OUT の振幅",
-          "figure": {
-            "kind": "symbol",
-            "items": [
-              {
-                "part": "multiplier",
-                "label": "乗算器",
-                "pins": true
-              }
-            ]
-          },
-          "question": "X に振幅 5 V の音、Y = 8 V。OUT の振幅は何 V?",
-          "unit": "V",
-          "answer": 4,
-          "hint": "$\\frac{v_X v_Y}{10}$ の振幅は $\\frac{5 \\times 8}{10}$。",
-          "explain": "**4 V**。ゲインは $\\frac{8}{10}$ = 0.8 です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "ステージ 96 の ENV",
-          "figure": {
-            "kind": "wave",
-            "stage": 771,
-            "show": "reference",
-            "probes": [
-              "ENV"
-            ]
-          },
-          "body": [
-            "ステージ 96 では、Y にスイッチと抵抗・コンデンサで作った音量の形(ENV。[[c18-env]])を入れています。",
-            "ENV の最大は 8.18 V なので、振幅 5 V の三角波の OUT は $5 \\times \\frac{8.18}{10}$ ≒ 4.09 V まで大きくなります(回路でも 4.08 V)。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "dB で",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0.5,
-              "to": 10,
-              "label": "Y [V]"
-            },
-            "curves": [
-              {
-                "y": "20*log10(x/8)",
-                "label": "ゲイン [dB]"
-              }
+              "三角波"
             ],
+            "fromS": 0.02,
             "marks": [
               {
-                "x": 8,
-                "y": 0,
-                "text": "8 V"
-              }
-            ]
-          },
-          "question": "Y を 8 V から 0.8 V にすると、OUT の振幅は何 dB 変わる?",
-          "unit": "dB",
-          "answer": -20,
-          "hint": "振幅の比は $\\frac{0.8}{8} = \\frac{1}{10}$。$20\\log_{10}$ で dB にします([[c13-db]])。",
-          "explain": "$20\\log_{10}\\frac{1}{10}$ = **−20 dB**。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "choice",
-          "title": "Y がマイナス",
-          "figure": {
-            "kind": "symbol",
-            "items": [
+                "v": 4.5,
+                "text": "+4.5 V"
+              },
               {
-                "part": "multiplier",
-                "label": "乗算器",
-                "pins": true
+                "v": -4.5,
+                "text": "−4.5 V"
               }
             ]
           },
-          "question": "Y が −5 V になると、OUT はどうなる?",
-          "options": [
-            {
-              "label": "振幅は 0.5 倍で、上下が逆さになる",
-              "why": "$\\frac{v_X \\times (-5)}{10} = -0.5\\,v_X$。音の大きさは $|v_Y|$ で決まり、符号は位相を反転させます([[c18-mixer]]・[[c18-ring]])。",
-              "correct": true
-            },
-            {
-              "label": "OUT は 0 になる",
-              "why": "Y が 0 のときだけ 0 です。"
-            },
-            {
-              "label": "振幅が 2 倍になる",
-              "why": "$|v_Y|$ = 5 V なのでゲインは 0.5 です。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "乗算器は $v_\\mathrm{OUT} = \\frac{v_X v_Y}{10}$。",
-        "Y を音量のつまみにすると VCA(ゲイン $\\frac{v_Y}{10}$)。",
-        "Y がマイナスだと、音は上下が逆さになる。"
-      ]
-    },
-    {
-      "id": "c18-env",
-      "title": "エンベロープの時定数",
-      "lead": "立ち上がりは 2 本の抵抗の並列、余韻は 1 本の抵抗で決まる。",
-      "stages": [
-        99
-      ],
-      "prereq": [
-        "c18-vca",
-        "c11-ode"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "音量の形を作る回路",
-          "figure": {
-            "kind": "circuit",
-            "stage": 771,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2",
-              "p3"
-            ]
-          },
           "body": [
-            "ステージ 96 の ENV は、鍵盤(スイッチ)を押すと 9 V から 1 kΩ($R_1$)を通って 10 µF($C$)を充電します。C には 10 kΩ($R_2$)も並んでいて、離すとここから放電します。",
-            "このような音量の形を**エンベロープ**(envelope)と呼びます。鍵盤は 0.05 秒に押して、0.35 秒に離します。"
+            "上のオペアンプの − は GND、+ には OUT(20 kΩ を通して)と三角波 $v_\\mathrm{tri}$(10 kΩ を通して)が混ざって入ります。+ の電圧は、抵抗の逆の比で混ざった値です。",
+            {
+              "kind": "formula",
+              "tex": "v_+ = \\frac{v_\\mathrm{out} + 2v_\\mathrm{tri}}{3}"
+            },
+            "$v_+$ が 0 V をまたぐと OUT が切り替わるので、切り替わるのは $v_\\mathrm{tri} = -\\frac{v_\\mathrm{out}}{2}$ のとき。OUT が +9 V なら三角波が −4.5 V まで下がったとき、−9 V なら +4.5 V まで上がったときです。",
+            "三角波は ±4.5 V の間を往復します。一般には、OUT の電圧 $V_\\mathrm{s}$ の $\\frac{R_1}{R_2}$ 倍($R_1$ = 10 kΩ、$R_2$ = 20 kΩ)です。"
           ]
         },
         {
           "kind": "text",
-          "title": "押している間",
+          "title": "三角波の傾き",
           "figure": {
-            "kind": "circuit",
-            "stage": 771,
+            "kind": "wave",
+            "stage": 760,
             "show": "reference",
-            "highlight": [
-              "p1",
-              "p2",
-              "p3"
-            ]
+            "probes": [
+              "三角波"
+            ],
+            "fromS": 0.02
           },
           "body": [
-            "ENV の電圧を $v$ として、C へ流れ込む電流を書きます。",
+            "積分のオペアンプは、入力の $-\\frac{1}{RC}$ 倍の速さで出力を変えます([[c11-integ]])。$R$ = 13 kΩ、$C$ = 0.1 µF なら $RC$ = 1.3 ms。",
             {
               "kind": "formula",
-              "tex": "C\\frac{dv}{dt} = \\frac{9 - v}{R_1} - \\frac{v}{R_2}"
+              "tex": "\\frac{dv_\\mathrm{tri}}{dt} = -\\frac{v_\\mathrm{out}}{RC} = \\mp\\frac{9}{1.3\\times10^{-3}} \\approx \\mp 6.92\\,\\mathrm{V/ms}"
             },
-            {
-              "kind": "formula",
-              "tex": "(R_1 \\parallel R_2)\\,C\\,\\frac{dv}{dt} + v = 9\\times\\frac{R_2}{R_1 + R_2}",
-              "caption": "両辺に $R_1 \\parallel R_2 = \\frac{R_1R_2}{R_1 + R_2}$ を掛ける"
-            },
-            "[[c11-ode]] と同じ形の式です。$v$ は $V_\\infty = 9 \\times \\frac{R_2}{R_1 + R_2}$ へ、時定数 $\\tau_\\mathrm{A} = (R_1 \\parallel R_2)C$ で近づきます。"
+            "OUT が一定の間、三角波は一定の傾きの直線です。"
           ]
         },
         {
           "kind": "number",
-          "title": "最後の電圧",
+          "title": "半周期",
           "figure": {
-            "kind": "circuit",
-            "stage": 771,
+            "kind": "wave",
+            "stage": 760,
             "show": "reference",
-            "highlight": [
-              "p1",
-              "p3"
+            "probes": [
+              "三角波"
+            ],
+            "fromS": 0.02,
+            "marks": [
+              {
+                "v": 4.5,
+                "text": "+4.5 V"
+              },
+              {
+                "v": -4.5,
+                "text": "−4.5 V"
+              }
             ]
           },
-          "question": "$R_1$ = 1 kΩ、$R_2$ = 10 kΩ。押したままで十分たったときの ENV は何 V?",
-          "unit": "V",
-          "answer": 8.18,
-          "hint": "$9 \\times \\frac{R_2}{R_1 + R_2}$。",
-          "explain": "$9 \\times \\frac{10}{11}$ ≒ **8.18 V**。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "number",
-          "title": "立ち上がりの時定数",
-          "figure": {
-            "kind": "circuit",
-            "stage": 771,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2",
-              "p3"
-            ]
-          },
-          "question": "$\\tau_\\mathrm{A} = (R_1 \\parallel R_2)C$ は何 ms?($C$ = 10 µF)",
+          "question": "三角波は −4.5 V から +4.5 V まで、6.92 V/ms の傾きで上がります。かかる時間は何 ms?",
           "unit": "ms",
-          "answer": 9.09,
-          "hint": "$R_1 \\parallel R_2 = \\frac{1 \\times 10}{1 + 10}$ kΩ ≒ 0.909 kΩ。",
-          "explain": "$909 \\times 10 \\times 10^{-6}$ ≒ **9.09 ms**。すっと立ち上がります。",
+          "answer": 1.3,
+          "hint": "上がる高さ 9 V を傾きで割ります。",
+          "explain": "$\\frac{9}{6.92}$ ≒ **1.30 ms**。下がるのも同じなので、周期は 2.6 ms です。",
           "tolerance": 0.02
         },
         {
           "kind": "text",
-          "title": "離したあと",
-          "figure": {
-            "kind": "wave",
-            "stage": 771,
-            "show": "reference",
-            "probes": [
-              "ENV"
-            ],
-            "marks": [
-              {
-                "t": 0.0591,
-                "v": 5.17,
-                "text": "τA"
-              },
-              {
-                "t": 0.45,
-                "v": 3.01,
-                "text": "τR"
-              }
-            ]
-          },
-          "body": [
-            "離すと $R_1$ の道が切れ、C は $R_2$ だけで放電します。離した時刻を 0、そのときの電圧を $v_0$ として変換すると、はじめの値 $v_0$ が入力の代わりになります([[c16-sdomain]])。",
-            {
-              "kind": "formula",
-              "tex": "R_2C\\,(sV - v_0) + V = 0 \\;\\Rightarrow\\; V = \\frac{v_0}{s + \\frac{1}{R_2C}} \\;\\to\\; v_0\\,e^{-t/R_2C}"
-            },
-            "$\\tau_\\mathrm{R} = R_2C$ = 0.1 秒。立ち上がりの 11 倍ゆっくり消えます。図の印は、押してから $\\tau_\\mathrm{A}$ と、離してから $\\tau_\\mathrm{R}$ の点です。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "0.1 秒後",
-          "figure": {
-            "kind": "wave",
-            "stage": 771,
-            "show": "reference",
-            "probes": [
-              "ENV"
-            ],
-            "marks": [
-              {
-                "t": 0.35,
-                "text": "離す"
-              },
-              {
-                "t": 0.45,
-                "text": "0.1 秒後"
-              }
-            ]
-          },
-          "question": "離したとき ENV は 8.18 V でした。離してから 0.1 秒後は何 V?($e^{-1}$ ≒ 0.368)",
-          "unit": "V",
-          "answer": 3.01,
-          "hint": "$v_0 e^{-t/\\tau_\\mathrm{R}}$ で $t = \\tau_\\mathrm{R}$。",
-          "explain": "$8.18 \\times 0.368$ ≒ **3.01 V**。回路でも 3.01 V です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "tweak",
-          "title": "容量を変える",
-          "stage": 771,
-          "part": "p2",
-          "prompt": "コンデンサを変えて、ENV の形を比べよう。",
-          "options": [
-            {
-              "label": "10 µF",
-              "value": 1e-05
-            },
-            {
-              "label": "1 µF",
-              "value": 1e-06
-            }
-          ],
-          "view": "wave",
-          "probe": "ENV"
-        },
-        {
-          "kind": "choice",
-          "title": "2 本の抵抗",
-          "figure": {
-            "kind": "wave",
-            "stage": 771,
-            "show": "reference",
-            "probes": [
-              "ENV"
-            ]
-          },
-          "question": "この回路が、抵抗を 2 本使うのはなぜ?",
-          "options": [
-            {
-              "label": "立ち上がりと消える速さを別々に決めるため",
-              "why": "押している間は $R_1 \\parallel R_2$(小さい)、離したあとは $R_2$ だけで時定数が決まります。すっと立ち上がって、ゆっくり消える形にできます。",
-              "correct": true
-            },
-            {
-              "label": "電圧を 9 V より高くするため",
-              "why": "抵抗の分圧なので、9 V より低くなります(8.18 V)。"
-            },
-            {
-              "label": "電流を 2 倍にするため",
-              "why": "$R_2$ は放電の道です。押している間は、むしろ電流を GND へ逃がしています。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "押している間: $V_\\infty = 9\\frac{R_2}{R_1 + R_2}$ へ、$\\tau_\\mathrm{A} = (R_1 \\parallel R_2)C$ で近づく。",
-        "離したあと: $\\tau_\\mathrm{R} = R_2C$ で消える。はじめの値が s の式の入力になる。",
-        "2 本の抵抗で、立ち上がりと余韻を別々に決められる。"
-      ]
-    },
-    {
-      "id": "c18-ping",
-      "title": "ポーン(CR とインパルス応答)",
-      "lead": "押した瞬間だけ通すコンデンサで、跳ねてから消える音を作る。",
-      "stages": [
-        100
-      ],
-      "prereq": [
-        "c18-env",
-        "c16-step"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "CR のハイパス",
+          "title": "高さの式",
           "figure": {
             "kind": "circuit",
-            "stage": 772,
+            "stage": 760,
             "show": "reference",
             "highlight": [
               "p1",
-              "p2"
+              "p2",
+              "f3",
+              "f4"
             ]
           },
           "body": [
-            "ステージ 97 は、スイッチの先にコンデンサ(10 µF)、その先の ENV から抵抗(10 kΩ)で GND。[[c16-tf]] の CR のハイパスと同じ形です。",
-            "鍵盤を押すことは、ハイパスに 9 V のステップを入れることです。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "ハイパスのステップ応答",
-          "figure": {
-            "kind": "response",
-            "input": "step",
-            "curves": [
-              {
-                "num": [
-                  0.1,
-                  0
-                ],
-                "den": [
-                  0.1,
-                  1
-                ],
-                "label": "ENV ÷ 9 V"
-              }
-            ],
-            "marks": [
-              {
-                "t": 0.1,
-                "text": "RC"
-              }
-            ],
-            "points": [
-              {
-                "t": 0.0001,
-                "y": 0.9988
-              },
-              {
-                "t": 0.05,
-                "y": 0.6064
-              },
-              {
-                "t": 0.1,
-                "y": 0.3679
-              },
-              {
-                "t": 0.2,
-                "y": 0.1353
-              }
-            ],
-            "tMax": 0.3
-          },
-          "body": [
-            "[[c16-step]] のとおり、ハイパスのステップ応答は跳ねてから消えます。",
+            "三角波が $2\\frac{R_1}{R_2}V_\\mathrm{s}$ の高さを、$\\frac{V_\\mathrm{s}}{RC}$ の傾きで 2 回(上りと下り)行き来するのが 1 周期です。",
             {
               "kind": "formula",
-              "tex": "V_\\mathrm{ENV}(s) = \\frac{9}{s}\\cdot\\frac{RCs}{RCs + 1} = \\frac{9}{s + \\frac{1}{RC}} \\;\\to\\; 9\\,e^{-t/RC}"
+              "tex": "T = 2\\times\\frac{2\\frac{R_1}{R_2}V_\\mathrm{s}}{V_\\mathrm{s}/(RC)} = \\frac{4RCR_1}{R_2},\\quad f = \\frac{R_2/R_1}{4RC}"
             },
-            "縦は ENV を 9 V で割った値(破線の 1 が 9 V)。線は式、丸は回路の ENV です(押した時刻を 0 にした)。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "0.1 秒後",
-          "figure": {
-            "kind": "wave",
-            "stage": 772,
-            "show": "reference",
-            "probes": [
-              "ENV"
-            ],
-            "marks": [
-              {
-                "t": 0.15,
-                "text": "0.1 秒後"
-              }
-            ]
-          },
-          "question": "$RC$ = 10 kΩ × 10 µF = 0.1 秒。押してから 0.1 秒後の ENV は何 V?($e^{-1}$ ≒ 0.368)",
-          "unit": "V",
-          "answer": 3.31,
-          "hint": "$9e^{-t/RC}$ で $t = RC$。",
-          "explain": "$9 \\times 0.368$ ≒ **3.31 V**。回路でも 3.31 V です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "押したままでも消える",
-          "figure": {
-            "kind": "wave",
-            "stage": 772,
-            "show": "reference",
-            "probes": [
-              "ENV"
-            ]
-          },
-          "body": [
-            "ENV は押した瞬間に 9 V に跳ね、押したままでも 0.3 秒ほどで消えます。ピアノや木琴のような「ポーン」という音量の形です。",
-            "OUT は振幅 5 V の三角波を ENV で掛けたもので、最大は $\\frac{5 \\times 9}{10}$ = 4.5 V です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "インパルス応答として見る",
-          "figure": {
-            "kind": "pair",
-            "figures": [
-              {
-                "kind": "response",
-                "input": "step",
-                "curves": [
-                  {
-                    "num": [
-                      0.1,
-                      0
-                    ],
-                    "den": [
-                      0.1,
-                      1
-                    ],
-                    "label": "ハイパス"
-                  }
-                ],
-                "caption": "ハイパスのステップ応答",
-                "tMax": 0.3
-              },
-              {
-                "kind": "response",
-                "input": "impulse",
-                "curves": [
-                  {
-                    "num": [
-                      0.1
-                    ],
-                    "den": [
-                      0.1,
-                      1
-                    ],
-                    "label": "ローパス×RC"
-                  }
-                ],
-                "caption": "ローパスのインパルス応答の $RC$ 倍",
-                "tMax": 0.3
-              }
-            ]
-          },
-          "body": [
-            "ハイパスは $\\frac{RCs}{RCs + 1} = RCs \\times \\frac{1}{RCs + 1}$:ローパスに $s$(微分)を掛けたものです。",
-            "ステップを微分するとインパルスなので、ハイパスのステップ応答は、ローパスのインパルス応答の $RC$ 倍と同じです([[c16-step]])。",
             {
               "kind": "point",
-              "text": "コンデンサは電圧が「変わった瞬間」だけ電流を通す。押した瞬間の一たたき(インパルス)で鳴るのが「ポーン」。"
+              "text": "OUT の電圧 $V_\\mathrm{s}$ が消えた。音の高さは、抵抗の比 $\\frac{R_2}{R_1}$ と、積分の $RC$ だけで決まる。電池が少し弱っても音は狂わない。"
             }
           ]
         },
         {
-          "kind": "tweak",
-          "title": "抵抗を変える",
-          "stage": 772,
-          "part": "p2",
-          "prompt": "抵抗を変えて、ENV の消え方を比べよう。",
-          "options": [
-            {
-              "label": "10 kΩ(0.1 秒)",
-              "value": 10000
-            },
-            {
-              "label": "1 kΩ(0.01 秒)",
-              "value": 1000
-            }
-          ],
-          "view": "wave",
-          "probe": "ENV"
-        },
-        {
-          "kind": "choice",
-          "title": "押したまま消える",
+          "kind": "number",
+          "title": "ステージ 89 の高さ",
           "figure": {
             "kind": "circuit",
-            "stage": 772,
-            "show": "reference",
-            "highlight": [
-              "p1"
-            ]
-          },
-          "question": "鍵盤を押したままなのに、音が消えるのはなぜ?",
-          "options": [
-            {
-              "label": "コンデンサは、電圧が変わる間だけ電流を通すから",
-              "why": "押したあとは 9 V のまま変わらないので、コンデンサが充電し終わると電流が止まり、ENV は抵抗で 0 V に落ちます。",
-              "correct": true
-            },
-            {
-              "label": "電池が弱るから",
-              "why": "電池は 9 V のままです。"
-            },
-            {
-              "label": "スイッチが自然に離れるから",
-              "why": "スイッチは 0.35 秒まで押したままです。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "押すことは 9 V のステップ。CR のハイパスで $9e^{-t/RC}$ の「ポーン」になる。",
-        "ハイパスのステップ応答 = ローパスのインパルス応答の $RC$ 倍。",
-        "コンデンサは変わった瞬間だけ通すので、押したままでも消える。"
-      ]
-    },
-    {
-      "id": "c18-adsr",
-      "title": "ADSR を 1 点で作る",
-      "lead": "とげはコンデンサの比、持続は抵抗の比で決まる。",
-      "stages": [
-        101
-      ],
-      "prereq": [
-        "c18-env",
-        "c18-ping"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "ADSR",
-          "figure": {
-            "kind": "pair",
-            "figures": [
-              {
-                "kind": "illust",
-                "name": "adsr-envelope",
-                "alt": "ADSR の形。キーを押すと音量が A の時間で最大まで上がり、D の時間で S の高さまで下がり、押している間は S のまま。離すと R の時間で 0 まで消える"
-              },
-              {
-                "kind": "wave",
-                "stage": 773,
-                "show": "reference",
-                "probes": [
-                  "ENV"
-                ],
-                "marks": [
-                  {
-                    "t": 0.05,
-                    "text": "押す"
-                  },
-                  {
-                    "t": 0.35,
-                    "text": "離す"
-                  }
-                ]
-              }
-            ],
-            "caption": "ADSR の 4 つのつまみと、ステージ 98 の ENV"
-          },
-          "body": [
-            "本物のシンセサイザーのエンベロープは 4 つのつまみで形を決めます。**A**(アタック、立ち上がり)・**D**(ディケイ、とげから下がる)・**S**(サステイン、押している間の高さ)・**R**(リリース、離したあとの余韻)。A・D・R は**時間**、S は**高さ**です。",
-            "ステージ 98 は、これを 1 つの点(ENV)にまとめた回路です。押した瞬間に大きく鳴り、半分くらいの音量で続き、離すと短く消えます。A は数 ms なので、グラフではほぼ真上に立ち上がります。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "回路",
-          "figure": {
-            "kind": "circuit",
-            "stage": 773,
+            "stage": 760,
             "show": "reference",
             "highlight": [
               "p1",
               "p2"
             ]
           },
-          "body": [
-            "9 V → スイッチ → 100 Ω の先の点から、ENV へ 2 つの道を並べます: とげの道のコンデンサ $C_\\mathrm{s}$(22 µF)と、押している間の道の抵抗 $R_\\mathrm{s}$(10 kΩ)。",
-            "ENV と GND の間には、$C_\\mathrm{f}$(4.7 µF)と $R_\\mathrm{f}$(10 kΩ)が固定で並んでいます。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "とげ = コンデンサの比",
-          "figure": {
-            "kind": "circuit",
-            "stage": 773,
-            "show": "reference",
-            "highlight": [
-              "p2",
-              "f5"
-            ]
-          },
-          "body": [
-            "押した瞬間、コンデンサは電圧をすぐには変えられません(電荷を運ぶのに時間がかかる)。9 V は 2 つのコンデンサの直列で分けられ、小さいコンデンサの側に大きい電圧がかかります。",
-            {
-              "kind": "formula",
-              "tex": "v_\\mathrm{peak} = 9\\times\\frac{C_\\mathrm{s}}{C_\\mathrm{s} + C_\\mathrm{f}}"
-            },
-            "同じ電荷 $Q$ が両方にたまるので、電圧は $\\frac{Q}{C}$:容量の逆の比で分かれるのです。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "とげの高さ",
-          "figure": {
-            "kind": "circuit",
-            "stage": 773,
-            "show": "reference",
-            "highlight": [
-              "p2",
-              "f5"
-            ]
-          },
-          "question": "$C_\\mathrm{s}$ = 22 µF、$C_\\mathrm{f}$ = 4.7 µF。とげの高さは何 V?",
-          "unit": "V",
-          "answer": 7.42,
-          "hint": "$9 \\times \\frac{22}{22 + 4.7}$。",
-          "explain": "$9 \\times \\frac{22}{26.7}$ ≒ **7.42 V**。回路では 7.31 V(100 Ω を通って充電する間に、少し下がり始める)。",
-          "tolerance": 0.03
-        },
-        {
-          "kind": "text",
-          "title": "持続 = 抵抗の分圧",
-          "figure": {
-            "kind": "circuit",
-            "stage": 773,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "f6"
-            ]
-          },
-          "body": [
-            "十分たつと、コンデンサにはもう電流が流れません。抵抗だけの分圧です。",
-            {
-              "kind": "formula",
-              "tex": "v_\\mathrm{S} = 9\\times\\frac{R_\\mathrm{f}}{R_\\mathrm{s} + R_\\mathrm{f}} = 9\\times\\frac{10}{10 + 10} = 4.5\\,\\mathrm{V}"
-            },
-            "とげ(7.4 V)から持続(4.5 V)へ下がるのが D です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "伝達関数で見る",
-          "figure": {
-            "kind": "response",
-            "input": "step",
-            "curves": [
-              {
-                "num": [
-                  "Rf*Rs*Cs",
-                  "Rf"
-                ],
-                "den": [
-                  "Rs*Rf*(Cs+Cf)",
-                  "Rs+Rf"
-                ],
-                "label": "ENV ÷ 9 V"
-              }
-            ],
-            "params": {
-              "Rs": 10000,
-              "Rf": 10000,
-              "Cs": 2.2e-05,
-              "Cf": 4.7e-06
-            },
-            "points": [
-              {
-                "t": 0.01,
-                "y": 0.7959
-              },
-              {
-                "t": 0.05,
-                "y": 0.7188
-              },
-              {
-                "t": 0.1335,
-                "y": 0.616
-              },
-              {
-                "t": 0.2,
-                "y": 0.5697
-              },
-              {
-                "t": 0.3,
-                "y": 0.5314
-              }
-            ],
-            "tMax": 0.3
-          },
-          "body": [
-            "2 つの道を $Z_\\mathrm{s} = R_\\mathrm{s} \\parallel \\frac{1}{sC_\\mathrm{s}}$、$Z_\\mathrm{f} = R_\\mathrm{f} \\parallel \\frac{1}{sC_\\mathrm{f}}$ として、分圧 $\\frac{Z_\\mathrm{f}}{Z_\\mathrm{s} + Z_\\mathrm{f}}$ を整理すると:",
-            {
-              "kind": "formula",
-              "tex": "H(s) = \\frac{R_\\mathrm{f}(R_\\mathrm{s}C_\\mathrm{s}s + 1)}{R_\\mathrm{s}R_\\mathrm{f}(C_\\mathrm{s} + C_\\mathrm{f})s + R_\\mathrm{s} + R_\\mathrm{f}}"
-            },
-            "$s \\to \\infty$(押した瞬間)で $\\frac{C_\\mathrm{s}}{C_\\mathrm{s} + C_\\mathrm{f}}$(とげ)、$s = 0$(十分たったあと)で $\\frac{R_\\mathrm{f}}{R_\\mathrm{s} + R_\\mathrm{f}}$(持続)。極は 1 つで、その速さで D が進みます。",
-            {
-              "kind": "formula",
-              "tex": "\\tau_\\mathrm{D} = (C_\\mathrm{s} + C_\\mathrm{f})\\,\\frac{R_\\mathrm{s}R_\\mathrm{f}}{R_\\mathrm{s} + R_\\mathrm{f}}"
-            },
-            "図はステップ応答で、縦は ENV を 9 V で割った値(破線の 1 が 9 V)。線は式、丸は回路の ENV です(押した時刻を 0 にした)。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "D の速さ",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  "Rf*Rs*Cs",
-                  "Rf"
-                ],
-                "den": [
-                  "Rs*Rf*(Cs+Cf)",
-                  "Rs+Rf"
-                ],
-                "label": "ENV"
-              }
-            ],
-            "params": {
-              "Rs": 10000,
-              "Rf": 10000,
-              "Cs": 2.2e-05,
-              "Cf": 4.7e-06
-            },
-            "values": true
-          },
-          "question": "$C_\\mathrm{s} + C_\\mathrm{f}$ = 26.7 µF、$\\frac{R_\\mathrm{s}R_\\mathrm{f}}{R_\\mathrm{s} + R_\\mathrm{f}}$ = 5 kΩ。$\\tau_\\mathrm{D}$ は何秒?",
-          "unit": "s",
-          "answer": 0.134,
-          "hint": "26.7 µF × 5 kΩ。",
-          "explain": "$26.7\\times10^{-6} \\times 5000$ ≒ **0.134 秒**。",
-          "tolerance": 0.03
-        },
-        {
-          "kind": "text",
-          "title": "離したあと(R)",
-          "figure": {
-            "kind": "wave",
-            "stage": 773,
-            "show": "reference",
-            "probes": [
-              "ENV"
-            ],
-            "fromS": 0.3,
-            "marks": [
-              {
-                "t": 0.35,
-                "text": "離す"
-              },
-              {
-                "t": 0.397,
-                "text": "τR"
-              }
-            ]
-          },
-          "body": [
-            "スイッチを離すと、100 Ω の先の点はどこにもつながらず、$C_\\mathrm{s}$ と $R_\\mathrm{s}$ は ENV から見て行き止まりになります。ENV は $C_\\mathrm{f}$ と $R_\\mathrm{f}$ だけで放電します。",
-            {
-              "kind": "formula",
-              "tex": "\\tau_\\mathrm{R} = C_\\mathrm{f}R_\\mathrm{f} = 4.7\\times10^{-6}\\times10^4 = 0.047\\,\\mathrm{s}"
-            },
-            "この回路では D(0.13 秒)が R(0.05 秒)よりゆっくりなので、押している間はなめらかに下がり、離すと短く消えます。"
-          ]
-        },
-        {
-          "kind": "tweak",
-          "title": "とげのコンデンサを変える",
-          "stage": 773,
-          "part": "p2",
-          "prompt": "とげの道のコンデンサを変えて、ENV を比べよう。",
-          "options": [
-            {
-              "label": "22 µF",
-              "value": 2.2e-05
-            },
-            {
-              "label": "100 µF",
-              "value": 0.0001
-            }
-          ],
-          "view": "wave",
-          "probe": "ENV"
-        }
-      ],
-      "summary": [
-        "とげ = $9\\frac{C_\\mathrm{s}}{C_\\mathrm{s} + C_\\mathrm{f}}$(コンデンサの比)、持続 = $9\\frac{R_\\mathrm{f}}{R_\\mathrm{s} + R_\\mathrm{f}}$(抵抗の比)。",
-        "D は $\\tau_\\mathrm{D} = (C_\\mathrm{s} + C_\\mathrm{f})(R_\\mathrm{s} \\parallel R_\\mathrm{f})$、R は $C_\\mathrm{f}R_\\mathrm{f}$。",
-        "伝達関数は極 1 つと零点 1 つ。$s \\to \\infty$ がとげ、$s = 0$ が持続。"
-      ]
-    },
-    {
-      "id": "c18-mixer",
-      "title": "ミキサーとトレモロ",
-      "lead": "抵抗で電圧を混ぜ、音量をゆらすと AM と同じ式になる。",
-      "stages": [
-        102
-      ],
-      "prereq": [
-        "c18-vca",
-        "c15-am"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "抵抗で混ぜる",
-          "figure": {
-            "kind": "circuit",
-            "stage": 774,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2"
-            ]
-          },
-          "body": [
-            "ステージ 99 は、電池(9 V)と LFO(5 Hz・振幅 5 V)を、10 kΩ($R_1$)と 20 kΩ($R_2$)で 1 つの点 Y に集めています。乗算器の入力には電流が流れないので、Y へ流れ込む電流の和は 0 です。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{9 - v_Y}{R_1} + \\frac{v_\\mathrm{L} - v_Y}{R_2} = 0 \\;\\Rightarrow\\; v_Y = \\frac{R_2}{R_1 + R_2}\\cdot 9 + \\frac{R_1}{R_1 + R_2}\\,v_\\mathrm{L}"
-            },
-            "抵抗の**逆の比**で混ざります。小さい抵抗の側が強く効きます。10 kΩ と 20 kΩ なら、電池 $\\frac{2}{3}$・LFO $\\frac{1}{3}$ です。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "真ん中",
-          "figure": {
-            "kind": "circuit",
-            "stage": 774,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2"
-            ]
-          },
-          "question": "Y の電圧の真ん中(LFO が 0 V のとき)は何 V?",
-          "unit": "V",
-          "answer": 6,
-          "hint": "電池 9 V の $\\frac{2}{3}$。",
-          "explain": "$9 \\times \\frac{2}{3}$ = **6 V**。",
+          "question": "$R_2/R_1$ = 2、積分の $R$ = 13 kΩ、$C$ = 0.1 µF。音の高さは何 Hz?",
+          "unit": "Hz",
+          "answer": 384.6,
+          "hint": "$f = \\frac{R_2/R_1}{4RC}$、$RC$ = 1.3 ms。",
+          "explain": "$\\frac{2}{4 \\times 1.3\\times10^{-3}}$ ≒ **385 Hz**。回路でも 384.6 Hz です。",
           "tolerance": 0.02
         },
         {
-          "kind": "number",
-          "title": "ゆれ幅",
-          "figure": {
-            "kind": "circuit",
-            "stage": 774,
-            "show": "reference",
-            "highlight": [
-              "p2"
-            ]
-          },
-          "question": "LFO の振幅 5 V は、Y では振幅何 V になる?",
-          "unit": "V",
-          "answer": 1.667,
-          "hint": "LFO の $\\frac{1}{3}$。",
-          "explain": "$\\frac{5}{3}$ ≒ **1.67 V**。Y は 4.33〜7.67 V でゆれます。",
-          "tolerance": 0.02,
-          "answerFigure": {
-            "kind": "wave",
-            "stage": 774,
-            "show": "reference",
-            "probes": [
-              "Y"
-            ]
-          }
-        },
-        {
-          "kind": "text",
-          "title": "AM と同じ式",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 0.4,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "3*(1+0.28*sin(2*pi*5*x))*sin(2*pi*40*x)",
-                "label": "OUT"
-              },
-              {
-                "y": "3*(1+0.28*sin(2*pi*5*x))",
-                "label": "振幅",
-                "dash": true
-              }
-            ]
-          },
-          "body": [
-            "OUT は、振幅 5 V の音 $v_X$ に $\\frac{v_Y}{10}$ を掛けたものです。",
-            {
-              "kind": "formula",
-              "tex": "v_\\mathrm{OUT} = \\frac{v_Y}{10}\\,v_X = 0.6\\,(1 + 0.28\\sin 2\\pi\\cdot 5t)\\,v_X"
-            },
-            "[[c15-am]] の AM の式と同じ形で、変調度 $m = \\frac{1.67}{6}$ ≒ 0.28。音量が 1 秒に 5 回、6 割を中心に上下に 3 割弱ゆれます。これが**トレモロ**(tremolo)です。",
-            "図は、音を 40 Hz の sin に遅くして描いたものです。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "3 つの音に分かれる",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 0.4,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "(1+0.28*sin(2*pi*5*x))*sin(2*pi*40*x)",
-                "label": "積"
-              },
-              {
-                "y": "sin(2*pi*40*x)+0.14*cos(2*pi*35*x)-0.14*cos(2*pi*45*x)",
-                "label": "3 つの和",
-                "dash": true
-              }
-            ],
-            "caption": "音を 40 Hz にして描いた。2 つの線はぴったり重なる"
-          },
-          "body": [
-            "積を和に([[c13-trig]])すると、440 Hz の sin は 3 つの sin の和になります([[c15-am]] の側波帯)。",
-            {
-              "kind": "formula",
-              "tex": "(1 + m\\sin\\omega_\\mathrm{L}t)\\sin\\omega t = \\sin\\omega t + \\frac{m}{2}\\cos(\\omega - \\omega_\\mathrm{L})t - \\frac{m}{2}\\cos(\\omega + \\omega_\\mathrm{L})t"
-            },
-            "435 Hz・440 Hz・445 Hz。5 Hz ずつずれた音が重なって、1 秒に 5 回の「うなり」のように聞こえます。三角波の倍音にも、それぞれ ±5 Hz の音が付きます。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "上の側",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "周波数 [Hz]",
-              "振幅(倍)"
-            ],
-            "rows": [
-              [
-                "435",
-                "m/2"
-              ],
-              [
-                "440",
-                "1"
-              ],
-              [
-                "?",
-                "m/2"
-              ]
-            ]
-          },
-          "question": "440 Hz の音を 5 Hz の LFO でゆらしたとき、上の側に出る音は何 Hz?",
-          "unit": "Hz",
-          "answer": 445,
-          "hint": "和の周波数です。",
-          "explain": "440 + 5 = **445 Hz**。下の側は 435 Hz です。",
-          "tolerance": 0.001
-        },
-        {
           "kind": "tweak",
-          "title": "LFO の抵抗を変える",
-          "stage": 774,
-          "part": "p2",
-          "prompt": "LFO 側の抵抗を変えて、Y のゆれ方を比べよう。",
+          "title": "積分の抵抗を変える",
+          "stage": 760,
+          "part": "p1",
+          "prompt": "積分の抵抗を変えて、OUT の速さを比べよう。",
           "options": [
             {
-              "label": "20 kΩ",
-              "value": 20000
-            },
-            {
-              "label": "10 kΩ",
-              "value": 10000
+              "label": "13 kΩ",
+              "value": 13000
             },
             {
               "label": "4.7 kΩ",
@@ -1349,71 +187,1155 @@
             }
           ],
           "view": "wave",
-          "probe": "Y"
+          "probe": "OUT",
+          "fromS": 0.02
         },
         {
           "kind": "choice",
-          "title": "LFO をそのまま",
+          "title": "容量を 2 倍",
           "figure": {
             "kind": "circuit",
-            "stage": 774,
+            "stage": 760,
             "show": "reference",
-            "remove": [
-              "p1"
-            ],
-            "caption": "電池側の抵抗を外した"
+            "highlight": [
+              "p2"
+            ]
           },
-          "question": "Y に電池を混ぜず、LFO(±5 V)だけをつなぐと、音はどうなる?",
+          "question": "積分のコンデンサを 0.1 µF から 0.2 µF にすると、音の高さは?",
           "options": [
             {
-              "label": "1 秒に 10 回とぎれる",
-              "why": "Y が 0 V を通るたびに OUT が 0 になります。5 Hz の sin は 1 周期に 2 回 0 を通るので、1 秒に 10 回。Y がマイナスの間は、音の上下が逆さになります([[c18-vca]])。",
+              "label": "半分になる(1 オクターブ下)",
+              "why": "$f = \\frac{R_2/R_1}{4RC}$ は $C$ に反比例します。384.6 Hz の半分の 192 Hz です。",
               "correct": true
             },
             {
-              "label": "1 秒に 5 回とぎれる",
-              "why": "0 を通るのは、上りと下りの 1 周期に 2 回です。"
+              "label": "2 倍になる",
+              "why": "容量が大きいと、同じ電流でも電圧がゆっくりしか変わりません。"
             },
             {
-              "label": "音量は 6 割のまま",
-              "why": "電池で持ち上げないと、真ん中は 0 V です。"
+              "label": "変わらない",
+              "why": "傾き $\\frac{V_\\mathrm{s}}{RC}$ が変わるので、高さも変わります。"
             }
           ]
         }
       ],
       "summary": [
-        "抵抗で混ぜると、抵抗の逆の比で重みが付く。$v_Y = \\frac{R_2}{R_1 + R_2}\\cdot 9 + \\frac{R_1}{R_1 + R_2}v_\\mathrm{L}$。",
-        "音量をゆらすトレモロは AM と同じ式で、±5 Hz の音が付く。",
-        "Y が 0 をまたぐと、音がとぎれて上下が逆さになる。"
+        "積分が三角波を作り、くらべる回路が端で OUT を切り替える。",
+        "三角波の高さ $\\pm\\frac{R_1}{R_2}V_\\mathrm{s}$、傾き $\\frac{V_\\mathrm{s}}{RC}$。",
+        "$f = \\frac{R_2/R_1}{4RC}$。電源の電圧によらない。"
       ]
     },
     {
-      "id": "c18-drum",
-      "title": "ドラム = 減衰振動",
-      "lead": "極の実部が消える速さ、虚部が音の高さを決める。",
+      "id": "c17-pitch",
+      "title": "音の高さと平均律",
+      "lead": "1 オクターブは 2 倍、半音は 2 の 12 乗根倍。",
       "stages": [
-        103
+        92,
+        93
       ],
       "prereq": [
+        "c17-osc"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "オクターブ",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 10,
+              "label": "t [ms]"
+            },
+            "curves": [
+              {
+                "y": "sin(2*pi*0.22*x)",
+                "label": "220 Hz"
+              },
+              {
+                "y": "sin(2*pi*0.44*x)",
+                "label": "440 Hz",
+                "dash": true
+              }
+            ],
+            "caption": "1 オクターブ違いのラ"
+          },
+          "body": [
+            "周波数が 2 倍になると、音は 1 **オクターブ**(octave)上の、同じ名前の音に聞こえます。ラは 220 Hz・440 Hz・880 Hz…です。",
+            "耳は、周波数の差ではなく**比**で高さを聞きます。100 Hz → 200 Hz と 1000 Hz → 2000 Hz は、どちらも同じ「1 オクターブ」の幅に聞こえます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "半音は 2 の 12 乗根倍",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": -12,
+              "to": 12,
+              "label": "ラからの半音",
+              "step": 3
+            },
+            "curves": [
+              {
+                "y": "440*2^(x/12)",
+                "label": "周波数 [Hz]"
+              }
+            ],
+            "marks": [
+              {
+                "x": 0,
+                "y": 440,
+                "text": "ラ 440 Hz"
+              },
+              {
+                "x": -2,
+                "y": 392,
+                "text": "ソ"
+              }
+            ]
+          },
+          "body": [
+            "ピアノの鍵盤は、1 オクターブを 12 の**半音**に分けています。どの半音も同じ比にすると、12 回掛けて 2 倍になるので:",
+            {
+              "kind": "formula",
+              "tex": "r = 2^{\\frac{1}{12}} \\approx 1.0595,\\quad f = 440 \\times 2^{\\frac{n}{12}}"
+            },
+            "$n$ はラ(440 Hz)から数えた半音の数(下はマイナス)です。この分け方を**平均律**(equal temperament)と呼びます。グラフは 1 オクターブ下から上までで、半音ごとに同じ比で増えるので、曲線(指数関数)になります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ドレミの周波数",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": -9,
+              "to": 3,
+              "label": "ラからの半音",
+              "step": 3
+            },
+            "curves": [
+              {
+                "y": "440*2^(x/12)",
+                "label": "周波数 [Hz]"
+              }
+            ],
+            "marks": [
+              {
+                "x": -9,
+                "y": 261.6,
+                "text": "ド"
+              },
+              {
+                "x": -2,
+                "y": 392,
+                "text": "ソ"
+              },
+              {
+                "x": 0,
+                "y": 440,
+                "text": "ラ"
+              },
+              {
+                "x": 3,
+                "y": 523.3,
+                "text": "ド"
+              }
+            ]
+          },
+          "body": [
+            "ラ = 440 Hz を基準にした、1 オクターブ分の周波数です。",
+            {
+              "kind": "table",
+              "head": [
+                "音名",
+                "半音",
+                "周波数 [Hz]"
+              ],
+              "rows": [
+                [
+                  "ド",
+                  "−9",
+                  "261.6"
+                ],
+                [
+                  "レ",
+                  "−7",
+                  "293.7"
+                ],
+                [
+                  "ミ",
+                  "−5",
+                  "329.6"
+                ],
+                [
+                  "ファ",
+                  "−4",
+                  "349.2"
+                ],
+                [
+                  "ソ",
+                  "−2",
+                  "392.0"
+                ],
+                [
+                  "ラ",
+                  "0",
+                  "440.0"
+                ],
+                [
+                  "シ",
+                  "2",
+                  "493.9"
+                ],
+                [
+                  "ド",
+                  "3",
+                  "523.3"
+                ]
+              ],
+              "hl": [
+                4,
+                5
+              ]
+            },
+            "ミとファ、シとドの間だけが半音で、ほかは 2 半音(全音)離れています。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "ソの周波数",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": -9,
+              "to": 3,
+              "label": "ラからの半音",
+              "step": 3
+            },
+            "curves": [
+              {
+                "y": "440*2^(x/12)",
+                "label": "周波数 [Hz]"
+              }
+            ],
+            "marks": [
+              {
+                "x": 0,
+                "y": 440,
+                "text": "ラ"
+              },
+              {
+                "x": -2,
+                "text": "2 半音下"
+              }
+            ]
+          },
+          "question": "ソはラの 2 半音下です。何 Hz?($2^{\\frac{2}{12}}$ ≒ 1.1225)",
+          "unit": "Hz",
+          "answer": 392.0,
+          "hint": "$440 \\times 2^{-\\frac{2}{12}} = \\frac{440}{1.1225}$。",
+          "explain": "**392 Hz**。ステージ 89 の 384.6 Hz は、ソより約 2% 低い(半音の 3 分の 1 くらい)音です。",
+          "tolerance": 0.01
+        },
+        {
+          "kind": "text",
+          "title": "ステージ 90 のつまみ",
+          "figure": {
+            "kind": "circuit",
+            "stage": 761,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "body": [
+            "ステージ 90 は、積分の 10 kΩ に可変抵抗(0〜10 kΩ)を足して高さを合わせます。[[c17-osc]] の式で $f$ は $R$ に反比例するので、10 kΩ なら 500 Hz、20 kΩ なら 250 Hz です。",
+            {
+              "kind": "formula",
+              "tex": "f = \\frac{R_2/R_1}{4RC} = 500\\,\\mathrm{Hz}\\times\\frac{10\\,\\mathrm{k\\Omega}}{R}"
+            },
+            {
+              "kind": "warn",
+              "text": "シミュレータの計算は 0.01 ms ごとに進むので、発振器の周期は 0.01 ms の刻みに丸まる。つまみ 0.15(11.5 kΩ)で、式は 435 Hz、シミュレータは 439 Hz。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "ラの抵抗",
+          "figure": {
+            "kind": "circuit",
+            "stage": 761,
+            "show": "reference",
+            "highlight": [
+              "f5",
+              "p1"
+            ]
+          },
+          "question": "積分の抵抗 10 kΩ で 500 Hz の発振器を、440 Hz にするには、抵抗を何 kΩ にする?",
+          "unit": "kΩ",
+          "answer": 11.36,
+          "hint": "$f$ は $R$ に反比例します。",
+          "explain": "$10 \\times \\frac{500}{440}$ ≒ **11.4 kΩ**。可変抵抗で 1.4 kΩ を足します。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "tweak",
+          "title": "つまみを回す",
+          "stage": 761,
+          "part": "p1",
+          "prompt": "つまみを回して、OUT の速さを比べよう(つまみ 0 で 10 kΩ、1 で 20 kΩ)。",
+          "options": [
+            {
+              "label": "つまみ 0(500 Hz)",
+              "setting": 0
+            },
+            {
+              "label": "つまみ 0.15(ラ)",
+              "setting": 0.15
+            },
+            {
+              "label": "つまみ 1(250 Hz)",
+              "setting": 1
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.02
+        },
+        {
+          "kind": "choice",
+          "title": "半音上げる",
+          "figure": {
+            "kind": "circuit",
+            "stage": 760,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "question": "発振器の音を半音上げるには、積分の抵抗をどうする?",
+          "options": [
+            {
+              "label": "約 6% 小さくする",
+              "why": "周波数を $2^{\\frac{1}{12}}$ ≒ 1.0595 倍にするので、抵抗は $\\frac{1}{1.0595}$ ≒ 0.944 倍です。",
+              "correct": true
+            },
+            {
+              "label": "1 kΩ 小さくする",
+              "why": "高さは比で決まるので、抵抗も比で変えます。10 kΩ のときと 20 kΩ のときで、同じ 1 kΩ でも半音の幅が違います。"
+            },
+            {
+              "label": "2 倍にする",
+              "why": "2 倍にすると 1 オクターブ下がります。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "1 オクターブ = 周波数 2 倍。耳は比で高さを聞く。",
+        "平均律の半音は $2^{\\frac{1}{12}}$ ≒ 1.0595 倍。$f = 440 \\times 2^{\\frac{n}{12}}$。",
+        "発振器の高さは積分の抵抗に反比例する。"
+      ]
+    },
+    {
+      "id": "c17-timbre",
+      "title": "倍音と音色",
+      "lead": "同じ高さでも、倍音の混ざり方で音色が変わる。",
+      "stages": [
+        92
+      ],
+      "prereq": [
+        "c16-spectrum"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "発振器の 2 つの出力",
+          "figure": {
+            "kind": "wave",
+            "stage": 760,
+            "show": "reference",
+            "probes": [
+              "OUT",
+              "三角波"
+            ],
+            "fromS": 0.02
+          },
+          "body": [
+            "ステージ 89 の発振器は、同じ高さの方形波(OUT)と三角波を同時に出しています。高さは同じでも、聞こえる音は違います。",
+            "方形波は「ビー」と明るく、三角波は「ポー」と柔らかい音です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "スペクトルを比べる",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "spectrum",
+                "stage": 750,
+                "show": "reference",
+                "caption": "方形波",
+                "probe": "方形波",
+                "fundamental": 250,
+                "harmonics": 9,
+                "fromS": 0,
+                "expect": [
+                  6.366,
+                  0,
+                  2.122,
+                  0,
+                  1.273,
+                  0,
+                  0.909,
+                  0,
+                  0.707
+                ]
+              },
+              {
+                "kind": "spectrum",
+                "stage": 750,
+                "show": "reference",
+                "caption": "三角波",
+                "probe": "三角波",
+                "fundamental": 250,
+                "harmonics": 9,
+                "fromS": 0,
+                "expect": [
+                  4.053,
+                  0,
+                  0.45,
+                  0,
+                  0.162,
+                  0,
+                  0.0827,
+                  0,
+                  0.05
+                ]
+              }
+            ]
+          },
+          "body": [
+            "[[c16-spectrum]] で見た、250 Hz・振幅 5 V の方形波と三角波のスペクトルです(枠だけの棒は理論の式)。",
+            "方形波は高い倍音が $\\frac{1}{n}$ でゆっくり小さくなり、三角波は $\\frac{1}{n^2}$ で速く消えます。高い倍音が多いほど、明るく鋭い音に聞こえます。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "±9 V の方形波",
+          "figure": {
+            "kind": "wave",
+            "stage": 760,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.02
+          },
+          "question": "ステージ 89 の OUT は ±9 V の方形波です。1 倍の音の振幅は何 V?($\\pi$ ≒ 3.14)",
+          "unit": "V",
+          "answer": 11.46,
+          "hint": "方形波の n 倍音は $\\frac{4V}{n\\pi}$。",
+          "explain": "$\\frac{4 \\times 9}{3.14}$ ≒ **11.5 V**。3 倍音は 3.82 V です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "number",
+          "title": "±4.5 V の三角波",
+          "figure": {
+            "kind": "wave",
+            "stage": 760,
+            "show": "reference",
+            "probes": [
+              "三角波"
+            ],
+            "fromS": 0.02
+          },
+          "question": "同じ発振器の三角波は ±4.5 V です。1 倍の音の振幅は何 V?($\\pi^2$ ≒ 9.87)",
+          "unit": "V",
+          "answer": 3.648,
+          "hint": "三角波の n 倍音は $\\frac{8V}{n^2\\pi^2}$。",
+          "explain": "$\\frac{8 \\times 4.5}{9.87}$ ≒ **3.65 V**。3 倍音は 9 分の 1 の 0.41 V しかありません。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "のこぎり波",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "x/pi-2*floor((x+pi)/(2*pi))",
+                "label": "のこぎり波",
+                "dash": true
+              },
+              {
+                "y": "2/pi*(sin(x)-sin(2*x)/2+sin(3*x)/3-sin(4*x)/4)",
+                "label": "4 つ"
+              }
+            ]
+          },
+          "body": [
+            "のこぎり波(saw)は、まっすぐ上がってストンと落ちる波です。偶数倍も含めて、全部の整数倍音が $\\frac{1}{n}$ で入ります。",
+            {
+              "kind": "formula",
+              "tex": "v = \\frac{2V}{\\pi}\\left(\\sin\\omega t - \\frac{1}{2}\\sin 2\\omega t + \\frac{1}{3}\\sin 3\\omega t - \\cdots\\right)"
+            },
+            "倍音がいちばん多く、弦楽器や金管楽器に近い明るい音です。シンセサイザーでよく使います。図は 4 つ足したところです。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "偶数倍音",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sgn(sin(x))",
+                "label": "方形波"
+              },
+              {
+                "y": "2/pi*asin(sin(x))",
+                "label": "三角波"
+              },
+              {
+                "y": "x/pi-2*floor((x+pi)/(2*pi))",
+                "label": "のこぎり波"
+              }
+            ]
+          },
+          "question": "方形波・三角波・のこぎり波のうち、偶数倍音を含むのは?",
+          "options": [
+            {
+              "label": "のこぎり波",
+              "why": "方形波と三角波は、後ろ半分が前半分を上下に裏返した形なので、偶数倍音が打ち消し合って 0 になります。のこぎり波はこの形ではありません。",
+              "correct": true
+            },
+            {
+              "label": "方形波",
+              "why": "方形波は奇数倍音だけです([[c16-fourier]])。"
+            },
+            {
+              "label": "三角波",
+              "why": "三角波も奇数倍音だけです([[c16-fourier]])。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "引き算で音を作る",
+          "figure": {
+            "kind": "blocks",
+            "blocks": [
+              {
+                "label": "VCO",
+                "sub": "高さ"
+              },
+              {
+                "label": "VCF",
+                "sub": "音色"
+              },
+              {
+                "label": "VCA",
+                "sub": "音量"
+              }
+            ],
+            "signals": [
+              "",
+              "倍音の多い波",
+              "",
+              "音"
+            ]
+          },
+          "body": [
+            "シンセサイザーは、倍音の多い波を発振器(**VCO**)で作り、フィルタ(**VCF**)で倍音を削って音色を決め、**VCA** で音量の形を付けます。この作り方を**減算合成**(subtractive synthesis)と呼びます。",
+            "ワールド 12 は VCO と VCF、ワールド 13 は VCA と音量の形(エンベロープ)を作ります。"
+          ]
+        }
+      ],
+      "summary": [
+        "音色は倍音の混ざり方(スペクトルの形)で決まる。",
+        "方形波は奇数倍音 $\\frac{1}{n}$、三角波は奇数倍音 $\\frac{1}{n^2}$、のこぎり波は全部の倍音 $\\frac{1}{n}$。",
+        "シンセサイザーは VCO → VCF → VCA の順に音を作る(減算合成)。"
+      ]
+    },
+    {
+      "id": "c17-pulse",
+      "title": "パルス波とデューティ比",
+      "lead": "くらべる電圧でパルスの幅が変わり、抜ける倍音が変わる。",
+      "stages": [
+        94
+      ],
+      "prereq": [
+        "c17-timbre"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "くらべてパルスを作る",
+          "figure": {
+            "kind": "wave",
+            "stage": 762,
+            "show": "reference",
+            "probes": [
+              "三角波",
+              "くらべる電圧",
+              "OUT"
+            ],
+            "fromS": 0.012
+          },
+          "body": [
+            "ステージ 91 は、オペアンプの + に三角波(−5〜+5 V)、− に電池と可変抵抗で作った電圧(**くらべる電圧**)を入れています。帰りの抵抗がないので、オペアンプは + と − をくらべるだけです。",
+            "三角波がくらべる電圧より高い間だけ OUT が +9 V、低い間は −9 V になります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "デューティ比",
+          "figure": {
+            "kind": "wave",
+            "stage": 762,
+            "show": "reference",
+            "probes": [
+              "三角波",
+              "くらべる電圧"
+            ],
+            "fromS": 0.012
+          },
+          "body": [
+            "1 周期のうち +9 V になっている時間の割合を**デューティ比**(duty ratio)と呼びます。三角波は −5〜+5 V を一定の速さで上り下りするので、くらべる電圧 $V_\\mathrm{c}$ より上にいる時間の割合は:",
+            {
+              "kind": "formula",
+              "tex": "D = \\frac{5 - V_\\mathrm{c}}{10}"
+            },
+            "$V_\\mathrm{c}$ = 0 V なら $D = \\frac{1}{2}$ の方形波、$V_\\mathrm{c}$ を上げるほど細いパルス波になります。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "デューティ比",
+          "figure": {
+            "kind": "wave",
+            "stage": 762,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.012
+          },
+          "question": "くらべる電圧が 2.5 V のとき、デューティ比 $D$ は?",
+          "unit": "",
+          "answer": 0.25,
+          "hint": "$D = \\frac{5 - V_\\mathrm{c}}{10}$。",
+          "explain": "$\\frac{5 - 2.5}{10}$ = **0.25**(4 分の 1)。回路(2.52 V)では 0.2475 です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "パルス波のスペクトル",
+          "figure": {
+            "kind": "spectrum",
+            "stage": 762,
+            "show": "reference",
+            "probe": "OUT",
+            "fundamental": 250,
+            "harmonics": 8,
+            "fromS": 0.012,
+            "expect": [
+              8.103,
+              5.73,
+              2.701,
+              0,
+              1.621,
+              1.91,
+              1.158,
+              0
+            ]
+          },
+          "body": [
+            "振幅 $A$、デューティ比 $D$ のパルス波の n 倍音の振幅は、[[c16-fourier]] と同じ積分で次のようになります。",
+            {
+              "kind": "formula",
+              "tex": "c_n = \\frac{4A}{n\\pi}\\left|\\sin n\\pi D\\right|"
+            },
+            "$D = \\frac{1}{2}$ なら $\\sin\\frac{n\\pi}{2}$ で偶数倍が 0 の方形波です。$D = \\frac{1}{4}$ では $\\sin\\frac{n\\pi}{4}$ が 0 になる **4 倍・8 倍が抜け**、2 倍・6 倍などの偶数倍音が入ります。",
+            "塗った棒はステージ 91 の回路の OUT、枠だけの棒(理論)は式($A$ = 9 V)です。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "抜ける倍音",
+          "figure": {
+            "kind": "spectrum",
+            "stage": 762,
+            "show": "reference",
+            "probe": "OUT",
+            "fundamental": 250,
+            "harmonics": 8,
+            "fromS": 0.012
+          },
+          "question": "$D = \\frac{1}{4}$ のパルス波で、振幅が 0 になる倍音は?",
+          "options": [
+            {
+              "label": "4 倍と 8 倍",
+              "why": "$\\sin\\frac{n\\pi}{4}$ は $n$ = 4・8・12… で 0 です。図でも 4 倍と 8 倍の棒がほぼ 0(0.09 V)です。",
+              "correct": true
+            },
+            {
+              "label": "2 倍と 4 倍",
+              "why": "2 倍は $\\sin\\frac{\\pi}{2} = 1$ で、いちばん大きい倍音の 1 つです。"
+            },
+            {
+              "label": "3 倍と 5 倍",
+              "why": "$\\sin\\frac{3\\pi}{4}$ も $\\sin\\frac{5\\pi}{4}$ も 0 ではありません。"
+            }
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "くらべる電圧を変える",
+          "stage": 762,
+          "part": "p2",
+          "prompt": "つまみを回してくらべる電圧を変え、パルスの幅を比べよう。",
+          "options": [
+            {
+              "label": "0 V(D = 1/2)",
+              "setting": 1
+            },
+            {
+              "label": "2.5 V(D = 1/4)",
+              "setting": 0.72
+            },
+            {
+              "label": "4.5 V(D = 1/20)",
+              "setting": 0.5
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.012
+        },
+        {
+          "kind": "text",
+          "title": "細いパルスの音",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 1,
+              "to": 16,
+              "label": "何倍の音(n)",
+              "step": 1
+            },
+            "curves": [
+              {
+                "y": "4/pi*abs(sin(pi*x*0.25))/x",
+                "label": "D = 1/4"
+              },
+              {
+                "y": "4/pi*abs(sin(pi*x*0.05))/x",
+                "label": "D = 1/20"
+              }
+            ],
+            "y": {
+              "from": 0,
+              "to": 1,
+              "step": 0.2,
+              "label": "振幅(A を 1)"
+            },
+            "caption": "$\\frac{4}{n\\pi}|\\sin n\\pi D|$ を、整数でない n にもつないで描いた"
+          },
+          "body": [
+            "$D$ を小さくすると、$\\left|\\sin n\\pi D\\right|$ が $n$ の小さい所でほとんど同じ値になり、たくさんの倍音が同じくらいの振幅で並びます。細く、鼻にかかったような音です。全体の振幅は小さくなります。",
+            "$\\left|\\sin n\\pi(1 - D)\\right| = \\left|\\sin n\\pi D\\right|$ なので、$D$ と $1 - D$(上下を逆にしたパルス)は同じ音色です。",
+            {
+              "kind": "point",
+              "text": "くらべる電圧をゆっくり動かすと、音色が動き続ける(PWM。[[c18-pwm]] では同じしくみで掛け算をする)。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "D = 1/3",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sgn(cos(x)-0.5)",
+                "label": "D = 1/3"
+              }
+            ],
+            "caption": "1 周期の 3 分の 1 だけ +1"
+          },
+          "question": "$D = \\frac{1}{3}$ のパルス波で、振幅が 0 になる倍音は?",
+          "options": [
+            {
+              "label": "3 倍・6 倍・9 倍…",
+              "why": "$\\sin\\frac{n\\pi}{3}$ は $n$ が 3 の倍数で 0 です。",
+              "correct": true
+            },
+            {
+              "label": "2 倍・4 倍・6 倍…",
+              "why": "偶数倍が全部抜けるのは $D = \\frac{1}{2}$ のときです。"
+            },
+            {
+              "label": "どれも抜けない",
+              "why": "$\\sin n\\pi D$ が 0 になる $n$ があります。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "三角波とくらべる電圧をくらべると、パルス波ができる。$D = \\frac{5 - V_\\mathrm{c}}{10}$。",
+        "パルス波の n 倍音は $\\frac{4A}{n\\pi}\\left|\\sin n\\pi D\\right|$。$D = \\frac{1}{4}$ では 4 倍・8 倍が抜ける。",
+        "$D$ が小さいほど倍音が平らに並び、細い音になる。"
+      ]
+    },
+    {
+      "id": "c17-lpf",
+      "title": "ローパスで倍音を削る",
+      "lead": "倍音ごとに |H(jω)| を掛けたものが、出力のスペクトルになる。",
+      "stages": [
+        95
+      ],
+      "prereq": [
+        "c17-timbre",
+        "c16-tf"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "sin は sin のまま",
+          "figure": {
+            "kind": "circuit",
+            "stage": 763,
+            "show": "reference"
+          },
+          "body": [
+            "抵抗・コンデンサ・コイルの回路は、sin を入れると同じ周波数の sin を出し、振幅を $|H(j\\omega)|$ 倍にします([[c16-tf]])。",
+            "方形波は sin の和なので、倍音ごとに $|H|$ を掛けたものが、出力のスペクトルです。",
+            {
+              "kind": "formula",
+              "tex": "c_n^{\\mathrm{out}} = \\left|H(jn\\omega)\\right|\\,c_n^{\\mathrm{in}}"
+            },
+            "図はステージ 92 の回路(4.7 kΩ・0.1 µF のローパス)です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ステージ 92 の H",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "T",
+                  1
+                ],
+                "label": "|H|"
+              }
+            ],
+            "fMin": 100,
+            "fMax": 5000,
+            "params": {
+              "T": 0.00047
+            },
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 250,
+                "text": "1 倍"
+              },
+              {
+                "f": 750,
+                "text": "3 倍"
+              },
+              {
+                "f": 1250,
+                "text": "5 倍"
+              }
+            ]
+          },
+          "body": [
+            "$H(s) = \\frac{1}{RCs + 1}$、$RC$ = 0.47 ms で、カットオフは 339 Hz。1 倍(250 Hz)はほぼ通り、3 倍(750 Hz)・5 倍(1250 Hz)と高くなるほど削られます。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "3 倍音の |H|",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "T",
+                  1
+                ],
+                "label": "|H|"
+              }
+            ],
+            "fMin": 100,
+            "fMax": 5000,
+            "params": {
+              "T": 0.00047
+            },
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 750,
+                "text": "3 倍"
+              }
+            ]
+          },
+          "question": "750 Hz で $\\omega RC$ = 2π × 750 × 4.7×10⁻⁴ ≒ 2.21 です。$|H| = \\frac{1}{\\sqrt{1 + (\\omega RC)^2}}$ は?($\\sqrt{1 + 2.21^2}$ ≒ 2.43)",
+          "unit": "",
+          "answer": 0.411,
+          "hint": "$\\frac{1}{2.43}$。",
+          "explain": "**0.411**。入力の 3 倍音 2.12 V は、OUT では $2.12 \\times 0.411$ ≒ 0.87 V になります。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "text",
+          "title": "削る前と後",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "spectrum",
+                "stage": 763,
+                "show": "reference",
+                "caption": "入力",
+                "probe": "入力",
+                "fundamental": 250,
+                "harmonics": 9,
+                "fromS": 0.012,
+                "expect": [
+                  6.366,
+                  0,
+                  2.122,
+                  0,
+                  1.273,
+                  0,
+                  0.909,
+                  0,
+                  0.707
+                ]
+              },
+              {
+                "kind": "spectrum",
+                "stage": 763,
+                "show": "reference",
+                "caption": "OUT",
+                "probe": "OUT",
+                "fundamental": 250,
+                "harmonics": 9,
+                "fromS": 0.012,
+                "expect": [
+                  5.122,
+                  0,
+                  0.873,
+                  0,
+                  0.333,
+                  0,
+                  0.173,
+                  0,
+                  0.105
+                ]
+              }
+            ]
+          },
+          "body": [
+            "入力(振幅 5 V の方形波)と OUT のスペクトルです。枠だけの棒は理論の式で、OUT の枠は入力の振幅に $|H|$ を掛けたもの。",
+            "OUT の 3 倍音は 0.87 V(入力の 41%)、5 倍音は 0.33 V(26%)。高い倍音ほど強く削られます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "角が丸くなる",
+          "figure": {
+            "kind": "wave",
+            "stage": 763,
+            "show": "reference",
+            "probes": [
+              "入力",
+              "OUT"
+            ],
+            "fromS": 0.012
+          },
+          "body": [
+            "カットオフより十分高い所では、$|H|$ は周波数に反比例します(−20 dB/dec。[[c13-db]])。方形波の $\\frac{1}{n}$ にさらに約 $\\frac{1}{n}$ が掛かって $\\frac{1}{n^2}$ に近づき、三角波に近い角の丸い波になります。",
+            "高い倍音が減ったので、明るい「ビー」から、こもった音に変わります。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "カットオフを変える",
+          "stage": 763,
+          "part": "p1",
+          "prompt": "抵抗を変えてカットオフを変え、OUT を比べよう。",
+          "options": [
+            {
+              "label": "4.7 kΩ(339 Hz)",
+              "value": 4700
+            },
+            {
+              "label": "22 kΩ(72 Hz)",
+              "value": 22000
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.012
+        },
+        {
+          "kind": "choice",
+          "title": "カットオフを下げると",
+          "figure": {
+            "kind": "wave",
+            "stage": 763,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "set": {
+              "p1": 22000
+            },
+            "fromS": 0.012,
+            "caption": "22 kΩ にしたとき"
+          },
+          "question": "カットオフを 72 Hz に下げると、OUT の音はどうなる?",
+          "options": [
+            {
+              "label": "もっとこもって、小さくなる",
+              "why": "高い倍音がさらに削られます。1 倍(250 Hz)もカットオフより上になるので、音全体が小さくなります(振幅 ±2.1 V)。",
+              "correct": true
+            },
+            {
+              "label": "明るくなる",
+              "why": "ローパスは高い音を削るので、カットオフを下げるほど暗い音になります。"
+            },
+            {
+              "label": "高さが変わる",
+              "why": "線形の回路は周波数を変えません。高さは 250 Hz のままです。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "本物の VCF",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "T",
+                  1
+                ],
+                "label": "1 次"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "T^2",
+                  "1.414*T",
+                  1
+                ],
+                "label": "2 次"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "T^4",
+                  "2.613*T^3",
+                  "3.414*T^2",
+                  "2.613*T",
+                  1
+                ],
+                "label": "4 次"
+              }
+            ],
+            "fMin": 100,
+            "fMax": 10000,
+            "params": {
+              "T": 0.00015915
+            },
+            "marks": [
+              {
+                "f": 1000,
+                "text": "fc"
+              }
+            ],
+            "caption": "カットオフ 1 kHz の 1 次・2 次・4 次のローパス"
+          },
+          "body": [
+            "本物のシンセサイザーの VCF は、2 次(−40 dB/dec)や 4 次(−80 dB/dec)のローパスが多く、RC 1 段(−20 dB/dec)よりはっきり削れます。",
+            "さらに、カットオフの近くを持ち上げる**レゾナンス**([[c17-sallen]])のつまみと、カットオフを電圧で動かすしくみを持っています。"
+          ]
+        }
+      ],
+      "summary": [
+        "線形の回路は、倍音ごとに振幅を $|H(jn\\omega)|$ 倍にする。",
+        "RC のローパスはカットオフより上を $\\frac{1}{f}$ で削り、方形波を丸い波(こもった音)にする。",
+        "カットオフを下げるほど暗く小さな音になる。"
+      ]
+    },
+    {
+      "id": "c17-sallen",
+      "title": "サレン・キーとレゾナンス",
+      "lead": "出力を戻すと、2 次のローパスの Q が上がり、カットオフの近くが響く。",
+      "stages": [
+        96
+      ],
+      "prereq": [
+        "c17-lpf",
         "c16-q"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "たたくと鳴る",
+          "title": "サレン・キーのローパス",
           "figure": {
             "kind": "circuit",
-            "stage": 775,
+            "stage": 764,
             "show": "reference",
             "highlight": [
-              "p1",
-              "p2",
-              "p3"
+              "p1"
             ]
           },
           "body": [
-            "ステージ 100 は、OUT と GND の間にコイル(0.47 H)・コンデンサ(2.2 µF)・抵抗(6.8 kΩ)を並べ、たたくコンデンサ $C_1$(1 µF)を通して 9 V のステップを入れます。",
-            "押したあとの電池は電圧が変わらないので、ただの線と同じです。$C_1$ も OUT と GND の間に並んだコンデンサになり、合計 $C$ = 3.2 µF です。"
+            "ステージ 93 は、2.2 kΩ と 0.1 µF のローパスを 2 段つなぎ、1 つ目のコンデンサを GND ではなく OUT へつないだ回路です(**サレン・キー**、Sallen–Key)。",
+            "オペアンプは + の電圧を $K$ 倍にします。帰りの抵抗(10 kΩ + 可変抵抗)と 10 kΩ で、$K = 1 + \\frac{\\text{帰りの抵抗}}{10\\,\\mathrm{k\\Omega}}$ です。"
           ]
         },
         {
@@ -1421,432 +1343,771 @@
           "title": "伝達関数",
           "figure": {
             "kind": "circuit",
-            "stage": 775,
+            "stage": 764,
             "show": "reference",
             "highlight": [
-              "f3"
-            ]
-          },
-          "body": [
-            "$C_1$ の先に、$L$・$C_2$・$R$ の並列がある分圧です。整理すると:",
-            {
-              "kind": "formula",
-              "tex": "V_\\mathrm{OUT}(s) = \\frac{9}{s}\\cdot\\frac{LC_1s^2}{LCs^2 + \\frac{L}{R}s + 1} = \\frac{9LC_1\\,s}{LCs^2 + \\frac{L}{R}s + 1}",
-              "caption": "$C = C_1 + C_2$"
-            },
-            "ステップの $\\frac{1}{s}$ と分子の $s^2$ が約分されて、OUT は $\\frac{9LC_1 s}{LCs^2 + \\frac{L}{R}s + 1}$ のインパルス応答の形です。たたいた一瞬で鳴る、ということです。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "極",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  "L",
-                  0
-                ],
-                "den": [
-                  "L*C",
-                  "L/R",
-                  1
-                ]
-              }
-            ],
-            "params": {
-              "L": 0.47,
-              "C": 3.2e-06,
-              "C1": 1e-06,
-              "R": 6800
-            },
-            "values": true
-          },
-          "body": [
-            "分母 $LCs^2 + \\frac{L}{R}s + 1 = 0$ の解が極です。",
-            {
-              "kind": "formula",
-              "tex": "s = -\\frac{1}{2RC} \\pm j\\sqrt{\\frac{1}{LC} - \\frac{1}{(2RC)^2}} \\approx -23.0 \\pm j815"
-            },
-            "実部 σ = −23.0 が消える速さ、虚部 $\\omega_\\mathrm{d}$ = 815 rad/s が揺れの速さ(音の高さ)です。原点の零点は、直流を通さないこと(ポンと鳴って 0 に戻る)を表します。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "音の高さ",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  "L",
-                  0
-                ],
-                "den": [
-                  "L*C",
-                  "L/R",
-                  1
-                ]
-              }
-            ],
-            "params": {
-              "L": 0.47,
-              "C": 3.2e-06,
-              "C1": 1e-06,
-              "R": 6800
-            },
-            "values": true
-          },
-          "question": "$\\omega_\\mathrm{d}$ = 815 rad/s は何 Hz?",
-          "unit": "Hz",
-          "answer": 129.7,
-          "hint": "$f = \\frac{\\omega}{2\\pi}$。",
-          "explain": "$\\frac{815}{2\\pi}$ ≒ **130 Hz**。回路では約 131 Hz です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "number",
-          "title": "消える時間",
-          "figure": {
-            "kind": "wave",
-            "stage": 775,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "fromS": 0.05,
-            "marks": [
-              {
-                "t": 0.0935,
-                "text": "43.5 ms"
-              }
-            ]
-          },
-          "question": "揺れの大きさは $e^{-23.0t}$ で減ります。$\\frac{1}{e}$(約 37%)になるのは何 ms 後?",
-          "unit": "ms",
-          "answer": 43.5,
-          "hint": "$23.0\\,t = 1$。",
-          "explain": "$\\frac{1}{23.0}$ ≒ 0.0435 秒 = **43.5 ms**。0.1 秒で約 10 分の 1 になり、「ポン」と短く鳴ります。",
-          "tolerance": 0.03
-        },
-        {
-          "kind": "text",
-          "title": "インパルス応答",
-          "figure": {
-            "kind": "response",
-            "input": "impulse",
-            "curves": [
-              {
-                "num": [
-                  "9*L*C1",
-                  0
-                ],
-                "den": [
-                  "L*C",
-                  "L/R",
-                  1
-                ],
-                "label": "OUT"
-              }
-            ],
-            "params": {
-              "L": 0.47,
-              "C": 3.2e-06,
-              "C1": 1e-06,
-              "R": 6800
-            },
-            "points": [
-              {
-                "t": 0.001,
-                "y": 1.783
-              },
-              {
-                "t": 0.01,
-                "y": -0.6911
-              },
-              {
-                "t": 0.02,
-                "y": -1.257
-              },
-              {
-                "t": 0.05,
-                "y": -0.6381
-              },
-              {
-                "t": 0.1,
-                "y": 0.1432
-              }
-            ],
-            "tMax": 0.1
-          },
-          "body": [
-            "線は式、丸は回路の OUT です(押した時刻を 0 にした)。たたいた瞬間に $9 \\times \\frac{C_1}{C}$ ≒ 2.8 V に跳ね、130 Hz で揺れながら消えます。",
-            "回路の高さは 131 Hz と少し高いので、時間がたつと丸が線からずれていきます。"
-          ]
-        },
-        {
-          "kind": "tweak",
-          "title": "抵抗を変える",
-          "stage": 775,
-          "part": "p3",
-          "prompt": "並べた抵抗を変えて、OUT の消え方を比べよう。",
-          "options": [
-            {
-              "label": "6.8 kΩ",
-              "value": 6800
-            },
-            {
-              "label": "2.2 kΩ",
-              "value": 2200
-            }
-          ],
-          "view": "wave",
-          "probe": "OUT",
-          "fromS": 0.05
-        },
-        {
-          "kind": "choice",
-          "title": "たたくコンデンサを大きく",
-          "figure": {
-            "kind": "circuit",
-            "stage": 775,
-            "show": "reference",
-            "highlight": [
-              "f3"
-            ]
-          },
-          "question": "たたくコンデンサ $C_1$ を 1 µF から 10 µF にすると?",
-          "options": [
-            {
-              "label": "音が低く、跳ねる高さが大きくなる",
-              "why": "$C$ = 12.2 µF で $\\frac{1}{\\sqrt{LC}}$ が約半分(約 66 Hz)。跳ねる高さは $9 \\times \\frac{10}{12.2}$ ≒ 7.4 V です。",
-              "correct": true
-            },
-            {
-              "label": "音が高くなる",
-              "why": "$C$ が大きいほど $\\frac{1}{\\sqrt{LC}}$ は小さく、音は低くなります。"
-            },
-            {
-              "label": "何も変わらない",
-              "why": "$C_1$ は押したあと、並んだコンデンサの一部になります。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "たたくと、並列 RLC のインパルス応答で鳴る。",
-        "極 $-\\frac{1}{2RC} \\pm j\\omega_\\mathrm{d}$:実部が消える速さ、虚部が音の高さ。",
-        "抵抗を小さくすると早く消え、コンデンサを大きくすると低くなる。"
-      ]
-    },
-    {
-      "id": "c18-ring",
-      "title": "リングモジュレーター",
-      "lead": "2 つの音を掛けると、差と和の音になる。",
-      "stages": [
-        104
-      ],
-      "prereq": [
-        "c13-trig",
-        "c18-vca"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "2 つの音を掛ける",
-          "figure": {
-            "kind": "circuit",
-            "stage": 776,
-            "show": "reference",
-            "highlight": [
+              "f1",
+              "f2",
+              "f3",
               "p1"
             ]
           },
           "body": [
-            "ステージ 101 は、A(440 Hz・振幅 9 V)と B(620 Hz・振幅 9 V)を 1 つ目の乗算器で掛け(A×B)、2 つ目の乗算器でエンベロープ(ENV)を付けます。",
-            "音どうしを掛ける回路を**リングモジュレーター**(ring modulator)と呼びます。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "積を和に",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 10,
-              "label": "t [ms]"
-            },
-            "curves": [
-              {
-                "y": "8.1*sin(2*pi*0.44*x)*sin(2*pi*0.62*x)",
-                "label": "A×B"
-              },
-              {
-                "y": "4.05*cos(2*pi*0.18*x)",
-                "label": "180 Hz",
-                "dash": true
-              }
-            ]
-          },
-          "body": [
-            "[[c13-trig]] の積を和にする公式で:",
+            "2 段とも同じ $R$・$C$ のとき、2 つの節点の式を立てて解くと:",
             {
               "kind": "formula",
-              "tex": "\\frac{9\\sin\\alpha\\cdot 9\\sin\\beta}{10} = 4.05\\cos(\\alpha - \\beta) - 4.05\\cos(\\alpha + \\beta)"
+              "tex": "H(s) = \\frac{K}{(RC)^2s^2 + (3 - K)RCs + 1}"
             },
-            "$\\alpha = 2\\pi \\cdot 440t$、$\\beta = 2\\pi \\cdot 620t$。もとの 440 Hz と 620 Hz は消え、差の 180 Hz と和の 1060 Hz が、どちらも振幅 4.05 V で出てきます。",
-            "図の A×B(実線)の中に、180 Hz のゆっくりした揺れ(破線)が見え、その上に 1060 Hz が乗っています。"
+            "[[c16-q]] の形と比べると:",
+            {
+              "kind": "formula",
+              "tex": "\\omega_0 = \\frac{1}{RC},\\quad Q = \\frac{1}{3 - K}"
+            },
+            "$\\omega_0$ は 4545 rad/s($f_0$ = 723 Hz)。$K$ を 3 に近づけるほど Q が大きくなります。OUT からコンデンサを通って戻る分が、$f_0$ の近くの揺れを強めるのです。"
           ]
         },
         {
           "kind": "number",
-          "title": "差の音",
+          "title": "K と Q",
           "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 10,
-              "label": "t [ms]"
-            },
-            "curves": [
-              {
-                "y": "8.1*sin(2*pi*0.44*x)*sin(2*pi*0.62*x)",
-                "label": "A×B"
-              }
+            "kind": "circuit",
+            "stage": 764,
+            "show": "reference",
+            "highlight": [
+              "f6",
+              "p2"
             ]
           },
-          "question": "A×B に出てくる低いほうの音は何 Hz?",
-          "unit": "Hz",
-          "answer": 180,
-          "hint": "差の周波数です。",
-          "explain": "620 − 440 = **180 Hz**。高いほうは 1060 Hz です。",
-          "tolerance": 0.001
-        },
-        {
-          "kind": "number",
-          "title": "振幅",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 10,
-              "label": "t [ms]"
-            },
-            "curves": [
-              {
-                "y": "8.1*sin(2*pi*0.44*x)*sin(2*pi*0.62*x)",
-                "label": "A×B"
-              }
-            ]
-          },
-          "question": "A×B の 180 Hz の音の振幅は何 V?",
-          "unit": "V",
-          "answer": 4.05,
-          "hint": "$\\frac{9 \\times 9}{10} \\times \\frac{1}{2}$。",
-          "explain": "$8.1 \\times \\frac{1}{2}$ = **4.05 V**。回路の A×B を分けても、180 Hz と 1060 Hz がどちらも 4.05 V です。",
+          "question": "帰りの抵抗が 10 kΩ + 8 kΩ のとき、Q は?",
+          "unit": "",
+          "answer": 5,
+          "hint": "まず $K = 1 + \\frac{18}{10}$。",
+          "explain": "$K$ = 2.8、$Q = \\frac{1}{3 - 2.8}$ = **5**。",
           "tolerance": 0.02
         },
         {
           "kind": "text",
-          "title": "なぜ鐘の音か",
+          "title": "極が縦の軸へ",
           "figure": {
-            "kind": "table",
-            "head": [
-              "周波数 [Hz]",
-              "180 の何倍"
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  "2"
+                ],
+                "den": [
+                  "T^2",
+                  "T",
+                  1
+                ],
+                "label": "K = 2"
+              },
+              {
+                "num": [
+                  "2.5"
+                ],
+                "den": [
+                  "T^2",
+                  "0.5*T",
+                  1
+                ],
+                "label": "K = 2.5"
+              },
+              {
+                "num": [
+                  "2.8"
+                ],
+                "den": [
+                  "T^2",
+                  "0.2*T",
+                  1
+                ],
+                "label": "K = 2.8"
+              }
             ],
-            "rows": [
-              [
-                "180",
-                "1"
-              ],
-              [
-                "1060",
-                "5.89"
-              ]
-            ],
-            "caption": "整数倍に並ばない"
+            "params": {
+              "T": 0.00022
+            },
+            "circle": {
+              "r": "1/T",
+              "label": "ω₀"
+            },
+            "re": {
+              "min": -6000,
+              "max": 6000
+            },
+            "im": {
+              "min": -6000,
+              "max": 6000
+            }
           },
           "body": [
-            "楽器の音は、倍音が 1 倍・2 倍・3 倍…と整数倍に並ぶので、1 つの高さに聞こえます([[c16-spectrum]])。",
-            "180 Hz と 1060 Hz は、1060 ÷ 180 ≒ 5.9 で整数倍ではありません。耳は 1 つの高さにまとめられず、鐘や金属をたたいたような音に聞こえます。本物の鐘の音の成分も、整数倍からずれています。"
+            "$K$ = 2・2.5・2.8(Q = 1・2・5)の極です。半径 $\\omega_0$ の円の上で、$K$ を上げるほど縦の軸に近づきます。"
           ]
+        },
+        {
+          "kind": "text",
+          "title": "カットオフの近くが持ち上がる",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "2"
+                ],
+                "den": [
+                  "T^2",
+                  "T",
+                  1
+                ],
+                "label": "K = 2"
+              },
+              {
+                "num": [
+                  "2.5"
+                ],
+                "den": [
+                  "T^2",
+                  "0.5*T",
+                  1
+                ],
+                "label": "K = 2.5"
+              },
+              {
+                "num": [
+                  "2.8"
+                ],
+                "den": [
+                  "T^2",
+                  "0.2*T",
+                  1
+                ],
+                "label": "K = 2.8"
+              }
+            ],
+            "fMin": 100,
+            "fMax": 5000,
+            "params": {
+              "T": 0.00022
+            },
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 250,
+                "text": "1 倍"
+              },
+              {
+                "f": 750,
+                "text": "3 倍"
+              }
+            ]
+          },
+          "body": [
+            "$f_0$ での大きさは $K \\times Q$ で、$K$ = 2.8 なら 14 倍。方形波の 3 倍音(750 Hz)がちょうど山の上に来ます。",
+            "カットオフの近くだけを持ち上げるこの働きを**レゾナンス**(resonance)と呼び、シンセの「ミョーン」というクセになります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "3 倍音が 1 倍より大きい",
+          "figure": {
+            "kind": "spectrum",
+            "stage": 764,
+            "show": "reference",
+            "probe": "OUT",
+            "fundamental": 250,
+            "harmonics": 7,
+            "fromS": 0.012,
+            "expect": [
+              4.036,
+              0,
+              5.391,
+              0,
+              0.354,
+              0,
+              0.105
+            ]
+          },
+          "body": [
+            "ステージ 93 の OUT($K$ = 2.8、入力は振幅 1 V の方形波)のスペクトルです。3 倍音 4.45 V が、1 倍の 4.03 V より大きくなりました。",
+            "枠(理論)の 3 倍音は 5.39 V で、回路はそれより低くなります。共振の山は、シミュレータの計算では式より低く出ます([[c15-resonance]])。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "K を変える",
+          "stage": 764,
+          "part": "p2",
+          "prompt": "つまみで帰りの抵抗を変え($K$ = 2 + つまみ)、OUT を比べよう。",
+          "options": [
+            {
+              "label": "K = 2(Q = 1)",
+              "setting": 0
+            },
+            {
+              "label": "K = 2.5(Q = 2)",
+              "setting": 0.5
+            },
+            {
+              "label": "K = 2.8(Q = 5)",
+              "setting": 0.8
+            },
+            {
+              "label": "K = 3",
+              "setting": 1
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.012
         },
         {
           "kind": "choice",
-          "title": "整数倍にすると",
+          "title": "K = 3 にすると",
           "figure": {
-            "kind": "table",
-            "head": [
-              "A [Hz]",
-              "B [Hz]",
-              "差 [Hz]",
-              "和 [Hz]"
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  "2.8"
+                ],
+                "den": [
+                  "T^2",
+                  "0.2*T",
+                  1
+                ],
+                "label": "K = 2.8"
+              },
+              {
+                "num": [
+                  "3"
+                ],
+                "den": [
+                  "T^2",
+                  0,
+                  1
+                ],
+                "label": "K = 3"
+              }
             ],
-            "rows": [
-              [
-                "440",
-                "620",
-                "180",
-                "1060"
-              ],
-              [
-                "440",
-                "660",
-                "?",
-                "?"
-              ]
-            ]
+            "params": {
+              "T": 0.00022
+            },
+            "circle": {
+              "r": "1/T",
+              "label": "ω₀"
+            }
           },
-          "question": "B を 660 Hz にすると(A は 440 Hz のまま)、出てくる音は?",
+          "question": "$K$ を 3 にすると、OUT はどうなる?",
           "options": [
             {
-              "label": "220 Hz と 1100 Hz。1 つの高さ(220 Hz)に聞こえやすい",
-              "why": "差 220 Hz、和 1100 Hz = 220 Hz の 5 倍。整数倍に並ぶので、楽器らしい音に近づきます。",
+              "label": "揺れが止まらず、±9 V で切れる",
+              "why": "$3 - K = 0$ で Q が無限大、極が縦の軸の上に来ます。$K$ が 3 を超えると右半分([[c16-poles]])で、揺れが大きくなり続けて、オペアンプの ±9 V で頭が切れます。",
               "correct": true
             },
             {
-              "label": "440 Hz と 660 Hz",
-              "why": "掛け算では、もとの周波数は消えて差と和が出ます。"
+              "label": "レゾナンスがいちばんきれいに響く",
+              "why": "持ち上がりすぎて、入力と関係なく 723 Hz 付近で揺れ続けます(発振)。"
             },
             {
-              "label": "1100 Hz だけ",
-              "why": "差の 220 Hz も同じ振幅で出ます。"
+              "label": "ローパスでなくなり、全部通る",
+              "why": "$K$ を上げても、高い所は削られます。問題は $f_0$ の近くです。"
             }
+          ]
+        }
+      ],
+      "summary": [
+        "サレン・キーのローパスは $\\frac{K}{(RC)^2s^2 + (3 - K)RCs + 1}$、$Q = \\frac{1}{3 - K}$。",
+        "$K$ を 3 に近づけると極が縦の軸に近づき、$f_0$ の近くが $KQ$ 倍に持ち上がる(レゾナンス)。",
+        "$K = 3$ で極が縦の軸に乗って揺れが止まらなくなり(発振)、3 を超えると右半分に入って揺れが大きくなる。"
+      ]
+    },
+    {
+      "id": "c17-bandpass",
+      "title": "共振で倍音を 1 つ取り出す",
+      "lead": "直列の LC は、共振の周波数の近くだけを通す。",
+      "stages": [
+        97
+      ],
+      "prereq": [
+        "c17-lpf",
+        "c16-q"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "直列の LC",
+          "figure": {
+            "kind": "circuit",
+            "stage": 765,
+            "show": "reference"
+          },
+          "body": [
+            "ステージ 94 は、コンデンサ → コイル → 抵抗の直列で、抵抗の電圧を OUT にした回路です。$R$ と、$sL + \\frac{1}{sC}$ の分圧です。",
+            {
+              "kind": "formula",
+              "tex": "H(s) = \\frac{R}{R + sL + \\frac{1}{sC}} = \\frac{RCs}{LCs^2 + RCs + 1}"
+            },
+            "分母は [[c16-q]] と同じで、分子が $RCs$ に変わっただけです。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "極と零点",
+          "figure": {
+            "kind": "poles",
+            "systems": [
+              {
+                "num": [
+                  "R*C",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "R*C",
+                  1
+                ]
+              }
+            ],
+            "params": {
+              "L": 0.47,
+              "C": 1e-07,
+              "R": 470
+            },
+            "values": true
+          },
+          "body": [
+            "零点は原点(直流を通さない)、極は半径 $\\omega_0 = \\frac{1}{\\sqrt{LC}}$ の円の上の −500 ± j4585 です。"
           ]
         },
         {
           "kind": "number",
-          "title": "鐘の余韻",
+          "title": "共振の周波数",
           "figure": {
-            "kind": "wave",
-            "stage": 776,
+            "kind": "circuit",
+            "stage": 765,
             "show": "reference",
-            "probes": [
-              "ENV"
+            "highlight": [
+              "p1",
+              "p2"
+            ]
+          },
+          "question": "0.47 H と 0.1 µF の共振周波数は何 Hz?($\\sqrt{0.47 \\times 10^{-7}}$ ≒ 2.17×10⁻⁴)",
+          "unit": "Hz",
+          "answer": 734,
+          "hint": "$f_0 = \\frac{1}{2\\pi\\sqrt{LC}}$。",
+          "explain": "$\\frac{1}{2\\pi \\times 2.17\\times10^{-4}}$ ≒ **734 Hz**。方形波の 3 倍音 750 Hz の近くです。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "近くだけを通す",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "R*C",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "R*C",
+                  1
+                ],
+                "label": "|H|"
+              }
             ],
+            "fMin": 100,
+            "fMax": 5000,
+            "params": {
+              "L": 0.47,
+              "C": 1e-07,
+              "R": 470
+            },
+            "gain": "ratio",
             "marks": [
               {
-                "t": 0.27,
-                "v": 3.31,
-                "text": "τ"
+                "f": 250,
+                "text": "1 倍"
+              },
+              {
+                "f": 750,
+                "text": "3 倍"
+              },
+              {
+                "f": 1250,
+                "text": "5 倍"
               }
             ]
           },
-          "question": "ENV はステージ 97 と同じ形(10 µF・22 kΩ)です。時定数は何秒?",
-          "unit": "s",
-          "answer": 0.22,
-          "hint": "$RC$ = 22 kΩ × 10 µF。",
-          "explain": "$22000 \\times 10 \\times 10^{-6}$ = **0.22 秒**。図の ENV は、押してから 0.22 秒で 3.31 V(9 V の 37%)。ステージ 97(0.1 秒)より長く響きます。",
-          "tolerance": 0.02
+          "body": [
+            "共振では $sL + \\frac{1}{sC} = 0$ になり、入力がそのまま抵抗にかかります($|H| = 1$)。離れると小さくなります。このような回路を**バンドパスフィルタ**(band-pass filter)と呼びます。",
+            "1 倍(250 Hz)は 0.08 倍、3 倍(750 Hz)は 0.98 倍、5 倍(1250 Hz)は 0.19 倍。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "3 倍音だけが残る",
+          "figure": {
+            "kind": "spectrum",
+            "stage": 765,
+            "show": "reference",
+            "probe": "OUT",
+            "fundamental": 250,
+            "harmonics": 7,
+            "fromS": 0.012,
+            "expect": [
+              0.53,
+              0,
+              2.082,
+              0,
+              0.243,
+              0,
+              0.1
+            ]
+          },
+          "body": [
+            "ステージ 94 の OUT のスペクトルです。3 倍音 1.72 V に対して、1 倍は 0.53 V、5 倍は 0.24 V。ほぼ 750 Hz の正弦波になりました。",
+            "枠(理論)の 3 倍音は 2.08 V で、回路は少し低くなります(共振の山はシミュレータの計算で低く出る)。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "Q",
+          "figure": {
+            "kind": "circuit",
+            "stage": 765,
+            "show": "reference",
+            "highlight": [
+              "p3"
+            ]
+          },
+          "question": "$R$ = 470 Ω のときの Q は?($\\sqrt{\\frac{L}{C}} = \\sqrt{4.7 \\times 10^6}$ ≒ 2170 Ω)",
+          "unit": "",
+          "answer": 4.62,
+          "hint": "直列の回路の $Q = \\frac{1}{R}\\sqrt{\\frac{L}{C}}$([[c16-q]])。",
+          "explain": "$\\frac{2170}{470}$ ≒ **4.6**。通す幅([[c15-q]])は $\\frac{f_0}{Q}$ ≒ 160 Hz です。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "tweak",
+          "title": "抵抗を変える",
+          "stage": 765,
+          "part": "p3",
+          "prompt": "抵抗を変えて Q を変え、OUT を比べよう。",
+          "options": [
+            {
+              "label": "470 Ω(Q = 4.6)",
+              "value": 470
+            },
+            {
+              "label": "4.7 kΩ(Q = 0.46)",
+              "value": 4700
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.012
+        },
+        {
+          "kind": "choice",
+          "title": "4.7 kΩ にすると",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "R1*C",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "R1*C",
+                  1
+                ],
+                "label": "470 Ω"
+              },
+              {
+                "num": [
+                  "R2*C",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "R2*C",
+                  1
+                ],
+                "label": "4.7 kΩ"
+              }
+            ],
+            "fMin": 100,
+            "fMax": 5000,
+            "params": {
+              "L": 0.47,
+              "C": 1e-07,
+              "R1": 470,
+              "R2": 4700
+            },
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 250,
+                "text": "1 倍"
+              },
+              {
+                "f": 750,
+                "text": "3 倍"
+              }
+            ]
+          },
+          "question": "抵抗を 4.7 kΩ にすると、OUT はどうなる?",
+          "options": [
+            {
+              "label": "1 倍の音も通り、方形波に近い形に戻る",
+              "why": "Q が 0.46 に下がり、通す幅が広がって 250 Hz も通ります。1 倍音が 4.08 V でいちばん大きくなります。",
+              "correct": true
+            },
+            {
+              "label": "3 倍音がもっときれいに取り出せる",
+              "why": "Q が下がると選ぶ力が弱くなります([[c15-q]])。"
+            },
+            {
+              "label": "共振の周波数が下がる",
+              "why": "共振の周波数は $L$ と $C$ だけで決まります。"
+            }
+          ]
         }
       ],
       "summary": [
-        "2 つの音を掛けると、差と和の周波数の音になり、もとの音は消える(リングモジュレーター)。",
-        "440 Hz × 620 Hz → 180 Hz と 1060 Hz。整数倍に並ばないので鐘の音に聞こえる。",
-        "比を整数にすると、楽器らしい音に近づく。"
+        "直列 LC の抵抗の電圧は $\\frac{RCs}{LCs^2 + RCs + 1}$(バンドパス)。原点に零点、$\\omega_0$ の円の上に極。",
+        "$f_0 = \\frac{1}{2\\pi\\sqrt{LC}}$ の近くだけを通し、Q が大きいほど幅が狭い。",
+        "方形波から 3 倍音だけを取り出せる。"
+      ]
+    },
+    {
+      "id": "c17-voct",
+      "title": "1 V/オクターブ",
+      "lead": "本物の VCO は、電圧の指数関数で高さを決める。",
+      "stages": [],
+      "prereq": [
+        "c17-pitch",
+        "c11-exp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "電圧で高さを決める",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 3,
+              "label": "電圧 [V]",
+              "step": 0.5
+            },
+            "curves": [
+              {
+                "y": "261.6*2^x",
+                "label": "1 V/オクターブ"
+              },
+              {
+                "y": "261.6*(1+x)",
+                "label": "直線",
+                "dash": true
+              }
+            ],
+            "marks": [
+              {
+                "x": 1,
+                "y": 523.2,
+                "text": "2 倍"
+              },
+              {
+                "x": 2,
+                "y": 1046.4,
+                "text": "4 倍"
+              }
+            ]
+          },
+          "body": [
+            "本物のシンセサイザーの VCO(電圧制御発振器)は、つまみではなく**電圧**で高さを決めます。鍵盤を押すと、その鍵の電圧が VCO に届きます。",
+            "多くは、1 V 上げると 1 オクターブ(2 倍)上がる **1 V/オクターブ**の決まりです。",
+            {
+              "kind": "formula",
+              "tex": "f = f_0 \\times 2^{V}"
+            },
+            "$f_0$ は 0 V のときの高さ、$V$ は入れた電圧 [V] です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "2 V 入れると",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 3,
+              "label": "電圧 [V]",
+              "step": 0.5
+            },
+            "curves": [
+              {
+                "y": "110*2^x",
+                "label": "周波数 [Hz]"
+              }
+            ],
+            "marks": [
+              {
+                "x": 1,
+                "text": "1 V"
+              },
+              {
+                "x": 2,
+                "text": "2 V"
+              }
+            ]
+          },
+          "question": "0 V で 110 Hz の VCO(1 V/オクターブ)に 2 V を入れると、何 Hz?",
+          "unit": "Hz",
+          "answer": 440,
+          "hint": "1 V で 2 倍、2 V で $2^2$ 倍。",
+          "explain": "$110 \\times 4$ = **440 Hz**(ラ)。",
+          "tolerance": 0.01
+        },
+        {
+          "kind": "number",
+          "title": "半音の電圧",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 1,
+              "label": "電圧 [V]",
+              "step": 0.25
+            },
+            "curves": [
+              {
+                "y": "261.6*2^x",
+                "label": "周波数 [Hz]"
+              }
+            ],
+            "marks": [
+              {
+                "x": 0,
+                "y": 261.6,
+                "text": "ド"
+              },
+              {
+                "x": 1,
+                "y": 523.2,
+                "text": "上のド"
+              }
+            ]
+          },
+          "question": "1 V/オクターブで、半音上げるには電圧を何 mV 上げる?",
+          "unit": "mV",
+          "answer": 83.3,
+          "hint": "1 オクターブ(1 V)は 12 半音です。",
+          "explain": "$\\frac{1000}{12}$ ≒ **83.3 mV**。どの鍵でも、隣の鍵との差は同じ 83.3 mV です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "なぜ指数関数か",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 3,
+              "label": "電圧 [V]",
+              "step": 0.5
+            },
+            "curves": [
+              {
+                "y": "2^x",
+                "label": "2^V"
+              },
+              {
+                "y": "exp(0.693*x)",
+                "label": "e^(0.693V)",
+                "dash": true
+              }
+            ],
+            "caption": "2 つの式は同じ曲線"
+          },
+          "body": [
+            "鍵盤の鍵は、半音ごとに同じ間隔で並んでいます。半音は周波数が $2^{\\frac{1}{12}}$ 倍 — 比が一定です([[c17-pitch]])。",
+            "電圧を同じだけ上げると周波数が同じ比で増える回路は、指数関数([[c11-exp]])の回路です。",
+            {
+              "kind": "formula",
+              "tex": "f = f_0\\,2^{V} = f_0\\,e^{V\\ln 2}\\quad(\\ln 2 \\approx 0.693)"
+            },
+            "こうしておくと、2 つの VCO の電圧に同じ電圧を足すだけで、2 つの音の比(和音)を保ったまま移調できます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "指数の回路",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 72,
+              "label": "VBE の増え [mV]",
+              "step": 18
+            },
+            "curves": [
+              {
+                "y": "2^(x/18)",
+                "label": "電流(何倍)"
+              }
+            ],
+            "marks": [
+              {
+                "x": 18,
+                "y": 2,
+                "text": "2 倍"
+              },
+              {
+                "x": 36,
+                "y": 4,
+                "text": "4 倍"
+              }
+            ]
+          },
+          "body": [
+            "トランジスタのコレクタ電流は、ベースとエミッタの間の電圧 $V_\\mathrm{BE}$ の指数関数で増えます($V_\\mathrm{T}$ ≒ 26 mV は室温で決まる数)。",
+            {
+              "kind": "formula",
+              "tex": "I_\\mathrm{C} = I_\\mathrm{S}\\,e^{V_\\mathrm{BE}/V_\\mathrm{T}}"
+            },
+            "$V_\\mathrm{BE}$ を $V_\\mathrm{T}\\ln 2$ ≒ 18 mV 上げると電流は 2 倍。この電流で積分のコンデンサを充電すると、高さが電圧の指数関数になります。オペアンプで 1 V を 18 mV に縮めて入れれば 1 V/オクターブです。",
+            "$V_\\mathrm{T}$ は温度で変わるので、本物の VCO は温度の補正に苦労します。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "シミュレータの発振器",
+          "figure": {
+            "kind": "circuit",
+            "stage": 760,
+            "show": "reference"
+          },
+          "body": [
+            "このシミュレータのトランジスタは、折れ線で近似したモデルです。指数の性質がないので、1 V/オクターブの VCO は作れません。",
+            "シミュレータの VCO(ステージ 89)の高さは、積分の抵抗に反比例します。積分へ入れる電圧を ±9 V から変えると、三角波の傾きが変わり、高さは電圧に比例(直線)します。",
+            {
+              "kind": "warn",
+              "text": "このシミュレータの部品では、高さは抵抗の逆数か電圧に比例する(直線)。本物の 1 V/オクターブ(指数)とは違う。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "本物の VCO は 1 V/オクターブ: $f = f_0 \\times 2^{V}$。半音は 83.3 mV。",
+        "指数関数にすると、電圧の足し算が周波数の掛け算(移調)になる。",
+        "トランジスタの $I_\\mathrm{C} = I_\\mathrm{S}e^{V_\\mathrm{BE}/V_\\mathrm{T}}$ で作る。このシミュレータの部品では作れない。"
       ]
     }
   ]

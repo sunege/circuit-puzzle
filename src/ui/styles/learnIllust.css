@@ -87,7 +87,7 @@
   stroke: var(--accent);
 }
 
-/* 波形の図と同じ 2 色(15-8 の A 局・B 局) */
+/* 波形の図と同じ 2 色(16-8 の A 局・B 局) */
 .learn-illust .il-f-out {
   fill: var(--out);
 }

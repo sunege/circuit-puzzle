@@ -1,16 +1,17 @@
-// 第 18 章「シンセサイザー 2」(T334): データと図の数値。数値は計画で測った実測。
+// 第 18 章「シンセサイザー 1」(T333): データと図の数値。数値は計画で測った実測。
 import { describe, expect, it } from 'vitest';
+import { evaluateBoard } from '../stages/evaluate';
 import { allChapters, chaptersForWorld, getLesson, lessonNo, lessonsForStage } from './chapters';
 import { polesLabel } from './poles';
-import { responseData } from './response';
+import { spectrumFigureData } from './spectrum';
 import { getLessonStage } from './stages';
+import { tweakBoard } from './tweak';
 import type { LessonCard, LessonFigure } from './types';
-import { sampleAt, tweakWaveData, waveFigureData } from './wave';
-import type { WaveData } from './wave';
+import { simSeries, tweakWaveData, waveFigureData } from './wave';
 
 type TweakCard = Extract<LessonCard, { kind: 'tweak' }>;
 
-const LESSONS = ['c18-pwm', 'c18-vca', 'c18-env', 'c18-ping', 'c18-adsr', 'c18-mixer', 'c18-drum', 'c18-ring'];
+const LESSONS = ['c17-osc', 'c17-pitch', 'c17-timbre', 'c17-pulse', 'c17-lpf', 'c17-sallen', 'c17-bandpass', 'c17-voct'];
 
 /** 単元 lessonId の n 枚目(1 から数える)のカード本体の図 */
 function figure<K extends LessonFigure['kind']>(lessonId: string, n: number, kind: K): Extract<LessonFigure, { kind: K }> {
@@ -29,138 +30,116 @@ const near = (actual: number, expected: number, rel: number): void => {
   expect(Math.abs(actual - expected), `${actual} ≒ ${expected}`).toBeLessThanOrEqual(Math.abs(expected) * rel);
 };
 const maxOf = (values: Float64Array): number => Math.max(...Array.from(values));
-const minOf = (values: Float64Array): number => Math.min(...Array.from(values));
 
-function waveOf(lessonId: string, n: number): WaveData {
-  const fig = figure(lessonId, n, 'wave');
-  return waveFigureData(getLessonStage(fig.stage), fig);
+/** 「動かす」の選択肢ごとの盤の OUT の周波数。0 V を上向きに横切る時刻(0.005 s より後)の間隔から */
+function outHz(card: TweakCard): number[] {
+  const stage = getLessonStage(card.stage);
+  return card.options.map((_, i) => {
+    const ev = evaluateBoard(stage, tweakBoard(stage, card, i));
+    const sim = ev.sim!;
+    const { values } = simSeries(stage, ev, sim, 'OUT');
+    const ups: number[] = [];
+    for (let k = 1; k < values.length; k++) {
+      const [a, b] = [values[k - 1]!, values[k]!];
+      const [ta, tb] = [sim.times[k - 1]!, sim.times[k]!];
+      if (ta > 0.005 && a < 0 && b >= 0) ups.push(ta + ((0 - a) / (b - a)) * (tb - ta));
+    }
+    return (ups.length - 1) / (ups[ups.length - 1]! - ups[0]!);
+  });
 }
-function lineValues(data: WaveData, label: string): Float64Array {
-  const line = data.lines.find((l) => l.label === label);
-  if (!line) throw new Error(`線 ${label} がありません`);
-  return line.values;
-}
-const at = (data: WaveData, label: string, t: number): number => sampleAt(data.times, lineValues(data, label), t);
-
-function tweakData(lessonId: string, n: number): WaveData {
+/** 「動かす」の線ごとの最大を期待値と比べる */
+function expectTweakMax(lessonId: string, n: number, expected: number[]): void {
   const card = tweakCard(lessonId, n);
-  const data = tweakWaveData(getLessonStage(card.stage), card);
-  expect(data.lines).toHaveLength(card.options.length);
-  return data;
+  const d = tweakWaveData(getLessonStage(card.stage), card);
+  expect(d.lines).toHaveLength(expected.length);
+  expected.forEach((v, i) => near(maxOf(d.lines[i]!.values), v, 0.02));
 }
-function expectTweakMax(data: WaveData, expected: number[], rel: number): void {
-  expect(data.lines).toHaveLength(expected.length);
-  expected.forEach((v, i) => near(maxOf(data.lines[i]!.values), v, rel));
+/** 奇数倍(1・3・5 …)の振幅を期待値と比べる */
+function expectOdd(amps: readonly number[], odd: number[]): void {
+  odd.forEach((v, i) => near(amps[2 * i]!, v, 0.02));
 }
-
-/** 応答の図の丸と、同じ時刻の線の値 */
-function responsePoints(lessonId: string, n: number): { t: number; y: number; line: number }[] {
-  const fig = figure(lessonId, n, 'response');
-  const data = responseData(fig);
-  return fig.points!.map((p) => ({ t: p.t, y: p.y, line: sampleAt(data.ts, data.curves[p.curve ?? 0]!, p.t) }));
+function ampsOf(lessonId: string, n: number): readonly number[] {
+  const fig = figure(lessonId, n, 'spectrum');
+  return spectrumFigureData(getLessonStage(fig.stage), fig).amps;
 }
 
 describe('第 18 章のデータ', () => {
-  it('応用編の章で、ワールド 13 の「学ぶ」', () => {
-    const c18 = allChapters()[17]!;
-    expect(c18.applied).toBe(true);
-    expect(c18.worlds).toEqual([13]);
-    expect(chaptersForWorld(13).map((c) => c.id)).toEqual([18]);
+  it('応用編の章で、ワールド 12 の「学ぶ」', () => {
+    const c17 = allChapters()[17]!;
+    expect(c17.applied).toBe(true);
+    expect(c17.worlds).toEqual([12]);
+    expect(chaptersForWorld(12).map((c) => c.id)).toEqual([18]);
   });
   it('単元とカードの数・解ける面・前提の単元', () => {
     expect(allChapters()[17]!.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([8, 6, 8, 7, 9, 8, 8, 7]);
-    expect(LESSONS.map((id) => getLesson(id).stages)).toEqual([[98], [99], [99], [100], [101], [102], [103], [104]]);
+    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([8, 8, 7, 8, 8, 8, 8, 6]);
+    expect(LESSONS.map((id) => getLesson(id).stages)).toEqual([[92, 93], [92, 93], [92], [94], [95], [96], [97], []]);
     expect(LESSONS.map((id) => getLesson(id).prereq)).toEqual([
-      ['c17-pulse'],
-      ['c18-pwm'],
-      ['c18-vca', 'c11-ode'],
-      ['c18-env', 'c16-step'],
-      ['c18-env', 'c18-ping'],
-      ['c18-vca', 'c15-am'],
-      ['c16-q'],
-      ['c13-trig', 'c18-vca'],
+      ['c11-integ'],
+      ['c17-osc'],
+      ['c16-spectrum'],
+      ['c17-timbre'],
+      ['c17-timbre', 'c16-tf'],
+      ['c17-lpf', 'c16-q'],
+      ['c17-lpf', 'c16-q'],
+      ['c17-pitch', 'c11-exp'],
     ]);
-    expect(lessonNo('c18-ring')).toBe('18-8');
-    expect(lessonsForStage(99).map((l) => l.id)).toEqual(['c18-vca', 'c18-env']);
+    expect(lessonNo('c17-voct')).toBe('18-8');
+    expect(lessonsForStage(92).map((l) => l.id)).toEqual(['c17-osc', 'c17-pitch', 'c17-timbre']);
   });
-  it('図の種類: 表・応答の図・極・零点の図・記号', () => {
+  it('図の種類: スペクトルの図・極・零点の図・ボード線図', () => {
     const n: Record<string, number> = {};
     for (const l of allChapters()[17]!.lessons) {
       for (const card of l.cards) {
         if ('figure' in card && card.figure) n[card.figure.kind] = (n[card.figure.kind] ?? 0) + 1;
       }
     }
-    expect(n['table']).toBe(3);
-    expect(n['response']).toBe(3);
+    expect(n['spectrum']).toBe(4);
     expect(n['poles']).toBe(3);
-    expect(n['symbol']).toBe(3);
+    expect(n['bode']).toBe(6);
   });
 });
 
 describe('第 18 章の図の数値', () => {
-  it('18-1: PWM の出力の高さ(770)', () => {
-    const out = lineValues(waveOf('c18-pwm', 7), 'OUT');
-    near(maxOf(out), 4.543, 0.02);
-    near(minOf(out), -4.549, 0.02);
+  it('18-1: 発振器の周波数と三角波の高さ(760)', () => {
+    const [f13k, f4k7] = outHz(tweakCard('c17-osc', 7));
+    near(f13k!, 384.6, 0.01);
+    near(f4k7!, 1087, 0.01);
+    const fig = figure('c17-osc', 2, 'wave');
+    const tri = waveFigureData(getLessonStage(fig.stage), fig).lines.find((l) => l.label === '三角波')!;
+    near(maxOf(tri.values), 4.43, 0.02);
   });
-  it('18-3: エンベロープ(771)', () => {
-    const data = waveOf('c18-env', 5);
-    near(maxOf(lineValues(data, 'ENV')), 8.182, 0.02);
-    near(at(data, 'ENV', 0.0591), 5.16, 0.02);
-    near(at(data, 'ENV', 0.45), 3.01, 0.02);
+  it('18-2: つまみで周波数が変わる(761)', () => {
+    const hz = outHz(tweakCard('c17-pitch', 7));
+    [500, 438.6, 250].forEach((v, i) => near(hz[i]!, v, 0.01));
   });
-  it('18-4: ポーン(772)', () => {
-    const data = waveOf('c18-ping', 3);
-    near(maxOf(lineValues(data, 'ENV')), 8.998, 0.02);
-    near(at(data, 'ENV', 0.15), 3.311, 0.02);
-    expectTweakMax(tweakData('c18-ping', 6), [8.998, 8.981], 0.01);
+  it('18-4: パルス波のスペクトルは 4・8 倍が抜ける(762)', () => {
+    const amps = ampsOf('c17-pulse', 4);
+    [8.039, 5.729, 2.764, null, 1.556, 1.908, 1.22, null].forEach((v, i) => {
+      if (v === null) expect(amps[i]!, `${i + 1} 倍`).toBeLessThan(0.15);
+      else near(amps[i]!, v, 0.02);
+    });
   });
-  it('応答の図の丸は線の上に乗る(18-4・18-5)', () => {
-    for (const [id, n] of [['c18-ping', 2], ['c18-adsr', 6]] as const) {
-      for (const p of responsePoints(id, n)) {
-        expect(Math.abs(p.y - p.line), `${id} t = ${p.t}: ${p.y} ≒ ${p.line}`).toBeLessThanOrEqual(0.01);
-      }
-    }
+  it('18-5: ローパスが倍音を削る(763)', () => {
+    const pair = figure('c17-lpf', 4, 'pair');
+    const out = pair.figures[1]!;
+    if (out.kind !== 'spectrum') throw new Error('pair の 2 つ目がスペクトルの図ではありません');
+    expectOdd(spectrumFigureData(getLessonStage(out.stage), out).amps, [5.103, 0.8658, 0.3298, 0.1712, 0.1044]);
+    expectTweakMax('c17-lpf', 6, [4.844, 2.095]);
   });
-  it('18-5: ADSR(773)', () => {
-    // 1 枚目は ADSR の形の挿し絵と ENV の波形を並べた図
-    const first = figure('c18-adsr', 1, 'pair').figures[1];
-    if (first.kind !== 'wave') throw new Error('18-5 の 1 枚目に波形がありません');
-    const data = waveFigureData(getLessonStage(first.stage), first);
-    near(maxOf(lineValues(data, 'ENV')), 7.286, 0.02);
-    near(at(data, 'ENV', 0.35), 4.783, 0.02);
-    expectTweakMax(tweakData('c18-adsr', 9), [7.286, 8.489], 0.02);
-    const poles = polesLabel(figure('c18-adsr', 7, 'poles'));
-    expect(poles).toContain('−7.49');
-    expect(poles).toContain('−4.55');
+  it('18-6: サレン・キーの 3 倍が 1 倍より大きい(764)', () => {
+    const amps = ampsOf('c17-sallen', 6);
+    expectOdd(amps, [4.033, 4.454, 0.349]);
+    expect(amps[2]!).toBeGreaterThan(amps[0]!);
+    expectTweakMax('c17-sallen', 7, [2.597, 4.665, 8.006, 8.999]);
   });
-  it('18-6: ミキサーとトレモロ(774)', () => {
-    const card = getLesson('c18-mixer').cards[2]!;
-    const answer = card.kind === 'number' ? card.answerFigure : undefined;
-    if (answer?.kind !== 'wave') throw new Error('18-6 の 3 枚目の答えの図が波形ではありません');
-    const y = lineValues(waveFigureData(getLessonStage(answer.stage), answer), 'Y');
-    near(minOf(y), 4.333, 0.01);
-    near(maxOf(y), 7.667, 0.01);
-    const data = tweakData('c18-mixer', 7);
-    expectTweakMax(data, [7.667, 7, 6.279], 0.02);
-    near(minOf(data.lines[0]!.values), 4.333, 0.02);
-    near(minOf(data.lines[1]!.values), 2, 0.02);
-    expect(Math.abs(minOf(data.lines[2]!.values) - -0.5238)).toBeLessThanOrEqual(0.03);
+  it('18-7: 共振で 3 倍を取り出す(765)', () => {
+    expectOdd(ampsOf('c17-bandpass', 5), [0.529, 1.721, 0.239]);
+    expectTweakMax('c17-bandpass', 7, [2.437, 7.353]);
   });
-  it('18-7: ドラム(775)', () => {
-    const out = lineValues(waveOf('c18-drum', 5), 'OUT');
-    near(maxOf(out), 2.799, 0.02);
-    near(minOf(out), -2.381, 0.02);
-    expect(polesLabel(figure('c18-drum', 3, 'poles'))).toContain('−23 ± j815');
-    // それより後の点はゲームの 131 Hz と式の 130 Hz のずれで離れていくので、1 ms と 10 ms だけ
-    const early = responsePoints('c18-drum', 6).filter((p) => p.t === 0.001 || p.t === 0.01);
-    expect(early).toHaveLength(2);
-    for (const p of early) near(p.y, p.line, 0.05);
-  });
-  it('18-8: リングモジュレーター(776)', () => {
-    const data = waveOf('c18-ring', 7);
-    near(maxOf(lineValues(data, 'ENV')), 8.999, 0.02);
-    near(at(data, 'ENV', 0.27), 3.311, 0.02);
+  it('極の読み上げ', () => {
+    expect(polesLabel(figure('c17-sallen', 4, 'poles'))).toContain('−455 ± j4.52k');
+    expect(polesLabel(figure('c17-sallen', 8, 'poles'))).toContain('±j4.55k');
+    expect(polesLabel(figure('c17-bandpass', 2, 'poles'))).toContain('−500 ± j4.59k');
   });
 });

@@ -1,2713 +1,2768 @@
 {
   "id": 16,
-  "title": "数学 3: フーリエとラプラス",
-  "lead": "波を音の高さごとに分ける見方と、微分方程式を割り算にする見方を学ぶ。",
-  "worlds": [],
+  "title": "AM ラジオ",
+  "lead": "電波から声を取り出すしくみを、式と回路で確かめる。",
+  "worlds": [
+    11
+  ],
   "applied": true,
   "lessons": [
     {
-      "id": "c16-fourier",
-      "title": "フーリエ級数",
-      "lead": "角のある波も、整数倍の sin を足して作れる。",
-      "stages": [],
+      "id": "c15-am",
+      "title": "AM の式と側波帯",
+      "lead": "声で振幅を変えた電波は、3 つの sin の和。",
+      "stages": [
+        86
+      ],
       "prereq": [
         "c13-trig"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "sin を足して角を作る",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "sgn(sin(x))",
-                "label": "方形波",
-                "dash": true
-              },
-              {
-                "y": "4/pi*sin(x)",
-                "label": "1 つ"
-              },
-              {
-                "y": "4/pi*(sin(x)+sin(3*x)/3)",
-                "label": "2 つ"
-              },
-              {
-                "y": "4/pi*(sin(x)+sin(3*x)/3+sin(5*x)/5+sin(7*x)/7+sin(9*x)/9)",
-                "label": "5 つ"
-              }
-            ],
-            "y": {
-              "from": -1.5,
-              "to": 1.5,
-              "step": 0.5
-            }
-          },
-          "body": [
-            "[[章:c17-osc]]のシンセサイザーは、方形波・三角波・パルス波のような角のある波から音を作ります。こうした波も、周波数が整数倍の sin を足して作れます。これを**フーリエ級数**(Fourier series)と呼びます。",
-            "図は、振幅 1 の方形波(破線)に近づけるように、sin を 1 つ、2 つ、5 つと足していったものです。足すほど角に近づきます。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "方形波の式",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "4/pi*sin(x)",
-                "label": "1 倍"
-              },
-              {
-                "y": "4/(3*pi)*sin(3*x)",
-                "label": "3 倍"
-              },
-              {
-                "y": "4/(5*pi)*sin(5*x)",
-                "label": "5 倍"
-              }
-            ]
-          },
-          "body": [
-            "振幅 $V$ の方形波は、次の和で書けます。$\\omega = 2\\pi f$ は方形波の角周波数です。",
-            {
-              "kind": "formula",
-              "tex": "v = \\frac{4V}{\\pi}\\left(\\sin\\omega t + \\frac{1}{3}\\sin 3\\omega t + \\frac{1}{5}\\sin 5\\omega t + \\cdots\\right)"
-            },
-            "出てくるのは 1 倍・3 倍・5 倍…の**奇数倍**の sin だけで、n 倍の sin の振幅は $\\frac{4V}{n\\pi}$ です。高い音ほど小さくなります。",
-            "もとの周波数 $f$ の sin を**基本波**、n 倍の周波数の sin を **n 倍音**(harmonic)と呼びます。図は、$V = 1$ の 1 倍・3 倍・5 倍の 3 つを別々に描いたものです。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "1 倍の振幅",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "5*sgn(sin(x))",
-                "label": "方形波"
-              }
-            ],
-            "caption": "振幅 5 V の方形波"
-          },
-          "question": "振幅 5 V の方形波の、1 倍(基本波)の振幅は何 V?($\\pi$ ≒ 3.14)",
-          "unit": "V",
-          "answer": 6.366,
-          "hint": "$\\frac{4V}{n\\pi}$ に $V = 5$、$n = 1$ を入れます。",
-          "explain": "$\\frac{4 \\times 5}{3.14}$ ≒ **6.37 V**。方形波の山 5 V より大きくなります([[c16-spectrum]] で理由を見ます)。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "number",
-          "title": "3 倍の振幅",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "5*sgn(sin(x))",
-                "label": "方形波",
-                "dash": true
-              },
-              {
-                "y": "20/pi*sin(x)",
-                "label": "1 倍"
-              }
-            ]
-          },
-          "question": "同じ方形波(振幅 5 V)の、3 倍音の振幅は何 V?",
-          "unit": "V",
-          "answer": 2.122,
-          "hint": "$n = 3$ です。1 倍の 6.37 V の 3 分の 1。",
-          "explain": "$\\frac{4 \\times 5}{3\\pi}$ ≒ **2.12 V**。5 倍音は 1.27 V、7 倍音は 0.91 V と続きます。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "係数を取り出す",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "sin(x)*sin(3*x)",
-                "label": "sin θ sin 3θ"
-              },
-              {
-                "y": "sin(x)*sin(x)",
-                "label": "sin θ sin θ",
-                "dash": true
-              }
-            ]
-          },
-          "body": [
-            "なぜ $\\frac{4V}{n\\pi}$ になるのでしょう。鍵は、違う倍の sin を掛けて 1 周期で積分すると 0 になることです。[[c13-trig]] の「積を和に」で:",
-            {
-              "kind": "formula",
-              "tex": "\\sin m\\theta\\,\\sin n\\theta = \\frac{1}{2}\\cos(m - n)\\theta - \\frac{1}{2}\\cos(m + n)\\theta"
-            },
-            "$m \\neq n$ なら、どちらの cos も 1 周期で山と谷が打ち消し、積分は 0。$m = n$ のときだけ $\\frac{1}{2}$ が残り、0〜$2\\pi$ の積分は $\\pi$ です(図の 2 つの曲線の面積)。",
-            "だから、波 $v$ に $\\sin n\\theta$ を掛けて 1 周期積分すると、n 倍音の振幅 $b_n$ だけが取り出せます($\\theta = \\omega t$)。",
-            {
-              "kind": "formula",
-              "tex": "b_n = \\frac{1}{\\pi}\\int_0^{2\\pi} v\\,\\sin n\\theta\\,d\\theta"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "方形波の係数を出す",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "sgn(sin(x))",
-                "label": "v",
-                "dash": true
-              },
-              {
-                "y": "sgn(sin(x))*sin(3*x)",
-                "label": "v sin 3θ"
-              }
-            ],
-            "caption": "$V = 1$、$n = 3$。前半分も後ろ半分も、積の面積は同じ向き"
-          },
-          "body": [
-            "方形波は、前半分($0 \\sim \\pi$)が $V$、後ろ半分が $-V$ です。",
-            {
-              "kind": "formula",
-              "tex": "b_n = \\frac{1}{\\pi}\\left(\\int_0^{\\pi} V\\sin n\\theta\\,d\\theta - \\int_{\\pi}^{2\\pi} V\\sin n\\theta\\,d\\theta\\right)"
-            },
-            {
-              "kind": "formula",
-              "tex": "\\int_0^{\\pi}\\sin n\\theta\\,d\\theta = \\left[-\\frac{\\cos n\\theta}{n}\\right]_0^{\\pi} = \\frac{1 - \\cos n\\pi}{n}",
-              "caption": "前半分の積分"
-            },
-            "n が奇数なら $\\cos n\\pi = -1$ で、前半分の積分は $\\frac{2}{n}$。後ろ半分の積分はその符号を逆にしたものなので、引くと 2 倍になり、$b_n = \\frac{1}{\\pi} \\cdot 2V \\cdot \\frac{2}{n} = \\frac{4V}{n\\pi}$。",
-            "n が偶数なら $\\cos n\\pi = 1$ で、前半分も後ろ半分も積分が 0。偶数倍音は出てきません。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "三角波は 1/n² で小さくなる",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "2/pi*asin(sin(x))",
-                "label": "三角波",
-                "dash": true
-              },
-              {
-                "y": "8/pi^2*(sin(x)-sin(3*x)/9)",
-                "label": "2 つ"
-              }
-            ]
-          },
-          "body": [
-            "振幅 $V$ の三角波も奇数倍だけですが、振幅は $\\frac{1}{n^2}$ で小さくなります。",
-            {
-              "kind": "formula",
-              "tex": "v = \\frac{8V}{\\pi^2}\\left(\\sin\\omega t - \\frac{1}{9}\\sin 3\\omega t + \\frac{1}{25}\\sin 5\\omega t - \\cdots\\right)"
-            },
-            "三角波は、方形波を積分した波です(ステージ 89 の発振器)。$\\int \\sin n\\omega t\\,dt = -\\frac{\\cos n\\omega t}{n\\omega}$ なので、積分すると n 倍音はさらに $\\frac{1}{n}$ 倍になります。",
-            "3 倍音は 1 倍の $\\frac{1}{9}$ しかなく、図のように 2 つ足しただけでほぼ重なります。",
-            {
-              "kind": "point",
-              "text": "段(跳び)のある方形波は $\\frac{1}{n}$、折れ目だけの三角波は $\\frac{1}{n^2}$。形がなめらかなほど、高い倍音は速く小さくなる。"
-            }
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "方形波にない音",
-          "figure": {
-            "kind": "wave",
-            "stage": 750,
-            "show": "reference",
-            "probes": [
-              "方形波"
-            ]
-          },
-          "question": "250 Hz の方形波に含まれない音は?",
-          "options": [
-            {
-              "label": "500 Hz",
-              "why": "500 Hz は 2 倍音です。方形波は奇数倍音だけで、偶数倍音は 0 です。",
-              "correct": true
-            },
-            {
-              "label": "750 Hz",
-              "why": "750 Hz は 3 倍音で、1 倍の $\\frac{1}{3}$ の振幅で入っています。"
-            },
-            {
-              "label": "1250 Hz",
-              "why": "1250 Hz は 5 倍音で、1 倍の $\\frac{1}{5}$ の振幅で入っています。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "周期的な波は、整数倍の sin の和(フーリエ級数)で書ける。",
-        "方形波は奇数倍だけで振幅 $\\frac{4V}{n\\pi}$、三角波は $\\frac{8V}{n^2\\pi^2}$。",
-        "n 倍音の振幅は、$\\sin n\\omega t$ を掛けて 1 周期積分すると取り出せる。"
-      ]
-    },
-    {
-      "id": "c16-spectrum",
-      "title": "スペクトル",
-      "lead": "波を、何倍の音がどれだけ入っているかの棒グラフで表す。",
-      "stages": [],
-      "prereq": [
-        "c16-fourier"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "スペクトル",
-          "figure": {
-            "kind": "spectrum",
-            "stage": 750,
-            "show": "reference",
-            "caption": "方形波(振幅 5 V)",
-            "probe": "方形波",
-            "fundamental": 250,
-            "harmonics": 9,
-            "fromS": 0,
-            "expect": [
-              6.366,
-              0,
-              2.122,
-              0,
-              1.273,
-              0,
-              0.909,
-              0,
-              0.707
-            ]
-          },
-          "body": [
-            "[[c16-fourier]] の係数を、横に「何倍の音か」、縦に振幅をとって棒で並べたものを**スペクトル**(spectrum)と呼びます。",
-            "塗った棒は、250 Hz・振幅 5 V の方形波をシミュレータの計算で分けた振幅、枠だけの棒(理論)は式 $\\frac{4V}{n\\pi}$ です。ぴったり重なり、偶数倍は 0 です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "三角波のスペクトル",
-          "figure": {
-            "kind": "spectrum",
-            "stage": 750,
-            "show": "reference",
-            "caption": "三角波(振幅 5 V)",
-            "probe": "三角波",
-            "fundamental": 250,
-            "harmonics": 9,
-            "fromS": 0,
-            "expect": [
-              4.053,
-              0,
-              0.45,
-              0,
-              0.162,
-              0,
-              0.0827,
-              0,
-              0.05
-            ]
-          },
-          "body": [
-            "同じ 250 Hz・振幅 5 V の三角波です。枠(理論)は式 $\\frac{8V}{n^2\\pi^2}$。",
-            "1 倍は 4.05 V ありますが、3 倍は 0.45 V、5 倍は 0.16 V と、方形波よりずっと速く小さくなります。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "1250 Hz の音",
-          "figure": {
-            "kind": "spectrum",
-            "stage": 750,
-            "show": "reference",
-            "probe": "方形波",
-            "fundamental": 250,
-            "harmonics": 9,
-            "fromS": 0
-          },
-          "question": "250 Hz・振幅 5 V の方形波に入っている、1250 Hz の音の振幅は何 V?",
-          "unit": "V",
-          "answer": 1.273,
-          "hint": "1250 Hz は何倍音でしょう。n 倍音の振幅は $\\frac{4V}{n\\pi}$。",
-          "explain": "1250 ÷ 250 = 5 倍音なので、$\\frac{4 \\times 5}{5\\pi} = \\frac{4}{\\pi}$ ≒ **1.27 V**。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "シミュレータの計算で分ける",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "sin(3*x+0.8)",
-                "label": "ずれた 3 倍"
-              },
-              {
-                "y": "cos(0.8)*sin(3*x)",
-                "label": "sin の分",
-                "dash": true
-              },
-              {
-                "y": "sin(0.8)*cos(3*x)",
-                "label": "cos の分",
-                "dash": true
-              }
-            ],
-            "caption": "ずれた波 = sin の形 + cos の形"
-          },
-          "body": [
-            "図の棒は、測定点の波 $v$ から次の 2 つを 1 周期の整数倍の区間(長さ $T$)で積分して求めています。",
-            {
-              "kind": "formula",
-              "tex": "a_k = \\frac{2}{T}\\int v\\cos k\\omega t\\,dt,\\quad b_k = \\frac{2}{T}\\int v\\sin k\\omega t\\,dt"
-            },
-            "波がずれていると、k 倍音は sin だけでなく cos の形も持ちます。[[c13-trig]] の合成の公式で、振幅は $\\sqrt{a_k^2 + b_k^2}$ です。",
-            "オイラーの公式([[c13-euler]])の $e^{-j\\theta} = \\cos\\theta - j\\sin\\theta$ を使うと、2 つを 1 つの複素数の積分にまとめられます。",
-            {
-              "kind": "formula",
-              "tex": "\\sqrt{a_k^2 + b_k^2} = \\frac{2}{T}\\left|\\int v\\,e^{-jk\\omega t}\\,dt\\right|"
-            }
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "ずらしても",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "sgn(sin(x))",
-                "label": "もと"
-              },
-              {
-                "y": "sgn(sin(x-pi/2))",
-                "label": "遅らせた",
-                "dash": true
-              }
-            ]
-          },
-          "question": "方形波を 4 分の 1 周期だけ遅らせると、スペクトルの棒はどうなる?",
-          "options": [
-            {
-              "label": "変わらない",
-              "why": "遅らせると、各倍音の sin と cos の割合(位相)は変わりますが、振幅 $\\sqrt{a_k^2 + b_k^2}$ は変わりません。スペクトルは振幅だけを見ます。",
-              "correct": true
-            },
-            {
-              "label": "偶数倍が出てくる",
-              "why": "ずらしても方形波の形は同じなので、偶数倍音は 0 のままです。"
-            },
-            {
-              "label": "全部 0 になる",
-              "why": "ずらしても波の大きさは変わりません。"
-            }
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "山より大きい 1 倍",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "5*sgn(sin(x))",
-                "label": "方形波"
-              },
-              {
-                "y": "20/pi*sin(x)",
-                "label": "1 倍だけ",
-                "dash": true
-              },
-              {
-                "y": "20/pi*(sin(x)+sin(3*x)/3)",
-                "label": "3 倍まで"
-              }
-            ]
-          },
-          "question": "±5 V の方形波なのに、1 倍の音の振幅は 6.37 V と 5 V より大きい。なぜ?",
-          "options": [
-            {
-              "label": "3 倍・5 倍…の音が、山の所では引き算になるから",
-              "why": "図の破線(1 倍だけ)は真ん中で 1.27 倍まで上がります。そこでは 3 倍音が谷なので、足すと山が下がって平らになります。",
-              "correct": true
-            },
-            {
-              "label": "シミュレータの計算の誤差",
-              "why": "式でも $\\frac{4}{\\pi}$ ≒ 1.27 倍で、誤差ではありません。"
-            },
-            {
-              "label": "方形波の山が本当は 6.37 V",
-              "why": "方形波の値は、いつも +5 V か −5 V です。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "同じ高さ、違う音色",
+          "title": "ラジオは電波から声を取り出す",
           "figure": {
             "kind": "pair",
             "figures": [
               {
-                "kind": "spectrum",
-                "stage": 750,
-                "show": "reference",
-                "caption": "方形波",
-                "probe": "方形波",
-                "fundamental": 250,
-                "harmonics": 9,
-                "fromS": 0
-              },
-              {
-                "kind": "spectrum",
-                "stage": 750,
-                "show": "reference",
-                "caption": "三角波",
-                "probe": "三角波",
-                "fundamental": 250,
-                "harmonics": 9,
-                "fromS": 0
-              }
-            ]
-          },
-          "body": [
-            "方形波と三角波は、どちらも 250 Hz の高さに聞こえます。耳は、いちばん低い 1 倍の音の高さを「音の高さ」として聞くからです。",
-            "違うのは倍音の混ざり方で、これが**音色**(timbre)の違いになります。高い倍音が多い方形波は明るく鋭い音、少ない三角波は柔らかい音です。",
-            {
-              "kind": "point",
-              "text": "音の高さ = 1 倍の音の周波数、音色 = スペクトルの形。[[章:c17-osc]]のシンセサイザーは、このスペクトルを回路で作り変える。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "スペクトルは、何倍の音がどれだけの振幅で入っているかの棒グラフ。",
-        "k 倍音の振幅は $\\frac{2}{T}\\left|\\int v\\,e^{-jk\\omega t}dt\\right|$(周期の整数倍で積分)。",
-        "音の高さは 1 倍の音、音色はスペクトルの形で決まる。"
-      ]
-    },
-    {
-      "id": "c16-laplace",
-      "title": "ラプラス変換",
-      "lead": "時間の関数を s の関数に移すと、微分方程式が割り算で解ける。",
-      "stages": [],
-      "prereq": [
-        "c13-euler",
-        "c11-exp"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "なぜ変換するか",
-          "figure": {
-            "kind": "blocks",
-            "blocks": [
-              {
-                "label": "微分方程式",
-                "sub": "時間 t"
-              },
-              {
-                "label": "割り算",
-                "sub": "s の式"
-              },
-              {
-                "label": "答え",
-                "sub": "時間 t"
-              }
-            ],
-            "signals": [
-              "",
-              "変換",
-              "逆変換",
-              ""
-            ]
-          },
-          "body": [
-            "[[章:c11-deriv]]では、RC 回路の微分方程式を変数分離で解きました。回路が大きくなると、微分方程式を直接解くのは大変です。",
-            "**ラプラス変換**(Laplace transform)は、時間 $t$ の関数を、複素数 $s$ の関数に移す道具です。移った先では微分が $s$ の掛け算になり、微分方程式がただの割り算になります。解いたら、表を逆に読んで時間の関数に戻します。",
-            "[[c13-db]] のデシベル(対数)が、掛け算を足し算にしたのと似た考えです。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "ラプラス変換の定義",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "exp(-0.5*x)*cos(3*x)",
-                "label": "重みの実部"
-              },
-              {
-                "y": "exp(-0.5*x)",
-                "label": "e^(−σt)",
-                "dash": true
-              }
-            ],
-            "caption": "$s = 0.5 + j3$ の重み $e^{-st}$ の実部"
-          },
-          "body": [
-            "時間の関数 $f(t)$ のラプラス変換 $F(s)$ は、次の積分です。$\\mathcal{L}$ は「ラプラス変換する」という記号です。",
-            {
-              "kind": "formula",
-              "tex": "F(s) = \\mathcal{L}[f(t)] = \\int_0^{\\infty} f(t)\\,e^{-st}\\,dt"
-            },
-            "$s = \\sigma + j\\omega$ は複素数([[c13-complex]])です。$e^{-st} = e^{-\\sigma t}\\,e^{-j\\omega t}$ は、$e^{-\\sigma t}$ で減っていく重みと、$e^{-j\\omega t}$ で回る重みの積です。",
-            "$f(t)$ にこの重みを掛けて、$t = 0$ から ∞ まで積み重ねた値が $F(s)$ です。$t < 0$(スイッチを入れる前)は考えません。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "1 の変換",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 4,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "exp(-x)",
-                "label": "s = 1"
-              },
-              {
-                "y": "exp(-2*x)",
-                "label": "s = 2"
-              }
-            ]
-          },
-          "body": [
-            "いちばん簡単な $f(t) = 1$($t = 0$ から 1 のまま)を変換します。",
-            {
-              "kind": "formula",
-              "tex": "\\mathcal{L}[1] = \\int_0^{\\infty} e^{-st}\\,dt = \\left[-\\frac{e^{-st}}{s}\\right]_0^{\\infty} = \\frac{1}{s}"
-            },
-            "$\\sigma > 0$ なら $t \\to \\infty$ で $e^{-st} \\to 0$ になるので、残るのは $t = 0$ の $\\frac{1}{s}$ だけです。",
-            "$s$ が実数なら、$\\frac{1}{s}$ は図の $e^{-st}$ の下の面積です。$s = 1$ で 1、$s = 2$ で $\\frac{1}{2}$。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "指数関数の変換",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 5,
-              "label": "s(実数)"
-            },
-            "curves": [
-              {
-                "y": "1/x",
-                "label": "1/s",
-                "dash": true
-              },
-              {
-                "y": "1/(x+1)",
-                "label": "1/(s+1)"
-              }
-            ],
-            "y": {
-              "from": 0,
-              "to": 2,
-              "step": 0.5
-            }
-          },
-          "body": [
-            "$f(t) = e^{-at}$ では、$e^{-at}e^{-st} = e^{-(s + a)t}$ なので、1 の変換の $s$ を $s + a$ に置き換えるだけです。",
-            {
-              "kind": "formula",
-              "tex": "\\mathcal{L}[e^{-at}] = \\int_0^{\\infty} e^{-(s + a)t}\\,dt = \\frac{1}{s + a}"
-            },
-            "RC 回路の $e^{-t/RC}$ なら $a = \\frac{1}{RC}$。[[c11-exp]] の指数関数が、$s$ の世界では $\\frac{1}{s + a}$ という簡単な分数になります。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "面積で確かめる",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 3,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "5*exp(-2*x)",
-                "label": "5e⁻²ᵗ"
-              }
-            ]
-          },
-          "question": "$\\mathcal{L}[5e^{-2t}]$ の、$s = 0$ での値は?(図の曲線の下の面積と同じ)",
-          "unit": "",
-          "answer": 2.5,
-          "hint": "$\\mathcal{L}[e^{-at}] = \\frac{1}{s + a}$ を 5 倍して、$s = 0$ を入れます。",
-          "explain": "$\\frac{5}{s + 2}$ に $s = 0$ で $\\frac{5}{2}$ = **2.5**。$s = 0$ では重み $e^{-st}$ が 1 なので、ただの面積 $\\int_0^\\infty 5e^{-2t}dt$ です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "sin と cos の変換",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "sin(x)",
-                "label": "sin ωt"
-              },
-              {
-                "y": "cos(x)",
-                "label": "cos ωt",
-                "dash": true
-              }
-            ]
-          },
-          "body": [
-            "オイラーの公式([[c13-euler]])で sin を 2 つの指数関数に分けると、指数関数の変換が使えます。",
-            {
-              "kind": "formula",
-              "tex": "\\sin\\omega t = \\frac{e^{j\\omega t} - e^{-j\\omega t}}{2j}"
-            },
-            {
-              "kind": "formula",
-              "tex": "\\mathcal{L}[\\sin\\omega t] = \\frac{1}{2j}\\left(\\frac{1}{s - j\\omega} - \\frac{1}{s + j\\omega}\\right) = \\frac{\\omega}{s^2 + \\omega^2}",
-              "caption": "通分すると分子は 2jω"
-            },
-            "同じように $\\mathcal{L}[\\cos\\omega t] = \\frac{s}{s^2 + \\omega^2}$ です。揺れは、分母の $s^2 + \\omega^2$ に表れます。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "変換の表",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "1+0*x",
-                "label": "1"
-              },
-              {
-                "y": "exp(-x)",
-                "label": "e⁻ᵗ"
-              },
-              {
-                "y": "sin(2*x)",
-                "label": "sin 2t"
-              }
-            ],
-            "caption": "表の左の関数(t ≥ 0)"
-          },
-          "body": [
-            "よく使う変換を表にします。積分は足し算と定数倍をそのまま通すので、$\\mathcal{L}[af + bg] = aF + bG$($a$・$b$ は定数)。これを**線形性**と呼びます。",
-            {
-              "kind": "table",
-              "head": [
-                "f(t)",
-                "F(s)"
-              ],
-              "rows": [
-                [
-                  "1(ステップ)",
-                  "1/s"
-                ],
-                [
-                  "e⁻ᵃᵗ",
-                  "1/(s + a)"
-                ],
-                [
-                  "sin ωt",
-                  "ω/(s²+ω²)"
-                ],
-                [
-                  "cos ωt",
-                  "s/(s²+ω²)"
-                ],
-                [
-                  "δ(t)",
-                  "1"
+                "kind": "plot",
+                "x": {
+                  "from": 0,
+                  "to": 2
+                },
+                "curves": [
+                  {
+                    "y": "(1+0.5*sin(2*pi*x))*sin(2*pi*10*x)",
+                    "label": "AM の波"
+                  },
+                  {
+                    "y": "sin(2*pi*x)",
+                    "label": "声",
+                    "dash": true
+                  }
                 ]
-              ],
-              "caption": "δ(t) は [[c16-step]] のインパルス"
-            },
-            "逆に、$s$ の式がこの表の形の足し算になっていれば、表を右から左へ読んで時間の関数に戻せます(逆変換)。"
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "線形性",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 4,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "3+2*exp(-x)",
-                "label": "3 + 2e⁻ᵗ"
-              },
-              {
-                "y": "3+0*x",
-                "label": "3",
-                "dash": true
-              },
-              {
-                "y": "2*exp(-x)",
-                "label": "2e⁻ᵗ",
-                "dash": true
-              }
-            ],
-            "y": {
-              "from": 0,
-              "to": 6,
-              "step": 1
-            }
-          },
-          "question": "$\\mathcal{L}[3 + 2e^{-t}]$ は?",
-          "options": [
-            {
-              "label": "$\\frac{3}{s} + \\frac{2}{s + 1}$",
-              "why": "線形性で、1 の変換 $\\frac{1}{s}$ の 3 倍と、$e^{-t}$ の変換 $\\frac{1}{s + 1}$ の 2 倍を足します。",
-              "correct": true
-            },
-            {
-              "label": "$\\frac{5}{s + 1}$",
-              "why": "3 と $2e^{-t}$ は別の関数なので、別々に変換してから足します。"
-            },
-            {
-              "label": "$\\frac{6}{s(s + 1)}$",
-              "why": "変換は足し算をそのまま通します。掛け算にはなりません。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "$F(s) = \\int_0^\\infty f(t)e^{-st}dt$。$s = \\sigma + j\\omega$ は複素数。",
-        "$\\mathcal{L}[1] = \\frac{1}{s}$、$\\mathcal{L}[e^{-at}] = \\frac{1}{s + a}$、$\\mathcal{L}[\\sin\\omega t] = \\frac{\\omega}{s^2 + \\omega^2}$。",
-        "足し算と定数倍はそのまま通る(線形性)。表を逆に読めば時間に戻る。"
-      ]
-    },
-    {
-      "id": "c16-sdomain",
-      "title": "微分は s を掛ける",
-      "lead": "時間の微分は s の掛け算、積分は s の割り算になる。",
-      "stages": [],
-      "prereq": [
-        "c16-laplace",
-        "c11-ode"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "微分の変換",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 4,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "exp(-x)",
-                "label": "f = e⁻ᵗ"
-              },
-              {
-                "y": "-exp(-x)",
-                "label": "f′ = −e⁻ᵗ",
-                "dash": true
-              }
-            ]
-          },
-          "body": [
-            "$f(t)$ の微分 $f'(t)$ を変換します。積の微分 $(fg)' = f'g + fg'$ を 0〜∞ で積分した**部分積分**を使います。",
-            {
-              "kind": "formula",
-              "tex": "\\int_0^{\\infty} f'e^{-st}\\,dt = \\left[f\\,e^{-st}\\right]_0^{\\infty} - \\int_0^{\\infty} f\\cdot(-s)\\,e^{-st}\\,dt"
-            },
-            {
-              "kind": "formula",
-              "tex": "= -f(0) + s\\int_0^{\\infty} f\\,e^{-st}\\,dt",
-              "caption": "$t \\to \\infty$ で $f e^{-st} \\to 0$"
-            },
-            {
-              "kind": "formula",
-              "tex": "\\mathcal{L}[f'] = sF(s) - f(0)"
-            },
-            "微分が「$s$ を掛けて、はじめの値 $f(0)$ を引く」になりました。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "指数関数で確かめる",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 3,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "exp(-2*x)",
-                "label": "e⁻²ᵗ"
-              },
-              {
-                "y": "-2*exp(-2*x)",
-                "label": "微分",
-                "dash": true
-              }
-            ],
-            "caption": "$a = 2$ の例"
-          },
-          "body": [
-            "$f = e^{-at}$ で確かめます。$f' = -ae^{-at}$ なので、左の変換は $-\\frac{a}{s + a}$。",
-            {
-              "kind": "formula",
-              "tex": "sF(s) - f(0) = \\frac{s}{s + a} - 1 = \\frac{s - (s + a)}{s + a} = -\\frac{a}{s + a}"
-            },
-            "同じになりました。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "積分は s で割る",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 4,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "exp(-x)",
-                "label": "f = e⁻ᵗ"
-              },
-              {
-                "y": "1-exp(-x)",
-                "label": "0〜t の積分",
-                "dash": true
-              }
-            ]
-          },
-          "body": [
-            "$g(t) = \\int_0^t f\\,dt$ とおくと、$g' = f$、$g(0) = 0$ です。微分の式に入れると $sG(s) = F(s)$。",
-            {
-              "kind": "formula",
-              "tex": "\\mathcal{L}\\left[\\int_0^t f\\,dt\\right] = \\frac{F(s)}{s}"
-            },
-            "積分は $s$ で割る。ステップ(1)の変換が $\\frac{1}{s}$ なのも、ステップがインパルス([[c16-step]])の積分だからです。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "素子の式",
-          "figure": {
-            "kind": "symbol",
-            "items": [
-              {
-                "part": "resistor",
-                "label": "R"
-              },
-              {
-                "part": "capacitor",
-                "label": "1/(sC)"
-              },
-              {
-                "part": "inductor",
-                "label": "sL"
-              }
-            ],
-            "caption": "s 領域のインピーダンス"
-          },
-          "body": [
-            "はじめの値が 0 なら、コンデンサとコイルの式は $s$ の掛け算になります(大文字は変換)。",
-            {
-              "kind": "formula",
-              "tex": "i = C\\frac{dv}{dt} \\;\\to\\; I = sCV,\\quad v = L\\frac{di}{dt} \\;\\to\\; V = sLI"
-            },
-            "コンデンサは $\\frac{1}{sC}$、コイルは $sL$ の抵抗のように扱えます。これを **s 領域のインピーダンス**と呼びます。[[c13-imp]] の $\\frac{1}{j\\omega C}$・$j\\omega L$ の $j\\omega$ を $s$ にしたものです。",
-            {
-              "kind": "table",
-              "head": [
-                "素子",
-                "時間",
-                "s の式"
-              ],
-              "rows": [
-                [
-                  "抵抗",
-                  "v = Ri",
-                  "R"
-                ],
-                [
-                  "コンデンサ",
-                  "i=C·dv/dt",
-                  "1/(sC)"
-                ],
-                [
-                  "コイル",
-                  "v=L·di/dt",
-                  "sL"
-                ]
-              ]
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "RC の式を変換する",
-          "figure": {
-            "kind": "circuit",
-            "stage": 751,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2"
-            ]
-          },
-          "body": [
-            "図の上の回路(1 kΩ と 1 µF のローパス)に、$t = 0$ で 0 V から 1 V に上がる入力(**ステップ**)を入れます。C の電圧 $v$ は [[c11-ode]] の微分方程式に従います。",
-            {
-              "kind": "formula",
-              "tex": "RC\\frac{dv}{dt} + v = 1"
-            },
-            "両辺を変換します。$v(0) = 0$、右辺の 1 は $\\frac{1}{s}$。",
-            {
-              "kind": "formula",
-              "tex": "RC\\,sV + V = \\frac{1}{s} \\;\\Rightarrow\\; V = \\frac{1}{s(RCs + 1)}"
-            },
-            "微分方程式が、$V$ についての 1 次方程式(割り算)になりました。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "部分分数で戻す",
-          "figure": {
-            "kind": "wave",
-            "stage": 751,
-            "show": "reference",
-            "probes": [
-              "入力",
-              "ローパス"
-            ],
-            "marks": [
-              {
-                "t": 0.001,
-                "v": 0.632,
-                "text": "τ で 63%"
-              }
-            ]
-          },
-          "body": [
-            "$\\tau = RC$ とおき、分母の因数ごとの分数に分けます(**部分分数分解**)。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{1}{s(\\tau s + 1)} = \\frac{1}{s} - \\frac{\\tau}{\\tau s + 1} = \\frac{1}{s} - \\frac{1}{s + \\frac{1}{\\tau}}",
-              "caption": "右辺を通分すると左辺に戻る"
-            },
-            "表を逆に読むと、$v = 1 - e^{-t/\\tau}$。[[c11-ode]] で変数分離で解いた答えと同じです。",
-            "図は回路の「ローパス」の電圧で、$t = \\tau$ = 1 ms で 63% まで上がっています。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "2 ms の電圧",
-          "figure": {
-            "kind": "wave",
-            "stage": 751,
-            "show": "reference",
-            "probes": [
-              "ローパス"
-            ],
-            "marks": [
-              {
-                "t": 0.002,
-                "text": "2 ms"
-              }
-            ]
-          },
-          "question": "$\\tau$ = 1 kΩ × 1 µF = 1 ms です。$t$ = 2 ms の $v$ は何 V?($e^{-2}$ ≒ 0.135)",
-          "unit": "V",
-          "answer": 0.865,
-          "hint": "$v = 1 - e^{-t/\\tau}$ に $t/\\tau = 2$。",
-          "explain": "1 − 0.135 = **0.865 V**。回路でも 0.865 V です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "choice",
-          "title": "はじめの値",
-          "figure": {
-            "kind": "circuit",
-            "stage": 751,
-            "show": "reference",
-            "highlight": [
-              "p2"
-            ]
-          },
-          "question": "C がはじめ 2 V に充電されていたら、変換した式はどう変わる?",
-          "options": [
-            {
-              "label": "$RC\\,(sV - 2) + V = \\frac{1}{s}$",
-              "why": "$\\mathcal{L}[v'] = sV - v(0)$ の $v(0)$ が 2 になります。はじめの値は、$s$ の式の中で入力のように働きます([[c18-env]])。",
-              "correct": true
-            },
-            {
-              "label": "変わらない",
-              "why": "はじめの値は $\\mathcal{L}[f'] = sF - f(0)$ の $f(0)$ に入ります。"
-            },
-            {
-              "label": "答えの $v$ に 2 を足すだけ",
-              "why": "2 V は、$e^{-t/\\tau}$ で消えていく分にも入ります。答えは $v = 1 + e^{-t/\\tau}$ です。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "$\\mathcal{L}[f'] = sF(s) - f(0)$、積分は $\\frac{F}{s}$。",
-        "はじめの値が 0 なら、C は $\\frac{1}{sC}$、L は $sL$ の抵抗のように扱える。",
-        "微分方程式を変換 → 割り算 → 部分分数 → 表を逆に読む、で解ける。"
-      ]
-    },
-    {
-      "id": "c16-tf",
-      "title": "伝達関数",
-      "lead": "[[c13-lpf]] の伝達関数を、どんな入力にも使える形に広げ、s に入れる数の意味を知る。",
-      "stages": [],
-      "prereq": [
-        "c16-sdomain",
-        "c13-lpf"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "[[c13-lpf]] の伝達関数を広げる",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "比べる所",
-              "[[c13-lpf]]",
-              "この単元"
-            ],
-            "rows": [
-              [
-                "入力",
-                "sin だけ",
-                "どんな波でも"
-              ],
-              [
-                "比べる量",
-                "フェーザ",
-                "s の関数"
-              ],
-              [
-                "抵抗",
-                "R",
-                "R"
-              ],
-              [
-                "コンデンサ",
-                "1/(jωC)",
-                "1/(sC)"
-              ],
-              [
-                "コイル",
-                "jωL",
-                "sL"
-              ]
-            ]
-          },
-          "body": [
-            "[[c13-lpf]] では、出力と入力のフェーザの比を伝達関数と呼びました。フェーザは sin の振幅と位相を表す矢印なので、あの式でわかるのは「sin を入れて、落ち着いたあと」だけです。",
-            "この単元では、ステップのような sin でない入力も、入れた直後の動きも扱えるように、ラプラス変換([[c16-laplace]]・[[c16-sdomain]])で伝達関数を作り直します。",
-            "別のものが 2 つあるのではなく、[[c13-lpf]] の式の $j\\omega$ を $s$ に広げたものです。$s = j\\omega$ を入れると [[c13-lpf]] の式に戻ります。なぜ $j\\omega$ なのかは、この単元の後半で確かめます。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "s の式でも分圧が使える",
-          "figure": {
-            "kind": "circuit",
-            "stage": 751,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2"
-            ]
-          },
-          "body": [
-            "図の上の回路(RC のローパス)で、C のはじめの電圧は 0 とします。どの瞬間も、入力の電圧は R と C に分かれます: $v_\\mathrm{in} = v_R + v_C$。",
-            "ラプラス変換は足し算をそのまま通す([[c16-laplace]] の線形性)ので、変換しても同じ足し算です。直列なので、電流の変換 $I$ は共通。[[c16-sdomain]] の素子の式 $V_R = RI$、$V_C = \\frac{1}{sC}I$ を入れます。",
-            {
-              "kind": "formula",
-              "tex": "V_\\mathrm{in} = V_R + V_C = \\left(R + \\frac{1}{sC}\\right)I"
-            },
-            {
-              "kind": "formula",
-              "tex": "\\frac{V_C}{V_\\mathrm{in}} = \\frac{\\frac{1}{sC}\\,I}{\\left(R + \\frac{1}{sC}\\right)I} = \\frac{\\frac{1}{sC}}{R + \\frac{1}{sC}}",
-              "caption": "I が約分で消える"
-            },
-            {
-              "kind": "point",
-              "text": "抵抗の分圧([[c1-divider]])と同じ形。はじめの値が 0 なら、s 領域のインピーダンスは、直列の足し算・並列の逆数の足し算・分圧の式に、抵抗と同じように入れてよい。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "伝達関数の定義",
-          "figure": {
-            "kind": "blocks",
-            "blocks": [
-              {
-                "label": "H(s)",
-                "sub": "回路"
-              }
-            ],
-            "signals": [
-              "X(s)",
-              "Y(s)"
-            ]
-          },
-          "body": [
-            "はじめの値が全部 0 のとき、出力の変換 $Y(s)$ と入力の変換 $X(s)$ の比を**伝達関数**(transfer function)と呼びます。",
-            {
-              "kind": "formula",
-              "tex": "H(s) = \\frac{Y(s)}{X(s)}"
-            },
-            "RC のローパスなら、前のページの分圧の式がそのまま $H(s)$ です。",
-            {
-              "kind": "formula",
-              "tex": "H(s) = \\frac{\\frac{1}{sC}}{R + \\frac{1}{sC}} = \\frac{1}{RCs + 1}",
-              "caption": "分母と分子に sC を掛ける"
-            },
-            "$H(s)$ は $R$ と $C$ だけで決まり、入力にはよりません。だから入力がどんな波でも、出力は $Y = H(s)\\,X(s)$ で求まります。ステップなら $X = \\frac{1}{s}$ で、$Y = \\frac{1}{s(RCs + 1)}$。[[c16-sdomain]] で微分方程式から求めた $V$ と同じです。"
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "ハイパスの伝達関数",
-          "figure": {
-            "kind": "circuit",
-            "stage": 751,
-            "show": "reference",
-            "highlight": [
-              "p3",
-              "p4"
-            ]
-          },
-          "question": "図の下の回路(CR のハイパス。出力は R の電圧)の $H(s)$ は?",
-          "options": [
-            {
-              "label": "$\\frac{RCs}{RCs + 1}$",
-              "why": "$\\frac{R}{R + \\frac{1}{sC}}$ の分母と分子に $sC$ を掛けます。",
-              "correct": true
-            },
-            {
-              "label": "$\\frac{1}{RCs + 1}$",
-              "why": "それは C の電圧を出力にしたローパスです。"
-            },
-            {
-              "label": "$RCs$",
-              "why": "$R$ と $\\frac{1}{sC}$ の分圧なので、分母に $RCs + 1$ が残ります。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "s は波の形を選ぶ数",
-          "figure": {
-            "kind": "illust",
-            "name": "s-plane-map",
-            "alt": "s 平面の地図。左は減る波、縦の軸の上は sin、原点は一定の直流、右は増える波",
-            "caption": "$e^{st}$ の形。上の段は、回る矢印の虚部を描いた"
-          },
-          "body": [
-            "$H(s)$ の $s$ に数を入れると、何がわかるのでしょう。手がかりは、指数関数の波 $e^{st}$ です。$s = \\sigma + j\\omega$ を 1 つ決めると、波の形が 1 つ決まります。",
-            {
-              "kind": "formula",
-              "tex": "e^{st} = e^{\\sigma t}\\,e^{j\\omega t}"
-            },
-            "実部 $\\sigma$ は**大きさの変わり方**です。負なら減り、0 なら変わらず、正なら増えます。虚部 $\\omega$ は**揺れの角周波数**で、0 なら揺れません。",
-            "横に $\\sigma$、縦に $\\omega$ をとった平面を **s 平面**と呼びます。図は、その場所の $s$ がどんな波かを描いた地図です。",
-            {
-              "kind": "point",
-              "text": "$s = 0$ は $e^{0t} = 1$、ずっと一定の波(**直流**)。$s = j\\omega$ は大きさの変わらない揺れ(**sin**)。$s = -a$ は $e^{-at}$、減っていく波。"
-            }
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "放電の波の s",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 5,
-              "label": "t [ms]"
-            },
-            "curves": [
-              {
-                "y": "exp(-x)",
-                "label": "放電の波"
-              }
-            ],
-            "marks": [
-              {
-                "x": 1,
-                "y": 0.368,
-                "text": "1 ms で 37%"
-              }
-            ]
-          },
-          "question": "コンデンサが抵抗で放電する波 $e^{-1000t}$($t$ は秒)は、$e^{st}$ の $s$ がいくつのとき?",
-          "options": [
-            {
-              "label": "$-1000$",
-              "why": "$e^{st}$ と見比べると $s = -1000$。揺れずに減るだけなので、虚部は 0、実部が負です。地図では、横の軸の左側です。",
-              "correct": true
-            },
-            {
-              "label": "$j1000$",
-              "why": "$e^{j1000t}$ は、大きさの変わらない揺れ(1000 rad/s の sin)です。減りません。"
-            },
-            {
-              "label": "$0$",
-              "why": "$s = 0$ は $e^{0t} = 1$ で、ずっと一定の直流です。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "H(s) は波の倍率",
-          "figure": {
-            "kind": "circuit",
-            "stage": 751,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2"
-            ]
-          },
-          "body": [
-            "図の上の回路(ローパス)の入力を、波 $e^{st}$ に替えます。式は $RC\\frac{dv}{dt} + v = e^{st}$。$e^{st}$ は微分しても形が変わらず $s$ 倍になるだけなので、出力も同じ形の $v = A\\,e^{st}$ と考えて、倍率 $A$ を求めます。",
-            {
-              "kind": "formula",
-              "tex": "RC\\,sA\\,e^{st} + A\\,e^{st} = e^{st}"
-            },
-            {
-              "kind": "formula",
-              "tex": "(RCs + 1)A = 1",
-              "caption": "両辺を $e^{st}$ で割る"
-            },
-            {
-              "kind": "formula",
-              "tex": "A = \\frac{1}{RCs + 1} = H(s)"
-            },
-            "変換の比として作った $H(s)$ と、同じ式になりました。",
-            {
-              "kind": "point",
-              "text": "$H(s)$ に数 $s$ を入れた値は、波 $e^{st}$ を入れたとき、同じ形の波が何倍になって出るか。"
-            },
-            "入れた直後は、これに回路自身の波も混ざります。それは [[c16-poles]] と [[c16-step]] で見ます。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "sin なら s = jω",
-          "figure": {
-            "kind": "bode",
-            "curves": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ローパス"
-              },
-              {
-                "num": [
-                  "tau",
-                  0
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ハイパス"
-              }
-            ],
-            "fMin": 10,
-            "fMax": 10000,
-            "params": {
-              "tau": 0.001
-            },
-            "marks": [
-              {
-                "f": 159.15,
-                "text": "fc"
-              }
-            ]
-          },
-          "body": [
-            "sin は、回る矢印 $e^{j\\omega t}$ の虚部でした([[c13-euler]])。$e^{j\\omega t}$ は、$e^{st}$ の $s$ を $j\\omega$ にしたものです。sin は増えも減りもしないので $\\sigma = 0$、残るのが $j\\omega$ です。",
-            "前のページの「$H(s)$ 倍」に $s = j\\omega$ を入れると、sin の倍率になります。",
-            {
-              "kind": "formula",
-              "tex": "e^{j\\omega t} \\;\\to\\; H(j\\omega)\\,e^{j\\omega t}"
-            },
-            {
-              "kind": "formula",
-              "tex": "H(j\\omega) = \\frac{1}{1 + j\\omega RC}"
-            },
-            "[[c13-lpf]] の伝達関数と同じ式です。大きさ $|H(j\\omega)|$ が振幅の倍率、偏角が位相のずれです。",
-            "$\\omega$ を変えながら $|H(j\\omega)|$ を描いたのが周波数特性です。図は $RC$ = 1 ms のローパスとハイパスで、どちらも $f_\\mathrm{c} = \\frac{1}{2\\pi RC}$ ≒ 159 Hz で $\\frac{1}{\\sqrt{2}}$ 倍(−3 dB)です。"
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "100 Hz の sin の倍率",
-          "figure": {
-            "kind": "bode",
-            "curves": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ローパス"
-              }
-            ],
-            "fMin": 10,
-            "fMax": 10000,
-            "params": {
-              "tau": 0.001
-            },
-            "marks": [
-              {
-                "f": 100,
-                "text": "100 Hz"
-              }
-            ]
-          },
-          "question": "100 Hz の sin を入れたときの倍率を知りたい。$H(s)$ の $s$ に入れるのは?",
-          "options": [
-            {
-              "label": "$j628$",
-              "why": "$\\omega = 2\\pi \\times 100$ ≒ 628 rad/s なので $s = j\\omega = j628$ です。",
-              "correct": true
-            },
-            {
-              "label": "$j100$",
-              "why": "$s = j\\omega$ の $\\omega$ は角周波数です。100 Hz に $2\\pi$ を掛けます。"
-            },
-            {
-              "label": "$628$",
-              "why": "$j$ がないと、$e^{628t}$ という揺れずに増えていく波の倍率になります。"
-            }
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "ステージ 92 の RC",
-          "figure": {
-            "kind": "circuit",
-            "stage": 763,
-            "show": "reference"
-          },
-          "question": "ステージ 92 のローパスは 4.7 kΩ と 0.1 µF です。$H(s) = \\frac{1}{RCs + 1}$ の $RC$ は何 ms?",
-          "unit": "ms",
-          "answer": 0.47,
-          "hint": "$RC = 4700 \\times 0.1 \\times 10^{-6}$ [s]。",
-          "explain": "$4.7 \\times 10^{-4}$ s = **0.47 ms**。カットオフは $\\frac{1}{2\\pi \\times 4.7 \\times 10^{-4}}$ ≒ 339 Hz です([[c17-lpf]])。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "2 次の伝達関数",
-          "figure": {
-            "kind": "circuit",
-            "stage": 752,
-            "show": "reference"
-          },
-          "body": [
-            "図は、抵抗・コイル・コンデンサの直列で、C の電圧を出力にした回路です。3 つの直列でも、分圧の式は「出力の素子 ÷ 全部の和」です。",
-            {
-              "kind": "formula",
-              "tex": "H(s) = \\frac{\\frac{1}{sC}}{R + sL + \\frac{1}{sC}}"
-            },
-            {
-              "kind": "formula",
-              "tex": "= \\frac{1}{LCs^2 + RCs + 1}",
-              "caption": "分母と分子に sC を掛ける"
-            },
-            "分母が $s$ の 2 次式になりました。分母の $s$ の最高の次数を、その回路(系)の**次数**と呼びます。RC のローパスは 1 次、この回路は 2 次です。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "直流の倍率",
-          "figure": {
-            "kind": "circuit",
-            "stage": 752,
-            "show": "reference"
-          },
-          "question": "直流は、ずっと一定の波 $e^{0t} = 1$ なので $s = 0$ です。図の 2 次の回路で、直流の倍率 $H(0)$ は?",
-          "unit": "",
-          "answer": 1,
-          "hint": "$H(s) = \\frac{1}{LCs^2 + RCs + 1}$ に $s = 0$ を入れます。",
-          "explain": "$\\frac{1}{0 + 0 + 1}$ = **1**。直流ではコイルはただの線、コンデンサは切れた線なので、入力がそのまま出るのと合います。なお、[[c16-laplace]] の「$F(0)$ は面積」は波の変換 $F$ の話です。$H$ は出力と入力の比なので、$H(0)$ は倍率です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "つなぐと掛け算",
-          "figure": {
-            "kind": "blocks",
-            "blocks": [
-              {
-                "label": "H₁(s)"
-              },
-              {
-                "label": "H₂(s)"
-              }
-            ],
-            "signals": [
-              "X(s)",
-              "",
-              "Y(s)"
-            ]
-          },
-          "body": [
-            "回路を 2 つつなぐと、前の出力が後ろの入力なので、伝達関数は掛け算になります。",
-            {
-              "kind": "formula",
-              "tex": "Y = H_2(s)\\,H_1(s)\\,X"
-            },
-            "ただし、後ろの回路が前の回路から電流を取ると、前の $H_1$ が変わってしまいます。出力をそのまま − 入力に戻したオペアンプ([[c7-rule]]。**ボルテージフォロワ**といいます)で間を分けると、そのまま掛け算になります。"
-          ]
-        }
-      ],
-      "summary": [
-        "伝達関数 $H(s) = \\frac{Y(s)}{X(s)}$(はじめの値は 0)。s 領域のインピーダンスの分圧で求まり、RC のローパスは $\\frac{1}{RCs + 1}$。",
-        "$s$ は波 $e^{st}$ の形を選ぶ数。$s = 0$ は直流、$s = j\\omega$ は sin、$s = -a$ は減る波。",
-        "$H(s)$ は波 $e^{st}$ の倍率。$s = j\\omega$ を入れると [[c13-lpf]] の伝達関数(周波数特性)になる。",
-        "分母の次数が系の次数。つないだ回路は掛け算。"
-      ]
-    },
-    {
-      "id": "c16-poles",
-      "title": "極と零点",
-      "lead": "入れても出てこない波(零点)と、入れなくても出てくる波(極)で、回路の動きがわかる。",
-      "stages": [],
-      "prereq": [
-        "c16-tf"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "極と零点",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ローパス"
-              }
-            ],
-            "params": {
-              "tau": 0.001
-            },
-            "values": true
-          },
-          "body": [
-            "$H(s)$ の分母が 0 になる $s$ を**極**(pole)、分子が 0 になる $s$ を**零点**(zero)と呼びます(約分したあとの式で考えます)。",
-            "[[c16-tf]] の地図と同じ s 平面(横が実部 $\\sigma$、縦が虚部 $\\omega$)に、極を ×、零点を ○ で描きます。",
-            "RC のローパス $\\frac{1}{\\tau s + 1}$($\\tau = RC$)の極は $s = -\\frac{1}{\\tau}$。$\\tau$ = 1 ms なら −1000 です。分子は 1 で 0 にならないので、零点はありません。",
-            "地図の場所は、どれも 1 つの波 $e^{st}$ でした。では、零点や極の場所の波は、回路にとって何でしょう。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "零点は出てこない波",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  "tau",
-                  0
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ハイパス"
-              }
-            ],
-            "params": {
-              "tau": 0.001
-            },
-            "values": true
-          },
-          "body": [
-            "$H(s)$ は波 $e^{st}$ の倍率でした([[c16-tf]])。零点では倍率が 0 なので、その波を入れても、同じ形の波は出てきません。",
-            "CR のハイパス $\\frac{\\tau s}{\\tau s + 1}$ の零点は $s = 0$(原点)です。$s = 0$ の波は $e^{0t} = 1$、つまり直流。「原点に零点がある」は「直流を通さない」と同じ意味です。",
-            "回路で見ると、直流を入れて十分たつと C の充電が終わり、電流が止まって R の電圧が 0 になることに当たります。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "極は入力なしで出る波",
-          "figure": {
-            "kind": "circuit",
-            "stage": 751,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2"
-            ]
-          },
-          "body": [
-            "図の上の回路(ローパス)の入力を 0 V にします。式は $RC\\frac{dv}{dt} + v = 0$。[[c16-tf]] と同じように $v = A\\,e^{st}$ とおきます。",
-            {
-              "kind": "formula",
-              "tex": "(RCs + 1)A\\,e^{st} = 0"
-            },
-            "$A$ が 0 でなくてもよいのは、$RCs + 1 = 0$、つまり $s = -\\frac{1}{RC}$ のときだけです。これは $H(s)$ の分母が 0 になる点、極そのものです。",
-            "この波 $e^{-t/RC}$ は、C にたまった電気が R を通って出ていく放電の波([[c11-ode]])です。入力がなくても出てくる、回路自身の波です。",
-            {
-              "kind": "point",
-              "text": "零点は、入れても出てこない波。極は、入れなくても出てくる波。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "極が時間の形を決める",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 5,
-              "label": "t [ms]"
-            },
-            "curves": [
-              {
-                "y": "exp(-x)",
-                "label": "e^(−1000t)"
-              }
-            ],
-            "marks": [
-              {
-                "x": 1,
-                "y": 0.368,
-                "text": "1 ms で 37%"
-              }
-            ]
-          },
-          "body": [
-            "同じことは、変換の表からも読めます。[[c16-sdomain]] の部分分数で見たように、$\\frac{1}{s + a}$ は時間に戻すと $e^{-at}$ でした。極 $s = p$ が 1 つあるごとに、答えに $e^{pt}$ が 1 つ出てきます。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{1}{s - p} \\;\\to\\; e^{pt}"
-            },
-            "極 −1000 なら $e^{-1000t}$ で、1 ms ごとに $\\frac{1}{e}$(約 37%)に減ります。極が左に遠いほど、速く消えます。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "複素数の極は揺れる",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 10,
-              "label": "t [s]"
-            },
-            "curves": [
-              {
-                "y": "exp(-0.3*x)*cos(3*x)",
-                "label": "揺れ"
-              },
-              {
-                "y": "exp(-0.3*x)",
-                "label": "e^(σt)",
-                "dash": true
-              }
-            ]
-          },
-          "body": [
-            "極が複素数 $p = \\sigma + j\\omega$ のとき、オイラーの公式([[c13-euler]])で:",
-            {
-              "kind": "formula",
-              "tex": "e^{pt} = e^{\\sigma t}\\,e^{j\\omega t}"
-            },
-            {
-              "kind": "formula",
-              "tex": "= e^{\\sigma t}(\\cos\\omega t + j\\sin\\omega t)"
-            },
-            "係数が実数の分母では、複素数の極は必ず $\\sigma \\pm j\\omega$ の組(共役)で出てきて、2 つを合わせると $e^{\\sigma t}\\cos(\\omega t + \\phi)$ の実数の揺れになります。",
-            "虚部 $\\omega$ が揺れの速さ(角周波数)、実部 σ が大きさの変わり方です。図は σ = −0.3、$\\omega$ = 3 の例です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "左半分なら安定",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1,
-                  0.4,
-                  1
-                ],
-                "label": "σ < 0"
-              },
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1,
-                  0,
-                  1
-                ],
-                "label": "σ = 0"
-              },
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1,
-                  -0.4,
-                  1
-                ],
-                "label": "σ > 0"
-              }
-            ]
-          },
-          "body": [
-            "$\\sigma < 0$(s 平面の左半分)なら $e^{\\sigma t}$ で回路自身の波が消えます。極が全部左半分にあることを**安定**(stable)と呼びます。",
-            "$\\sigma = 0$(縦の軸の上)なら揺れがいつまでも続き、$\\sigma > 0$(右半分)なら揺れがどんどん大きくなります。",
-            "抵抗・コイル・コンデンサだけの回路は、自分でエネルギーを作れないので、極は右半分には出ません。揺れが抵抗で熱になって減るなら左半分、抵抗のない LC なら縦の軸の上です。オペアンプで出力を入力へ戻す回路は、電源からエネルギーをもらうので、右半分に出ることがあります([[c17-sallen]])。"
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "ステップを入れると",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1,
-                  -2,
-                  5
-                ]
-              }
-            ],
-            "values": true
-          },
-          "question": "$H(s) = \\frac{1}{s^2 - 2s + 5}$ の極は $1 \\pm j2$ です。ステップを入れると、出力は?",
-          "options": [
-            {
-              "label": "揺れながら大きくなる",
-              "why": "実部 1 が正(右半分)なので $e^{t}$ で大きくなり、虚部 2 で揺れます。",
-              "correct": true
-            },
-            {
-              "label": "揺れながら消える",
-              "why": "消えるのは実部が負(左半分)のときです。"
-            },
-            {
-              "label": "揺れずに 1 に近づく",
-              "why": "虚部があるので揺れ、実部が正なので大きくなります。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "縦の軸の上が周波数特性",
-          "figure": {
-            "kind": "illust",
-            "name": "pole-distance",
-            "alt": "極 −1000 から、縦の軸の上の点 ω = 0・1000・2000 までの距離。遠いほど倍率が小さい",
-            "caption": "ローパス($\\tau$ = 1 ms)。距離が長いほど倍率は小さい"
-          },
-          "body": [
-            "sin の波は $s = j\\omega$ なので、縦の軸の上にあります。周波数を上げることは、縦の軸を上へ歩くことです。",
-            "ローパスの分母と分子を $\\tau$ で割ると、分母は「点 $s$ と極 −1000 の差」になります。差の絶対値は、2 点の距離です。",
-            {
-              "kind": "formula",
-              "tex": "H(s) = \\frac{1}{\\tau s + 1} = \\frac{1000}{s - (-1000)}"
-            },
-            {
-              "kind": "formula",
-              "tex": "|H(j\\omega)| = \\frac{1000}{|j\\omega - (-1000)|}"
-            },
-            "$\\omega$ = 1000 rad/s では、距離は $\\sqrt{1000^2 + 1000^2}$ = 1414 で、倍率は $\\frac{1000}{1414}$ = 0.707。カットオフ(159 Hz)です。上へ歩くほど極から遠ざかるので、高い周波数ほど小さくなります。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "3000 rad/s の倍率",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ローパス"
-              }
-            ],
-            "params": {
-              "tau": 0.001
-            },
-            "values": true
-          },
-          "question": "極が −1000 のローパスに、$\\omega$ = 3000 rad/s の sin を入れます。$|H(j\\omega)| = \\frac{1000}{\\text{極から } j\\omega \\text{ までの距離}}$ は?($\\sqrt{10}$ ≒ 3.16)",
-          "unit": "",
-          "answer": 0.316,
-          "hint": "距離は、横 1000・縦 3000 の直角三角形の斜辺 $\\sqrt{1000^2 + 3000^2}$。",
-          "explain": "距離は $1000\\sqrt{10}$ ≒ 3160 なので、$\\frac{1000}{3160}$ ≒ **0.316**。[[c13-lpf]] の式 $\\frac{1}{\\sqrt{1 + (\\omega RC)^2}}$ に $\\omega RC = 3$ を入れた値と同じです。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "number",
-          "title": "2 次の系の極",
-          "figure": {
-            "kind": "circuit",
-            "stage": 752,
-            "show": "reference"
-          },
-          "question": "[[c16-tf]] の 2 次の回路($R$ = 20 Ω、$L$ = 0.1 H、$C$ = 10 µF)の極は $-\\frac{R}{2L} \\pm j\\omega_\\mathrm{d}$ の形です。回路自身の波は $e^{-\\frac{R}{2L}t}$ で減ります。$\\frac{R}{2L}$ は?",
-          "unit": "1/s",
-          "answer": 100,
-          "hint": "$\\frac{20}{2 \\times 0.1}$。",
-          "explain": "**100**。分母 $LCs^2 + RCs + 1 = 0$ を $LC$ で割ると $s^2 + 200s + 10^6 = 0$。解の公式で $s = -100 \\pm \\sqrt{100^2 - 10^6}$、根号の中が負なので −100 ± j995 です。995 rad/s で揺れながら、10 ms で約 37% に減ります。",
-          "tolerance": 0.02,
-          "answerFigure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  "L*C",
-                  "R*C",
-                  1
-                ]
-              }
-            ],
-            "params": {
-              "L": 0.1,
-              "C": 1e-05,
-              "R": 20
-            },
-            "values": true
-          }
-        }
-      ],
-      "summary": [
-        "分子が 0 の点が零点(○)。その波は入れても出てこない。ハイパスの原点の零点は「直流を通さない」。",
-        "分母が 0 の点が極(×)。入力がなくても出てくる回路自身の波 $e^{pt}$ を表す。",
-        "極の虚部は揺れの角周波数、実部は大きさの変わり方。全部の極が左半分なら安定。",
-        "sin は縦の軸の上の点 $s = j\\omega$。1 次のローパスの倍率は、極からの距離に反比例する。"
-      ]
-    },
-    {
-      "id": "c16-step",
-      "title": "ステップ応答と極",
-      "lead": "出力は「入力と同じ形の波」と「回路自身の波」の和。極を見れば形がわかる。",
-      "stages": [],
-      "prereq": [
-        "c16-poles"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "ステップ応答",
-          "figure": {
-            "kind": "response",
-            "input": "step",
-            "curves": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ローパス"
-              }
-            ],
-            "params": {
-              "tau": 0.001
-            },
-            "marks": [
-              {
-                "t": 0.001,
-                "text": "τ"
-              }
-            ],
-            "points": [
-              {
-                "t": 0.0005,
-                "y": 0.3979
-              },
-              {
-                "t": 0.001,
-                "y": 0.6339
-              },
-              {
-                "t": 0.002,
-                "y": 0.8646
-              },
-              {
-                "t": 0.003,
-                "y": 0.9499
-              },
-              {
-                "t": 0.005,
-                "y": 0.9932
-              }
-            ],
-            "tMax": 0.005
-          },
-          "body": [
-            "$t = 0$ で 0 から 1 に上がる入力(ステップ)を入れたときの出力を**ステップ応答**(step response)と呼びます。ステップの変換は $\\frac{1}{s}$ なので、ステップ応答の変換は $Y = H(s)\\,X(s) = \\frac{H(s)}{s}$ です。",
-            "線は RC のローパス($\\tau$ = 1 ms)の式 $1 - e^{-t/\\tau}$、丸は [[c16-sdomain]] の回路(1 kΩ・1 µF)をシミュレータで計算した値です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "入力の極と回路の極",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  "tau",
-                  1,
-                  0
-                ],
-                "label": "H(s)/s"
-              }
-            ],
-            "params": {
-              "tau": 0.001
-            },
-            "values": true
-          },
-          "body": [
-            "$Y = H(s)\\,X(s)$ なので、出力の極は「入力の極」と「回路の極」を合わせたものです。ローパスのステップ応答を、部分分数([[c16-sdomain]])で分けます。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{1}{s}\\cdot\\frac{1}{\\tau s + 1} = \\frac{1}{s} - \\frac{1}{s + \\frac{1}{\\tau}}"
-            },
-            {
-              "kind": "formula",
-              "tex": "\\to\\; 1 - e^{-t/\\tau}",
-              "caption": "時間に戻す"
-            },
-            "原点の極は**入力**のもので、$s = 0$ の波、つまり直流です。直流の倍率は $H(0) = 1$ なので、最後の値 1 になります。",
-            "極 $-\\frac{1}{\\tau}$ は**回路**のもので、回路自身の波 $e^{-t/\\tau}$ です。C の電圧は急に変われず 0 から始まるので、$1 - 1 = 0$ になるように −1 倍で混ざり、やがて消えます。",
-            {
-              "kind": "point",
-              "text": "出力 = 入力と同じ形の波($H$ 倍)+ 回路自身の波。極が全部左半分なら、回路自身の波は消えて、前の分だけが残る。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "sin を入れた直後",
-          "figure": {
-            "kind": "pair",
-            "figures": [
-              {
-                "kind": "circuit",
-                "stage": 722,
-                "show": "reference"
               },
               {
                 "kind": "plot",
                 "x": {
                   "from": 0,
-                  "to": 2,
-                  "label": "t [s]"
+                  "to": 2
                 },
                 "curves": [
                   {
-                    "y": "4.234*sin(2*pi*x-0.561)+2.252*exp(-10*x)",
-                    "label": "出力"
+                    "y": "sin(2*pi*10*x-4*cos(2*pi*x))",
+                    "label": "FM の波"
                   },
                   {
-                    "y": "4.234*sin(2*pi*x-0.561)",
-                    "label": "H 倍の sin",
-                    "dash": true
-                  },
-                  {
-                    "y": "2.252*exp(-10*x)",
-                    "label": "回路自身の波",
+                    "y": "sin(2*pi*x)",
+                    "label": "声",
                     "dash": true
                   }
                 ]
               }
-            ]
+            ],
+            "caption": "横軸は時間(声の 1 周期 = 1)。見やすいように、電波を声の 10 倍の周波数で描いた。AM は声の波の値が大きいほど振幅が大きく、FM は声の波の値が大きいほど波が細かい"
           },
           "body": [
-            "[[c13-lpf]] の回路($\\tau$ = 1 kΩ × 100 µF = 0.1 秒)に、$t = 0$ から振幅 5 V・1 Hz の sin を入れます。sin の変換の分母 $s^2 + \\omega^2$ が 0 になるのは $s = \\pm j\\omega$ で、これが入力の極です。回路の極は $-\\frac{1}{\\tau}$ = −10 です。",
-            {
-              "kind": "formula",
-              "tex": "v = 4.23\\sin(\\omega t - 32.1^\\circ)"
-            },
-            {
-              "kind": "formula",
-              "tex": "\\quad + 2.25\\,e^{-10t}"
-            },
-            "前の分が、$H(j\\omega)$ で振幅と位相が変わった sin です(5 V × 0.847 = 4.23 V)。後ろの分が回路自身の波で、$t = 0$ で合わせて 0 V になる大きさで混ざり、0.5 秒で 1% より小さくなります($e^{-5}$ ≒ 0.007)。",
+            "声や音楽の振動は、数百 Hz〜数 kHz とゆっくりで、そのままでは遠くへ飛ばせません。放送局は、もっと速く振動する電波に声を乗せて送ります。声を乗せることを**変調**(modulation)といいます。",
+            "**AM**(amplitude modulation、振幅変調)は、電波の振幅を声の波で変えます。**FM**(frequency modulation、周波数変調)は、振幅は一定のまま、周波数を声の波で変えます。",
+            "ラジオは、電波をアンテナで受け、回路で声の波だけを取り出します(**復調**)。AM の復調を**検波**といいます。",
             {
               "kind": "point",
-              "text": "[[c13-lpf]] の $H$ が表すのは、回路自身の波が消えたあとの sin だけ。$H(s)$ を使うと、入れた直後も同じ式から出てくる。"
+              "text": "日本の AM 放送は 531〜1602 kHz、FM 放送は約 76〜99 MHz の電波。この章は、AM ラジオを回路で作る。"
             }
           ]
         },
         {
           "kind": "text",
-          "title": "ハイパスは跳ねて消える",
+          "title": "アンテナを交流電源とみなす",
           "figure": {
-            "kind": "response",
-            "input": "step",
-            "curves": [
-              {
-                "num": [
-                  "tau",
-                  0
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ハイパス"
-              }
+            "kind": "circuit",
+            "stage": 740,
+            "show": "reference",
+            "highlight": [
+              "v1"
             ],
-            "params": {
-              "tau": 0.001
-            },
-            "points": [
+            "callouts": [
               {
-                "t": 0.0005,
-                "y": 0.602
+                "part": "v1",
+                "text": "アンテナ(交流電源)"
               },
               {
-                "t": 0.001,
-                "y": 0.3661
+                "part": "r1",
+                "text": "アンテナの抵抗"
               },
               {
-                "t": 0.002,
-                "y": 0.1354
-              },
-              {
-                "t": 0.003,
-                "y": 0.05005
+                "part": "l1",
+                "text": "同調回路"
               }
-            ],
-            "tMax": 0.005
+            ]
           },
           "body": [
-            "CR のハイパスは直流を通さない($H(0) = 0$)ので、最後に残る分はありません。式では、ハイパスの原点の零点が、ステップの原点の極を約分で消します。",
+            "電波がアンテナの金属に当たると、中の電子が揺さぶられ、電波と同じ周波数で向きの変わる電圧が生じます。",
+            "電気回路として考えるときは、アンテナの中のしくみは気にしません。**アンテナを交流電源とみなし**、その電圧が受けた電波の波形そのもの(AM なら、次のページで書く式)だと考えます。",
+            "図はステージ 83 の回路です。交流電源がアンテナ、直列の 1 kΩ はアンテナ自身の抵抗の代わりです。その先のコイルとコンデンサの回路で、聞きたい局の周波数だけを大きく取り出します([[c15-resonance]]・[[c15-q]])。",
+            {
+              "kind": "warn",
+              "text": "本物のアンテナが受ける電圧は、ふつう数 mV〜数百 mV とずっと小さい。シミュレータでは波形が見やすいように、6 V にしている。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "声で振幅を変える",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 2,
+              "label": "時間(声の周期 = 1)"
+            },
+            "curves": [
+              {
+                "y": "(1+0.5*sin(2*pi*x))*sin(2*pi*10*x)",
+                "label": "AM の波"
+              },
+              {
+                "y": "1+0.5*sin(2*pi*x)",
+                "label": "包絡線",
+                "dash": true
+              }
+            ],
+            "caption": "見やすいように、搬送波を声の 10 倍の周波数で描いた"
+          },
+          "body": [
+            "前のページで見た AM を、式で書きます。声を乗せる前の速い sin を**搬送波**(carrier)といい、AM はその振幅を声の波で変えたものです。",
             {
               "kind": "formula",
-              "tex": "\\frac{1}{s}\\cdot\\frac{\\tau s}{\\tau s + 1} = \\frac{\\tau}{\\tau s + 1}"
+              "tex": "v = A\\left(1 + m\\sin\\omega_s t\\right)\\sin\\omega_c t",
+              "caption": "$\\omega_c$ は搬送波、$\\omega_s$ は声の角周波数"
             },
+            "$m$ を**変調度**(modulation depth)といいます。$m = 0.5$ なら、振幅は $A$ の 0.5〜1.5 倍で揺れます。破線が振幅の形(**包絡線**、envelope)です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ステージ 83 の電波",
+          "figure": {
+            "kind": "wave",
+            "stage": 740,
+            "show": "reference",
+            "probes": [
+              "アンテナ"
+            ],
+            "fromS": 0.002,
+            "marks": [
+              {
+                "v": 9,
+                "text": "9 V"
+              },
+              {
+                "v": 3,
+                "text": "3 V"
+              }
+            ]
+          },
+          "body": [
+            "ステージ 83 のアンテナの A 局は、$A$ = 6 V、$m$ = 0.5、搬送波 25 kHz、声 500 Hz です。振幅は 3〜9 V で、2 ms ごとにくり返します。",
+            {
+              "kind": "warn",
+              "text": "本物の AM 放送の搬送波は 531〜1602 kHz。シミュレータでは計算が重くなるので 25 kHz・40 kHz に縮めている。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "積を和に",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 2
+            },
+            "curves": [
+              {
+                "y": "(1+0.5*sin(2*pi*x))*sin(2*pi*10*x)",
+                "label": "AM の波"
+              },
+              {
+                "y": "sin(2*pi*10*x)+0.25*cos(2*pi*9*x)-0.25*cos(2*pi*11*x)",
+                "label": "3 つの和",
+                "dash": true
+              }
+            ]
+          },
+          "body": [
+            "もう一度、AM の式です。",
             {
               "kind": "formula",
-              "tex": "= \\frac{1}{s + \\frac{1}{\\tau}} \\;\\to\\; e^{-t/\\tau}"
+              "tex": "v = A\\left(1 + m\\sin\\omega_s t\\right)\\sin\\omega_c t"
             },
-            "残るのは回路自身の波だけです。入力が上がった瞬間に 1 に跳ね、$e^{-t/\\tau}$ で 0 に戻ります。丸は [[c16-sdomain]] の回路の「ハイパス」の値です。シンセサイザーの「ポーン」([[c18-ping]])はこの形です。"
+            "括弧を展開すると、$\\sin\\omega_s t\\,\\sin\\omega_c t$ の積が出ます。三角関数の積和の公式を使うと、異なる 3 つの周波数の重ね合わせと考えることができます。",
+            {
+              "kind": "formula",
+              "tex": "v = A\\sin\\omega_c t + \\frac{Am}{2}\\cos(\\omega_c - \\omega_s)t - \\frac{Am}{2}\\cos(\\omega_c + \\omega_s)t"
+            },
+            "AM の波は、搬送波と、その上下に声の周波数だけ離れた 2 つの波の和です。上下の 2 つを**側波帯**(sideband)といいます。図の 2 つの線は重なります。"
           ]
         },
         {
           "kind": "number",
-          "title": "1 ms のハイパス",
+          "title": "上の側波帯",
           "figure": {
-            "kind": "response",
-            "input": "step",
-            "curves": [
-              {
-                "num": [
-                  "tau",
-                  0
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ハイパス"
-              }
+            "kind": "table",
+            "head": [
+              "成分",
+              "周波数"
             ],
-            "params": {
-              "tau": 0.001
-            },
-            "marks": [
-              {
-                "t": 0.001,
-                "text": "1 ms"
-              }
-            ],
-            "tMax": 0.005
-          },
-          "question": "$\\tau$ = 1 ms のハイパスに 1 V のステップを入れました。$t$ = 1 ms の出力は何 V?($e^{-1}$ ≒ 0.368)",
-          "unit": "V",
-          "answer": 0.368,
-          "hint": "ハイパスのステップ応答は $e^{-t/\\tau}$。",
-          "explain": "$e^{-1}$ ≒ **0.368 V**。回路では 0.366 V です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "インパルス応答",
-          "figure": {
-            "kind": "response",
-            "input": "impulse",
-            "curves": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  "tau",
-                  1
-                ],
-                "label": "ローパス"
-              }
-            ],
-            "params": {
-              "tau": 0.001
-            },
-            "tMax": 0.005
-          },
-          "body": [
-            "ほんの一瞬だけの大きな入力(面積 1)を**インパルス**(impulse)と呼び、δ(t) と書きます。一瞬なので、重み $e^{-st}$ は $t = 0$ の値の 1 だけが効き、変換は面積と同じ 1 です([[c16-laplace]] の表)。",
-            "だから、インパルスを入れたときの出力(**インパルス応答**)の変換は $H(s) \\times 1$、$H(s)$ そのものです。入力は一瞬で終わるので、出てくるのは回路自身の波だけです。",
-            "ローパスなら $\\frac{1}{\\tau}e^{-t/\\tau}$:たたいた瞬間に $\\frac{1}{\\tau}$ = 1000 に跳ねて消えます。",
-            "インパルスはステップの微分なので、インパルス応答はステップ応答の微分です。ドラム([[c18-drum]])はインパルス応答で鳴ります。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "極が左に遠いほど速い",
-          "figure": {
-            "kind": "pair",
-            "figures": [
-              {
-                "kind": "poles",
-                "systems": [
-                  {
-                    "num": [
-                      1
-                    ],
-                    "den": [
-                      0.001,
-                      1
-                    ],
-                    "label": "τ = 1 ms"
-                  },
-                  {
-                    "num": [
-                      1
-                    ],
-                    "den": [
-                      0.0005,
-                      1
-                    ],
-                    "label": "τ = 0.5 ms"
-                  }
-                ]
-              },
-              {
-                "kind": "response",
-                "input": "step",
-                "curves": [
-                  {
-                    "num": [
-                      1
-                    ],
-                    "den": [
-                      0.001,
-                      1
-                    ],
-                    "label": "τ = 1 ms"
-                  },
-                  {
-                    "num": [
-                      1
-                    ],
-                    "den": [
-                      0.0005,
-                      1
-                    ],
-                    "label": "τ = 0.5 ms"
-                  }
-                ],
-                "tMax": 0.005
-              }
+            "rows": [
+              [
+                "搬送波",
+                "25 kHz"
+              ],
+              [
+                "声",
+                "500 Hz"
+              ]
             ]
           },
+          "question": "A 局(搬送波 25 kHz、声 500 Hz)の上の側波帯は何 kHz?",
+          "unit": "kHz",
+          "answer": 25.5,
+          "hint": "$f_c + f_s$ です。",
+          "explain": "25 + 0.5 = **25.5 kHz**。下は 24.5 kHz です。"
+        },
+        {
+          "kind": "text",
+          "title": "3 つの成分",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "周波数",
+              "振幅",
+              "名前"
+            ],
+            "rows": [
+              [
+                "25.5 kHz",
+                "1.5 V",
+                "上の側波帯"
+              ],
+              [
+                "25 kHz",
+                "6 V",
+                "搬送波"
+              ],
+              [
+                "24.5 kHz",
+                "1.5 V",
+                "下の側波帯"
+              ]
+            ],
+            "caption": "Am/2 = 6 × 0.5 ÷ 2 = 1.5 V"
+          },
           "body": [
-            "回路自身の波 $e^{\\sigma t}$ は、$\\frac{1}{|\\sigma|}$ 秒ごとに約 37% に減ります。$\\sigma$ = −1000 なら 1 ms、−2000 なら 0.5 ms です。",
-            "極を左へ 2 倍遠ざける($\\tau$ を半分にする)と、応答は 2 倍速く 1 に近づきます。",
-            "消える速さを決めるのは実部、つまり**縦の軸からの距離**です。複素数の極では原点からの距離と違うので、縦の軸からの距離で見ます([[c16-q]])。"
+            "A 局の電波を、周波数ごとの振幅に分けると上の表です。声の情報は、側波帯に入っています。"
           ]
         },
         {
           "kind": "choice",
-          "title": "速いのは",
+          "title": "局の幅",
           "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  0.005,
-                  1
-                ],
-                "label": "極 −200"
-              },
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  0.0002,
-                  1
-                ],
-                "label": "極 −5000"
-              }
-            ]
+            "kind": "table",
+            "head": [
+              "声",
+              "下の側波帯",
+              "上の側波帯"
+            ],
+            "rows": [
+              [
+                "500 Hz",
+                "24.5 kHz",
+                "25.5 kHz"
+              ],
+              [
+                "1000 Hz",
+                "?",
+                "?"
+              ]
+            ],
+            "caption": "A 局(25 kHz)"
           },
-          "question": "極が −200 のローパスと、−5000 のローパス。ステップ応答が速く 1 に近づくのは?",
+          "question": "声を 1000 Hz にすると、局が使う周波数の幅は?",
           "options": [
             {
-              "label": "−5000",
-              "why": "$\\tau = \\frac{1}{5000}$ = 0.2 ms。−200 は $\\tau$ = 5 ms で、25 倍ゆっくりです。",
+              "label": "2 kHz",
+              "why": "側波帯は $f_c \\pm f_s$ なので、幅は $2f_s$ です。隣の局とは、この幅より離さないと混ざります。",
               "correct": true
             },
             {
-              "label": "−200",
-              "why": "−200 は縦の軸に近く、$\\tau$ = 5 ms とゆっくりです。"
+              "label": "1 kHz",
+              "why": "上下の両方に側波帯が出ます。"
             },
             {
-              "label": "同じ",
-              "why": "極の位置で速さが決まります。"
+              "label": "幅はない(25 kHz ちょうど)",
+              "why": "声を乗せると、搬送波の上下に幅が出ます。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "局の間隔",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "局",
+              "搬送波"
+            ],
+            "rows": [
+              [
+                "局 1",
+                "594 kHz"
+              ],
+              [
+                "局 2",
+                "603 kHz"
+              ],
+              [
+                "局 3",
+                "612 kHz"
+              ]
+            ],
+            "caption": "9 kHz おきに並ぶ(例)"
+          },
+          "body": [
+            "日本の AM 放送は、局の搬送波を 9 kHz ごとに並べています(総務省の「基幹放送用周波数使用計画」で、中波放送は 531 kHz から 1602 kHz までの 9 kHz 間隔と定められています)。隣の局との真ん中は搬送波から 4.5 kHz なので、声の成分がそれより高いと、側波帯が隣の局の側にはみ出します。",
+            {
+              "kind": "point",
+              "text": "ラジオは、欲しい局の搬送波と側波帯(幅 $2f_s$)だけを通し、隣の局を通さない回路が要る。それが [[c15-resonance]]・[[c15-q]] の同調回路。"
             }
           ]
         }
       ],
       "summary": [
-        "出力 = 入力と同じ形の波($H$ 倍)+ 回路自身の波 $e^{pt}$。落ち着いたあとは前の分だけが残る。",
-        "ステップ応答の変換は $\\frac{H(s)}{s}$、インパルス応答の変換は $H(s)$。",
-        "ローパスは $1 - e^{-t/\\tau}$、ハイパスは跳ねて $e^{-t/\\tau}$ で消える。",
-        "極が縦の軸から左に遠いほど、速く落ち着く。"
+        "AM: $v = A(1 + m\\sin\\omega_s t)\\sin\\omega_c t$。",
+        "積を和にすると、搬送波 $f_c$ と側波帯 $f_c \\pm f_s$ の 3 つ。",
+        "局が使う幅は $2f_s$。"
       ]
     },
     {
-      "id": "c16-q",
-      "title": "2 次の系と Q",
-      "lead": "Q が大きいほど、極が縦の軸に近づき、揺れが長く残る。",
-      "stages": [],
+      "id": "c15-resonance",
+      "title": "共振とインピーダンス",
+      "lead": "並列の LC は、ある周波数でインピーダンスが無限大になる。",
+      "stages": [
+        86
+      ],
       "prereq": [
-        "c16-step",
+        "c13-imp",
         "c11-osc"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "2 次の系の形",
+          "title": "並列の LC",
           "figure": {
             "kind": "circuit",
-            "stage": 752,
-            "show": "reference"
-          },
-          "body": [
-            "[[c16-tf]] の 2 次の回路の伝達関数を、$s^2$ の係数が 1 になるように、分母と分子を $LC$ で割ります。",
-            {
-              "kind": "formula",
-              "tex": "H(s) = \\frac{1}{LCs^2 + RCs + 1}"
-            },
-            {
-              "kind": "formula",
-              "tex": "= \\frac{\\frac{1}{LC}}{s^2 + \\frac{R}{L}s + \\frac{1}{LC}}"
-            },
-            "定数の項 $\\frac{1}{LC}$ を $\\omega_0^2$、$s$ の係数 $\\frac{R}{L}$ を $\\frac{\\omega_0}{Q}$ と書くと、2 つの数だけの形になります。",
-            {
-              "kind": "formula",
-              "tex": "H(s) = \\frac{\\omega_0^2}{s^2 + \\frac{\\omega_0}{Q}s + \\omega_0^2}"
-            },
-            {
-              "kind": "formula",
-              "tex": "\\omega_0 = \\frac{1}{\\sqrt{LC}}"
-            },
-            {
-              "kind": "formula",
-              "tex": "Q = \\frac{\\omega_0 L}{R} = \\frac{1}{R}\\sqrt{\\frac{L}{C}}"
-            },
-            "$\\omega_0$ は [[c11-osc]] の LC の揺れの角周波数です。$Q$ は揺れの消えにくさで、抵抗が小さいほど大きくなります。[[c15-q]] の並列の同調回路では $Q = \\frac{R}{\\omega_0 L}$ でした。直列では $R$ の働きが逆になるので、分母と分子が入れ替わります。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "ω₀",
-          "figure": {
-            "kind": "circuit",
-            "stage": 752,
+            "stage": 740,
             "show": "reference",
             "highlight": [
-              "f1",
-              "f2"
-            ]
-          },
-          "question": "$L$ = 0.1 H、$C$ = 10 µF の $\\omega_0$ は何 rad/s?($\\sqrt{0.1 \\times 10^{-5}} = 10^{-3}$)",
-          "unit": "rad/s",
-          "answer": 1000,
-          "hint": "$\\omega_0 = \\frac{1}{\\sqrt{LC}}$。",
-          "explain": "$\\frac{1}{10^{-3}}$ = **1000 rad/s**。周波数は $\\frac{1000}{2\\pi}$ ≒ 159 Hz です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "number",
-          "title": "Q",
-          "figure": {
-            "kind": "circuit",
-            "stage": 752,
-            "show": "reference",
-            "highlight": [
+              "l1",
               "p1"
             ]
           },
-          "question": "$R$ = 20 Ω のときの $Q$ は?($\\sqrt{\\frac{L}{C}} = \\sqrt{10^4}$ = 100 Ω)",
-          "unit": "",
-          "answer": 5,
-          "hint": "$Q = \\frac{1}{R}\\sqrt{\\frac{L}{C}}$。",
-          "explain": "$\\frac{100}{20}$ = **5**。$R$ = 100 Ω なら 1、200 Ω なら 0.5 です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "text",
-          "title": "極は円の上を動く",
-          "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1e-06,
-                  0.0002,
-                  1
-                ],
-                "label": "Q = 5"
-              },
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1e-06,
-                  0.001,
-                  1
-                ],
-                "label": "Q = 1"
-              },
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1e-06,
-                  0.002,
-                  1
-                ],
-                "label": "Q = 0.5"
-              }
-            ],
-            "circle": {
-              "r": 1000,
-              "label": "ω₀"
-            }
-          },
           "body": [
-            "分母 $s^2 + \\frac{\\omega_0}{Q}s + \\omega_0^2 = 0$ を解の公式で解くと($Q > \\frac{1}{2}$ のとき):",
+            "ステージ 83 の同調回路は、88 µH のコイルと 0.47 µF のコンデンサの並列です。[[c13-imp]] の並列の式に入れます。",
             {
               "kind": "formula",
-              "tex": "s = -\\frac{\\omega_0}{2Q} \\pm j\\omega_0\\sqrt{1 - \\frac{1}{4Q^2}}"
-            },
-            "実部が回路自身の波の消える速さ、虚部が揺れの角周波数($\\omega_\\mathrm{d}$ と書きます)です。",
-            "実部の 2 乗と虚部の 2 乗を足すと $\\frac{\\omega_0^2}{4Q^2} + \\omega_0^2\\left(1 - \\frac{1}{4Q^2}\\right) = \\omega_0^2$。原点からの距離 $|s|$ はいつも $\\omega_0$ なので、極は半径 $\\omega_0$ の円(破線)の上にあります。Q が大きいほど実部が 0 に近づき、極は縦の軸に近づきます。",
-            "Q = 0.5 では 2 つの極が −1000 で重なり(「2」の印)、それより小さい Q では実数の極 2 つに分かれて揺れなくなります。"
+              "tex": "\\dot{Z} = \\frac{j\\omega L\\cdot\\frac{1}{j\\omega C}}{j\\omega L + \\frac{1}{j\\omega C}} = \\frac{j\\omega L}{1 - \\omega^2 LC}",
+              "caption": "分母と分子に jωC を掛ける"
+            }
           ]
         },
         {
-          "kind": "tweak",
-          "title": "抵抗を変える",
-          "stage": 752,
-          "part": "p1",
-          "prompt": "抵抗を変えて Q を変え、ステップを入れたときの OUT を比べよう。",
-          "options": [
-            {
-              "label": "20 Ω(Q = 5)",
-              "value": 20
-            },
-            {
-              "label": "100 Ω(Q = 1)",
-              "value": 100
-            },
-            {
-              "label": "200 Ω(Q = 0.5)",
-              "value": 200
-            }
-          ],
-          "view": "wave",
-          "probe": "OUT"
-        },
-        {
           "kind": "text",
-          "title": "ステップ応答",
+          "title": "分母が 0 になる",
           "figure": {
-            "kind": "response",
-            "input": "step",
+            "kind": "plot",
+            "x": {
+              "from": 15,
+              "to": 40,
+              "label": "周波数 [kHz]"
+            },
             "curves": [
               {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1e-06,
-                  0.0002,
-                  1
-                ],
-                "label": "Q = 5"
-              },
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1e-06,
-                  0.001,
-                  1
-                ],
-                "label": "Q = 1"
-              },
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1e-06,
-                  0.002,
-                  1
-                ],
-                "label": "Q = 0.5"
+                "y": "abs(2*pi*x*1000*L/(1-(2*pi*x*1000)^2*L*C))",
+                "label": "|Z| [Ω]"
               }
             ],
-            "points": [
+            "params": {
+              "L": 8.8e-05,
+              "C": 4.7e-07
+            },
+            "y": {
+              "from": 0,
+              "to": 300,
+              "step": 50
+            },
+            "marks": [
               {
-                "t": 0.001,
-                "y": 0.4406
-              },
-              {
-                "t": 0.002,
-                "y": 1.261
-              },
-              {
-                "t": 0.00315,
-                "y": 1.717
-              },
-              {
-                "t": 0.005,
-                "y": 0.9018
-              },
-              {
-                "t": 0.0063,
-                "y": 0.4864
-              },
-              {
-                "t": 0.01,
-                "y": 1.319
-              },
-              {
-                "t": 0.015,
-                "y": 1.13
-              },
-              {
-                "t": 0.02,
-                "y": 0.9278
+                "x": 24.75,
+                "text": "f₀"
               }
-            ],
-            "tMax": 0.02
+            ]
           },
           "body": [
-            "線は式、丸は図の回路($R$ = 20 Ω)をシミュレータで計算した値です。直流の倍率は $H(0) = 1$ なので、どの線も最後は 1 に落ち着きます。違うのは、そこに混ざる回路自身の波です。",
-            "Q = 5 の極は −100 ± j995。虚部の $\\omega_\\mathrm{d}$ ≒ 995 rad/s(約 158 Hz)で揺れ、実部の $e^{-100t}$ で減るので、1.7 まで行き過ぎてから落ち着きます。",
-            "Q = 1 は 1.16 まで少し行き過ぎます。Q = 0.5 は行き過ぎずに 1 に近づきます(**臨界制動**)。"
+            "$\\omega^2 LC = 1$ のとき、分母が 0 で $|\\dot{Z}|$ が無限大になります。これが**共振**(resonance)です。",
+            {
+              "kind": "formula",
+              "tex": "\\omega_0 = \\frac{1}{\\sqrt{LC}},\\quad f_0 = \\frac{1}{2\\pi\\sqrt{LC}}"
+            },
+            "[[c11-osc]] の揺れの方程式と同じ $\\omega$ です。$|\\dot{Z}|$ が無限大とは、外からこの回路へ電流が流れ込まないということ。それがなぜ局を選ぶことになるのか、次のページで見ます。"
           ]
         },
         {
           "kind": "text",
-          "title": "共振を回路で見る",
-          "figure": {
-            "kind": "circuit",
-            "stage": 752,
-            "show": "reference"
-          },
-          "body": [
-            "今度は図の回路の入力を sin に替えて、落ち着いたあとを見ます。sin なので $s = j\\omega$。コイルとコンデンサのインピーダンスは、符号が逆です。",
-            {
-              "kind": "formula",
-              "tex": "j\\omega L + \\frac{1}{j\\omega C} = j\\left(\\omega L - \\frac{1}{\\omega C}\\right)"
-            },
-            "$\\omega = \\omega_0$ = 1000 rad/s では、$\\omega_0 L$ = 1000 × 0.1 = 100 Ω、$\\frac{1}{\\omega_0 C} = \\frac{1}{1000 \\times 10^{-5}}$ = 100 Ω。打ち消し合って 0 になり、直列の全体は $R$ = 20 Ω だけになります。",
-            {
-              "kind": "formula",
-              "tex": "H(j\\omega_0) = \\frac{\\frac{1}{j\\omega_0 C}}{R} = \\frac{-j100}{20} = -j5"
-            },
-            "大きさは 5、ちょうど $Q$ です。振幅 1 V の sin を入れると、C の電圧の振幅は 5 V になります。$-j$ は 90° の遅れです。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "共振を s 平面で見る",
+          "title": "無限大だと、そのまま伝わる",
           "figure": {
             "kind": "pair",
             "figures": [
               {
                 "kind": "illust",
-                "name": "resonance-distance",
-                "alt": "s 平面の縦の軸の上の点 jω₀ と 2 つの極。上の極までの距離は約 100、下の極までは約 1997"
+                "name": "tuner-divider",
+                "alt": "アンテナからの信号が R = 1 kΩ を通って OUT につながり、OUT と GND の間に同調回路 Z が入った図"
+              },
+              {
+                "kind": "table",
+                "head": [
+                  "周波数",
+                  "同調回路の |Z|",
+                  "伝わる割合"
+                ],
+                "rows": [
+                  [
+                    "20 kHz",
+                    "31.9 Ω",
+                    "約 0.03"
+                  ],
+                  [
+                    "24.75 kHz",
+                    "無限大",
+                    "1.00"
+                  ],
+                  [
+                    "30 kHz",
+                    "35.3 Ω",
+                    "約 0.03"
+                  ]
+                ],
+                "caption": "アンテナの電圧 1 に対する OUT の電圧(式の値)"
+              }
+            ]
+          },
+          "body": [
+            "アンテナの信号は、1 kΩ を通って OUT に来て、同調回路に流れ込みます。OUT の電圧は、アンテナの電圧から 1 kΩ で下がった分を引いたものです。",
+            "**共振のとき**: $|\\dot{Z}|$ が無限大なので、アンテナから同調回路へ流れ込む電流は 0 です。1 kΩ にも電流が流れず、電圧が下がらないので、アンテナの信号がそのまま OUT に伝わります(コイルとコンデンサの間では、電流が行き来し続けています)。",
+            "**共振からずれると**: $|\\dot{Z}|$ は数十 Ω で、1 kΩ よりずっと小さい。電流が同調回路へ流れ込み、電圧はほとんど 1 kΩ で下がって、OUT に伝わる量が減ります。",
+            "こうして、25 kHz の局だけが OUT に伝わり、ほかの周波数は弱まります。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "共振周波数",
+          "figure": {
+            "kind": "circuit",
+            "stage": 741,
+            "show": "reference",
+            "highlight": [
+              "l1",
+              "p1"
+            ]
+          },
+          "question": "88 µH と 0.47 µF の共振周波数は何 kHz?($\\sqrt{88\\times10^{-6} \\times 0.47\\times10^{-6}}$ ≒ 6.43 × 10⁻⁶)",
+          "unit": "kHz",
+          "answer": 24.75,
+          "hint": "$f_0 = \\frac{1}{2\\pi \\times 6.43\\times10^{-6}}$。",
+          "explain": "$\\frac{1}{4.04\\times10^{-5}}$ ≒ 24750 Hz = **24.75 kHz**。A 局の 25 kHz にほぼ合います。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "同調回路の分圧",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "L/R",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "L/R",
+                  1
+                ],
+                "label": "|H|"
+              }
+            ],
+            "fMin": 15000,
+            "fMax": 40000,
+            "params": {
+              "R": 1000,
+              "L": 8.8e-05,
+              "C": 4.7e-07
+            },
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 24747,
+                "text": "f₀"
+              }
+            ]
+          },
+          "body": [
+            "アンテナから 1 kΩ を通して同調回路へ入るので、OUT は $R$ と $\\dot{Z}$ の分圧です。",
+            {
+              "kind": "formula",
+              "tex": "H = \\frac{\\dot{Z}}{R + \\dot{Z}} = \\frac{j\\omega\\frac{L}{R}}{1 - \\omega^2 LC + j\\omega\\frac{L}{R}}",
+              "caption": "分母と分子に (1 − ω²LC)/R を掛ける"
+            },
+            "共振では $|\\dot{Z}|$ が無限大なので $H = 1$、離れると $|\\dot{Z}| \\ll R$ で $H$ はとても小さくなります。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "周波数を変える",
+          "stage": 741,
+          "part": "v1",
+          "prompt": "ステージ 83 の回路のアンテナを、振幅 1 V の sin にしました。周波数を変えて OUT を比べよう。",
+          "options": [
+            {
+              "label": "20 kHz",
+              "hz": 20000
+            },
+            {
+              "label": "24.75 kHz",
+              "hz": 24750
+            },
+            {
+              "label": "30 kHz",
+              "hz": 30000
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.0055
+        },
+        {
+          "kind": "number",
+          "title": "離れた周波数",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "L/R",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "L/R",
+                  1
+                ],
+                "label": "|H|"
+              }
+            ],
+            "fMin": 15000,
+            "fMax": 40000,
+            "params": {
+              "R": 1000,
+              "L": 8.8e-05,
+              "C": 4.7e-07
+            },
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 20000,
+                "text": "20 kHz"
+              }
+            ]
+          },
+          "question": "20 kHz では $|\\dot{Z}| = \\frac{\\omega L}{|1 - \\omega^2 LC|}$ = 31.9 Ω です。$|H|$ はおよそ?($R$ = 1 kΩ)",
+          "unit": "倍",
+          "answer": 0.032,
+          "hint": "$|\\dot{Z}| \\ll R$ なので、$|H| \\approx \\frac{|\\dot{Z}|}{R}$。",
+          "explain": "$\\frac{31.9}{1000}$ ≒ **0.032**。回路では 0.0317 です。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
+          "title": "シミュレータの計算では山が低い",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "L/R",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "L/R",
+                  1
+                ],
+                "label": "式"
+              }
+            ],
+            "fMin": 15000,
+            "fMax": 40000,
+            "params": {
+              "R": 1000,
+              "L": 8.8e-05,
+              "C": 4.7e-07
+            },
+            "gain": "ratio",
+            "points": [
+              {
+                "f": 15000,
+                "gain": 0.0131
+              },
+              {
+                "f": 20000,
+                "gain": 0.0317
+              },
+              {
+                "f": 23000,
+                "gain": 0.0896
+              },
+              {
+                "f": 24000,
+                "gain": 0.181
+              },
+              {
+                "f": 24500,
+                "gain": 0.28
+              },
+              {
+                "f": 24750,
+                "gain": 0.306
+              },
+              {
+                "f": 25000,
+                "gain": 0.277
+              },
+              {
+                "f": 25500,
+                "gain": 0.182
+              },
+              {
+                "f": 26500,
+                "gain": 0.0946
+              },
+              {
+                "f": 30000,
+                "gain": 0.035
+              },
+              {
+                "f": 40000,
+                "gain": 0.0137
+              }
+            ]
+          },
+          "body": [
+            "丸は、ステージ 83 の回路のアンテナを振幅 1 V の sin にして測った値(4〜6 ms の OUT の山)です。共振から離れた所は式と合いますが、共振の近くでは、式の山 1.0 に対して 0.31 しかありません。",
+            "シミュレータの計算(刻み 0.2 µs ごとに進める後退オイラー法)は、速い揺れを少しずつ弱めてしまうからです。本物のコイルにも巻線の抵抗があり、山は式より低くなります。",
+            {
+              "kind": "warn",
+              "text": "このシミュレータの共振の山は、式の 3 割くらい。式で選んだ部品が正しくても、OUT は思ったより小さい。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "容量を増やすと",
+          "figure": {
+            "kind": "circuit",
+            "stage": 740,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "question": "コンデンサを大きくすると、共振周波数は?",
+          "options": [
+            {
+              "label": "下がる",
+              "why": "$f_0 = \\frac{1}{2\\pi\\sqrt{LC}}$ は $\\sqrt{C}$ に反比例します。0.47 µF を 4 倍の約 1.9 µF にすると、半分の約 12 kHz です。",
+              "correct": true
+            },
+            {
+              "label": "上がる",
+              "why": "B 局(40 kHz)に合わせるときは、容量を小さくしました(ステージ 84)。"
+            },
+            {
+              "label": "変わらない",
+              "why": "共振周波数は L と C の両方で決まります。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "並列 LC は $\\dot{Z} = \\frac{j\\omega L}{1 - \\omega^2 LC}$、$f_0 = \\frac{1}{2\\pi\\sqrt{LC}}$ で無限大。",
+        "共振では外から同調回路へ流れ込む電流が 0 で、アンテナの信号がそのまま OUT に伝わる。ずれると電流が逃げて弱まる。",
+        "同調回路は $R$ と $\\dot{Z}$ の分圧で、共振の近くだけ通す。",
+        "シミュレータの計算では共振の山が式の約 3 割に下がる。"
+      ]
+    },
+    {
+      "id": "c15-q",
+      "title": "Q と選びやすさ",
+      "lead": "山の鋭さ Q と、局を選び分ける力。",
+      "stages": [
+        87,
+        91
+      ],
+      "prereq": [
+        "c15-resonance",
+        "c13-db"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "山の鋭さ",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "L/R",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "L/R",
+                  1
+                ],
+                "label": "|H|"
+              }
+            ],
+            "fMin": 15000,
+            "fMax": 40000,
+            "params": {
+              "R": 1000,
+              "L": 8.8e-05,
+              "C": 4.7e-07
+            },
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 24747,
+                "text": "f₀"
+              }
+            ]
+          },
+          "body": [
+            "[[c15-resonance]] の $H$ を、$\\omega_0$ を使って書き直します。逆数をとると分かりやすくなります。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{1}{H} = 1 + \\frac{R}{\\dot{Z}} = 1 + \\frac{R\\left(1 - \\omega^2 LC\\right)}{j\\omega L} = 1 + jQ\\left(\\frac{\\omega}{\\omega_0} - \\frac{\\omega_0}{\\omega}\\right)",
+              "caption": "ω²LC = ω²/ω₀²"
+            },
+            {
+              "kind": "formula",
+              "tex": "Q = \\frac{R}{\\omega_0 L}"
+            },
+            "$Q$ を**Q 値**(quality factor)といいます。$Q$ が大きいほど、$\\omega$ が $\\omega_0$ から少し離れただけで $\\frac{1}{H}$ が大きくなり、山が鋭くなります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "Q を変えた 3 つの山",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "L/R",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "L/R",
+                  1
+                ],
+                "label": "Q 73"
+              },
+              {
+                "num": [
+                  "L/R2",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "L/R2",
+                  1
+                ],
+                "label": "Q 15"
+              },
+              {
+                "num": [
+                  "L/R3",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "L/R3",
+                  1
+                ],
+                "label": "Q 3"
+              }
+            ],
+            "fMin": 15000,
+            "fMax": 40000,
+            "params": {
+              "R": 1000,
+              "L": 8.8e-05,
+              "C": 4.7e-07,
+              "R2": 200,
+              "R3": 40
+            },
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 24747,
+                "text": "f₀"
+              }
+            ],
+            "caption": "式の値。$L$・$C$ は同じで、$R$ = 1 kΩ・200 Ω・40 Ω"
+          },
+          "body": [
+            "$L$ と $C$ を変えず、$R$ だけを 1 kΩ・200 Ω・40 Ω にした 3 つの山です。$Q = \\frac{R}{\\omega_0 L}$ は約 73・15・3 になります。",
+            "どの山も $f_0$ で $|H|$ = 1 ですが、$Q$ が大きいほど山が細くなり、$f_0$ から少し離れるだけで小さくなります。$Q$ が小さいと山はなだらかに広がり、$f_0$ に近い周波数も通します。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "ステージ 83 の Q",
+          "figure": {
+            "kind": "circuit",
+            "stage": 740,
+            "show": "reference",
+            "highlight": [
+              "r1",
+              "l1"
+            ]
+          },
+          "question": "$R$ = 1 kΩ、$\\omega_0 L$ = 13.7 Ω のとき、$Q$ は?",
+          "unit": "",
+          "answer": 73,
+          "hint": "$Q = \\frac{R}{\\omega_0 L}$。",
+          "explain": "$\\frac{1000}{13.7}$ ≒ **73**。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "text",
+          "title": "帯域幅",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "bode",
+                "curves": [
+                  {
+                    "num": [
+                      "L/R",
+                      0
+                    ],
+                    "den": [
+                      "L*C",
+                      "L/R",
+                      1
+                    ],
+                    "label": "|H|"
+                  }
+                ],
+                "fMin": 15000,
+                "fMax": 40000,
+                "params": {
+                  "R": 1000,
+                  "L": 8.8e-05,
+                  "C": 4.7e-07
+                },
+                "gain": "ratio",
+                "marks": [
+                  {
+                    "f": 24747,
+                    "text": "f₀"
+                  }
+                ]
               },
               {
                 "kind": "bode",
                 "curves": [
                   {
                     "num": [
-                      1
+                      "L/R",
+                      0
                     ],
                     "den": [
-                      1e-06,
-                      0.0002,
+                      "L*C",
+                      "L/R",
                       1
                     ],
-                    "label": "Q = 5"
-                  },
-                  {
-                    "num": [
-                      1
-                    ],
-                    "den": [
-                      1e-06,
-                      0.001,
-                      1
-                    ],
-                    "label": "Q = 1"
-                  },
-                  {
-                    "num": [
-                      1
-                    ],
-                    "den": [
-                      1e-06,
-                      0.002,
-                      1
-                    ],
-                    "label": "Q = 0.5"
+                    "label": "|H|"
                   }
                 ],
-                "fMin": 10,
-                "fMax": 2000,
+                "fMin": 24300,
+                "fMax": 25200,
+                "params": {
+                  "R": 1000,
+                  "L": 8.8e-05,
+                  "C": 4.7e-07
+                },
                 "gain": "ratio",
                 "marks": [
                   {
-                    "f": 159.15,
+                    "f": 24578,
+                    "text": "24578 Hz"
+                  },
+                  {
+                    "f": 24747,
                     "text": "f₀"
+                  },
+                  {
+                    "f": 24917,
+                    "text": "24917 Hz"
+                  }
+                ],
+                "points": [
+                  {
+                    "curve": 0,
+                    "f": 24578,
+                    "gain": 0.7071
+                  },
+                  {
+                    "curve": 0,
+                    "f": 24917,
+                    "gain": 0.7071
                   }
                 ]
+              }
+            ],
+            "caption": "同じ式を、15〜40 kHz で描いた図(山の全体)と、24.3〜25.2 kHz に拡大した図(幅が見える。丸は $|H|$ ≒ 0.71 の 2 点)"
+          },
+          "body": [
+            "$|H|$ が $\\frac{1}{\\sqrt{2}}$(−3 dB)以上になる周波数の幅を**帯域幅**(bandwidth)$B$ といいます。$Q\\left(\\frac{\\omega}{\\omega_0} - \\frac{\\omega_0}{\\omega}\\right) = \\pm 1$ の 2 つの周波数の差で、",
+            {
+              "kind": "formula",
+              "tex": "B = \\frac{f_0}{Q}"
+            },
+            "ステージ 83 は $\\frac{24750}{73}$ = 339 Hz です。山の全体の図では細すぎて幅が読み取れないので、$f_0$ の付近を拡大した図を並べました。$|H|$ が $\\frac{1}{\\sqrt{2}}$ ≒ 0.71 になる 24578 Hz と 24917 Hz の間が帯域幅で、24917 − 24578 = 339 Hz です。",
+            "A 局の側波帯の幅 1 kHz([[c15-am]])より狭いので、式の上では声の成分(±500 Hz)が少し弱められます。"
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "容量を変えて局を選ぶ",
+          "stage": 742,
+          "part": "p1",
+          "prompt": "アンテナには A 局(25 kHz)と B 局(40 kHz)の信号が一緒に届いています。可変コンデンサの容量を変えると共振周波数 $f_0$ が変わり、聞きたい局を選べます(**選局**)。2 通りの容量を試して、OUT に出る波の速さを比べよう。",
+          "options": [
+            {
+              "label": "0.46 µF(A 局に合わせる)",
+              "setting": 0.663
+            },
+            {
+              "label": "0.18 µF(B 局に合わせる)",
+              "setting": 0.255
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.0055
+        },
+        {
+          "kind": "text",
+          "title": "Q を下げると",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "L/R",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "L/R",
+                  1
+                ],
+                "label": "1 kΩ"
+              },
+              {
+                "num": [
+                  "L/R2",
+                  0
+                ],
+                "den": [
+                  "L*C",
+                  "L/R2",
+                  1
+                ],
+                "label": "200 Ω"
+              }
+            ],
+            "fMin": 15000,
+            "fMax": 40000,
+            "params": {
+              "R": 1000,
+              "L": 8.8e-05,
+              "C": 4.7e-07,
+              "R2": 200
+            },
+            "gain": "ratio",
+            "points": [
+              {
+                "curve": 0,
+                "f": 20000,
+                "gain": 0.0317
+              },
+              {
+                "curve": 0,
+                "f": 24000,
+                "gain": 0.181
+              },
+              {
+                "curve": 0,
+                "f": 24750,
+                "gain": 0.306
+              },
+              {
+                "curve": 0,
+                "f": 26500,
+                "gain": 0.0946
+              },
+              {
+                "curve": 0,
+                "f": 30000,
+                "gain": 0.035
+              },
+              {
+                "curve": 1,
+                "f": 15000,
+                "gain": 0.0653
+              },
+              {
+                "curve": 1,
+                "f": 20000,
+                "gain": 0.156
+              },
+              {
+                "curve": 1,
+                "f": 23000,
+                "gain": 0.389
+              },
+              {
+                "curve": 1,
+                "f": 24750,
+                "gain": 0.687
+              },
+              {
+                "curve": 1,
+                "f": 26500,
+                "gain": 0.401
+              },
+              {
+                "curve": 1,
+                "f": 30000,
+                "gain": 0.17
               }
             ]
           },
           "body": [
-            "分母を極 $p_1$・$p_2$ で因数分解すると、倍率は 2 つの極からの距離 $d_1$・$d_2$ で決まります([[c16-poles]] の距離の見方)。",
+            "ステージ 88 の同調回路は、アンテナからの抵抗が 200 Ω です。$Q$ は 1/5 の 14.6 になり、山が低く広がります。",
+            "丸は同じ回路で $R$ を変えて測った値です。200 Ω では、シミュレータの計算でも山が 0.69 まで出ます。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "200 Ω の帯域幅",
+          "figure": {
+            "kind": "circuit",
+            "stage": 741,
+            "show": "reference",
+            "set": {
+              "r1": 200
+            },
+            "highlight": [
+              "r1"
+            ]
+          },
+          "question": "$R$ = 200 Ω($Q$ = 14.6)のとき、帯域幅 $B$ は何 Hz?($f_0$ = 24750 Hz)",
+          "unit": "Hz",
+          "answer": 1690,
+          "hint": "$B = \\frac{f_0}{Q}$。",
+          "explain": "$\\frac{24750}{14.6}$ ≒ **1690 Hz**。1000 Hz の側波帯(幅 2 kHz)が、ほぼ入ります。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "choice",
+          "title": "Q が高すぎると",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "項目",
+              "幅"
+            ],
+            "rows": [
+              [
+                "帯域幅(Q 73)",
+                "339 Hz"
+              ],
+              [
+                "A 局の側波帯",
+                "1000 Hz"
+              ]
+            ]
+          },
+          "question": "$Q$ を高くしすぎて $B$ が $2f_s$ よりずっと狭くなると、聞こえる声は?",
+          "options": [
             {
-              "kind": "formula",
-              "tex": "H(s) = \\frac{\\omega_0^2}{(s - p_1)(s - p_2)}"
+              "label": "高い声が弱くなり、こもる",
+              "why": "側波帯 $f_c \\pm f_s$ は、$f_s$ が高い(高い声)ほど山から遠く、弱められます。",
+              "correct": true
             },
             {
-              "kind": "formula",
-              "tex": "|H(j\\omega)| = \\frac{\\omega_0^2}{d_1 d_2}"
+              "label": "大きくはっきり聞こえる",
+              "why": "隣の局はよく除けますが、声の成分まで削ってしまいます。"
             },
-            "$\\omega = 0$ では、どちらの距離も 1000 で $\\frac{1000^2}{1000 \\times 1000}$ = 1 倍。縦の軸を上へ歩いて $\\omega_0$ まで来ると、極 $p_1$ のすぐ横を通るので $d_1$ が約 100 まで縮みます。Q = 5 では $\\frac{1000^2}{100 \\times 1997}$ ≒ 5 倍。これが $f_0$ ≒ 159 Hz の山です。",
-            "Q を上げると極が縦の軸に近づき、$d_1$ がもっと短くなって、山が高く鋭くなります。",
             {
-              "kind": "point",
-              "text": "極が縦の軸に近いと、時間では揺れが長く残り、周波数では山が鋭い。同じ極を、2 つの見方で見ている。"
+              "label": "変わらない",
+              "why": "声は側波帯に入っているので、山の幅で変わります。"
             }
           ]
         },
         {
-          "kind": "choice",
-          "title": "Q を上げると",
+          "kind": "text",
+          "title": "選びやすさと音のよさ",
           "figure": {
-            "kind": "poles",
-            "systems": [
-              {
-                "num": [
-                  1
-                ],
-                "den": [
-                  1e-06,
-                  0.0002,
-                  1
-                ],
-                "label": "Q = 5"
-              }
+            "kind": "table",
+            "head": [
+              "Q",
+              "隣の局",
+              "声"
             ],
-            "circle": {
-              "r": 1000,
-              "label": "ω₀"
-            }
+            "rows": [
+              [
+                "高い",
+                "よく除ける",
+                "削れる"
+              ],
+              [
+                "低い",
+                "混ざる",
+                "よく通る"
+              ]
+            ]
           },
-          "question": "Q をもっと大きくすると、極はどこへ動く?",
-          "options": [
+          "body": [
+            "$Q$ が高いほど隣の局をよく除けますが、高すぎると声が削れます。局の間隔(9 kHz)と声の幅に合った $Q$ が要ります。",
             {
-              "label": "縦の軸(σ = 0)に近づく",
-              "why": "実部 $-\\frac{\\omega_0}{2Q}$ が 0 に近づき、揺れがなかなか消えません。抵抗が 0(Q が無限大)なら軸の上で、揺れが続きます([[c11-osc]])。",
-              "correct": true
-            },
-            {
-              "label": "原点に近づく",
-              "why": "極の大きさ $|s|$ は $\\omega_0$ のままです。円の上を動きます。"
-            },
-            {
-              "label": "左へ遠ざかる",
-              "why": "左へ遠ざかるのは Q を 0.5 より小さくしたときの、片方の実数の極です。"
+              "kind": "point",
+              "text": "1 段の同調回路では、選びやすさと音のよさを両立しにくい。それを解決したのが [[c15-superhet]] のスーパーヘテロダイン。"
             }
           ]
         }
       ],
       "summary": [
-        "2 次の系は $\\frac{\\omega_0^2}{s^2 + \\frac{\\omega_0}{Q}s + \\omega_0^2}$。直列 RLC は $\\omega_0 = \\frac{1}{\\sqrt{LC}}$、$Q = \\frac{1}{R}\\sqrt{\\frac{L}{C}}$。",
-        "極は半径 $\\omega_0$ の円の上。Q が大きいほど縦の軸に近づき、揺れが長く残る。",
-        "Q = 0.5 で行き過ぎがなくなる(臨界制動)。",
-        "$\\omega_0$ の sin では L と C が打ち消し合い、倍率は Q 倍。s 平面では、極のすぐ横を通る所が山になる。"
+        "$Q = \\frac{R}{\\omega_0 L}$(源の抵抗 R から入る並列 LC)。",
+        "帯域幅 $B = \\frac{f_0}{Q}$。$Q$ が高いほど鋭く、低いほど広い。",
+        "$B$ が $2f_s$ より狭いと、声の高い成分が削れる。"
+      ]
+    },
+    {
+      "id": "c15-detect",
+      "title": "検波と時定数",
+      "lead": "同調しただけでは聞こえない声を、ダイオードとコンデンサで取り出す。",
+      "stages": [
+        88
+      ],
+      "prereq": [
+        "c15-am",
+        "c11-exp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "同調しただけでは聞こえない",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "circuit",
+                "stage": 743,
+                "show": "fixed"
+              },
+              {
+                "kind": "wave",
+                "stage": 743,
+                "show": "fixed",
+                "probes": [
+                  "同調"
+                ],
+                "fromS": 0.004,
+                "toS": 0.006,
+                "yFrom": -2.6,
+                "yTo": 2.6
+              }
+            ],
+            "caption": "同調回路までの回路と、「同調」の点の電圧(声の 1 周期分の 2 ms)。OUT にはまだ何もつながっていない"
+          },
+          "body": [
+            "[[c15-q]] までで、アンテナの信号から A 局の波だけを取り出せました。グラフが、同調回路の出力(回路の「同調」の点)の電圧です。振幅が、声(500 Hz)の形に大きくなったり小さくなったりしています。",
+            "ところが、ここにイヤホンをつないでも声は聞こえません。イヤホンは、電圧に合わせて**振動板**(薄い板)を動かし、空気を揺らして音にする部品です。この波は 1 秒に 25000 回(本物の AM 放送なら 53 万〜160 万回)も向きが変わり、振動板は付いていけません。耳に聞こえるのも、およそ 20 kHz までです。",
+            "では、付いていけない振動板は、どう動くのでしょうか。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "平均が 0 だから動かない",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 2,
+              "label": "時間(声の周期 = 1)"
+            },
+            "curves": [
+              {
+                "y": "(1+0.5*sin(2*pi*x))*sin(2*pi*10*x)",
+                "label": "同調後の波"
+              },
+              {
+                "y": "0*x",
+                "label": "平均"
+              },
+              {
+                "y": "1+0.5*sin(2*pi*x)",
+                "label": "声の形",
+                "dash": true
+              }
+            ],
+            "caption": "見やすいように、搬送波を声の 10 倍の周波数で描いた"
+          },
+          "body": [
+            "速すぎる揺れに付いていけない振動板は、揺れを**ならした値**(搬送波 1 周期ごとの平均)でしか動きません。",
+            "同調後の波は、上に振れた分だけ下にも振れます。声で振幅が大きくなっても小さくなっても、平均はいつも 0 です。だから振動板は動かず、音が出ません。",
+            "[[c15-am]] の式で見ても、この波の成分は 24.5 kHz・25 kHz・25.5 kHz の 3 つだけで、500 Hz の成分は入っていません。",
+            {
+              "kind": "point",
+              "text": "声の形は波の**振幅**にあるだけで、電圧の平均には出ていない。平均が声の形で上下する波に作り替えるのが**検波**(detection)。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "検波の回路",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "circuit",
+                "stage": 743,
+                "show": "reference",
+                "highlight": [
+                  "p1",
+                  "p2",
+                  "p3"
+                ],
+                "callouts": [
+                  {
+                    "part": "p1",
+                    "text": "ダイオード"
+                  },
+                  {
+                    "part": "p3",
+                    "text": "C と R"
+                  }
+                ]
+              },
+              {
+                "kind": "blocks",
+                "blocks": [
+                  {
+                    "label": "同調回路",
+                    "sub": "局を選ぶ"
+                  },
+                  {
+                    "label": "ダイオード",
+                    "sub": "下半分を切る"
+                  },
+                  {
+                    "label": "C と R",
+                    "sub": "山をつなぐ"
+                  }
+                ],
+                "signals": [
+                  "電波",
+                  "速い揺れ",
+                  "上半分",
+                  "声の形"
+                ]
+              }
+            ]
+          },
+          "body": [
+            "ステージ 85 の検波の回路です。同調回路のあとに、ダイオード 1 つと、並べたコンデンサ・抵抗を足しただけです。働きは 2 段階に分かれます。",
+            "**ダイオード**は、同調回路から OUT へ向かう電流だけを通し、波の下半分を切り落とします。上下の打ち消し合いがなくなります。",
+            "**コンデンサと抵抗**は、残った山のてっぺんをなめらかにつなぎます。つないだ線が**包絡線**、つまり声の形です。",
+            "次の 2 枚で、ダイオードのあと、コンデンサのあとの順に波形を見ます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ダイオードを通したあと",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "circuit",
+                "stage": 743,
+                "show": "reference",
+                "remove": [
+                  "p2"
+                ],
+                "highlight": [
+                  "p1"
+                ]
+              },
+              {
+                "kind": "wave",
+                "stage": 743,
+                "show": "reference",
+                "probes": [
+                  "OUT",
+                  "同調"
+                ],
+                "fromS": 0.004,
+                "toS": 0.006,
+                "yFrom": -2.6,
+                "yTo": 2.6,
+                "remove": [
+                  "p2"
+                ]
+              }
+            ],
+            "caption": "コンデンサを外した回路と波形"
+          },
+          "body": [
+            "働きを分けて見るために、コンデンサを外しました。OUT には、同調後の波の上半分だけが出ます。山が低いのは、ダイオードが約 0.7 V を使うからです。",
+            "下半分がないので、平均はもう 0 ではありません。搬送波 1 周期ごとの平均を測ると、声に合わせて約 0.04〜0.40 V の間を上下します。声が、ならした電圧に出てきました。",
+            "ただし、1 周期ごとに 0 V へ戻るので、平均は山の高さの 1/4 ほどしかなく、小さな声です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "コンデンサで山をつないだあと",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "circuit",
+                "stage": 743,
+                "show": "reference",
+                "highlight": [
+                  "p2",
+                  "p3"
+                ]
+              },
+              {
+                "kind": "wave",
+                "stage": 743,
+                "show": "reference",
+                "probes": [
+                  "OUT",
+                  "同調"
+                ],
+                "fromS": 0.004,
+                "toS": 0.006,
+                "yFrom": -2.6,
+                "yTo": 2.6
+              }
+            ]
+          },
+          "body": [
+            "コンデンサを付けると、OUT は 0 V へ戻らず、山のてっぺんの約 0.7 V 下を、山の並びのとおりになぞる線になります。包絡線と同じ形、つまり声の形です。この電圧なら、イヤホンの振動板が声のとおりに動きます。",
+            "OUT は 0.18〜1.28 V で、ダイオードだけのとき(平均 0.04〜0.40 V)より、ずっと大きな声になりました。",
+            {
+              "kind": "point",
+              "text": "同調で局を選び、ダイオードで上半分を残し、コンデンサと抵抗で山をつなぐ。これで電波から声が取り出せる。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "2 つの条件",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "wave",
+                "stage": 743,
+                "show": "reference",
+                "probes": [
+                  "OUT",
+                  "同調"
+                ],
+                "fromS": 0.0044,
+                "toS": 0.00456,
+                "yFrom": -2.6,
+                "yTo": 2.6
+              },
+              {
+                "kind": "table",
+                "head": [
+                  "項目",
+                  "時間"
+                ],
+                "rows": [
+                  [
+                    "搬送波の 1 周期",
+                    "0.04 ms"
+                  ],
+                  [
+                    "RC",
+                    "0.2 ms"
+                  ],
+                  [
+                    "声の 1 周期",
+                    "2 ms"
+                  ]
+                ]
+              }
+            ],
+            "caption": "波形は、搬送波 4 周期分(0.16 ms)を拡大したもの"
+          },
+          "body": [
+            "山をうまくつなげるかは、コンデンサと抵抗の値で決まります。拡大すると、OUT は 2 つの動きをくり返しています。",
+            "**充電**: 同調後の波が OUT より約 0.7 V 高くなるとダイオードが電流を通し、コンデンサの電圧が、山の高さより約 0.7 V 低い所まで上がります。",
+            "**放電**: 波が下がるとダイオードは電流を通さず、コンデンサは抵抗を通して時定数 $RC$ で少しずつ放電します。",
+            "$RC$ は、搬送波の 1 周期より十分長く(次の山までに下がりすぎない)、声の 1 周期より十分短く(声の形に付いていける)します。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{1}{f_c} \\ll RC \\ll \\frac{1}{f_s}"
+            },
+            "ステージ 85 は $RC$ = 0.1 µF × 2 kΩ = 0.2 ms で、0.04 ms と 2 ms の間です。では、$RC$ は何 ms まで長くできるでしょうか。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "放電では 1 秒に何 V 下がるか",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 1,
+              "label": "時間(ms)",
+              "step": 0.2
+            },
+            "y": {
+              "from": 0,
+              "to": 1.2,
+              "step": 0.2
+            },
+            "curves": [
+              {
+                "y": "exp(-x/0.2)",
+                "label": "放電の電圧 v"
+              },
+              {
+                "y": "sqrt(1-x/0.2)^2",
+                "label": "はじめの接線",
+                "dash": true
+              }
+            ],
+            "caption": "$RC$ = 0.2 ms で、1 V から放電したとき(縦軸は V)"
+          },
+          "body": [
+            "ここからは、電圧が**下がる速さ**を「1 秒あたりに何 V 下がるか」(単位は V/s)と決めます。グラフの傾き $\\frac{dv}{dt}$ は下がるとき負なので、符号を変えた $-\\frac{dv}{dt}$ が下がる速さです。",
+            "放電中のコンデンサからは、抵抗に流れる電流 $\\frac{v}{R}$ が出ていきます。コンデンサの電流は $C\\,\\frac{dv}{dt}$ なので、",
+            {
+              "kind": "formula",
+              "tex": "C\\,\\frac{dv}{dt} = -\\frac{v}{R} \\;\\Rightarrow\\; -\\frac{dv}{dt} = \\frac{v}{RC}",
+              "caption": "放電で下がる速さ [V/s]"
+            },
+            "$v$ = 1 V、$RC$ = 0.2 ms なら $\\frac{1}{0.0002}$ = 5000 V/s、つまり 1 ms あたり 5 V の速さです。図の破線(はじめの接線)は、この速さのまま下がった場合で、0.2 ms で 1 V 分下がります。$RC$ が長いほど、ゆっくりしか下がれません。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "包絡線は 1 秒に何 V 下がるか",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 2,
+              "label": "時間(ms)",
+              "step": 0.5
+            },
+            "y": {
+              "from": -2,
+              "to": 8,
+              "step": 2
+            },
+            "curves": [
+              {
+                "y": "5*(1+0.5*sin(pi*x))",
+                "label": "放電 0.2 ms"
+              },
+              {
+                "y": "0.5*(1+0.5*sin(pi*x))",
+                "label": "放電 2 ms"
+              },
+              {
+                "y": "-0.5*pi*cos(pi*x)",
+                "label": "包絡線",
+                "dash": true
+              }
+            ],
+            "caption": "下がる速さ(縦軸は 1 ms あたりの V)。$A$ = 1 V、$m$ = 0.5、声 500 Hz"
+          },
+          "body": [
+            "付いていく相手の包絡線も、同じ「下がる速さ」で表します。包絡線 $e = A(1 + m\\sin\\omega_s t)$($A$ は振幅の真ん中、$m$ は変調度。[[c15-am]])を微分して符号を変えると、",
+            {
+              "kind": "formula",
+              "tex": "-\\frac{de}{dt} = -A\\,m\\,\\omega_s\\cos\\omega_s t",
+              "caption": "包絡線が下がる速さ [V/s]。負の所では、包絡線は上がっている"
+            },
+            "OUT が包絡線と同じ電圧 $e$ にいるとき、放電で下がる速さは、前のページの $v$ を $e$ にした $\\frac{e}{RC}$ です。図で 2 つを比べます。",
+            "$RC$ = 0.2 ms: 放電はいつも包絡線より速く下がれます。OUT は先に下がり、次の山で充電されて包絡線に戻るので、付いていけます。",
+            "$RC$ = 2 ms: 破線のほうが上の所では、包絡線のほうが速く下がります。OUT は上に取り残され、声の形が崩れます。",
+            {
+              "kind": "warn",
+              "text": "式を簡単にするため、ダイオードの 0.7 V は省いて考える。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "いつも付いていける条件",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true,
+              "label": "θ"
+            },
+            "y": {
+              "from": -3,
+              "to": 5,
+              "step": 1
+            },
+            "params": {
+              "a": 0.6283,
+              "b": 1.7321,
+              "c": 6.2832
+            },
+            "curves": [
+              {
+                "y": "1+0.5*(sin(x)+a*cos(x))",
+                "label": "0.2 ms"
+              },
+              {
+                "y": "1+0.5*(sin(x)+b*cos(x))",
+                "label": "0.55 ms"
+              },
+              {
+                "y": "1+0.5*(sin(x)+c*cos(x))",
+                "label": "2 ms"
+              }
+            ],
+            "caption": "2 つめの式の左辺($m$ = 0.5、声 500 Hz)。0 を下回る所で付いていけない"
+          },
+          "body": [
+            "条件は「放電で下がる速さが、いつも包絡線の下がる速さ以上」です。$\\theta = \\omega_s t$ と書くと、",
+            {
+              "kind": "formula",
+              "tex": "\\frac{A(1 + m\\sin\\theta)}{RC} \\ge -A\\,m\\,\\omega_s\\cos\\theta"
+            },
+            "両辺に正の数 $\\frac{RC}{A}$ を掛け、右辺を左へ移します。$A$ は消えます。",
+            {
+              "kind": "formula",
+              "tex": "1 + m\\left(\\sin\\theta + \\omega_s RC\\cos\\theta\\right) \\ge 0"
+            },
+            "括弧の中は、[[c13-trig]] の合成の公式($a = 1$、$b = \\omega_s RC$)で、振幅 $\\sqrt{1 + (\\omega_s RC)^2}$ の 1 つの sin になります。左辺がいちばん小さくなるのは、この sin が −1 のときです。",
+            {
+              "kind": "formula",
+              "tex": "1 - m\\sqrt{1 + (\\omega_s RC)^2} \\ge 0",
+              "caption": "左辺の最小値が 0 以上なら、どの θ でも成り立つ"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "RC の上限",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "RC",
+              "左辺の最小値",
+              "包絡線に"
+            ],
+            "rows": [
+              [
+                "0.2 ms",
+                "0.41",
+                "付いていける"
+              ],
+              [
+                "0.55 ms",
+                "0",
+                "ぎりぎり"
+              ],
+              [
+                "2 ms",
+                "−2.18",
+                "付いていけない"
+              ]
+            ],
+            "caption": "$m$ = 0.5、声 500 Hz のときの $1 - m\\sqrt{1 + (\\omega_s RC)^2}$"
+          },
+          "body": [
+            "前のページの式を、$RC$ について解きます。ルートの項を移項して、両辺(どちらも正)を 2 乗します。",
+            {
+              "kind": "formula",
+              "tex": "m\\sqrt{1 + (\\omega_s RC)^2} \\le 1 \\;\\Rightarrow\\; m^2\\left(1 + (\\omega_s RC)^2\\right) \\le 1"
+            },
+            "$m^2$ で割って 1 を引きます。",
+            {
+              "kind": "formula",
+              "tex": "(\\omega_s RC)^2 \\le \\frac{1}{m^2} - 1 = \\frac{1 - m^2}{m^2}"
+            },
+            "両辺のルートをとって $\\omega_s$ で割ると、",
+            {
+              "kind": "formula",
+              "tex": "RC \\le \\frac{\\sqrt{1 - m^2}}{m\\,\\omega_s}",
+              "caption": "RC の上限"
+            },
+            "声が高い($\\omega_s$ が大きい)ほど、また変調が深い($m$ が大きい)ほど、包絡線は急に下がるので、$RC$ を短くしなければなりません。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "時定数の上限",
+          "figure": {
+            "kind": "circuit",
+            "stage": 743,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3"
+            ]
+          },
+          "question": "$m$ = 0.5、声 500 Hz のとき、$RC$ の上限は何 ms?($\\sqrt{0.75}$ ≒ 0.866)",
+          "unit": "ms",
+          "answer": 0.55,
+          "hint": "$\\omega_s = 2\\pi \\times 500$ = 3142 rad/s。$\\frac{0.866}{0.5 \\times 3142}$。",
+          "explain": "$\\frac{0.866}{1571}$ = 0.00055 s = **0.55 ms**。ステージ 85 の 0.2 ms はこの内側です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "tweak",
+          "title": "コンデンサを変える",
+          "stage": 743,
+          "part": "p2",
+          "prompt": "検波のコンデンサを変えて、OUT の形を比べよう($R$ = 2 kΩ)。",
+          "options": [
+            {
+              "label": "0.01 µF(0.02 ms)",
+              "value": 1e-08
+            },
+            {
+              "label": "0.1 µF(0.2 ms)",
+              "value": 1e-07
+            },
+            {
+              "label": "1 µF(2 ms)",
+              "value": 1e-06
+            }
+          ],
+          "view": "wave",
+          "probe": "OUT",
+          "fromS": 0.002
+        },
+        {
+          "kind": "choice",
+          "title": "2 ms では",
+          "figure": {
+            "kind": "wave",
+            "stage": 743,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.002
+          },
+          "question": "1 µF($RC$ = 2 ms)にすると OUT は?",
+          "options": [
+            {
+              "label": "下がる所で付いていけず、揺れが小さくなる",
+              "why": "2 ms は上限 0.55 ms を超えています。包絡線が下がる所で放電が間に合わず、OUT は 0.52〜1.03 V しか揺れません(0.2 ms では 0.18〜1.28 V)。",
+              "correct": true
+            },
+            {
+              "label": "搬送波のギザギザが大きく残る",
+              "why": "ギザギザが大きくなるのは、$RC$ が搬送波の周期に近い 0.01 µF のほうです。"
+            },
+            {
+              "label": "何も変わらない",
+              "why": "放電で下がる速さは $\\frac{v}{RC}$ [V/s] なので、$RC$ を変えると、付いていけるかどうかが変わります。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "wave",
+            "stage": 743,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "set": {
+              "p2": 1e-06
+            },
+            "fromS": 0.002
+          }
+        },
+        {
+          "kind": "text",
+          "title": "0.7 V 下がる",
+          "figure": {
+            "kind": "wave",
+            "stage": 743,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.002,
+            "marks": [
+              {
+                "v": 1.28,
+                "text": "1.28 V"
+              }
+            ]
+          },
+          "body": [
+            "検波の回路をつないだときの同調回路の揺れの山は約 2.0 V(検波の回路へ電流が流れるので、つなぐ前の約 2.3 V より少し低い)、OUT の山は 1.28 V です。ダイオードは 0.7 V 分を自分で使うので、OUT は山より約 0.7 V 低くなります。",
+            "揺れの山が 0.7 V に届かない弱い局は、ダイオードを通りません([[c15-germa]])。"
+          ]
+        }
+      ],
+      "summary": [
+        "同調後の波は平均が 0 なので、そのままでは音にならない。",
+        "検波は、ダイオードで上半分を通し、コンデンサと抵抗で山をつないで包絡線(声の形)を取り出す。",
+        "$\\frac{1}{f_c} \\ll RC \\ll \\frac{1}{f_s}$。",
+        "包絡線に付いていく上限は $RC \\le \\frac{\\sqrt{1 - m^2}}{m\\,\\omega_s}$(合成の公式で導く)。"
+      ]
+    },
+    {
+      "id": "c15-germa",
+      "title": "ゲルマラジオと弱い電波",
+      "lead": "電池のいらないラジオと、ダイオードの 0.7 V の壁。",
+      "stages": [
+        89,
+        91
+      ],
+      "prereq": [
+        "c15-detect"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "電池のいらないラジオ",
+          "figure": {
+            "kind": "circuit",
+            "stage": 744,
+            "show": "reference",
+            "caption": "ゲルマラジオに弱い電波"
+          },
+          "body": [
+            "ステージ 86 のゲルマラジオは、同調回路・ダイオード・コンデンサと抵抗だけで、電池を使いません。イヤホンを鳴らす電力は、すべてアンテナが受けた電波から来ます。",
+            "名前は、昔ゲルマニウムのダイオードを使ったことから来ています。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "弱い電波",
+          "figure": {
+            "kind": "wave",
+            "stage": 744,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.002
+          },
+          "body": [
+            "図は、ゲルマラジオに、ステージ 88 の遠くの C 局(20 kHz、振幅 0.4 V)が届いた場合です。同調回路の揺れは ±0.38 V しかありません。",
+            "ダイオードは、両端の電圧が 0.7 V を超えないと電流を流しません。だから OUT は、ずっと 0 V のままです。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "0.7 V に届かない",
+          "figure": {
+            "kind": "circuit",
+            "stage": 744,
+            "show": "reference",
+            "highlight": [
+              "p2"
+            ]
+          },
+          "question": "同調回路の揺れが ±0.38 V のとき、検波の OUT は?",
+          "options": [
+            {
+              "label": "0 V のまま",
+              "why": "山の 0.38 V でもダイオードの 0.7 V に届かないので、コンデンサは充電されません。",
+              "correct": true
+            },
+            {
+              "label": "0.38 V の声が出る",
+              "why": "ダイオードは 0.7 V 分を使うので、0.38 V では通りません。"
+            },
+            {
+              "label": "0.38 − 0.7 = −0.32 V",
+              "why": "ダイオードは逆向きには流さないので、負にはなりません。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "強い局なら",
+          "figure": {
+            "kind": "wave",
+            "stage": 743,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.002
+          },
+          "question": "強い A 局(ステージ 85)では、同調回路の山が 2.0 V でした。OUT の山はおよそ何 V?",
+          "unit": "V",
+          "answer": 1.3,
+          "hint": "ダイオードの 0.7 V を引きます。",
+          "explain": "2.0 − 0.7 = **1.3 V**。回路では 1.28 V です([[c15-detect]])。",
+          "tolerance": 0.05
+        },
+        {
+          "kind": "text",
+          "title": "本物のゲルマニウム",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "ダイオード",
+              "通り始める電圧"
+            ],
+            "rows": [
+              [
+                "シリコン",
+                "0.7 V"
+              ],
+              [
+                "ショットキー",
+                "約 0.3 V"
+              ],
+              [
+                "ゲルマニウム",
+                "約 0.2 V"
+              ]
+            ]
+          },
+          "body": [
+            "このシミュレータのダイオードは、0.7 V(シリコン)で通り始めます。本物のゲルマニウムのダイオードは約 0.2 V で通り始めるので、弱い電波でも少し聞こえます。",
+            "ショットキーダイオード(約 0.3 V)も、ラジオの検波によく使われます。",
+            {
+              "kind": "warn",
+              "text": "本物のアンテナが受ける電波は、ふつう数 mV〜数百 mV。0.7 V のダイオードでは、ほとんどの局が聞こえない。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "弱い局を聞くには",
+          "figure": {
+            "kind": "circuit",
+            "stage": 746,
+            "show": "reference",
+            "highlight": [
+              "p7"
+            ]
+          },
+          "body": [
+            "同調回路の揺れを、ダイオードの前で大きくすれば通ります。それが [[c15-preamp]](ステージ 88)のやり方です。",
+            {
+              "kind": "point",
+              "text": "電池のいらないゲルマラジオでは、増やす力がない。弱い局には、電池で動くアンプが要る。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "ゲルマラジオは電波の電力だけでイヤホンを鳴らす。",
+        "ダイオードは 0.7 V に届かない揺れを通さない(本物のゲルマニウムは約 0.2 V)。"
+      ]
+    },
+    {
+      "id": "c15-coupling",
+      "title": "直流を切るコンデンサ",
+      "lead": "結合コンデンサはハイパスフィルタ。",
+      "stages": [
+        90
+      ],
+      "prereq": [
+        "c13-lpf"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "検波の出力の直流",
+          "figure": {
+            "kind": "wave",
+            "stage": 745,
+            "show": "reference",
+            "probes": [
+              "検波"
+            ],
+            "fromS": 0.002,
+            "marks": [
+              {
+                "v": 0.81,
+                "text": "平均 0.81 V"
+              }
+            ]
+          },
+          "body": [
+            "検波の出力は、平均 0.81 V の上で声の形に揺れます(図はステージ 87 の回路)。",
+            "このままアンプに入れると、直流も 5.7 倍されてスピーカーに流れます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "結合コンデンサ",
+          "figure": {
+            "kind": "wave",
+            "stage": 745,
+            "show": "reference",
+            "probes": [
+              "+ 入力"
+            ],
+            "fromS": 0.002
+          },
+          "body": [
+            "検波の出力とオペアンプの + 入力の間にコンデンサ(0.22 µF)、+ 入力と GND の間に抵抗(2 kΩ)を入れました。**結合コンデンサ**(coupling capacitor)といいます。",
+            "[[c13-lpf]] の R と C を入れ替えた形で、ハイパスフィルタです。直流($f$ = 0)は通さず、+ 入力は 0 V を中心に揺れます。",
+            {
+              "kind": "formula",
+              "tex": "H = \\frac{j\\omega RC}{1 + j\\omega RC},\\quad f_\\mathrm{c} = \\frac{1}{2\\pi RC}"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "カットオフ",
+          "figure": {
+            "kind": "illust",
+            "name": "coupling-hpf",
+            "alt": "検波の出力からコンデンサ 0.22 µF を通って + 入力につながり、+ 入力と GND の間に 2 kΩ の抵抗が入ったハイパスフィルタの図"
+          },
+          "question": "コンデンサ 0.22 µF と抵抗 2 kΩ でつくるハイパスフィルタのカットオフ周波数は何 Hz?",
+          "unit": "Hz",
+          "answer": 362,
+          "hint": "$RC$ = 0.22 µF × 2 kΩ = 0.44 ms。$\\frac{1}{2\\pi \\times 0.00044}$。",
+          "explain": "$\\frac{1}{0.002765}$ ≒ **362 Hz**。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "number",
+          "title": "声はどれだけ通る",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "illust",
+                "name": "coupling-hpf",
+                "alt": "検波の出力からコンデンサ 0.22 µF を通って + 入力につながり、+ 入力と GND の間に 2 kΩ の抵抗が入ったハイパスフィルタの図"
+              },
+              {
+                "kind": "bode",
+                "curves": [
+                  {
+                    "num": [
+                      "R*C",
+                      0
+                    ],
+                    "den": [
+                      "R*C",
+                      1
+                    ],
+                    "label": "結合 C"
+                  }
+                ],
+                "fMin": 10,
+                "fMax": 10000,
+                "params": {
+                  "R": 2000,
+                  "C": 2.2e-07
+                },
+                "gain": "ratio",
+                "marks": [
+                  {
+                    "f": 500,
+                    "text": "声 500 Hz"
+                  }
+                ]
+              }
+            ]
+          },
+          "question": "前の問題の $f_\\mathrm{c}$ = 362 Hz のフィルタで、声 500 Hz での $|H|$ は?($\\frac{f}{f_\\mathrm{c}}$ = 1.38、$\\sqrt{1 + 1.38^2}$ ≒ 1.70)",
+          "unit": "倍",
+          "answer": 0.81,
+          "hint": "$|H| = \\frac{\\omega RC}{\\sqrt{1 + (\\omega RC)^2}}$、$\\omega RC = \\frac{f}{f_\\mathrm{c}}$。",
+          "explain": "$\\frac{1.38}{1.70}$ ≒ **0.81 倍**(−1.8 dB)。少し弱くなりますが、直流は 0 にできます。",
+          "tolerance": 0.03
+        },
+        {
+          "kind": "text",
+          "title": "周波数特性",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  "R*C",
+                  0
+                ],
+                "den": [
+                  "R*C",
+                  1
+                ],
+                "label": "結合 C"
+              }
+            ],
+            "fMin": 10,
+            "fMax": 10000,
+            "params": {
+              "R": 2000,
+              "C": 2.2e-07
+            },
+            "gain": "db",
+            "phase": true,
+            "marks": [
+              {
+                "f": 362,
+                "text": "fc"
+              },
+              {
+                "f": 500,
+                "text": "声 500 Hz"
+              }
+            ]
+          },
+          "body": [
+            "結合コンデンサのボード線図です。362 Hz より十分下では、周波数が $\\frac{1}{10}$ になるごとに 20 dB ずつ下がり(電圧は $\\frac{1}{10}$ 倍)、直流に近づくほど 0 倍に近づきます。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "大きなコンデンサなら",
+          "figure": {
+            "kind": "wave",
+            "stage": 745,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "set": {
+              "p1": 1e-05
+            },
+            "fromS": 0.002,
+            "caption": "結合コンデンサを 0.22 µF から 10 µF にしたときの OUT(スピーカーにかかる電圧)"
+          },
+          "question": "結合コンデンサを 10 µF にしたときの OUT です。シミュレータの 6 ms のグラフから、何が分かる?",
+          "options": [
+            {
+              "label": "0 V より上に偏っていて、直流が抜けきっていない",
+              "why": "$f_\\mathrm{c}$ は 8 Hz に下がり声はよく通りますが、たまった直流が抜けるのに $RC$ = 20 ms かかります。6 ms の間は + 入力に約 0.5 V の直流が残り、OUT は 0.2〜6.7 V、スピーカーは 1.56 W で焼けます。",
+              "correct": true
+            },
+            {
+              "label": "0 V を中心に揺れていて、声がよく通っている",
+              "why": "0.22 µF のときの姿です(−1.9〜+3.2 V)。グラフの OUT は 0 V に戻らず、ずっと正の側にあります。"
+            },
+            {
+              "label": "ほとんど揺れていなくて、声が通っていない",
+              "why": "声は通っています。OUT は 0.2〜6.7 V の幅で、声の形に揺れています。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "スピーカーに直流を流さない",
+          "figure": {
+            "kind": "wave",
+            "stage": 745,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.002,
+            "caption": "0.22 µF のときの OUT(スピーカーにかかる電圧)。0 V を中心に揺れ、平均は 0 V"
+          },
+          "body": [
+            "0.22 µF なら、OUT は −1.9〜+3.2 V で、平均は 0 V です。結合コンデンサを適切な値にすることで、直流成分を除去し、アンプ、スピーカーを守ることができます。",
+            {
+              "kind": "point",
+              "text": "本物のアンプの入力にも、たいてい結合コンデンサがある。直流のずれを次の段へ伝えないため。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "結合コンデンサと GND への抵抗はハイパスフィルタ。$f_\\mathrm{c} = \\frac{1}{2\\pi RC}$。",
+        "直流を切り、声だけを次の段へ渡す。$f_\\mathrm{c}$ は声より低く、時定数は長すぎないように。"
+      ]
+    },
+    {
+      "id": "c15-preamp",
+      "title": "増幅してから検波",
+      "lead": "弱い揺れは、ダイオードの前で大きくする。",
+      "stages": [
+        91
+      ],
+      "prereq": [
+        "c15-germa",
+        "c14-opamp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "順番が大事",
+          "figure": {
+            "kind": "wave",
+            "stage": 746,
+            "show": "reference",
+            "probes": [
+              "OUT"
+            ],
+            "fromS": 0.002
+          },
+          "body": [
+            "ステージ 88 では、同調回路の揺れ(±0.38 V)を 11 倍の非反転増幅で ±4.2 V にしてから、ダイオードで検波します。",
+            "OUT は約 1.2〜3.4 V で、C 局の声(1000 Hz)の形です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "何倍に大きくなる?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 746,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3"
+            ],
+            "tagOut": [
+              "同調",
+              "増幅後"
+            ]
+          },
+          "question": "同調回路の山は 0.38 V、増幅後の山は 4.2 V です。増幅後は、増幅前の何倍?",
+          "unit": "倍",
+          "answer": 11,
+          "hint": "$4.2 \\div 0.38$。",
+          "explain": "$4.2 \\div 0.38$ ≒ **11 倍**。回路でも、$1 + 10\\,\\mathrm{k\\Omega} \\div 1\\,\\mathrm{k\\Omega}$ = 11 倍です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "ダイオードを通せる大きさに",
+          "figure": {
+            "kind": "wave",
+            "stage": 746,
+            "show": "reference",
+            "probes": [
+              "増幅後"
+            ],
+            "fromS": 0.0055
+          },
+          "body": [
+            "同調回路の小さな振幅(0.38 V)は、そのままではダイオードの 0.7 V に届きません。",
+            "ダイオードの前で増幅すると、山は約 4 V になります。0.7 V を大きく超えるので、ダイオードを通り、検波できます。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "後ろで増幅したら",
+          "figure": {
+            "kind": "circuit",
+            "stage": 744,
+            "show": "reference",
+            "caption": "検波だけ: OUT は 0 V"
+          },
+          "question": "アンプをダイオードの後ろ(検波のあと)に置くと?",
+          "options": [
+            {
+              "label": "何も聞こえない",
+              "why": "ダイオードの前で 0.38 V しかないので、検波の出力は 0 V です([[c15-germa]])。0 V を何倍しても 0 V です。",
+              "correct": true
+            },
+            {
+              "label": "前に置くのと同じ",
+              "why": "ダイオードは 0.7 V より小さい揺れを捨ててしまいます。捨てたものは、後ろでは取り戻せません。"
+            },
+            {
+              "label": "11 倍の声になる",
+              "why": "検波で声が取り出せていないので、増やすものがありません。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "同調回路をこわさない",
+          "figure": {
+            "kind": "circuit",
+            "stage": 746,
+            "show": "reference",
+            "highlight": [
+              "p7"
+            ]
+          },
+          "body": [
+            "オペアンプの + 入力には電流が流れない([[c14-opamp]])ので、つないでも同調回路の揺れは変わりません(増幅のあるなしで同じ ±0.38 V)。",
+            "もし入力が電流を食うと、同調回路に抵抗を並べたのと同じで、$Q$ が下がります([[c15-q]])。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "本物のラジオでは",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "ラジオ",
+              "搬送波"
+            ],
+            "rows": [
+              [
+                "本物",
+                "約 1 MHz"
+              ],
+              [
+                "シミュレータ",
+                "20〜40 kHz"
+              ]
+            ]
+          },
+          "body": [
+            "本物の AM ラジオの搬送波は約 1 MHz で、シミュレータの搬送波より 40 倍ほど速い揺れです。ふつうのオペアンプでは追いつけないので、高い周波数用のトランジスタで増幅します(**高周波増幅**)。",
+            {
+              "kind": "warn",
+              "text": "このシミュレータのオペアンプは、どんなに速い揺れにも追いつく理想の部品。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "ダイオードの 0.7 V に届かない揺れは、検波の前で増幅する。",
+        "オペアンプの入力は電流を食わないので、同調回路の $Q$ を下げない。"
+      ]
+    },
+    {
+      "id": "c15-superhet",
+      "title": "スーパーヘテロダイン",
+      "lead": "窓(同調回路)は固定して、聞きたい局のほうを窓まで動かす。",
+      "stages": [],
+      "prereq": [
+        "c13-trig",
+        "c15-q"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "窓を動かすか、局を動かすか",
+          "figure": {
+            "kind": "illust",
+            "name": "superhet-idea",
+            "alt": "周波数の軸が 2 本。上は、窓が A 局から B 局へ動く。下は、窓が低い周波数に固定され、A 局が窓の中へ動く"
+          },
+          "body": [
+            "[[c15-q]] の同調回路は、周波数の軸に開いた**窓**のようなものです。窓に入った局だけが通ります。聞く局を変えるときは、可変コンデンサを回して、窓を局の所まで動かしました。",
+            "ところが、同調回路 1 つでは、すぐ隣の周波数の局が少し混ざります。きれいに除くには同調回路を何段も重ねますが、すると局を変えるたびに、全部の窓をぴったりそろえて動かさなければなりません。これは大変です。",
+            "逆に考えます。**窓は 1 か所に固定して、聞きたい局のほうを窓まで動かす**のです。これが**スーパーヘテロダイン**(superheterodyne)です。窓が動かないので、何段重ねても合わせ直す必要がありません。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "全体の流れ",
+          "figure": {
+            "kind": "illust",
+            "name": "superhet-flow",
+            "alt": "アンテナ、掛け算、同調回路、検波の順に矢印でつながる。掛け算には、下から局部発振もつながる"
+          },
+          "body": [
+            "ラジオの中で一定の sin の波を作り、アンテナの信号に**掛け算**します。すると、局の周波数がずれます(なぜずれるかは次のページ)。ずらしたあとは、固定した同調回路で選び、[[c15-detect]] と同じ検波で声を取り出します。",
+            "新しい言葉は 2 つだけです。",
+            "**局部発振**(local oscillator): ラジオの中で作る、掛け算の相手の sin。放送局の電波ではありません。",
+            "**中間周波数**(intermediate frequency、略して **IF**): 局をずらして持っていく先の、決まった周波数。窓を固定する場所です。この単元では 11.4 kHz にします。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "掛け算すると周波数がずれる",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "plot",
+                "x": {
+                  "from": 0,
+                  "to": 1,
+                  "label": "時間 [s]"
+                },
+                "y": {
+                  "from": -1.2,
+                  "to": 1.2,
+                  "step": 0.5
+                },
+                "curves": [
+                  {
+                    "y": "sin(2*pi*10*x)",
+                    "label": "10 Hz"
+                  },
+                  {
+                    "y": "sin(2*pi*8*x)",
+                    "label": "8 Hz"
+                  }
+                ]
+              },
+              {
+                "kind": "plot",
+                "x": {
+                  "from": 0,
+                  "to": 1,
+                  "label": "時間 [s]"
+                },
+                "y": {
+                  "from": -1.2,
+                  "to": 1.2,
+                  "step": 0.5
+                },
+                "curves": [
+                  {
+                    "y": "sin(2*pi*10*x)*sin(2*pi*8*x)",
+                    "label": "掛け算した波"
+                  },
+                  {
+                    "y": "0.5*cos(2*pi*2*x)",
+                    "label": "差の 2 Hz",
+                    "dash": true
+                  }
+                ]
+              }
+            ],
+            "caption": "10 Hz と 8 Hz の波と、その 2 つを掛け算した波"
+          },
+          "body": [
+            "見やすい数で試します。10 Hz と 8 Hz の sin を掛け算すると、もとの 2 つとは違う波になります。破線のまわりを細かく揺れる波です。",
+            "破線は 10 − 8 = **2 Hz** の波、細かい揺れは 10 + 8 = **18 Hz** の波です。掛け算すると、周波数の**差**と**和**の 2 つの波が出てきます。[[c13-trig]] の、積を和にする公式のとおりです。",
+            {
+              "kind": "formula",
+              "tex": "\\sin\\alpha\\,\\sin\\beta = \\frac{1}{2}\\cos(\\alpha - \\beta) - \\frac{1}{2}\\cos(\\alpha + \\beta)",
+              "caption": "$\\alpha$ が 10 Hz、$\\beta$ が 8 Hz の波の角"
+            },
+            {
+              "kind": "point",
+              "text": "掛ける相手の周波数を選べば、差の周波数を好きな所に作れる。これで局をずらす。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "A 局はどこへ動く?",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "波",
+              "周波数"
+            ],
+            "rows": [
+              [
+                "A 局",
+                "25 kHz"
+              ],
+              [
+                "局部発振",
+                "36.4 kHz"
+              ],
+              [
+                "差",
+                "?"
+              ],
+              [
+                "和",
+                "61.4 kHz"
+              ]
+            ],
+            "hl": [
+              2
+            ]
+          },
+          "question": "A 局の周波数は 25 kHz です。36.4 kHz の局部発振と掛け算すると、**差**の周波数は何 kHz?",
+          "unit": "kHz",
+          "answer": 11.4,
+          "tolerance": 0.005,
+          "hint": "大きいほうから小さいほうを引きます。",
+          "explain": "36.4 − 25 = **11.4 kHz**。窓を固定した中間周波数(IF)と同じです。A 局が窓の中に入りました。"
+        },
+        {
+          "kind": "text",
+          "title": "ずらしても声は残る",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "plot",
+                "x": {
+                  "from": 0,
+                  "to": 2,
+                  "label": "時間(声の周期 = 1)"
+                },
+                "y": {
+                  "from": -1.6,
+                  "to": 1.6,
+                  "step": 0.5
+                },
+                "curves": [
+                  {
+                    "y": "(1+0.5*sin(2*pi*x))*sin(2*pi*20*x)",
+                    "label": "A 局の波"
+                  },
+                  {
+                    "y": "1+0.5*sin(2*pi*x)",
+                    "label": "声の形",
+                    "dash": true
+                  }
+                ]
+              },
+              {
+                "kind": "plot",
+                "x": {
+                  "from": 0,
+                  "to": 2,
+                  "label": "時間(声の周期 = 1)"
+                },
+                "y": {
+                  "from": -1.6,
+                  "to": 1.6,
+                  "step": 0.5
+                },
+                "curves": [
+                  {
+                    "y": "0.5*(1+0.5*sin(2*pi*x))*cos(2*pi*9*x)",
+                    "label": "差の波"
+                  },
+                  {
+                    "y": "0.5*(1+0.5*sin(2*pi*x))",
+                    "label": "声の形",
+                    "dash": true
+                  }
+                ]
+              }
+            ],
+            "caption": "もとの波と、掛け算で出た差の波。見やすいように、揺れの回数を減らして描いた"
+          },
+          "body": [
+            "周波数を変えて、声は壊れないのでしょうか。AM の声は、波の**振幅**の形に入っています([[c15-am]])。式で見ると、声は括弧の中です。",
+            {
+              "kind": "formula",
+              "tex": "\\left(1 + m\\,\\sin\\omega_s t\\right)\\,\\sin\\omega_c t",
+              "caption": "A 局の波。$\\omega_s$ は声、$\\omega_c$ は搬送波の角周波数"
+            },
+            "ここに局部発振 $\\sin\\omega_\\mathrm{LO}t$ を掛けます。差と和に変わるのは、後ろの $\\sin\\omega_c t$ との掛け算だけです。括弧は、そのまま外に残ります。",
+            {
+              "kind": "formula",
+              "tex": "\\left(1 + m\\,\\sin\\omega_s t\\right)\\,\\frac{1}{2}\\cos(\\omega_\\mathrm{LO} - \\omega_c)t",
+              "caption": "掛け算で出た差の波"
+            },
+            "図でも、中の揺れはゆっくりになりましたが、破線(声の形)の上下のしかたは同じです。全体の大きさは半分になります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "窓を通るのは A 局だけ",
+          "figure": {
+            "kind": "illust",
+            "name": "superhet-shift",
+            "alt": "掛け算の前は A 局 25 kHz、B 局 40 kHz、局部発振 36.4 kHz。掛け算のあとは B 局 3.6 kHz、A 局 11.4 kHz、A 局 61.4 kHz、B 局 76.4 kHz になり、窓は 11.4 kHz にある"
+          },
+          "body": [
+            "アンテナには、40 kHz の B 局も一緒に届いています。B 局も同じ局部発振と掛け算されるので、やはりずれます。",
+            {
+              "kind": "table",
+              "head": [
+                "局",
+                "差",
+                "和"
+              ],
+              "rows": [
+                [
+                  "A 局 25 kHz",
+                  "11.4 kHz",
+                  "61.4 kHz"
+                ],
+                [
+                  "B 局 40 kHz",
+                  "3.6 kHz",
+                  "76.4 kHz"
+                ]
+              ],
+              "caption": "局部発振 36.4 kHz との差と和。B 局の差は 40 − 36.4 = 3.6"
+            },
+            "掛け算のあとには、4 つの周波数が出ます。11.4 kHz の窓に入るのは、A 局の差だけです。ほかの 3 つは窓の外なので、同調回路で弱められます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "回路で見る",
+          "figure": {
+            "kind": "circuit",
+            "stage": 747,
+            "show": "reference",
+            "highlight": [
+              "m1",
+              "l1",
+              "p1",
+              "r1"
+            ],
+            "callouts": [
+              {
+                "part": "m1",
+                "text": "掛け算"
+              },
+              {
+                "part": "l1",
+                "text": "同調回路"
+              }
+            ]
+          },
+          "body": [
+            "流れの図を回路にしたものです。検波は [[c15-detect]] と同じなので、ここでは IF の点までを見ます。",
+            "**アンテナ**: A 局(搬送波 25 kHz、声 500 Hz)と B 局(搬送波 40 kHz、声 750 Hz)の信号が、どちらも搬送波の振幅 1 V で届きます。",
+            "**局部発振と掛け算**: 掛け算をするのは乗算器です。2 つの入力の電圧を掛けて、10 で割った電圧を出します。局部発振を振幅 10 V にしたので、÷10 と打ち消し合います。",
+            "**同調回路**: 88 µH のコイルと 2.2 µF のコンデンサの並列が、固定した窓です。47 Ω は、[[c15-q]] の $R$ と同じ役目の抵抗です。",
+            {
+              "kind": "warn",
+              "text": "本物の AM ラジオの中間周波数は 455 kHz。シミュレータでは周波数を約 1/40 に縮めているので、455 ÷ 40 ≒ 11.4 kHz にした。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "窓の位置を確かめる",
+          "figure": {
+            "kind": "circuit",
+            "stage": 747,
+            "show": "reference",
+            "highlight": [
+              "l1",
+              "p1"
+            ]
+          },
+          "question": "コイル 88 µH とコンデンサ 2.2 µF の同調回路の共振周波数は何 kHz?($\\sqrt{LC} = \\sqrt{88\\times10^{-6} \\times 2.2\\times10^{-6}}$ ≒ 1.39 × 10⁻⁵)",
+          "unit": "kHz",
+          "answer": 11.4,
+          "hint": "$f_0 = \\frac{1}{2\\pi\\sqrt{LC}}$([[c15-resonance]])。",
+          "explain": "$\\frac{1}{2\\pi \\times 1.39\\times10^{-5}}$ ≒ 11400 Hz = **11.4 kHz**。中間周波数と同じなので、ずらした A 局がここを通ります。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "波形で確かめる",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "wave",
+                "stage": 747,
+                "show": "reference",
+                "probes": [
+                  "アンテナ"
+                ],
+                "fromS": 0.002
+              },
+              {
+                "kind": "wave",
+                "stage": 747,
+                "show": "reference",
+                "probes": [
+                  "IF"
+                ],
+                "fromS": 0.002,
+                "marks": [
+                  {
+                    "t": 0.0027,
+                    "text": "山"
+                  },
+                  {
+                    "t": 0.0047,
+                    "text": "山"
+                  }
+                ]
+              }
+            ],
+            "caption": "アンテナの点の電圧と、IF の点の電圧"
+          },
+          "body": [
+            "アンテナの点では A 局と B 局が重なっていて、どちらの声の形なのか分かりません。",
+            "IF の点では、振幅が 2 ms(0.002 秒)ごとに大きくなったり小さくなったりしています。1 秒に 500 回なので、A 局の声(500 Hz)の形です。A 局だけが窓を通りました。",
+            "あとは [[c15-detect]] と同じように、ダイオードとコンデンサ・抵抗で検波すれば、A 局の声が出ます。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "B 局を聞くには",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "聞きたい局",
+              "局部発振",
+              "差(IF)"
+            ],
+            "rows": [
+              [
+                "A 局 25 kHz",
+                "36.4 kHz",
+                "11.4 kHz"
+              ],
+              [
+                "B 局 40 kHz",
+                "?",
+                "11.4 kHz"
+              ]
+            ],
+            "hl": [
+              1
+            ]
+          },
+          "question": "窓は 11.4 kHz に固定したままです。B 局(40 kHz)を 11.4 kHz にずらすには、局部発振を何 kHz にする?(局部発振は、聞きたい局より高くします)",
+          "unit": "kHz",
+          "answer": 51.4,
+          "hint": "局部発振 − 40 = 11.4 です。",
+          "explain": "40 + 11.4 = **51.4 kHz**。同調回路には触らず、局部発振の周波数を変えるだけで局を選べます。",
+          "tolerance": 0.005
+        },
+        {
+          "kind": "tweak",
+          "title": "局部発振で局を選ぶ",
+          "stage": 747,
+          "part": "v2",
+          "prompt": "局部発振の周波数を変えて、IF の点の波を比べよう。振幅の山の間隔が 2 ms なら A 局(声 500 Hz)、約 1.3 ms なら B 局(声 750 Hz)です。",
+          "options": [
+            {
+              "label": "36.4 kHz",
+              "hz": 36400
+            },
+            {
+              "label": "51.4 kHz",
+              "hz": 51400
+            }
+          ],
+          "view": "wave",
+          "probe": "IF",
+          "fromS": 0.002
+        },
+        {
+          "kind": "choice",
+          "title": "窓を固定できる理由",
+          "figure": {
+            "kind": "illust",
+            "name": "superhet-flow",
+            "alt": "アンテナ、掛け算、同調回路、検波の順に矢印でつながる。掛け算には、下から局部発振もつながる"
+          },
+          "question": "スーパーヘテロダインで、掛け算のあとの同調回路をいつも同じ周波数のままにできるのはなぜ?",
+          "options": [
+            {
+              "label": "どの局も、局部発振の周波数を変えれば同じ中間周波数にずらせるから",
+              "correct": true,
+              "why": "聞きたい局が変わったら、局部発振を「局 + 中間周波数」に合わせます。局はいつも同じ窓に入るので、窓は動かさなくて済みます。"
+            },
+            {
+              "label": "どの局も、電波の周波数が同じだから",
+              "why": "電波の周波数は局ごとに違います(A 局 25 kHz、B 局 40 kHz)。同じになるのは、掛け算でずらしたあとです。"
+            },
+            {
+              "label": "掛け算すると、声の周波数が変わるから",
+              "why": "ずれるのは搬送波の周波数です。声は振幅の形に残り、周波数は変わりません。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "弱点: 反対側の局も入る",
+          "figure": {
+            "kind": "illust",
+            "name": "superhet-image",
+            "alt": "局部発振 36.4 kHz をはさんで、低い側に A 局 25 kHz、高い側に別の局 47.8 kHz。どちらも局部発振との差は 11.4 kHz"
+          },
+          "body": [
+            "差が 11.4 kHz になる周波数は、局部発振の低い側と高い側に 1 つずつあります。もし 47.8 kHz にも局があると、47.8 − 36.4 = 11.4 kHz となり、A 局と一緒に窓を通ってしまいます。",
+            "この反対側の周波数を**イメージ周波数**(image frequency)といいます。掛け算したあとでは同じ 11.4 kHz なので、もう分けられません。掛け算の**前**に除きます。",
+            {
+              "kind": "point",
+              "text": "アンテナのすぐあとに、A 局のあたりだけを通す同調回路を 1 つ置く。イメージ周波数は A 局から中間周波数の 2 倍(22.8 kHz)も離れているので、1 つでも十分に弱められる。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "本物のラジオでは",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "聞きたい局",
+              "局部発振",
+              "差(IF)"
+            ],
+            "rows": [
+              [
+                "594 kHz",
+                "1049 kHz",
+                "455 kHz"
+              ],
+              [
+                "954 kHz",
+                "1409 kHz",
+                "455 kHz"
+              ],
+              [
+                "1242 kHz",
+                "1697 kHz",
+                "455 kHz"
+              ]
+            ],
+            "caption": "局部発振 = 聞きたい局 + 455 kHz"
+          },
+          "body": [
+            "ラジオの選局のつまみを回すと、局部発振の周波数が変わります。どの局を選んでも、掛け算のあとはいつも 455 kHz です。",
+            "窓を 455 kHz に固定できるので、455 kHz 専用の同調回路を何段も重ねられます。こうして、9 kHz 隣の局をしっかり除き、声の幅はそのまま通す窓を作れます([[c15-q]] の「選びやすさと音のよさ」の両立)。",
+            "つまみは、アンテナのすぐあとの同調回路も一緒に動かします。こちらはイメージ周波数を除くためのもので、ぴったり合っていなくても働きます。"
+          ]
+        }
+      ],
+      "summary": [
+        "局部発振と掛け算すると、局の周波数が差と和にずれる。声の形は振幅に残る。",
+        "差をいつも同じ中間周波数(IF)にすれば、窓(同調回路)は固定のままでよい。",
+        "局を変えるときは、局部発振を「聞きたい局 + IF」に合わせる。",
+        "反対側のイメージ周波数は、掛け算の前の同調回路で除く。"
       ]
     }
   ]

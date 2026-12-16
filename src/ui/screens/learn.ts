@@ -57,7 +57,7 @@ function appliedPartHead(): HTMLElement {
     'div',
     { class: 'learn-part' },
     h('h2', { class: 'learn-part-head' }, '応用編'),
-    h('p', { class: 'learn-part-lead' }, '高校の範囲を超えて学びたい人向けです。微分・積分・複素数などの数式を使います。数学の章から読むとわかりやすくなります。'),
+    h('p', { class: 'learn-part-lead' }, '高校の範囲を超えて学びたい人向けです。微分・積分・複素数などの数式を使います。最初の「回路の定理」は四則と連立方程式だけで読めます。そのあとは、数学の章から読むとわかりやすくなります。'),
   );
 }
 

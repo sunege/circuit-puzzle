@@ -8,14 +8,15 @@
 
 - 応用編(T317): `ChapterDef.applied?: true`(第 11 章〜。`worlds` が空でよいのはこの章だけ)、`LessonDef.prereq?: string[]`(前に並ぶ単元の id。1〜3 個)。`learn/chapters.ts` の `checkChapterOrder(chapters)`(章の id は 1 から順・応用編のあとに基本は不正。`allChapters` が呼ぶ)。単元の面の id は 700〜799(応用編。`APPLIED_LESSON_STAGE_ID_MIN/MAX`)と 800〜899。画面: 一覧の最初の応用編の章の前に `div.learn-part`(`h2.learn-part-head`・`p.learn-part-lead`)、目次の `sub` は「応用・単元 N」、行に `span.learn-prereq`、単元の 1 枚目のカードの上に `div.learn-prereq-box`(`button.learn-prereq-open`。鍵はない)、ヒントの単元のボタンに `span.hint-lesson-tag`「応用」。CSS は `styles/learnApplied.css`。
 - 番号の参照(T335): `learn/refs.ts` の `refTable(chapters)`・`expandRefs(v, table)`。章の JSON の `[[単元の id]]`(→ 13-7)・`[[章:単元の id]]`(→ 第 13 章)を、`allChapters` が `parseChapter` の前に置き換える。
-- 応用編の章の一覧: 第 11 章「数学 1: 変化と積み重ね」(`chapter11.json`・`worlds: []`・単元 `c11-*` は `stages` が空・単元の面 700〜703。812・814・843 も図に使う)。
-  - 第 12 章「電源アダプタ」(`chapter12.json`・`worlds: [9]`・単元 `c12-*`・単元の面 710〜717・挿し絵 `core-flux`)。ワールド 9 の見出しの「学ぶ」と、id 72〜79 のヒントのシートがここを開く。
-  - 第 13 章「数学 2: 交流の数学」(`chapter13.json`・`worlds: []`・単元 `c13-*` は `stages` が空・単元の面 720〜722。第 14・15 章の面 730〜737・740〜747 もここで登録した)。図はフェーザ図・関数のグラフ・周波数特性の図を使う。
-  - 第 14 章「オーディオアンプ」(`chapter14.json`・`worlds: [10]`・単元 `c14-*`・単元の面 730〜737)。ワールド 10 の見出しの「学ぶ」と、id 80〜85 のヒントのシートがここを開く。
-  - 第 15 章「AM ラジオ」(`chapter15.json`・応用編・`worlds: [11]`・単元 `c15-*`・単元の面 740〜747・挿し絵 `tuner-divider`・`coupling-hpf`・`superhet-idea`・`superhet-flow`・`superhet-shift`・`superhet-image`)。ワールド 11 の見出しの「学ぶ」と、id 86〜91 のヒントのシートがここを開く。
-  - 第 16 章「数学 3: フーリエとラプラス」(`chapter16.json`・応用編・`worlds: []`・単元 `c16-*` は `stages` が空・単元の面 750〜752・挿し絵 `s-plane-map`・`pole-distance`・`resonance-distance`。第 17・18 章の面 760〜765・770〜777 もここで登録した)。図は極・零点の図・応答の図・スペクトルの図を使う。
-  - 第 17 章「シンセサイザー 1」(`chapter17.json`・応用編・ワールド 12・単元 `c17-*`。単元の面 760〜765)。図は波形・スペクトル・極零点・ボード線図を使う。
-  - 第 18 章「シンセサイザー 2」(`chapter18.json`・応用編・ワールド 13・単元 `c18-*`。単元の面 770〜777)。図は波形・応答・極零点・表・記号を使う。
+- 応用編の章の一覧: 第 11 章「回路の定理」(`chapter11.json`・`worlds: []`・単元 `th-*` は `stages` が空・単元の面 704〜709・723・724・挿し絵 `two-sources`・`source-box`・`source-inside`・`thevenin-box`・`thevenin-r0`・`current-source`・`norton-load`・`bridge-r0`)。
+  - 第 12 章「数学 1: 変化と積み重ね」(`chapter12.json`・`worlds: []`・単元 `c11-*` は `stages` が空・単元の面 700〜703。812・814・843 も図に使う)。
+  - 第 13 章「電源アダプタ」(`chapter13.json`・`worlds: [9]`・単元 `c12-*`・単元の面 710〜717・挿し絵 `core-flux`)。ワールド 9 の見出しの「学ぶ」と、id 72〜79 のヒントのシートがここを開く。
+  - 第 14 章「数学 2: 交流の数学」(`chapter14.json`・`worlds: []`・単元 `c13-*` は `stages` が空・単元の面 720〜722。第 15・16 章の面 730〜737・740〜747 もここで登録した)。図はフェーザ図・関数のグラフ・周波数特性の図を使う。
+  - 第 15 章「オーディオアンプ」(`chapter15.json`・`worlds: [10]`・単元 `c14-*`・単元の面 730〜737)。ワールド 10 の見出しの「学ぶ」と、id 80〜85 のヒントのシートがここを開く。
+  - 第 16 章「AM ラジオ」(`chapter16.json`・応用編・`worlds: [11]`・単元 `c15-*`・単元の面 740〜747・挿し絵 `tuner-divider`・`coupling-hpf`・`superhet-idea`・`superhet-flow`・`superhet-shift`・`superhet-image`)。ワールド 11 の見出しの「学ぶ」と、id 86〜91 のヒントのシートがここを開く。
+  - 第 17 章「数学 3: フーリエとラプラス」(`chapter17.json`・応用編・`worlds: []`・単元 `c16-*` は `stages` が空・単元の面 750〜752・挿し絵 `s-plane-map`・`pole-distance`・`resonance-distance`。第 18・19 章の面 760〜765・770〜777 もここで登録した)。図は極・零点の図・応答の図・スペクトルの図を使う。
+  - 第 18 章「シンセサイザー 1」(`chapter18.json`・応用編・ワールド 12・単元 `c17-*`。単元の面 760〜765)。図は波形・スペクトル・極零点・ボード線図を使う。
+  - 第 19 章「シンセサイザー 2」(`chapter19.json`・応用編・ワールド 13・単元 `c18-*`。単元の面 770〜777)。図は波形・応答・極零点・表・記号を使う。
 - 状態(`state.ts`): `ScreenId` に `'learn'`。`AppState.learn: LearnState | null`(`{ lessonId: string | null; card; done: number[] }`。`lessonId` が null なら一覧、`card === cards.length` ならまとめ)。
   - `gotoLearn(store, lessonId = null, focusChapter?, returnStage?)`(`play` を捨てて最初のカードから。単元を開くときだけ `returnStage` を `LearnState.returnStage?: number`(ヒントから来た元の面)に覚える。カード・単元の面の行き来では保ち、一覧へ行くと消える。一覧へ行くときは `LearnState.focus?: LearnFocus`(`{ chapter } | { lesson }`)に、`focusChapter` があればその章、単元から戻るなら直前の `lessonId` を入れる。一覧が使ったら `clearLearnFocus`)・`setLearnCard`・`markCardDone`(重ならない)・`finishLesson(store): number`(`applyLearned` で記録して増えたコインを返す。2 回目からは 0)。`gotoStageSelect` は `learn` を null にする。`returnToStage(store)`(`gotoStage(store, returnStage)` で元の面を開き直し、`learn` を null に。`returnStage` がなければ一覧へ)。
 - `app.ts` の `screenKey` は `learn:<lessonId ?? 'list'>`(カードの移動では作り直さない)。`screens/homeTabs.ts` の `homeTabs(store, 'puzzle' | 'learn')` → `nav.home-tabs`。`screens/learnLesson.ts` の `mountLesson`(`.learn-progress`・`.learn-body`・`.learn-nav`・`.learn-summary`・`button.learn-stage`)。

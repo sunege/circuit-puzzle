@@ -1,1826 +1,2714 @@
 {
   "id": 14,
-  "title": "オーディオアンプ",
-  "lead": "マイクの小さな声をスピーカーで鳴らすアンプを、式で確かめる。",
-  "worlds": [
-    10
-  ],
+  "title": "数学 2: 交流の数学",
+  "lead": "三角関数・複素数・インピーダンス・デシベルで、交流の回路を計算する。",
+  "worlds": [],
   "applied": true,
   "lessons": [
     {
-      "id": "c14-power",
-      "title": "音の大きさと電力",
-      "lead": "スピーカーに届く電力と、耳の対数の感じ方。",
-      "stages": [
-        80
-      ],
+      "id": "c13-sin",
+      "title": "回る点と sin",
+      "lead": "単位円を回る点の高さが sin。角周波数と位相。",
+      "stages": [],
       "prereq": [
-        "c12-rms",
-        "c13-db"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "スピーカーは 8 Ω",
-          "figure": {
-            "kind": "circuit",
-            "stage": 730,
-            "show": "reference",
-            "highlight": [
-              "sp1"
-            ]
-          },
-          "body": [
-            "スピーカーのコイルは、電気から見るとほぼ抵抗です。このシミュレータのスピーカーは 8 Ω の抵抗として計算します。",
-            "ステージ 77 の 1000 Hz の信号は振幅 1 V なので、スピーカーの電流の山は $\\frac{1}{8}$ = 0.125 A です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "瞬間の電力と平均",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "sin(x)^2",
-                "label": "sin² ωt"
-              },
-              {
-                "y": "0.5+0*x",
-                "label": "平均 1/2",
-                "dash": true
-              }
-            ],
-            "caption": "横軸は ωt [rad]"
-          },
-          "body": [
-            "各瞬間の電力は $p = vi = \\frac{v^2}{R}$ です。$v = V_\\mathrm{m}\\sin\\omega t$ を入れると、",
-            {
-              "kind": "formula",
-              "tex": "p = \\frac{V_\\mathrm{m}^2}{R}\\sin^2\\omega t = \\frac{V_\\mathrm{m}^2}{2R}\\left(1 - \\cos 2\\omega t\\right)",
-              "caption": "cos の 2 倍角の公式([[c13-trig]] の加法定理で α = β)"
-            },
-            "$\\cos 2\\omega t$ の平均は 0 なので、平均の電力は $\\frac{V_\\mathrm{m}^2}{2R}$ です。実効値 $V_\\mathrm{e} = \\frac{V_\\mathrm{m}}{\\sqrt{2}}$([[c12-rms]])を使うと、直流と同じ形になります。",
-            {
-              "kind": "formula",
-              "tex": "P = \\frac{V_\\mathrm{e}^2}{R}"
-            }
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "1 V の電力",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0,
-              "to": 6.2832,
-              "pi": true
-            },
-            "curves": [
-              {
-                "y": "1000*sin(x)^2/8",
-                "label": "p [mW]"
-              }
-            ],
-            "caption": "振幅 1 V を 8 Ω に。横軸は ωt"
-          },
-          "question": "振幅 1 V の sin を 8 Ω のスピーカーにかけると、平均の電力は何 mW?",
-          "unit": "mW",
-          "answer": 62.5,
-          "hint": "$P = \\frac{V_\\mathrm{m}^2}{2R} = \\frac{1^2}{2 \\times 8}$。",
-          "explain": "$\\frac{1}{16}$ W = **62.5 mW**。実効値なら $V_\\mathrm{e}$ = 0.707 V、$\\frac{0.707^2}{8}$ = 0.0625 W で同じです。"
-        },
-        {
-          "kind": "text",
-          "title": "耳は対数で感じる",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "電力の比",
-              "dB"
-            ],
-            "rows": [
-              [
-                "1/10",
-                "−10"
-              ],
-              [
-                "1/2",
-                "−3.0"
-              ],
-              [
-                "1",
-                "0"
-              ],
-              [
-                "2",
-                "+3.0"
-              ],
-              [
-                "10",
-                "+10"
-              ],
-              [
-                "100",
-                "+20"
-              ]
-            ]
-          },
-          "body": [
-            "電力を 2 倍にしても、音が 2 倍の大きさには聞こえません。人の感じ方は、おおよそ電力の**比の対数**に比例します。",
-            "そこで音の強さの違いは dB で表します。電力の比なので 10 倍の $\\log$ です([[c13-db]])。",
-            {
-              "kind": "formula",
-              "tex": "L = 10\\log_{10}\\frac{P_2}{P_1}\\;[\\mathrm{dB}]"
-            }
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "2 倍の電力",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0.1,
-              "to": 10,
-              "label": "電力の比"
-            },
-            "curves": [
-              {
-                "y": "10*log10(x)",
-                "label": "dB"
-              }
-            ],
-            "marks": [
-              {
-                "x": 2,
-                "text": "2 倍"
-              },
-              {
-                "x": 10,
-                "y": 10,
-                "text": "10 倍 = 10 dB"
-              }
-            ]
-          },
-          "question": "電力を 2 倍にすると、何 dB 大きくなる?($\\log_{10}2$ ≒ 0.301)",
-          "unit": "dB",
-          "answer": 3.01,
-          "hint": "$10\\log_{10}2$。",
-          "explain": "$10 \\times 0.301$ = **3.01 dB**。電圧なら $\\sqrt{2}$ 倍(1.41 倍)です。",
-          "tolerance": 0.02
-        },
-        {
-          "kind": "choice",
-          "title": "2 倍の大きさに聞こえる",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "電力",
-              "dB"
-            ],
-            "rows": [
-              [
-                "× 2",
-                "+3"
-              ],
-              [
-                "× 4",
-                "+6"
-              ],
-              [
-                "× 10",
-                "+10"
-              ],
-              [
-                "× 100",
-                "+20"
-              ]
-            ]
-          },
-          "question": "音が「2 倍くらい大きくなった」と感じるのは、電力をおよそ何倍にしたとき?",
-          "options": [
-            {
-              "label": "約 10 倍(+10 dB)",
-              "why": "目安として、+10 dB でおよそ 2 倍の大きさに聞こえるといわれます。電力では 10 倍、電圧では $\\sqrt{10}$ ≒ 3.16 倍です。",
-              "correct": true
-            },
-            {
-              "label": "2 倍(+3 dB)",
-              "why": "+3 dB は「少し大きくなった」と分かるくらいです。"
-            },
-            {
-              "label": "4 倍(+6 dB)",
-              "why": "+6 dB では、まだ 2 倍には聞こえません。"
-            }
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "焼けない電圧",
-          "figure": {
-            "kind": "circuit",
-            "stage": 730,
-            "show": "reference",
-            "highlight": [
-              "sp1"
-            ]
-          },
-          "question": "このシミュレータのスピーカーは 1 W を超えると焼けます。sin の振幅は何 V まで?",
-          "unit": "V",
-          "answer": 4,
-          "hint": "$\\frac{V_\\mathrm{m}^2}{2R} = 1$ を $V_\\mathrm{m}$ について解きます。",
-          "explain": "$V_\\mathrm{m}^2 = 2 \\times 8 \\times 1 = 16$、$V_\\mathrm{m}$ = **4 V**。1 V の 16 倍の電力で、+12 dB です。"
-        }
-      ],
-      "summary": [
-        "平均の電力は $P = \\frac{V_\\mathrm{e}^2}{R} = \\frac{V_\\mathrm{m}^2}{2R}$。",
-        "音の強さの違いは $10\\log_{10}\\frac{P_2}{P_1}$ dB。電力 2 倍で +3 dB、10 倍で +10 dB。"
-      ]
-    },
-    {
-      "id": "c14-opamp",
-      "title": "理想のオペアンプ",
-      "lead": "差を大きくするだけの部品から、正確な倍率を作る。",
-      "stages": [
-        81
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "オペアンプ",
-          "figure": {
-            "kind": "symbol",
-            "items": [
-              {
-                "part": "opamp",
-                "label": "オペアンプ",
-                "pins": true
-              }
-            ]
-          },
-          "body": [
-            "**オペアンプ**(operational amplifier)は、2 つの入力の差を大きくして出す部品です。",
-            {
-              "kind": "formula",
-              "tex": "v_\\mathrm{out} = A\\left(v_+ - v_-\\right)",
-              "caption": "A は開ループの増幅率"
-            },
-            "理想のオペアンプは、(1)$A$ がとても大きい(このシミュレータでは $10^5$)、(2)入力に電流が流れない、とみなします。出力は電源の範囲(シミュレータでは ±9 V)を超えられません。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "とても小さい差",
-          "figure": {
-            "kind": "symbol",
-            "items": [
-              {
-                "part": "opamp",
-                "label": "オペアンプ",
-                "pins": true
-              }
-            ]
-          },
-          "question": "$A = 10^5$ のオペアンプが 1.05 V を出しているとき、$v_+ - v_-$ は何 µV?",
-          "unit": "µV",
-          "answer": 10.5,
-          "hint": "$v_+ - v_- = \\frac{v_\\mathrm{out}}{A}$。",
-          "explain": "$\\frac{1.05}{100000} = 0.0000105$ V = **10.5 µV**。測れないほど小さい差です。"
-        },
-        {
-          "kind": "text",
-          "title": "仮想短絡",
-          "figure": {
-            "kind": "illust",
-            "name": "negative-feedback",
-            "alt": "負帰還のブロック図。入力 vin から、出力の一部 β×vout を引いた差をオペアンプ(増幅率 A)が増幅して vout を出す",
-            "caption": "負帰還: 出力の一部を − 入力へ戻す"
-          },
-          "body": [
-            "出力を − 入力へ戻す(**負帰還**、negative feedback)と、出力の一部 $\\beta v_\\mathrm{out}$ が − 入力に入り、+ 入力との差を縮める向きに働きます。理想のオペアンプの 3 つの極限から、$v_- \\approx v_+$ を導きます。",
-            "(1)**入力インピーダンス → ∞**: 入力に電流が流れません。信号源は負担を受けず、− 入力は帰還の分圧を邪魔しません。",
-            "(2)**出力インピーダンス → 0**: 出力は負荷や帰還の電流に引きずられず、いつも $v_\\mathrm{out} = A\\left(v_+ - v_-\\right)$ です。",
-            "(3)**増幅率 $A \\to \\infty$**: 式を変形します。",
-            {
-              "kind": "formula",
-              "tex": "v_+ - v_- = \\frac{v_\\mathrm{out}}{A} \\;\\to\\; 0 \\quad (A \\to \\infty)"
-            },
-            "$v_\\mathrm{out}$ は抵抗の比で決まる有限の値(電源の範囲内)なので、$A$ が大きいほど差は 0 に近づきます。線でつないでいないのに同じ電圧になるので、**仮想短絡**(virtual short)といいます。",
-            "ステージ 78 でも、出力 1.05 V のときの差は 10.5 µV でした。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "非反転増幅を導く",
-          "figure": {
-            "kind": "circuit",
-            "stage": 731,
-            "show": "reference",
-            "highlight": [
-              "p2",
-              "p3"
-            ],
-            "callouts": [
-              {
-                "part": "p3",
-                "text": "Rs(GND へ)"
-              },
-              {
-                "part": "p2",
-                "text": "Rf(帰り)"
-              }
-            ]
-          },
-          "body": [
-            "− 入力に電流は流れないので、$R_f$(帰りの 20 kΩ)と $R_s$(GND への 1 kΩ)には同じ電流が流れ、ただの分圧です。",
-            {
-              "kind": "formula",
-              "tex": "v_- = \\frac{R_s}{R_s + R_f}\\,v_\\mathrm{out}"
-            },
-            "仮想短絡 $v_- = v_+ = v_\\mathrm{in}$ を入れて、$v_\\mathrm{out}$ について解きます。",
-            {
-              "kind": "formula",
-              "tex": "G = \\frac{v_\\mathrm{out}}{v_\\mathrm{in}} = \\frac{R_s + R_f}{R_s} = 1 + \\frac{R_f}{R_s}"
-            }
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "ステージ 78 の倍率",
-          "question": "$R_f$ = 20 kΩ、$R_s$ = 1 kΩ の非反転増幅の倍率は?",
-          "figure": {
-            "kind": "wave",
-            "stage": 731,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "marks": [
-              {
-                "v": 1.05,
-                "text": "1.05 V"
-              }
-            ]
-          },
-          "unit": "倍",
-          "answer": 21,
-          "hint": "$1 + \\frac{R_f}{R_s}$。",
-          "explain": "$1 + 20$ = **21 倍**。±0.05 V が ±1.05 V になります。"
-        },
-        {
-          "kind": "tweak",
-          "title": "帰りの抵抗を変える",
-          "stage": 731,
-          "part": "p2",
-          "prompt": "帰りの抵抗 $R_f$ を変えて、OUT の大きさが $1 + \\frac{R_f}{R_s}$ 倍になるか見よう($R_s$ = 1 kΩ)。",
-          "options": [
-            {
-              "label": "1 kΩ(2 倍)",
-              "value": 1000
-            },
-            {
-              "label": "4.7 kΩ(5.7 倍)",
-              "value": 4700
-            },
-            {
-              "label": "20 kΩ(21 倍)",
-              "value": 20000
-            }
-          ],
-          "view": "wave",
-          "probe": "OUT"
-        },
-        {
-          "kind": "choice",
-          "title": "入力を入れ替えたら",
-          "figure": {
-            "kind": "circuit",
-            "stage": 731,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2"
-            ]
-          },
-          "question": "帰りの抵抗を − 入力ではなく + 入力に戻し、マイクを − 入力につなぐと?",
-          "options": [
-            {
-              "label": "出力が +9 V か −9 V に張り付く",
-              "why": "出力が増えると + 入力が上がり、差がさらに増えます(**正帰還**)。差を 0 にする向きに働かないので、仮想短絡は成り立ちません。",
-              "correct": true
-            },
-            {
-              "label": "倍率が −21 倍になる",
-              "why": "逆向きの増幅(反転増幅)は、帰還を − 入力に戻したまま、マイクを抵抗を通して − 入力へ入れる形です。"
-            },
-            {
-              "label": "同じく 21 倍",
-              "why": "帰還の向きが逆になると、増幅にはなりません。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "理想のオペアンプ: $A$ がとても大きく、入力に電流が流れない。",
-        "負帰還をかけると $v_- \\approx v_+$(仮想短絡)。",
-        "非反転増幅の倍率は $1 + \\frac{R_f}{R_s}$。"
-      ]
-    },
-    {
-      "id": "c14-feedback",
-      "title": "負帰還の式",
-      "lead": "倍率が A によらなくなる理由を式で見る。",
-      "stages": [
-        81,
-        83
-      ],
-      "prereq": [
-        "c14-opamp",
         "c11-rules"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "帰還の割合 β",
+          "title": "回る点の高さ",
           "figure": {
-            "kind": "circuit",
-            "stage": 731,
-            "show": "reference",
-            "highlight": [
-              "p2",
-              "p3"
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 0.5,
+                "im": 0.866,
+                "label": "P",
+                "proj": true
+              }
             ],
-            "caption": "β は OUT のうち − 入力へ戻る割合"
+            "circle": 1,
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "θ"
+              }
+            ],
+            "axes": {
+              "re": "x",
+              "im": "y"
+            },
+            "ticks": 0.5,
+            "caption": "破線が横の位置 cos θ と高さ sin θ"
           },
           "body": [
-            "出力のうち、− 入力へ戻る割合を $\\beta$ とします。非反転増幅では分圧の比です。",
+            "半径 1 の円(**単位円**、unit circle)の上を、点 P が反時計回りに回ります。",
+            "横の軸から測った角を $\\theta$ とすると、P の横の位置が $\\cos\\theta$、高さが $\\sin\\theta$ です。",
             {
               "kind": "formula",
-              "tex": "\\beta = \\frac{R_s}{R_s + R_f} = \\frac{1}{21}",
-              "caption": "ステージ 78 の 1 kΩ と 20 kΩ"
+              "tex": "P = \\left(\\cos\\theta,\\; \\sin\\theta\\right)"
             },
-            "オペアンプは、入力と戻ってきた電圧の差を $A$ 倍します。",
-            {
-              "kind": "formula",
-              "tex": "v_\\mathrm{out} = A\\left(v_\\mathrm{in} - \\beta v_\\mathrm{out}\\right)"
-            }
+            "三角形の辺の比として習った sin・cos を、どの角でも使えるように広げた定義です。$\\theta$ が 90° を超えると、$\\cos\\theta$ が負になります。"
           ]
         },
         {
           "kind": "text",
-          "title": "閉ループの倍率",
+          "title": "角をラジアンで",
           "figure": {
             "kind": "table",
             "head": [
-              "A",
-              "Aβ",
-              "G"
+              "度",
+              "0°",
+              "90°",
+              "180°",
+              "270°",
+              "360°"
             ],
             "rows": [
               [
-                "100",
-                "4.76",
-                "17.36"
-              ],
-              [
-                "10⁴",
-                "476",
-                "20.956"
-              ],
-              [
-                "10⁵",
-                "4762",
-                "20.996"
+                "ラジアン",
+                "0",
+                "π/2",
+                "π",
+                "3π/2",
+                "2π"
               ]
-            ],
-            "caption": "β = 1/21"
+            ]
           },
           "body": [
-            "$v_\\mathrm{out}$ を左へ集めて解きます。",
+            "角を、半径 1 の円の**弧の長さ**で測るのが**ラジアン**(radian、rad)です。1 周は円周の長さ $2\\pi$ なので、360° = $2\\pi$ rad です。",
             {
               "kind": "formula",
-              "tex": "v_\\mathrm{out}\\left(1 + A\\beta\\right) = A\\,v_\\mathrm{in}"
+              "tex": "180^\\circ = \\pi\\;\\mathrm{rad}"
             },
-            {
-              "kind": "formula",
-              "tex": "G = \\frac{A}{1 + A\\beta}"
-            },
-            "$A\\beta$ を**ループ利得**(loop gain)といいます。$A\\beta \\gg 1$ なら、分母の 1 が無視できて $G \\approx \\frac{1}{\\beta}$ です。仮想短絡を使わずに、[[c14-opamp]] と同じ $1 + \\frac{R_f}{R_s}$ が出ます。"
+            "微分・積分の式([[c11-rules]] の $(\\sin t)' = \\cos t$ など)は、角をラジアンで測ったときに成り立ちます。この章の角は、ことわらなければラジアンです。"
           ]
         },
         {
-          "kind": "number",
-          "title": "A が 1000 なら",
-          "figure": {
-            "kind": "symbol",
-            "items": [
-              {
-                "part": "opamp",
-                "label": "A = 1000",
-                "pins": true
-              }
-            ]
-          },
-          "question": "$A$ = 1000 のオペアンプで $\\beta = \\frac{1}{21}$ の非反転増幅を作ると、倍率は?($A\\beta$ = 47.6)",
-          "unit": "倍",
-          "answer": 20.57,
-          "hint": "$G = \\frac{A}{1 + A\\beta} = \\frac{1000}{1 + 47.6}$。",
-          "explain": "$\\frac{1000}{48.6}$ = **20.57 倍**。理想の 21 倍より 2% 小さいだけです。",
-          "tolerance": 0.005
-        },
-        {
           "kind": "text",
-          "title": "A を変えたときの倍率",
+          "title": "高さを並べると波になる",
           "figure": {
             "kind": "plot",
             "x": {
               "from": 0,
-              "to": 1000,
-              "label": "A"
+              "to": 6.2832,
+              "pi": true
             },
-            "curves": [
-              {
-                "y": "x/(1+x/21)",
-                "label": "G"
-              },
-              {
-                "y": "21+0*x",
-                "label": "1/β = 21",
-                "dash": true
-              }
-            ],
             "y": {
-              "from": 0,
-              "to": 25,
-              "step": 5
-            },
-            "marks": [
-              {
-                "x": 1000,
-                "y": 20.57,
-                "text": "A = 1000"
-              }
-            ]
-          },
-          "body": [
-            "横軸を $A$ にとって $G = \\frac{A}{1 + A/21}$ を描きました。$A$ が数百を超えると、ほとんど 21 に張り付きます。",
-            "このシミュレータのオペアンプは $A = 10^5$ なので、$G = \\frac{10^5}{1 + 4762}$ = 20.996 倍です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "ばらつきに強い",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "A",
-              "G"
-            ],
-            "rows": [
-              [
-                "10⁵",
-                "20.9956"
-              ],
-              [
-                "0.9 × 10⁵",
-                "20.9951"
-              ],
-              [
-                "0.5 × 10⁵",
-                "20.9912"
-              ]
-            ],
-            "caption": "A が半分でも G は 0.02% しか変わらない"
-          },
-          "body": [
-            "本物のオペアンプの $A$ は、同じ型番でも数倍ばらつき、温度でも変わります。$G$ の変わる割合を、$G$ を $A$ で微分して求めます。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{dG}{dA} = \\frac{(1 + A\\beta) - A\\beta}{(1 + A\\beta)^2} = \\frac{1}{(1 + A\\beta)^2}",
-              "caption": "$G = \\frac{A}{1 + A\\beta}$ を、商の微分の公式で微分する"
-            },
-            "両辺に $dA$ を掛けて $G = \\frac{A}{1 + A\\beta}$ で割ると、右辺の $1 + A\\beta$ が 1 つ約分されます。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{dG}{G} = \\frac{1}{1 + A\\beta}\\cdot\\frac{dA}{A}"
-            },
-            "$A = 10^5$ なら $1 + A\\beta$ = 4763 です。$A$ が 10% 変わっても、$G$ は 0.002% しか変わりません。倍率は抵抗の比だけで決まります。"
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "帰還を強くすると",
-          "figure": {
-            "kind": "circuit",
-            "stage": 731,
-            "show": "reference",
-            "highlight": [
-              "p2"
-            ]
-          },
-          "question": "$\\beta$ を大きくする($R_f$ を小さくする)と、$A$ のばらつきの影響は?",
-          "options": [
-            {
-              "label": "小さくなる",
-              "why": "$1 + A\\beta$ が大きくなるので、$\\frac{dG}{G}$ は小さくなります。そのかわり倍率 $\\frac{1}{\\beta}$ は下がります。",
-              "correct": true
-            },
-            {
-              "label": "大きくなる",
-              "why": "ループ利得 $A\\beta$ が大きいほど、帰還がよく効きます。"
-            },
-            {
-              "label": "変わらない",
-              "why": "$\\frac{dG}{G}$ には $1 + A\\beta$ が入っています。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "ひずみも小さくなる",
-          "figure": {
-            "kind": "wave",
-            "stage": 733,
-            "show": "reference",
-            "probes": [
-              "OP 出力",
-              "OUT"
-            ],
-            "dtS": 1e-05,
-            "toS": 0.004
-          },
-          "body": [
-            "同じ理由で、オペアンプの出力から先(帰還の輪の中)で生じる誤差も、$\\frac{1}{1 + A\\beta}$ に小さくなります。",
-            "ステージ 80 では、帰りの抵抗をスピーカーからとって、トランジスタの 0.7 V の誤差まで輪の中に入れました。[[c14-crossover]] で波形を見ます。",
-            {
-              "kind": "point",
-              "text": "負帰還は、倍率を少し捨てるかわりに、正確さ(ばらつき・ひずみの少なさ)を得るしくみ。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "負帰還の倍率は $G = \\frac{A}{1 + A\\beta}$。$A\\beta \\gg 1$ で $\\frac{1}{\\beta}$。",
-        "$A$ のばらつきや、輪の中の誤差は $\\frac{1}{1 + A\\beta}$ に小さくなる。"
-      ]
-    },
-    {
-      "id": "c14-follower",
-      "title": "電流を足すエミッタフォロワ",
-      "lead": "トランジスタで電流を β + 1 倍にしてスピーカーへ。",
-      "stages": [
-        82
-      ],
-      "prereq": [
-        "c14-opamp"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "オペアンプだけでは足りない",
-          "figure": {
-            "kind": "circuit",
-            "stage": 732,
-            "show": "reference",
-            "highlight": [
-              "sp1"
-            ]
-          },
-          "body": [
-            "±1.05 V を 8 Ω にかけると、電流の山は $\\frac{1.05}{8}$ = 0.131 A です。",
-            "このシミュレータのオペアンプは、そんなに大きな電流を出すと焼けます(本物も数十 mA くらいまで)。電圧はそのままで、電流だけを増やす段が要ります。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "エミッタフォロワ",
-          "figure": {
-            "kind": "symbol",
-            "items": [
-              {
-                "part": "npn",
-                "label": "NPN",
-                "pins": true
-              },
-              {
-                "part": "pnp",
-                "label": "PNP",
-                "pins": true
-              }
-            ]
-          },
-          "body": [
-            "NPN のベースに電圧をかけ、エミッタから負荷へ出すつなぎ方を**エミッタフォロワ**(emitter follower)といいます。",
-            "エミッタの電圧はベースより約 0.7 V 低く、ベースの動きにそのまま付いていきます(電圧の倍率は約 1)。電流はベースの電流の $\\beta + 1$ 倍です。",
-            {
-              "kind": "formula",
-              "tex": "v_E = v_B - 0.7,\\quad i_E = i_B + i_C = (\\beta + 1)\\,i_B",
-              "caption": "β は電流増幅率([[c14-feedback]] の帰還の割合 β とは別の数)。このシミュレータでは 100"
-            },
-            "電圧はそのままで電流を約 100 倍にするので、**電流を足す**段です。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "ベースの電流",
-          "figure": {
-            "kind": "circuit",
-            "stage": 732,
-            "show": "reference",
-            "highlight": [
-              "p1"
-            ]
-          },
-          "question": "スピーカーに 0.131 A を流すとき、NPN のベースの電流は何 mA?($\\beta$ = 100)",
-          "unit": "mA",
-          "answer": 1.3,
-          "hint": "$i_B = \\frac{i_E}{\\beta + 1}$。",
-          "explain": "$\\frac{0.131}{101}$ = 0.00130 A = **1.30 mA**。オペアンプにはこれくらいなら出せます。",
-          "tolerance": 0.03
-        },
-        {
-          "kind": "text",
-          "title": "押す側と引く側",
-          "figure": {
-            "kind": "wave",
-            "stage": 732,
-            "show": "reference",
-            "probes": [
-              "OP 出力",
-              "OUT"
-            ]
-          },
-          "body": [
-            "+ の半周期は NPN が電流を押し出し、− の半周期は PNP が引き込みます(**プッシュプル**、push-pull)。",
-            "ステージ 79 の回路は、ダイオード 2 本で NPN と PNP のベースを 0.7 V ずつずらしてあるので、OUT はオペアンプの出力(図の「OP 出力」)とほぼ同じ形です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "ベースの抵抗が大きいと",
-          "figure": {
-            "kind": "pair",
-            "figures": [
-              {
-                "kind": "circuit",
-                "stage": 732,
-                "show": "reference",
-                "set": {
-                  "p3": 10000,
-                  "p4": 10000
-                },
-                "highlight": [
-                  "p3"
-                ]
-              },
-              {
-                "kind": "wave",
-                "stage": 732,
-                "show": "reference",
-                "probes": [
-                  "OP 出力",
-                  "OUT"
-                ],
-                "set": {
-                  "p3": 10000,
-                  "p4": 10000
-                },
-                "marks": [
-                  {
-                    "v": 0.62,
-                    "text": "0.62 V"
-                  }
-                ]
-              }
-            ],
-            "caption": "上下の抵抗を 10 kΩ にした回路。強調したのが +9 V から NPN のベースへ電流を送る抵抗"
-          },
-          "body": [
-            "NPN のベースの電流は、+9 V から上の抵抗(2.2 kΩ)を通って来ます。この抵抗を 10 kΩ にすると、OUT の山は ±0.62 V でつぶれます。OUT が高くなるほど、ベースが**要る電流**は増え、抵抗が**流せる電流**は減るからです。",
-            "**ベースが要る電流**: OUT が $V$ のとき、8 Ω のスピーカーに $\\frac{V}{8}$ の電流(エミッタの電流 $i_E$)が流れます。ベースの電流はその $\\frac{1}{\\beta + 1}$ 倍なので、",
-            {
-              "kind": "formula",
-              "tex": "i_B = \\frac{i_E}{\\beta + 1} = \\frac{V/8}{101}",
-              "caption": "$V$ に比例して増える(β + 1 = 101)"
-            },
-            "**抵抗が流せる電流**: ベースの電圧は OUT より 0.7 V 高い $V + 0.7$ です。+9 V との差が抵抗 $R$ の両端にかかるので、",
-            {
-              "kind": "formula",
-              "tex": "i_R = \\frac{9 - (V + 0.7)}{R}",
-              "caption": "$V$ が上がるほど減る"
-            },
-            "抵抗の電流は、ベースとダイオードに分かれます。ダイオードに流れる分は 0 より減らせないので、ベースに回せるのは多くても $i_R$ までです。$i_B$ が $i_R$ を超えると電流が足りず、OUT はそれ以上上がれません。",
-            "2 つが等しくなる $V$ が、山のつぶれる高さです(次のページで計算します)。2.2 kΩ なら約 2.2 V で、山の 1.05 V より高いので、つぶれません。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "つぶれる高さ",
-          "figure": {
-            "kind": "circuit",
-            "stage": 732,
-            "show": "reference",
-            "set": {
-              "p3": 10000,
-              "p4": 10000
-            },
-            "highlight": [
-              "p3"
-            ]
-          },
-          "question": "上の抵抗が 10 kΩ のとき、$\\frac{9 - (V + 0.7)}{10000} = \\frac{V/8}{101}$ となる $V$ は何 V?",
-          "unit": "V",
-          "answer": 0.62,
-          "hint": "左辺は $\\frac{8.3 - V}{10000}$、右辺は $\\frac{V}{808}$。両辺に 10000 を掛けると $8.3 - V = 12.38V$。",
-          "explain": "$V = \\frac{8.3}{13.38}$ = **0.62 V**。回路の山 0.619 V と合います。",
-          "tolerance": 0.03
-        },
-        {
-          "kind": "choice",
-          "title": "もっと小さい抵抗",
-          "figure": {
-            "kind": "circuit",
-            "stage": 732,
-            "show": "reference",
-            "highlight": [
-              "p3",
-              "p4"
-            ]
-          },
-          "question": "2.2 kΩ のかわりに 220 Ω にすると?",
-          "options": [
-            {
-              "label": "トランジスタが焼ける",
-              "why": "ダイオードとベースの電流が大きくなり、音がなくても NPN と PNP に大きな電流が流れ続けます(ステージ 79 のヒント)。",
-              "correct": true
-            },
-            {
-              "label": "音が大きくなる",
-              "why": "OUT の大きさはオペアンプの出力で決まります。抵抗は、電流を足りるようにするだけです。"
-            },
-            {
-              "label": "何も変わらない",
-              "why": "電流が流れすぎて、熱が問題になります。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "エミッタフォロワ: 電圧はベース − 0.7 V、電流はベースの $\\beta + 1$ 倍。",
-        "NPN が押し、PNP が引くプッシュプルで、スピーカーの大きな電流を出す。",
-        "ベースへ流す電流が足りないと、波の山がつぶれる。"
-      ]
-    },
-    {
-      "id": "c14-crossover",
-      "title": "クロスオーバーひずみと負帰還",
-      "lead": "0.7 V の不感帯を、負帰還が跳び越えて埋める。",
-      "stages": [
-        83
-      ],
-      "prereq": [
-        "c14-feedback",
-        "c14-follower"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "ダイオードを外すと",
-          "figure": {
-            "kind": "pair",
-            "figures": [
-              {
-                "kind": "circuit",
-                "stage": 734,
-                "show": "reference",
-                "tagOut": [
-                  "OP 出力"
-                ]
-              },
-              {
-                "kind": "wave",
-                "stage": 734,
-                "show": "reference",
-                "probes": [
-                  "OP 出力",
-                  "OUT"
-                ],
-                "dtS": 1e-5,
-                "toS": 0.004
-              }
-            ],
-            "caption": "ベースを両方ともオペアンプの出力につないだ回路と、その波形(0〜0.004 秒)"
-          },
-          "body": [
-            "ベースを両方ともオペアンプの出力に直結し、帰りの抵抗もオペアンプの出力からとった回路です(図の「OP 出力」がオペアンプの出力)。",
-            "OUT の山は ±0.35 V しかなく、0 V の付近が平らにつぶれています。オペアンプの出力は、きれいな ±1.05 V の sin です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "不感帯",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": -2,
-              "to": 2,
-              "label": "ベースの電圧 [V]",
+              "from": -1.25,
+              "to": 1.25,
               "step": 0.5
             },
             "curves": [
               {
-                "y": "((x-0.7)+abs(x-0.7))/2+((x+0.7)-abs(x+0.7))/2",
-                "label": "OUT"
+                "y": "sin(x)",
+                "label": "sin θ"
               },
               {
-                "y": "x",
-                "label": "ひずみなし",
+                "y": "cos(x)",
+                "label": "cos θ",
                 "dash": true
               }
             ],
             "marks": [
               {
-                "x": 0.7,
-                "text": "0.7 V"
+                "x": 1.0472,
+                "y": 0.866,
+                "text": "θ = π/3"
+              }
+            ],
+            "circle": {
+              "angle": 1.0472
+            },
+            "caption": "左の円の点 P($\\theta = \\frac{\\pi}{3}$)の高さと、グラフの $\\theta = \\frac{\\pi}{3}$ の高さが同じ(縦の目盛りは円とグラフで共通)"
+          },
+          "body": [
+            "左の円は、1 枚目の単位円です。点 P が回ると、高さ $\\sin\\theta$ が変わります。横軸に角 $\\theta$、縦軸に P の高さをとって並べると、右の sin の波になります。破線は、P の高さとグラフの点の高さが同じであることを示します。",
+            "P が 1 周する($\\theta$ が $2\\pi$ 進む)と、波も 1 周期ぶん進みます。そのあとは同じ形のくり返しです。",
+            {
+              "kind": "point",
+              "text": "cos の波は、同じ形を π/2(90°)だけ左へずらしたもの。$\\cos\\theta = \\sin\\left(\\theta + \\frac{\\pi}{2}\\right)$"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "角周波数",
+          "figure": {
+            "kind": "wave",
+            "stage": 701,
+            "show": "reference",
+            "probes": [
+              "電圧"
+            ],
+            "marks": [
+              {
+                "t": 0.25,
+                "v": 5,
+                "text": "ωt = π/2"
               },
               {
-                "x": -0.7,
-                "text": "−0.7 V"
+                "t": 1,
+                "text": "1 周期"
               }
             ]
           },
           "body": [
-            "NPN が電流を流すのは、ベースがエミッタより 0.7 V 高いときだけです。PNP は 0.7 V 低いときだけです。",
-            "ベースの電圧 $v$ が −0.7 V〜+0.7 V の間は、どちらも流れず OUT は 0 V です(**不感帯**、dead zone)。",
-            "$v > 0.7$ なら $v_\\mathrm{OUT} = v - 0.7$、$|v| \\le 0.7$ なら $v_\\mathrm{OUT} = 0$、$v < -0.7$ なら $v_\\mathrm{OUT} = v + 0.7$ です(図の実線)。",
-            "NPN と PNP が受け持ちを渡す所でひずむので、**クロスオーバーひずみ**(crossover distortion)といいます。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "帰還の中に入れる",
-          "figure": {
-            "kind": "pair",
-            "figures": [
-              {
-                "kind": "circuit",
-                "stage": 733,
-                "show": "reference",
-                "tagOut": [
-                  "OP 出力"
-                ]
-              },
-              {
-                "kind": "wave",
-                "stage": 733,
-                "show": "reference",
-                "probes": [
-                  "OP 出力",
-                  "OUT"
-                ],
-                "dtS": 1e-5,
-                "toS": 0.004,
-                "marks": [
-                  {
-                    "v": 0.7,
-                    "text": "0.7 V"
-                  },
-                  {
-                    "v": -0.7,
-                    "text": "-0.7 V"
-                  }
-                ],
-                "spans": [
-                  {
-                    "t": 0.001,
-                    "from": -0.7,
-                    "to": 0.7,
-                    "text": "±0.7 V 跳ぶ"
-                  }
-                ]
-              }
-            ],
-            "caption": "帰りの抵抗をスピーカーからとった回路と、その波形(0〜0.004 秒)"
-          },
-          "body": [
-            "帰りの抵抗をスピーカーからとると(上の回路)、OUT は入力($\\pm 0.05$ V)の 21 倍、きれいな ±1.05 V の sin に戻ります。そのかわり、オペアンプの出力は 0 V の前後で ±0.7 V ずつ**跳んで**います(図の矢印)。",
-            "これは、足りない 0.7 V をオペアンプが自分で足しているからです。まず、オペアンプは + 入力と − 入力の差を $A = 10^5$ 倍して出力します。− 入力には OUT の $\\frac{1}{21}$ が戻ってきます。",
+            "点が一定の速さで回るとき、角は時間に比例して増えます: $\\theta = \\omega t$。",
+            "$\\omega$ を**角周波数**(angular frequency)といい、単位は rad/s です。1 秒に $f$ 周(周波数 $f$ [Hz])すると、角は $2\\pi f$ 進みます。",
             {
               "kind": "formula",
-              "tex": "v_\\mathrm{op} = A\\left(v_\\mathrm{in} - \\frac{v_\\mathrm{OUT}}{21}\\right)",
-              "caption": "$v_\\mathrm{op}$ はオペアンプの出力(図の「OP 出力」)"
+              "tex": "\\omega = 2\\pi f,\\quad T = \\frac{1}{f}",
+              "caption": "T は周期 [s]"
             },
-            "**① 入力が正のとき**: NPN が流していて、$v_\\mathrm{op}$ は OUT より 0.7 V 高い所にいます。入力が下がって 0 V に近づくと、OUT も 0 V に近づき、$v_\\mathrm{op}$ は +0.7 V まで下がります。",
-            "**② 入力が 0 V を下回った直後**: NPN は切れ、PNP はまだ入りません(不感帯)。OUT は 0 V から動けないので、− 入力に戻る電圧は 0 V のままで、入力との差が残ります。差がたった 7 µV でも、$7 \\times 10^{-6} \\times 10^5 = 0.7$ V と $A$ 倍されるので、$v_\\mathrm{op}$ は不感帯を一気に駆け抜けて −0.7 V まで下がります。これが図の縦の「跳び」です。",
-            "**③ −0.7 V に届く**: PNP が流れはじめ、OUT が $v_\\mathrm{op} + 0.7$ で動きだします。OUT が目標($21 v_\\mathrm{in}$)に追いつくと差が 0 に近づき、$v_\\mathrm{op}$ は下がるのをやめます。以後は OUT より 0.7 V 低い所にいます。",
-            "つまり、トランジスタが 0.7 V を食う分は、オペアンプが「差を $A$ 倍する」ことで、差をほとんど 0 に保ったまま出力を 0.7 V だけ持ち上げて補います。OUT が目標からずれると、すぐ $A$ 倍に増幅されて出力が動く(負帰還)ので、OUT は目標に張り付きます。"
+            "図の回路の電圧は振幅 5 V・1 Hz なので、$v = 5\\sin 2\\pi t$ [V] です。$\\omega t = \\frac{\\pi}{2}$ になる $t$ = 0.25 秒が最初の山です。"
           ]
         },
         {
           "kind": "number",
-          "title": "跳んだ先",
-          "question": "上の回路で、OUT が 0.32 V の瞬間、オペアンプの出力は何 V?",
+          "title": "コンセントの ω",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "f",
+              "ω = 2πf"
+            ],
+            "rows": [
+              [
+                "1 Hz",
+                "6.28 rad/s"
+              ],
+              [
+                "50 Hz",
+                "314 rad/s"
+              ],
+              [
+                "60 Hz",
+                "?"
+              ]
+            ]
+          },
+          "question": "西日本のコンセントは 60 Hz です。角周波数 $\\omega$ は何 rad/s?",
+          "unit": "rad/s",
+          "answer": 377,
+          "hint": "$\\omega = 2\\pi f = 2 \\times 3.14 \\times 60$。",
+          "explain": "$2\\pi \\times 60 = 376.99$ ≒ **377 rad/s**。",
+          "tolerance": 0.01
+        },
+        {
+          "kind": "text",
+          "title": "位相",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)",
+                "label": "φ = 0"
+              },
+              {
+                "y": "sin(x+pi/3)",
+                "label": "φ = π/3",
+                "dash": true
+              }
+            ],
+            "marks": [
+              {
+                "x": 0.5236,
+                "y": 1,
+                "text": "π/6 で山"
+              }
+            ],
+            "caption": "φ = π/3 の波は、π/3 早く山が来る"
+          },
+          "body": [
+            "時刻 0 で、点がすでに角 $\\phi$ だけ回っていたとします。高さは次の式です。",
+            {
+              "kind": "formula",
+              "tex": "v = V_\\mathrm{m}\\sin\\left(\\omega t + \\phi\\right)",
+              "caption": "$V_\\mathrm{m}$ は振幅(最大値)"
+            },
+            "かっこの中の $\\omega t + \\phi$ を**位相**(phase)、$\\phi$ を**初期位相**といいます。$\\phi > 0$ の波は、$\\phi = 0$ の波より $\\phi$ だけ先に進んでいて、グラフでは左にずれます。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "遅れた波",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)",
+                "label": "sin ωt"
+              }
+            ],
+            "caption": "横軸は ωt [rad]"
+          },
+          "question": "$\\sin\\left(\\omega t - \\frac{\\pi}{2}\\right)$ は、$\\sin\\omega t$ と比べてどうずれている?",
+          "options": [
+            {
+              "label": "1/4 周期遅れる",
+              "why": "位相が $\\frac{\\pi}{2}$ 小さいので、同じ高さになるのが $\\frac{\\pi}{2}$ ぶん(1 周期 $2\\pi$ の 1/4)あとです。グラフでは右にずれます。",
+              "correct": true
+            },
+            {
+              "label": "1/4 周期進む",
+              "why": "$\\phi$ が負なので、進むのではなく遅れます。"
+            },
+            {
+              "label": "半周期遅れる",
+              "why": "半周期は $\\pi$ のずれです。$\\frac{\\pi}{2}$ はその半分です。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)",
+                "label": "sin ωt"
+              },
+              {
+                "y": "sin(x-pi/2)",
+                "label": "π/2 遅れ",
+                "dash": true
+              }
+            ],
+            "caption": "横軸は ωt [rad]"
+          }
+        },
+        {
+          "kind": "number",
+          "title": "ずれを時間に",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 40,
+              "label": "時間 [ms]",
+              "step": 10
+            },
+            "curves": [
+              {
+                "y": "sin(2*pi*0.05*x)",
+                "label": "sin ωt"
+              },
+              {
+                "y": "sin(2*pi*0.05*x-pi/2)",
+                "label": "π/2 遅れ",
+                "dash": true
+              }
+            ],
+            "caption": "50 Hz(1 周期 20 ms)"
+          },
+          "question": "50 Hz の波で、位相のずれ $\\frac{\\pi}{2}$(90°)は何 ms?",
+          "unit": "ms",
+          "answer": 5,
+          "hint": "1 周期 $T = \\frac{1}{50}$ s = 20 ms が $2\\pi$ にあたります。",
+          "explain": "$\\frac{\\pi/2}{2\\pi} = \\frac{1}{4}$ 周期なので、20 ms ÷ 4 = **5 ms**。"
+        }
+      ],
+      "summary": [
+        "単位円を回る点の高さが $\\sin\\theta$、横の位置が $\\cos\\theta$。",
+        "$\\omega = 2\\pi f$、周期 $T = 1/f$。",
+        "$v = V_\\mathrm{m}\\sin(\\omega t + \\phi)$ の $\\phi$ が初期位相。正なら進み(左へずれる)。"
+      ]
+    },
+    {
+      "id": "c13-phase",
+      "title": "位相のずれ",
+      "lead": "抵抗・コンデンサ・コイルで、電流と電圧の山がずれる。",
+      "stages": [],
+      "prereq": [
+        "c13-sin",
+        "c11-integ"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "抵抗はそろう",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)",
+                "label": "電圧"
+              },
+              {
+                "y": "0.6*sin(x)",
+                "label": "電流",
+                "dash": true
+              }
+            ],
+            "caption": "抵抗の電圧と電流(縦の単位は別々)"
+          },
+          "body": [
+            "抵抗では、各瞬間に $i = \\frac{v}{R}$ です。電圧が山のとき電流も山で、ずれはありません(**同相**、in phase)。",
+            {
+              "kind": "formula",
+              "tex": "v = V_\\mathrm{m}\\sin\\omega t \\;\\Rightarrow\\; i = \\frac{V_\\mathrm{m}}{R}\\sin\\omega t"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "コンデンサは電流が先",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": -1.5708,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)",
+                "label": "電圧"
+              },
+              {
+                "y": "0.6*cos(x)",
+                "label": "電流",
+                "dash": true
+              }
+            ],
+            "marks": [
+              {
+                "x": 0,
+                "y": 0.6,
+                "text": "電流の山"
+              },
+              {
+                "x": 1.5708,
+                "y": 1,
+                "text": "電圧の山"
+              }
+            ],
+            "caption": "コンデンサの電圧と電流(縦の単位は別々)。横軸は ωt [rad]"
+          },
+          "body": [
+            "コンデンサの電流は、電圧の傾きに比例します($i = C\\frac{dv}{dt}$、[[c11-deriv]])。sin を微分すると cos になります([[c11-rules]])。",
+            {
+              "kind": "formula",
+              "tex": "i = C\\frac{d}{dt}V_\\mathrm{m}\\sin\\omega t = \\omega C V_\\mathrm{m}\\cos\\omega t = \\omega C V_\\mathrm{m}\\sin\\left(\\omega t + \\frac{\\pi}{2}\\right)"
+            },
+            "電流は電圧より $\\frac{\\pi}{2}$(1/4 周期)**進み**ます。図で、電圧が山($\\omega t = \\frac{\\pi}{2}$。傾き 0)のとき電流は 0、電圧が 0 を上がって通るとき($\\omega t = 0$。傾き最大)に電流が山です。電流の山が、電圧の山より 1/4 周期早く来ます。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "電流の山",
+          "question": "振幅 5 V・1 Hz の sin の電圧を 100 µF にかけます。電流の山は何 mA?",
+          "figure": {
+            "kind": "circuit",
+            "stage": 701,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "unit": "mA",
+          "answer": 3.14,
+          "hint": "山は $\\omega C V_\\mathrm{m}$。$\\omega = 2\\pi \\times 1$ = 6.28 rad/s。",
+          "explain": "$6.28 \\times 0.0001 \\times 5 = 0.00314$ A = **3.14 mA**。回路の電流の山も 3.14 mA です。"
+        },
+        {
+          "kind": "text",
+          "title": "コイルは電流が後",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)",
+                "label": "電圧"
+              },
+              {
+                "y": "-0.6*cos(x)",
+                "label": "電流",
+                "dash": true
+              }
+            ],
+            "marks": [
+              {
+                "x": 1.5708,
+                "y": 1,
+                "text": "電圧の山"
+              },
+              {
+                "x": 3.1416,
+                "y": 0.6,
+                "text": "電流の山"
+              }
+            ],
+            "caption": "コイルの電圧と電流(縦の単位は別々)。$K = 0$ のとき"
+          },
+          "body": [
+            "コイルでは $v = L\\frac{di}{dt}$ なので、電流は電圧を積分して $L$ で割ったものです([[c11-integ]])。",
+            {
+              "kind": "formula",
+              "tex": "i = \\frac{1}{L}\\int V_\\mathrm{m}\\sin\\omega t\\,dt = -\\frac{V_\\mathrm{m}}{\\omega L}\\cos\\omega t + K",
+              "caption": "K は積分定数"
+            },
+            "$-\\cos\\omega t = \\sin\\left(\\omega t - \\frac{\\pi}{2}\\right)$ なので、電流は電圧より 1/4 周期**遅れ**ます。図は $K = 0$ のときで、電圧の山($\\omega t = \\frac{\\pi}{2}$)の 1/4 周期あと、$\\omega t = \\pi$ に電流が山です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "持ち上がった電流",
           "figure": {
             "kind": "pair",
             "figures": [
               {
                 "kind": "circuit",
-                "stage": 733,
+                "stage": 720,
                 "show": "reference",
-                "tagOut": [
-                  "OP 出力"
+                "highlight": [
+                  "p1"
                 ]
               },
               {
                 "kind": "wave",
-                "stage": 733,
+                "stage": 720,
                 "show": "reference",
                 "probes": [
-                  "OP 出力",
-                  "OUT"
+                  "電流"
                 ],
                 "marks": [
                   {
-                    "t": 0.0021,
-                    "text": "OUT 0.32 V"
+                    "v": 0.0796,
+                    "text": "揺れの中心"
+                  },
+                  {
+                    "v": 0.159,
+                    "text": "159 mA"
                   }
-                ],
-                "dtS": 1e-5,
-                "toS": 0.004
+                ]
               }
             ],
-            "caption": "帰りの抵抗をスピーカーからとった回路と、その波形(0〜0.004 秒)"
+            "caption": "図の回路の電流。時刻 0 に、電圧 0・電流 0 から始める"
           },
-          "unit": "V",
-          "answer": 1.02,
-          "hint": "NPN が流しているので、ベース(オペアンプの出力)はエミッタ(OUT)より 0.7 V 高いです。",
-          "explain": "0.32 + 0.7 = **1.02 V**。回路では 1.03 V です。",
-          "tolerance": 0.03
+          "body": [
+            "実際の回路で確かめます。図の回路は、10 H のコイルに振幅 5 V・1 Hz の sin の電圧をかけ、時刻 0 に電流 0 から始めたものです(スイッチを入れた瞬間と同じ)。",
+            "電流は 0〜159 mA で揺れ、負になりません。積分定数 $K$ のためです。山が 0.5 秒($\\omega t = \\pi$)に来るのは、前のページと同じです。",
+            "時刻 0 で電流は 0 なので、$0 = -\\frac{V_\\mathrm{m}}{\\omega L} + K$ から $K = \\frac{V_\\mathrm{m}}{\\omega L}$([[c11-ftc]] の「積分定数 = はじめの値」)。",
+            {
+              "kind": "formula",
+              "tex": "i = \\frac{V_\\mathrm{m}}{\\omega L}\\left(1 - \\cos\\omega t\\right)"
+            },
+            {
+              "kind": "warn",
+              "text": "本物のコイルには巻線の抵抗があり、この持ち上がりは少しずつ消えて 0 を中心に揺れるようになる。シミュレータのコイルはほとんど抵抗がないので消えない。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "コイルの電流の揺れ",
+          "question": "10 H の電流の、揺れの中心からの振幅 $\\frac{V_\\mathrm{m}}{\\omega L}$ は何 mA?($V_\\mathrm{m}$ = 5 V、$L$ = 10 H、$f$ = 1 Hz)",
+          "figure": {
+            "kind": "circuit",
+            "stage": 720,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "unit": "mA",
+          "answer": 79.6,
+          "hint": "$\\omega L = 6.28 \\times 10$ = 62.8 Ω。",
+          "explain": "$\\frac{5}{62.8} = 0.0796$ A = **79.6 mA**。中心 79.6 mA から ±79.6 mA で、0〜159 mA です。"
+        },
+        {
+          "kind": "choice",
+          "title": "進むのはどっち",
+          "figure": {
+            "kind": "symbol",
+            "items": [
+              {
+                "part": "resistor",
+                "label": "抵抗"
+              },
+              {
+                "part": "capacitor",
+                "label": "コンデンサ"
+              },
+              {
+                "part": "inductor",
+                "label": "コイル"
+              }
+            ]
+          },
+          "question": "電流が電圧より 1/4 周期進むのは?",
+          "options": [
+            {
+              "label": "コンデンサ",
+              "why": "電荷がたまって電圧が上がるより先に、電流が流れ込みます。$i = C\\frac{dv}{dt}$ で、sin の微分が cos(進み)です。",
+              "correct": true
+            },
+            {
+              "label": "コイル",
+              "why": "コイルは電流が遅れます。電圧をかけてから、電流がだんだん増えます。"
+            },
+            {
+              "label": "抵抗",
+              "why": "抵抗は電流と電圧がそろいます。"
+            }
+          ]
         },
         {
           "kind": "text",
-          "title": "なぜ埋まるか",
+          "title": "3 つの素子のまとめ",
           "figure": {
-            "kind": "wave",
-            "stage": 733,
-            "show": "reference",
-            "probes": [
-              "OP 出力",
-              "OUT"
+            "kind": "table",
+            "head": [
+              "素子",
+              "電流",
+              "Vm / Im"
+            ],
+            "rows": [
+              [
+                "抵抗 R",
+                "同相",
+                "R"
+              ],
+              [
+                "コンデンサ C",
+                "90° 進む",
+                "1/(ωC)"
+              ],
+              [
+                "コイル L",
+                "90° 遅れる",
+                "ωL"
+              ]
+            ]
+          },
+          "body": [
+            "コンデンサとコイルでは、電圧と電流の振幅の比 $\\frac{V_\\mathrm{m}}{I_\\mathrm{m}}$ を**リアクタンス**(reactance)といい、単位は Ω です。コンデンサは $\\frac{1}{\\omega C}$、コイルは $\\omega L$ です。抵抗では、この比は抵抗の値 $R$ そのものです。",
+            "3 枚目の 100 µF・1 Hz の回路では、$\\frac{1}{6.28 \\times 0.0001}$ = 1592 Ω。5 V ÷ 1592 Ω = 3.14 mA で、電流の山と合います。",
+            {
+              "kind": "point",
+              "text": "周波数が高いほど、コンデンサは電流を通しやすく(1/ωC が小さく)、コイルは通しにくく(ωL が大きく)なる。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "抵抗は電流と電圧が同相。",
+        "コンデンサは電流が 90° 進み、振幅の比は $\\frac{1}{\\omega C}$。",
+        "コイルは電流が 90° 遅れ、振幅の比は $\\omega L$。"
+      ]
+    },
+    {
+      "id": "c13-trig",
+      "title": "合成の公式",
+      "lead": "sin と cos を足すと、ずれた sin になる。積は和に直せる。",
+      "stages": [],
+      "prereq": [
+        "c13-sin"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "加法定理",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 0.9063,
+                "im": 0.4226,
+                "label": "A"
+              },
+              {
+                "re": 0.1736,
+                "im": 0.9848,
+                "label": "B",
+                "proj": true
+              }
+            ],
+            "circle": 1,
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "α"
+              },
+              {
+                "from": 0,
+                "to": 1,
+                "text": "β"
+              }
+            ],
+            "axes": {
+              "re": "x",
+              "im": "y"
+            }
+          },
+          "body": [
+            "2 つの角を足した角の sin・cos は、もとの角の sin・cos で書けます(**加法定理**)。",
+            {
+              "kind": "formula",
+              "tex": "\\sin(\\alpha + \\beta) = \\sin\\alpha\\cos\\beta + \\cos\\alpha\\sin\\beta"
+            },
+            {
+              "kind": "formula",
+              "tex": "\\cos(\\alpha + \\beta) = \\cos\\alpha\\cos\\beta - \\sin\\alpha\\sin\\beta"
+            },
+            "図は、単位円の点を角 $\\alpha$ からさらに $\\beta$ だけ回したところです。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "sin と cos を足す",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "3*sin(x)",
+                "label": "3 sin θ",
+                "dash": true
+              },
+              {
+                "y": "4*cos(x)",
+                "label": "4 cos θ",
+                "dash": true
+              },
+              {
+                "y": "3*sin(x)+4*cos(x)",
+                "label": "足したもの"
+              }
             ],
             "marks": [
               {
-                "t": 0.002,
-                "text": "0 V を通る"
+                "y": 5,
+                "text": "5"
               }
-            ],
-            "dtS": 1e-5,
-            "toS": 0.004
+            ]
           },
           "body": [
-            "スピーカーの電圧が − 入力へ戻るので、OUT が目標($21v_\\mathrm{in}$)より少しでも低いと、オペアンプはその差の $A$ 倍を出そうとして、出力をすぐに上げます。",
-            "OUT が目標に追いつくまで(つまりベースが 0.7 V を越えるまで)上がり続けるので、不感帯は輪の中で消されます。[[c14-feedback]] の「輪の中の誤差は $\\frac{1}{1 + A\\beta}$」です。",
+            "$3\\sin\\theta + 4\\cos\\theta$ を描くと、やはり sin の形の波になります。振幅は 5 で、山は少し左にずれています。",
+            "同じ周波数の sin と cos を足すと、振幅と位相の違う 1 つの sin になります。これを式で確かめます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "合成の公式",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 3,
+                "im": 4,
+                "label": "(a, b)",
+                "proj": true
+              }
+            ],
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "α"
+              }
+            ],
+            "axes": {
+              "re": "x",
+              "im": "y"
+            },
+            "ticks": 1
+          },
+          "body": [
+            "$r = \\sqrt{a^2 + b^2}$ でくくり、$\\cos\\alpha = \\frac{a}{r}$、$\\sin\\alpha = \\frac{b}{r}$ となる角 $\\alpha$ を使います。",
             {
-              "kind": "warn",
-              "text": "本物のオペアンプは出力の動く速さ(スルーレート)に限りがあり、0.7 V を跳ぶのに時間がかかる。高い音ほど少しひずみが残るので、本物のアンプはステージ 79 のダイオードのような工夫(バイアス)と負帰還を両方使う。"
+              "kind": "formula",
+              "tex": "a\\sin\\theta + b\\cos\\theta = r\\left(\\frac{a}{r}\\sin\\theta + \\frac{b}{r}\\cos\\theta\\right)"
+            },
+            {
+              "kind": "formula",
+              "tex": "= r\\left(\\sin\\theta\\cos\\alpha + \\cos\\theta\\sin\\alpha\\right) = r\\sin\\left(\\theta + \\alpha\\right)",
+              "caption": "2 段目は加法定理を逆に使う"
+            },
+            "点 $(a, b)$ への矢印の長さが $r$、角が $\\alpha$ です。$a = 3$、$b = 4$ なら $r = 5$、$\\alpha = \\arctan\\frac{4}{3}$ = 53.1°(0.927 rad)。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "重なりで確かめる",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "3*sin(x)+4*cos(x)",
+                "label": "3sinθ+4cosθ"
+              },
+              {
+                "y": "5*sin(x+0.9273)",
+                "label": "5sin(θ+α)",
+                "dash": true
+              }
+            ]
+          },
+          "body": [
+            "$5\\sin(\\theta + 0.927)$ を破線で重ねると、$3\\sin\\theta + 4\\cos\\theta$ とぴったり重なります。",
+            {
+              "kind": "point",
+              "text": "同じ周波数の波どうしの足し算は、振幅と位相の 2 つの数だけで決まる。これが [[c13-euler]] のフェーザにつながる。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "合成の振幅",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(x)+cos(x)",
+                "label": "sinθ + cosθ"
+              }
+            ]
+          },
+          "question": "$\\sin\\theta + \\cos\\theta$ の振幅は?",
+          "unit": "",
+          "answer": 1.414,
+          "hint": "$a = 1$、$b = 1$ です。",
+          "explain": "$r = \\sqrt{1^2 + 1^2} = \\sqrt{2}$ ≒ **1.414**。$\\alpha = \\frac{\\pi}{4}$(45°)で、$\\sqrt{2}\\sin\\left(\\theta + \\frac{\\pi}{4}\\right)$ です。",
+          "tolerance": 0.01
+        },
+        {
+          "kind": "text",
+          "title": "積を和に",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 6.2832,
+              "pi": true
+            },
+            "curves": [
+              {
+                "y": "sin(6*x)*sin(x)",
+                "label": "sin 6θ sin θ"
+              },
+              {
+                "y": "0.5*cos(5*x)-0.5*cos(7*x)",
+                "label": "差と和",
+                "dash": true
+              }
+            ]
+          },
+          "body": [
+            "加法定理の $\\cos(A - B)$ と $\\cos(A + B)$ を引くと、$\\cos A\\cos B$ の項が消えます。",
+            {
+              "kind": "formula",
+              "tex": "\\cos(A - B) - \\cos(A + B) = 2\\sin A\\sin B"
+            },
+            {
+              "kind": "formula",
+              "tex": "\\sin A\\sin B = \\frac{1}{2}\\cos(A - B) - \\frac{1}{2}\\cos(A + B)"
+            },
+            "速い波と遅い波の**掛け算**は、周波数の**差**と**和**の 2 つの波の足し算になります。図は $\\sin 6\\theta\\,\\sin\\theta$ と $\\frac{1}{2}\\cos 5\\theta - \\frac{1}{2}\\cos 7\\theta$ で、重なっています。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "掛け算で出る周波数",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 0.02,
+              "label": "時間 [s]"
+            },
+            "curves": [
+              {
+                "y": "sin(2*pi*1000*x)*sin(2*pi*100*x)",
+                "label": "積"
+              }
+            ],
+            "caption": "1000 Hz × 100 Hz"
+          },
+          "question": "1000 Hz の sin と 100 Hz の sin を掛けると、どんな周波数の波の和になる?",
+          "options": [
+            {
+              "label": "900 Hz と 1100 Hz",
+              "why": "積を和にする公式で、差 $1000 - 100$ と和 $1000 + 100$ の 2 つです。もとの 1000 Hz と 100 Hz は残りません。",
+              "correct": true
+            },
+            {
+              "label": "1000 Hz と 100 Hz",
+              "why": "掛け算では、もとの周波数は消えて、差と和が出ます。"
+            },
+            {
+              "label": "100000 Hz",
+              "why": "周波数は掛け算になりません。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ラジオで使う",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 12.566
+            },
+            "curves": [
+              {
+                "y": "(1+0.5*sin(x/2))*sin(10*x)",
+                "label": "AM の波"
+              }
+            ],
+            "caption": "遅い波で振幅を変えた速い波"
+          },
+          "body": [
+            "AM ラジオの電波は、声の波で振幅を変えた速い波です([[章:c15-am]])。式にすると「(1 + 声の波)× 速い波」です。「声の波 × 速い波」の掛け算からは周波数の差と和の波が出て、「1 × 速い波」の分だけ、もとの速い波も残ります。",
+            "スーパーヘテロダイン([[c15-superhet]])は、逆に掛け算で周波数をずらします。"
+          ]
+        }
+      ],
+      "summary": [
+        "$a\\sin\\theta + b\\cos\\theta = \\sqrt{a^2+b^2}\\,\\sin(\\theta + \\alpha)$、$\\tan\\alpha = \\frac{b}{a}$。",
+        "同じ周波数の波の和は、振幅と位相だけ違う 1 つの波。",
+        "積は周波数の差と和の波になる。"
+      ]
+    },
+    {
+      "id": "c13-complex",
+      "title": "複素数",
+      "lead": "2 乗して −1 になる数と、平面の上の矢印。",
+      "stages": [],
+      "prereq": [
+        "c13-trig"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "2 乗して −1",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 3,
+                "im": 2,
+                "label": "z = 3 + j2",
+                "proj": true
+              }
+            ],
+            "ticks": 1,
+            "caption": "実部 3 が横、虚部 2 が縦"
+          },
+          "body": [
+            "2 乗して $-1$ になる数を考え、**虚数単位**(imaginary unit)とします。数学では $i$ と書きますが、電気では $i$ が電流なので $j$ と書きます。",
+            {
+              "kind": "formula",
+              "tex": "j^2 = -1"
+            },
+            "$a + jb$($a$、$b$ は実数)の形の数を**複素数**(complex number)といいます。$a$ が**実部**、$b$ が**虚部**です。",
+            {
+              "kind": "formula",
+              "tex": "z = a + jb,\\quad \\Re z = a,\\quad \\Im z = b"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "複素平面",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 3,
+                "im": 4,
+                "label": "z",
+                "proj": true
+              }
+            ],
+            "ticks": 1
+          },
+          "body": [
+            "複素数 $a + jb$ を、横 $a$・縦 $b$ の点(原点からの矢印)で表します。これを**複素平面**(complex plane)といいます。",
+            "図は $z = 3 + j4$ です。実数は横の軸の上、$j$ は縦の軸の上の 1 の点です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "大きさと偏角",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 3,
+                "im": 4,
+                "label": "z"
+              }
+            ],
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "53.1°"
+              }
+            ],
+            "ticks": 1
+          },
+          "body": [
+            "矢印の長さを**大きさ**(絶対値)$|z|$、正の実軸からの角を**偏角**(argument)$\\arg z$ といいます。",
+            {
+              "kind": "formula",
+              "tex": "|z| = \\sqrt{a^2 + b^2},\\quad \\tan\\left(\\arg z\\right) = \\frac{b}{a}"
+            },
+            "$z = 3 + j4$ なら $|z| = 5$、$\\arg z = \\arctan\\frac{4}{3}$ = 53.1° です。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "左上の偏角",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": -1,
+                "im": 1,
+                "label": "z"
+              }
+            ],
+            "circle": 1.414,
+            "ticks": 1
+          },
+          "question": "$z = -1 + j$ の偏角は?",
+          "options": [
+            {
+              "label": "135°",
+              "why": "左上(実部が負・虚部が正)の向きです。正の実軸から反時計回りに 135° です。",
+              "correct": true
+            },
+            {
+              "label": "−45°",
+              "why": "$\\frac{b}{a} = -1$ から電卓の $\\arctan$ は −45° を返しますが、それは右下の向きです。どの向きかを図で確かめます。"
+            },
+            {
+              "label": "45°",
+              "why": "45° は $1 + j$ の向きです。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": -1,
+                "im": 1,
+                "label": "z"
+              }
+            ],
+            "circle": 1.414,
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "135°"
+              }
+            ],
+            "ticks": 1
+          }
+        },
+        {
+          "kind": "text",
+          "title": "極形式",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 1.5321,
+                "im": 1.2856,
+                "label": "z",
+                "proj": true
+              }
+            ],
+            "circle": 2,
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "θ"
+              }
+            ],
+            "ticks": 1,
+            "caption": "大きさ 2・偏角 40°"
+          },
+          "body": [
+            "大きさ $r$ と偏角 $\\theta$ で書く形を**極形式**(polar form)といいます。電気では $r\\angle\\theta$ とも書きます。",
+            {
+              "kind": "formula",
+              "tex": "z = r\\left(\\cos\\theta + j\\sin\\theta\\right) = r\\angle\\theta"
+            },
+            "$a + jb$ の形と極形式は、[[c13-sin]] の単位円の関係($a = r\\cos\\theta$、$b = r\\sin\\theta$)で行き来できます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "足し算は矢印をつなぐ",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 3,
+                "im": 1,
+                "label": "z_1"
+              },
+              {
+                "re": 1,
+                "im": 2,
+                "label": "z_2",
+                "from": 0
+              },
+              {
+                "re": 4,
+                "im": 3,
+                "label": "z_1+z_2",
+                "dash": true
+              }
+            ],
+            "ticks": 1
+          },
+          "body": [
+            "足し算は、実部どうし・虚部どうしを足します。",
+            {
+              "kind": "formula",
+              "tex": "(3 + j) + (1 + j2) = 4 + j3"
+            },
+            "図では、1 つ目の矢印の先から 2 つ目の矢印をつなぎ、原点から最後の先までが和です(力の合成と同じ)。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "掛け算は回して伸ばす",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 1.4095,
+                "im": 0.513,
+                "label": "z_1"
+              },
+              {
+                "re": 0.8485,
+                "im": 0.8485,
+                "label": "z_2"
+              },
+              {
+                "re": 0.7607,
+                "im": 1.6314,
+                "label": "z_1z_2",
+                "dash": true
+              }
+            ],
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "θ₁"
+              },
+              {
+                "from": 0,
+                "to": 2,
+                "text": "θ₂"
+              }
+            ],
+            "ticks": 0.5,
+            "caption": "大きさ 1.5 × 1.2 = 1.8、角 20° + 45° = 65°"
+          },
+          "body": [
+            "極形式どうしを掛けて、展開します。",
+            {
+              "kind": "formula",
+              "tex": "r_1(\\cos\\theta_1 + j\\sin\\theta_1)\\cdot r_2(\\cos\\theta_2 + j\\sin\\theta_2)"
+            },
+            {
+              "kind": "formula",
+              "tex": "= r_1 r_2\\left[(\\cos\\theta_1\\cos\\theta_2 - \\sin\\theta_1\\sin\\theta_2) + j(\\sin\\theta_1\\cos\\theta_2 + \\cos\\theta_1\\sin\\theta_2)\\right]",
+              "caption": "j² = −1 を使う"
+            },
+            {
+              "kind": "formula",
+              "tex": "= r_1 r_2\\left[\\cos(\\theta_1 + \\theta_2) + j\\sin(\\theta_1 + \\theta_2)\\right]",
+              "caption": "加法定理([[c13-trig]])"
+            },
+            {
+              "kind": "point",
+              "text": "掛け算は、大きさの掛け算と偏角の足し算。"
             }
           ]
         },
         {
           "kind": "choice",
-          "title": "オペアンプの出力の山",
+          "title": "j を掛ける",
           "figure": {
-            "kind": "pair",
-            "figures": [
+            "kind": "phasor",
+            "arrows": [
               {
-                "kind": "circuit",
-                "stage": 733,
-                "show": "reference",
-                "tagOut": [
-                  "OP 出力"
-                ]
-              },
-              {
-                "kind": "wave",
-                "stage": 733,
-                "show": "reference",
-                "probes": [
-                  "OUT"
-                ],
-                "dtS": 1e-5,
-                "toS": 0.004
+                "re": 3,
+                "im": 1,
+                "label": "z"
               }
             ],
-            "caption": "帰りの抵抗をスピーカーからとった回路と、その波形(0〜0.004 秒)"
+            "ticks": 1
           },
-          "question": "上の回路で、オペアンプの出力の山は、OUT の山 1.05 V と比べて?",
+          "question": "$z = 3 + j$ に $j$ を掛けると?",
           "options": [
             {
-              "label": "0.7 V 高い",
-              "why": "山では NPN が流しているので、ベースはエミッタより 0.7 V 高い 1.76 V です。",
+              "label": "$-1 + j3$",
+              "why": "$j(3 + j) = j3 + j^2 = -1 + j3$。$j = 1\\angle 90^\\circ$ なので、大きさはそのまま 90° 回ります。",
               "correct": true
             },
             {
-              "label": "同じ",
-              "why": "帰還で同じになるのは、− 入力と + 入力(とその 21 倍の OUT)です。"
+              "label": "$3 - j$",
+              "why": "これは実軸で折り返した数(共役)です。"
             },
             {
-              "label": "0.7 V 低い",
-              "why": "ベースはエミッタより高くないと、NPN は流れません。"
+              "label": "$1 + j3$",
+              "why": "$j^2 = -1$ を使うと、実部は $-1$ です。"
             }
           ],
           "answerFigure": {
-            "kind": "wave",
-            "stage": 733,
-            "show": "reference",
-            "probes": [
-              "OP 出力",
-              "OUT"
-            ],
-            "marks": [
+            "kind": "phasor",
+            "arrows": [
               {
-                "v": 1.76,
-                "text": "1.76 V"
+                "re": 3,
+                "im": 1,
+                "label": "z"
+              },
+              {
+                "re": -1,
+                "im": 3,
+                "label": "jz"
               }
             ],
-            "dtS": 1e-5,
-            "toS": 0.004
+            "arcs": [
+              {
+                "from": 0,
+                "to": 1,
+                "text": "90°"
+              }
+            ],
+            "ticks": 1
+          }
+        },
+        {
+          "kind": "text",
+          "title": "共役と割り算",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 3,
+                "im": 2,
+                "label": "z"
+              },
+              {
+                "re": 3,
+                "im": -2,
+                "label": "共役 z̄",
+                "dash": true
+              }
+            ],
+            "ticks": 1,
+            "caption": "実軸で折り返すと共役"
+          },
+          "body": [
+            "虚部の符号を変えた $\\overline{z} = a - jb$ を**共役**(conjugate)といいます。$z\\overline{z} = a^2 + b^2 = |z|^2$ は実数です。",
+            "割り算は、分母と分子に分母の共役を掛けて、分母を実数にします。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{1}{a + jb} = \\frac{a - jb}{(a + jb)(a - jb)} = \\frac{a - jb}{a^2 + b^2}"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "割り算",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 1,
+                "im": 1,
+                "label": "1+j"
+              }
+            ],
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "45°"
+              }
+            ],
+            "ticks": 0.5
+          },
+          "question": "$\\frac{1}{1 + j}$ の偏角は何度?",
+          "unit": "°",
+          "answer": -45,
+          "hint": "分母と分子に $1 - j$ を掛けて、$a + jb$ の形にします。",
+          "explain": "$\\frac{1 - j}{1^2 + 1^2} = 0.5 - j0.5$。右下の向きで、偏角は **−45°**、大きさは $\\frac{1}{\\sqrt{2}}$ です。割り算は「大きさの割り算と偏角の引き算」で、$1 + j$(45°)で割ると −45° です。[[c13-lpf]] でまた出てきます。",
+          "answerFigure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 1,
+                "im": 1,
+                "label": "1+j"
+              },
+              {
+                "re": 0.5,
+                "im": -0.5,
+                "label": "1/(1+j)"
+              }
+            ],
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "45°"
+              },
+              {
+                "from": "re",
+                "to": 1,
+                "text": "−45°"
+              }
+            ],
+            "ticks": 0.5,
+            "caption": "$\\frac{1}{1 + j} = 0.5 - j0.5$。大きさ $\\frac{1}{\\sqrt{2}}$、偏角 −45°"
           }
         }
       ],
       "summary": [
-        "ベースを直結したプッシュプルは、±0.7 V の不感帯でクロスオーバーひずみが出る。",
-        "負帰還の輪の中に入れると、オペアンプの出力が 0.7 V を跳び越えて埋める。"
+        "$j^2 = -1$。複素数 $a + jb$ は複素平面の矢印。",
+        "大きさ $|z| = \\sqrt{a^2+b^2}$、偏角は向きを図で確かめる。",
+        "掛け算は大きさの積と偏角の和。$j$ を掛けると 90° 回る。"
       ]
     },
     {
-      "id": "c14-efficiency",
-      "title": "効率",
-      "lead": "電池から出た電力のうち、何割が音になるか。",
+      "id": "c13-euler",
+      "title": "オイラーの公式とフェーザ",
+      "lead": "オイラーの公式で回る矢印を書き、それを止めたフェーザにする。",
       "stages": [],
       "prereq": [
-        "c14-follower",
-        "c12-bridge"
+        "c13-complex",
+        "c11-exp"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "電池の電流",
+          "title": "回る点を微分する",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 0.8192,
+                "im": 0.5736,
+                "label": "f"
+              },
+              {
+                "re": -0.5736,
+                "im": 0.8192,
+                "label": "f'",
+                "from": 0,
+                "dash": true
+              }
+            ],
+            "circle": 1,
+            "axes": {
+              "re": "実軸",
+              "im": "虚軸"
+            },
+            "caption": "f' は f の先から、90° 回った向き"
+          },
+          "body": [
+            "単位円の点を複素数で書きます: $f(\\theta) = \\cos\\theta + j\\sin\\theta$。$\\theta$ で微分すると、",
+            {
+              "kind": "formula",
+              "tex": "f'(\\theta) = -\\sin\\theta + j\\cos\\theta = j\\left(\\cos\\theta + j\\sin\\theta\\right) = j\\,f(\\theta)",
+              "caption": "j·j sin θ = −sin θ"
+            },
+            "微分すると $j$ 倍、つまり 90° 回った矢印になります。円を回る点の速さの向きは、いつも半径に直角です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "オイラーの公式",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 0.6428,
+                "im": 0.766,
+                "label": "P",
+                "proj": true
+              }
+            ],
+            "circle": 1,
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "θ"
+              }
+            ],
+            "caption": "$P = e^{j\\theta}$(実部 $\\cos\\theta$、虚部 $\\sin\\theta$)"
+          },
+          "body": [
+            "[[c11-exp]] で、$\\frac{d}{d\\theta}e^{a\\theta} = a\\,e^{a\\theta}$ でした。$a = j$ とすると、$e^{j\\theta}$ も「微分すると $j$ 倍」の関数です。",
+            "$f(\\theta)$ と $e^{j\\theta}$ は、微分のきまりも $\\theta = 0$ の値(どちらも 1)も同じなので、同じ関数です(**オイラーの公式**、Euler's formula)。",
+            {
+              "kind": "formula",
+              "tex": "e^{j\\theta} = \\cos\\theta + j\\sin\\theta"
+            },
+            "$e^{j\\theta}$ は、単位円の上で角 $\\theta$ の点です。極形式は $z = r\\,e^{j\\theta}$ と書けます。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "半周の点",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 0.5,
+                "im": 0.866,
+                "label": "θ = π/3"
+              }
+            ],
+            "circle": 1,
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "θ"
+              }
+            ],
+            "caption": "$e^{j\\theta}$ は単位円の上の点"
+          },
+          "question": "$e^{j\\pi}$ はいくつ?",
+          "options": [
+            {
+              "label": "$-1$",
+              "why": "角 $\\pi$(180°)は単位円の左端です。$\\cos\\pi + j\\sin\\pi = -1 + j0$。",
+              "correct": true
+            },
+            {
+              "label": "$j$",
+              "why": "$j$ は角 $\\frac{\\pi}{2}$ の点($e^{j\\pi/2}$)です。"
+            },
+            {
+              "label": "$e^{3.14}$ ≒ 23",
+              "why": "指数に $j$ があると、大きさは 1 のまま回るだけです。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "掛け算が角の足し算になる理由",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 1.4095,
+                "im": 0.513,
+                "label": "z_1"
+              },
+              {
+                "re": 0.8485,
+                "im": 0.8485,
+                "label": "z_2"
+              },
+              {
+                "re": 0.7607,
+                "im": 1.6314,
+                "label": "z_1z_2",
+                "dash": true
+              }
+            ],
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "θ₁"
+              },
+              {
+                "from": 0,
+                "to": 2,
+                "text": "θ₂"
+              }
+            ],
+            "ticks": 0.5
+          },
+          "body": [
+            "指数のきまり $e^{a}e^{b} = e^{a+b}$ から、[[c13-complex]] の掛け算のきまりがすぐ出ます。",
+            {
+              "kind": "formula",
+              "tex": "r_1 e^{j\\theta_1}\\cdot r_2 e^{j\\theta_2} = r_1 r_2\\,e^{j(\\theta_1 + \\theta_2)}"
+            },
+            "加法定理を覚えていなくても、ここから導けます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "回る矢印",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 4.3301,
+                "im": 2.5,
+                "label": "v",
+                "proj": true
+              }
+            ],
+            "circle": 5,
+            "arcs": [
+              {
+                "from": "re",
+                "to": 0,
+                "text": "ωt + φ"
+              }
+            ],
+            "ticks": 1,
+            "caption": "虚軸への影が、その時刻の電圧"
+          },
+          "body": [
+            "$\\theta = \\omega t + \\phi$ として振幅 $V_\\mathrm{m}$ を掛けると、角周波数 $\\omega$ で回る矢印です。その虚部が、交流の電圧です。",
+            {
+              "kind": "formula",
+              "tex": "V_\\mathrm{m}e^{j(\\omega t + \\phi)} = V_\\mathrm{m}\\cos(\\omega t + \\phi) + jV_\\mathrm{m}\\sin(\\omega t + \\phi)"
+            },
+            {
+              "kind": "formula",
+              "tex": "v = \\Im\\left[V_\\mathrm{m}e^{j(\\omega t + \\phi)}\\right] = V_\\mathrm{m}\\sin(\\omega t + \\phi)"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "フェーザ",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 4.3301,
+                "im": 2.5,
+                "label": "V",
+                "dot": true
+              },
+              {
+                "re": -1.57,
+                "im": 2.7193,
+                "label": "I",
+                "dot": true
+              }
+            ],
+            "arcs": [
+              {
+                "from": 0,
+                "to": 1,
+                "text": "90°"
+              }
+            ],
+            "ticks": 1,
+            "caption": "100 µF に 1 Hz: 電圧 5 V と電流 3.14 mA(長さの単位は別。どちらも同じ速さで回る)"
+          },
+          "body": [
+            "1 つの回路の電圧と電流は、どれも同じ $\\omega$ で回ります。違うのは、大きさと角(位相)だけです。",
+            "そこで、共通の $e^{j\\omega t}$ をくくり出して、$t = 0$ の矢印だけで表します。これを**フェーザ**(phasor)といい、文字の上に点を付けます。",
+            {
+              "kind": "formula",
+              "tex": "V_\\mathrm{m}e^{j(\\omega t + \\phi)} = \\dot{V}\\,e^{j\\omega t},\\quad \\dot{V} = V_\\mathrm{m}e^{j\\phi}"
+            },
+            {
+              "kind": "warn",
+              "text": "この章のフェーザの大きさは計算の簡略化やグラフとの対応を分かりやすくするため振幅 $V_\\mathrm{m}$ とする。電気の本や実務では、交流の電圧計・テスターの目盛りは実効値であり、電力も直流と同じ $\\frac{V_\\mathrm{e}^2}{R}$ の形で書けるため、実効値 $V_\\mathrm{e}$(= $V_\\mathrm{m}/\\sqrt{2}$)をフェーザの大きさにすることが多い。インピーダンスなどの比と角は、どちらで書いても同じになる。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "微分は jω を掛けること",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 4.3301,
+                "im": 2.5,
+                "label": "V",
+                "dot": true
+              },
+              {
+                "re": -1.57,
+                "im": 2.7193,
+                "label": "jωCV",
+                "dash": true
+              }
+            ],
+            "arcs": [
+              {
+                "from": 0,
+                "to": 1,
+                "text": "90°"
+              }
+            ],
+            "caption": "ωC 倍に伸ばし、j で 90° 回す(長さの単位は別)"
+          },
+          "body": [
+            "$\\dot{V}e^{j\\omega t}$ を $t$ で微分すると、$e^{j\\omega t}$ から $j\\omega$ が出ます([[c11-rules]] の合成関数の微分)。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{d}{dt}\\left(\\dot{V}e^{j\\omega t}\\right) = j\\omega\\,\\dot{V}e^{j\\omega t}"
+            },
+            "コンデンサの $i = C\\frac{dv}{dt}$ は、フェーザでは掛け算になります。",
+            {
+              "kind": "formula",
+              "tex": "\\dot{I} = j\\omega C\\,\\dot{V}"
+            },
+            "$j$ は 90° 進めること、$\\omega C$ は大きさの倍率です。[[c13-phase]] の「電流が 90° 進み、山が $\\omega C V_\\mathrm{m}$」が 1 行で出ます。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "コイルのフェーザ",
+          "figure": {
+            "kind": "circuit",
+            "stage": 720,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "question": "コイルは $v = L\\frac{di}{dt}$、フェーザでは $\\dot{V} = j\\omega L\\,\\dot{I}$ です。$\\dot{I}$ の向きは $\\dot{V}$ から見て?",
+          "options": [
+            {
+              "label": "90° 時計回り(遅れ)",
+              "why": "$\\dot{I} = \\frac{\\dot{V}}{j\\omega L}$、$\\frac{1}{j} = -j$ は −90° 回すことです。電流が 90° 遅れるのは、[[c13-phase]] の 10 H の回路と同じです。",
+              "correct": true
+            },
+            {
+              "label": "90° 反時計回り(進み)",
+              "why": "それはコンデンサです。"
+            },
+            {
+              "label": "同じ向き",
+              "why": "同じ向きになるのは抵抗です。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 4.3301,
+                "im": 2.5,
+                "label": "V",
+                "dot": true
+              },
+              {
+                "re": 2.0,
+                "im": -3.4641,
+                "label": "I",
+                "dot": true
+              }
+            ],
+            "arcs": [
+              {
+                "from": 0,
+                "to": 1,
+                "text": "−90°"
+              }
+            ],
+            "caption": "コイル: $\\dot{I}$ は $\\dot{V}$ より 90° 遅れる(長さの単位は別)"
+          }
+        }
+      ],
+      "summary": [
+        "オイラーの公式 $e^{j\\theta} = \\cos\\theta + j\\sin\\theta$。",
+        "交流は回る矢印の虚部。共通の $e^{j\\omega t}$ を外した矢印がフェーザ。",
+        "時間の微分はフェーザに $j\\omega$ を掛けること。"
+      ]
+    },
+    {
+      "id": "c13-imp",
+      "title": "インピーダンス",
+      "lead": "交流のオームの法則。直列は足し算。",
+      "stages": [],
+      "prereq": [
+        "c13-euler",
+        "c13-phase"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "交流のオームの法則",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "素子",
+              "Ż",
+              "大きさ",
+              "偏角"
+            ],
+            "rows": [
+              [
+                "抵抗",
+                "R",
+                "R",
+                "0°"
+              ],
+              [
+                "コイル",
+                "jωL",
+                "ωL",
+                "+90°"
+              ],
+              [
+                "コンデンサ",
+                "1/(jωC)",
+                "1/(ωC)",
+                "−90°"
+              ]
+            ]
+          },
+          "body": [
+            "フェーザでは、どの素子も「電圧 = 何か × 電流」の掛け算になります。この「何か」を**インピーダンス**(impedance)$\\dot{Z}$ といい、単位は Ω です。",
+            {
+              "kind": "formula",
+              "tex": "\\dot{V} = \\dot{Z}\\,\\dot{I}"
+            },
+            {
+              "kind": "formula",
+              "tex": "\\dot{Z}_R = R,\\quad \\dot{Z}_L = j\\omega L,\\quad \\dot{Z}_C = \\frac{1}{j\\omega C} = -\\frac{j}{\\omega C}",
+              "caption": "[[c13-euler]] から"
+            },
+            "大きさ $|\\dot{Z}|$ が [[c13-phase]] の振幅の比、偏角が電圧と電流のずれです。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "コンデンサの大きさ",
+          "figure": {
+            "kind": "circuit",
+            "stage": 701,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "question": "100 µF の $|\\dot{Z}_C|$ は、1 Hz で何 Ω?",
+          "unit": "Ω",
+          "answer": 1592,
+          "hint": "$|\\dot{Z}_C| = \\frac{1}{\\omega C}$、$\\omega = 6.283$ rad/s。",
+          "explain": "$\\frac{1}{6.283 \\times 0.0001}$ = **1592 Ω**。100 Hz なら 1/100 の 15.9 Ω です。"
+        },
+        {
+          "kind": "text",
+          "title": "直列は足し算",
+          "figure": {
+            "kind": "circuit",
+            "stage": 721,
+            "show": "reference",
+            "highlight": [
+              "r1",
+              "p1"
+            ]
+          },
+          "body": [
+            "図の回路は、1 kΩ と 100 µF の直列に、振幅 5 V・1 Hz の sin をかけています。",
+            "直列では電流 $\\dot{I}$ が共通なので、電圧の和は $\\dot{Z}$ の和で決まります。",
+            {
+              "kind": "formula",
+              "tex": "\\dot{V} = \\dot{V}_R + \\dot{V}_C = \\left(R + \\frac{1}{j\\omega C}\\right)\\dot{I}"
+            },
+            {
+              "kind": "formula",
+              "tex": "\\dot{Z} = 1000 - j1592\\;\\Omega,\\quad |\\dot{Z}| = \\sqrt{1000^2 + 1592^2} = 1880\\;\\Omega"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "直列の電流",
+          "question": "図の回路の電流の山は何 mA?($|\\dot{Z}|$ = 1880 Ω、入力の振幅 5 V)",
+          "figure": {
+            "kind": "wave",
+            "stage": 721,
+            "show": "reference",
+            "probes": [
+              "電流"
+            ],
+            "fromS": 1
+          },
+          "unit": "mA",
+          "answer": 2.66,
+          "hint": "$I_\\mathrm{m} = \\frac{V_\\mathrm{m}}{|\\dot{Z}|}$。",
+          "explain": "$\\frac{5}{1880} = 0.00266$ A = **2.66 mA**。"
+        },
+        {
+          "kind": "text",
+          "title": "電圧の足し算は矢印で",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 2.3037,
+                "im": 1.33,
+                "label": "V_R",
+                "dot": true
+              },
+              {
+                "re": 2.1168,
+                "im": -3.6665,
+                "label": "V_C",
+                "dot": true,
+                "from": 0
+              },
+              {
+                "re": 4.4205,
+                "im": -2.3364,
+                "label": "V",
+                "dot": true,
+                "dash": true
+              }
+            ],
+            "arcs": [
+              {
+                "from": 2,
+                "to": 0,
+                "text": "φ"
+              }
+            ],
+            "ticks": 1,
+            "caption": "電流と同じ向きが $\\dot{V}_\\mathrm{R}$。単位は V"
+          },
+          "body": [
+            "$\\dot{V}_R = R\\dot{I}$ は電流と同じ向き、$\\dot{V}_C = \\frac{\\dot{I}}{j\\omega C}$ は電流から 90° 遅れた向きです(図は、電流の向きを 30° にとった)。",
+            "$|\\dot{V}_R|$ = 1000 × 2.66 mA = 2.66 V、$|\\dot{V}_C|$ = 1592 × 2.66 mA = 4.23 V。矢印をつなぐと、和は $\\sqrt{2.66^2 + 4.23^2}$ = 5.0 V になります。",
+            {
+              "kind": "point",
+              "text": "2.66 V + 4.23 V = 6.89 V にはならない。山の時刻がずれているので、大きさは矢印の足し算(直角三角形)になる。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "回路で確かめる",
+          "figure": {
+            "kind": "wave",
+            "stage": 721,
+            "show": "reference",
+            "probes": [
+              "入力",
+              "C の電圧"
+            ],
+            "fromS": 1,
+            "marks": [
+              {
+                "v": 4.23,
+                "text": "4.23 V"
+              },
+              {
+                "t": 1.25,
+                "text": "入力の山"
+              }
+            ]
+          },
+          "body": [
+            "C の電圧の山は 4.23 V で、矢印の長さと同じです。山の時刻は入力より遅れています。",
+            "電流は入力より $\\phi = \\arctan\\frac{1592}{1000}$ = 57.9° 進み、C の電圧はそこから 90° 遅れるので、入力より 32.1° 遅れます。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "遅れを時間に",
           "figure": {
             "kind": "pair",
             "figures": [
               {
                 "kind": "circuit",
-                "stage": 735,
-                "show": "reference",
-                "highlight": [
-                  "a1"
-                ]
+                "stage": 721,
+                "show": "reference"
               },
               {
                 "kind": "wave",
-                "stage": 735,
+                "stage": 721,
                 "show": "reference",
                 "probes": [
-                  "電池の電流"
+                  "入力",
+                  "C の電圧"
                 ],
+                "fromS": 1,
                 "marks": [
                   {
-                    "v": 0.13,
-                    "text": "0.13 A"
+                    "t": 1.25,
+                    "text": "入力の山"
+                  },
+                  {
+                    "t": 1.339,
+                    "text": "C の山"
                   }
                 ]
               }
-            ],
-            "caption": "+9 V の電池に電流計(強調)を入れた回路と、その電流の波形"
+            ]
           },
-          "body": [
-            "上の回路は、ステージ 80 の回路の +9 V の電池に、電流計を入れたものです。",
-            "+9 V の電池は、NPN が流す + の半周期だけ電流を出します。形は sin の上半分で、山は 0.13 A です(− の半周期は −9 V の電池が受け持つ)。"
-          ]
+          "question": "図の回路で、C の電圧の山は入力の山より何秒遅れる?(入力 1 Hz、遅れ 32.1°)",
+          "unit": "秒",
+          "answer": 0.089,
+          "hint": "1 周期 1 秒が 360° です。",
+          "explain": "$\\frac{32.1}{360} \\times 1$ = **0.089 秒**。入力の山 1.25 秒に対し、C の電圧の山は 1.34 秒ごろです。",
+          "tolerance": 0.05
         },
         {
           "kind": "text",
-          "title": "平均の電流",
+          "title": "並列は逆数の足し算",
           "figure": {
-            "kind": "wave",
-            "stage": 735,
+            "kind": "circuit",
+            "stage": 740,
             "show": "reference",
-            "probes": [
-              "電池の電流"
+            "highlight": [
+              "l1",
+              "p1"
             ],
-            "areas": [
-              {
-                "probe": "電池の電流",
-                "from": 0.001,
-                "to": 0.003,
-                "text": "1 周期の電荷"
-              }
-            ]
+            "caption": "並列の例: [[c15-resonance]] の同調回路(88 µH と 0.47 µF)"
           },
           "body": [
-            "電池が出す電力は、電流の平均で決まります。山 $I_\\mathrm{p}$ の半波の平均は、[[c12-bridge]] の $|\\sin|$ の平均 $\\frac{2}{\\pi}$ の半分です(半周期は 0 なので)。",
+            "並列では電圧 $\\dot{V}$ が共通で、電流が足し算になります。直流の抵抗と同じく、逆数の和です。",
             {
               "kind": "formula",
-              "tex": "\\overline{i} = \\frac{1}{T}\\int_0^{T/2} I_\\mathrm{p}\\sin\\omega t\\,dt = \\frac{I_\\mathrm{p}}{\\pi}"
+              "tex": "\\frac{1}{\\dot{Z}} = \\frac{1}{\\dot{Z}_1} + \\frac{1}{\\dot{Z}_2},\\quad \\dot{Z}_1 \\parallel \\dot{Z}_2 = \\frac{\\dot{Z}_1\\dot{Z}_2}{\\dot{Z}_1 + \\dot{Z}_2}"
             },
-            "2 つの電池から出る電力の合計は $P_\\mathrm{in} = 2V_\\mathrm{CC}\\frac{I_\\mathrm{p}}{\\pi}$($V_\\mathrm{CC}$ = 9 V)です。"
+            "[[c15-resonance]] では、コイルとコンデンサの並列で、分母の $\\dot{Z}_1 + \\dot{Z}_2$ が 0 になる周波数(共振)を使います。"
           ]
         },
         {
-          "kind": "number",
-          "title": "平均の電流",
-          "figure": {
-            "kind": "wave",
-            "stage": 735,
-            "show": "reference",
-            "probes": [
-              "電池の電流"
-            ],
-            "marks": [
-              {
-                "v": 0.13,
-                "text": "0.13 A"
-              }
-            ]
-          },
-          "question": "山 0.13 A の半波の、平均の電流は何 mA?",
-          "unit": "mA",
-          "answer": 41.4,
-          "hint": "$\\frac{I_\\mathrm{p}}{\\pi} = \\frac{0.13}{3.14}$。",
-          "explain": "$\\frac{0.13}{3.14}$ = 0.0414 A = **41.4 mA**。グラフの値の平均は 40.9 mA です。",
-          "tolerance": 0.03
-        },
-        {
-          "kind": "text",
-          "title": "効率の式",
+          "kind": "choice",
+          "title": "周波数を上げると",
           "figure": {
             "kind": "plot",
             "x": {
-              "from": 0,
-              "to": 1,
-              "label": "Vp / Vcc"
+              "from": 1,
+              "to": 100,
+              "label": "周波数 [Hz]"
             },
             "curves": [
               {
-                "y": "pi/4*x*100",
-                "label": "η [%]"
+                "y": "1/(2*pi*x*0.0001)",
+                "label": "C の |Z| [Ω]"
               }
             ],
             "y": {
               "from": 0,
-              "to": 100,
-              "step": 20
+              "to": 1600,
+              "step": 400
+            },
+            "caption": "100 µF"
+          },
+          "question": "周波数を上げると、コンデンサのインピーダンスの大きさは?",
+          "options": [
+            {
+              "label": "小さくなる",
+              "why": "$\\frac{1}{\\omega C}$ は $\\omega$ に反比例します。速い変化ほど、コンデンサは電流を通しやすくなります。",
+              "correct": true
+            },
+            {
+              "label": "大きくなる",
+              "why": "大きくなるのはコイルの $\\omega L$ です。"
+            },
+            {
+              "label": "変わらない",
+              "why": "変わらないのは抵抗だけです。"
+            }
+          ]
+        }
+      ],
+      "summary": [
+        "$\\dot{V} = \\dot{Z}\\dot{I}$。$\\dot{Z}_L = j\\omega L$、$\\dot{Z}_C = \\frac{1}{j\\omega C}$。",
+        "直列は $\\dot{Z}$ の和、並列は逆数の和。",
+        "電圧の大きさは矢印の足し算(直角三角形)で合わせる。"
+      ]
+    },
+    {
+      "id": "c13-lpf",
+      "title": "周波数で変わる分圧",
+      "lead": "RC の分圧は、周波数で比と位相が変わる。",
+      "stages": [],
+      "prereq": [
+        "c13-imp"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "分圧の式はそのまま",
+          "figure": {
+            "kind": "circuit",
+            "stage": 722,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ]
+          },
+          "body": [
+            "図の回路は [[c13-imp]] と同じ 1 kΩ と 100 µF で、C の電圧を OUT にしています。直流の分圧の式に、インピーダンスを入れます。",
+            {
+              "kind": "formula",
+              "tex": "H = \\frac{\\dot{V}_\\mathrm{out}}{\\dot{V}_\\mathrm{in}} = \\frac{\\dot{Z}_C}{R + \\dot{Z}_C} = \\frac{\\frac{1}{j\\omega C}}{R + \\frac{1}{j\\omega C}} = \\frac{1}{1 + j\\omega RC}",
+              "caption": "分母と分子に jωC を掛ける"
+            },
+            "$H$ を**伝達関数**(transfer function)といいます。周波数で値が変わる複素数です。ここでは入力が sin のときの形で、どんな入力にも使える形は [[c16-tf]] で作ります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "大きさと位相",
+          "figure": {
+            "kind": "phasor",
+            "arrows": [
+              {
+                "re": 1,
+                "im": 1,
+                "label": "1+jωRC",
+                "dash": true
+              },
+              {
+                "re": 0.5,
+                "im": -0.5,
+                "label": "H"
+              }
+            ],
+            "circle": 1,
+            "arcs": [
+              {
+                "from": "re",
+                "to": 1,
+                "text": "−45°"
+              }
+            ],
+            "ticks": 0.5,
+            "caption": "ωRC = 1 のとき: 分母は大きさ √2・45°、H は 1/√2・−45°"
+          },
+          "body": [
+            "分母 $1 + j\\omega RC$ の大きさと偏角から、$H$ の大きさと偏角が決まります(割り算は大きさの割り算と偏角の引き算)。",
+            {
+              "kind": "formula",
+              "tex": "|H| = \\frac{1}{\\sqrt{1 + (\\omega RC)^2}},\\quad \\arg H = -\\arctan\\omega RC"
+            },
+            "$\\omega RC$ が小さい(低い周波数)と $|H|$ ≒ 1、大きい(高い周波数)と $|H|$ ≒ $\\frac{1}{\\omega RC}$ で小さくなります。低い周波数を通すので**ローパスフィルタ**(low-pass filter)です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "カットオフ周波数",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 5,
+              "label": "ωRC"
+            },
+            "curves": [
+              {
+                "y": "1/sqrt(1+x^2)",
+                "label": "|H|"
+              }
+            ],
+            "y": {
+              "from": 0,
+              "to": 1,
+              "step": 0.2
             },
             "marks": [
               {
                 "x": 1,
-                "y": 78.54,
-                "text": "78.5%"
+                "y": 0.7071,
+                "text": "0.707"
               }
-            ]
+            ],
+            "caption": "|H| = 1 から 1/√2 倍(電力は半分)に下がる所が ωRC = 1"
           },
           "body": [
-            "スピーカーへの電力は、振幅 $V_\\mathrm{p}$ と山の電流 $I_\\mathrm{p} = \\frac{V_\\mathrm{p}}{R}$ で $P_\\mathrm{out} = \\frac{V_\\mathrm{p}I_\\mathrm{p}}{2}$([[c14-power]])。比をとると $I_\\mathrm{p}$ が消えます。",
+            "通る側(ここでは低い周波数)の $|H| = 1$ から、出力の**電力が半分**になる周波数を**カットオフ周波数**(cutoff frequency)$f_\\mathrm{c}$ といいます。電力は電圧の 2 乗なので、電圧は $\\frac{1}{\\sqrt{2}}$ 倍(0.707 倍)です。",
+            "この回路では、$|H| = \\frac{1}{\\sqrt{1 + (\\omega RC)^2}}$ が $\\frac{1}{\\sqrt{2}}$ になるのは $\\omega RC = 1$ のときです。",
             {
               "kind": "formula",
-              "tex": "\\eta = \\frac{P_\\mathrm{out}}{P_\\mathrm{in}} = \\frac{V_\\mathrm{p}I_\\mathrm{p}/2}{2V_\\mathrm{CC}I_\\mathrm{p}/\\pi} = \\frac{\\pi}{4}\\cdot\\frac{V_\\mathrm{p}}{V_\\mathrm{CC}}"
+              "tex": "f_\\mathrm{c} = \\frac{1}{2\\pi RC}"
             },
-            "このようにトランジスタが半周期ずつ受け持つ形を **B 級**(class B)といいます。効率は、出力の振幅に比例します。"
+            "$f_\\mathrm{c}$ では分母が $1 + j$ なので、$|H| = \\frac{1}{\\sqrt{2}}$ = 0.707、$\\arg H$ = −45° です([[c13-complex]] の $\\frac{1}{1 + j}$)。"
           ]
         },
         {
           "kind": "number",
-          "title": "ステージ 80 の効率",
+          "title": "この回路のカットオフ",
           "figure": {
             "kind": "circuit",
-            "stage": 735,
+            "stage": 722,
             "show": "reference",
             "highlight": [
-              "b1",
-              "a1"
-            ]
-          },
-          "question": "$V_\\mathrm{p}$ = 1.05 V、$V_\\mathrm{CC}$ = 9 V のとき、効率は何 %?",
-          "unit": "%",
-          "answer": 9.2,
-          "hint": "$\\frac{\\pi}{4}$ = 0.785、$\\frac{1.05}{9}$ = 0.117。",
-          "explain": "$0.785 \\times 0.117$ = 0.092 = **9.2%**。測った電流からは、$P_\\mathrm{out}$ = $\\frac{1.05^2}{16}$ = 68.9 mW、$P_\\mathrm{in}$ = 2 × 9 × 0.0409 = 0.736 W で 9.4% です。",
-          "tolerance": 0.05
-        },
-        {
-          "kind": "text",
-          "title": "大きく鳴らすと",
-          "figure": {
-            "kind": "wave",
-            "stage": 735,
-            "show": "reference",
-            "probes": [
-              "電池の電流"
-            ],
-            "set": {
-              "rg1": 330
-            }
-          },
-          "body": [
-            "GND への抵抗を 330 Ω にして倍率を $1 + \\frac{20}{0.33}$ = 61.6 倍にすると、OUT は ±3.08 V、電池の電流の平均は 0.120 A です。",
-            "$P_\\mathrm{out} = \\frac{3.08^2}{16}$ = 0.59 W、$P_\\mathrm{in}$ = 2 × 9 × 0.120 = 2.16 W で、効率は 27% です(式では $0.785 \\times \\frac{3.08}{9}$ = 27%)。",
-            {
-              "kind": "point",
-              "text": "B 級の効率は最大でも π/4 = 78.5%($V_\\mathrm{p} = V_\\mathrm{CC}$ のとき)。"
-            }
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "残りはどこへ",
-          "figure": {
-            "kind": "circuit",
-            "stage": 735,
-            "show": "reference",
-            "highlight": [
-              "p4",
-              "p5"
-            ]
-          },
-          "question": "電池から出た電力のうち、スピーカーに届かなかった分はどこへ行く?",
-          "options": [
-            {
-              "label": "トランジスタの熱",
-              "why": "トランジスタのコレクタとエミッタの間の電圧 × 電流が、熱になります。だから本物のアンプには放熱板が付いています。",
-              "correct": true
-            },
-            {
-              "label": "電池に戻る",
-              "why": "この回路では、電池に電流が戻ることはありません。"
-            },
-            {
-              "label": "オペアンプの熱",
-              "why": "オペアンプが出すのはベースの小さな電流だけです。大きな電流はトランジスタを通ります。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "もっと効率よく",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "方式",
-              "効率の上限"
-            ],
-            "rows": [
-              [
-                "B 級",
-                "78.5%"
-              ],
-              [
-                "D 級",
-                "90% を超える"
-              ]
-            ]
-          },
-          "body": [
-            "トランジスタを半端に開くから熱が出ます。全開と全閉だけを速く切り替えれば、熱はほとんど出ません。",
-            "これを使うのが **D 級アンプ**(class D)で、効率は 90% を超えます。スマホや薄いテレビのアンプは、たいてい D 級です(ワールド 15 の DC-DC コンバータと同じ考え)。"
-          ]
-        }
-      ],
-      "summary": [
-        "電池の平均電流は半波の平均 $\\frac{I_\\mathrm{p}}{\\pi}$。",
-        "B 級の効率 $\\eta = \\frac{\\pi}{4}\\cdot\\frac{V_\\mathrm{p}}{V_\\mathrm{CC}}$(最大 78.5%)。",
-        "損はトランジスタの熱になる。"
-      ]
-    },
-    {
-      "id": "c14-volume",
-      "title": "音量つまみと dB",
-      "lead": "分圧の比を dB で読む。耳に合わせたつまみ。",
-      "stages": [
-        84
-      ],
-      "prereq": [
-        "c13-db",
-        "c14-opamp"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "アンプの前で小さく",
-          "figure": {
-            "kind": "wave",
-            "stage": 736,
-            "show": "reference",
-            "probes": [
-              "+ 入力"
-            ],
-            "marks": [
-              {
-                "v": 0.03,
-                "text": "0.03 V"
-              }
-            ]
-          },
-          "body": [
-            "ステージ 81 は、±0.1 V の声を可変抵抗の分圧で小さくしてから、21 倍のアンプに入れます。",
-            "つまみ 0.3 で + 入力は ±0.03 V、OUT は 21 倍の ±0.63 V です。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "0.3 倍は何 dB",
-          "figure": {
-            "kind": "circuit",
-            "stage": 736,
-            "show": "reference",
-            "highlight": [
+              "r1",
               "p1"
             ]
           },
-          "question": "分圧の比 0.3 は何 dB?($\\log_{10}0.3$ ≒ −0.523)",
-          "unit": "dB",
-          "answer": -10.5,
-          "hint": "$20\\log_{10}0.3$。",
-          "explain": "$20 \\times (-0.523)$ = **−10.5 dB**。21 倍(+26.4 dB)と足して +15.9 dB、つまり 0.1 V × 6.3 倍 = 0.63 V です。",
-          "tolerance": 0.02
+          "question": "図の回路の $f_\\mathrm{c}$ は何 Hz?($R$ = 1 kΩ、$C$ = 100 µF)",
+          "unit": "Hz",
+          "answer": 1.59,
+          "hint": "$RC$ = 0.1 秒。$f_\\mathrm{c} = \\frac{1}{2\\pi \\times 0.1}$。",
+          "explain": "$\\frac{1}{0.628}$ = **1.59 Hz**。[[c13-imp]] の 1 Hz は、$f_\\mathrm{c}$ より少し低い周波数でした。"
         },
         {
           "kind": "tweak",
-          "title": "つまみを回す",
-          "stage": 736,
-          "part": "p1",
-          "prompt": "つまみの位置を変えて、OUT の大きさを比べよう。",
+          "title": "周波数を変える",
+          "stage": 722,
+          "part": "v1",
+          "prompt": "入力の周波数を変えて、OUT の揺れの大きさを比べよう(入力はどれも振幅 5 V)。",
           "options": [
             {
-              "label": "0.1",
-              "setting": 0.1
+              "label": "0.5 Hz",
+              "hz": 0.5
             },
             {
-              "label": "0.3",
-              "setting": 0.3
+              "label": "1.59 Hz",
+              "hz": 1.5915
             },
             {
-              "label": "1.0",
-              "setting": 1
+              "label": "5 Hz",
+              "hz": 5
             }
           ],
           "view": "wave",
-          "probe": "OUT"
+          "probe": "OUT",
+          "fromS": 2
         },
         {
-          "kind": "text",
-          "title": "つまみの位置と dB",
+          "kind": "number",
+          "title": "5 Hz の比",
           "figure": {
             "kind": "plot",
             "x": {
-              "from": 0.01,
-              "to": 1,
-              "label": "つまみの位置 x"
+              "from": 0,
+              "to": 10,
+              "label": "周波数 [Hz]"
             },
             "curves": [
               {
-                "y": "20*log10(x)",
-                "label": "B カーブ"
+                "y": "1/sqrt(1+(2*pi*x*0.1)^2)",
+                "label": "|H|"
               }
             ],
             "y": {
-              "from": -40,
-              "to": 0,
-              "step": 10
+              "from": 0,
+              "to": 1,
+              "step": 0.2
             },
             "marks": [
               {
-                "x": 0.5,
-                "y": -6.02,
-                "text": "−6 dB"
-              },
-              {
-                "x": 0.1,
-                "y": -20,
-                "text": "−20 dB"
+                "x": 5,
+                "text": "5 Hz"
               }
             ]
           },
-          "body": [
-            "比が位置にそのまま比例する可変抵抗(**B カーブ**)で、位置 $x$ の比を dB で描きました。",
-            "0.5 まで回しても −6 dB、0.1 で −20 dB。音が小さく聞こえる範囲は、0 の近くにぎゅっと詰まっています。"
-          ]
+          "question": "5 Hz での $|H|$ は?($\\omega RC = 2\\pi \\times 5 \\times 0.1$ = 3.14)",
+          "unit": "倍",
+          "answer": 0.303,
+          "hint": "$|H| = \\frac{1}{\\sqrt{1 + 3.14^2}}$、$3.14^2$ = 9.87。",
+          "explain": "$\\frac{1}{\\sqrt{10.87}} = \\frac{1}{3.30}$ = **0.303**。OUT は 5 V × 0.303 = 1.52 V で、回路では 1.50 V でした。",
+          "tolerance": 0.03
         },
         {
           "kind": "text",
-          "title": "耳に合わせた A カーブ",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0.01,
-              "to": 1,
-              "label": "つまみの位置 x"
-            },
-            "curves": [
-              {
-                "y": "20*log10(x)",
-                "label": "B カーブ"
-              },
-              {
-                "y": "40*(x-1)",
-                "label": "A カーブ",
-                "dash": true
-              }
-            ],
-            "y": {
-              "from": -40,
-              "to": 0,
-              "step": 10
-            }
-          },
-          "body": [
-            "音量つまみには、位置に対して比が指数で変わる**A カーブ**(audio taper)の可変抵抗を使います。たとえば $10^{2(x-1)}$ なら、dB は位置に比例します。",
-            {
-              "kind": "formula",
-              "tex": "20\\log_{10}10^{2(x-1)} = 40(x - 1)\\;\\mathrm{dB}"
-            },
-            "耳は dB で感じる([[c14-power]])ので、回した量と聞こえる変わり方がそろいます。このシミュレータの可変抵抗は B カーブです。"
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "半分まで回すと",
-          "figure": {
-            "kind": "plot",
-            "x": {
-              "from": 0.01,
-              "to": 1,
-              "label": "つまみの位置 x"
-            },
-            "curves": [
-              {
-                "y": "20*log10(x)",
-                "label": "B カーブ"
-              }
-            ],
-            "y": {
-              "from": -40,
-              "to": 0,
-              "step": 10
-            }
-          },
-          "question": "B カーブのつまみを 1.0 から 0.5 にすると、音の大きさの変わり方は?",
-          "options": [
-            {
-              "label": "−6 dB で、少し小さくなるだけ",
-              "why": "電圧が半分なら $20\\log_{10}0.5$ = −6 dB。電力は 1/4 ですが、「半分の大きさ」(約 −10 dB)にも届きません。",
-              "correct": true
-            },
-            {
-              "label": "半分の大きさに聞こえる",
-              "why": "半分の大きさに聞こえるのは、約 −10 dB(電圧 0.32 倍)です。"
-            },
-            {
-              "label": "ほとんど聞こえなくなる",
-              "why": "聞こえなくなるのは、0 のすぐ近くまで回したときです。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "なぜアンプの前なのか",
-          "figure": {
-            "kind": "circuit",
-            "stage": 736,
-            "show": "reference",
-            "highlight": [
-              "p1"
-            ]
-          },
-          "body": [
-            "ステージ 81 の帰りの抵抗は、スピーカーからとってあります。アンプの後ろで小さくしても、負帰還が「目標より小さい」と見て元に戻してしまいます。",
-            "また、アンプの前の小さな電圧なら、可変抵抗に大きな電流が流れません。"
-          ]
-        }
-      ],
-      "summary": [
-        "分圧の比 0.3 は −10.5 dB。倍率の dB と足せば全体の dB。",
-        "B カーブは位置と比が比例、A カーブは位置と dB が比例(耳に合う)。"
-      ]
-    },
-    {
-      "id": "c14-diff",
-      "title": "差動増幅と同相除去",
-      "lead": "2 本の線の差だけを大きくして、同じだけ乗ったハムを消す。",
-      "stages": [
-        85
-      ],
-      "prereq": [
-        "c14-opamp"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "ハムの乗ったマイク",
+          "title": "周波数特性",
           "figure": {
             "kind": "pair",
             "figures": [
               {
                 "kind": "circuit",
-                "stage": 737,
-                "show": "reference",
-                "highlight": [
-                  "v1",
-                  "v2"
-                ]
+                "stage": 722,
+                "show": "reference"
               },
               {
-                "kind": "wave",
-                "stage": 737,
-                "show": "reference",
-                "probes": [
-                  "混ざった波",
-                  "ハム"
+                "kind": "bode",
+                "curves": [
+                  {
+                    "num": [
+                      1
+                    ],
+                    "den": [
+                      "R*C",
+                      1
+                    ],
+                    "label": "|H|"
+                  }
+                ],
+                "fMin": 0.1,
+                "fMax": 100,
+                "params": {
+                  "R": 1000,
+                  "C": 0.0001
+                },
+                "gain": "ratio",
+                "phase": true,
+                "marks": [
+                  {
+                    "f": 1.5915,
+                    "text": "fc"
+                  }
+                ],
+                "points": [
+                  {
+                    "f": 0.5,
+                    "gain": 0.9536
+                  },
+                  {
+                    "f": 1,
+                    "gain": 0.8456
+                  },
+                  {
+                    "f": 1.5915,
+                    "gain": 0.7052
+                  },
+                  {
+                    "f": 5,
+                    "gain": 0.3004
+                  },
+                  {
+                    "f": 15.915,
+                    "gain": 0.098
+                  }
                 ]
               }
-            ],
-            "caption": "2 本の線の電源(強調)と、その波形"
-          },
-          "body": [
-            "長いマイクの線にはハムが乗ることがあります。ハムとは、コンセントの電灯線(交流)の電気が近くの線に入り込んで混ざる、「ブーン」という低い雑音のことです。",
-            "ステージ 82 では、電灯線の 50 Hz の「ハム」が ±0.5 V 乗っています。声はたった ±0.05 V しかなく、ハムの方が 10 倍も大きいのです。もう 1 本の線には、同じハムだけが乗っています。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "差動増幅の回路",
-          "figure": {
-            "kind": "circuit",
-            "stage": 737,
-            "show": "reference",
-            "highlight": [
-              "p2",
-              "p3",
-              "p4",
-              "p5"
             ]
           },
           "body": [
-            "− 側は「ハム」から $R_1$ = 1 kΩ、帰りが $R_2$ = 20 kΩ。+ 側は「混ざった波」から $R_1$ = 1 kΩ、+ 入力から GND へ $R_2$ = 20 kΩ です。",
-            "入力が 2 つあるので、**重ね合わせ**(superposition)で 1 つずつ考えます。抵抗とオペアンプの回路は線形なので、それぞれの入力だけのときの出力を足せばよいのです。"
+            "$|H|$ を周波数ごとに描いた図が**周波数特性**です。横軸は周波数を 10 倍ごとに同じ間隔にとります([[c13-db]])。",
+            "線は式 $\\frac{1}{\\sqrt{1 + (\\omega RC)^2}}$、丸は図の回路で測った値(OUT の山 ÷ 5 V)です。どの周波数でも式と合います。"
           ]
         },
         {
-          "kind": "text",
-          "title": "重ね合わせで導く",
-          "figure": {
-            "kind": "circuit",
-            "stage": 737,
-            "show": "reference",
-            "highlight": [
-              "p2",
-              "p3",
-              "p4",
-              "p5"
-            ]
-          },
-          "body": [
-            "「ハム」$v_b$ だけのとき(+ 側は 0 V)は、反転増幅で $-\\frac{R_2}{R_1}v_b$ です。",
-            "「混ざった波」$v_a$ だけのときは、+ 入力が分圧で $\\frac{R_2}{R_1 + R_2}v_a$ になり、それを非反転増幅で $1 + \\frac{R_2}{R_1}$ 倍します。",
-            {
-              "kind": "formula",
-              "tex": "v_o = \\left(1 + \\frac{R_2}{R_1}\\right)\\frac{R_2}{R_1 + R_2}\\,v_a - \\frac{R_2}{R_1}\\,v_b"
-            },
-            {
-              "kind": "formula",
-              "tex": "= \\frac{R_1 + R_2}{R_1}\\cdot\\frac{R_2}{R_1 + R_2}\\,v_a - \\frac{R_2}{R_1}\\,v_b = \\frac{R_2}{R_1}\\left(v_a - v_b\\right)"
-            }
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "声だけ 20 倍",
-          "question": "$v_a$ = 声 + ハム、$v_b$ = ハム のとき、OUT の振幅は何 V?(声 ±0.05 V、$\\frac{R_2}{R_1}$ = 20)",
-          "figure": {
-            "kind": "wave",
-            "stage": 737,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ]
-          },
-          "unit": "V",
-          "answer": 1.0,
-          "hint": "$v_a - v_b$ は声だけです。",
-          "explain": "$20 \\times 0.05$ = **1.0 V**。ハムは引き算で消えます。"
-        },
-        {
-          "kind": "text",
-          "title": "同相と差動",
-          "figure": {
-            "kind": "wave",
-            "stage": 737,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ]
-          },
-          "body": [
-            "2 本の線に同じだけ乗る成分を**同相**(common mode)、線の間の差を**差動**(differential)といいます。",
-            "差動増幅は、差動を $\\frac{R_2}{R_1}$ 倍にし、同相を 0 倍にします。長いマイクの線に乗る雑音は、2 本にほぼ同じだけ乗るので、これで消せます。",
-            "業務用のマイクの線が 3 本なのはこのためです。内訳は、声とハムが乗る線 A(ホット)、ハムだけが乗る線 B(コールド)、基準の GND(シールド)です。ハムは専用の線で運ぶのではなく、線 A と線 B の両方に乗ります。なお本物のコールドには、声を逆向きにしたものも乗せます(差が 2 倍になります)が、ここでは簡単にハムだけにしてあります。"
-          ]
-        },
-        {
-          "kind": "tweak",
-          "title": "抵抗がずれると",
-          "stage": 737,
-          "part": "p3",
-          "prompt": "+ 入力から GND への抵抗($R_2$)を変えて、ハムの消え方を見よう。",
-          "options": [
-            {
-              "label": "20 kΩ(そろう)",
-              "value": 20000
-            },
-            {
-              "label": "22 kΩ(10% ずれ)",
-              "value": 22000
-            },
-            {
-              "label": "10 kΩ(半分)",
-              "value": 10000
-            }
-          ],
-          "view": "wave",
-          "probe": "OUT"
-        },
-        {
-          "kind": "number",
-          "title": "残るハム",
-          "figure": {
-            "kind": "circuit",
-            "stage": 737,
-            "show": "reference",
-            "set": {
-              "p3": 10000
-            },
-            "highlight": [
-              "p3"
-            ]
-          },
-          "question": "+ 側の $R_2$ を 10 kΩ にすると、OUT に残るハムの振幅は何 V?(ハム ±0.5 V)",
-          "unit": "V",
-          "answer": 0.455,
-          "hint": "+ 側からのハムの倍率は $\\left(1 + 20\\right) \\times \\frac{10}{1 + 10}$、− 側からは −20 倍です。",
-          "explain": "+ 側は 21 × 0.909 = 19.09 倍、差し引き 19.09 − 20 = −0.91 倍。0.5 V × 0.91 = **0.455 V**(向きは逆)です。",
-          "tolerance": 0.05
-        },
-        {
-          "kind": "text",
-          "title": "同相除去比",
+          "kind": "choice",
+          "title": "10 倍の周波数",
           "figure": {
             "kind": "table",
             "head": [
-              "+ 側の R₂",
-              "同相の倍率",
-              "CMRR"
+              "ωRC",
+              "|H|"
             ],
             "rows": [
               [
-                "20 kΩ",
-                "0",
-                "∞"
+                "1",
+                "0.707"
               ],
               [
-                "22 kΩ",
-                "0.087",
-                "47 dB"
+                "2",
+                "0.447"
               ],
               [
-                "10 kΩ",
-                "0.91",
-                "27 dB"
+                "5",
+                "0.196"
+              ],
+              [
+                "10",
+                "?"
               ]
             ]
           },
+          "question": "$f_\\mathrm{c}$ の 10 倍の 15.9 Hz で、$|H|$ はおよそ?",
+          "options": [
+            {
+              "label": "約 0.1",
+              "why": "$\\omega RC = 10$ なので $|H| = \\frac{1}{\\sqrt{101}}$ ≒ 0.0995。高い周波数では $\\frac{1}{\\omega RC}$ に近づきます。回路では 0.098 でした。",
+              "correct": true
+            },
+            {
+              "label": "約 0.5",
+              "why": "0.5 は $\\omega RC$ = 1.7 くらいのときです。"
+            },
+            {
+              "label": "約 0.07",
+              "why": "$\\frac{0.707}{10}$ ではありません。$f_\\mathrm{c}$ より十分上では $|H|$ ≒ $\\frac{f_\\mathrm{c}}{f}$ です。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "入れ替えるとハイパス",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "R*C",
+                  1
+                ],
+                "label": "ローパス"
+              },
+              {
+                "num": [
+                  "R*C",
+                  0
+                ],
+                "den": [
+                  "R*C",
+                  1
+                ],
+                "label": "ハイパス"
+              }
+            ],
+            "fMin": 0.1,
+            "fMax": 100,
+            "params": {
+              "R": 1000,
+              "C": 0.0001
+            },
+            "gain": "ratio",
+            "marks": [
+              {
+                "f": 1.5915,
+                "text": "fc"
+              }
+            ]
+          },
           "body": [
-            "2 本の入力を $v_a$・$v_b$ とします。差($v_\\mathrm{d} = v_a - v_b$)が差動入力、2 本に共通の分($v_\\mathrm{c} = \\frac{v_a + v_b}{2}$)が同相入力です。ここでは声が差動、ハムが同相にあたります。",
-            "差動入力だけを入れたときの出力を $v_\\mathrm{d}$ で割ったものが**差動の倍率** $G_\\mathrm{d}$、同相入力だけを入れたときの出力を $v_\\mathrm{c}$ で割ったものが**同相の倍率** $G_\\mathrm{c}$ です。この回路の理想は $G_\\mathrm{d} = \\frac{R_2}{R_1}$ = 20、$G_\\mathrm{c} = 0$ です。",
-            "$G_\\mathrm{d}$ と $G_\\mathrm{c}$ の比を dB で表したものを**同相除去比**(CMRR、common-mode rejection ratio)といいます。",
+            "R と C を入れ替えて、R の電圧を OUT にすると、低い周波数を止めて高い周波数を通す**ハイパスフィルタ**(high-pass filter)になります。",
             {
               "kind": "formula",
-              "tex": "\\mathrm{CMRR} = 20\\log_{10}\\frac{G_\\mathrm{d}}{G_\\mathrm{c}}"
+              "tex": "H = \\frac{R}{R + \\frac{1}{j\\omega C}} = \\frac{j\\omega RC}{1 + j\\omega RC}"
             },
-            "22 kΩ(10% ずれ)なら $G_\\mathrm{c}$ = $21 \\times \\frac{22}{23} - 20$ = 0.087 なので、$20\\log_{10}\\frac{20}{0.087}$ = 47 dB です。0.1% の精密な抵抗なら、約 80 dB になります。"
+            "カットオフ周波数は同じ $\\frac{1}{2\\pi RC}$ で、そこでの位相は +45° です。[[c15-coupling]] の結合コンデンサがこの形です。"
           ]
         }
       ],
       "summary": [
-        "差動増幅 $v_o = \\frac{R_2}{R_1}(v_a - v_b)$ は重ね合わせで導ける。",
-        "2 本に同じだけ乗る同相(ハム)は消え、差動(声)だけが大きくなる。",
-        "抵抗の比がずれると同相が残る。その度合いが CMRR。"
+        "RC の分圧は $H = \\frac{1}{1 + j\\omega RC}$(ローパス)。",
+        "$f_\\mathrm{c} = \\frac{1}{2\\pi RC}$ で $|H| = 0.707$・−45°。",
+        "十分高い周波数では $|H|$ ≒ $\\frac{f_\\mathrm{c}}{f}$。R と C を入れ替えるとハイパス。"
+      ]
+    },
+    {
+      "id": "c13-db",
+      "title": "デシベルと対数の目盛り",
+      "lead": "比を対数で表すと、掛け算が足し算になる。",
+      "stages": [],
+      "prereq": [
+        "c13-lpf"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "デシベル",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "ゲイン(倍)",
+              "dB"
+            ],
+            "rows": [
+              [
+                "10",
+                "20"
+              ],
+              [
+                "2",
+                "6.0"
+              ],
+              [
+                "√2",
+                "3.0"
+              ],
+              [
+                "1.0",
+                "0.0"
+              ],
+              [
+                "1/√2",
+                "−3.0"
+              ],
+              [
+                "1/2",
+                "−6.0"
+              ],
+              [
+                "1/10",
+                "−20"
+              ],
+              [
+                "1/100",
+                "−40"
+              ]
+            ]
+          },
+          "body": [
+            "回路の出力の電圧 $V_2$ と入力の電圧 $V_1$ の比 $\\frac{V_2}{V_1}$ を**電圧利得**、または**ゲイン**(gain)といいます。増幅器の「21 倍」も、[[c13-lpf]] のローパスの $|H|$ も、ゲインです。",
+            "ゲインを常用対数で表したものを**デシベル**(decibel、dB)といいます。",
+            {
+              "kind": "formula",
+              "tex": "G = 20\\log_{10}\\frac{V_2}{V_1}\\;[\\mathrm{dB}]",
+              "caption": "$G$ は gain の頭文字"
+            },
+            "ゲインが 1 より大きい(増幅)と正の dB、1 より小さい(弱める)と負の dB、1 倍が 0 dB です。",
+            "電力は電圧の 2 乗に比例するので、電力の比なら $10\\log_{10}\\frac{P_2}{P_1}$ です。$\\log_{10}x^2 = 2\\log_{10}x$ なので、どちらで測っても同じ dB になります。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "掛け算が足し算に",
+          "figure": {
+            "kind": "blocks",
+            "blocks": [
+              {
+                "label": "増幅 ×10",
+                "sub": "20 dB"
+              },
+              {
+                "label": "増幅 ×2",
+                "sub": "6.0 dB"
+              }
+            ],
+            "signals": [
+              "V₁",
+              "V₂",
+              "V₃"
+            ],
+            "caption": "全体のゲイン $\\frac{V_3}{V_1}$ は 20 倍 = 26.0 dB"
+          },
+          "body": [
+            "増幅器を 2 段つなぐと、1 段目の出力 $V_2$ が 2 段目の入力になります。全体のゲインは、段ごとのゲインの**掛け算**です。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{V_3}{V_1} = \\frac{V_2}{V_1}\\cdot\\frac{V_3}{V_2} = 10 \\times 2 = 20\\;\\text{倍}"
+            },
+            "$\\log(ab) = \\log a + \\log b$ なので、dB では**足し算**になります。",
+            {
+              "kind": "formula",
+              "tex": "20\\log_{10}20 = 20\\log_{10}10 + 20\\log_{10}2 = 20 + 6.0 = 26.0\\;\\mathrm{dB}"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "21 倍は何 dB",
+          "figure": {
+            "kind": "circuit",
+            "stage": 731,
+            "show": "reference",
+            "highlight": [
+              "p2",
+              "p3"
+            ]
+          },
+          "question": "ステージ 78 の非反転増幅のゲインは 21 倍です。何 dB?($\\log_{10}21$ ≒ 1.322)",
+          "unit": "dB",
+          "answer": 26.4,
+          "hint": "$20\\log_{10}21$。",
+          "explain": "$20 \\times 1.322$ = **26.4 dB**。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "対数の目盛り",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "周波数",
+              "1 Hz",
+              "10 Hz",
+              "100 Hz",
+              "1 kHz"
+            ],
+            "rows": [
+              [
+                "log₁₀ f",
+                "0",
+                "1",
+                "2",
+                "3"
+              ]
+            ],
+            "caption": "対数目盛りは log₁₀ f を等間隔に並べる"
+          },
+          "body": [
+            "周波数の軸は、1・10・100・1000 Hz が同じ間隔になるようにとります(**対数目盛り**)。10 倍の幅を **1 decade**(dec)といいます。",
+            "電気の信号が使う周波数は、とても広い範囲に散らばっています。電源は 50〜60 Hz、音は 20 Hz〜20 kHz、AM ラジオは約 1 MHz、Wi-Fi は 2.4 GHz です。",
+            "ふつうの目盛りで 1 Hz〜1 MHz を描くと、1 kHz 以下は幅の 0.1 % に押しつぶされて見えません。対数目盛りなら 10 倍ごとに同じ幅なので、何桁にもわたる応答を 1 枚のグラフに描けます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "ボード線図",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "R*C",
+                  1
+                ],
+                "label": "RC ローパス"
+              }
+            ],
+            "fMin": 0.1,
+            "fMax": 1000,
+            "params": {
+              "R": 1000,
+              "C": 0.0001
+            },
+            "marks": [
+              {
+                "f": 1.5915,
+                "text": "fc(−3 dB)"
+              }
+            ],
+            "points": [
+              {
+                "f": 0.5,
+                "gain": -0.41
+              },
+              {
+                "f": 1,
+                "gain": -1.46
+              },
+              {
+                "f": 1.5915,
+                "gain": -3.03
+              },
+              {
+                "f": 5,
+                "gain": -10.45
+              },
+              {
+                "f": 15.915,
+                "gain": -20.18
+              }
+            ]
+          },
+          "body": [
+            "縦軸を dB、横軸を対数目盛りの周波数にした周波数特性を**ボード線図**(Bode plot)といいます。図は [[c13-lpf]] の RC ローパス(1 kΩ・100 µF)で、丸は回路で測った値です。",
+            "$f_\\mathrm{c}$ より十分低いと 0 dB の平らな線、十分高いと $|H|$ ≒ $\\frac{f_\\mathrm{c}}{f}$ なので、周波数が 10 倍で −20 dB 下がる直線になります(**−20 dB/dec**)。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "10 倍上の dB",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "R*C",
+                  1
+                ],
+                "label": "RC ローパス"
+              }
+            ],
+            "fMin": 0.1,
+            "fMax": 1000,
+            "params": {
+              "R": 1000,
+              "C": 0.0001
+            },
+            "marks": [
+              {
+                "f": 15.915,
+                "text": "10 fc"
+              }
+            ]
+          },
+          "question": "[[c13-lpf]] の RC ローパスで $f_\\mathrm{c}$ の 10 倍(15.9 Hz)の $|H|$ は 0.0995 です。何 dB?($\\log_{10}0.0995$ ≒ −1.002)",
+          "unit": "dB",
+          "answer": -20,
+          "hint": "$20\\log_{10}0.0995$。",
+          "explain": "$20 \\times (-1.002)$ = **−20.0 dB**。回路の 0.098 は −20.2 dB です。",
+          "tolerance": 0.02
+        },
+        {
+          "kind": "text",
+          "title": "−3 dB の周波数",
+          "figure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "R*C",
+                  1
+                ],
+                "label": "RC ローパス"
+              }
+            ],
+            "fMin": 0.3,
+            "fMax": 10,
+            "params": {
+              "R": 1000,
+              "C": 0.0001
+            },
+            "marks": [
+              {
+                "f": 1.5915,
+                "text": "fc"
+              }
+            ]
+          },
+          "body": [
+            "$f_\\mathrm{c}$ での $|H| = \\frac{1}{\\sqrt{2}}$ は −3.01 dB です。電力では半分なので、カットオフ周波数を **−3 dB の周波数**ともいいます。",
+            {
+              "kind": "point",
+              "text": "ボード線図では、平らな線と −20 dB/dec の直線の交わる所が $f_\\mathrm{c}$。実際の線はそこで 3 dB 下を通る。"
+            }
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "2 段重ねたら",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "blocks",
+                "blocks": [
+                  {
+                    "label": "RC ローパス"
+                  },
+                  {
+                    "label": "緩衝 ×1"
+                  },
+                  {
+                    "label": "RC ローパス"
+                  }
+                ],
+                "signals": [
+                  "入力",
+                  "",
+                  "",
+                  "出力"
+                ]
+              },
+              {
+                "kind": "bode",
+                "curves": [
+                  {
+                    "num": [
+                      1
+                    ],
+                    "den": [
+                      "R*C",
+                      1
+                    ],
+                    "label": "1 段"
+                  }
+                ],
+                "fMin": 0.1,
+                "fMax": 1000,
+                "params": {
+                  "R": 1000,
+                  "C": 0.0001
+                }
+              }
+            ],
+            "caption": "上: 2 段のつなぎ方。下: 1 段のボード線図"
+          },
+          "question": "同じ RC ローパスを 2 段(間にゲイン 1 の緩衝をはさんで)つなぐと、十分高い周波数での傾きは?",
+          "options": [
+            {
+              "label": "−40 dB/dec",
+              "why": "倍率は掛け算、dB は足し算です。−20 dB/dec が 2 つで −40 dB/dec です。",
+              "correct": true
+            },
+            {
+              "label": "−20 dB/dec",
+              "why": "1 段ぶんだけです。2 段目でも同じだけ下がります。"
+            },
+            {
+              "label": "−400 dB/dec",
+              "why": "dB は足し算なので、掛け算にはなりません。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "bode",
+            "curves": [
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "R*C",
+                  1
+                ],
+                "label": "1 段"
+              },
+              {
+                "num": [
+                  1
+                ],
+                "den": [
+                  "(R*C)^2",
+                  "2*R*C",
+                  1
+                ],
+                "label": "2 段"
+              }
+            ],
+            "fMin": 0.1,
+            "fMax": 1000,
+            "params": {
+              "R": 1000,
+              "C": 0.0001
+            }
+          }
+        }
+      ],
+      "summary": [
+        "$G = 20\\log_{10}\\frac{V_2}{V_1}$ dB。10 倍 = 20 dB、2 倍 ≒ 6 dB、$\\frac{1}{\\sqrt{2}}$ ≒ −3 dB。",
+        "倍率の掛け算は dB の足し算。",
+        "RC ローパスのボード線図は、$f_\\mathrm{c}$ から上が −20 dB/dec。"
       ]
     }
   ]

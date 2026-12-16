@@ -9,7 +9,7 @@ import { kitHasItem, kitTypeKeys } from '../stages/kit';
 import { isInventoryFree } from '../stages/types';
 import type { StageDef } from '../stages/types';
 
-type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'kit'>;
+type StageLike = Pick<StageDef, 'board' | 'limits' | 'allowedValues' | 'lab' | 'custom' | 'lesson' | 'kit'>;
 
 /** その種類の値が面の allowedValues で決められているか(決まっている種類は「使える値 ∩ 在庫」、決まっていない種類は在庫のすべての値を並べる)。 */
 export function valuesFixedByStage(stage: Pick<StageDef, 'allowedValues'>, type: PartType): boolean {
@@ -38,8 +38,8 @@ export function trayItems(save: SaveData, stage: StageLike, type: PartType): Ite
   if (isInventoryFree(stage)) {
     if (!hasItemValue(type)) return [type];
     const values = stage.allowedValues?.[type as ValuedType] ?? CATALOG[type].candidates ?? []; // 実験室のコンデンサは allowedValues が 1 nF〜(T92)
-    // 電池は、実験室が受けるだけの値(回路例の基準の 2.5 V。T310)をトレイに出さない
-    const shown = type === 'battery' ? values.filter((v) => CATALOG.battery.candidates?.includes(v)) : values;
+    // 電池は、実験室が受けるだけの値(回路例の基準の 2.5 V。T310)をトレイに出さない。単元の面は allowedValues のとおり(6 V・12 V。T337)
+    const shown = type === 'battery' && stage.lesson !== true ? values.filter((v) => CATALOG.battery.candidates?.includes(v)) : values;
     return [...shown].sort((a, b) => a - b).map((v) => itemKey(type, v));
   }
   return stockKeys(save, type).filter((key) => isTrayItem(save, stage, key)); // 値の小さい順

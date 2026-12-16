@@ -25,6 +25,7 @@ import chapter15 from './data/chapter15.json';
 import chapter16 from './data/chapter16.json';
 import chapter17 from './data/chapter17.json';
 import chapter18 from './data/chapter18.json';
+import chapter19 from './data/chapter19.json';
 
 function tweakOption(v: unknown, path: string, stage: StageDef, part: { type: string }): TweakOption {
   const o = obj(v, path);
@@ -231,7 +232,7 @@ let cache: ChapterDef[] | null = null;
 
 export function allChapters(): ChapterDef[] {
   if (!cache) {
-    const raw = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6, chapter7, chapter8, chapter9, chapter10, chapter11, chapter12, chapter13, chapter14, chapter15, chapter16, chapter17, chapter18];
+    const raw = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6, chapter7, chapter8, chapter9, chapter10, chapter11, chapter12, chapter13, chapter14, chapter15, chapter16, chapter17, chapter18, chapter19];
     const table = refTable(raw);
     const seen = new Set<string>();
     const chapters = raw.map((c) => parseChapter(expandRefs<unknown>(c, table), seen));

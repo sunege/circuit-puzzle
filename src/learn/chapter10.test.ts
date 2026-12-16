@@ -60,7 +60,7 @@ describe('第 10 章のデータ', () => {
     expect(c10.lessons.map((l) => l.cards.length)).toEqual([10, 10, 10, 11, 11, 7, 8, 10]);
     expect(lessonNo('c10-gates')).toBe('10-5');
     expect(lessonNo('c10-latch')).toBe('10-7');
-    expect(nextLessonId('c10-adder')).toBe('c11-deriv'); // 応用編へつながる
+    expect(nextLessonId('c10-adder')).toBe('th-nodes'); // 応用編へつながる
   });
   it('面との対応', () => {
     expect(ids(60)).toEqual(['c10-diode']);

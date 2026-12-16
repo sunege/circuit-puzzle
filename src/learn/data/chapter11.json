@@ -1,1825 +1,1823 @@
 {
   "id": 11,
-  "title": "数学 1: 変化と積み重ね",
-  "lead": "微分・積分・指数関数を、回路の波形の上で学ぶ。",
+  "title": "回路の定理",
+  "lead": "1 つの回路をいろいろな方法で解いて、いつも同じ答えになることを確かめる。",
   "worlds": [],
   "applied": true,
   "lessons": [
     {
-      "id": "c11-deriv",
-      "title": "変化の速さ(微分)",
-      "lead": "グラフの傾きで、変化の速さを数で表す。",
-      "stages": [],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "平均の変化の速さ",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "marks": [
-              {
-                "t": 1,
-                "v": 1.97,
-                "text": "1.97 V"
-              },
-              {
-                "t": 2,
-                "v": 3.885,
-                "text": "3.89 V"
-              }
-            ],
-            "caption": "10 kΩ・100 µF・5 V。0.5 秒に閉じる"
-          },
-          "body": [
-            "[[章:c2-time]]の RC の充電で、OUT は 1 秒に 1.97 V、2 秒に 3.89 V でした。",
-            "この 1 秒の間に 1.92 V 上がったので、**平均の変化の速さ**は 1 秒あたり 1.92 V です。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{\\Delta v}{\\Delta t} = \\frac{3.89 - 1.97}{2 - 1} = 1.92\\,\\mathrm{V}/\\mathrm{s}",
-              "caption": "平均の変化の速さ(V/s)"
-            },
-            "$\\Delta$(デルタ)は「差」の印です。$\\Delta v$ は電圧の差 [V]、$\\Delta t$ は時間の差 [s] です。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "2〜3 秒の平均",
-          "question": "OUT は 2 秒に 3.89 V、3 秒に 4.59 V。この間の平均の変化の速さは何 V/s?",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "marks": [
-              {
-                "t": 2,
-                "v": 3.885,
-                "text": "3.89 V"
-              },
-              {
-                "t": 3,
-                "v": 4.589,
-                "text": "4.59 V"
-              }
-            ]
-          },
-          "unit": "V/s",
-          "answer": 0.7,
-          "hint": "$\\frac{\\Delta v}{\\Delta t}$ に、電圧の差と時間の差を入れます。",
-          "explain": "$\\frac{4.59 - 3.89}{3 - 2} = 0.70$ V/s。後になるほど、ゆっくりになります。"
-        },
-        {
-          "kind": "text",
-          "title": "間を縮めると接線",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "tangents": [
-              {
-                "probe": "OUT",
-                "t": 1,
-                "text": "傾き 3.03 V/s"
-              }
-            ]
-          },
-          "body": [
-            "$\\Delta t$ をどんどん小さくすると、2 点を結ぶ線は、その時刻でグラフに触れる**接線**(tangent)に近づきます。",
-            "接線の傾きを、その時刻の**変化の速さ**とします。これが**微分**(derivative)です。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{dv}{dt} = \\lim_{\\Delta t \\to 0} \\frac{\\Delta v}{\\Delta t}",
-              "caption": "微分(ディーブイ・ディーティーと読む)"
-            },
-            "$\\lim$ は「近づけた先の値」(極限、limit)です。1 秒の接線の傾きは 3.03 V/s でした。"
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "速いのはどちら?",
-          "question": "接線を 1 秒と 2 秒に引きました。OUT の変化が速いのは?",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "tangents": [
-              {
-                "probe": "OUT",
-                "t": 1,
-                "text": "1 秒"
-              },
-              {
-                "probe": "OUT",
-                "t": 2,
-                "text": "2 秒"
-              }
-            ]
-          },
-          "options": [
-            {
-              "label": "1 秒",
-              "why": "1 秒の接線のほうが急です(3.03 V/s と 1.12 V/s)。満ちてくるほど、ゆっくり上がります。",
-              "correct": true
-            },
-            {
-              "label": "2 秒",
-              "why": "2 秒の接線は 1 秒より寝ています。傾きが小さいほど、変化はゆっくりです。"
-            },
-            {
-              "label": "同じ",
-              "why": "接線の傾きが違います。RC の充電は、はじめが速く、だんだん遅くなります。"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "電流は電荷の速さ",
-          "figure": {
-            "kind": "circuit",
-            "stage": 812,
-            "show": "reference",
-            "highlight": [
-              "p1"
-            ],
-            "callouts": [
-              {
-                "part": "p1",
-                "text": "Q = Cv"
-              }
-            ]
-          },
-          "body": [
-            "電流は「1 秒あたりに流れこむ電荷」、つまり電荷の変化の速さです。",
-            "コンデンサにたまる**電荷** $Q$ [C](クーロン)は、電圧に比例します: $Q = Cv$。",
-            {
-              "kind": "formula",
-              "tex": "i = \\frac{dQ}{dt} = C\\,\\frac{dv}{dt}",
-              "caption": "コンデンサの電流(C は容量 [F])"
-            },
-            {
-              "kind": "point",
-              "text": "コンデンサの電流は、**電圧の傾き**に比例する。"
-            }
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "傾きから電流",
-          "question": "1 秒の OUT の傾きは 3.03 V/s。100 µF のコンデンサに流れる電流は何 mA?",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "tangents": [
-              {
-                "probe": "OUT",
-                "t": 1,
-                "text": "3.03 V/s"
-              }
-            ]
-          },
-          "unit": "mA",
-          "answer": 0.303,
-          "hint": "$i = C\\,\\frac{dv}{dt}$。100 µF = 0.0001 F。",
-          "explain": "0.0001 × 3.03 = 0.000303 A = **0.303 mA**。"
-        },
-        {
-          "kind": "text",
-          "title": "電流計と比べる",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "marks": [
-              {
-                "t": 1,
-                "v": 0.000303,
-                "text": "0.303 mA"
-              }
-            ]
-          },
-          "body": [
-            "電流計の線では、1 秒で 0.303 mA。傾きから計算した値と同じです。",
-            "電流の線は、OUT の傾きと同じ形で、はじめが大きく、だんだん 0 へ向かいます。",
-            {
-              "kind": "point",
-              "text": "グラフの傾きを測れば、電流計がなくても電流がわかる。"
-            }
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "傾きが 0 なら",
-          "question": "コンデンサの電圧が変わらない(傾きが 0)とき、流れる電流は?",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "tangents": [
-              {
-                "probe": "OUT",
-                "t": 3,
-                "text": "傾き 0"
-              }
-            ],
-            "set": {
-              "p1": 1e-05
-            },
-            "caption": "10 µF(τ = 0.1 秒)。3 秒では平ら"
-          },
-          "options": [
-            {
-              "label": "0",
-              "why": "$i = C\\,\\frac{dv}{dt}$ で傾きが 0 なら電流も 0。[[章:c2-time]]の「満ちると止まる」と同じです。",
-              "correct": true
-            },
-            {
-              "label": "いちばん大きい",
-              "why": "電流は電圧の大きさではなく、電圧の**傾き**で決まります。"
-            },
-            {
-              "label": "電圧に比例",
-              "why": "比例するのは電圧の傾きです。電圧が高くても、変わらなければ電流は流れません。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "平均の変化の速さは $\\frac{\\Delta v}{\\Delta t}$。間を縮めた極限が微分 $\\frac{dv}{dt}$(接線の傾き)。",
-        "コンデンサの電流は $i = C\\,\\frac{dv}{dt}$。",
-        "電圧が変わらなければ、コンデンサに電流は流れない。"
-      ]
-    },
-    {
-      "id": "c11-rules",
-      "title": "よく使う微分",
-      "lead": "べき・sin の微分と、コイルの電圧。",
+      "id": "th-nodes",
+      "title": "キルヒホッフで解く",
+      "lead": "向きを仮に決めて、つなぎ目の式を立てる。",
       "stages": [],
       "prereq": [
-        "c11-deriv"
+        "c1-kirchhoff"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "まっすぐなら傾きは一定",
+          "title": "電池が 2 個の回路",
           "figure": {
-            "kind": "wave",
-            "stage": 700,
-            "show": "reference",
-            "probes": [
-              "電圧"
-            ],
-            "tangents": [
-              {
-                "probe": "電圧",
-                "t": 0.1,
-                "text": "20 V/s"
-              }
-            ],
-            "caption": "5 V・1 Hz の三角の電圧を 100 µF に"
+            "kind": "illust",
+            "name": "two-sources",
+            "alt": "9 V の E1 と 1 kΩ の R1、3 V の E2 と 1 kΩ の R2 が OUT につながり、OUT と GND の間に 2 kΩ の負荷がある回路"
           },
           "body": [
-            "この三角の電圧は、0.25 秒で 5 V 上がります。傾きは 20 V/s で一定です。",
-            {
-              "kind": "formula",
-              "tex": "v = at \\;\\Rightarrow\\; \\frac{dv}{dt} = a",
-              "caption": "直線の微分は、その傾き"
-            },
-            "下りの間は −20 V/s です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "三角の電圧から四角の電流",
-          "figure": {
-            "kind": "wave",
-            "stage": 700,
-            "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "marks": [
-              {
-                "v": 0.002,
-                "text": "2 mA"
-              }
-            ]
-          },
-          "body": [
-            "コンデンサの電流は $i = C\\,\\frac{dv}{dt}$ でした。",
-            {
-              "kind": "formula",
-              "tex": "i = 100\\,\\mu\\mathrm{F} \\times 20\\,\\mathrm{V}/\\mathrm{s} = 2\\,\\mathrm{mA}"
-            },
-            "上りの間は +2 mA、下りの間は −2 mA。傾きが一定なので、電流は平らな**四角**になります。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "べきの微分",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "関数",
-              "微分"
-            ],
-            "rows": [
-              [
-                "5(定数)",
-                "0"
-              ],
-              [
-                "t",
-                "1"
-              ],
-              [
-                "t²",
-                "2t"
-              ],
-              [
-                "t³",
-                "3t²"
-              ],
-              [
-                "tⁿ",
-                "n tⁿ⁻¹"
-              ]
-            ]
-          },
-          "body": [
-            "$t^n$(t の n 乗)の微分は、肩の数を前に出して 1 減らします。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{d}{dt}\\,t^n = n\\,t^{n-1}"
-            },
-            "定数倍はそのまま、足し算は 1 つずつ微分します: $\\frac{d}{dt}\\left(3t^2 + 5\\right) = 6t$。",
+            "9 V の電池 $E_1$ と 3 V の電池 $E_2$ が、それぞれ 1 kΩ を通して 1 つの点 OUT につながっています。OUT と GND の間には、2 kΩ の**負荷**(load。電気を使う側の部品)があります。",
+            "この回路には、直列や並列としてまとめられる抵抗がありません。電池が 2 個あるので、[[c1-series]] や [[c1-parallel]] の方法だけでは解けません。",
             {
               "kind": "point",
-              "text": "定数(時間で変わらない数)の微分は 0。"
+              "text": "[[章:th-nodes]]では、この 1 つの回路をいろいろな方法で解いて、毎回同じ答えになることを確かめます。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "向きを仮に決める",
+          "figure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "callouts": [
+              {
+                "part": "a1",
+                "text": "I₁ 上向き"
+              },
+              {
+                "part": "a2",
+                "text": "I₂ 上向き"
+              },
+              {
+                "part": "aL",
+                "text": "I 下向き"
+              }
+            ]
+          },
+          "body": [
+            "電流の向きは、まだわかりません。そこで、電流を文字で置いて、向きを**仮に**決めます。",
+            {
+              "kind": "list",
+              "items": [
+                "$I_1$: $E_1$ から OUT へ",
+                "$I_2$: $E_2$ から OUT へ",
+                "$I$: OUT から負荷を通って GND へ"
+              ]
+            },
+            {
+              "kind": "point",
+              "text": "仮の向きが本当の向きと逆なら、答えが**負の数**になるだけです。正しい向きを先に当てる必要はありません。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電流を OUT の電圧で表す",
+          "figure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "callouts": [
+              {
+                "part": "r1",
+                "text": "9 − V"
+              },
+              {
+                "part": "r2",
+                "text": "3 − V"
+              },
+              {
+                "part": "p1",
+                "text": "V"
+              }
+            ]
+          },
+          "body": [
+            "OUT の電圧を $V$ とします。$R_1$ の両端の電圧は、電圧則から $9 - V$ です。$R_2$ の両端は $3 - V$、負荷の両端は $V$ です。",
+            "オームの法則で、3 つの電流はどれも $V$ だけで書けます。",
+            {
+              "kind": "formula",
+              "tex": "I_1 = \\frac{9 - V}{1},\\quad I_2 = \\frac{3 - V}{1}",
+              "caption": "電圧を V、抵抗を kΩ で入れると、電流は mA になる"
+            },
+            {
+              "kind": "formula",
+              "tex": "I = \\frac{V}{2}"
             }
           ]
         },
         {
           "kind": "number",
-          "title": "べきの微分を使う",
-          "question": "$v = 2t^3$ [V] のとき、$t = 2$ 秒の傾き $\\frac{dv}{dt}$ は何 V/s?",
+          "title": "OUT の電圧",
           "figure": {
-            "kind": "table",
-            "head": [
-              "関数",
-              "微分"
-            ],
-            "rows": [
-              [
-                "t³",
-                "3t²"
-              ],
-              [
-                "2t³",
-                "?"
-              ]
-            ]
-          },
-          "unit": "V/s",
-          "answer": 24,
-          "hint": "$2t^3$ の微分は $6t^2$。",
-          "explain": "$6 \\times 2^2 = 24$ V/s。"
-        },
-        {
-          "kind": "text",
-          "title": "sin の微分は cos",
-          "figure": {
-            "kind": "wave",
-            "stage": 701,
+            "kind": "circuit",
+            "stage": 704,
             "show": "reference",
-            "probes": [
-              "電圧"
-            ],
-            "tangents": [
+            "callouts": [
               {
-                "probe": "電圧",
-                "t": 0,
-                "text": "31.4 V/s"
-              },
-              {
-                "probe": "電圧",
-                "t": 0.25,
-                "text": "山は 0"
+                "marker": "OUT",
+                "text": "V = ?"
               }
             ]
           },
-          "body": [
-            "sin の電圧 $v = V\\sin\\omega t$ の接線は、0 を上へ横切るところで一番急、山では平らです。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{d}{dt}\\,\\sin\\omega t = \\omega\\cos\\omega t"
-            },
-            "$\\omega$(オメガ)は**角周波数**(angular frequency)$\\omega = 2\\pi f$ [rad/s]。1 Hz なら 6.28 です。",
-            "5 V・1 Hz なら、0 秒の傾きは $5 \\times 6.28 = 31.4$ V/s です。"
-          ]
+          "question": "OUT に電流則 $I_1 + I_2 = I$ を使うと、$(9 - V) + (3 - V) = \\frac{V}{2}$ になります。$V$ は何 V?",
+          "unit": "V",
+          "answer": 4.8,
+          "hint": "左辺は $12 - 2V$。両辺を 2 倍すると $24 - 4V = V$ です。",
+          "explain": "両辺を 2 倍して $24 - 4V = V$、$5V = 24$、$V$ = 24 ÷ 5 = **4.8 V** です。"
         },
         {
-          "kind": "text",
-          "title": "電流は 1/4 周期早い",
+          "kind": "number",
+          "title": "E₁ の電流",
           "figure": {
-            "kind": "wave",
-            "stage": 701,
+            "kind": "circuit",
+            "stage": 704,
             "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "marks": [
+            "callouts": [
               {
-                "t": 0,
-                "v": 0.00314,
-                "text": "3.14 mA"
+                "part": "a1",
+                "text": "I₁ = ?"
               },
               {
-                "t": 0.25,
-                "text": "電圧の山"
+                "marker": "OUT",
+                "text": "4.8 V"
               }
             ]
           },
-          "body": [
-            "コンデンサの電流は電圧の傾きなので、cos の形になります。",
+          "question": "OUT は 4.8 V でした。$I_1 = \\frac{9 - V}{1}$ は何 mA?",
+          "unit": "mA",
+          "answer": 4.2,
+          "hint": "$9 - 4.8$ を 1 kΩ で割ります。",
+          "explain": "(9 − 4.8)÷ 1 = **4.2 mA** です。正の数なので、仮の向きのとおり $E_1$ から OUT へ流れます。"
+        },
+        {
+          "kind": "choice",
+          "title": "E₂ の電流の符号",
+          "figure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "callouts": [
+              {
+                "part": "a2",
+                "text": "I₂ = ?"
+              },
+              {
+                "marker": "OUT",
+                "text": "4.8 V"
+              }
+            ]
+          },
+          "question": "$I_2 = \\frac{3 - V}{1}$ に $V$ = 4.8 V を入れると、どうなる?",
+          "options": [
             {
-              "kind": "formula",
-              "tex": "i = C\\,\\frac{dv}{dt} = C\\omega V\\cos\\omega t"
+              "label": "1.8 mA。E₂ から OUT へ流れる",
+              "why": "3 − 4.8 は負の数です。符号を落とさないようにします。"
             },
-            "山の高さは $C\\omega V$ = 100 µF × 6.28 × 5 V = 3.14 mA。グラフも 3.14 mA です。",
             {
-              "kind": "point",
-              "text": "電流の山は、電圧の山より **1/4 周期早く**来る。"
+              "label": "0 mA。電圧の低い電池は働かない",
+              "why": "OUT と $E_2$ の電圧が違うので、$R_2$ には電流が流れます。"
+            },
+            {
+              "label": "−1.8 mA。OUT から E₂ へ流れる",
+              "why": "3 − 4.8 = **−1.8**。仮の向きと逆、つまり OUT から $E_2$ の + へ流れ込みます。OUT の 4.8 V が $E_2$ の 3 V より高いからです。",
+              "correct": true
+            }
+          ],
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "currents": true,
+            "caption": "札の矢印は、本当の電流の向き"
+          }
+        },
+        {
+          "kind": "text",
+          "title": "答えを確かめる",
+          "figure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "readings": true
+          },
+          "body": [
+            "電流則で確かめます。4.2 + (−1.8) = 2.4 mA、負荷は 4.8 ÷ 2 = 2.4 mA。合いました。",
+            "$E_1$ が出した 4.2 mA のうち、2.4 mA が負荷へ、1.8 mA が $E_2$ へ流れ込んでいます。$E_2$ は、電気を出すのではなく**充電される側**になっています。",
+            {
+              "kind": "warn",
+              "text": "本物の乾電池では、電圧の違う電池をこのようにつながないこと。充電できない電池に電流が流れ込むと、液もれや発熱の原因になります。"
             }
           ]
         },
         {
           "kind": "tweak",
-          "title": "周波数を変える",
-          "stage": 701,
-          "part": "v1",
-          "prompt": "周波数を変えて、電流の山の高さを比べよう。$\\omega$ が前に出ることを確かめる。",
+          "title": "E₂ を変えてみよう",
+          "stage": 704,
+          "part": "b2",
+          "prompt": "$E_2$ の電圧を変えて、電流の符号を見よう。$E_2$ の電流がちょうど 0 になるのは、$E_2$ と OUT の電圧がどんな関係のとき?",
           "options": [
             {
-              "label": "1 Hz",
-              "hz": 1
+              "label": "3 V",
+              "value": 3
             },
             {
-              "label": "2 Hz",
-              "hz": 2
+              "label": "6 V",
+              "value": 6
             },
             {
-              "label": "4 Hz",
-              "hz": 4
-            }
-          ],
-          "view": "wave",
-          "probe": "電流"
-        },
-        {
-          "kind": "choice",
-          "title": "4 Hz の電流",
-          "question": "5 Vで 1 Hz のとき電流の山は 3.14 mA。同じ 5 V で 4 Hz にすると、電流の山は?",
-          "figure": {
-            "kind": "circuit",
-            "stage": 701,
-            "show": "reference",
-            "highlight": [
-              "p1"
-            ]
-          },
-          "options": [
-            {
-              "label": "12.6 mA",
-              "why": "$\\omega$ が 4 倍なので $C\\omega V$ も 4 倍。3.14 × 4 = 12.6 mA。",
-              "correct": true
-            },
-            {
-              "label": "3.14 mA",
-              "why": "電圧の山は同じでも、速く揺れるほど傾きが大きくなります。"
-            },
-            {
-              "label": "0.79 mA",
-              "why": "逆です。周波数が高いほど、コンデンサには電流が流れやすくなります。"
+              "label": "9 V",
+              "value": 9
             }
           ]
-        },
-        {
-          "kind": "text",
-          "title": "中の関数の傾きをかける",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "関数",
-              "微分"
-            ],
-            "rows": [
-              [
-                "sin ωt",
-                "ω cos ωt"
-              ],
-              [
-                "cos ωt",
-                "−ω sin ωt"
-              ],
-              [
-                "e^(at)",
-                "a e^(at)"
-              ],
-              [
-                "e^(−t/τ)",
-                "(−1/τ)·同じ"
-              ]
-            ]
-          },
-          "body": [
-            "$\\sin\\omega t$ は「$\\omega t$ の sin」です。中の $\\omega t$ の傾き $\\omega$ が前に出ました。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{d}{dt}\\,f\\left(g(t)\\right) = f'\\left(g(t)\\right)\\,g'(t)",
-              "caption": "合成関数の微分(chain rule)"
-            },
-            "$f'$ は f の微分です。この章では右の表の形だけ使います。$e$ は [[c11-exp]] で扱います。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "コイルの電圧",
-          "figure": {
-            "kind": "wave",
-            "stage": 702,
-            "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "tangents": [
-              {
-                "probe": "電流",
-                "t": 0.25,
-                "text": "0.1 A/s"
-              }
-            ],
-            "caption": "±1 V・1 Hz の四角の電圧を 10 H に"
-          },
-          "body": [
-            "コイルは電流の変化に逆らう電圧を出します([[章:c5-coil]])。その大きさは電流の傾きに比例します。",
-            {
-              "kind": "formula",
-              "tex": "v = L\\,\\frac{di}{dt}",
-              "caption": "L はインダクタンス(inductance)[H]"
-            },
-            "1 V を 10 H にかけると、電流は 1 秒に 0.1 A ずつ増えます。四角の電圧で、電流は**三角**になります。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "1 H なら",
-          "question": "1 V を 1 H のコイルにかけると、電流は 1 秒に何 A 増える?",
-          "figure": {
-            "kind": "circuit",
-            "stage": 702,
-            "show": "reference",
-            "set": {
-              "p1": 1
-            },
-            "highlight": [
-              "p1"
-            ]
-          },
-          "unit": "A",
-          "answer": 1,
-          "hint": "$\\frac{di}{dt} = \\frac{v}{L}$。",
-          "explain": "1 V ÷ 1 H = **1 A/s**。L が小さいほど、電流は速く変わります。"
         }
       ],
       "summary": [
-        "$\\frac{d}{dt}t^n = n\\,t^{n-1}$、$\\frac{d}{dt}\\sin\\omega t = \\omega\\cos\\omega t$。",
-        "sin の電圧では、コンデンサの電流は 1/4 周期早く、山は $C\\omega V$。",
-        "コイルの電圧は $v = L\\,\\frac{di}{dt}$。"
+        "電流の向きは**仮に**決める。逆なら答えが負になる。",
+        "つなぎ目の電圧を $V$ と置いて、電流則の式を 1 つ立てる。",
+        "$E_1$ = 9 V、$E_2$ = 3 V の回路では、OUT は **4.8 V**、負荷の電流は **2.4 mA**。"
       ]
     },
     {
-      "id": "c11-integ",
-      "title": "積み重ね(積分)",
-      "lead": "面積で、たまった量を表す。",
+      "id": "th-super",
+      "title": "重ね合わせの理",
+      "lead": "電源を 1 つずつ働かせて、あとで足す。",
       "stages": [],
       "prereq": [
-        "c11-deriv"
+        "th-nodes"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "電流 × 時間 = 電荷",
+          "title": "1 つずつ考えて足す",
           "figure": {
-            "kind": "wave",
-            "stage": 700,
-            "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "areas": [
-              {
-                "probe": "電流",
-                "from": 0,
-                "to": 0.25,
-                "text": "0.5 mC"
-              }
-            ]
+            "kind": "illust",
+            "name": "two-sources",
+            "alt": "9 V の E1 と 1 kΩ の R1、3 V の E2 と 1 kΩ の R2 が OUT につながり、OUT と GND の間に 2 kΩ の負荷がある回路"
           },
           "body": [
-            "2 mA が 0.25 秒流れると、たまる電荷は $0.002 \\times 0.25 = 0.0005$ C = 0.5 mC です。",
-            "グラフでは、電流の線と 0 の横線の間の**面積**がその量です。",
-            "面積 0.5 mC を 100 µF で割ると 5 V。三角の電圧が 0 から 5 V へ上がった分です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "変わる電流は細かく分ける",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "areas": [
-              {
-                "probe": "電流",
-                "from": 0,
-                "to": 3,
-                "text": "0.46 mC"
-              }
-            ]
-          },
-          "body": [
-            "電流が変わるときは、細い長方形に分けて足します。幅を 0 に近づけた極限が**積分**(integral)です。",
-            {
-              "kind": "formula",
-              "tex": "Q = \\int_{0}^{3} i\\,dt",
-              "caption": "0 秒から 3 秒までの電流の積分"
-            },
-            "$\\int$(インテグラル)は Sum の S を伸ばした形。$dt$ は「細い時間の幅」です。",
-            "RC の充電の 0〜3 秒では 0.46 mC でした。"
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "電荷から電圧",
-          "question": "0.46 mC が 100 µF にたまると、電圧は何 V?",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "marks": [
-              {
-                "t": 3,
-                "v": 4.589,
-                "text": "?"
-              }
-            ]
-          },
-          "unit": "V",
-          "answer": 4.6,
-          "hint": "$v = \\frac{Q}{C}$。0.46 mC = 0.00046 C。",
-          "explain": "0.00046 ÷ 0.0001 = **4.6 V**。グラフの 3 秒の OUT(4.59 V)と同じです。"
-        },
-        {
-          "kind": "text",
-          "title": "電圧は電流の積分",
-          "figure": {
-            "kind": "wave",
-            "stage": 700,
-            "show": "reference",
-            "probes": [
-              "電圧"
-            ]
-          },
-          "body": [
-            "$Q = Cv$ と $Q = \\int i\\,dt$ を合わせると、コンデンサの電圧は電流を積み重ねたものです。",
-            {
-              "kind": "formula",
-              "tex": "v = \\frac{1}{C}\\int i\\,dt"
-            },
-            "四角の電流を積み重ねると、まっすぐ上がってまっすぐ下がる**三角**の電圧になります。",
+            "[[th-nodes]] の回路を、別の方法で解きます。電池が 2 個あるから難しいのなら、1 個ずつ考えればよい、という方法です。",
             {
               "kind": "point",
-              "text": "微分で三角 → 四角、積分で四角 → 三角。"
-            }
+              "text": "電源がいくつもある回路の電圧や電流は、**電源を 1 つだけ働かせたときの値を、全部足したもの**に等しい。"
+            },
+            "これを**重ね合わせの理**(superposition)といいます。"
           ]
         },
         {
           "kind": "text",
-          "title": "コイルは電圧を積む",
+          "title": "使わない電池は導線にする",
           "figure": {
-            "kind": "wave",
-            "stage": 702,
+            "kind": "circuit",
+            "stage": 705,
             "show": "reference",
-            "probes": [
-              "電圧"
-            ],
-            "areas": [
+            "callouts": [
               {
-                "probe": "電圧",
-                "from": 0,
-                "to": 0.5,
-                "text": "0.5 V·s"
+                "x": 12,
+                "y": 9,
+                "text": "E₂ は導線(0 V)"
               }
             ]
           },
           "body": [
-            "$v = L\\,\\frac{di}{dt}$ をひっくり返すと、コイルの電流は電圧の積分です。",
+            "電池を「働かせない」とは、電圧を 0 V にすることです。両端の電圧の差がいつも 0 V のものは、ただの**導線**と同じです(**短絡**、short circuit)。",
             {
-              "kind": "formula",
-              "tex": "i = \\frac{1}{L}\\int v\\,dt"
+              "kind": "warn",
+              "text": "電池を**外す**のではありません。外すと $R_2$ の道が切れて、別の回路になってしまいます。"
             },
-            "1 V が 0.5 秒かかると面積は 0.5 V·s。これを 10 H で割ると 0.05 A です。"
+            "図は、$E_2$ を導線に置きかえた、$E_1$ だけの回路です。$R_2$ は残っています。"
           ]
         },
         {
           "kind": "number",
-          "title": "電流の山",
-          "question": "面積 0.5 V·s(1 V × 0.5 秒)を 10 H で割ると、電流の山は何 mA?",
+          "title": "E₁ だけのとき",
           "figure": {
-            "kind": "wave",
-            "stage": 702,
+            "kind": "circuit",
+            "stage": 705,
             "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "marks": [
+            "callouts": [
               {
-                "t": 0.5,
-                "text": "山"
+                "marker": "OUT",
+                "text": "? V"
               }
             ]
           },
-          "unit": "mA",
-          "answer": 50,
-          "hint": "$i = \\frac{1}{L}\\int v\\,dt$。",
-          "explain": "0.5 ÷ 10 = 0.05 A = **50 mA**。グラフも約 50 mA です。"
+          "question": "$E_1$ = 9 V だけのとき、OUT は何 V?($R_1$・$R_2$ は 1 kΩ、負荷は 2 kΩ)",
+          "unit": "V",
+          "answer": 3.6,
+          "hint": "OUT から GND への道は、$R_2$ と負荷の 2 本。電流則は $9 - V = V + \\frac{V}{2}$ です。",
+          "explain": "$9 = 2.5V$ なので、$V$ = 9 ÷ 2.5 = **3.6 V** です。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 705,
+            "show": "reference",
+            "readings": true
+          }
+        },
+        {
+          "kind": "number",
+          "title": "E₂ だけのとき",
+          "figure": {
+            "kind": "circuit",
+            "stage": 706,
+            "show": "reference",
+            "callouts": [
+              {
+                "marker": "OUT",
+                "text": "? V"
+              }
+            ]
+          },
+          "question": "こんどは $E_1$ を導線にします。$E_2$ = 3 V だけのとき、OUT は何 V?",
+          "unit": "V",
+          "answer": 1.2,
+          "hint": "OUT から GND への道は、$R_1$ と負荷の 2 本。電流則は $3 - V = V + \\frac{V}{2}$ です。",
+          "explain": "$3 = 2.5V$ なので、$V$ = 3 ÷ 2.5 = **1.2 V** です。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 706,
+            "show": "reference",
+            "readings": true
+          }
+        },
+        {
+          "kind": "text",
+          "title": "足すと同じ答え",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "電源",
+              "OUT",
+              "I₁",
+              "I₂",
+              "I"
+            ],
+            "rows": [
+              [
+                "E₁ だけ",
+                "3.6",
+                "5.4",
+                "−3.6",
+                "1.8"
+              ],
+              [
+                "E₂ だけ",
+                "1.2",
+                "−1.2",
+                "1.8",
+                "0.6"
+              ],
+              [
+                "合計",
+                "4.8",
+                "4.2",
+                "−1.8",
+                "2.4"
+              ]
+            ],
+            "inputs": 1,
+            "hl": [
+              2
+            ],
+            "caption": "OUT は V、電流は mA"
+          },
+          "body": [
+            "3.6 + 1.2 = **4.8 V**。[[th-nodes]] で解いた答えと同じです。",
+            "電流も足せます。ただし、向きを**符号ごと**足します。$I_1$ は 5.4 + (−1.2) = 4.2 mA です。"
+          ]
         },
         {
           "kind": "choice",
-          "title": "負の面積",
-          "question": "電流が負の間(0.25〜0.75 秒)、コンデンサの電圧はどうなる?",
+          "title": "外してしまうと",
           "figure": {
-            "kind": "wave",
-            "stage": 700,
+            "kind": "circuit",
+            "stage": 705,
             "show": "reference",
-            "probes": [
-              "電流"
+            "highlight": [
+              "r2"
             ],
-            "areas": [
+            "callouts": [
               {
-                "probe": "電流",
-                "from": 0.25,
-                "to": 0.75,
-                "text": "負の面積"
+                "part": "r2",
+                "text": "ここが切れたら?"
               }
             ]
           },
+          "question": "$E_2$ を導線にしないで、外して道を切ったまま計算しました。$E_1$ だけのときの OUT は?",
           "options": [
             {
-              "label": "下がる",
-              "why": "0 の横線より下の面積は負として足します。電荷が出ていくので電圧は下がります。",
+              "label": "3.6 V のまま",
+              "why": "$R_2$ に電流が流れなくなるので、OUT の電圧は変わります。"
+            },
+            {
+              "label": "6 V になり、3.6 V と合わない",
+              "why": "$R_2$ の道がなくなり、1 kΩ と 2 kΩ の分圧で 9 × 2 ÷ 3 = **6 V**。$E_2$ を 0 V にした回路とは別の回路です。",
               "correct": true
             },
             {
-              "label": "上がる",
-              "why": "負の電流は、コンデンサから電荷を運び出します。"
-            },
-            {
-              "label": "変わらない",
-              "why": "電流が 0 でない間は、電荷が出入りして電圧が変わります。"
+              "label": "0 V",
+              "why": "$E_1$ はつながったままなので、OUT には電圧が出ます。"
             }
-          ],
-          "answerFigure": {
-            "kind": "wave",
-            "stage": 700,
-            "show": "reference",
-            "probes": [
-              "電圧"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "足してよい理由",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 12,
+              "label": "E₁ [V]",
+              "step": 3
+            },
+            "y": {
+              "from": 0,
+              "to": 6,
+              "label": "OUT [V]",
+              "step": 1.2
+            },
+            "curves": [
+              {
+                "y": "0.4*x+1.2",
+                "label": "E₂ = 3 V"
+              },
+              {
+                "y": "0.4*x",
+                "label": "E₂ = 0 V",
+                "dash": true
+              }
+            ],
+            "marks": [
+              {
+                "x": 9,
+                "y": 4.8,
+                "text": "4.8 V"
+              },
+              {
+                "x": 9,
+                "y": 3.6,
+                "text": "3.6 V"
+              }
             ]
+          },
+          "body": [
+            "電池の電圧を文字のままにして、OUT の式 $(E_1 - V) + (E_2 - V) = \\frac{V}{2}$ を $V$ について解きます。",
+            {
+              "kind": "formula",
+              "tex": "V = 0.4E_1 + 0.4E_2"
+            },
+            "$E_1$ の分と $E_2$ の分が、きれいに分かれています。どちらも「決まった数を掛けて足す」だけで、2 乗や、$E_1$ と $E_2$ の掛け算がありません。このような関係を**線形**(linear)といいます。",
+            {
+              "kind": "point",
+              "text": "電池と抵抗の回路は線形なので、1 つずつ求めて足せる。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "E₁ を 12 V にすると",
+          "figure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "callouts": [
+              {
+                "part": "b1",
+                "text": "9 → 12 V"
+              },
+              {
+                "marker": "OUT",
+                "text": "4.8 → ? V"
+              }
+            ]
+          },
+          "question": "$V = 0.4E_1 + 0.4E_2$ です。$E_2$ = 3 V のまま、$E_1$ を 9 V から 12 V に上げると、OUT は何 V になる?",
+          "unit": "V",
+          "answer": 6,
+          "hint": "$E_1$ が 3 V 増えたので、OUT は 0.4 × 3 V だけ増えます。",
+          "explain": "増える分だけを考えればよく、4.8 + 0.4 × 3 = **6 V** です。式に入れても 0.4 × 12 + 0.4 × 3 = 6 V になります。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "set": {
+              "b1": 12
+            },
+            "readings": true
           }
         }
       ],
       "summary": [
-        "積分 $\\int i\\,dt$ は、線と 0 の横線の間の面積(下は負)。",
-        "$v = \\frac{1}{C}\\int i\\,dt$、$i = \\frac{1}{L}\\int v\\,dt$。",
-        "四角を積分すると三角になる。"
+        "電源を 1 つずつ働かせた値を、符号ごと足すと、全部のときの値になる。",
+        "使わない電池は、外さずに**導線**(0 V)にする。",
+        "足してよいのは、回路が**線形**だから。"
       ]
     },
     {
-      "id": "c11-ftc",
-      "title": "微分と積分は逆向き",
-      "lead": "積分してから微分すると、元に戻る。",
+      "id": "th-source",
+      "title": "電源の内部抵抗",
+      "lead": "つなぐと電圧が下がる理由を、電源の中の抵抗で説明する。",
       "stages": [],
       "prereq": [
-        "c11-deriv",
-        "c11-integ"
+        "c1-divider"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "2 つの向き",
+          "title": "つなぐと下がる電圧",
           "figure": {
-            "kind": "wave",
-            "stage": 700,
-            "show": "reference",
-            "probes": [
-              "電圧"
-            ],
-            "tangents": [
-              {
-                "probe": "電圧",
-                "t": 0.1,
-                "text": "傾き = i/C"
-              }
-            ]
+            "kind": "illust",
+            "name": "source-box",
+            "alt": "何もつながない電源は 6 V、2 kΩ をつないだ電源は 4.8 V を示す図"
           },
           "body": [
-            "コンデンサの電圧を微分すると電流($\\div C$)、電流を積分すると電圧($\\div C$)でした。",
-            "積み重ねた量の増える速さは、そのとき積んでいる量です。これを**微分積分学の基本定理**(fundamental theorem of calculus)といいます。",
+            "古くなった乾電池は、テスターで測ると電圧があるのに、豆電球をつなぐと暗いことがあります。つないだとたんに、電圧が下がっているからです。",
+            "図の電源も同じです。何もつながないと 6 V ですが、2 kΩ をつなぐと 4.8 V に下がりました。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電源の中の抵抗",
+          "figure": {
+            "kind": "illust",
+            "name": "source-inside",
+            "alt": "電源の箱の中に電池 E0 と抵抗 R0 があり、負荷に電流 I が流れて両端の電圧が V になる図"
+          },
+          "body": [
+            "これは、電源の中に、電圧の変わらない電池 $E_0$ と抵抗 $R_0$ が直列に入っていると考えると説明できます。$R_0$ を**内部抵抗**(internal resistance)といいます。",
+            "電流 $I$ が流れると、$R_0$ で $R_0 I$ だけ電圧が下がります。電圧則から、端子の電圧 $V$ は次のようになります。",
             {
               "kind": "formula",
-              "tex": "\\frac{d}{dt}\\int_{0}^{t} f(s)\\,ds = f(t)",
-              "caption": "s は積分の中だけで使う時間の文字"
+              "tex": "V = E_0 - R_0 I"
             }
           ]
         },
         {
           "kind": "text",
-          "title": "原始関数",
+          "title": "何もつながないとき",
           "figure": {
-            "kind": "table",
-            "head": [
-              "f(t)",
-              "原始関数 F(t)"
+            "kind": "levels",
+            "points": [
+              {
+                "label": "GND",
+                "v": 0
+              },
+              {
+                "label": "E₀ の +",
+                "v": 6
+              },
+              {
+                "label": "端子",
+                "v": 6
+              }
             ],
-            "rows": [
-              [
-                "1",
-                "t"
-              ],
-              [
-                "t",
-                "t²/2"
-              ],
-              [
-                "tⁿ",
-                "tⁿ⁺¹/(n+1)"
-              ],
-              [
-                "cos ωt",
-                "sin ωt / ω"
-              ],
-              [
-                "e^(at)",
-                "e^(at) / a"
-              ]
+            "steps": [
+              "E₀: 6 V",
+              "R₀: 0 V"
+            ],
+            "parts": [
+              "battery",
+              "resistor"
             ]
           },
           "body": [
-            "微分すると $f$ になる関数 $F$ を、$f$ の**原始関数**(antiderivative)といいます。",
-            "定数を足しても微分は同じなので、原始関数は 1 つに決まりません。",
+            "何もつながなければ、電流は 0 です。$R_0$ で電圧が下がらないので、端子には $E_0$ がそのまま出ます。",
             {
               "kind": "formula",
-              "tex": "\\int f(t)\\,dt = F(t) + K",
-              "caption": "不定積分。K は積分定数"
+              "tex": "I = 0 \\;\\Rightarrow\\; V = E_0"
             },
-            "微分の表を右から左へ読めば、原始関数の表になります。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "面積は差で計算する",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "f(t)",
-              "原始関数 F(t)"
-            ],
-            "rows": [
-              [
-                "t",
-                "t²/2"
-              ],
-              [
-                "3t²",
-                "t³"
-              ]
-            ]
-          },
-          "body": [
-            "決まった区間の積分(**定積分**)は、原始関数の差で計算できます。",
             {
-              "kind": "formula",
-              "tex": "\\int_{a}^{b} f(t)\\,dt = F(b) - F(a)"
+              "kind": "point",
+              "text": "何もつながないときの電圧(**開放電圧**)を測ると、$E_0$ がわかる。"
             },
-            "例: $\\int_0^{2} t\\,dt = \\frac{2^2}{2} - 0 = 2$。底辺 2・高さ 2 の三角形の面積と同じです。"
+            "図の電源では、$E_0$ = 6 V です。"
           ]
         },
         {
           "kind": "number",
-          "title": "定積分",
-          "question": "電流 $i = 3t^2$ [mA] が 0 秒から 2 秒まで流れると、運ぶ電荷 $\\int_0^{2} 3t^2\\,dt$ は何 mC?",
+          "title": "流れる電流",
           "figure": {
-            "kind": "table",
-            "head": [
-              "f(t)",
-              "原始関数 F(t)"
-            ],
-            "rows": [
-              [
-                "3t²",
-                "t³"
-              ]
-            ]
+            "kind": "illust",
+            "name": "source-box",
+            "alt": "何もつながない電源は 6 V、2 kΩ をつないだ電源は 4.8 V を示す図"
           },
-          "unit": "mC",
-          "answer": 8,
-          "hint": "$3t^2$ の原始関数は $t^3$。$F(2) - F(0)$ を計算します。",
-          "explain": "$2^3 - 0^3 = 8$ mC。"
+          "question": "2 kΩ をつなぐと、端子の電圧は 4.8 V でした。流れる電流は何 mA?",
+          "unit": "mA",
+          "answer": 2.4,
+          "hint": "2 kΩ の両端が 4.8 V です。オームの法則を使います。",
+          "explain": "4.8 V ÷ 2 kΩ = **2.4 mA** です。"
         },
         {
-          "kind": "text",
-          "title": "はじめの値が積分定数",
+          "kind": "number",
+          "title": "内部抵抗を求める",
           "figure": {
-            "kind": "wave",
-            "stage": 702,
-            "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "marks": [
-              {
-                "v": 0,
-                "text": "はじめは 0"
-              }
-            ]
+            "kind": "illust",
+            "name": "source-inside",
+            "alt": "電源の箱の中に電池 E0 と抵抗 R0 があり、負荷に電流 I が流れて両端の電圧が V になる図"
           },
-          "body": [
-            "回路では、積分定数は**はじめの値**です。",
+          "question": "何もつながないと 6 V、2.4 mA が流れると 4.8 V になりました。内部抵抗 $R_0$ は何 kΩ?",
+          "unit": "kΩ",
+          "answer": 0.5,
+          "hint": "$R_0$ で下がった電圧は 6 − 4.8 = 1.2 V です。",
+          "explain": "1.2 V ÷ 2.4 mA = **0.5 kΩ**(500 Ω)です。中を見なくても、外から 2 回測るだけでわかりました。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 707,
+            "show": "reference",
+            "readings": true
+          }
+        },
+        {
+          "kind": "tweak",
+          "title": "負荷を変えてみよう",
+          "stage": 707,
+          "part": "p1",
+          "prompt": "6 V と 500 Ω の電源につなぐ負荷を変えてみよう。電流が増えると、OUT はどうなる?",
+          "options": [
             {
-              "kind": "formula",
-              "tex": "i(t) = i(0) + \\frac{1}{L}\\int_{0}^{t} v(s)\\,ds"
+              "label": "外す",
+              "remove": true
             },
-            "グラフはコイルに流れる電流を示したものです。このコイルは電流 0 から始まったので、三角の電流は 0〜50 mA の間を上下します。−25〜+25 mA にはなりません。"
+            {
+              "label": "2 kΩ",
+              "value": 2000
+            },
+            {
+              "label": "1 kΩ",
+              "value": 1000
+            },
+            {
+              "label": "500 Ω",
+              "value": 500
+            },
+            {
+              "label": "250 Ω",
+              "value": 250
+            }
           ]
         },
         {
           "kind": "text",
-          "title": "放電ははじめの電圧から",
+          "title": "電流と電圧のグラフ",
           "figure": {
-            "kind": "wave",
-            "stage": 814,
-            "show": "reference",
-            "probes": [
-              "OUT"
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 12,
+              "label": "電流 I [mA]",
+              "step": 2
+            },
+            "y": {
+              "from": 0,
+              "to": 7,
+              "label": "端子の電圧 V [V]",
+              "step": 1
+            },
+            "curves": [
+              {
+                "y": "6 - 0.5*x"
+              }
             ],
             "marks": [
               {
-                "t": 2,
-                "v": 4.318,
-                "text": "はじめ 4.32 V"
+                "x": 0,
+                "y": 6,
+                "text": "開放 6 V"
+              },
+              {
+                "x": 2.4,
+                "y": 4.8,
+                "text": "2 kΩ"
+              },
+              {
+                "x": 12,
+                "y": 0,
+                "text": "12 mA"
               }
-            ],
-            "caption": "10 kΩ・100 µF。2 秒で放電へ"
+            ]
           },
           "body": [
-            "グラフは充放電するコンデンサの電圧を示したものです。2 秒で電池から抵抗へ切り替えると、コンデンサは 4.32 V から放電を始めます。",
+            "$V = 6 - 0.5I$ をグラフにすると、右下がりの直線になります。1 mA 増えるごとに 0.5 V 下がります。この傾き(0.5 V ÷ 1 mA = 0.5 kΩ)が内部抵抗です。",
+            "$V$ が 0 V になる右の端は、端子どうしを導線で直接つないだとき(短絡)です。このときの電流を**短絡電流**といいます。",
             {
               "kind": "formula",
-              "tex": "v(t) = v(2) + \\frac{1}{C}\\int_{2}^{t} i(s)\\,ds"
+              "tex": "I = \\frac{E_0}{R_0} = \\frac{6}{0.5} = 12\\,\\mathrm{mA}"
             },
-            "電流は負(出ていく)なので、電圧は 4.32 V から下がります。"
+            {
+              "kind": "warn",
+              "text": "本物の電池の内部抵抗はとても小さく、短絡させると大きな電流が流れて危険です。短絡電流は計算で求めるだけにします。"
+            }
           ]
         },
         {
           "kind": "choice",
-          "title": "はじめに 2 V なら",
-          "question": "はじめに電圧 0 V のコンデンサに四角の電流を流すと、上のグラフのようになった。同じ四角の電流でも、はじめに 2 V たまっているコンデンサの場合、三角の電圧はどうなる?",
+          "title": "電圧が半分になる負荷",
           "figure": {
-            "kind": "wave",
-            "stage": 700,
-            "show": "reference",
-            "probes": [
-              "電圧"
-            ]
+            "kind": "illust",
+            "name": "source-inside",
+            "alt": "電源の箱の中に電池 E0 と抵抗 R0 があり、負荷に電流 I が流れて両端の電圧が V になる図"
           },
+          "question": "内部抵抗が 0.5 kΩ の電源に負荷をつないだら、電圧が開放電圧の 6 V のちょうど半分、3 V になりました。負荷は何 kΩ?",
           "options": [
             {
-              "label": "2 V 上にずれる",
-              "why": "積分した分に、はじめの 2 V が足されます。形と大きさは同じです。",
+              "label": "0.5 kΩ",
+              "why": "残りの 3 V は $R_0$ で下がっています。同じ電流で同じ電圧なので、負荷は $R_0$ と同じ **0.5 kΩ** です。電圧が半分になる負荷を探しても、内部抵抗がわかります。",
               "correct": true
             },
             {
-              "label": "三角が大きくなる",
-              "why": "三角の大きさは電流の面積で決まります。はじめの値は足されるだけです。"
+              "label": "1 kΩ",
+              "why": "1 kΩ だと、分圧で 6 × 1 ÷(0.5 + 1)= 4 V です。"
             },
             {
-              "label": "四角になる",
-              "why": "形は電流の積分で決まるので、三角のままです。"
+              "label": "2 kΩ",
+              "why": "2 kΩ だと 4.8 V でした。"
+            }
+          ],
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 707,
+            "show": "reference",
+            "set": {
+              "p1": 500
+            },
+            "readings": true
+          }
+        }
+      ],
+      "summary": [
+        "電源は、電池 $E_0$ と**内部抵抗** $R_0$ の直列と考えられる。",
+        "端子の電圧は $V = E_0 - R_0 I$。電流を多く取るほど下がる。",
+        "何もつながないときの電圧が $E_0$、短絡電流が $\\frac{E_0}{R_0}$。"
+      ]
+    },
+    {
+      "id": "th-thevenin",
+      "title": "鳳・テブナンの定理",
+      "lead": "電池と抵抗の回路は、外からは電池 1 個と抵抗 1 本に見える。",
+      "stages": [],
+      "prereq": [
+        "th-super",
+        "th-source"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "負荷だけを変えたい",
+          "figure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ],
+            "callouts": [
+              {
+                "part": "p1",
+                "text": "ここだけ変える"
+              }
+            ]
+          },
+          "body": [
+            "電池 2 個の回路で、負荷を 2 kΩ から 1 kΩ、500 Ω と取りかえていくと、OUT はどう変わるでしょう。変えるたびに式を解き直すのは大変です。",
+            "そこで、負荷**以外**の全部(電池 2 個と抵抗 2 本)を、OUT と GND の 2 つの端子を持つ 1 つの箱とみなします。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "外からは同じに見える",
+          "figure": {
+            "kind": "illust",
+            "name": "thevenin-box",
+            "alt": "電池 2 個と抵抗 2 本の箱が、外からは 6 V の電池と 0.5 kΩ の抵抗の箱と同じに見える図"
+          },
+          "body": [
+            {
+              "kind": "point",
+              "text": "電池と抵抗だけでできた回路は、2 つの端子から見ると、**電池 $E_0$ が 1 個と抵抗 $R_0$ が 1 本の直列**と同じに見える。"
+            },
+            "これを**テブナンの定理**(Thévenin's theorem)といいます。日本では、同じ定理を発表した鳳秀太郎(ほう ひでたろう)の名前も付けて、**鳳・テブナンの定理**とも呼びます。",
+            "$E_0$ と $R_0$ の電源を、もとの回路の**等価回路**といいます。[[th-source]] の「中の見えない電源」と同じ形です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "E₀ と R₀ の求め方",
+          "figure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "remove": [
+              "p1"
+            ],
+            "callouts": [
+              {
+                "marker": "OUT",
+                "text": "この電圧が E₀"
+              }
+            ]
+          },
+          "body": [
+            "負荷を外して、2 つの端子から見ます。",
+            {
+              "kind": "list",
+              "items": [
+                "$E_0$: 何もつながないときの端子の電圧(**開放電圧**)",
+                "$R_0$: 電池を全部**導線**(0 V)にして、2 つの端子から見た抵抗"
+              ]
+            },
+            "$R_0$ で電池を導線にするのは、重ね合わせの理で電池を 0 V にしたのと同じ理由です。電池の働きは $E_0$ のほうにまとめてあります。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "E₀ を求める",
+          "figure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "remove": [
+              "p1"
+            ],
+            "callouts": [
+              {
+                "marker": "OUT",
+                "text": "E₀ = ?"
+              }
+            ]
+          },
+          "question": "負荷を外すと、電流は $E_1$ → $R_1$ → $R_2$ → $E_2$ とひと回りするだけです。OUT は何 V?($E_1$ = 9 V、$E_2$ = 3 V、$R_1$・$R_2$ は 1 kΩ)",
+          "unit": "V",
+          "answer": 6,
+          "hint": "ひと回りの電流は(9 − 3)÷(1 + 1)= 3 mA。$R_1$ で 3 V 下がります。",
+          "explain": "3 mA が $R_1$ を通ると 3 V 下がるので、9 − 3 = **6 V**。$E_2$ のほうから見ても 3 + 3 = 6 V で、同じです。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "remove": [
+              "p1"
+            ],
+            "readings": true
+          }
+        },
+        {
+          "kind": "number",
+          "title": "R₀ を求める",
+          "figure": {
+            "kind": "illust",
+            "name": "thevenin-r0",
+            "alt": "2 個の電池を導線にすると、1 kΩ が 2 本とも OUT と GND の間につながる図"
+          },
+          "question": "電池を 2 個とも導線にしました。OUT と GND の間の抵抗は何 kΩ?($R_1$・$R_2$ は 1 kΩ)",
+          "unit": "kΩ",
+          "answer": 0.5,
+          "hint": "OUT から GND への道が 2 本、つまり並列です。",
+          "explain": "1 kΩ が 2 本の並列なので、1 本の半分の **0.5 kΩ** です([[c1-parallel]])。"
+        },
+        {
+          "kind": "text",
+          "title": "同じ答えになる",
+          "figure": {
+            "kind": "circuit",
+            "stage": 707,
+            "show": "reference",
+            "readings": true
+          },
+          "body": [
+            "$E_0$ = 6 V と $R_0$ = 0.5 kΩ に、2 kΩ の負荷をつなぎます。あとは分圧だけです。",
+            {
+              "kind": "formula",
+              "tex": "V = 6 \\times \\frac{2}{0.5 + 2} = 4.8\\,\\mathrm{V}"
+            },
+            "キルヒホッフの法則でも重ね合わせの理でも 4.8 V でした。3 つ目の方法でも、同じ答えです。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "負荷を 1 kΩ にすると",
+          "figure": {
+            "kind": "circuit",
+            "stage": 707,
+            "show": "reference",
+            "set": {
+              "p1": 1000
+            },
+            "callouts": [
+              {
+                "marker": "OUT",
+                "text": "? V"
+              }
+            ]
+          },
+          "question": "等価回路の負荷を 1 kΩ に取りかえると、OUT は何 V?",
+          "unit": "V",
+          "answer": 4,
+          "hint": "$6 \\times \\frac{1}{0.5 + 1}$ を計算します。",
+          "explain": "6 × 1 ÷ 1.5 = **4 V**。もとの電池 2 個の回路(答えの図)でも 4 V になります。計算は分圧 1 回で済みました。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "set": {
+              "p1": 1000
+            },
+            "readings": true,
+            "caption": "もとの回路の負荷を 1 kΩ にした"
+          }
+        },
+        {
+          "kind": "choice",
+          "title": "中も同じ?",
+          "figure": {
+            "kind": "pair",
+            "figures": [
+              {
+                "kind": "circuit",
+                "stage": 704,
+                "show": "reference",
+                "remove": [
+                  "p1"
+                ],
+                "currents": true
+              },
+              {
+                "kind": "circuit",
+                "stage": 707,
+                "show": "reference",
+                "remove": [
+                  "p1"
+                ],
+                "currents": true
+              }
+            ],
+            "caption": "負荷を外した、もとの回路と等価回路"
+          },
+          "question": "もとの回路と等価回路で、**同じにならない**ものはどれ?",
+          "options": [
+            {
+              "label": "OUT の電圧",
+              "why": "どんな負荷をつないでも、OUT の電圧は同じになります。"
+            },
+            {
+              "label": "箱の中で使う電力",
+              "why": "負荷を外しても、もとの回路では 3 mA が回り続け、$R_1$ と $R_2$ が電力を使います。等価回路では電流が 0 です。同じなのは、**端子の外から見えること**だけです。",
+              "correct": true
+            },
+            {
+              "label": "負荷に流れる電流",
+              "why": "OUT の電圧が同じなら、負荷の電流も同じです。"
+            }
+          ]
+        },
+        {
+          "kind": "build",
+          "title": "等価回路を組もう",
+          "stage": 724,
+          "prompt": "電池 1 個と抵抗 1 本を選んで、電池 2 個の回路と同じ 4.8 V を、2 kΩ の負荷に出そう。"
+        }
+      ],
+      "summary": [
+        "電池と抵抗の回路は、端子から見ると $E_0$ と $R_0$ の直列に見える。",
+        "$E_0$ は開放電圧、$R_0$ は電池を全部導線にしたときの抵抗。",
+        "同じなのは端子の外だけ。箱の中の電流や電力は同じではない。"
+      ]
+    },
+    {
+      "id": "th-norton",
+      "title": "電流源とノートンの定理",
+      "lead": "電源を、決まった電流を出すものとして見る。",
+      "stages": [],
+      "prereq": [
+        "th-thevenin"
+      ],
+      "cards": [
+        {
+          "kind": "text",
+          "title": "電流源",
+          "figure": {
+            "kind": "illust",
+            "name": "current-source",
+            "alt": "電圧源(電池)の記号と、丸の中に矢印を書いた電流源の記号"
+          },
+          "body": [
+            "電池は、何をつないでも決まった**電圧**を出そうとする電源です。これを**電圧源**(voltage source)といいます。",
+            "これに対して、何をつないでも決まった**電流**を出そうとする電源を、**電流源**(current source)といいます。記号は、丸の中に電流の向きの矢印を書きます。",
+            "電流源は、このシミュレータの部品にはありません。ここでは考え方の道具として使います。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "短絡電流",
+          "figure": {
+            "kind": "circuit",
+            "stage": 723,
+            "show": "reference",
+            "callouts": [
+              {
+                "marker": "OUT",
+                "text": "0 V"
+              },
+              {
+                "part": "aL",
+                "text": "? mA"
+              }
+            ]
+          },
+          "question": "電池 2 個の回路の負荷を外し、OUT と GND を電流計で直接つなぎました。OUT は 0 V です。電流計を流れる電流は何 mA?",
+          "unit": "mA",
+          "answer": 12,
+          "hint": "OUT が 0 V なので、$R_1$ には 9 V、$R_2$ には 3 V がそのままかかります。",
+          "explain": "$E_1$ から 9 ÷ 1 = 9 mA、$E_2$ から 3 ÷ 1 = 3 mA。電流則で 9 + 3 = **12 mA** です。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 723,
+            "show": "reference",
+            "readings": true
+          }
+        },
+        {
+          "kind": "text",
+          "title": "ノートンの定理",
+          "figure": {
+            "kind": "illust",
+            "name": "norton-load",
+            "alt": "12 mA の電流源と 0.5 kΩ の抵抗が並列になった電源に、2 kΩ の負荷をつないだ図"
+          },
+          "body": [
+            {
+              "kind": "point",
+              "text": "電池と抵抗だけでできた回路は、2 つの端子から見ると、**電流源 $I_0$ が 1 個と抵抗 $R_0$ が 1 本の並列**とも同じに見える。"
+            },
+            "これを**ノートンの定理**(Norton's theorem)といいます。",
+            {
+              "kind": "list",
+              "items": [
+                "$I_0$: 端子を導線でつないだときの電流(**短絡電流**)",
+                "$R_0$: テブナンの定理の $R_0$ と同じ(電池を全部導線にした抵抗)"
+              ]
+            },
+            "電池 2 個の回路では、$I_0$ = 12 mA、$R_0$ = 0.5 kΩ です。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電流の分かれ方",
+          "figure": {
+            "kind": "illust",
+            "name": "norton-load",
+            "alt": "12 mA の電流源と 0.5 kΩ の抵抗が並列になった電源に、2 kΩ の負荷をつないだ図"
+          },
+          "body": [
+            "負荷をつなぐと、$I_0$ が $R_0$ と負荷の 2 本の道に分かれます。どちらの道にも同じ電圧がかかるので、電流は**抵抗の小さい道ほど多く**流れます。",
+            "負荷を $R$、その電流を $I$ とすると、次の式になります(**分流**)。",
+            {
+              "kind": "formula",
+              "tex": "I = I_0 \\times \\frac{R_0}{R_0 + R}"
+            },
+            "分子は、自分の $R$ ではなく**相手の道の抵抗** $R_0$ です。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "負荷の電流",
+          "figure": {
+            "kind": "illust",
+            "name": "norton-load",
+            "alt": "12 mA の電流源と 0.5 kΩ の抵抗が並列になった電源に、2 kΩ の負荷をつないだ図"
+          },
+          "question": "$I_0$ = 12 mA、$R_0$ = 0.5 kΩ の電源に、2 kΩ の負荷をつなぎました。負荷の電流は何 mA?",
+          "unit": "mA",
+          "answer": 2.4,
+          "hint": "$12 \\times \\frac{0.5}{0.5 + 2}$ を計算します。",
+          "explain": "12 × 0.5 ÷ 2.5 = **2.4 mA**。OUT は 2 × 2.4 = 4.8 V です。4 つ目の方法でも、同じ答えになりました。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 704,
+            "show": "reference",
+            "readings": true,
+            "caption": "もとの回路"
+          }
+        },
+        {
+          "kind": "text",
+          "title": "テブナンとの行き来",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 12,
+              "label": "電流 I [mA]",
+              "step": 2
+            },
+            "y": {
+              "from": 0,
+              "to": 7,
+              "label": "端子の電圧 V [V]",
+              "step": 1
+            },
+            "curves": [
+              {
+                "y": "6 - 0.5*x"
+              }
+            ],
+            "marks": [
+              {
+                "x": 0,
+                "y": 6,
+                "text": "開放 E₀"
+              },
+              {
+                "x": 12,
+                "y": 0,
+                "text": "短絡 I₀"
+              }
+            ]
+          },
+          "body": [
+            "テブナンの等価回路とノートンの等価回路は、同じ 1 本の直線を、別の端から見たものです。",
+            {
+              "kind": "formula",
+              "tex": "E_0 = R_0 I_0"
+            },
+            {
+              "kind": "formula",
+              "tex": "I_0 = \\frac{E_0}{R_0},\\quad R_0 = \\frac{E_0}{I_0}"
+            },
+            "0.5 kΩ × 12 mA = 6 V。たしかに合っています。",
+            {
+              "kind": "point",
+              "text": "開放電圧と短絡電流の 2 つがわかれば、$R_0$ も計算できる。"
+            }
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "箱の中を当てる",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "端子のつなぎ方",
+              "値"
+            ],
+            "rows": [
+              [
+                "開放(外す)",
+                "5 V"
+              ],
+              [
+                "短絡(導線)",
+                "20 mA"
+              ]
+            ]
+          },
+          "question": "中の見えない別の電源を計算すると、開放電圧が 5 V、短絡電流が 20 mA でした。$R_0$ は何 kΩ?",
+          "unit": "kΩ",
+          "answer": 0.25,
+          "hint": "$R_0 = \\frac{E_0}{I_0}$ です。",
+          "explain": "5 V ÷ 20 mA = **0.25 kΩ**(250 Ω)です。"
+        },
+        {
+          "kind": "choice",
+          "title": "電流源に近いのは?",
+          "figure": {
+            "kind": "table",
+            "head": [
+              "電源",
+              "E₀",
+              "R₀",
+              "短絡電流"
+            ],
+            "rows": [
+              [
+                "A",
+                "1 V",
+                "1 kΩ",
+                "1 mA"
+              ],
+              [
+                "B",
+                "100 V",
+                "100 kΩ",
+                "1 mA"
+              ]
+            ]
+          },
+          "question": "どちらも短絡電流は 1 mA です。1 kΩ の負荷をつないでも、電流が 1 mA からほとんど変わらないのは?",
+          "options": [
+            {
+              "label": "A",
+              "why": "1 V ÷(1 + 1)kΩ = 0.5 mA。半分に減ります。"
+            },
+            {
+              "label": "B",
+              "why": "100 V ÷(100 + 1)kΩ = **0.99 mA**。$R_0$ が負荷よりずっと大きいと、負荷を変えても電流がほとんど変わらず、電流源に近くなります。",
+              "correct": true
+            },
+            {
+              "label": "どちらも同じ",
+              "why": "短絡電流は同じですが、$R_0$ が違うので、負荷をつないだときの減り方が違います。"
             }
           ]
         }
       ],
       "summary": [
-        "積分してから微分すると元に戻る(微分積分学の基本定理)。",
-        "定積分は $F(b) - F(a)$。原始関数には積分定数がある。",
-        "回路の積分定数は、はじめの電圧・電流。"
+        "電流源は、何をつないでも決まった**電流**を出そうとする電源。",
+        "電池と抵抗の回路は、端子から見ると $I_0$ と $R_0$ の並列にも見える。",
+        "$I_0$ は短絡電流。テブナンとは $E_0 = R_0 I_0$ で行き来できる。"
       ]
     },
     {
-      "id": "c11-exp",
-      "title": "指数関数と e",
-      "lead": "傾きが自分と同じ関数と、時定数の意味。",
+      "id": "th-bridge",
+      "title": "ブリッジを解く",
+      "lead": "直列でも並列でもない回路を、テブナンの定理で解く。",
       "stages": [],
       "prereq": [
-        "c11-rules"
+        "th-thevenin"
       ],
       "cards": [
         {
           "kind": "text",
-          "title": "同じ割合で増える",
+          "title": "2 つの分圧に橋をかける",
           "figure": {
-            "kind": "table",
-            "head": [
-              "t",
-              "2^t",
-              "増え方"
-            ],
-            "rows": [
-              [
-                "0",
-                "1",
-                "+1"
-              ],
-              [
-                "1",
-                "2",
-                "+2"
-              ],
-              [
-                "2",
-                "4",
-                "+4"
-              ],
-              [
-                "3",
-                "8",
-                "+8"
-              ]
-            ]
-          },
-          "body": [
-            "$2^t$ は 1 秒ごとに 2 倍になります。このような $a^t$ を**指数関数**(exponential function)といいます。",
-            "増える速さは、いまの値に比例します: 値が 2 倍なら、増える速さも 2 倍です。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{d}{dt}\\,a^t = k\\,a^t",
-              "caption": "k は a で決まる定数"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "ネイピア数 e",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "n",
-              "(1 + 1/n)ⁿ"
-            ],
-            "rows": [
-              [
-                "1",
-                "2"
-              ],
-              [
-                "10",
-                "2.594"
-              ],
-              [
-                "100",
-                "2.705"
-              ],
-              [
-                "1000",
-                "2.717"
-              ],
-              [
-                "→ ∞",
-                "e = 2.718…"
-              ]
-            ],
-            "caption": "n を大きくすると e に近づく"
-          },
-          "body": [
-            "$k = 1$ になる a を $e$ とします(ネイピア数、Napier's number)。$e = 2.71828\\ldots$",
-            {
-              "kind": "formula",
-              "tex": "\\frac{d}{dt}\\,e^t = e^t,\\quad \\frac{d}{dt}\\,e^{at} = a\\,e^{at}"
-            },
-            "$e^t$ は「微分しても変わらない」関数です。$e^{at}$ は [[c11-rules]] の合成関数の微分で $a$ が前に出ます。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "自然対数",
-          "figure": {
-            "kind": "table",
-            "head": [
-              "y",
-              "ln y"
-            ],
-            "rows": [
-              [
-                "1",
-                "0"
-              ],
-              [
-                "2",
-                "0.693"
-              ],
-              [
-                "e",
-                "1"
-              ],
-              [
-                "10",
-                "2.303"
-              ]
-            ]
-          },
-          "body": [
-            "$e^x = y$ となる $x$ を、$y$ の**自然対数**(natural logarithm)$\\ln y$ といいます。",
-            {
-              "kind": "formula",
-              "tex": "e^{\\ln y} = y,\\quad \\ln\\left(e^x\\right) = x"
-            },
-            "指数と対数は逆の向きの計算です。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "減っていく指数",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
+            "kind": "circuit",
+            "stage": 708,
             "show": "reference",
-            "probes": [
-              "電流"
+            "highlight": [
+              "p1"
             ],
-            "marks": [
+            "callouts": [
               {
-                "t": 0.5,
-                "v": 0.0005,
-                "text": "0.5 mA"
-              },
-              {
-                "t": 1.5,
-                "v": 0.000184,
-                "text": "τ 後に 37%"
+                "part": "p1",
+                "text": "橋"
               }
             ]
           },
           "body": [
-            "RC の充電の電流は、閉じてから $e^{-t/\\tau}$ の形で減ります。",
-            {
-              "kind": "formula",
-              "tex": "i = I_0\\,e^{-t/\\tau},\\quad \\frac{di}{dt} = -\\frac{i}{\\tau}",
-              "caption": "τ は時定数 RC [s]"
-            },
-            "減る速さが、いまの値に比例します。だから τ ごとに同じ割合(37%)に減ります。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "はじめの接線は τ で届く",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "tangents": [
-              {
-                "probe": "OUT",
-                "t": 0.51,
-                "text": "はじめの傾き"
-              }
-            ],
-            "marks": [
-              {
-                "v": 5,
-                "text": "5 V"
-              },
-              {
-                "t": 1.5,
-                "text": "τ 後"
-              }
-            ]
-          },
-          "body": [
-            "閉じた直後の OUT の傾きは $\\frac{5\\,\\mathrm{V}}{\\tau}$ = 5 V/s です。",
-            "この傾きのまま上がり続ければ、ちょうど τ = 1 秒で 5 V に届きます。これが時定数の、もう 1 つの意味です。",
-            {
-              "kind": "point",
-              "text": "実際は傾きがだんだん小さくなるので、τ 秒では 63% までしか届かない。"
-            }
+            "分圧の回路を 2 つ並べ、真ん中の点 A と B の間に、橋のように抵抗をかけました。この形を**ブリッジ**(bridge)といいます。",
+            "どの抵抗も直列や並列にまとめられません。電流則だけで解くと、A と B の電圧の 2 つが未知数になります。",
+            "そこで、橋の 2 kΩ を**負荷**とみなし、残りをテブナンの定理で 1 つの電源にまとめます。"
           ]
         },
         {
           "kind": "number",
-          "title": "63% の正体",
-          "question": "$1 - e^{-1}$ は何 %?(閉じて τ 後の OUT が 5 V の何 % か。$e^{-1} \\approx 0.368$)",
+          "title": "開放電圧",
           "figure": {
-            "kind": "wave",
-            "stage": 812,
+            "kind": "circuit",
+            "stage": 708,
             "show": "reference",
-            "probes": [
-              "OUT"
+            "remove": [
+              "p1"
             ],
-            "marks": [
+            "callouts": [
               {
-                "t": 1.5,
-                "v": 3.16,
-                "text": "3.16 V"
+                "marker": "A",
+                "text": "? V"
+              },
+              {
+                "marker": "B",
+                "text": "? V"
               }
             ]
           },
-          "unit": "%",
-          "answer": 63.2,
-          "hint": "$1 - 0.368$ を % に直します。",
-          "explain": "$1 - 0.368 = 0.632$ = **63.2%**。5 V × 0.632 = 3.16 V で、グラフと同じです。",
-          "tolerance": 0.02
+          "question": "橋の抵抗を外しました。A 側の分圧は上 1 kΩ・下 2 kΩ、B 側は上 2 kΩ・下 1 kΩ です。A は B より何 V 高い?(電池は 9 V)",
+          "unit": "V",
+          "answer": 3,
+          "hint": "A は $9 \\times \\frac{2}{1 + 2}$、B は $9 \\times \\frac{1}{2 + 1}$ です。",
+          "explain": "A は 6 V、B は 3 V。差は 6 − 3 = **3 V** で、これが $E_0$ です。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 708,
+            "show": "reference",
+            "remove": [
+              "p1"
+            ],
+            "readings": true
+          }
+        },
+        {
+          "kind": "text",
+          "title": "電池を導線にすると",
+          "figure": {
+            "kind": "illust",
+            "name": "bridge-r0",
+            "alt": "電池を導線にすると、A 側の 1 kΩ と 2 kΩ の並列と、B 側の 2 kΩ と 1 kΩ の並列が、直列につながる図"
+          },
+          "body": [
+            "電池を導線にすると、電池の + につながっていた線と GND がつながります。すると、A 側の上と下の抵抗は、どちらも A とその導線の間に入るので**並列**です。B 側も同じです。",
+            "値の違う 2 本の並列は、次の式で 1 本にまとめます。",
+            {
+              "kind": "formula",
+              "tex": "R = \\frac{R_1 R_2}{R_1 + R_2}",
+              "caption": "積 ÷ 和。1 kΩ が 2 本なら 1 × 1 ÷ 2 = 0.5 kΩ"
+            },
+            "式のもとは電流則です。電圧 $V$ をかけたときの電流の合計 $\\frac{V}{R_1} + \\frac{V}{R_2}$ が、$\\frac{V}{R}$ と等しいと置いて解きます。"
+          ]
         },
         {
           "kind": "number",
-          "title": "半分になる時間",
-          "question": "電流が $e^{-t/\\tau}$ で減るとき、半分になるのは τ の何倍の時間?($\\ln 2 \\approx 0.693$)",
+          "title": "A と B から見た抵抗",
           "figure": {
-            "kind": "wave",
-            "stage": 812,
+            "kind": "illust",
+            "name": "bridge-r0",
+            "alt": "電池を導線にすると、A 側の 1 kΩ と 2 kΩ の並列と、B 側の 2 kΩ と 1 kΩ の並列が、直列につながる図"
+          },
+          "question": "1 kΩ と 2 kΩ の並列が、2 組直列になっています。A と B の間の抵抗 $R_0$ は何 kΩ?(小数第 2 位まで)",
+          "unit": "kΩ",
+          "answer": 1.33,
+          "hint": "1 組は $\\frac{1 \\times 2}{1 + 2} = \\frac{2}{3}$ kΩ です。",
+          "explain": "$\\frac{2}{3} + \\frac{2}{3} = \\frac{4}{3}$ ≒ **1.33 kΩ** です。"
+        },
+        {
+          "kind": "number",
+          "title": "橋の電流",
+          "figure": {
+            "kind": "circuit",
+            "stage": 708,
             "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "marks": [
+            "callouts": [
               {
-                "t": 0.5,
-                "v": 0.0005,
-                "text": "0.5 mA"
-              },
-              {
-                "v": 0.00025,
-                "text": "半分"
+                "part": "aM",
+                "text": "? mA"
               }
             ]
           },
-          "unit": "倍",
-          "answer": 0.693,
-          "hint": "$e^{-t/\\tau} = \\frac{1}{2}$ の両辺の $\\ln$ をとります。$\\ln\\frac{1}{2} = -\\ln 2$。",
-          "explain": "$\\frac{t}{\\tau} = \\ln 2 = 0.693$。閉じて 0.69 秒(1.19 秒)で 0.25 mA です。",
-          "tolerance": 0.03
+          "question": "$E_0$ = 3 V、$R_0$ = $\\frac{4}{3}$ kΩ の電源に、橋の 2 kΩ をつなぎます。橋を流れる電流は何 mA?",
+          "unit": "mA",
+          "answer": 0.9,
+          "hint": "直列の合計は $\\frac{4}{3} + 2 = \\frac{10}{3}$ kΩ です。",
+          "explain": "$3 \\div \\frac{10}{3} = 3 \\times \\frac{3}{10}$ = **0.9 mA**。A から B へ流れます。橋の両端の電圧は 2 × 0.9 = 1.8 V で、答えの図の 5.4 − 3.6 と合います。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 708,
+            "show": "reference",
+            "readings": true
+          }
         },
         {
           "kind": "choice",
-          "title": "τ を 2 倍に",
-          "question": "容量を 2 倍にして τ を 2 倍にすると、閉じた直後の OUT の傾きは?",
+          "title": "電流を 0 にするには",
           "figure": {
-            "kind": "wave",
-            "stage": 812,
+            "kind": "circuit",
+            "stage": 708,
             "show": "reference",
-            "probes": [
-              "OUT"
+            "highlight": [
+              "r4"
             ],
-            "tangents": [
+            "callouts": [
               {
-                "probe": "OUT",
-                "t": 0.51,
-                "text": "V/τ"
+                "part": "r4",
+                "text": "何 kΩ?"
               }
             ]
           },
+          "question": "B 側の下の抵抗だけを変えて、橋の電流を 0 にします。何 kΩ にする?(B 側の上は 2 kΩ)",
           "options": [
+            {
+              "label": "1 kΩ",
+              "why": "今の値です。A が B より高く、0.9 mA が流れます。"
+            },
+            {
+              "label": "2 kΩ",
+              "why": "B の開放電圧は 9 × 2 ÷ 4 = 4.5 V。A の 6 V とまだ違います。"
+            },
+            {
+              "label": "4 kΩ",
+              "why": "B は 9 × 4 ÷(2 + 4)= **6 V**。A と同じ高さになり、橋に電流が流れません。",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "kind": "tweak",
+          "title": "つり合いを探そう",
+          "stage": 708,
+          "part": "r4",
+          "prompt": "B 側の下の抵抗を変えて、橋の電流が 0 に近づく様子を見よう。",
+          "options": [
+            {
+              "label": "1 kΩ",
+              "value": 1000
+            },
+            {
+              "label": "2 kΩ",
+              "value": 2000
+            },
+            {
+              "label": "4 kΩ",
+              "value": 4000
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "つり合いの使い道",
+          "figure": {
+            "kind": "circuit",
+            "stage": 708,
+            "show": "reference",
+            "set": {
+              "r4": 4000
+            },
+            "readings": true,
+            "potential": true
+          },
+          "body": [
+            "橋の電流が 0 のとき、ブリッジは**つり合っている**(平衡)といいます。条件は、A 側と B 側で、上と下の抵抗の比が同じことです。",
+            {
+              "kind": "formula",
+              "tex": "\\frac{1}{2} = \\frac{2}{4}",
+              "caption": "A 側の 上 ÷ 下 = B 側の 上 ÷ 下"
+            },
+            "3 本の抵抗の値がわかっていれば、つり合わせるだけで、残りの 1 本の値がわかります。これが抵抗を精密に測る**ホイートストンブリッジ**です。",
+            "重さや温度でわずかに変わる抵抗を 1 本に使うと、つり合いのずれが電圧として出ます。電子はかりは、この方法で重さを測っています。"
+          ]
+        }
+      ],
+      "summary": [
+        "ブリッジは、橋の抵抗を負荷とみなしてテブナンの定理で解く。",
+        "$E_0$ は 2 つの分圧の差、$R_0$ は 2 組の並列の直列。",
+        "上と下の抵抗の比が同じなら**つり合い**、橋の電流は 0。"
+      ]
+    },
+    {
+      "id": "th-maxpower",
+      "title": "最大電力と、定理の使える範囲",
+      "lead": "負荷に電力をいちばん多く送る条件と、定理が使えない相手。",
+      "stages": [],
+      "prereq": [
+        "th-super",
+        "th-thevenin"
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "title": "2 kΩ の電力",
+          "figure": {
+            "kind": "circuit",
+            "stage": 707,
+            "show": "reference",
+            "readings": true
+          },
+          "question": "6 V と 0.5 kΩ の電源につないだ 2 kΩ の負荷は、4.8 V で 2.4 mA です。負荷の電力は何 mW?",
+          "unit": "mW",
+          "answer": 11.52,
+          "hint": "電力 = 電圧 × 電流。V と mA を掛けると mW になります。",
+          "explain": "4.8 × 2.4 = **11.52 mW** です。"
+        },
+        {
+          "kind": "choice",
+          "title": "負荷を小さくしていくと",
+          "figure": {
+            "kind": "circuit",
+            "stage": 707,
+            "show": "reference",
+            "highlight": [
+              "p1"
+            ],
+            "callouts": [
+              {
+                "part": "p1",
+                "text": "だんだん小さく"
+              }
+            ]
+          },
+          "question": "負荷を 2 kΩ から 0 Ω に近づけていくと、負荷の電力はどう変わる?",
+          "options": [
+            {
+              "label": "増えて、あるところから減る",
+              "why": "電流は増えますが、電圧は下がります。0 Ω では電圧が 0 V なので電力も 0。途中に、電力が**いちばん大きくなる**所があります。",
+              "correct": true
+            },
+            {
+              "label": "ずっと増える",
+              "why": "電流は増えますが、電圧が下がっていきます。0 Ω なら電圧は 0 V で、電力は 0 です。"
+            },
+            {
+              "label": "ずっと減る",
+              "why": "2 kΩ の 11.52 mW から 1 kΩ にすると、4 V × 4 mA = 16 mW に増えます。"
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "電力の山",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 4,
+              "label": "負荷 R [kΩ]",
+              "step": 0.5
+            },
+            "y": {
+              "from": 0,
+              "to": 20,
+              "label": "電力 [mW]",
+              "step": 5
+            },
+            "curves": [
+              {
+                "y": "36*x/(x+0.5)^2"
+              }
+            ],
+            "marks": [
+              {
+                "x": 0.5,
+                "y": 18,
+                "text": "0.5 kΩ で 18 mW"
+              },
+              {
+                "x": 2,
+                "y": 11.52,
+                "text": "2 kΩ"
+              }
+            ]
+          },
+          "body": [
+            {
+              "kind": "table",
+              "head": [
+                "負荷",
+                "電圧",
+                "電流",
+                "電力"
+              ],
+              "rows": [
+                [
+                  "250 Ω",
+                  "2 V",
+                  "8 mA",
+                  "16 mW"
+                ],
+                [
+                  "500 Ω",
+                  "3 V",
+                  "6 mA",
+                  "18 mW"
+                ],
+                [
+                  "1 kΩ",
+                  "4 V",
+                  "4 mA",
+                  "16 mW"
+                ],
+                [
+                  "2 kΩ",
+                  "4.8 V",
+                  "2.4 mA",
+                  "11.52 mW"
+                ]
+              ],
+              "hl": [
+                1
+              ]
+            },
+            {
+              "kind": "point",
+              "text": "負荷の電力は、負荷が**内部抵抗と同じ値**のとき最大になる。"
+            },
+            "負荷を電源の内部抵抗に合わせることを**整合**(matching)といいます。"
+          ]
+        },
+        {
+          "kind": "text",
+          "title": "なぜ同じ値のとき?",
+          "figure": {
+            "kind": "plot",
+            "x": {
+              "from": 0,
+              "to": 4,
+              "label": "負荷 R [kΩ]",
+              "step": 0.5
+            },
+            "y": {
+              "from": 0,
+              "to": 20,
+              "label": "電力 [mW]",
+              "step": 5
+            },
+            "curves": [
+              {
+                "y": "36*x/(x+0.5)^2"
+              }
+            ],
+            "marks": [
+              {
+                "x": 0.5,
+                "text": "R = R₀"
+              }
+            ]
+          },
+          "body": [
+            "負荷を $R$ とすると、電流は $\\frac{E_0}{R + R_0}$ なので、電力は次の式です。",
+            {
+              "kind": "formula",
+              "tex": "P = R I^2 = \\frac{E_0^2 R}{(R + R_0)^2}"
+            },
+            "$(R + R_0)^2 = (R - R_0)^2 + 4RR_0$ と書きかえて、分子と分母を $R$ で割ります。",
+            {
+              "kind": "formula",
+              "tex": "P = \\frac{E_0^2}{\\frac{(R - R_0)^2}{R} + 4R_0}"
+            },
+            "分母の $(R - R_0)^2$ は 2 乗なので、いちばん小さくて 0。それは $R = R_0$ のときです。分母が最小なら電力は最大で、$P = \\frac{E_0^2}{4R_0} = \\frac{36}{4 \\times 0.5}$ = 18 mW です。"
+          ]
+        },
+        {
+          "kind": "choice",
+          "title": "電池の電力の行き先",
+          "figure": {
+            "kind": "circuit",
+            "stage": 707,
+            "show": "reference",
+            "set": {
+              "p1": 500
+            },
+            "readings": true
+          },
+          "question": "負荷を内部抵抗と同じ 500 Ω にしました。電池が出した電力のうち、負荷に届くのは?",
+          "options": [
+            {
+              "label": "全部",
+              "why": "同じ電流が流れる内部抵抗でも、電力が熱になります。"
+            },
             {
               "label": "半分",
-              "why": "はじめの傾きは $\\frac{V}{\\tau}$。τ が 2 倍なら半分です。",
+              "why": "電池は 6 V × 6 mA = 36 mW を出し、負荷に届くのは 18 mW。残りの**半分**は内部抵抗の熱になります。電気を無駄なく送りたいときは、整合させず、負荷を内部抵抗よりずっと大きくします。",
               "correct": true
             },
             {
-              "label": "2 倍",
-              "why": "τ が大きいほど、ゆっくり上がります。"
-            },
-            {
-              "label": "変わらない",
-              "why": "はじめの傾きは $\\frac{V}{\\tau}$ で、τ で変わります。"
+              "label": "4 分の 1",
+              "why": "電圧は負荷と内部抵抗に 3 V ずつ分かれます。電流は同じなので、電力も同じずつ分かれます。"
             }
-          ]
-        }
-      ],
-      "summary": [
-        "$\\frac{d}{dt}e^{at} = a\\,e^{at}$。e = 2.718…、$\\ln$ は e の指数の逆。",
-        "$e^{-t/\\tau}$ は τ ごとに 37% に減る。",
-        "はじめの接線は τ 秒で最後の値に届く。"
-      ]
-    },
-    {
-      "id": "c11-ode",
-      "title": "微分方程式を解く",
-      "lead": "回路の決まりから式を立て、RC の充電の式を導く。",
-      "stages": [],
-      "prereq": [
-        "c11-ftc",
-        "c11-exp"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "回路から式を立てる",
-          "figure": {
-            "kind": "circuit",
-            "stage": 812,
-            "show": "reference",
-            "highlight": [
-              "r1",
-              "p1"
-            ],
-            "callouts": [
-              {
-                "part": "r1",
-                "text": "Ri"
-              },
-              {
-                "part": "p1",
-                "text": "v"
-              }
-            ]
-          },
-          "body": [
-            "閉じたあと、電池の 5 V は抵抗とコンデンサに分かれます: $V = Ri + v$。",
-            "コンデンサの電流は $i = C\\,\\frac{dv}{dt}$ なので、",
-            {
-              "kind": "formula",
-              "tex": "RC\\,\\frac{dv}{dt} + v = V"
-            },
-            "未知の関数 $v(t)$ とその微分を含む式を、**微分方程式**(differential equation)といいます。"
           ]
         },
         {
-          "kind": "text",
-          "title": "変数を分ける",
+          "kind": "choice",
+          "title": "電力は足せる?",
           "figure": {
             "kind": "table",
             "head": [
-              "関数",
-              "v で微分"
+              "電源",
+              "電圧",
+              "電流",
+              "電力"
             ],
             "rows": [
               [
-                "ln v",
-                "1/v"
+                "E₁ だけ",
+                "3.6 V",
+                "1.8 mA",
+                "6.48 mW"
               ],
               [
-                "ln(V − v)",
-                "−1/(V − v)"
+                "E₂ だけ",
+                "1.2 V",
+                "0.6 mA",
+                "0.72 mW"
+              ],
+              [
+                "両方",
+                "4.8 V",
+                "2.4 mA",
+                "?"
               ]
-            ]
-          },
-          "body": [
-            "$v$ を左へ、$t$ を右へ集めます(**変数分離**、separation of variables)。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{dv}{V - v} = \\frac{dt}{RC}"
-            },
-            "両辺を積分します。左は $\\ln$ の微分を逆に使います。",
-            {
-              "kind": "formula",
-              "tex": "-\\ln\\left(V - v\\right) = \\frac{t}{RC} + K"
-            }
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "はじめの値で決める",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
             ],
-            "marks": [
-              {
-                "t": 0.5,
-                "text": "t = 0"
-              },
-              {
-                "t": 1.5,
-                "v": 3.16,
-                "text": "t = τ"
-              }
-            ]
+            "inputs": 1,
+            "caption": "2 kΩ の負荷の電圧・電流・電力"
           },
-          "body": [
-            "閉じた瞬間($t = 0$)は $v = 0$ なので $K = -\\ln V$。代入して整理します。",
-            {
-              "kind": "formula",
-              "tex": "\\ln\\frac{V - v}{V} = -\\frac{t}{RC}"
-            },
-            {
-              "kind": "formula",
-              "tex": "v = V\\left(1 - e^{-t/RC}\\right)",
-              "caption": "RC の充電の式"
-            },
-            {
-              "kind": "point",
-              "text": "$RC$ = τ。式からも、τ ごとに残りが 37% になることがわかる。"
-            }
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "2τ 後の電圧",
-          "question": "5 V・τ = 1 秒で、充電を始めて 2 秒後の電圧は何 V?($e^{-2} \\approx 0.135$)",
-          "figure": {
-            "kind": "wave",
-            "stage": 814,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "marks": [
-              {
-                "t": 2,
-                "text": "2 秒"
-              }
-            ]
-          },
-          "unit": "V",
-          "answer": 4.32,
-          "hint": "$v = 5\\left(1 - e^{-2}\\right)$。",
-          "explain": "$5 \\times (1 - 0.135) = 4.32$ V。グラフの 2 秒も 4.32 V です。"
-        },
-        {
-          "kind": "text",
-          "title": "放電の式",
-          "figure": {
-            "kind": "wave",
-            "stage": 814,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "marks": [
-              {
-                "t": 2,
-                "v": 4.318,
-                "text": "V₀ = 4.32 V"
-              },
-              {
-                "t": 3,
-                "v": 1.589,
-                "text": "1.59 V"
-              }
-            ]
-          },
-          "body": [
-            "電池を外すと、式の右辺が 0 になります。はじめの電圧を $V_0$ とすると、",
-            {
-              "kind": "formula",
-              "tex": "RC\\,\\frac{dv}{dt} + v = 0 \\;\\Rightarrow\\; v = V_0\\,e^{-t/RC}"
-            },
-            "4.32 V から放電して 1 秒後(3 秒)は $4.32 \\times 0.368 = 1.59$ V。グラフも 1.59 V です。"
-          ]
-        },
-        {
-          "kind": "tweak",
-          "title": "容量を変える",
-          "stage": 812,
-          "part": "p1",
-          "prompt": "容量を変えて、式の τ = RC が変わる様子を見よう。",
+          "question": "電池 2 個の回路を、重ね合わせの理で考えます。電池が両方働くとき、2 kΩ の負荷の電力は?",
           "options": [
             {
-              "label": "10 µF",
-              "value": 1e-05
+              "label": "6.48 + 0.72 = 7.20 mW",
+              "why": "電圧と電流は足せますが、電力は足せません。4.8 V × 2.4 mA を計算してみよう。"
             },
             {
-              "label": "100 µF",
-              "value": 0.0001
-            },
-            {
-              "label": "1000 µF",
-              "value": 0.001
-            }
-          ],
-          "view": "wave",
-          "probe": "OUT"
-        },
-        {
-          "kind": "choice",
-          "title": "落ち着いた先",
-          "question": "十分に時間がたって $\\frac{dv}{dt} = 0$ になると、$RC\\,\\frac{dv}{dt} + v = V$ から $v$ は?",
-          "figure": {
-            "kind": "wave",
-            "stage": 812,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "tangents": [
-              {
-                "probe": "OUT",
-                "t": 3,
-                "text": "傾き → 0"
-              }
-            ],
-            "set": {
-              "p1": 1e-05
-            },
-            "caption": "10 µF(τ = 0.1 秒)。3 秒では平ら"
-          },
-          "options": [
-            {
-              "label": "$v = V$",
-              "why": "傾きの項が 0 なので $v = V$。電池と同じ 5 V に落ち着きます。",
+              "label": "4.8 × 2.4 = 11.52 mW",
+              "why": "電圧と電流を先に足してから掛けます。電力は電流の **2 乗**に比例し、$(a + b)^2$ は $a^2 + b^2$ と同じではないので、電力どうしは足せません。",
               "correct": true
-            },
-            {
-              "label": "$v = 0$",
-              "why": "0 になるのは放電(右辺が 0)のときです。"
-            },
-            {
-              "label": "$v = RC$",
-              "why": "$RC$ は時間 [s] で、電圧ではありません。"
-            }
-          ]
-        }
-      ],
-      "summary": [
-        "回路の決まりから $RC\\,\\frac{dv}{dt} + v = V$ を立てる。",
-        "変数分離で解くと $v = V\\left(1 - e^{-t/RC}\\right)$、放電は $V_0\\,e^{-t/RC}$。",
-        "積分定数は、はじめの電圧で決まる。"
-      ]
-    },
-    {
-      "id": "c11-osc",
-      "title": "揺れの方程式",
-      "lead": "2 回微分すると符号が逆で元に戻る。LC の揺れの式。",
-      "stages": [],
-      "prereq": [
-        "c11-rules",
-        "c11-ode"
-      ],
-      "cards": [
-        {
-          "kind": "text",
-          "title": "LC の式を立てる",
-          "figure": {
-            "kind": "circuit",
-            "stage": 703,
-            "show": "reference",
-            "highlight": [
-              "l1",
-              "p1"
-            ]
-          },
-          "body": [
-            "0.5 秒でコンデンサをコイルにつなぎかえます。コンデンサの電圧 $v$ はコイルの電圧、コイルの電流 $i$ はコンデンサから出る電流です。",
-            {
-              "kind": "formula",
-              "tex": "v = L\\,\\frac{di}{dt},\\quad i = -C\\,\\frac{dv}{dt}"
-            },
-            "2 つを合わせると、$v$ を 2 回微分した**2 階微分**(second derivative)の式になります。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{d^2 v}{dt^2} = -\\frac{1}{LC}\\,v"
             }
           ]
         },
         {
           "kind": "text",
-          "title": "2 回微分して逆向きに戻る",
-          "figure": {
-            "kind": "wave",
-            "stage": 703,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "fromS": 0.45,
-            "caption": "10 H・100 µF・5 V"
-          },
-          "body": [
-            "cos は 2 回微分すると、$-\\omega^2$ 倍の自分に戻ります。",
-            {
-              "kind": "formula",
-              "tex": "\\frac{d^2}{dt^2}\\cos\\omega t = -\\omega^2\\cos\\omega t"
-            },
-            "式と比べると $\\omega^2 = \\frac{1}{LC}$。揺れの角周波数が決まります。",
-            {
-              "kind": "formula",
-              "tex": "\\omega = \\frac{1}{\\sqrt{LC}},\\quad f = \\frac{1}{2\\pi\\sqrt{LC}}"
-            }
-          ]
-        },
-        {
-          "kind": "number",
-          "title": "周波数を求める",
-          "question": "10 H と 100 µF の揺れの周波数は何 Hz? $\\frac{1}{\\sqrt{10^{-3}}} = 31.6$",
+          "title": "ダイオードがあると",
           "figure": {
             "kind": "circuit",
-            "stage": 703,
+            "stage": 709,
             "show": "reference",
             "highlight": [
-              "l1",
-              "p1"
+              "d1"
             ],
             "callouts": [
               {
-                "part": "l1",
-                "text": "10 H"
+                "part": "d1",
+                "text": "ダイオード"
+              }
+            ]
+          },
+          "body": [
+            "負荷の手前にダイオードを入れて、電池を 1 個ずつ働かせてみます。",
+            {
+              "kind": "table",
+              "head": [
+                "電源",
+                "負荷の電圧"
+              ],
+              "rows": [
+                [
+                  "E₁ だけ",
+                  "3.03 V"
+                ],
+                [
+                  "E₂ だけ",
+                  "0.64 V"
+                ],
+                [
+                  "足すと",
+                  "3.67 V"
+                ],
+                [
+                  "両方",
+                  "4.22 V"
+                ]
+              ],
+              "inputs": 1,
+              "hl": [
+                2,
+                3
+              ]
+            },
+            "足しても合いません。ダイオードは、電圧を 2 倍にしても電流が 2 倍にならない、**線形でない**(非線形、nonlinear)部品だからです。"
+          ]
+        },
+        {
+          "kind": "number",
+          "title": "線形の部分だけまとめる",
+          "figure": {
+            "kind": "circuit",
+            "stage": 709,
+            "show": "reference",
+            "highlight": [
+              "d1"
+            ],
+            "callouts": [
+              {
+                "part": "d1",
+                "text": "0.7 V 下がる"
               },
               {
-                "part": "p1",
-                "text": "100 µF"
+                "part": "aL",
+                "text": "? mA"
               }
             ]
           },
-          "unit": "Hz",
-          "answer": 5.03,
-          "hint": "$LC = 10 \\times 0.0001 = 0.001$、$\\sqrt{0.001} \\approx 0.0316$。",
-          "explain": "$\\omega = 1/0.0316 = 31.6$ rad/s、$f = 31.6/6.28 = $ **5.03 Hz**。",
-          "tolerance": 0.05
+          "question": "それでも、ダイオードと負荷の**手前**は電池と抵抗だけなので、6 V と 0.5 kΩ にまとめられます。ダイオードで 0.7 V 下がるとすると、2 kΩ の負荷の電流は何 mA?",
+          "unit": "mA",
+          "answer": 2.12,
+          "hint": "6 V から 0.7 V を引いた残りが、0.5 kΩ と 2 kΩ の直列にかかります。",
+          "explain": "(6 − 0.7)÷(0.5 + 2)= 5.3 ÷ 2.5 = **2.12 mA**。シミュレータの値の 2.11 mA とほぼ同じです。",
+          "answerFigure": {
+            "kind": "circuit",
+            "stage": 709,
+            "show": "reference",
+            "readings": true
+          }
         },
         {
           "kind": "text",
-          "title": "グラフで周期を確かめる",
+          "title": "定理の使える範囲",
           "figure": {
-            "kind": "wave",
-            "stage": 703,
-            "show": "reference",
-            "probes": [
-              "OUT"
+            "kind": "table",
+            "head": [
+              "見分けるもの",
+              "使える",
+              "使えない"
             ],
-            "fromS": 0.45,
-            "marks": [
-              {
-                "t": 0.5,
-                "text": "0.5 秒"
-              },
-              {
-                "t": 0.7,
-                "text": "0.7 秒"
-              }
-            ]
+            "rows": [
+              [
+                "部品",
+                "電池・抵抗",
+                "ダイオードなど"
+              ],
+              [
+                "足せる量",
+                "電圧・電流",
+                "電力"
+              ]
+            ],
+            "inputs": 1
           },
           "body": [
-            "5.03 Hz なら周期は約 0.2 秒です。",
-            "グラフでは 0.5 秒の山の次の山が 0.7 秒。周期 0.2 秒で合っています。"
-          ]
-        },
-        {
-          "kind": "text",
-          "title": "電流は 1/4 周期ずれる",
-          "figure": {
-            "kind": "wave",
-            "stage": 703,
-            "show": "reference",
-            "probes": [
-              "電流"
-            ],
-            "fromS": 0.45,
-            "marks": [
-              {
-                "t": 0.55,
-                "v": -0.0157,
-                "text": "15.7 mA"
-              }
-            ]
-          },
-          "body": [
-            "$v = V\\cos\\omega t$ なら、電流は $i = -C\\,\\frac{dv}{dt} = C\\omega V\\sin\\omega t$。",
-            "電流の山は $C\\omega V = V\\sqrt{\\frac{C}{L}}$ = 5 × 0.00316 = 15.8 mA。グラフは 15.7 mA です。",
-            {
-              "kind": "point",
-              "text": "電圧が 0 を横切るとき、電流が山(谷)になる。"
-            }
-          ]
-        },
-        {
-          "kind": "choice",
-          "title": "電圧が 0 のとき",
-          "question": "電圧が 0 を横切る瞬間、エネルギーはどこにある?",
-          "figure": {
-            "kind": "wave",
-            "stage": 703,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "fromS": 0.45,
-            "marks": [
-              {
-                "t": 0.55,
-                "text": "電圧 0"
-              }
-            ]
-          },
-          "options": [
-            {
-              "label": "コイル",
-              "why": "電流が山なので、コイルの $\\frac{1}{2}Li^2$ にあります。",
-              "correct": true
-            },
-            {
-              "label": "コンデンサ",
-              "why": "コンデンサのエネルギー $\\frac{1}{2}Cv^2$ は、電圧が 0 なら 0 です。"
-            },
-            {
-              "label": "なくなった",
-              "why": "抵抗がなければ、エネルギーはコイルとコンデンサを行き来するだけです。"
-            }
-          ]
-        },
-        {
-          "kind": "tweak",
-          "title": "容量を変える",
-          "stage": 703,
-          "part": "p1",
-          "prompt": "容量を変えて、周期が $\\sqrt{C}$ で変わる様子を見よう。",
-          "options": [
-            {
-              "label": "10 µF",
-              "value": 1e-05
-            },
-            {
-              "label": "100 µF",
-              "value": 0.0001
-            },
-            {
-              "label": "1000 µF",
-              "value": 0.001
-            }
-          ],
-          "view": "wave",
-          "probe": "OUT",
-          "fromS": 0.45
-        },
-        {
-          "kind": "text",
-          "title": "抵抗があると減っていく",
-          "figure": {
-            "kind": "wave",
-            "stage": 843,
-            "show": "reference",
-            "probes": [
-              "OUT"
-            ],
-            "caption": "100 Ω を入れた LC([[章:c5-coil]])"
-          },
-          "body": [
-            "100 Ω の抵抗を入れると、式に傾きの項が加わります(q はコンデンサの電荷)。",
-            {
-              "kind": "formula",
-              "tex": "L\\,\\frac{d^2 q}{dt^2} + R\\,\\frac{dq}{dt} + \\frac{q}{C} = 0"
-            },
-            "解は $e^{-\\alpha t}\\cos\\omega t$ の形で、揺れながら減ります。$\\alpha = \\frac{R}{2L}$ = 5 /s です。"
+            "重ね合わせの理と、それをもとにしたテブナン・ノートンの定理は、**線形**の回路で使えます。",
+            "線形でない部品があるときは、その部品を箱の**外**に出し、残りの線形の部分だけを等価回路にまとめます。",
+            "あとの [[c14-diff]] では、重ね合わせの理でアンプの倍率を求めます。"
           ]
         }
       ],
       "summary": [
-        "LC の式は $\\frac{d^2v}{dt^2} = -\\frac{1}{LC}\\,v$。",
-        "解は cos で、$f = \\frac{1}{2\\pi\\sqrt{LC}}$。電流は 1/4 周期ずれ、山は $V\\sqrt{C/L}$。",
-        "抵抗があると $e^{-\\alpha t}$ で減る($\\alpha = R/2L$)。"
+        "負荷の電力は、負荷が内部抵抗と同じとき最大。そのとき効率は半分。",
+        "電圧と電流は重ね合わせで足せるが、**電力は足せない**。",
+        "線形でない部品は箱の外に出し、残りをテブナンの定理でまとめる。"
       ]
     }
   ]

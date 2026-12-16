@@ -1,151 +1,135 @@
-// 第 16 章「数学 3: フーリエとラプラス」(T332): データと図の数値。数値は計画で測った実測。
+// 第 16 章「AM ラジオ」(T327): データと波形の数値。数値は計画で測った実測。
 import { describe, expect, it } from 'vitest';
-import { withFixedParts } from '../board/fixed';
-import { evaluateBoard } from '../stages/evaluate';
-import { allChapters, getLesson, lessonNo } from './chapters';
-import { polesLabel } from './poles';
-import { responseData } from './response';
-import { spectrumFigureData } from './spectrum';
+import { allChapters, chaptersForWorld, getLesson, lessonNo } from './chapters';
 import { getLessonStage } from './stages';
-import type { LessonCard, LessonFigure } from './types';
-import { sampleAt, tweakWaveData, waveFigureData } from './wave';
+import type { LessonCard, WaveFigure } from './types';
+import { tweakWaveData, waveFigureData } from './wave';
+import type { WaveData } from './wave';
 
 type TweakCard = Extract<LessonCard, { kind: 'tweak' }>;
 
-const LESSONS = ['c16-fourier', 'c16-spectrum', 'c16-laplace', 'c16-sdomain', 'c16-tf', 'c16-poles', 'c16-step', 'c16-q'];
-/** 第 16〜18 章の単元の面 */
-const STAGES = [750, 751, 752, 760, 761, 762, 763, 764, 765, 770, 771, 772, 773, 774, 775, 776, 777];
+const LESSONS = ['c15-am', 'c15-resonance', 'c15-q', 'c15-detect', 'c15-germa', 'c15-coupling', 'c15-preamp', 'c15-superhet'];
 
-/** 単元 lessonId の n 枚目(1 から数える)のカード本体の図 */
-function figure<K extends LessonFigure['kind']>(lessonId: string, n: number, kind: K): Extract<LessonFigure, { kind: K }> {
+/** 単元 lessonId の n 枚目(1 から数える)のカードの波形の図 */
+function figOf(lessonId: string, n: number): WaveData {
   const card = getLesson(lessonId).cards[n - 1]!;
   const fig = 'figure' in card ? card.figure : undefined;
-  if (fig?.kind !== kind) throw new Error(`${lessonId} の ${n} 枚目に ${kind} の図がありません`);
-  return fig as Extract<LessonFigure, { kind: K }>;
+  const wave = fig?.kind === 'pair' ? fig.figures.find((f) => f.kind === 'wave') : fig;
+  if (wave?.kind !== 'wave') throw new Error(`${lessonId} の ${n} 枚目に波形の図がありません`);
+  return waveFigureData(getLessonStage(wave.stage), wave as WaveFigure);
 }
-/** 波形の図の線 label の時刻 t の値 */
-function waveAt(lessonId: string, n: number, label: string, t: number): number {
-  const fig = figure(lessonId, n, 'wave');
-  const d = waveFigureData(getLessonStage(fig.stage), fig);
-  const line = d.lines.find((l) => l.label === label);
-  if (!line) throw new Error(`no line ${label}`);
-  return sampleAt(d.times, line.values, t);
+function tweakOf(lessonId: string, n: number): WaveData {
+  const card = getLesson(lessonId).cards[n - 1] as TweakCard;
+  if (card.kind !== 'tweak') throw new Error(`${lessonId} の ${n} 枚目は「動かす」ではありません`);
+  return tweakWaveData(getLessonStage(card.stage), card);
 }
+const lineOf = (d: WaveData, label: string): Float64Array => {
+  const l = d.lines.find((x) => x.label === label);
+  if (!l) throw new Error(`no line ${label}`);
+  return l.values;
+};
+const maxOf = (d: WaveData, label: string): number => Math.max(...Array.from(lineOf(d, label)));
+const minOf = (d: WaveData, label: string): number => Math.min(...Array.from(lineOf(d, label)));
+const meanOf = (d: WaveData, label: string): number => Array.from(lineOf(d, label)).reduce((a, b) => a + b, 0) / d.times.length;
+/** 「動かす」の線の最大・最小を選択肢の順に */
+const maxima = (d: WaveData): number[] => d.lines.map((l) => Math.max(...Array.from(l.values)));
+const minima = (d: WaveData): number[] => d.lines.map((l) => Math.min(...Array.from(l.values)));
 /** 相対誤差 rel の内側 */
 const near = (actual: number, expected: number, rel: number): void => {
   expect(Math.abs(actual - expected), `${actual} ≒ ${expected}`).toBeLessThanOrEqual(Math.abs(expected) * rel);
 };
 
 describe('第 16 章のデータ', () => {
-  it('応用編の章で、どのワールドの「学ぶ」でもない', () => {
-    const c16 = allChapters()[15]!;
-    expect(c16.applied).toBe(true);
-    expect(c16.worlds).toEqual([]);
+  it('応用編の章で、ワールド 11 の「学ぶ」になる', () => {
+    const c15 = allChapters()[15]!;
+    expect(c15.applied).toBe(true);
+    expect(c15.worlds).toEqual([11]);
+    expect(chaptersForWorld(11)).toEqual([c15]);
   });
-  it('単元とカードの数・前提の単元', () => {
+  it('単元とカードの数・解ける面・前提の単元', () => {
     expect(allChapters()[15]!.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([8, 7, 8, 8, 13, 10, 8, 9]);
-    expect(LESSONS.map((id) => getLesson(id).stages)).toEqual(LESSONS.map(() => []));
+    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 9, 9, 14, 6, 7, 6, 14]);
+    expect(LESSONS.map((id) => getLesson(id).stages)).toEqual([[86], [86], [87, 91], [88], [89, 91], [90], [91], []]);
     expect(LESSONS.map((id) => getLesson(id).prereq)).toEqual([
       ['c13-trig'],
-      ['c16-fourier'],
-      ['c13-euler', 'c11-exp'],
-      ['c16-laplace', 'c11-ode'],
-      ['c16-sdomain', 'c13-lpf'],
-      ['c16-tf'],
-      ['c16-poles'],
-      ['c16-step', 'c11-osc'],
+      ['c13-imp', 'c11-osc'],
+      ['c15-resonance', 'c13-db'],
+      ['c15-am', 'c11-exp'],
+      ['c15-detect'],
+      ['c13-lpf'],
+      ['c15-germa', 'c14-opamp'],
+      ['c13-trig', 'c15-q'],
     ]);
-    expect(lessonNo('c16-q')).toBe('16-8');
+    expect(lessonNo('c15-superhet')).toBe('16-8');
   });
-  it('図の種類: 極・零点の図・応答の図・スペクトルの図', () => {
-    const n: Record<string, number> = {};
-    for (const l of allChapters()[15]!.lessons) {
-      for (const card of l.cards) {
-        if ('figure' in card && card.figure) n[card.figure.kind] = (n[card.figure.kind] ?? 0) + 1;
-      }
-    }
-    expect(n['poles']).toBe(9);
-    expect(n['response']).toBe(5);
-    expect(n['spectrum']).toBe(3);
-  });
-});
-
-describe('第 16〜18 章の単元の面', () => {
-  it('750〜777 の 17 面の想定解が issues・焼け・熱いなしで解ける', () => {
-    for (const id of STAGES) {
-      const stage = getLessonStage(id);
-      const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires));
-      expect(ev.issues, `${id}`).toEqual([]);
-      expect(ev.sim, `${id}`).toBeTruthy();
-      expect(ev.burned, `${id}`).toHaveLength(0);
-      expect(ev.hot, `${id}`).toHaveLength(0);
-    }
-  }, 60000);
 });
 
 describe('第 16 章の図の数値', () => {
-  it('16-2: 方形波と三角波の倍音(750)', () => {
-    const cases: [number, number[], number][] = [
-      [1, [6.366, 2.122, 1.274, 0.9099, 0.7079], 0.02],
-      [2, [4.053, 0.4504, 0.1622, 0.0828, 0.0501], 0.03],
-    ];
-    for (const [card, odd, rel] of cases) {
-      const fig = figure('c16-spectrum', card, 'spectrum');
-      const { amps } = spectrumFigureData(getLessonStage(fig.stage), fig);
-      odd.forEach((v, i) => near(amps[2 * i]!, v, rel));
-      if (card === 1) [1, 3, 5, 7].forEach((i) => expect(amps[i]!).toBeLessThan(0.01));
-    }
+  it('16-2: 共振の山(741)', () => {
+    const m = maxima(tweakOf('c15-resonance', 6));
+    [0.0316, 0.3055, 0.0348].forEach((v, i) => near(m[i]!, v, 0.03));
+    expect(m[1]!).toBeGreaterThan(5 * m[0]!);
+    expect(m[1]!).toBeGreaterThan(5 * m[2]!);
   });
-  it('16-4: RC のステップ(751)', () => {
-    near(waveAt('c16-sdomain', 6, 'ローパス', 0.001), 0.6339, 0.02);
-    near(waveAt('c16-sdomain', 7, 'ローパス', 0.002), 0.8646, 0.02);
+  it('16-3: A 局と B 局(742)', () => {
+    const d = tweakOf('c15-q', 5);
+    near(maxima(d)[0]!, 1.313, 0.03);
+    near(minima(d)[0]!, -1.399, 0.03);
+    near(maxima(d)[1]!, 2.706, 0.03);
   });
-  it('16-7: 応答の図の測った点が線に乗る', () => {
-    for (const card of [1, 4]) {
-      const fig = figure('c16-step', card, 'response');
-      const d = responseData(fig);
-      expect(fig.points!.length).toBeGreaterThan(0);
-      for (const p of fig.points!) {
-        const y = sampleAt(d.ts, d.curves[0]!, p.t);
-        expect(Math.abs(p.y - y), `${card} 枚目 t=${p.t}: 丸 ${p.y}・線 ${y}`).toBeLessThanOrEqual(0.01);
-      }
-    }
+  it('16-4: 同調後・ダイオード後・コンデンサ後の波形(743)', () => {
+    const tuned = figOf('c15-detect', 1);
+    expect(maxOf(tuned, '同調')).toBeGreaterThan(2.2);
+    expect(Math.abs(meanOf(tuned, '同調'))).toBeLessThan(0.02); // 上下が打ち消し合う
+    const diode = figOf('c15-detect', 4);
+    near(maxOf(diode, 'OUT'), 1.56, 0.05);
+    expect(minOf(diode, 'OUT')).toBeGreaterThan(-0.01); // 下半分がない
+    near(meanOf(diode, 'OUT'), 0.204, 0.05); // 図の 301 点の平均(全点の平均は 0.218 V)
+    const cap = figOf('c15-detect', 5);
+    near(maxOf(cap, 'OUT'), 1.28, 0.03);
+    near(minOf(cap, 'OUT'), 0.18, 0.1);
+    near(meanOf(cap, 'OUT'), 0.6885, 0.03);
   });
-  it('16-7: sin を入れた直後の式(H 倍の sin + 回路自身の波)が 722 の計算と合う', () => {
-    const stage = getLessonStage(722);
-    const d = waveFigureData(stage, { kind: 'wave', stage: 722, show: 'reference', probes: ['OUT'] });
-    const out = d.lines[0]!.values;
-    const w = 2 * Math.PI;
-    const tau = 0.1;
-    const gain = 1 / Math.hypot(1, w * tau);
-    near(5 * gain, 4.234, 0.001);
-    near(Math.atan(w * tau), 0.561, 0.001);
-    near((5 * w * tau) / (1 + (w * tau) ** 2), 2.252, 0.001);
-    for (const t of [0.05, 0.1, 0.2, 0.3, 0.5, 1, 1.5]) {
-      const y = 4.234 * Math.sin(w * t - 0.561) + 2.252 * Math.exp(-10 * t);
-      expect(Math.abs(sampleAt(d.times, out, t) - y), `t=${t}`).toBeLessThanOrEqual(0.08);
-    }
+  it('16-4: 検波の時定数(743)', () => {
+    const d = tweakOf('c15-detect', 12);
+    [1.442, 1.282, 1.028].forEach((v, i) => near(maxima(d)[i]!, v, 0.03));
+    [0.059, 0.19, 0.521].forEach((v, i) => expect(Math.abs(minima(d)[i]! - v)).toBeLessThanOrEqual(0.02));
   });
-  it('16-6・16-8: 極からの距離で読んだ倍率が H(jω) と合う', () => {
-    for (const [w, gain] of [[0, 1], [1000, 0.707], [2000, 0.447], [3000, 0.316]] as const) {
-      near(1000 / Math.hypot(1000, w), gain, 0.002);
-    }
-    const im = Math.sqrt(1e6 - 100 ** 2);
-    const d1 = Math.hypot(100, 1000 - im);
-    const d2 = Math.hypot(100, 1000 + im);
-    near(d1, 100, 0.002);
-    near(d2, 1997, 0.002);
-    near(1e6 / (d1 * d2), 5, 0.001);
+  it('16-5: 弱い電波は検波できない(744)', () => {
+    const d = figOf('c15-germa', 2);
+    for (const v of lineOf(d, 'OUT')) expect(Math.abs(v)).toBeLessThan(1e-6);
   });
-  it('16-8: R を変えると行き過ぎが変わる(752)', () => {
-    const card = getLesson('c16-q').cards[4] as TweakCard;
-    expect(card.kind).toBe('tweak');
-    const d = tweakWaveData(getLessonStage(card.stage), card);
-    [1.716, 1.16, 1.0].forEach((v, i) => near(Math.max(...Array.from(d.lines[i]!.values)), v, 0.02));
+  it('16-6: 直流を切る(745)', () => {
+    const d = figOf('c15-coupling', 1);
+    near(minOf(d, '検波'), 0.3625, 0.03);
+    near(maxOf(d, '検波'), 1.394, 0.03);
+    near(meanOf(d, '検波'), 0.8121, 0.03);
+    const plus = figOf('c15-coupling', 2);
+    near(minOf(plus, '+ 入力'), -0.3264, 0.03);
+    near(maxOf(plus, '+ 入力'), 0.5301, 0.03);
+    const big = figOf('c15-coupling', 6); // 10 µF の OUT(直流が抜けきらない)
+    expect(minOf(big, 'OUT')).toBeGreaterThan(0.1);
+    near(maxOf(big, 'OUT'), 6.7, 0.05);
   });
-  it('16-8: 極の読み上げ', () => {
-    const label = polesLabel(figure('c16-q', 4, 'poles'));
-    for (const s of ['−100 ± j995', '−500 ± j866', '−1k(2 つ重なり)']) expect(label).toContain(s);
+  it('16-7: 増幅してから検波(746)', () => {
+    const d = figOf('c15-preamp', 1);
+    near(minOf(d, 'OUT'), 1.18, 0.03);
+    near(maxOf(d, 'OUT'), 3.44, 0.03);
+    near(maxOf(figOf('c15-preamp', 3), '増幅後'), 3.916, 0.03);
+  });
+  it('16-8: 局部発振で局を選ぶ(747)', () => {
+    const m = maxima(tweakOf('c15-superhet', 11));
+    near(m[0]!, 0.675, 0.03);
+    near(m[1]!, 0.6396, 0.03);
+    // 9 枚目の「山」の印(2.7 ms・4.7 ms): IF の振幅は A 局の声の周期 2 ms でくり返す
+    const d = figOf('c15-superhet', 9);
+    expect(maxOf(d, 'アンテナ')).toBeGreaterThan(2);
+    const ifFig = getLesson('c15-superhet').cards[8]!;
+    const pair = 'figure' in ifFig ? ifFig.figure : undefined;
+    if (pair?.kind !== 'pair') throw new Error('9 枚目は 2 つの図');
+    const ifd = waveFigureData(getLessonStage(747), pair.figures[1] as WaveFigure);
+    const v = lineOf(ifd, 'IF');
+    const ampNear = (t: number): number => Math.max(...Array.from(v).filter((_, i) => Math.abs(ifd.times[i]! - t) < 1e-4).map(Math.abs));
+    for (const t of [0.0027, 0.0047]) expect(ampNear(t)).toBeGreaterThan(2 * ampNear(0.0037));
   });
 });

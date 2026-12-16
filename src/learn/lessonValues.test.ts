@@ -28,4 +28,16 @@ describe('単元の面の値', () => {
     expect(allSwapKeys(save, stage, board, board.parts.find((p) => p.id === 'p1')!)).toEqual(keys);
     expect(ownedDecadeGroups('resistor', keys)).toEqual([{ label: '1 kΩ台', keys }]);
   });
+
+  it('allowedValues の値は、どれもトレイに出る(724 の電池 6 V・12 V など)', () => {
+    const save = createInitialSave();
+    const hidden: string[] = [];
+    for (const stage of lessonStages()) {
+      for (const [type, values] of Object.entries(stage.allowedValues ?? {})) {
+        const keys = trayItems(save, stage, type as ValuedType);
+        for (const v of values) if (!keys.includes(itemKey(type as ValuedType, v))) hidden.push(`${stage.id} ${type} ${v}`);
+      }
+    }
+    expect(hidden).toEqual([]);
+  });
 });
