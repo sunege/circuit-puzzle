@@ -47,7 +47,7 @@ describe('第 15 章のデータ', () => {
   });
   it('単元とカードの数・解ける面・前提の単元', () => {
     expect(allChapters()[14]!.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([7, 8, 8, 7, 6, 7, 6, 8]);
+    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 8, 8, 7, 6, 7, 6, 8]);
     expect(LESSONS.map((id) => getLesson(id).stages)).toEqual([[86], [86], [87, 91], [88], [89, 91], [90], [91], []]);
     expect(LESSONS.map((id) => getLesson(id).prereq)).toEqual([
       ['c13-trig'],
