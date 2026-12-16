@@ -34,9 +34,9 @@ function placementOf(rect: Rect, anchor: LabelPlacement['anchor'], text: string)
   return { x, y: (rect.y0 + rect.y1) / 2, anchor, text };
 }
 
-/** 信号源の文字は、種類と大きさの間(1 行目の最初の空白)で改行した 2 行(3 行)版を作る。分けられなければ null。 */
+/** 信号源の文字は、種類と大きさの間(1 行目の最初の空白)で改行した 2 行(3 行)版を作る。分けられなければ null。`label` で置き換えた文字は 1 行のまま(分けない)。 */
 function splitText(part: PlacedPart, text: string): string | null {
-  if (part.type !== 'acSource') return null;
+  if (part.type !== 'acSource' || part.label !== undefined) return null;
   const i = text.indexOf(' ');
   return i < 0 ? null : `${text.slice(0, i)}\n${text.slice(i + 1)}`;
 }
