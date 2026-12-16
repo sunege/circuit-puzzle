@@ -34,6 +34,15 @@ describe('ブロック線図(ゲート 71)', () => {
     expect(textWidth('緩衝', 10)).toBeCloseTo(20);
   });
 
+  it('上から入る入力があると、箱の上に段ができる', () => {
+    const fig = { kind: 'blocks' as const, blocks: [{ label: 'くらべる', input: '刻み' }] };
+    expect(figure(fig, 'f')).toEqual(fig);
+    const lay = blocksLayout(fig);
+    expect(lay.boxes[0]!.input).toBe('刻み');
+    expect(lay.boxes[0]!.y).toBeGreaterThan(blocksLayout(amp).boxes[0]!.y);
+    expect(blocksLabel(fig)).toBe('ブロック線図: くらべる(もう 1 つの入力 刻み)');
+  });
+
   it('読み上げは左から右へ', () => {
     expect(blocksLabel(amp)).toBe('ブロック線図: V₁ → ×10(20 dB) → V₂ → ×2(6 dB) → V₃');
   });

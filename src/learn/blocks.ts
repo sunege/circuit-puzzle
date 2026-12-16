@@ -11,6 +11,7 @@ const ARROW_PAD = 8; // 矢印の上の字の左右
 const MARGIN = 4;
 const TOP = 22; // 矢印の上の字の段
 const BOTTOM = 22; // 箱の下の字の段
+const INPUT = 40; // 上から入る矢印と字の段
 
 /** 字の幅の目安(全角は 1 字 = font、半角は 0.6 font) */
 export function textWidth(text: string, font: number): number {
@@ -26,6 +27,7 @@ export interface BlockBox {
   h: number;
   label: string;
   sub?: string;
+  input?: string; // 箱の上の端まで下りる矢印の名前
 }
 export interface BlockArrow {
   x1: number;
@@ -43,7 +45,7 @@ export interface BlocksLayout {
 /** 左から 入る矢印・箱・矢印・…・箱・出る矢印 と並べる。 */
 export function blocksLayout(fig: BlocksFigure): BlocksLayout {
   const signals = fig.signals ?? fig.blocks.map(() => '').concat('');
-  const boxY = TOP;
+  const boxY = fig.blocks.some((b) => b.input) ? INPUT : TOP;
   const midY = boxY + BOX_H / 2;
   const boxes: BlockBox[] = [];
   const arrows: BlockArrow[] = [];
@@ -55,8 +57,8 @@ export function blocksLayout(fig: BlocksFigure): BlocksLayout {
   };
   fig.blocks.forEach((b, i) => {
     arrow(signals[i] ?? '');
-    const w = Math.max(BOX_MIN_W, textWidth(b.label, BLOCK_FONT) + BOX_PAD * 2, b.sub ? textWidth(b.sub, BLOCK_SMALL) + 4 : 0);
-    boxes.push({ x, y: boxY, w, h: BOX_H, label: b.label, ...(b.sub ? { sub: b.sub } : {}) });
+    const w = Math.max(BOX_MIN_W, textWidth(b.label, BLOCK_FONT) + BOX_PAD * 2, b.sub ? textWidth(b.sub, BLOCK_SMALL) + 4 : 0, b.input ? textWidth(b.input, BLOCK_SMALL) + 4 : 0);
+    boxes.push({ x, y: boxY, w, h: BOX_H, label: b.label, ...(b.sub ? { sub: b.sub } : {}), ...(b.input ? { input: b.input } : {}) });
     x += w;
   });
   arrow(signals[fig.blocks.length] ?? '');
@@ -70,7 +72,8 @@ export function blocksLabel(fig: BlocksFigure): string {
   const parts: string[] = [];
   fig.blocks.forEach((b, i) => {
     if (sig[i]) parts.push(sig[i]!);
-    parts.push(b.sub ? `${b.label}(${b.sub})` : b.label);
+    const name = b.sub ? `${b.label}(${b.sub})` : b.label;
+    parts.push(b.input ? `${name}(もう 1 つの入力 ${b.input})` : name);
   });
   const last = sig[fig.blocks.length];
   if (last) parts.push(last);

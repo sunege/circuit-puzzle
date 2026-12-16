@@ -102,10 +102,15 @@ export function block(v: unknown, path: string): LessonBlock {
       return { kind: 'point', text: rich(o.text, `${path}.text`) };
     case 'warn':
       return { kind: 'warn', text: rich(o.text, `${path}.text`) };
+    case 'list': {
+      const items = arr(o.items, `${path}.items`);
+      if (items.length < 2 || items.length > 6) fail(`${path}.items`, 'は 2〜6 個でなければなりません');
+      return { kind: 'list', items: items.map((x, i) => rich(x, `${path}.items[${i}]`)) };
+    }
     case 'table':
       return tableOf(o, path);
     default:
-      return fail(`${path}.kind`, 'は formula・point・warn・table のどれかでなければなりません');
+      return fail(`${path}.kind`, 'は formula・point・warn・list・table のどれかでなければなりません');
   }
 }
 

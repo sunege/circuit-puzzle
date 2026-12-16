@@ -14,6 +14,7 @@ function item(v: unknown, path: string): BlockItem {
   const o = obj(v, path);
   const out: BlockItem = { label: short(o.label, `${path}.label`) };
   if (o.sub !== undefined) out.sub = short(o.sub, `${path}.sub`);
+  if (o.input !== undefined) out.input = short(o.input, `${path}.input`);
   return out;
 }
 

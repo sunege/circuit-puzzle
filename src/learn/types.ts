@@ -17,6 +17,7 @@ export type LessonBlock =
   | { kind: 'formula'; tex: string; caption?: string } // 式の箱の数式(`$` で囲まない。T314)
   | { kind: 'point'; text: string } // ポイント
   | { kind: 'warn'; text: string } // 注意
+  | { kind: 'list'; items: string[] } // 箇条書き(2〜6 項目)
   | ({ kind: 'table' } & TableData); // 表
 
 /** 吹き出し。part(部品の id)・marker(印の名前)・x と y(格子の点)のどれか 1 つ */
@@ -242,6 +243,7 @@ export interface SpectrumFigure {
 export interface BlockItem {
   label: string; // 箱の中(10 文字まで)
   sub?: string; // 箱の下(10 文字まで)
+  input?: string; // 箱に上から入るもう 1 つの入力の名前(10 文字まで)
 }
 /** ブロック線図(ゲート 71): 左から右へ箱を矢印でつなぐ。signals は矢印の上の名前(blocks.length + 1 個。'' はその矢印に出さない) */
 export interface BlocksFigure {

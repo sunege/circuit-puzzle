@@ -53,6 +53,15 @@
   font-weight: 700;
 }
 
+.learn-bullets {
+  margin: 12px 0;
+  padding-left: 1.4em;
+}
+
+.learn-bullets li + li {
+  margin-top: var(--space-2);
+}
+
 .learn-em {
   font-weight: 700;
   color: var(--accent);

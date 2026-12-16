@@ -1,4 +1,4 @@
-// 「学ぶ」の文の書式(T146): 強調と、式の箱・ポイント・注意。数式は MathML(T315)。
+// 「学ぶ」の文の書式(T146): 強調と、式の箱・ポイント・注意・箇条書き。数式は MathML(T315)。
 import type { LessonBlock } from '../../learn/types';
 import { h } from '../dom';
 import { inline } from '../learnInline';
@@ -20,6 +20,8 @@ export function blockEl(block: LessonBlock): HTMLElement {
       return tagged('learn-point', 'ポイント', block.text);
     case 'warn':
       return tagged('learn-warn', '注意', block.text);
+    case 'list':
+      return h('ul', { class: 'learn-bullets' }, ...block.items.map((t) => h('li', {}, ...inline(t))));
     case 'table':
       return tableBlockEl(block);
   }

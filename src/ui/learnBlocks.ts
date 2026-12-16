@@ -20,6 +20,12 @@ export function blocksFigureEl(fig: BlocksFigure): HTMLElement {
     if (a.label) svg.append(s('text', { class: 'bl-signal', x: n((a.x1 + a.x2) / 2), y: n(a.y - 8), 'font-size': BLOCK_SMALL, 'text-anchor': 'middle' }, a.label));
   }
   for (const b of lay.boxes) {
+    if (b.input) {
+      const x = b.x + b.w / 2;
+      svg.append(s('line', { class: 'bl-arrow', x1: n(x), y1: n(b.y - 20), x2: n(x), y2: n(b.y - HEAD) }));
+      svg.append(s('path', { class: 'bl-head', d: `M${n(x)} ${n(b.y)}L${n(x - HALF)} ${n(b.y - HEAD)}L${n(x + HALF)} ${n(b.y - HEAD)}Z` }));
+      svg.append(s('text', { class: 'bl-signal', x: n(x), y: n(b.y - 26), 'font-size': BLOCK_SMALL, 'text-anchor': 'middle' }, b.input));
+    }
     svg.append(s('rect', { class: 'bl-box', x: n(b.x), y: n(b.y), width: n(b.w), height: n(b.h), rx: 4 }));
     svg.append(s('text', { class: 'bl-label', x: n(b.x + b.w / 2), y: n(b.y + b.h / 2), 'font-size': BLOCK_FONT, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, b.label));
     if (b.sub) svg.append(s('text', { class: 'bl-sub', x: n(b.x + b.w / 2), y: n(b.y + b.h + 16), 'font-size': BLOCK_SMALL, 'text-anchor': 'middle' }, b.sub));
