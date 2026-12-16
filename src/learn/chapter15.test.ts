@@ -14,8 +14,9 @@ const LESSONS = ['c15-am', 'c15-resonance', 'c15-q', 'c15-detect', 'c15-germa', 
 function figOf(lessonId: string, n: number): WaveData {
   const card = getLesson(lessonId).cards[n - 1]!;
   const fig = 'figure' in card ? card.figure : undefined;
-  if (fig?.kind !== 'wave') throw new Error(`${lessonId} の ${n} 枚目に波形の図がありません`);
-  return waveFigureData(getLessonStage(fig.stage), fig as WaveFigure);
+  const wave = fig?.kind === 'pair' ? fig.figures.find((f) => f.kind === 'wave') : fig;
+  if (wave?.kind !== 'wave') throw new Error(`${lessonId} の ${n} 枚目に波形の図がありません`);
+  return waveFigureData(getLessonStage(wave.stage), wave as WaveFigure);
 }
 function tweakOf(lessonId: string, n: number): WaveData {
   const card = getLesson(lessonId).cards[n - 1] as TweakCard;
@@ -47,7 +48,7 @@ describe('第 15 章のデータ', () => {
   });
   it('単元とカードの数・解ける面・前提の単元', () => {
     expect(allChapters()[14]!.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 9, 9, 7, 6, 7, 6, 8]);
+    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 9, 9, 14, 6, 7, 6, 8]);
     expect(LESSONS.map((id) => getLesson(id).stages)).toEqual([[86], [86], [87, 91], [88], [89, 91], [90], [91], []]);
     expect(LESSONS.map((id) => getLesson(id).prereq)).toEqual([
       ['c13-trig'],
@@ -76,8 +77,21 @@ describe('第 15 章の図の数値', () => {
     near(minima(d)[0]!, -1.399, 0.03);
     near(maxima(d)[1]!, 2.706, 0.03);
   });
+  it('15-4: 同調後・ダイオード後・コンデンサ後の波形(743)', () => {
+    const tuned = figOf('c15-detect', 1);
+    expect(maxOf(tuned, '同調')).toBeGreaterThan(2.2);
+    expect(Math.abs(meanOf(tuned, '同調'))).toBeLessThan(0.02); // 上下が打ち消し合う
+    const diode = figOf('c15-detect', 4);
+    near(maxOf(diode, 'OUT'), 1.56, 0.05);
+    expect(minOf(diode, 'OUT')).toBeGreaterThan(-0.01); // 下半分がない
+    near(meanOf(diode, 'OUT'), 0.204, 0.05); // 図の 301 点の平均(全点の平均は 0.218 V)
+    const cap = figOf('c15-detect', 5);
+    near(maxOf(cap, 'OUT'), 1.28, 0.03);
+    near(minOf(cap, 'OUT'), 0.18, 0.1);
+    near(meanOf(cap, 'OUT'), 0.6885, 0.03);
+  });
   it('15-4: 検波の時定数(743)', () => {
-    const d = tweakOf('c15-detect', 5);
+    const d = tweakOf('c15-detect', 12);
     [1.442, 1.282, 1.028].forEach((v, i) => near(maxima(d)[i]!, v, 0.03));
     [0.059, 0.19, 0.521].forEach((v, i) => expect(Math.abs(minima(d)[i]! - v)).toBeLessThanOrEqual(0.02));
   });
