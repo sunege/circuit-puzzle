@@ -88,6 +88,7 @@
       "x": 1,
       "y": 8,
       "rot": 90,
+      "label": "A",
       "params": {
         "amplitude": 9,
         "hz": 440
@@ -100,6 +101,7 @@
       "x": 4,
       "y": 8,
       "rot": 90,
+      "label": "B",
       "params": {
         "amplitude": 9,
         "hz": 620
