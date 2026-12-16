@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 160">
+  <path d="M44 80 H56 V50 H66 M56 80 V110 H66 M126 50 H136 V110 H126 M136 80 H148" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M66 50 L71 40 L81 60 L91 40 L101 60 L111 40 L121 60 L126 50" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M66 110 L71 100 L81 120 L91 100 L101 120 L111 100 L121 120 L126 110" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <circle cx="56" cy="80" r="4" class="il-f-ink"/>
+  <circle cx="136" cy="80" r="4" class="il-f-ink"/>
+  <text x="96" y="32" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">1 kΩ(上)</text>
+  <text x="96" y="138" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">2 kΩ(下)</text>
+  <path d="M190 80 H202 V50 H212 M202 80 V110 H212 M272 50 H282 V110 H272 M282 80 H294" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M212 50 L217 40 L227 60 L237 40 L247 60 L257 40 L267 60 L272 50" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M212 110 L217 100 L227 120 L237 100 L247 120 L257 100 L267 120 L272 110" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <circle cx="202" cy="80" r="4" class="il-f-ink"/>
+  <circle cx="282" cy="80" r="4" class="il-f-ink"/>
+  <text x="242" y="32" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">2 kΩ(上)</text>
+  <text x="242" y="138" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">1 kΩ(下)</text>
+  <path d="M148 80 H190" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M140 80 H198" class="il-f-none il-s-flow" stroke-width="5"/>
+  <circle cx="40" cy="80" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <circle cx="298" cy="80" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <text x="22" y="85" font-size="15" font-weight="700" text-anchor="middle" class="il-f-accent">A</text>
+  <text x="316" y="85" font-size="15" font-weight="700" text-anchor="middle" class="il-f-accent">B</text>
+  <text x="169" y="68" font-size="12.5" font-weight="700" text-anchor="middle" class="il-f-flow">導線</text>
+</svg>

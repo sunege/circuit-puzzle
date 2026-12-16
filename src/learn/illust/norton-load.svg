@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 184">
+  <rect x="10" y="10" width="190" height="164" rx="8" class="il-f-none il-s-accent" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="105" y="164" font-size="13" font-weight="700" text-anchor="middle" class="il-f-accent">ノートンの等価回路</text>
+  <path d="M50 36 H256 V58 M256 118 V140 H50 M50 36 V140 M140 36 V58 M140 118 V140" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <circle cx="50" cy="88" r="17" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <path d="M50 98 V84" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="50,76 44,85 56,85" class="il-f-ink"/>
+  <path d="M140 58 L150 63 L130 73 L150 83 L130 93 L150 103 L130 113 L140 118" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M256 58 L266 63 L246 73 L266 83 L246 93 L266 103 L246 113 L256 118" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <circle cx="140" cy="36" r="4" class="il-f-ink"/>
+  <circle cx="140" cy="140" r="4" class="il-f-ink"/>
+  <circle cx="226" cy="36" r="4" class="il-f-ink"/>
+  <text x="226" y="24" font-size="13" font-weight="700" text-anchor="middle" class="il-f-accent">OUT</text>
+  <text x="73" y="84" font-size="13" font-weight="700" class="il-f-ink">I₀</text>
+  <text x="73" y="101" font-size="13" font-weight="700" class="il-f-ink">12 mA</text>
+  <text x="157" y="86" font-size="13" font-weight="700" class="il-f-ink">R₀</text>
+  <text x="157" y="103" font-size="12.5" font-weight="700" class="il-f-ink">0.5</text>
+  <text x="157" y="118" font-size="12.5" font-weight="700" class="il-f-ink">kΩ</text>
+  <text x="272" y="86" font-size="13" font-weight="700" class="il-f-ink">負荷</text>
+  <text x="272" y="103" font-size="13" font-weight="700" class="il-f-ink">2 kΩ</text>
+</svg>

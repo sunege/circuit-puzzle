@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <path d="M40 36 L137.9 77.7" class="il-f-none il-s-flow" stroke-width="4"/>
+  <polygon points="148,82 135.1,84.1 140.6,71.2" class="il-f-flow"/>
+  <path d="M40 144 L137.9 102.3" class="il-f-none il-s-flow" stroke-width="4"/>
+  <polygon points="148,98 140.6,108.8 135.1,95.9" class="il-f-flow"/>
+  <path d="M172 82 L265.9 42.3" class="il-f-none il-s-flow" stroke-width="4"/>
+  <polygon points="276,38 268.6,48.7 263.1,35.8" class="il-f-flow"/>
+  <path d="M172 98 L265.9 137.7" class="il-f-none il-s-flow" stroke-width="4"/>
+  <polygon points="276,142 263.1,144.2 268.6,131.3" class="il-f-flow"/>
+  <circle cx="160" cy="90" r="9" class="il-f-ink"/>
+  <text x="84" y="32" font-size="15" font-weight="700" text-anchor="middle" class="il-f-ink">ア</text>
+  <text x="84" y="160" font-size="15" font-weight="700" text-anchor="middle" class="il-f-ink">イ</text>
+  <text x="236" y="32" font-size="15" font-weight="700" text-anchor="middle" class="il-f-ink">ウ</text>
+  <text x="236" y="160" font-size="16" font-weight="700" text-anchor="middle" class="il-f-ink">エ</text>
+  <text x="26" y="95" font-size="13" font-weight="700" text-anchor="middle" class="il-f-dim">入る</text>
+  <text x="296" y="95" font-size="13" font-weight="700" text-anchor="middle" class="il-f-dim">出る</text>
+</svg>

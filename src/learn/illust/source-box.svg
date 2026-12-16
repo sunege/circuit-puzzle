@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 190">
+  <rect x="8" y="40" width="78" height="100" rx="8" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="47" y="86" font-size="14" font-weight="700" text-anchor="middle" class="il-f-ink">電源</text>
+  <text x="47" y="104" font-size="11.5" text-anchor="middle" class="il-f-dim">(中は不明)</text>
+  <path d="M86 56 H118 M86 124 H118" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <circle cx="118" cy="56" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <circle cx="118" cy="124" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <path d="M140 92 L140.0 67.0" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="140,56 147.0,67.0 133.0,67.0" class="il-f-accent"/>
+  <path d="M140 88 L140.0 113.0" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="140,124 133.0,113.0 147.0,113.0" class="il-f-accent"/>
+  <text x="140" y="46" font-size="15" font-weight="700" text-anchor="middle" class="il-f-accent">6 V</text>
+  <rect x="178" y="40" width="78" height="100" rx="8" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="217" y="86" font-size="14" font-weight="700" text-anchor="middle" class="il-f-ink">電源</text>
+  <text x="217" y="104" font-size="11.5" text-anchor="middle" class="il-f-dim">(中は不明)</text>
+  <path d="M256 56 H288 M256 124 H288" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M288 60 L298 65 L278 75 L298 85 L278 95 L298 105 L278 115 L288 120" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M288 56 V60 M288 120 V124" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M310 92 L310.0 67.0" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="310,56 317.0,67.0 303.0,67.0" class="il-f-accent"/>
+  <path d="M310 88 L310.0 113.0" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="310,124 303.0,113.0 317.0,113.0" class="il-f-accent"/>
+  <text x="310" y="46" font-size="15" font-weight="700" text-anchor="middle" class="il-f-accent">4.8 V</text>
+  <text x="80" y="170" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">何もつながない</text>
+  <text x="250" y="170" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">2 kΩ をつなぐ</text>
+</svg>

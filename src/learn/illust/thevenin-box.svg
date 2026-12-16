@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 356">
+  <rect x="10" y="6" width="236" height="154" rx="8" class="il-f-none il-s-accent" stroke-width="2" stroke-dasharray="6 5"/>
+  <path d="M50 26 H271 M50 142 H271" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M50 26 V36" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M50 36 L60 41 L40 51 L60 61 L40 71 L60 81 L40 91 L50 96" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="67" y="64" font-size="13" font-weight="700" class="il-f-ink">R₁</text>
+  <text x="67" y="81" font-size="13" font-weight="700" class="il-f-ink">1 kΩ</text>
+  <path d="M50 96 V114 M50 123 V142" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M35 114 H65" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M42 123 H58" class="il-f-none il-s-ink" stroke-width="5"/>
+  <text x="30" y="111" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">+</text>
+  <text x="71" y="116" font-size="13" font-weight="700" class="il-f-ink">E₁</text>
+  <text x="71" y="133" font-size="13" font-weight="700" class="il-f-ink">9 V</text>
+  <path d="M152 26 V36" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M152 36 L162 41 L142 51 L162 61 L142 71 L162 81 L142 91 L152 96" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="169" y="64" font-size="13" font-weight="700" class="il-f-ink">R₂</text>
+  <text x="169" y="81" font-size="13" font-weight="700" class="il-f-ink">1 kΩ</text>
+  <path d="M152 96 V114 M152 123 V142" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M137 114 H167" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M144 123 H160" class="il-f-none il-s-ink" stroke-width="5"/>
+  <text x="132" y="111" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">+</text>
+  <text x="173" y="116" font-size="13" font-weight="700" class="il-f-ink">E₂</text>
+  <text x="173" y="133" font-size="13" font-weight="700" class="il-f-ink">3 V</text>
+  <circle cx="152" cy="26" r="4" class="il-f-ink"/>
+  <circle cx="152" cy="142" r="4" class="il-f-ink"/>
+  <circle cx="276" cy="26" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <circle cx="276" cy="142" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <text x="286" y="31" font-size="13" font-weight="700" class="il-f-accent">OUT</text>
+  <text x="286" y="147" font-size="13" font-weight="700" class="il-f-ink">GND</text>
+  <path d="M60 166 L60.0 179.0" class="il-f-none il-s-accent" stroke-width="4"/>
+  <polygon points="60,190 53.0,179.0 67.0,179.0" class="il-f-accent"/>
+  <text x="76" y="184" font-size="14" font-weight="700" class="il-f-accent">外からは同じに見える</text>
+  <rect x="10" y="198" width="236" height="154" rx="8" class="il-f-none il-s-accent" stroke-width="2" stroke-dasharray="6 5"/>
+  <path d="M100 218 H271 M100 334 H271" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M100 218 V228" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M100 228 L110 233 L90 243 L110 253 L90 263 L110 273 L90 283 L100 288" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="117" y="256" font-size="13" font-weight="700" class="il-f-ink">R₀</text>
+  <text x="117" y="273" font-size="13" font-weight="700" class="il-f-ink">0.5 kΩ</text>
+  <path d="M100 288 V306 M100 315 V334" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M85 306 H115" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M92 315 H108" class="il-f-none il-s-ink" stroke-width="5"/>
+  <text x="80" y="303" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">+</text>
+  <text x="121" y="308" font-size="13" font-weight="700" class="il-f-ink">E₀</text>
+  <text x="121" y="325" font-size="13" font-weight="700" class="il-f-ink">6 V</text>
+  <circle cx="276" cy="218" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <circle cx="276" cy="334" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <text x="286" y="223" font-size="13" font-weight="700" class="il-f-accent">OUT</text>
+  <text x="286" y="339" font-size="13" font-weight="700" class="il-f-ink">GND</text>
+</svg>

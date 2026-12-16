@@ -1,0 +1,170 @@
+{
+  "id": 707,
+  "title": "内部抵抗のある電源",
+  "goal": "6 V と 500 Ω の電源に、負荷の抵抗を置いて、OUT を 4.8 V にする",
+  "durationS": 1,
+  "board": {
+    "cols": 11,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.02
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 7,
+      "y": 4
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 2,
+      "y": 8,
+      "rot": 90,
+      "value": 6,
+      "fixed": true
+    },
+    {
+      "id": "r0",
+      "type": "resistor",
+      "x": 3,
+      "y": 4,
+      "rot": 0,
+      "value": 500,
+      "fixed": true
+    },
+    {
+      "id": "aL",
+      "type": "ammeter",
+      "x": 7,
+      "y": 8,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 2,
+        "y": 8
+      },
+      "to": {
+        "x": 2,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 2,
+        "y": 4
+      },
+      "to": {
+        "x": 3,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 5,
+        "y": 4
+      },
+      "to": {
+        "x": 7,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 7,
+        "y": 6
+      },
+      "to": {
+        "x": 7,
+        "y": 8
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 7,
+        "y": 10
+      },
+      "to": {
+        "x": 7,
+        "y": 12
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    },
+    {
+      "kind": "current",
+      "fixedPartId": "aL",
+      "label": "I"
+    }
+  ],
+  "slots": [
+    {
+      "type": "resistor",
+      "x": 7,
+      "y": 4,
+      "rot": 90
+    }
+  ],
+  "limits": {
+    "resistor": 1
+  },
+  "allowedValues": {
+    "resistor": [
+      250,
+      500,
+      1000,
+      2000
+    ]
+  },
+  "hints": [
+    "500 Ω で 1.2 V 下がる電流を考えます。",
+    "2 kΩ を置きます。"
+  ],
+  "circuitName": "電源の内部抵抗と負荷",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 7,
+        "y": 4,
+        "rot": 90,
+        "value": 2000
+      }
+    ],
+    "wires": []
+  },
+  "lesson": true
+}

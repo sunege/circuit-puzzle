@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <path d="M70 30 V80 M70 89 V140" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M55 80 H85" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M62 89 H78" class="il-f-none il-s-ink" stroke-width="5"/>
+  <text x="50" y="77" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">+</text>
+  <circle cx="70" cy="26" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <circle cx="70" cy="144" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <text x="70" y="172" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">電圧源(電池)</text>
+  <text x="96" y="78" font-size="13" font-weight="700" class="il-f-ink">決まった</text>
+  <text x="96" y="95" font-size="13" font-weight="700" class="il-f-accent">電圧</text>
+  <path d="M220 30 V140" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <circle cx="220" cy="85" r="20" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <path d="M220 95 V81" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <polygon points="220,73 214,82 226,82" class="il-f-ink"/>
+  <circle cx="220" cy="26" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <circle cx="220" cy="144" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <text x="220" y="172" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">電流源</text>
+  <text x="250" y="78" font-size="13" font-weight="700" class="il-f-ink">決まった</text>
+  <text x="250" y="95" font-size="13" font-weight="700" class="il-f-accent">電流</text>
+</svg>

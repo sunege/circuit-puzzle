@@ -1,0 +1,228 @@
+{
+  "id": 723,
+  "title": "短絡電流を測る",
+  "goal": "OUT と GND の間を電流計だけでつなぎ、短絡電流を測る",
+  "durationS": 1,
+  "board": {
+    "cols": 15,
+    "rows": 13
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.02
+  },
+  "ground": {
+    "y": 12
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 7,
+      "y": 4
+    }
+  ],
+  "fixedParts": [
+    {
+      "id": "b1",
+      "type": "battery",
+      "x": 2,
+      "y": 8,
+      "rot": 90,
+      "value": 9,
+      "fixed": true
+    },
+    {
+      "id": "b2",
+      "type": "battery",
+      "x": 12,
+      "y": 8,
+      "rot": 90,
+      "value": 3,
+      "fixed": true
+    },
+    {
+      "id": "a1",
+      "type": "ammeter",
+      "x": 2,
+      "y": 6,
+      "rot": 270,
+      "fixed": true
+    },
+    {
+      "id": "a2",
+      "type": "ammeter",
+      "x": 12,
+      "y": 6,
+      "rot": 270,
+      "fixed": true
+    },
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 3,
+      "y": 4,
+      "rot": 0,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "r2",
+      "type": "resistor",
+      "x": 11,
+      "y": 4,
+      "rot": 180,
+      "value": 1000,
+      "fixed": true
+    },
+    {
+      "id": "aL",
+      "type": "ammeter",
+      "x": 7,
+      "y": 8,
+      "rot": 90,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 12,
+        "y": 10
+      },
+      "to": {
+        "x": 12,
+        "y": 12
+      }
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 2,
+        "y": 8
+      },
+      "to": {
+        "x": 2,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 12,
+        "y": 8
+      },
+      "to": {
+        "x": 12,
+        "y": 6
+      }
+    },
+    {
+      "id": "fw5",
+      "from": {
+        "x": 2,
+        "y": 4
+      },
+      "to": {
+        "x": 3,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw6",
+      "from": {
+        "x": 5,
+        "y": 4
+      },
+      "to": {
+        "x": 7,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw7",
+      "from": {
+        "x": 7,
+        "y": 4
+      },
+      "to": {
+        "x": 9,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw8",
+      "from": {
+        "x": 11,
+        "y": 4
+      },
+      "to": {
+        "x": 12,
+        "y": 4
+      }
+    },
+    {
+      "id": "fw9",
+      "from": {
+        "x": 7,
+        "y": 10
+      },
+      "to": {
+        "x": 7,
+        "y": 12
+      }
+    }
+  ],
+  "probes": [
+    {
+      "kind": "current",
+      "fixedPartId": "a1",
+      "label": "I₁"
+    },
+    {
+      "kind": "current",
+      "fixedPartId": "a2",
+      "label": "I₂"
+    },
+    {
+      "kind": "current",
+      "fixedPartId": "aL",
+      "label": "短絡電流"
+    }
+  ],
+  "limits": {
+    "resistor": 0
+  },
+  "hints": [
+    "OUT と電流計の上を導線でつなぎます。"
+  ],
+  "circuitName": "短絡電流の測定",
+  "reference": {
+    "parts": [],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 7,
+          "y": 4
+        },
+        "to": {
+          "x": 7,
+          "y": 8
+        }
+      }
+    ]
+  },
+  "lesson": true
+}

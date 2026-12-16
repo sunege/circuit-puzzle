@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 168">
+  <path d="M50 26 H271 M50 142 H271" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M50 26 V36" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M50 36 L60 41 L40 51 L60 61 L40 71 L60 81 L40 91 L50 96" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="67" y="64" font-size="13" font-weight="700" class="il-f-ink">R₁</text>
+  <text x="67" y="81" font-size="13" font-weight="700" class="il-f-ink">1 kΩ</text>
+  <path d="M50 96 V142" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M50 104 V134" class="il-f-none il-s-flow" stroke-width="5"/>
+  <text x="62" y="124" font-size="13" font-weight="700" class="il-f-flow">導線(0 V)</text>
+  <path d="M152 26 V36" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M152 36 L162 41 L142 51 L162 61 L142 71 L162 81 L142 91 L152 96" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="169" y="64" font-size="13" font-weight="700" class="il-f-ink">R₂</text>
+  <text x="169" y="81" font-size="13" font-weight="700" class="il-f-ink">1 kΩ</text>
+  <path d="M152 96 V142" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M152 104 V134" class="il-f-none il-s-flow" stroke-width="5"/>
+  <text x="164" y="124" font-size="13" font-weight="700" class="il-f-flow">導線(0 V)</text>
+  <circle cx="152" cy="26" r="4" class="il-f-ink"/>
+  <circle cx="152" cy="142" r="4" class="il-f-ink"/>
+  <circle cx="276" cy="26" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <circle cx="276" cy="142" r="4.5" class="il-f-card il-s-ink" stroke-width="2.5"/>
+  <text x="286" y="31" font-size="13" font-weight="700" class="il-f-accent">OUT</text>
+  <text x="286" y="147" font-size="13" font-weight="700" class="il-f-ink">GND</text>
+</svg>

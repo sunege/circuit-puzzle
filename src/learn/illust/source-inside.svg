@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <rect x="10" y="10" width="176" height="160" rx="8" class="il-f-none il-s-accent" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="98" y="160" font-size="13" font-weight="700" text-anchor="middle" class="il-f-accent">電源</text>
+  <path d="M50 80 V40 H80 M140 40 H256 V58 M256 118 V140 H50 V89" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M80 40 L85 30 L95 50 L105 30 L115 50 L125 30 L135 50 L140 40" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M35 80 H65" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M42 89 H58" class="il-f-none il-s-ink" stroke-width="5"/>
+  <text x="30" y="77" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">+</text>
+  <path d="M256 58 L266 63 L246 73 L266 83 L246 93 L266 103 L246 113 L256 118" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="110" y="66" font-size="14" font-weight="700" text-anchor="middle" class="il-f-ink">R₀</text>
+  <text x="72" y="90" font-size="14" font-weight="700" class="il-f-ink">E₀</text>
+  <text x="276" y="93" font-size="13" font-weight="700" class="il-f-ink">負荷</text>
+  <circle cx="206" cy="40" r="4" class="il-f-ink"/>
+  <circle cx="206" cy="140" r="4" class="il-f-ink"/>
+  <path d="M206 86 L206.0 59.0" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="206,48 213.0,59.0 199.0,59.0" class="il-f-accent"/>
+  <path d="M206 82 L206.0 121.0" class="il-f-none il-s-accent" stroke-width="2.5"/>
+  <polygon points="206,132 199.0,121.0 213.0,121.0" class="il-f-accent"/>
+  <text x="216" y="95" font-size="15" font-weight="700" font-style="italic" class="il-f-accent">V</text>
+  <path d="M212 24 L239.0 24.0" class="il-f-none il-s-flow" stroke-width="3"/>
+  <polygon points="250,24 239.0,31.0 239.0,17.0" class="il-f-flow"/>
+  <text x="200" y="29" font-size="15" font-weight="700" font-style="italic" text-anchor="end" class="il-f-flow">I</text>
+</svg>
