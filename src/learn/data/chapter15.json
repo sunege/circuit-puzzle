@@ -1970,15 +1970,11 @@
           "kind": "number",
           "title": "カットオフ",
           "figure": {
-            "kind": "circuit",
-            "stage": 745,
-            "show": "reference",
-            "highlight": [
-              "p1",
-              "p2"
-            ]
+            "kind": "illust",
+            "name": "coupling-hpf",
+            "alt": "検波の出力からコンデンサ 0.22 µF を通って + 入力につながり、+ 入力と GND の間に 2 kΩ の抵抗が入ったハイパスフィルタの図"
           },
-          "question": "0.22 µF と 2 kΩ のカットオフ周波数は何 Hz?",
+          "question": "コンデンサ 0.22 µF と抵抗 2 kΩ でつくるハイパスフィルタのカットオフ周波数は何 Hz?",
           "unit": "Hz",
           "answer": 362,
           "hint": "$RC$ = 0.22 µF × 2 kΩ = 0.44 ms。$\\frac{1}{2\\pi \\times 0.00044}$。",
@@ -1989,35 +1985,45 @@
           "kind": "number",
           "title": "声はどれだけ通る",
           "figure": {
-            "kind": "bode",
-            "curves": [
+            "kind": "pair",
+            "figures": [
               {
-                "num": [
-                  "R*C",
-                  0
-                ],
-                "den": [
-                  "R*C",
-                  1
-                ],
-                "label": "結合 C"
-              }
-            ],
-            "fMin": 10,
-            "fMax": 10000,
-            "params": {
-              "R": 2000,
-              "C": 2.2e-07
-            },
-            "gain": "ratio",
-            "marks": [
+                "kind": "illust",
+                "name": "coupling-hpf",
+                "alt": "検波の出力からコンデンサ 0.22 µF を通って + 入力につながり、+ 入力と GND の間に 2 kΩ の抵抗が入ったハイパスフィルタの図"
+              },
               {
-                "f": 500,
-                "text": "声 500 Hz"
+                "kind": "bode",
+                "curves": [
+                  {
+                    "num": [
+                      "R*C",
+                      0
+                    ],
+                    "den": [
+                      "R*C",
+                      1
+                    ],
+                    "label": "結合 C"
+                  }
+                ],
+                "fMin": 10,
+                "fMax": 10000,
+                "params": {
+                  "R": 2000,
+                  "C": 2.2e-07
+                },
+                "gain": "ratio",
+                "marks": [
+                  {
+                    "f": 500,
+                    "text": "声 500 Hz"
+                  }
+                ]
               }
             ]
           },
-          "question": "声 500 Hz での $|H|$ は?($\\frac{f}{f_\\mathrm{c}}$ = 1.38、$\\sqrt{1 + 1.38^2}$ ≒ 1.70)",
+          "question": "前の問題の $f_\\mathrm{c}$ = 362 Hz のフィルタで、声 500 Hz での $|H|$ は?($\\frac{f}{f_\\mathrm{c}}$ = 1.38、$\\sqrt{1 + 1.38^2}$ ≒ 1.70)",
           "unit": "倍",
           "answer": 0.81,
           "hint": "$|H| = \\frac{\\omega RC}{\\sqrt{1 + (\\omega RC)^2}}$、$\\omega RC = \\frac{f}{f_\\mathrm{c}}$。",
@@ -2075,7 +2081,8 @@
             "probes": [
               "+ 入力"
             ],
-            "fromS": 0.002
+            "fromS": 0.002,
+            "caption": "いまの 0.22 µF のときの + 入力の電圧(0 V を中心に揺れる。アンプに入る電圧)"
           },
           "question": "0.22 µF のかわりに 10 µF にすると、ゲームの 6 ms では?",
           "options": [
@@ -2103,7 +2110,8 @@
             "set": {
               "p1": 1e-05
             },
-            "fromS": 0.002
+            "fromS": 0.002,
+            "caption": "10 µF にしたときの OUT(スピーカーにかかる電圧)。直流が抜けきらず、0.2〜6.7 V に偏る"
           }
         },
         {
@@ -2116,7 +2124,8 @@
             "probes": [
               "OUT"
             ],
-            "fromS": 0.002
+            "fromS": 0.002,
+            "caption": "0.22 µF のときの OUT(スピーカーにかかる電圧)。0 V を中心に揺れ、平均は 0 V"
           },
           "body": [
             "0.22 µF なら、OUT は −1.9〜+3.2 V で、平均は 0 V です。直流 0.81 V が 5.7 倍(4.6 V)でスピーカーに流れると $\\frac{4.6^2}{8}$ = 2.6 W で、音にならないのに焼けてしまいます。",

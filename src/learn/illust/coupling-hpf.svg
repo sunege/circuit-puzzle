@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <rect x="6" y="36" width="92" height="48" rx="4" class="il-f-soft il-s-line" stroke-width="2"/>
+  <text x="52" y="56" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">検波の出力</text>
+  <text x="52" y="74" font-size="12" text-anchor="middle" class="il-f-ink">直流 + 声</text>
+  <path d="M98 60 H134 M146 60 H256" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <path d="M134 40 V80 M146 40 V80" class="il-f-none il-s-ink" stroke-width="3"/>
+  <text x="140" y="30" font-size="14" font-weight="700" text-anchor="middle" class="il-f-ink">C = 0.22 µF</text>
+  <text x="262" y="65" font-size="14" font-weight="700" class="il-f-ink">+ 入力</text>
+  <circle cx="218" cy="60" r="3.5" class="il-f-ink"/>
+  <path d="M218 60 V84 L228 90 L208 102 L228 114 L208 126 L218 132 V164" class="il-f-none il-s-ink" stroke-width="2.5"/>
+  <text x="240" y="113" font-size="14" font-weight="700" class="il-f-ink">R = 2 kΩ</text>
+  <text x="218" y="188" font-size="14" font-weight="700" text-anchor="middle" class="il-f-ink">GND</text>
+</svg>
