@@ -90,6 +90,14 @@ describe('bodeData', () => {
     expect(d.fTicks.map((t) => t.label)).toEqual(['20k', '30k', '40k']);
     expect(freqLabel(1e6)).toBe('1M');
   });
+
+  it('2 倍未満の拡大図は、等間隔の目盛りに札', () => {
+    const d = bodeData({ kind: 'bode', curves: [lc], fMin: 24300, fMax: 25200 });
+    const labels = d.fTicks.map((t) => t.label);
+    expect(labels.length).toBeGreaterThanOrEqual(3);
+    expect(labels).toEqual(['24.4k', '24.6k', '24.8k', '25k', '25.2k']);
+    expect(d.fTicks.every((t) => t.value >= 24300 && t.value <= 25200)).toBe(true);
+  });
 });
 
 describe('検証', () => {
@@ -109,7 +117,7 @@ describe('検証', () => {
   });
 
   it('理由つきで不正', () => {
-    bad({ fMax: 15 }, /2 倍以上/);
+    bad({ fMax: 10.05 }, /1.01 倍以上/);
     bad({ fMin: 0 }, /fMin は 0 より大きい/);
     bad({ fMax: 1e8 }, /1e6 倍以下/);
     bad({ curves: [{ num: [1], den: [0, 1] }] }, /den\[0\] は 0 にできません/);

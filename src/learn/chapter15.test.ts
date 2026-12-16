@@ -47,7 +47,7 @@ describe('第 15 章のデータ', () => {
   });
   it('単元とカードの数・解ける面・前提の単元', () => {
     expect(allChapters()[14]!.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 9, 8, 7, 6, 7, 6, 8]);
+    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([9, 9, 9, 7, 6, 7, 6, 8]);
     expect(LESSONS.map((id) => getLesson(id).stages)).toEqual([[86], [86], [87, 91], [88], [89, 91], [90], [91], []]);
     expect(LESSONS.map((id) => getLesson(id).prereq)).toEqual([
       ['c13-trig'],
@@ -71,7 +71,7 @@ describe('第 15 章の図の数値', () => {
     expect(m[1]!).toBeGreaterThan(5 * m[2]!);
   });
   it('15-3: A 局と B 局(742)', () => {
-    const d = tweakOf('c15-q', 4);
+    const d = tweakOf('c15-q', 5);
     near(maxima(d)[0]!, 1.313, 0.03);
     near(minima(d)[0]!, -1.399, 0.03);
     near(maxima(d)[1]!, 2.706, 0.03);

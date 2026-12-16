@@ -68,6 +68,7 @@ export function part(v: unknown, path: string): PlacedPart {
   if (o.value !== undefined) p.value = num(o.value, `${path}.value`);
   if (o.setting !== undefined) p.setting = num(o.setting, `${path}.setting`); // 範囲は validateBoard が確かめる
   if (o.params !== undefined) p.params = readSourceParams(o.params, `${path}.params`, fail);
+  if (o.label !== undefined) p.label = str(o.label, `${path}.label`); // 部品の文字の置き換え(「学ぶ」の面の固定部品)
   if (o.tracer !== undefined && p.type === 'tracer') p.tracer = readTracerParams(o.tracer); // T292。壊れた欄は既定に直す
   if (o.pen !== undefined && p.type === 'pen') p.pen = readPenParams(o.pen); // T297
   if (o.timing !== undefined) {

@@ -79,6 +79,8 @@ export interface PlacedPart {
   /** switch・spdt だけが持つ。時刻を決められる面で、最初の状態と切り替える時刻(T70)。 */
   timing?: SwitchTiming;
   fixed?: boolean; // ステージが置いた固定部品
+  /** 部品の文字(値の札)を、この文字に置き換える。「学ぶ」の面の固定部品が、長くなる信号源の札を短くするために使う。 */
+  label?: string;
 }
 export interface Wire {
   id: string;

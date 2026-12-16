@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getLessonStage } from '../../learn/stages';
 import { getStage } from '../../stages';
 import { LAB_STAGE } from '../../stages/lab';
 import { addPart, withFixedParts } from '../../board/model';
@@ -61,6 +62,14 @@ describe('信号源の文字(T43)', () => {
     const label = anns.get(src.id)?.label;
     expect(label?.text).toBe('交流 ±5 V・10 Hz');
     expect(partLabelText(src)).toBe('交流 ±5 V・10 Hz');
+  });
+
+  it('部品に label があれば、その文字に置き換わる(単元 742 の A 局・B 局)', () => {
+    const stage = getLessonStage(742);
+    const src = stage.fixedParts.find((p) => p.type === 'acSource');
+    if (!src) throw new Error('742 に信号源がありません');
+    expect(partLabelText(src)).toBe('A局・B局の信号');
+    expect(partLabelText({ ...src, label: undefined })).toContain('AM');
   });
 
   it('文字の大きさは全角を広く数え、行の数で高くなる', () => {

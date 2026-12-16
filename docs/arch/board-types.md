@@ -20,6 +20,7 @@ export interface PlacedPart {
   pen?: PenParams;                               // pen だけ。絵(格子点の列)・周の数
   timing?: SwitchTiming;                         // switch・spdt だけ。時刻を決められる面での最初の状態と切り替える時刻
   fixed?: boolean;                               // ステージが置いた固定部品
+  label?: string;                                // 部品の文字(値の札)の置き換え。単元の面の固定部品が、長い信号源の札を短くする(`partLabelText`)
 }
 /** start: switch は 0 = 開・1 = 閉、spdt は 0 = a(上)・1 = b(下)。flips: 切り替える時刻 [s](強い昇順・0 より大きい・`TIMING_VALID_STEP_S` = 0.05 の倍数・最大 MAX_FLIPS = 4 個。UI で動かす刻みは `TIMING_STEP_S` = 0.1) */
 export interface SwitchTiming { start: 0 | 1; flips: number[] }

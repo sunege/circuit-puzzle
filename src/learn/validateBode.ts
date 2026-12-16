@@ -43,7 +43,7 @@ export function bodeFigure(o: Record<string, unknown>, path: string): BodeFigure
   const fMin = num(o.fMin, `${path}.fMin`);
   const fMax = num(o.fMax, `${path}.fMax`);
   if (!(fMin > 0)) fail(`${path}.fMin`, 'は 0 より大きい数でなければなりません');
-  if (!(fMax / fMin >= 2 && fMax / fMin <= 1e6)) fail(`${path}.fMax`, 'は fMin の 2 倍以上 1e6 倍以下でなければなりません');
+  if (!(fMax / fMin >= 1.01 && fMax / fMin <= 1e6)) fail(`${path}.fMax`, 'は fMin の 1.01 倍以上 1e6 倍以下でなければなりません');
   const inRange = (v: unknown, p: string): number => {
     const f = num(v, p);
     if (f < fMin || f > fMax) fail(p, `は ${fMin}〜${fMax} でなければなりません`);

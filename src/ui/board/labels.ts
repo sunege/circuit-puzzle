@@ -73,6 +73,7 @@ function hits(r: Rect, o: Obstacle): boolean {
 
 /** 部品の文字(値。信号源は種類と大きさ、可変抵抗・可変コンデンサは今の効き方)。なければ空文字。 */
 export function partLabelText(part: PlacedPart): string {
+  if (part.label !== undefined) return part.label;
   if (part.type === 'acSource' && part.params) return formatSource(part.params);
   if (part.type === 'keyboard') return formatKeyboard(part.params ?? DEFAULT_KEYBOARD_PARAMS);
   if (part.type === 'tracer') return formatTracer(part.tracer ?? DEFAULT_TRACER_PARAMS);

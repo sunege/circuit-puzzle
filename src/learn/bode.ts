@@ -123,8 +123,10 @@ export function freqLabel(f: number): string {
   return `${Number((f / div).toPrecision(10))}${unit}`;
 }
 
-/** 10 のべきに札、2〜9 倍は線だけ。範囲が狭く 10 のべきの札が 2 本に満たないときは全部に札(描く側で重なりを間引く) */
+/** 10 のべきに札、2〜9 倍は線だけ。範囲が狭く 10 のべきの札が 2 本に満たないときは全部に札(描く側で重なりを間引く)。fMax が fMin の 2 倍未満なら等間隔の目盛り */
 function freqTicks(fMin: number, fMax: number): FreqTick[] {
+  // 2 倍に満たない狭い範囲(拡大図)は、10 のべきの目盛りがないので、等間隔の目盛りに札を付ける
+  if (fMax / fMin < 2) return ticksBetween(fMin, fMax).map((t) => ({ value: t.value, label: freqLabel(t.value), major: true }));
   const out: FreqTick[] = [];
   for (let n = Math.floor(Math.log10(fMin)) - 1; n <= Math.floor(Math.log10(fMax)) + 1; n++) {
     for (let k = 1; k <= 9; k++) {

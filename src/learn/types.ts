@@ -189,7 +189,7 @@ export interface BodeFigure {
   curves: BodeCurve[]; // 1〜3 個
   params?: Record<string, number>;
   fMin: number; // [Hz]。0 より大きい
-  fMax: number; // [Hz]。fMax / fMin は 2〜1e6
+  fMax: number; // [Hz]。fMax / fMin は 1.01〜1e6(2 倍未満は拡大図で、目盛りは等間隔)
   gain?: 'db' | 'ratio'; // 縦軸: dB(既定)か倍
   phase?: true; // 下に位相のグラフ(度)も描く
   marks?: { f: number; text: string }[]; // 0〜3 個。縦の破線

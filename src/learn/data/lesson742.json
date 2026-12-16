@@ -27,6 +27,7 @@
     {
       "id": "v1",
       "type": "acSource",
+      "label": "A局・B局の信号",
       "x": 4,
       "y": 8,
       "rot": 90,
