@@ -124,7 +124,10 @@ describe('第 18 章の図の数値', () => {
     }
   });
   it('18-5: ADSR(773)', () => {
-    const data = waveOf('c18-adsr', 1);
+    // 1 枚目は ADSR の形の挿し絵と ENV の波形を並べた図
+    const first = figure('c18-adsr', 1, 'pair').figures[1];
+    if (first.kind !== 'wave') throw new Error('18-5 の 1 枚目に波形がありません');
+    const data = waveFigureData(getLessonStage(first.stage), first);
     near(maxOf(lineValues(data, 'ENV')), 7.286, 0.02);
     near(at(data, 'ENV', 0.35), 4.783, 0.02);
     expectTweakMax(tweakData('c18-adsr', 9), [7.286, 8.489], 0.02);

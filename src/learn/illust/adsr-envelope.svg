@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 192">
+  <path d="M34 8 V128 H312" class="il-f-none il-s-ink" stroke-width="1.5"/>
+  <text x="29" y="18" font-size="12" text-anchor="end" class="il-f-dim">音量</text>
+  <text x="312" y="121" font-size="12" text-anchor="end" class="il-f-dim">時間</text>
+  <path d="M46 22 V150 M90 22 V150 M146 72 V150 M226 72 V176 M296 128 V150" class="il-f-none il-s-line" stroke-width="1" stroke-dasharray="4 3"/>
+  <path d="M34 128 H46 L90 22 C100 56 118 72 146 72 H226 C236 106 254 128 296 128" class="il-f-none il-s-out" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M47 140 H89 M52 137 L47 140 L52 143 M84 137 L89 140 L84 143" class="il-f-none il-s-accent" stroke-width="1.5"/>
+  <path d="M91 140 H145 M96 137 L91 140 L96 143 M140 137 L145 140 L140 143" class="il-f-none il-s-accent" stroke-width="1.5"/>
+  <path d="M227 140 H295 M232 137 L227 140 L232 143 M290 137 L295 140 L290 143" class="il-f-none il-s-accent" stroke-width="1.5"/>
+  <path d="M168 73 V127 M165 78 L168 73 L171 78 M165 122 L168 127 L171 122" class="il-f-none il-s-accent" stroke-width="1.5"/>
+  <text x="68" y="156" font-size="13" font-weight="700" text-anchor="middle" class="il-f-accent">A</text>
+  <text x="118" y="156" font-size="13" font-weight="700" text-anchor="middle" class="il-f-accent">D</text>
+  <text x="175" y="105" font-size="13" font-weight="700" text-anchor="start" class="il-f-accent">S(高さ)</text>
+  <text x="261" y="156" font-size="13" font-weight="700" text-anchor="middle" class="il-f-accent">R</text>
+  <path d="M46 170 H226" class="il-f-none il-s-ink" stroke-width="4"/>
+  <text x="136" y="187" font-size="12" text-anchor="middle" class="il-f-ink">キーを押している間</text>
+  <text x="232" y="174" font-size="12" text-anchor="start" class="il-f-ink">離す</text>
+</svg>
