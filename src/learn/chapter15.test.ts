@@ -107,6 +107,9 @@ describe('第 15 章の図の数値', () => {
     const plus = figOf('c15-coupling', 2);
     near(minOf(plus, '+ 入力'), -0.3264, 0.03);
     near(maxOf(plus, '+ 入力'), 0.5301, 0.03);
+    const big = figOf('c15-coupling', 6); // 10 µF の OUT(直流が抜けきらない)
+    expect(minOf(big, 'OUT')).toBeGreaterThan(0.1);
+    near(maxOf(big, 'OUT'), 6.7, 0.05);
   });
   it('15-7: 増幅してから検波(746)', () => {
     const d = figOf('c15-preamp', 1);
