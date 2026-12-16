@@ -2,6 +2,7 @@
 import { CATALOG } from '../board/catalog';
 import { roundSetting, timingProblem } from '../board/model';
 import { allStages } from '../stages';
+import { expandRefs, refTable } from './refs';
 import { getLessonStage } from './stages';
 import type { ChapterDef, LessonCard, LessonDef, LessonFigure, TweakOption } from './types';
 import { arr, block, fail, figure, lessonStage, num, obj, rich, richList, str, title, waveFromS } from './validate';
@@ -230,8 +231,10 @@ let cache: ChapterDef[] | null = null;
 
 export function allChapters(): ChapterDef[] {
   if (!cache) {
+    const raw = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6, chapter7, chapter8, chapter9, chapter10, chapter11, chapter12, chapter13, chapter14, chapter15, chapter16, chapter17, chapter18];
+    const table = refTable(raw);
     const seen = new Set<string>();
-    const chapters = [parseChapter(chapter1, seen), parseChapter(chapter2, seen), parseChapter(chapter3, seen), parseChapter(chapter4, seen), parseChapter(chapter5, seen), parseChapter(chapter6, seen), parseChapter(chapter7, seen), parseChapter(chapter8, seen), parseChapter(chapter9, seen), parseChapter(chapter10, seen), parseChapter(chapter11, seen), parseChapter(chapter12, seen), parseChapter(chapter13, seen), parseChapter(chapter14, seen), parseChapter(chapter15, seen), parseChapter(chapter16, seen), parseChapter(chapter17, seen), parseChapter(chapter18, seen)];
+    const chapters = raw.map((c) => parseChapter(expandRefs<unknown>(c, table), seen));
     checkChapterOrder(chapters);
     cache = chapters;
   }

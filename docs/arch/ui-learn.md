@@ -7,6 +7,7 @@
 #### 状態・画面
 
 - 応用編(T317): `ChapterDef.applied?: true`(第 11 章〜。`worlds` が空でよいのはこの章だけ)、`LessonDef.prereq?: string[]`(前に並ぶ単元の id。1〜3 個)。`learn/chapters.ts` の `checkChapterOrder(chapters)`(章の id は 1 から順・応用編のあとに基本は不正。`allChapters` が呼ぶ)。単元の面の id は 700〜799(応用編。`APPLIED_LESSON_STAGE_ID_MIN/MAX`)と 800〜899。画面: 一覧の最初の応用編の章の前に `div.learn-part`(`h2.learn-part-head`・`p.learn-part-lead`)、目次の `sub` は「応用・単元 N」、行に `span.learn-prereq`、単元の 1 枚目のカードの上に `div.learn-prereq-box`(`button.learn-prereq-open`。鍵はない)、ヒントの単元のボタンに `span.hint-lesson-tag`「応用」。CSS は `styles/learnApplied.css`。
+- 番号の参照(T335): `learn/refs.ts` の `refTable(chapters)`・`expandRefs(v, table)`。章の JSON の `[[単元の id]]`(→ 13-7)・`[[章:単元の id]]`(→ 第 13 章)を、`allChapters` が `parseChapter` の前に置き換える。
 - 応用編の章の一覧: 第 11 章「数学 1: 変化と積み重ね」(`chapter11.json`・`worlds: []`・単元 `c11-*` は `stages` が空・単元の面 700〜703。812・814・843 も図に使う)。
   - 第 12 章「電源アダプタ」(`chapter12.json`・`worlds: [9]`・単元 `c12-*`・単元の面 710〜717・挿し絵 `core-flux`)。ワールド 9 の見出しの「学ぶ」と、id 72〜79 のヒントのシートがここを開く。
   - 第 13 章「数学 2: 交流の数学」(`chapter13.json`・`worlds: []`・単元 `c13-*` は `stages` が空・単元の面 720〜722。第 14・15 章の面 730〜737・740〜747 もここで登録した)。図はフェーザ図・関数のグラフ・周波数特性の図を使う。
