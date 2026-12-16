@@ -63,7 +63,7 @@
   - `switchEvents` があるときは盤面内のすべての switch / spdt に同じものを付ける。ないときは部品の `timing` から作る。
   - `partSwitchEvents(part, ctx)`(純粋): switch は start 1 なら `{ t: 0, closed: true }` から始め flips ごとに反転、spdt は start 1 なら `{ t: 0, to: 'b' }` から。timing がなければイベントなし(開・a のまま)。
 - `items.ts`: 手持ちの品物のキー `ItemKey = string`。値を持つ種類は `` `${type}:${String(value)}` ``(例 `resistor:10000`、`battery:1.5`)、持たない種類は `type` だけ(`switch`)。
-  - `itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。ツェナーは電池と同じ「5.1 V」、トランスは「10:1」。`ui/format.ts` が再エクスポートする)。
+  - `itemKey(type, value?)`、`partItemKey(part)`、`defaultItemKey(type)`、`parseItemKey(key): { type; value? } | null`(プレイヤーが置ける種類で、値は候補リストの要素そのもの(と単元の面の値 `LESSON_EXTRA_VALUES`。6 kΩ など。値の格子の桁には足さない。T336)・書き方が `String` と同じ、値の要らない種類に値がない、のときだけ返す)、`itemLabel(key)`(「抵抗 10 kΩ」「スイッチ」)、`formatValue(type, value)`(値の書式。ツェナーは電池と同じ「5.1 V」、トランスは「10:1」。`ui/format.ts` が再エクスポートする)。
 - `history.ts`: `History<T> { past; present; future }` とその関数。`push` は同じ参照なら何もしない。`past` は最大 `HISTORY_LIMIT` = 100 件。
 
 ### 5.5 配線ごとの電流

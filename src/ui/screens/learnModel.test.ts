@@ -17,7 +17,7 @@ describe('learnModel', () => {
   it('答えの文と章の修了数', () => {
     expect(answerText(900, 'Ω')).toBe('答え: 900 Ω');
     expect(answerText(1.414, '')).toBe('答え: 1.414');
-    expect(chapterCountText(3, allChapters()[0].lessons)).toBe('3 / 8 修了');
+    expect(chapterCountText(3, allChapters()[0].lessons)).toBe('3 / 9 修了');
   });
 });
 

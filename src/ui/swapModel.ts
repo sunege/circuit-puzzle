@@ -2,7 +2,7 @@
 import { CATALOG, PART_FAMILIES, familyOf } from '../board/catalog';
 import { hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
-import type { BoardState, PartType, PlacedPart } from '../board/model';
+import type { BoardState, PartType, PlacedPart, ValuedType } from '../board/model';
 import { isFavorite, isInStock } from '../game/progress';
 import type { SaveData } from '../game/progress';
 import { kitHasItem, kitTypeValues } from '../stages/kit';
@@ -60,11 +60,12 @@ export function swapChipInfo(choice: SwapChoice, favorite = false): ValueGridChi
   }
 }
 
-/** 「すべて」のタブに押せる値として並ぶ品物(T253 の ◀ ▶ もこれを使う): part と同じ種類で、今の値か交換できる値(`candidates` と今の値のうち、current または swap のもの)。値の小さい順。 */
+/** 「すべて」のタブに押せる値として並ぶ品物(T253 の ◀ ▶ もこれを使う): part と同じ種類で、今の値か交換できる値(`candidates`・単元の面の `allowedValues`・今の値のうち、current または swap のもの)。値の小さい順。 */
 export function allSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
   const current = partItemKey(part);
   if (!hasItemValue(part.type) || part.value === undefined) return [current];
   const values = new Set<number>(stage.kit ? kitTypeValues(stage.kit, part.type) : (CATALOG[part.type].candidates ?? []));
+  if (stage.lesson === true) for (const v of stage.allowedValues?.[part.type as ValuedType] ?? []) values.add(v); // 単元の面は候補にない値(6 kΩ など)も使う(T336)
   values.add(part.value);
   return [...values]
     .sort((a, b) => a - b)

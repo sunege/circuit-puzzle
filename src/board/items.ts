@@ -34,8 +34,15 @@ export function defaultItemKey(type: PartType): ItemKey {
   return itemKey(type, CATALOG[type].defaultValue);
 }
 
+/** 単元の面の `allowedValues` で使う、候補リストにない値(T336)。値の格子の桁には足さない。新しい値を使う面を作ったらここに足す(テストが落ちる)。 */
+const LESSON_EXTRA_VALUES: Partial<Record<PartType, readonly number[]>> = {
+  battery: [6, 12],
+  resistor: [250, 500, 4000, 6000, 2200000],
+  capacitor: [0.0022],
+};
+
 /**
- * キーを読む。プレイヤーが置ける種類で、値を持つ種類は候補リストにある値(書き方も `String` と同じ)、
+ * キーを読む。プレイヤーが置ける種類で、値を持つ種類は候補リストにある値(と単元の面の値。書き方も `String` と同じ)、
  * 値を持たない種類は値なし、のときだけ返す。それ以外は null。
  */
 export function parseItemKey(key: ItemKey): ParsedItem | null {
@@ -50,7 +57,7 @@ export function parseItemKey(key: ItemKey): ParsedItem | null {
   const value = Number(text);
   if (String(value) !== text) return null;
   const candidates = CATALOG[type].candidates ?? [];
-  const ok = candidates.includes(value) || (type === 'capacitor' && LAB_CAPACITOR_VALUES.includes(value)); // 実験室の小さいコンデンサ(T92)
+  const ok = candidates.includes(value) || (type === 'capacitor' && LAB_CAPACITOR_VALUES.includes(value)) || (LESSON_EXTRA_VALUES[type]?.includes(value) ?? false); // 実験室の小さいコンデンサ(T92)・単元の面の値(T336)
   return ok ? { type, value } : null;
 }
 

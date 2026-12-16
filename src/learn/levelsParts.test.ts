@@ -33,8 +33,8 @@ const overlap = (a: Box, b: Box): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 
 const textW = (t: string, size: number): number => [...t].reduce((w, c) => w + (/[ -~]/.test(c) ? 0.55 : 1) * size, 0);
 
 describe('高さの図の素子(parts)', () => {
-  it('データの高さの図に parts が 25 枚ある', () => {
-    expect(all.length).toBe(25);
+  it('データの高さの図に parts が 26 枚ある', () => {
+    expect(all.length).toBe(26);
   });
   it('validate: parts を読める。個数ちがい・知らない名前はエラー', () => {
     const fig = (parts: unknown): unknown => ({ kind: 'levels', points: [{ label: 'a', v: 1 }, { label: 'b', v: 0 }], steps: ['x'], parts });
@@ -74,7 +74,7 @@ describe('高さの図の素子(parts)', () => {
       expect(k.part.half * 2 + 8).toBeLessThanOrEqual(Math.abs(k.y2 - k.y1) + 1e-6);
     }
   });
-  it('記号の箱が、steps の文字・段の値・名前・図の外と重ならない(25 枚)', () => {
+  it('記号の箱が、steps の文字・段の値・名前・図の外と重ならない(26 枚)', () => {
     for (const f of all) {
       const l = levelsLayout(f);
       const others: Box[] = [];
