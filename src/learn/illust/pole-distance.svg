@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 250">
+  <path d="M14 215 H352" class="il-f-none il-s-ink" stroke-width="2"/>
+  <path d="M150 244 V10" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="352" y="233" font-size="13" font-weight="700" text-anchor="end" class="il-f-dim">σ</text>
+  <text x="158" y="18" font-size="13" font-weight="700" text-anchor="start" class="il-f-dim">jω</text>
+  <path d="M65.0 215 L150 215.0" class="il-f-none il-s-out" stroke-width="2.5"/>
+  <circle cx="150" cy="215.0" r="4.5" class="il-f-out"/>
+  <text x="162" y="197.0" font-size="12" font-weight="700" text-anchor="start" class="il-f-ink">ω = 0</text>
+  <text x="234" y="197.0" font-size="12" text-anchor="start" class="il-f-dim">距離 1000</text>
+  <text x="234" y="210.0" font-size="12" font-weight="700" text-anchor="start" class="il-f-ink">→ 1 倍</text>
+  <path d="M65.0 215 L150 130.0" class="il-f-none il-s-out" stroke-width="2.5"/>
+  <circle cx="150" cy="130.0" r="4.5" class="il-f-out"/>
+  <text x="162" y="127.0" font-size="12" font-weight="700" text-anchor="start" class="il-f-ink">ω = 1000</text>
+  <text x="234" y="127.0" font-size="12" text-anchor="start" class="il-f-dim">距離 1414</text>
+  <text x="234" y="142.0" font-size="12" font-weight="700" text-anchor="start" class="il-f-ink">→ 0.707 倍</text>
+  <path d="M65.0 215 L150 45.0" class="il-f-none il-s-out" stroke-width="2.5"/>
+  <circle cx="150" cy="45.0" r="4.5" class="il-f-out"/>
+  <text x="162" y="42.0" font-size="12" font-weight="700" text-anchor="start" class="il-f-ink">ω = 2000</text>
+  <text x="234" y="42.0" font-size="12" text-anchor="start" class="il-f-dim">距離 2236</text>
+  <text x="234" y="57.0" font-size="12" font-weight="700" text-anchor="start" class="il-f-ink">→ 0.447 倍</text>
+  <path d="M59.0 209 L71.0 221 M59.0 221 L71.0 209" class="il-f-none il-s-hot" stroke-width="3"/>
+  <text x="65.0" y="237" font-size="12" font-weight="700" text-anchor="middle" class="il-f-hot">極 −1000</text>
+</svg>

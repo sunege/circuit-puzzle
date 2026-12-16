@@ -1995,7 +1995,7 @@
               "tex": "H = \\frac{\\dot{V}_\\mathrm{out}}{\\dot{V}_\\mathrm{in}} = \\frac{\\dot{Z}_C}{R + \\dot{Z}_C} = \\frac{\\frac{1}{j\\omega C}}{R + \\frac{1}{j\\omega C}} = \\frac{1}{1 + j\\omega RC}",
               "caption": "分母と分子に jωC を掛ける"
             },
-            "$H$ を**伝達関数**(transfer function)といいます。周波数で値が変わる複素数です。"
+            "$H$ を**伝達関数**(transfer function)といいます。周波数で値が変わる複素数です。ここでは入力が sin のときの形で、どんな入力にも使える形は 16-5 で作ります。"
           ]
         },
         {

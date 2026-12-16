@@ -44,7 +44,7 @@ describe('第 16 章のデータ', () => {
   });
   it('単元とカードの数・前提の単元', () => {
     expect(allChapters()[15]!.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([8, 7, 8, 8, 7, 7, 7, 8]);
+    expect(LESSONS.map((id) => getLesson(id).cards.length)).toEqual([8, 7, 8, 8, 13, 10, 8, 9]);
     expect(LESSONS.map((id) => getLesson(id).stages)).toEqual(LESSONS.map(() => []));
     expect(LESSONS.map((id) => getLesson(id).prereq)).toEqual([
       ['c13-trig'],
@@ -65,7 +65,7 @@ describe('第 16 章のデータ', () => {
         if ('figure' in card && card.figure) n[card.figure.kind] = (n[card.figure.kind] ?? 0) + 1;
       }
     }
-    expect(n['poles']).toBe(8);
+    expect(n['poles']).toBe(9);
     expect(n['response']).toBe(5);
     expect(n['spectrum']).toBe(3);
   });
@@ -102,7 +102,7 @@ describe('第 16 章の図の数値', () => {
     near(waveAt('c16-sdomain', 7, 'ローパス', 0.002), 0.8646, 0.02);
   });
   it('16-7: 応答の図の測った点が線に乗る', () => {
-    for (const card of [1, 3]) {
+    for (const card of [1, 4]) {
       const fig = figure('c16-step', card, 'response');
       const d = responseData(fig);
       expect(fig.points!.length).toBeGreaterThan(0);
@@ -111,6 +111,32 @@ describe('第 16 章の図の数値', () => {
         expect(Math.abs(p.y - y), `${card} 枚目 t=${p.t}: 丸 ${p.y}・線 ${y}`).toBeLessThanOrEqual(0.01);
       }
     }
+  });
+  it('16-7: sin を入れた直後の式(H 倍の sin + 回路自身の波)が 722 の計算と合う', () => {
+    const stage = getLessonStage(722);
+    const d = waveFigureData(stage, { kind: 'wave', stage: 722, show: 'reference', probes: ['OUT'] });
+    const out = d.lines[0]!.values;
+    const w = 2 * Math.PI;
+    const tau = 0.1;
+    const gain = 1 / Math.hypot(1, w * tau);
+    near(5 * gain, 4.234, 0.001);
+    near(Math.atan(w * tau), 0.561, 0.001);
+    near((5 * w * tau) / (1 + (w * tau) ** 2), 2.252, 0.001);
+    for (const t of [0.05, 0.1, 0.2, 0.3, 0.5, 1, 1.5]) {
+      const y = 4.234 * Math.sin(w * t - 0.561) + 2.252 * Math.exp(-10 * t);
+      expect(Math.abs(sampleAt(d.times, out, t) - y), `t=${t}`).toBeLessThanOrEqual(0.08);
+    }
+  });
+  it('16-6・16-8: 極からの距離で読んだ倍率が H(jω) と合う', () => {
+    for (const [w, gain] of [[0, 1], [1000, 0.707], [2000, 0.447], [3000, 0.316]] as const) {
+      near(1000 / Math.hypot(1000, w), gain, 0.002);
+    }
+    const im = Math.sqrt(1e6 - 100 ** 2);
+    const d1 = Math.hypot(100, 1000 - im);
+    const d2 = Math.hypot(100, 1000 + im);
+    near(d1, 100, 0.002);
+    near(d2, 1997, 0.002);
+    near(1e6 / (d1 * d2), 5, 0.001);
   });
   it('16-8: R を変えると行き過ぎが変わる(752)', () => {
     const card = getLesson('c16-q').cards[4] as TweakCard;

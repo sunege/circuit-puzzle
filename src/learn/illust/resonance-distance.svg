@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 270">
+  <path d="M30 135 H330" class="il-f-none il-s-ink" stroke-width="2"/>
+  <path d="M170 264 V6" class="il-f-none il-s-ink" stroke-width="2"/>
+  <text x="330" y="153" font-size="13" font-weight="700" text-anchor="end" class="il-f-dim">σ</text>
+  <text x="178" y="13" font-size="13" font-weight="700" text-anchor="start" class="il-f-dim">jω</text>
+  <text x="252" y="213" font-size="12" text-anchor="start" class="il-f-dim">半径 ω₀</text>
+  <circle cx="170" cy="135" r="105.0" class="il-f-none il-s-dim" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <path d="M159.5 239.5 L170 30.0" class="il-f-none il-s-out" stroke-width="2.5"/>
+  <path d="M159.5 30.5 L170 30.0" class="il-f-none il-s-out2" stroke-width="4"/>
+  <path d="M153.5 24.5 L165.5 36.5 M153.5 36.5 L165.5 24.5" class="il-f-none il-s-hot" stroke-width="3"/>
+  <path d="M153.5 233.5 L165.5 245.5 M153.5 245.5 L165.5 233.5" class="il-f-none il-s-hot" stroke-width="3"/>
+  <circle cx="170" cy="30.0" r="4.5" class="il-f-out"/>
+  <text x="182" y="32.0" font-size="12" font-weight="700" text-anchor="start" class="il-f-ink">s = jω₀(ω = 1000)</text>
+  <text x="147.5" y="24.525000000000006" font-size="12" font-weight="700" text-anchor="end" class="il-f-hot">極 p₁</text>
+  <text x="147.5" y="60.525000000000006" font-size="12" font-weight="700" text-anchor="end" class="il-f-out2">d₁ ≒ 100</text>
+  <text x="147.5" y="253.475" font-size="12" font-weight="700" text-anchor="end" class="il-f-hot">極 p₂</text>
+  <text x="154" y="167" font-size="12" font-weight="700" text-anchor="end" class="il-f-out">d₂ ≒ 1997</text>
+</svg>

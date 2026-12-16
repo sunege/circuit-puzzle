@@ -12,7 +12,7 @@
   - 第 13 章「数学 2: 交流の数学」(`chapter13.json`・`worlds: []`・単元 `c13-*` は `stages` が空・単元の面 720〜722。第 14・15 章の面 730〜737・740〜747 もここで登録した)。図はフェーザ図・関数のグラフ・周波数特性の図を使う。
   - 第 14 章「オーディオアンプ」(`chapter14.json`・`worlds: [10]`・単元 `c14-*`・単元の面 730〜737)。ワールド 10 の見出しの「学ぶ」と、id 80〜85 のヒントのシートがここを開く。
   - 第 15 章「AM ラジオ」(`chapter15.json`・応用編・`worlds: [11]`・単元 `c15-*`・単元の面 740〜747・挿し絵 `tuner-divider`・`coupling-hpf`・`superhet-idea`・`superhet-flow`・`superhet-shift`・`superhet-image`)。ワールド 11 の見出しの「学ぶ」と、id 86〜91 のヒントのシートがここを開く。
-  - 第 16 章「数学 3: フーリエとラプラス」(`chapter16.json`・応用編・`worlds: []`・単元 `c16-*` は `stages` が空・単元の面 750〜752。第 17・18 章の面 760〜765・770〜777 もここで登録した)。図は極・零点の図・応答の図・スペクトルの図を使う。
+  - 第 16 章「数学 3: フーリエとラプラス」(`chapter16.json`・応用編・`worlds: []`・単元 `c16-*` は `stages` が空・単元の面 750〜752・挿し絵 `s-plane-map`・`pole-distance`・`resonance-distance`。第 17・18 章の面 760〜765・770〜777 もここで登録した)。図は極・零点の図・応答の図・スペクトルの図を使う。
   - 第 17 章「シンセサイザー 1」(`chapter17.json`・応用編・ワールド 12・単元 `c17-*`。単元の面 760〜765)。図は波形・スペクトル・極零点・ボード線図を使う。
   - 第 18 章「シンセサイザー 2」(`chapter18.json`・応用編・ワールド 13・単元 `c18-*`。単元の面 770〜777)。図は波形・応答・極零点・表・記号を使う。
 - 状態(`state.ts`): `ScreenId` に `'learn'`。`AppState.learn: LearnState | null`(`{ lessonId: string | null; card; done: number[] }`。`lessonId` が null なら一覧、`card === cards.length` ならまとめ)。
