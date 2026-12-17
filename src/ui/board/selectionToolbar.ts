@@ -1,7 +1,7 @@
 // 選択中の部品・配線のそばのツールバー(回転・交換・調整・タイミング・削除・説明・信号源)の中身。
 // 動かせる固定部品(T88)は「回転」「? 説明」だけ。実験室の信号源は「設定」(T89)。故障の面の固定部品は「新品に交換」(交換済みは「元の部品に戻す」)「? 説明」(T104・T245)。
 import { CATALOG } from '../../board/catalog';
-import { hasItemValue } from '../../board/items';
+import { formatValue, hasItemValue } from '../../board/items';
 import type { PlacedPart } from '../../board/model';
 import { isSwitchLike } from './selectionPop';
 import { createPartToolbar } from './toolbar';
@@ -65,6 +65,9 @@ export function createSelectionToolbar(on: SelectionToolbarHandlers): PartToolba
       short: dir === -1 ? '小さく' : '大きく',
       visible: (t: ToolbarTarget) => playerPart(t) && t.kind === 'part' && hasItemValue(t.part.type) && t.part.value !== undefined,
       disabledReason: (t: ToolbarTarget) => (t.kind === 'part' ? on.stepReason(t.part, dir) : null),
+      quiet: true, // 説明がボタンのすぐ下の値の文字に重なるため
+      // 「◀」と「▶」の間に今の値を出す(盤の値が指や説明に隠れても分かるように)
+      ...(dir === -1 ? { readout: (t: ToolbarTarget) => (t.kind === 'part' ? formatValue(t.part.type, t.part.value) : null) } : {}),
       onClick: () => on.step(dir),
     })),
     {

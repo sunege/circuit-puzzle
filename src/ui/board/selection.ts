@@ -3,7 +3,7 @@ import type { ItemKey } from '../../board/items';
 import { removePart, removeWire, setPartSetting, setPartTiming } from '../../board/model';
 import type { BoardState, GridPoint } from '../../board/model';
 import { rotateCheck } from '../placement';
-import { isTimingLocked, stageMarkers } from '../../stages/types';
+import { isTimingLocked } from '../../stages/types';
 import { movableFixedPartIds } from '../../stages/fixtures';
 import { pushBoard } from '../state';
 import { openAdjustPopover } from './adjustPopover';
@@ -21,7 +21,8 @@ import { openPartTimingPopover } from './timingPopover';
 import { createSelectionToolbar } from './selectionToolbar';
 import { repairsUsedOf } from '../../stages/fault';
 import { repairHandlers } from './repair';
-import { partAvoidRects, wireAnchor, worldRectToScreen } from './toolbarPlace';
+import { createToolbarHold } from './toolbarHold';
+import { wireAnchor, worldRectToScreen } from './toolbarPlace';
 
 export interface Selection {
   /** トレイで選んだ品物を変える(変わったときだけ描き直してトレイに知らせる)。 */
@@ -112,24 +113,29 @@ export function createSelection(ctx: InteractionCtx): Selection {
 
   const applyConceal = (): void => toolbar.conceal(moving || (pop !== null && barCovered));
 
-  /** ツールバー(と交換のポップアップ)を選択中の部品・配線のそばへ置き直す。 */
+  const hold = createToolbarHold(stage);
+
+  /** ツールバー(と交換のポップアップ)を選択中の部品・配線のそばへ置き直す。部品は、回しても値を変えても同じ場所に出す。 */
   const layoutToolbar = (): void => {
     if (toolbar.el.hidden) return;
     const hostRect = opts.host.getBoundingClientRect();
-    const anchor = anchorInHost(hostRect);
-    const svgRect = opts.svg.getBoundingClientRect();
-    const shown = ctx.override ?? ctx.present();
-    const selPart = ctx.selected ? shown.parts.find((p) => p.id === ctx.selected) : undefined;
-    // 選んだ部品の近くのタグと端子の点も避ける(T58)
-    const near = selPart
-      ? partAvoidRects(selPart, stageMarkers(stage, shown), opts.viewport.getView(), { x: svgRect.left - hostRect.left, y: svgRect.top - hostRect.top })
-      : [];
-    const avoid = (opts.toolbarAvoid?.() ?? [])
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.width > 0 && r.height > 0)
-      .map((r) => ({ x: r.left - hostRect.left, y: r.top - hostRect.top, w: r.width, h: r.height }))
-      .concat(near);
-    toolbar.place(anchor, { w: hostRect.width, h: hostRect.height }, avoid);
+    const area = { w: hostRect.width, h: hostRect.height };
+    const view = opts.viewport.getView();
+    const measure = (): Rect[] =>
+      (opts.toolbarAvoid?.() ?? [])
+        .map((el) => el.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0)
+        .map((r) => ({ x: r.left - hostRect.left, y: r.top - hostRect.top, w: r.width, h: r.height }));
+    const part = ctx.multi || moving ? undefined : selectedPart();
+    if (part) {
+      const svgRect = opts.svg.getBoundingClientRect();
+      const origin = { x: svgRect.left - hostRect.left, y: svgRect.top - hostRect.top };
+      const anchor = worldRectToScreen(hold.anchorOf(part, ctx.present()), view, origin);
+      toolbar.place(anchor, area, hold.avoidOf(view, area, measure));
+    } else {
+      hold.reset();
+      toolbar.place(anchorInHost(hostRect), area, measure());
+    }
     pop?.popover.reposition();
   };
 
@@ -312,6 +318,7 @@ export function createSelection(ctx: InteractionCtx): Selection {
       pop.timing = base.timing;
       if (!isTimingLocked(stage)) pop.timingView?.show(base.timing ?? { start: 0, flips: [] });
     }
+    if (!base) hold.reset();
     const multi = ctx.multi;
     const key = multi
       ? `m|${multi.parts.join(',')}|${multi.wires.join(',')}`

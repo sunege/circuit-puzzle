@@ -11,6 +11,12 @@
   z-index: 2;
 }
 
+/* 部品を選んでいる間に出た知らせ・ショートの警告は、動かないツールバー(z-index 3)の上に重ねる(指の操作は下のボタンへ通る) */
+.board-banner,
+.board-corner:has(> .short-warning:not([hidden])) {
+  z-index: 4;
+}
+
 .board-svg .part.maker-out {
   opacity: 0.35;
 }

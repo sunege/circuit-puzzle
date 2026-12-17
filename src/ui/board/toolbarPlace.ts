@@ -1,7 +1,5 @@
-import { terminalPositions } from '../../board/model';
-import type { Marker, PlacedPart, Wire } from '../../board/model';
-import { CELL, partBox } from './geometry';
-import { markerTagRect } from './labels';
+import type { Wire } from '../../board/model';
+import { CELL } from './geometry';
 import type { Rect } from './geometry';
 import type { Size, ViewState } from './viewState';
 
@@ -31,47 +29,16 @@ export function wireAnchor(wire: Wire): Rect {
   return { x: ((wire.from.x + wire.to.x) / 2) * CELL, y: ((wire.from.y + wire.to.y) / 2) * CELL, w: 0, h: 0 };
 }
 
-/** 端子の点の周りでツールバーを避ける半径(画面 px)。端子を隠すとそこから配線を始められない。 */
-export const TERMINAL_AVOID_R = 12;
-/** 選んだ部品の枠からこの距離(マス)以内のマーカーのタグを避ける。 */
-const TAG_NEAR_CELLS = 2;
-
-/**
- * 選んだ部品のツールバーが避ける長方形(画面 px)。
- * 部品の枠から 2 マス以内のマーカーのタグ(OUT など)と、部品自身の端子の点(半径 12 px)。
- */
-export function partAvoidRects(
-  part: Pick<PlacedPart, 'type' | 'x' | 'y' | 'rot'>,
-  markers: readonly Marker[],
-  view: ViewState,
-  origin: { x: number; y: number } = { x: 0, y: 0 },
-): Rect[] {
-  const box = partBox(part);
-  const near = CELL * TAG_NEAR_CELLS;
-  const out: Rect[] = [];
-  for (const m of markers) {
-    if (m.rail) continue;
-    const t = markerTagRect(m, markers);
-    const hit = t.x0 < box.x + box.w + near && box.x - near < t.x1 && t.y0 < box.y + box.h + near && box.y - near < t.y1;
-    if (hit) out.push(worldRectToScreen({ x: t.x0, y: t.y0, w: t.x1 - t.x0, h: t.y1 - t.y0 }, view, origin));
-  }
-  const r = TERMINAL_AVOID_R;
-  for (const p of terminalPositions(part as PlacedPart)) {
-    const c = worldRectToScreen({ x: p.x * CELL, y: p.y * CELL, w: 0, h: 0 }, view, origin);
-    out.push({ x: c.x - r, y: c.y - r, w: r * 2, h: r * 2 });
-  }
-  return out;
-}
-
 const overlaps = (a: Rect, b: Rect): boolean =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /**
  * ツールバーの左上の位置(表示領域の画面 px)を決める。
- * - 基準(選んだ部品の枠)の上に中央をそろえて出す。上に入らなければ下。
+ * - 基準(選んだ部品を回したときに通る範囲。`toolbarHold.turningBox`)の上に中央をそろえて出す。上に入らなければ下。
  * - 左右にはみ出すなら内側へずらす。
  * - 避ける長方形(右下のボタン群・上端のバナー)に重なるなら、横へずらして避ける。それでも避けられなければ次の候補。
  * - どの候補もだめなら、上に出して表示領域の内側へ押し込む。
+ * 盤の文字や OUT の札は見ない。避けると、回す・値を変えるたびにツールバーが動いて続けて押せないため。
  * 基準が表示領域の外なら null(出さない)。
  */
 export function placeToolbar(anchor: Rect, size: Size, area: Size, avoid: readonly Rect[] = []): ToolbarSpot | null {
@@ -112,6 +79,6 @@ export function placeToolbar(anchor: Rect, size: Size, area: Size, avoid: readon
     if (c.x < pad || c.x > maxX) continue;
     if (free({ x: c.x, y, w: size.w, h: size.h })) return { x: c.x, y, side: c.side };
   }
-  const y = Math.min(Math.max(pad, area.h - pad - size.h), Math.max(pad, anchor.y - gap - size.h));
+  const y = Math.min(Math.max(pad, area.h - pad - size.h), Math.max(pad, candidates[0].y));
   return { x: clampX(cx - size.w / 2), y, side: 'above' };
 }

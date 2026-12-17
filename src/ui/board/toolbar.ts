@@ -29,8 +29,15 @@ export interface ToolbarAction {
   visible(target: ToolbarTarget): boolean;
   /** 押せないとき、その理由(title・aria-label に添える)。押せるなら null。 */
   disabledReason?(target: ToolbarTarget): string | null;
+  /** title(マウスを置くと出る説明)を、押せない理由があるときだけにするか。説明が盤の値の文字に重なるボタンで使う。 */
+  quiet?: boolean;
+  /** ボタンのすぐ右に出す文字(今の値など。押せない)。null なら出さない。 */
+  readout?(target: ToolbarTarget): string | null;
   onClick(target: ToolbarTarget): void;
 }
+
+/** ボタンがこの数以上なら、スマホ幅に収まるよう幅を詰める(`.part-toolbar.many`)。 */
+const MANY_BUTTONS = 7;
 
 export interface PartToolbar {
   /** `.part-toolbar`。`.board-area` の中に入れる(絶対配置)。 */
@@ -66,9 +73,10 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
     button.addEventListener('click', () => {
       if (target) a.onClick(target);
     });
-    return { action: a, button, text, icon };
+    const readout = a.readout ? h('output', { class: 'tool-value', 'data-readout': a.id }) : null;
+    return { action: a, button, text, icon, readout };
   });
-  const row = h('div', { class: 'tool-row', role: 'toolbar', 'aria-label': '選んだ部品の操作' }, ...buttons.map((b) => b.button));
+  const row = h('div', { class: 'tool-row', role: 'toolbar', 'aria-label': '選んだ部品の操作' }, ...buttons.flatMap((b) => (b.readout ? [b.button, b.readout] : [b.button])));
   const el = h('div', { class: 'part-toolbar', hidden: '' }, row);
   let side: 'above' | 'below' | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -97,16 +105,22 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
         side = null;
         return;
       }
-      for (const { action, button, text, icon } of buttons) {
+      for (const { action, button, text, icon, readout } of buttons) {
         button.hidden = !action.visible(next);
         const reason = action.disabledReason?.(next) ?? null;
         button.disabled = reason !== null;
         const label = action.text?.(next) ?? action.label;
         text.textContent = action.text ? label : (action.short ?? label);
         icon.textContent = action.iconOf?.(next) ?? action.icon;
-        button.title = reason ?? label;
+        button.title = reason ?? (action.quiet ? '' : label);
         button.setAttribute('aria-label', reason ? `${label}(${reason})` : label);
+        if (readout) {
+          const value = button.hidden ? null : (action.readout?.(next) ?? null);
+          readout.hidden = value === null;
+          readout.textContent = value ?? '';
+        }
       }
+      el.classList.toggle('many', buttons.filter((b) => !b.button.hidden).length >= MANY_BUTTONS);
       relayout();
     },
     place(anchor, area, avoid) {
