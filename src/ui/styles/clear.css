@@ -205,19 +205,20 @@
   font-weight: 700;
 }
 
-/* 実験室の設定のシート: どの行のボタンも同じ大きさ。観測時間は桁ごとに行を改める(lab-chip-first) */
-.lab-settings .lab-chips {
+/* 実験室の設定・信号源のシート: どの行のボタンも同じ大きさ。観測時間と速さは桁ごとに行を改める(lab-chip-first) */
+.lab-grid .lab-chips {
   display: grid;
   grid-template-columns: repeat(var(--lab-cols, 3), minmax(0, 1fr));
 }
 
-.lab-settings .lab-chip {
+.lab-grid .lab-chip {
   padding: 0 var(--space-1);
-  line-height: 1.2; /* 4 列の狭い画面では「小 15×13」を 2 行にする */
+  line-height: 1.2; /* 狭いと「小 15×13」「別の雑音にする」は 2 行。語の途中では折らない */
+  word-break: keep-all;
   font-variant-numeric: tabular-nums;
 }
 
-.lab-settings .lab-chip-first {
+.lab-grid .lab-chip-first {
   grid-column-start: 1;
 }
 

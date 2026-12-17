@@ -74,7 +74,7 @@ export function openLabSettings(host: HTMLElement, store: AppStore, scrollTop = 
   );
   const body = h(
     'div',
-    { class: 'lab-source lab-settings', style: `--lab-cols: ${decades.columns}` },
+    { class: 'lab-source lab-grid', style: `--lab-cols: ${decades.columns}` },
     choiceRow<boolean>(
       'モード',
       [

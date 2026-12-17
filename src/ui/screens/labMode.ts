@@ -3,6 +3,7 @@ import { LAB_AMPLITUDES, LAB_HZS, LAB_MOD_HZS, withCurrentValue, withExtraAmplit
 import type { SourceParams, Wave } from '../../sim/types';
 import { h } from '../dom';
 import { formatHertz } from '../format';
+import { decadeLayout } from '../labSettingsModel';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 
@@ -16,7 +17,7 @@ const WAVE_CHOICES: readonly { wave: Wave; label: string }[] = [
 
 /**
  * 1 行ぶんの選択肢(見出し + 横に並んだボタン)。選ばれているものに aria-pressed を付ける。
- * startsRow が true のボタンは、グリッドに並べるシート(実験室の設定)で行の先頭になる。
+ * startsRow が true のボタンは、グリッドに並べるシート(実験室の設定・信号源)で行の先頭になる。
  */
 export function choiceRow<T>(
   title: string,
@@ -58,7 +59,7 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
     }
     syncNoise();
   };
-  const seedBtn = h('button', { class: 'lab-chip', type: 'button' }, '別の雑音にする');
+  const seedBtn = h('button', { class: 'lab-chip', type: 'button' }, '別の雑音', h('wbr'), 'にする'); // 折るなら「にする」の前
   seedBtn.addEventListener('click', () => set({ seed: newSeed() }));
   const seedRow = h('div', { class: 'lab-row' }, h('span', { class: 'lab-row-title' }, '雑音の種'), h('div', { class: 'lab-chips' }, seedBtn));
   const noiseNote = h('p', { class: 'lab-note' }, '雑音はほとんどが ±大きさ に入ります(実効値はその 1/3)。速さは含まれる成分の上限の目安です');
@@ -74,6 +75,9 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
   const extraHzList = withCurrentValue(LAB_HZS, current.extra?.hz);
   const ampList = withCurrentValue(LAB_AMPLITUDES, current.amplitude);
   const extraAmpList = withCurrentValue(LAB_AMPLITUDES, current.extra?.amplitude);
+  // 速さは桁ごとに行を改める。列は 3 のまま(4 列では「はじいた音」などが折れるので、440 Hz が足された桁は 2 行になる)
+  const hzStarts = decadeLayout(hzList).starts;
+  const extraHzStarts = decadeLayout(extraHzList).starts;
   const modChoices = (now: number | undefined): { value: number | null; label: string }[] => [
     { value: null, label: 'なし' },
     ...withCurrentValue(LAB_MOD_HZS, now).map((f) => ({ value: f, label: `声 ${formatHertz(f)}` })),
@@ -85,7 +89,7 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
   const extraHzRow = choiceRow('足す波の速さ', extraHzList.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.extra?.hz === f, (hz) => {
     cur = withExtraHz(cur, hz);
     onPick(cur);
-  });
+  }, (f) => extraHzStarts.has(f));
   extraHzRow.hidden = cur.extra === undefined;
   const extraRow = choiceRow<number | null>('足す波', [{ value: null, label: 'なし' }, ...extraAmpList.map((a) => ({ value: a, label: `${a} V` }))], (a) => (cur.extra?.amplitude ?? null) === a, (a) => {
     cur = withExtraAmplitude(cur, a);
@@ -93,7 +97,7 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
     extraModRow.hidden = cur.extra === undefined;
     onPick(cur);
     syncHz();
-  });
+  }, (a) => a === extraAmpList[0]); // 「なし」だけの行にして、大きさの並びを「大きさ」の行とそろえる
   const extraModRow = choiceRow<number | null>('足す波の AM', modChoices(current.extra?.mod?.hz), (f) => (cur.extra?.mod?.hz ?? null) === f, (f) => {
     cur = withExtraMod(cur, f);
     onPick(cur);
@@ -103,12 +107,12 @@ export function openLabSource(host: HTMLElement, current: SourceParams, onPick: 
   syncHz();
   const body = h(
     'div',
-    { class: 'lab-source' },
+    { class: 'lab-source lab-grid' },
     choiceRow('波の形', WAVE_CHOICES.map((c) => ({ value: c.wave, label: c.label })), (w) => (cur.wave ?? 'sine') === w, pickWave),
     choiceRow('大きさ', ampList.map((a) => ({ value: a, label: `${a} V` })), (a) => cur.amplitude === a, (amplitude) => set({ amplitude })),
     noiseNote,
     pluckNote,
-    choiceRow('速さ', hzList.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.hz === f, (hz) => set({ hz })),
+    choiceRow('速さ', hzList.map((f) => ({ value: f, label: formatHertz(f) })), (f) => cur.hz === f, (hz) => set({ hz }), (f) => hzStarts.has(f)),
     seedRow,
     modRow,
     extraRow,
