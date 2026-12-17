@@ -60,7 +60,6 @@ export function openIntroSheet(host: HTMLElement, store: AppStore): { close(): v
       h('p', { class: 'sheet-text intro-text' }, card.text),
       h('p', { class: 'intro-dots', role: 'img', 'aria-label': `${index + 1} / ${INTRO_CARDS.length}` }, introDots(index)),
     ];
-    if (last) body.push(h('p', { class: 'intro-note' }, '⚙ の「使い方」で、もう一度見られます。'));
     current = openSheet(host, {
       title: card.title,
       className: 'intro-sheet',

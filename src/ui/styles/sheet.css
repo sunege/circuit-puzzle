@@ -288,13 +288,6 @@ button.coin-chip:active {
   color: var(--accent);
 }
 
-.intro-note {
-  margin: 0 0 var(--space-3);
-  font-size: var(--font-s);
-  color: var(--text-dim);
-  text-align: center;
-}
-
 /* 案内が説明している場所の強調(T279)。暗い幕より手前に出し、枠をゆっくり脈打たせる。押せないようにする */
 .intro-spot {
   position: relative;
