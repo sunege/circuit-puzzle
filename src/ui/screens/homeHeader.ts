@@ -19,7 +19,7 @@ export interface HomeHeader {
 }
 
 /**
- * パズルの一覧と学ぶの一覧のヘッダー(T239): 「回路パズル」・コイン・実験室(回路基板の絵)・ショップ・⚙。
+ * パズルの一覧と学ぶの一覧のヘッダー(T239): 「回路パズル」・コイン・実験室(電池と抵抗の回路の絵)・ショップ・⚙。
  * host は設定のシートを重ねる画面。
  */
 export function homeHeader(store: AppStore, host: () => HTMLElement): HomeHeader {

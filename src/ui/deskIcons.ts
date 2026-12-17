@@ -191,18 +191,12 @@ function pen(): Shape[] {
   ];
 }
 
-/** 回路基板: 緑の板に、中央の IC・各辺 2 本の足からまっすぐ伸びる配線と金のランド・四隅の穴。机の品ではなく、ヘッダーの実験室のボタンの絵。 */
-function circuitBoard(): Shape[] {
-  const lands = [[16.5, 6.25], [23.5, 6.25], [33.75, 16.5], [33.75, 23.5], [23.5, 33.75], [16.5, 33.75], [6.25, 23.5], [6.25, 16.5]];
-  const corners = [[7.25, 7.25], [32.75, 7.25], [32.75, 32.75], [7.25, 32.75]];
+/** 電池と抵抗の回路: 角の丸い配線の輪の上にギザギザの抵抗、下に電池(長い極板と短い極板)。机の品ではなく、ヘッダーの実験室のボタンの絵。 */
+function simpleCircuit(): Shape[] {
   return [
-    rect(2, 2, 36, 36, 'di-pcb di-edge', 5),
-    line('M16.5 14 V6.25 M23.5 14 V6.25 M26 16.5 H33.75 M26 23.5 H33.75 M23.5 26 V33.75 M16.5 26 V33.75 M14 23.5 H6.25 M14 16.5 H6.25', 'di-line di-trace'),
-    line('M16.5 14 V12.5 M23.5 14 V12.5 M26 16.5 H27.5 M26 23.5 H27.5 M23.5 26 V27.5 M16.5 26 V27.5 M14 23.5 H12.5 M14 16.5 H12.5', 'di-line di-pin'),
-    rect(14, 14, 12, 12, 'di-hole di-edge', 1.5),
-    circle(17.3, 17.3, 1.2, 'di-metal'),
-    ...lands.map(([x, y]) => circle(x, y, 2.4, 'di-land')),
-    ...corners.flatMap(([x, y]) => [circle(x, y, 2.6, 'di-land'), circle(x, y, 1.1, 'di-hole')]),
+    line('M16.5 31 H7 Q3 31 3 27 V15 Q3 11 7 11 H9 M31 11 H33 Q37 11 37 15 V27 Q37 31 33 31 H23.5', 'di-line di-thick'),
+    line('M9 11 L11 6.5 L14.6 15.5 L18.2 6.5 L21.8 15.5 L25.4 6.5 L29 15.5 L31 11', 'di-line di-thick'),
+    line('M16.5 23 V39 M23.5 27 V35', 'di-line di-thick'),
   ];
 }
 
@@ -256,9 +250,9 @@ export function deskKitIcon(id: string): SVGSVGElement {
   return svgOf(id, draw);
 }
 
-/** 実験室のボタンの回路基板の絵。 */
+/** 実験室のボタンの回路の絵。 */
 export function labIcon(): SVGSVGElement {
-  return svgOf('lab-board', circuitBoard);
+  return svgOf('lab-circuit', simpleCircuit);
 }
 
 /** 効果音の ON/OFF ボタンのスピーカーの絵。 */

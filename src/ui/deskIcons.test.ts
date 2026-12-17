@@ -87,7 +87,7 @@ describe('動かす部分の目印(T301)', () => {
 });
 
 describe('labIcon', () => {
-  it('実験室の回路基板の絵は飾りの id には入らず、別に作れる', () => {
+  it('実験室の回路の絵は飾りの id には入らず、別に作れる', () => {
     const svg = labIcon() as unknown as FakeEl;
     expect(svg.tagName).toBe('svg');
     expect(svg.getAttribute('viewBox')).toBe('0 0 40 40');
