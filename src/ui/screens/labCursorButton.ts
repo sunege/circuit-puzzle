@@ -1,4 +1,4 @@
-// グラフの見出し行の「カーソル」ボタン(T127。実験室とパズルで使う)。押すたびに水平カーソルが 0 → 1 → 2 → 0 本。
+// グラフの見出し行の水平カーソルのボタン(T127。実験室とパズルで使う)。押すたびに水平カーソルが 0 → 1 → 2 → 0 本。
 import { h } from '../dom';
 import { setGraphIcon } from '../graphIcons';
 import type { GraphGeometry } from '../graph';
@@ -11,16 +11,13 @@ export interface CursorButton {
   sync(noWave: boolean): void;
 }
 
-export function createCursorButton(scope: LabScope, geometry: () => GraphGeometry | null, icon = false): CursorButton {
-  const el = h('button', { class: 'btn graph-hcursor-btn', type: 'button', 'data-action': 'lab-hcursor' }, 'カーソル');
-  if (icon) {
-    el.classList.add('graph-icon-btn');
-    setGraphIcon(el, 'cursor');
-  }
+export function createCursorButton(scope: LabScope, geometry: () => GraphGeometry | null): CursorButton {
+  const el = h('button', { class: 'btn graph-icon-btn graph-hcursor-btn', type: 'button', 'data-action': 'lab-hcursor' });
+  setGraphIcon(el, 'cursor');
   const sync = (noWave: boolean): void => {
     const n = scope.get().cursors.length;
     el.setAttribute('aria-label', `水平カーソル(${n} 本)`);
-    if (icon) el.title = `水平カーソル(${n} 本)`;
+    el.title = `水平カーソル(${n} 本)`;
     el.classList.toggle('on', n > 0);
     el.setAttribute('aria-pressed', String(n > 0));
     el.disabled = noWave;

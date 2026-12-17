@@ -93,6 +93,11 @@
   gap: var(--space-1);
 }
 
+.graph-puzzle-buttons .btn.graph-icon-btn {
+  flex: none;
+  width: var(--tap);
+}
+
 .graph-csv,
 .graph-sound {
   flex: none;

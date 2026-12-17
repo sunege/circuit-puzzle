@@ -53,13 +53,8 @@ const WHEEL_STEP = 60;
 
 export function createLabViewControls(o: LabViewControlsOptions): LabViewControls {
   const d = o.durationS;
-  const el = h('button', { class: 'btn graph-view-btn', type: 'button', 'data-action': 'lab-view', 'aria-expanded': 'false', 'aria-haspopup': 'dialog' }, '表示');
-  if (!o.puzzle) {
-    el.classList.add('graph-icon-btn');
-    el.title = '表示(拡大・移動)';
-    el.setAttribute('aria-label', el.title);
-    setGraphIcon(el, 'view');
-  }
+  const el = h('button', { class: 'btn graph-icon-btn graph-view-btn', type: 'button', 'data-action': 'lab-view', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', 'aria-label': '表示(拡大・移動)', title: '表示(拡大・移動)' });
+  setGraphIcon(el, 'view');
   const btn = (label: string, aria: string, onClick: () => void): HTMLButtonElement => {
     const b = h('button', { class: 'btn lab-view-step', type: 'button', 'aria-label': aria }, label);
     b.addEventListener('click', onClick);

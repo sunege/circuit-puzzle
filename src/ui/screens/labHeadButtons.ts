@@ -33,7 +33,7 @@ export function createLabHeadButtons(
   const view = createLabViewControls(viewOptions);
   const mode = createGraphModeButton(viewOptions);
   const measureBtn = createLabMeasureButton(getMeasurement, viewOptions); // 自動測定(T128)
-  const cursor = createCursorButton(viewOptions.scope, viewOptions.geometry, true); // 水平カーソル(T127)
+  const cursor = createCursorButton(viewOptions.scope, viewOptions.geometry); // 水平カーソル(T127)
   return {
     el: h('span', { class: 'graph-lab-buttons' }, mode.el, view.el, measureBtn.el, cursor.el, sound.el, csv.el),
     sync: () => (csv.sync(), sound.sync(), measureBtn.sync(), view.sync()),
