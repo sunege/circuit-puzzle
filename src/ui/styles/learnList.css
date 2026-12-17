@@ -15,6 +15,12 @@
   height: 28px;
 }
 
+/* ホーム右上の設定の歯車(実験室のヘッダーと同じ絵) */
+.header .btn-icon .desk-icon {
+  width: 26px;
+  height: 26px;
+}
+
 @media (max-width: 559px) {
   .header .home-link-label {
     display: none;

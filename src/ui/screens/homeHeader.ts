@@ -1,6 +1,6 @@
 import { LAB_STAGE_ID } from '../../stages/lab';
 import { createCoinChip } from '../coins';
-import { labIcon, shopIcon } from '../deskIcons';
+import { headerIcon, labIcon, shopIcon } from '../deskIcons';
 import { h } from '../dom';
 import { gotoShop, gotoStage } from '../state';
 import type { AppStore } from '../state';
@@ -19,7 +19,7 @@ export interface HomeHeader {
 }
 
 /**
- * パズルの一覧と学ぶの一覧のヘッダー(T239): 「回路パズル」・コイン・実験室(電池と抵抗の回路の絵)・ショップ(店先の絵)・⚙。
+ * パズルの一覧と学ぶの一覧のヘッダー(T239): 「回路パズル」・コイン・実験室(電池と抵抗の回路の絵)・ショップ(店先の絵)・設定(歯車の絵)。
  * host は設定のシートを重ねる画面。
  */
 export function homeHeader(store: AppStore, host: () => HTMLElement): HomeHeader {
@@ -30,7 +30,7 @@ export function homeHeader(store: AppStore, host: () => HTMLElement): HomeHeader
   lab.addEventListener('click', () => gotoStage(store, LAB_STAGE_ID));
   const shop = link('home-shop', 'open-shop', 'ショップ', shopIcon());
   shop.addEventListener('click', () => gotoShop(store));
-  const settings = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '設定' }, '⚙');
+  const settings = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '設定' }, headerIcon('settings'));
   let sheet: { close(): void } | null = null;
   settings.addEventListener('click', () => {
     sheet?.close();
