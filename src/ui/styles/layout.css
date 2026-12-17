@@ -199,9 +199,18 @@
   max-width: 100%;
 }
 
+/* 道具が下の段に回ったときは左端に寄せ、テスター・オシロの真上を「外す」に空ける */
 .history-group {
+  margin: 0 auto 0 var(--space-1);
   opacity: 0.92;
   pointer-events: auto;
+}
+
+/* 320 px 幅でも「外す」と重ならないように、履歴のボタンを道具と同じくらいまで細くする */
+@media (max-width: 340px) {
+  .history-group .btn.board-tool {
+    --tool-w: 36px;
+  }
 }
 
 .board-probe {
@@ -216,8 +225,16 @@
   left: var(--space-2);
 }
 
+.board-corner.playback .board-bar {
+  align-self: stretch;
+}
+
 .board-corner.playback .board-probe {
   display: none;
+}
+
+.board-corner.playback .history-group {
+  margin-left: 0; /* 再生中は隅の左の余白が足されるので */
 }
 
 .board-tools[hidden] {
@@ -261,41 +278,43 @@
   font-size: var(--font-m);
 }
 
-/* テスター・オシロと「ピンを外す」の入れ物(T123)。375 px の道具の行にもう 1 個は入らないので、
-   「ピンを外す」はテスターのボタンの真上に浮かせ、その高さぶん道具の行の上を空ける */
-.tester-group {
-  position: relative;
-  display: flex;
-}
-
+/* テスター・オシロの入れ物(T123)。375 px の道具の行にもう 1 個は入らないので、
+   「外す」はそれぞれのボタンの真上に同じ大きさで浮かせる(道具が下の段に回る幅では、履歴の段と同じ高さになる) */
 .transport .tester-group {
   flex: none;
 }
 
-.board-tools:has(.tester-clear:not([hidden])),
-.board-tools:has(.scope-clear:not([hidden])) {
-  margin-top: calc(var(--tap) + var(--space-2));
+.pin-slot {
+  position: relative;
+  display: flex;
+  min-width: 0;
 }
 
-/* テスターとオシロ(T257)の「ピンを外す」を横に並べて、入れ物の右端にそろえて浮かせる */
-.pin-clears {
+.btn.pin-clear {
   position: absolute;
   bottom: calc(100% + var(--space-2));
-  right: 0;
-  display: flex;
-  gap: var(--space-1);
-  pointer-events: none;
-}
-
-.tester-clear {
+  left: 0;
+  width: 100%;
+  min-width: 0;
+  height: var(--tap);
+  padding: 0;
+  border-radius: 8px;
   font-size: var(--font-s);
-  padding: 0 var(--space-2);
   white-space: nowrap;
   pointer-events: auto;
 }
 
-.tester-clear[hidden] {
+.btn.pin-clear[hidden] {
   display: none;
+}
+
+/* 浮かせた「外す」も右下の隅の範囲に入れる(部品のツールバーが避ける)。警告は「外す」の上へ */
+.board-corner:has(.pin-clear:not([hidden])) {
+  padding-top: calc(var(--tap) + var(--space-2));
+}
+
+.board-corner:has(.pin-clear:not([hidden])) .short-warning {
+  margin-bottom: calc(var(--tap) + var(--space-2));
 }
 
 

@@ -1,15 +1,15 @@
 import { h } from '../dom';
 import type { BoardInteraction } from '../board/interaction';
-import { toolButton, toolIcon } from '../toolIcons';
+import { toolButton } from '../toolIcons';
 import { SHORTCUTS } from './playKeys';
 
 export interface BoardToolButtons {
   tester: HTMLButtonElement;
-  /** 「ピンを外す」(ピンがあるときだけ出す。T123)。 */
+  /** テスターの真上の「外す」(ピンがあるときだけ出す。T123)。 */
   testerClear: HTMLButtonElement;
-  /** テスター・オシロと「ピンを外す」を並べた入れ物(再生の行にはこれごと移す)。 */
+  /** テスター・オシロと、それぞれの「外す」の入れ物(再生の行にはこれごと移す)。 */
   testerGroup: HTMLElement;
-  /** オシロの面だけ(T257): 「オシロ」と「オシロのピンを外す」(ピンがあるときだけ出す)。 */
+  /** オシロの面だけ(T257): 「オシロ」とその真上の「外す」(ピンがあるときだけ出す)。 */
   scope?: HTMLButtonElement;
   scopeClear?: HTMLButtonElement;
   select: HTMLButtonElement;
@@ -30,15 +30,10 @@ export function createBoardToolButtons(lab = false, locked = false, withScope = 
     'aria-label': 'テスター(点の電圧を測る)',
     title: `テスター (${SHORTCUTS.tester})`,
   });
-  const testerClear = h(
-    'button',
-    { class: 'btn tester-clear', type: 'button', 'aria-label': 'テスターのピンを全部外す', title: 'テスターのピンを全部外す', hidden: '' },
-    'ピンを外す',
-  );
+  const testerClear = createClearButton('tester-clear', 'テスターのピンを全部外す');
   const scope = withScope ? createScopeButtons() : null;
-  // 「ピンを外す」はボタンの真上に浮かせる(375 px の道具の行に入らないため)。テスターとオシロの分を横に並べる
-  const clears = h('span', { class: 'pin-clears' }, testerClear, ...(scope ? [scope.clear] : []));
-  const testerGroup = h('span', { class: 'tester-group tool-group' }, tester, ...(scope ? [scope.button] : []), clears);
+  // 「外す」はそれぞれのボタンの真上に浮かせる(375 px の道具の行に入らないため)
+  const testerGroup = h('span', { class: 'tester-group tool-group' }, pinSlot(tester, testerClear), ...(scope ? [pinSlot(scope.button, scope.clear)] : []));
   const select = toolButton('board-select', 'edit', 'select', '範囲', {
     'aria-pressed': 'false',
     'aria-label': '範囲選択(囲んだ部品と配線をまとめて選ぶ)',
@@ -66,20 +61,24 @@ export function createBoardToolButtons(lab = false, locked = false, withScope = 
   return { tester, testerClear, testerGroup, select, erase, paste, editGroup, probe };
 }
 
-/** 「オシロ」と「オシロのピンを外す」。 */
+/** ピンを全部外す「外す」ボタン(どのピンかは真下のボタンで分かるので、文字は短くする)。 */
+function createClearButton(cls: string, label: string): HTMLButtonElement {
+  return h('button', { class: `btn pin-clear ${cls}`, type: 'button', 'aria-label': label, title: label, hidden: '' }, '外す');
+}
+
+/** 道具のボタンと、その真上に浮かせる「外す」の組。 */
+function pinSlot(button: HTMLButtonElement, clear: HTMLButtonElement): HTMLElement {
+  return h('span', { class: 'pin-slot' }, button, clear);
+}
+
+/** 「オシロ」とその「外す」。 */
 function createScopeButtons(): { button: HTMLButtonElement; clear: HTMLButtonElement } {
   const button = toolButton('board-scope', 'measure', 'scope', 'オシロ', {
     'aria-pressed': 'false',
     'aria-label': 'オシロ(点の電圧の波形をグラフに重ねる)',
     title: 'オシロ(点の電圧の波形をグラフに重ねる。2 本まで)',
   });
-  const clear = h(
-    'button',
-    { class: 'btn tester-clear scope-clear', type: 'button', 'aria-label': 'オシロのピンを外す', title: 'オシロのピンを外す', hidden: '' },
-    toolIcon('scope'),
-    h('span', { class: 'wide-only' }, 'オシロの'),
-    'ピンを外す',
-  );
+  const clear = createClearButton('scope-clear', 'オシロのピンを外す');
   return { button, clear };
 }
 

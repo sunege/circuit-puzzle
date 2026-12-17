@@ -126,14 +126,6 @@
   pointer-events: none;
 }
 
-/* 「オシロのピンを外す」の小さな絵 */
-.scope-clear .desk-icon {
-  width: 20px;
-  height: 20px;
-  margin-right: var(--space-1);
-  vertical-align: middle;
-}
-
 /* スマホ幅: 8 個(− ＋ 全体 テスター オシロ 範囲 消す 貼り付け)を 1 行に収める */
 @media (max-width: 400px) {
   .btn.board-tool {
