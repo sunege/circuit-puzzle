@@ -193,6 +193,19 @@
   line-height: 12px;
 }
 
+/* 1 個のコスト(数字だけ)。長い名前(可変コンデンサ)と重ならないよう、名前の行のすぐ上の右端に置く */
+.tray-type-cost {
+  position: absolute;
+  right: var(--space-1);
+  bottom: 14px;
+  font-size: 10px;
+  line-height: 11px;
+  font-weight: 700;
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 /* 「? 説明」の次に押した種類の説明を出す。選んだ間のメッセージ */
 .tray-help-msg {
   position: absolute;

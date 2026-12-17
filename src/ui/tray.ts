@@ -3,6 +3,7 @@ import type { ItemKey } from '../board/items';
 import type { BoardState, PartType } from '../board/model';
 import type { SaveData } from '../game/progress';
 import type { StageDef } from '../stages/types';
+import { showsCost } from './costLine';
 import { h } from './dom';
 import { lastFamilyType, lastUsedKey } from './lastUsed';
 import { availableCount, trayTypes } from './placement';
@@ -41,7 +42,7 @@ export interface TrayContext {
 const HELP_MESSAGE = '説明する種類を選んでください';
 
 /**
- * 部品トレイ(T82)。その面で置ける種類のボタンだけを並べる(右肩に「盤上の数/上限」・置けない理由)。
+ * 部品トレイ(T82)。その面で置ける種類のボタンだけを並べる(右肩に「盤上の数/上限」・右下にコスト・置けない理由)。
  * 押すと既定の値(最後に使った値 → ★ → 種類の既定の値)を選んで盤をタップで置く。値は置いた直後に選ぶ。
  * まとまりの仲間(T120。トランジスタなど)は 1 つのボタンにまとめ、最後に使った仲間(なければ最初に置ける仲間)を置く。
  * 在庫になければ揺らして理由を出す。最後の「? 説明」(か長押し・右クリック)で部品カード。
@@ -112,7 +113,7 @@ export function mountTray(
         sink.setArmed(null);
       },
       onDrag: (key, phase, x, y) => sink.trayDrag(key, phase, x, y),
-    });
+    }, showsCost(stage));
     return button;
   };
 

@@ -3,9 +3,9 @@ import { costText, showsCost } from './costLine';
 import type { StageDef } from '../stages/types';
 
 describe('costText', () => {
-  it('「いまのコスト N / 想定解 M コイン」。想定解以下なら ok', () => {
-    expect(costText(10, 10)).toEqual({ text: 'いまのコスト 10 / 想定解 10 コイン', ok: true });
-    expect(costText(25, 15)).toEqual({ text: 'いまのコスト 25 / 想定解 15 コイン', ok: false });
+  it('「いまのコスト N / 想定解コスト M」。想定解以下なら ok', () => {
+    expect(costText(10, 10)).toEqual({ text: 'いまのコスト 10 / 想定解コスト 10', ok: true });
+    expect(costText(25, 15)).toEqual({ text: 'いまのコスト 25 / 想定解コスト 15', ok: false });
     expect(costText(0, 15).ok).toBe(true);
   });
 });

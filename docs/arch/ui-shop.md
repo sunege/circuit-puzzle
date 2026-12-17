@@ -22,7 +22,7 @@
 #### トレイ(部品の棚)
 
 - `tray.ts` / `trayButton.ts` / `trayScroll.ts` / `traySymbol.ts`: `mountTray(el, stage, getBoard, sink, { getSave, openCard })`。
-  - `.tray-body` > `.tray-scroller` > `.tray-types`(grid)に、種類のボタン `button.tray-type[data-type]`(理由 `.tray-reason`・盤上の数 `.tray-type-count`「1/2」(自由な面は「2 個」)・記号・名前。置けないと `data-reason` で薄くする。`aria-pressed` = 選んでいる種類)と、最後に「? 説明」`.tray-help`。個数は出さない。
+  - `.tray-body` > `.tray-scroller` > `.tray-types`(grid)に、種類のボタン `button.tray-type[data-type]`(理由 `.tray-reason`・盤上の数 `.tray-type-count`「1/2」(自由な面は「2 個」)・記号・名前・1 個のコスト `.tray-type-cost`(緑の数字だけ。`showsCost(stage)` の面だけ)。置けないと `data-reason` で薄くする。`aria-pressed` = 選んでいる種類)と、最後に「? 説明」`.tray-help`。個数は出さない。
   - 置く品物は `trayModel.ts` の `defaultPlaceKey(save, stage, board, type, lastUsed?)`(純粋)が決める。トレイに並べる品物は `trayItems.ts`(下)。
   - `REASON_LABEL`(理由の 1 語)は `trayButton.ts` で定義: 面の上限・在庫にない。
   - 「? 説明」は、押してから種類を選ぶ待ちの状態(`.tray-help-msg` に案内)。次に押した種類のカードを開く。どの仲間も置けない種類(在庫にない・面の上限)を押すと揺らすだけ。
@@ -31,9 +31,9 @@
   - `initialTrayType(save, stage, board)`(置ける品物がある最初の種類、なければ先頭、種類がなければ null)・`trayTypeReason(save, stage, board, type)`(`AvailabilityReason` = `ok | stageLimit | inventory`)・`tabCountText(stage, board, type)`。`defaultPlaceKey` は最後に使った値 → ★ の値(小さい順で最初に置けるもの)→ `defaultItemKey` → 置ける最初の値(部品セットの面は 最後に使った値(`values` にあるもの)→ `values` の最小)。部品セットの面の右肩は「盤上/`count`」、部品セットにない種類のボタンは出ない。
   - 部品セットの面の交換(置いた直後の「値を選ぶ」も同じ)は単元の面と同じタブなしの 1 段(`lessonSwapKeys`。桁のタブにも分けない `flat`)で `values` を並べ、`swapChoice` は同じ種類の別の値を常に `{ kind: 'swap' }`(「残り」の文は出さない。数は変わらない)で返す。まとまりの種類のチップは、行き先の種類が `count` に達していれば `blocked`(「上限」)。◀ ▶(`stepValueKey`)は `values` の中で隣へ動く。
   - **まとまり**(T120): `TrayGroup { id; family; members }`、`trayGroups(types)`(仲間を 1 つのボタンに。members は `PART_FAMILIES` の順)、`familyMembersInStage`、`defaultFamilyMember(save, stage, board, family, lastUsed?)`(最後に使った種類が置ければそれ、なければ並びで最初に置ける種類、どれもなければ null)、`groupReason`、`groupCountText`。
-  - `createTrayButton(group, handlers)` は名前が `PART_FAMILY_LABELS`、記号と `data-type` はそのとき置く仲間(置けなければ最初の仲間)、まとまりは `data-family`。長押し・右クリックのカードは置く仲間のもの。
+  - `createTrayButton(group, handlers, showCost)` は名前が `PART_FAMILY_LABELS`、記号・コスト・`data-type` はそのとき置く仲間(置けなければ最初の仲間)、まとまりは `data-family`。長押し・右クリックのカードは置く仲間のもの。
 - `trayStockModel.ts`(純粋): `favoriteChipInfo(save, stage, key, current?)`(★ の ON/OFF のトグル `on`・ON は下段に「★」。読めないキー(実験室だけの値)は押せず title「★ を付けられない値です」、パズルで在庫にないものは「未解放」、面で使えない値は薄く、`current` は今の値の「いま」の札)、`partCostText(type)`(「部品代 5 コイン(コストの星の目安)」)。
-- `costLine.ts`: `createCostLine(stage): { el; update(board) }`。`.tray` の `.tray-cost` に「いまのコスト 25 / 想定解 15 コイン」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。純粋な `costText` も export。`showsCost(stage)`(T179)は単元の面・実験室・ブラックボックスで false(行を作らない)。単元の面ではヘッダーの所持コイン(`PlayHeader.coins`)も null。
+- `costLine.ts`: `createCostLine(stage): { el; update(board) }`。`.tray` の `.tray-cost` に「いまのコスト 25 / 想定解コスト 15」(`boardCost` と `getTarget(stage).referenceCost`。想定解以下なら `.ok`)。純粋な `costText` も export。`showsCost(stage)`(T179)は単元の面・実験室・ブラックボックスで false(行を作らない)。単元の面ではヘッダーの所持コイン(`PlayHeader.coins`)も null。
 
 #### 面の一覧まわり
 

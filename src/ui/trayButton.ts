@@ -1,8 +1,9 @@
-// トレイの種類のボタン 1 つ(T82): 記号・名前・右肩の数・置けない理由。タップ・ドラッグ・長押し・右クリックを受ける。
+// トレイの種類のボタン 1 つ(T82): 記号・名前・右肩の数・右下のコスト・置けない理由。タップ・ドラッグ・長押し・右クリックを受ける。
 // まとまり(T120)のボタンは名前がまとまりの名前で、記号はそのとき「置く」仲間のもの。
 import { CATALOG, PART_FAMILY_LABELS } from '../board/catalog';
 import type { ItemKey } from '../board/items';
 import type { PartType } from '../board/model';
+import { priceOf } from '../game/economy';
 import { h } from './dom';
 import type { AvailabilityReason } from './placement';
 import type { TrayGroup } from './trayModel';
@@ -39,8 +40,10 @@ export interface TrayButton {
   shake(): void;
 }
 
-export function createTrayButton(group: TrayGroup, on: TrayButtonHandlers): TrayButton {
+/** showCost なら右下に 1 個のコストを数字だけで出す(まとまりは「置く」仲間のもの。値段のない種類は空)。 */
+export function createTrayButton(group: TrayGroup, on: TrayButtonHandlers, showCost: boolean): TrayButton {
   const count = h('span', { class: 'tray-type-count' });
+  const costEl = h('span', { class: 'tray-type-cost' });
   const reasonEl = h('span', { class: 'tray-reason', hidden: '' });
   let shownType = group.members[0];
   let icon = symbolIcon(shownType);
@@ -51,6 +54,7 @@ export function createTrayButton(group: TrayGroup, on: TrayButtonHandlers): Tray
     h('span', { class: 'tray-type-top' }, reasonEl, count),
     icon,
     h('span', { class: 'tray-type-name' }, label),
+    ...(showCost ? [costEl] : []),
   );
 
   let pid: number | null = null;
@@ -134,12 +138,14 @@ export function createTrayButton(group: TrayGroup, on: TrayButtonHandlers): Tray
         el.dataset.type = shown;
       }
       count.textContent = countText;
+      const price = showCost ? priceOf(shown) : undefined;
+      costEl.textContent = price === undefined ? '' : String(price);
       reasonEl.textContent = REASON_LABEL[reason];
       reasonEl.hidden = reason === 'ok';
       el.dataset.reason = reason;
       el.classList.toggle('full', reason === 'stageLimit');
       el.setAttribute('aria-pressed', String(pressed));
-      el.setAttribute('aria-label', `${label} ${countText}${reason === 'ok' ? '' : ` ${REASON_LABEL[reason]}`}`);
+      el.setAttribute('aria-label', `${label} ${countText}${price === undefined ? '' : ` コスト ${price}`}${reason === 'ok' ? '' : ` ${REASON_LABEL[reason]}`}`);
     },
     shake() {
       el.classList.remove('shake');
