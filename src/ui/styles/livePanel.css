@@ -317,7 +317,7 @@
 
   .live-keys {
     grid-area: keys;
-    height: 100px;
+    height: 50px;
   }
 
   .live-lower {
@@ -344,7 +344,7 @@
   .live-scope {
     grid-area: scope;
     width: 100%;
-    height: 40px;
+    height: 100px;
   }
 
   .live-notice {
@@ -364,11 +364,11 @@
     }
 
     .live-keys {
-      height: 72px;
+      height: 48px;
     }
 
     .live-scope {
-      height: 32px;
+      height: 64px;
     }
   }
 }
