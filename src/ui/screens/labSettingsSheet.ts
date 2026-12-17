@@ -5,6 +5,7 @@ import type { LabSettings } from '../../stages/lab';
 import { resizeLabBoard } from '../../stages/labResize';
 import { h } from '../dom';
 import { formatDuration } from '../format';
+import { decadeLayout } from '../labSettingsModel';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 import { reenterStage, saveBoardNow, updateSave } from '../state';
@@ -58,19 +59,22 @@ export function openLabSettings(host: HTMLElement, store: AppStore, scrollTop = 
   const board = store.getState().play?.stageId === LAB_STAGE_ID ? store.getState().play?.history.present : undefined;
   const hasTiming = audio && board !== undefined && board.parts.some((p) => p.timing !== undefined);
   const note = hasTiming && board ? noteTimingOf(board, current.durationS) : null;
+  const durations = withCurrentValue(audio ? LAB_AUDIO_DURATIONS : LAB_DURATIONS, current.durationS); // 一覧にない観測時間(回路例の 0.6 s など)も選ばれた項目に(T242)
+  const decades = decadeLayout(durations); // 桁ごとに 1 行
   const durationRow = choiceRow(
     '観測時間',
-    withCurrentValue(audio ? LAB_AUDIO_DURATIONS : LAB_DURATIONS, current.durationS).map((d) => ({ value: d, label: formatDuration(d) })), // 一覧にない観測時間(回路例の 0.6 s など)も選ばれた項目に(T242)
+    durations.map((d) => ({ value: d, label: formatDuration(d) })),
     (d) => current.durationS === d,
     (durationS) => {
       if (durationS === current.durationS) return;
       const { dtS: _dtS, ...rest } = current; // 観測時間を選び直すと、面の刻み(dtS)は外れて今の決め方に戻る
       stay(() => applyLabSettings(store, { ...rest, durationS }));
     },
+    (d) => decades.starts.has(d),
   );
   const body = h(
     'div',
-    { class: 'lab-source' },
+    { class: 'lab-source lab-settings', style: `--lab-cols: ${decades.columns}` },
     choiceRow<boolean>(
       'モード',
       [

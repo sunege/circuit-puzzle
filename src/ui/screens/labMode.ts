@@ -14,10 +14,19 @@ const WAVE_CHOICES: readonly { wave: Wave; label: string }[] = [
   { wave: 'pluck', label: 'はじいた音' },
 ];
 
-/** 1 行ぶんの選択肢(見出し + 横に並んだボタン)。選ばれているものに aria-pressed を付ける。 */
-export function choiceRow<T>(title: string, choices: readonly { value: T; label: string }[], isOn: (v: T) => boolean, onPick: (v: T) => void): HTMLElement {
+/**
+ * 1 行ぶんの選択肢(見出し + 横に並んだボタン)。選ばれているものに aria-pressed を付ける。
+ * startsRow が true のボタンは、グリッドに並べるシート(実験室の設定)で行の先頭になる。
+ */
+export function choiceRow<T>(
+  title: string,
+  choices: readonly { value: T; label: string }[],
+  isOn: (v: T) => boolean,
+  onPick: (v: T) => void,
+  startsRow?: (v: T) => boolean,
+): HTMLElement {
   const buttons = choices.map((c) => {
-    const b = h('button', { class: 'lab-chip', type: 'button', 'aria-pressed': String(isOn(c.value)) }, c.label);
+    const b = h('button', { class: startsRow?.(c.value) ? 'lab-chip lab-chip-first' : 'lab-chip', type: 'button', 'aria-pressed': String(isOn(c.value)) }, c.label);
     b.addEventListener('click', () => {
       onPick(c.value);
       sync();

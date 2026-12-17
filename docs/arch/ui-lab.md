@@ -25,6 +25,7 @@
   - 下端をそろえて部品・配線・`markerMoves` を dy = to.rows − from.rows だけずらす。盤の外・レールの行に出るもの、動かしていない OUT の新しい位置(x = cols − 3)にある部品は error。最後に `validateBoard`。
   - 成功なら盤面と設定を保存して `gotoStage` で入り直す(履歴は初期化)。失敗なら理由を `.lab-error` に出して何も変えない。
 - 一覧にない値: 設定のシートの観測時間(`LAB_DURATIONS`)と信号源の設定の大きさ・速さ・AM・足す波(`LAB_AMPLITUDES`・`LAB_HZS`・`LAB_MOD_HZS`)は、いまの値が一覧になければ `withCurrentValue` でその値も項目に足し、選ばれた状態で出す(一覧から選び直せば一覧の値)。観測時間を選び直すと `LabSettings.dtS` は外す。
+- 設定のシートのボタンは全部の行で同じ大きさ(`.lab-settings` のグリッド。列の数は `--lab-cols`)。観測時間は桁ごとに 1 行: `ui/labSettingsModel.ts` の `decadeLayout(values): { starts, columns }`(純粋。columns はふだん 3、値が 4 つの桁があれば 4)。行の先頭は `choiceRow` の 5 番目の引数 `startsRow` で `.lab-chip-first` にする。信号源などほかのシートは横並びの折り返しのまま。
 - 設定のシートの先頭に「モード」(通常 / 音響)。音響にすると `mode: 'audio'`(観測時間が 4 s 超なら 4 s に縮めて `dtS` を外す)、通常に戻すと `mode`・`soundScaleV` を外す。音響のときだけ、観測時間は `LAB_AUDIO_DURATIONS`、観測時間の下に「音量の基準」(自動 / `LAB_SOUND_SCALES`。自動は `soundScaleV` なし)。どれも `applyLabSettings` で入り直す。モード・音量の基準だけでは回路例の札(`example`)は外れない。
 - 発音時間・余韻(T271): 音響モードで、時刻のスイッチ(timing を持つ部品)がどれも `start: 0`・flips 1〜2 個・同じ時刻のとき、観測時間の行の代わりに文の行・「発音時間」(`LAB_NOTE_LENGTHS` + 離さない)・「余韻」(離さないときは「押したあと」。`LAB_TAIL_LENGTHS`)を出す(`screens/labNoteRows.ts` の `noteRows`)。
   - `stages/labNote.ts`(純粋): `noteTimingOf(board, durationS): NoteTiming | null`、`withNoteTiming(board, settings, noteS, tailS): { board, settings } | { error }`。観測時間 = 離す(または押す)時刻 + 余韻。押す時刻は変えず、`dtS` は外す。4 s 超は error。
