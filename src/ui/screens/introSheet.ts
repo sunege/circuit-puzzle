@@ -7,9 +7,14 @@ import type { AppStore } from '../state';
 /** はじめての案内のカード(T279)。授業で使うことを優先し、進め方は縛らない短い説明だけ。 */
 export const INTRO_CARDS: readonly { title: string; text: string; targets: readonly string[] }[] = [
   {
+    title: '回路パズルへようこそ',
+    targets: [],
+    text: 'このアプリは、目標の信号を出す回路を作るパズルです。部品をつないで、目標と同じ信号が出たら成功です。',
+  },
+  {
     title: 'パズル',
     targets: ['.home-tabs .home-tab:first-child'],
-    text: '目標の波形と同じ出力を、手持ちの部品で回路を組んで作ります。ステージをクリアすると次が開きます。困ったら「ヒント」。',
+    text: 'ステージをクリアすると次が開きます。困ったら「ヒント」。',
   },
   {
     title: '学ぶ',
@@ -23,7 +28,7 @@ export const INTRO_CARDS: readonly { title: string; text: string; targets: reado
   },
 ];
 
-/** カードの下の点(●○○)。 */
+/** カードの下の点(●○○○)。 */
 export function introDots(index: number, total = INTRO_CARDS.length): string {
   return Array.from({ length: total }, (_, i) => (i === index ? '●' : '○')).join('');
 }
