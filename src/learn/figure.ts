@@ -23,7 +23,16 @@ export function editParts(board: BoardState, remove: readonly string[] = [], set
 /** 図の盤(`show` の盤から `remove` を外し、`set` を入れたもの)。 */
 export function figureBoard(stage: StageDef, fig: CircuitFigure | WaveFigure | SpectrumFigure): BoardState {
   const base = fig.show === 'fixed' ? withStageFixtures(stage, EMPTY_BOARD) : withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
-  return editParts(base, fig.remove, fig.set);
+  const board = editParts(base, fig.remove, fig.set);
+  const hide = 'hideValue' in fig ? fig.hideValue : undefined;
+  return hide ? { ...board, parts: board.parts.map((p) => (hide.includes(p.id) ? { ...p, label: '' } : p)) } : board;
+}
+
+/** 回路の図に描く盤。`figureBoard` に固定のものを足してから `removeWires` を外す(先に外すと足し直される)。 */
+export function figureDrawBoard(stage: StageDef, fig: CircuitFigure): BoardState {
+  const board = withStageFixtures(stage, figureBoard(stage, fig));
+  const cut = fig.removeWires;
+  return cut ? { ...board, wires: board.wires.filter((w) => !cut.includes(w.id)) } : board;
 }
 
 /** 数値(札・電流の札・電位の色・流れ)を重ねる図か。 */

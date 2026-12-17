@@ -877,13 +877,15 @@
             "kind": "circuit",
             "stage": 839,
             "show": "reference",
-            "remove": [
+            "set": {
+              "p2": 1500
+            },
+            "hideValue": [
               "p2"
             ],
             "callouts": [
               {
-                "x": 11,
-                "y": 5,
+                "part": "p2",
                 "text": "値のわからない抵抗"
               },
               {

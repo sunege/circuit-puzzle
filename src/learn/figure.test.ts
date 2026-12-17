@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allChapters, getLesson } from './chapters';
-import { figureBoard, figureEvaluation, figureNeedsEvaluation, figureReadings } from './figure';
+import { figureBoard, figureDrawBoard, figureEvaluation, figureNeedsEvaluation, figureReadings } from './figure';
 import { getLessonStage } from './stages';
 import type { CircuitFigure, LessonCard, LessonFigure } from './types';
 
@@ -74,5 +74,23 @@ describe('第 1 章の回路の図', () => {
       }
     }
     expect(n).toBeGreaterThan(10);
+  });
+});
+
+describe('figureBoard の hideValue', () => {
+  it('記号を残して、値の文字だけ空にする', () => {
+    const fig: CircuitFigure = { kind: 'circuit', stage: 839, show: 'reference', hideValue: ['p2'] };
+    const board = figureBoard(getLessonStage(839), fig);
+    expect(board.parts.find((p) => p.id === 'p2')?.label).toBe('');
+    expect(board.parts.find((p) => p.id === 'p1')?.label).toBeUndefined();
+  });
+});
+
+describe('figureDrawBoard の removeWires', () => {
+  it('指定した固定の配線だけを外す(断線させた図)', () => {
+    const fig: CircuitFigure = { kind: 'circuit', stage: 705, show: 'reference', removeWires: ['fw9'] };
+    const ids = figureDrawBoard(getLessonStage(705), fig).wires.map((w) => w.id);
+    expect(ids).not.toContain('fw9');
+    expect(ids).toContain('fw4');
   });
 });

@@ -54,7 +54,8 @@
       "x": 8,
       "y": 8,
       "rot": 90,
-      "fixed": true
+      "fixed": true,
+      "label": "道 A"
     },
     {
       "id": "a2",
@@ -62,7 +63,8 @@
       "x": 11,
       "y": 8,
       "rot": 90,
-      "fixed": true
+      "fixed": true,
+      "label": "道 B"
     }
   ],
   "fixedWires": [

@@ -4,12 +4,12 @@ import { boardToNetlist } from '../board/netlist';
 import type { BoardState, Marker } from '../board/model';
 import type { SegmentFlow } from '../board/wireFlow';
 import { potentialRange } from '../board/potential';
-import { figureBoard, figureEvaluation, figureNeedsEvaluation, figureReadings } from '../learn/figure';
+import { figureDrawBoard, figureEvaluation, figureNeedsEvaluation, figureReadings } from '../learn/figure';
 import { getLessonStage } from '../learn/stages';
 import type { CircuitFigure } from '../learn/types';
 import { withoutBlackBox } from '../stages/blackBox';
 import type { Evaluation } from '../stages/evaluate';
-import { netlistContextOf, stageMarkers, withStageFixtures } from '../stages/types';
+import { netlistContextOf, stageMarkers } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { labelPaths } from './board/currentLabels';
 import { createFlowLayer } from './board/flowLayer';
@@ -133,6 +133,7 @@ function notesOf(stage: StageDef, fig: CircuitFigure, board: BoardState, markers
   }
   if (fig.readings && ev) {
     for (const r of figureReadings(stage, board, ev, fig.atS)) {
+      if (fig.hideReading?.includes(r.label)) continue;
       const pin = anchorPin(board, markers, r.anchor);
       if (!pin) throw new Error(`ステージ ${stage.id} の図の札「${r.label}」の付け先がありません`);
       notes.push({ kind: 'reading', text: `${r.label} ${r.text}`, pin });
@@ -239,7 +240,7 @@ export function lessonBoardSvg(stage: StageDef, board: BoardState, label = '回�
 /** 単元の回路の図(`figure.learn-figure`)。数値を重ねる図で盤が不正なら Error。 */
 export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   const stage = getLessonStage(fig.stage);
-  const board = withStageFixtures(stage, figureBoard(stage, fig));
+  const board = figureDrawBoard(stage, fig);
   const markers = stageMarkers(stage, board);
   const { cols, rows } = stage.board;
   const base = lessonBoardSvg(stage, board);

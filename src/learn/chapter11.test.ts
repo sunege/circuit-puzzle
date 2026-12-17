@@ -43,7 +43,7 @@ describe('第 11 章のデータ', () => {
     expect(chapter.applied).toBe(true);
     expect(chapter.worlds).toEqual([]);
     expect(chapter.lessons.map((l) => l.id)).toEqual(LESSONS);
-    expect(chapter.lessons.map((l) => l.cards.length)).toEqual([8, 8, 8, 9, 8, 8, 9]);
+    expect(chapter.lessons.map((l) => l.cards.length)).toEqual([8, 8, 9, 9, 8, 8, 9]);
     for (const id of LESSONS) expect(getLesson(id).stages, id).toEqual([]);
   });
   it('前提の単元', () => {

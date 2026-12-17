@@ -182,6 +182,16 @@ function circuit(o: Obj, path: string): CircuitFigure {
     out.highlight = idList(o.highlight, `${path}.highlight`, ids);
     for (const id of out.highlight) if (out.remove?.includes(id)) fail(`${path}.highlight`, `の ${id} は remove した部品です`);
   }
+  if (o.removeWires !== undefined) {
+    const wireIds = new Set(baseBoard(stage, o.show).wires.map((w) => w.id));
+    out.removeWires = idList(o.removeWires, `${path}.removeWires`, wireIds);
+    // 評価(evaluateBoard)は固定の配線を足し直すので、数値を重ねる図には使えない
+    if (o.readings || o.currents || o.potential || o.flow) fail(`${path}.removeWires`, 'は readings・currents・potential・flow と一緒には使えません');
+  }
+  if (o.hideValue !== undefined) {
+    out.hideValue = idList(o.hideValue, `${path}.hideValue`, ids);
+    for (const id of out.hideValue) if (out.remove?.includes(id)) fail(`${path}.hideValue`, `の ${id} は remove した部品です`);
+  }
   if (o.callouts !== undefined) {
     const list = arr(o.callouts, `${path}.callouts`);
     if (list.length < 1 || list.length > 3) fail(`${path}.callouts`, 'は 1〜3 個でなければなりません');
@@ -199,6 +209,14 @@ function circuit(o: Obj, path: string): CircuitFigure {
   for (const k of ['readings', 'currents', 'potential', 'flow'] as const) {
     const t = optTrue(o[k], `${path}.${k}`);
     if (t) out[k] = t;
+  }
+  if (o.hideReading !== undefined) {
+    if (!out.readings) fail(`${path}.hideReading`, 'は readings と一緒に使います');
+    out.hideReading = arr(o.hideReading, `${path}.hideReading`).map((v, i) => {
+      const label = str(v, `${path}.hideReading[${i}]`);
+      if (!stage.probes.some((p) => p.label === label)) fail(`${path}.hideReading[${i}]`, `の ${label} がステージ ${stage.id} の測定点にありません`);
+      return label;
+    });
   }
   if (o.atS !== undefined) {
     const a = num(o.atS, `${path}.atS`);
