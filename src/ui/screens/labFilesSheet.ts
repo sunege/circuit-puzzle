@@ -4,6 +4,7 @@ import { importLabFile, parseLabFile, stringifyLabFile, toLabFile } from '../../
 import { LAB_SHARE_LONG, encodeLabShare, labShareUrl } from '../../game/labShare';
 import { DEFAULT_LAB_SETTINGS, LAB_STAGE_ID } from '../../stages/lab';
 import { downloadText, safeFileName } from '../download';
+import { headerIcon } from '../deskIcons';
 import { confirmDialog } from '../dialog';
 import { h } from '../dom';
 import { openSheet } from '../sheet';
@@ -208,7 +209,7 @@ export function openLabFiles(host: HTMLElement, store: AppStore): Sheet {
     );
   };
   // 見本は回路例の画面へ移した(T243)
-  const examples = h('button', { class: 'lab-slot-open lab-sample', type: 'button', 'data-action': 'lab-examples-open' }, h('span', { class: 'lab-slot-name' }, '📚 回路例を開く'), h('span', { class: 'lab-slot-meta' }, '見本と、クリアしたステージの想定回路'));
+  const examples = h('button', { class: 'lab-slot-open lab-sample', type: 'button', 'data-action': 'lab-examples-open' }, h('span', { class: 'lab-slot-name' }, headerIcon('examples'), ' 回路例を開く'), h('span', { class: 'lab-slot-meta' }, '見本と、クリアしたステージの想定回路'));
   examples.addEventListener('click', () => {
     sheet?.close();
     gotoLabExamples(store);

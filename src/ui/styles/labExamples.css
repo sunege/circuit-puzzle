@@ -116,6 +116,28 @@
   }
 }
 
+/* ヘッダーの電卓・回路例・回路・設定の絵と、回路のシートの「回路例を開く」の絵(絵の色は desk.css の .di-*) */
+.header [data-action^='lab-'],
+.header .calc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.header [data-action^='lab-'] .desk-icon,
+.header .calc-button .desk-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.lab-sample .lab-slot-name .desk-icon {
+  width: 20px;
+  height: 20px;
+  vertical-align: -4px;
+}
+
 /* 探す欄と絞るチップ(T244) */
 .lab-ex-filter {
   display: flex;

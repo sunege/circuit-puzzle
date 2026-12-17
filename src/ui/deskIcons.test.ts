@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DESK_GOODS, DESK_KITS } from './deskModel';
-import { DESK_ICON_IDS, deskIcon, deskKitIcon, deskPlantIcon, labIcon, shopIcon, speakerIcon } from './deskIcons';
+import { DESK_ICON_IDS, deskIcon, deskKitIcon, deskPlantIcon, headerIcon, labIcon, shopIcon, speakerIcon } from './deskIcons';
 
 // テストは DOM なし(node)なので、createElementNS だけの小さな偽物で絵を組み立てる
 interface FakeEl {
@@ -113,5 +113,15 @@ describe('speakerIcon', () => {
     const cross = (svg: FakeEl): boolean => svg.children.some((c) => (c.getAttribute('class') ?? '').includes('di-cross'));
     expect([cross(on), cross(off)]).toEqual([false, true]);
     expect(DESK_ICON_IDS).not.toContain('speaker-on');
+  });
+});
+
+describe('headerIcon', () => {
+  it('電卓・回路例・回路・設定は別々の絵で、飾りの id には入らない', () => {
+    const svgs = (['calc', 'examples', 'files', 'settings'] as const).map((n) => headerIcon(n) as unknown as FakeEl);
+    const ids = svgs.map((svg) => svg.getAttribute('data-desk'));
+    expect(ids).toEqual(['header-calc', 'header-examples', 'header-files', 'header-settings']);
+    for (const svg of svgs) expect(svg.children.length).toBeGreaterThan(1);
+    for (const id of ids) expect(DESK_ICON_IDS).not.toContain(id);
   });
 });

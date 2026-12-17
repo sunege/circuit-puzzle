@@ -211,6 +211,51 @@ function storefront(): Shape[] {
   ];
 }
 
+/** 電卓: 液晶の画面とキー(右下の = だけ色を変える)。実験室・面のヘッダーの電卓のボタンの絵。 */
+function calculator(): Shape[] {
+  const key = (x: number, y: number, cls = 'di-metal'): Shape => rect(x, y, 6, 5, `${cls} di-edge`, 1);
+  return [
+    rect(6, 3, 28, 34, 'di-body di-edge', 4),
+    rect(10, 7, 20, 9, 'di-lcd di-edge', 1.5),
+    line('M22 11.5 H26.5', 'di-line di-lcd-digit'),
+    ...[10, 17, 24].flatMap((x) => [key(x, 20), key(x, 28, x === 24 ? 'di-accent' : 'di-metal')]),
+  ];
+}
+
+/** 開いた本: 左右のページに回路の見本の波と抵抗。回路例のボタンの絵。 */
+function exampleBook(): Shape[] {
+  return [
+    s('path', { class: 'di-accent di-edge', d: 'M2 10 H17 L20 12 L23 10 H38 V34 H24 L20 36 L16 34 H2 Z' }),
+    s('path', { class: 'di-board di-edge', d: 'M5 7 Q13 5 20 10 V32 Q13 28 5 30 Z' }),
+    s('path', { class: 'di-board di-edge', d: 'M35 7 Q27 5 20 10 V32 Q27 28 35 30 Z' }),
+    line('M7.5 18 Q10 12 12.5 17 T17.5 19', 'di-line di-wire-blue'),
+    line('M22.5 19 L24 19 L25 16 L27 21 L29 14 L31 19 L32.5 16.5', 'di-line di-wire-red'),
+  ];
+}
+
+/** フォルダ: 後ろの板に回路の紙を差し、手前の板をかぶせる。回路(保存と読み込み)のボタンの絵。 */
+function circuitFolder(): Shape[] {
+  return [
+    s('path', { class: 'di-wood di-edge', d: 'M3 9 Q3 6 6 6 H15 L19 10 H34 Q37 10 37 13 V33 H3 Z' }),
+    rect(8, 12, 24, 14, 'di-board di-edge', 1),
+    line('M11 16.5 H17 L18.5 14.5 L21 18.5 L22.5 16.5 H29', 'di-line di-wire-blue'),
+    s('path', { class: 'di-gold di-edge', d: 'M3 19 H37 L35.5 34 Q35.3 36 33 36 H7 Q4.7 36 4.5 34 Z' }),
+  ];
+}
+
+/** 歯車: 8 枚の歯と軸の穴。実験室の設定のボタンの絵。 */
+function gear(): Shape[] {
+  const points: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    // 1 枚の歯: 根元 → 先の 2 点 → 根元(角度は度)
+    for (const [deg, r] of [[-15, 13], [-9, 18], [9, 18], [15, 13]] as const) {
+      const t = ((i * 45 + deg) * Math.PI) / 180;
+      points.push(`${(20 + r * Math.cos(t)).toFixed(2)} ${(20 + r * Math.sin(t)).toFixed(2)}`);
+    }
+  }
+  return [s('path', { class: 'di-metal di-edge', d: `M${points.join(' L')} Z` }), circle(20, 20, 5.5, 'di-body di-edge')];
+}
+
 /** スピーカー: 磁石の箱と開いた振動板。鳴るときは音波 2 本、消しているときは赤い ×。机の品ではなく、効果音の ON/OFF ボタンの絵。 */
 function speaker(muted: boolean): Shape[] {
   return [
@@ -269,6 +314,20 @@ export function labIcon(): SVGSVGElement {
 /** ショップのボタンの店先の絵。 */
 export function shopIcon(): SVGSVGElement {
   return svgOf('shop-front', storefront);
+}
+
+/** ヘッダーの電卓・回路例・回路・設定のボタンの絵。 */
+export type HeaderIconName = 'calc' | 'examples' | 'files' | 'settings';
+
+const HEADER_ICONS: Readonly<Record<HeaderIconName, () => Shape[]>> = {
+  calc: calculator,
+  examples: exampleBook,
+  files: circuitFolder,
+  settings: gear,
+};
+
+export function headerIcon(name: HeaderIconName): SVGSVGElement {
+  return svgOf(`header-${name}`, HEADER_ICONS[name]);
 }
 
 /** 効果音の ON/OFF ボタンのスピーカーの絵。 */

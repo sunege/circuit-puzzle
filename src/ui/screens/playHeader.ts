@@ -2,6 +2,7 @@
 import type { StageDef } from '../../stages/types';
 import { displayNo } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
+import { headerIcon } from '../deskIcons';
 import { h } from '../dom';
 import { practiceTag } from '../practiceTag';
 import { CUSTOM_PREVIEW_ID } from '../../stages/customDraft';
@@ -54,13 +55,13 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
   const fault = stage.fault !== undefined; // 故障の面は「↺ 最初から」(T245)
   const clear = h('button', fault ? { class: 'btn', type: 'button', 'aria-label': '最初から', title: '交換をすべて元に戻して最初からやり直す' } : { class: 'btn', type: 'button' }, fault ? '↺ 最初から' : '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
-  const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings', 'aria-label': '設定' }, '⚙', h('span', { class: 'header-label' }, ' 設定')) : null;
-  const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files', 'aria-label': '回路' }, '📁', h('span', { class: 'header-label' }, ' 回路')) : null;
-  const examplesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-examples', 'aria-label': '回路例' }, '📚', h('span', { class: 'header-label' }, ' 回路例')) : null;
+  const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings', 'aria-label': '設定' }, headerIcon('settings'), h('span', { class: 'header-label' }, ' 設定')) : null;
+  const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files', 'aria-label': '回路' }, headerIcon('files'), h('span', { class: 'header-label' }, ' 回路')) : null;
+  const examplesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-examples', 'aria-label': '回路例' }, headerIcon('examples'), h('span', { class: 'header-label' }, ' 回路例')) : null;
   const answerButton = stage.blackBox ? h('button', { class: 'btn btn-primary answer-button', type: 'button', 'data-action': 'answer' }, '答える') : null;
   const measureCount = stage.blackBox ? h('span', { class: 'measure-count', 'aria-live': 'polite' }) : null;
   const calcButton = ownsGood(store.getState().save, 'calc')
-    ? h('button', { class: 'btn calc-button', type: 'button', 'aria-label': '回路の電卓', title: '回路の電卓' }, '🧮', h('span', { class: 'calc-button-label' }, ' 電卓'))
+    ? h('button', { class: 'btn calc-button', type: 'button', 'aria-label': '回路の電卓', title: '回路の電卓' }, headerIcon('calc'), h('span', { class: 'calc-button-label' }, ' 電卓'))
     : null; // 道具「回路の電卓」(T187)。狭い画面ではアイコンだけ
   const coins = lesson ? null : createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
   const header = h(
