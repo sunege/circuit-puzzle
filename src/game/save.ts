@@ -9,7 +9,7 @@ import { readPenParams } from '../board/pen';
 import { readTracerParams } from '../board/tracer';
 import type { SourceParams } from '../sim/types';
 import { INITIAL_INVENTORY, priceOf } from './economy';
-import { INITIAL_KEYS, debutOfStage } from './stock';
+import { INITIAL_KEYS, debutOfStage, withLabDefaults } from './stock';
 import { parseLabSettings } from '../stages/lab';
 import { cleanKeyList, RECENT_MAX } from './labExamplePins';
 import { isLabExampleKey } from './labExamples';
@@ -284,7 +284,9 @@ export function parseSave(raw: unknown): SaveData | null {
     if (!stage) return null;
     stages[id] = stage;
   }
-  const save: SaveData = { version: 6, coins, favorites, stages, debutsGranted: old ? [] : debutsGranted };
+  // 実験室の ★ がまだないセーブは、今の ★ に初期値を一度だけ足して作る
+  const labFavorites = parseHand(raw.labFavorites) ?? withLabDefaults(favorites);
+  const save: SaveData = { version: 6, coins, favorites, labFavorites, stages, debutsGranted: old ? [] : debutsGranted };
   const lab = parseLab(raw.lab);
   if (lab) save.lab = lab;
   if (raw.debugUnlockAll === true) save.debugUnlockAll = true;

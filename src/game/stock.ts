@@ -1,5 +1,6 @@
 // 在庫(置ける品物の集まり。数なし)と ★ お気に入り(品物の並び。数なし)の純粋ロジック。
 import { CATALOG, familyOf } from '../board/catalog';
+import { INDUCTOR_VALUES, LAB_CAPACITOR_VALUES, RESISTOR_VALUES } from '../board/eseries';
 import { itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
 import type { BoardState, PartType, ValuedType } from '../board/model';
@@ -54,9 +55,28 @@ export function stockKeys(save: SaveData, type: PartType): ItemKey[] {
   return typeKeys(type).filter((k) => isInStock(save, k));
 }
 
-/** ★ お気に入りか。 */
-export function isFavorite(save: SaveData, key: ItemKey): boolean {
-  return save.favorites.includes(key);
+/** 実験室の ★ の初期値: 抵抗・コンデンサ・コイルの各桁のこの数字の値。一番上の桁の 1 MΩ・1000 µF・10 H は候補が 1 の値だけ。 */
+const LAB_DEFAULT_DIGITS: readonly (readonly [ValuedType, readonly number[], readonly number[]])[] = [
+  ['resistor', RESISTOR_VALUES, [1, 2, 3, 4.7]],
+  ['capacitor', LAB_CAPACITOR_VALUES, [1, 2.2, 4.7, 6.8]],
+  ['inductor', INDUCTOR_VALUES, [1, 2.2, 4.7, 6.8]],
+];
+
+/** 値の上 2 桁(4700 → 4.7)。 */
+const leading = (v: number): number => Number((v / 10 ** Math.floor(Math.log10(v))).toPrecision(2));
+
+export const LAB_DEFAULT_FAVORITES: readonly ItemKey[] = LAB_DEFAULT_DIGITS.flatMap(([type, values, digits]) =>
+  values.filter((v) => digits.includes(leading(v))).map((v) => itemKey(type, v)),
+);
+
+/** 実験室の ★ を作るときの並び: 渡した ★ のあとに、まだない初期値を足す。 */
+export function withLabDefaults(favorites: readonly ItemKey[]): ItemKey[] {
+  return [...new Set([...favorites, ...LAB_DEFAULT_FAVORITES])];
+}
+
+/** ★ お気に入りか。lab なら実験室の ★(パズルとは別の一覧)。 */
+export function isFavorite(save: SaveData, key: ItemKey, lab = false): boolean {
+  return (lab ? save.labFavorites : save.favorites).includes(key);
 }
 
 /** ★ を末尾に足す(すでにあれば同じ save)。品物のキーとして読めないものは同じ save。在庫は見ない。 */
@@ -65,10 +85,12 @@ export function addFavorite(save: SaveData, key: ItemKey): SaveData {
   return { ...save, favorites: [...save.favorites, key] };
 }
 
-/** ★ を付ける・外す。品物のキーとして読めないもの(実験室だけの値など)は同じ save。在庫は見ない。 */
-export function toggleFavorite(save: SaveData, key: ItemKey): SaveData {
+/** ★ を付ける・外す(lab なら実験室の ★)。品物のキーとして読めないものは同じ save。在庫は見ない。 */
+export function toggleFavorite(save: SaveData, key: ItemKey, lab = false): SaveData {
   if (parseItemKey(key) === null) return save;
-  return isFavorite(save, key) ? { ...save, favorites: save.favorites.filter((k) => k !== key) } : addFavorite(save, key);
+  const list = lab ? save.labFavorites : save.favorites;
+  const next = list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
+  return lab ? { ...save, labFavorites: next } : { ...save, favorites: next };
 }
 
 /** その品物の値が面の allowedValues で許されるか(値のない種類・制限のない面は許す)。 */

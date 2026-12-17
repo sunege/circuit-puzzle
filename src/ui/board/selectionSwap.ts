@@ -60,7 +60,7 @@ export function createSelectionSwap(d: SelectionSwapDeps): SelectionSwap {
       part,
       save,
       board: ctx.present,
-      toggleFavorite: (key) => updateSave(store, (s) => toggleFavorite(s, key)),
+      toggleFavorite: (key) => updateSave(store, (s) => toggleFavorite(s, key, stage.lab === true)),
       onSwap: (key) => {
         swapSelected(key);
         setLastUsed(key);

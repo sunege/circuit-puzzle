@@ -1,4 +1,5 @@
 // 交換のポップアップ(T39)で、値のチップ(と、まとまりの部品の種類のチップ。T120)をどう見せ、押したら何をするか。純粋な計算。
+import { LAB_CAPACITOR_VALUES } from '../board/eseries';
 import { CATALOG, PART_FAMILIES, familyOf } from '../board/catalog';
 import { hasItemValue, itemKey, parseItemKey, partItemKey } from '../board/items';
 import type { ItemKey } from '../board/items';
@@ -66,6 +67,7 @@ export function allSwapKeys(save: SaveData, stage: StageLike, board: BoardState,
   if (!hasItemValue(part.type) || part.value === undefined) return [current];
   const values = new Set<number>(stage.kit ? kitTypeValues(stage.kit, part.type) : (CATALOG[part.type].candidates ?? []));
   if (stage.lesson === true) for (const v of stage.allowedValues?.[part.type as ValuedType] ?? []) values.add(v); // 単元の面は候補にない値(6 kΩ など)も使う(T336)
+  if (stage.lab === true && part.type === 'capacitor') for (const v of LAB_CAPACITOR_VALUES) values.add(v); // 実験室は 1 nF から(T92)
   values.add(part.value);
   return [...values]
     .sort((a, b) => a - b)
@@ -81,15 +83,15 @@ export function allSwapCount(save: SaveData, stage: StageLike, board: BoardState
 /** ★ のタブに並べる品物(T252): part と同じ種類の今の値と、その種類の ★ の値(交換できるもの)。値の小さい順。 */
 export function favoriteSwapKeys(save: SaveData, stage: StageLike, board: BoardState, part: PlacedPart): ItemKey[] {
   const current = partItemKey(part);
-  return allSwapKeys(save, stage, board, part).filter((key) => key === current || isFavorite(save, key));
+  return allSwapKeys(save, stage, board, part).filter((key) => key === current || isFavorite(save, key, stage.lab === true));
 }
 
 /**
  * 値を桁のタブ(`decadeTabs`)ごとに分ける(T207)。並ぶ値のない桁は出さない。並びは桁の順。
  * 値のない種類・桁のない種類は 1 グループ(ラベルは空)。タブのどこにも入らない値は、その値以下で一番大きい先頭値の桁へ。
  */
-export function ownedDecadeGroups(type: PartType, keys: readonly ItemKey[]): { label: string; keys: ItemKey[] }[] {
-  const tabs = decadeTabs(type);
+export function ownedDecadeGroups(type: PartType, keys: readonly ItemKey[], lab = false): { label: string; keys: ItemKey[] }[] {
+  const tabs = decadeTabs(type, lab);
   if (tabs.length === 0) return keys.length > 0 ? [{ label: '', keys: [...keys] }] : [];
   const groups = tabs.map((t) => ({ label: t.label, keys: [] as ItemKey[] }));
   for (const key of keys) {

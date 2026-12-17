@@ -48,7 +48,7 @@ export function trayItems(save: SaveData, stage: StageLike, type: PartType): Ite
 /** `trayItems` のうち ★ のもの(値の小さい順)。実験室・自作の問題は候補のうち ★ のもの。 */
 export function favoriteItems(save: SaveData, stage: StageLike, type: PartType): ItemKey[] {
   if (stage.kit) return [];
-  return trayItems(save, stage, type).filter((key) => isFavorite(save, key));
+  return trayItems(save, stage, type).filter((key) => isFavorite(save, key, stage.lab === true));
 }
 
 /**

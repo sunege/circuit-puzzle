@@ -69,6 +69,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
         tabRow(tab),
         createSwapOwned({
           type: o.part.type,
+          lab: free,
           keys,
           chipInfo: (key) => swapChipInfo(choice(key)),
           onPick: pick,
@@ -81,7 +82,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
         type: o.part.type,
         lab: free, // 実験室・自作の問題はコンデンサが 1 nF〜(T92・T108)
         selected: current,
-        chipInfo: (key) => swapChipInfo(choice(key), isFavorite(o.save(), key)),
+        chipInfo: (key) => swapChipInfo(choice(key), isFavorite(o.save(), key, o.stage.lab === true)),
         onPick: pick,
       });
       const cost = free ? '' : partCostText(o.part.type);

@@ -11,7 +11,7 @@ import type { WorldDef } from '../stages/worlds';
 import type { StageDef } from '../stages/types';
 import { DEFAULT_LAB_SETTINGS } from '../stages/lab';
 import type { LabSettings } from '../stages/lab';
-import { INITIAL_KEYS, addFavorite, isInStock, valueAllowed } from './stock';
+import { INITIAL_KEYS, addFavorite, isInStock, valueAllowed, withLabDefaults } from './stock';
 import { KIT_PEN_ID, KIT_SYNTH_ID, KIT_TRACER_ID, PART_DEBUT_STAGE, REWARD_FIRST_CLEAR, REWARD_PER_STAR } from './economy';
 import { ownsGood } from './goods';
 
@@ -70,7 +70,8 @@ export function saveLabSettings(save: SaveData, settings: LabSettings): SaveData
 export interface SaveData {
   version: 6;
   coins: number;
-  favorites: ItemKey[]; // ★ お気に入り(付けた順・重複なし。数はない)
+  favorites: ItemKey[]; // ★ お気に入り(付けた順・重複なし。数はない。パズル・自作の問題用)
+  labFavorites: ItemKey[]; // 実験室の ★(favorites とは別の一覧。初期値は `LAB_DEFAULT_FAVORITES` を足したもの)
   stages: Record<number, StageProgress>;
   debutsGranted: number[]; // debut を支給済みの面 id
   lab?: LabSave; // 実験室の盤面と信号源(T72。省ける)
@@ -98,7 +99,7 @@ export interface Look {
 export const NO_STARS: StageStars = { clear: false, precision: false, cost: false };
 
 export function createInitialSave(): SaveData {
-  return { version: 6, coins: 0, favorites: [...INITIAL_KEYS], stages: {}, debutsGranted: [] };
+  return { version: 6, coins: 0, favorites: [...INITIAL_KEYS], labFavorites: withLabDefaults(INITIAL_KEYS), stages: {}, debutsGranted: [] };
 }
 
 /**

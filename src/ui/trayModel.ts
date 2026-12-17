@@ -39,7 +39,7 @@ export function tabCountText(stage: StageLike, board: BoardState, type: PartType
 }
 
 /**
- * 種類のボタンを押したときに「置く」品物(T82)。最後に使った値 → ★ の値(小さい順で最初に置けるもの)→ 種類の既定の値(`defaultItemKey`)→ 置ける最初の値。
+ * 種類のボタンを押したときに「置く」品物(T82)。最後に使った値 → ★ の値(小さい順で最初に置けるもの。実験室は既定の値が ★ ならそれ)→ 種類の既定の値(`defaultItemKey`)→ 置ける最初の値。
  * 値のない種類はその 1 つ。置けるものがなければ null。パズルも実験室・自作の問題も同じ順。
  */
 export function defaultPlaceKey(save: SaveData, stage: StageLike, board: BoardState, type: PartType, lastUsed?: ItemKey): ItemKey | null {
@@ -48,7 +48,10 @@ export function defaultPlaceKey(save: SaveData, stage: StageLike, board: BoardSt
   const items = trayItems(save, stage, type);
   if (stage.kit) return items.find(can) ?? null; // 部品セットの面: 最後に使った値がなければ values の最小(T258・T264)
   const def = defaultItemKey(type);
-  return favoriteItems(save, stage, type).find(can) ?? (items.includes(def) && can(def) ? def : undefined) ?? items.find(can) ?? null;
+  const favorites = favoriteItems(save, stage, type).filter(can);
+  // 実験室は初期の ★ に小さい値(10 Ω など)が入るので、既定の値に ★ があればそれを置く
+  const favorite = stage.lab === true && favorites.includes(def) ? def : favorites[0];
+  return favorite ?? (items.includes(def) && can(def) ? def : undefined) ?? items.find(can) ?? null;
 }
 
 /** トレイのボタン 1 つ(T120)。ふつうの種類は members が 1 つ。まとまりはトレイに出る仲間を `PART_FAMILIES` の順に。 */

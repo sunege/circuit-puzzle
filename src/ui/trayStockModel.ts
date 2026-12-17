@@ -33,7 +33,7 @@ export function favoriteChipInfo(
   if (!item) return { sub: '', disabled: true, title: FAVORITE_IMPOSSIBLE };
   if (!isInventoryFree(stage) && !isInStock(save, key)) return { sub: '未解放', disabled: true, title: 'まだ在庫にありません' };
   const ok = usableInStage(stage, item.type, item.value);
-  const on = isFavorite(save, key);
+  const on = isFavorite(save, key, stage.lab === true);
   const title = !ok ? STOCK_UNUSABLE : on ? '★ を外す' : '★ を付ける';
   return { sub: on ? '★' : '', on, ...(key === current ? { current: true } : {}), ...(ok ? {} : { dim: true }), title };
 }

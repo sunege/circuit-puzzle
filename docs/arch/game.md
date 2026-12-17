@@ -29,6 +29,7 @@ export const GOODS: readonly GoodDef[]; // 盤の色(board-*)・配線の色(wir
 - 面が遊べる条件(`canPlay`。並びは `stageOrder()`): 並びの最初、1 つ前がクリア済み、または「2 つ前がクリア済みで、1 つ前が初登場の面(`PART_DEBUT_STAGE` の値の id)でない」(次の 2 面まで先に遊べ、初登場の面は飛ばせない)。
   - ワールドに `opensAfter`(面の id)があれば、そのワールドの最初の面は「`opensAfter` のクリア」だけで遊べる(並びの 1 つ前は見ない)。2 面目以降の「1 つ前・2 つ前」はそのワールドの中だけで数える。`opensAfter` のないワールドはワールドをまたいで数える。
 - 部品は売り買いしない。**在庫**(置ける品物の集まり。数なし)と**★ お気に入り**(品物に付ける印の並び。数なし。置けるかどうかには関係しない)がある。
+- ★ は 2 つの一覧: パズル・自作の問題・単元は `favorites`、実験室は `labFavorites`(互いに影響しない。面の `debut` を足すのは `favorites` だけ)。実験室の初期値 `LAB_DEFAULT_FAVORITES`(`stock.ts`)= 抵抗の各桁 1・2・3・4.7 と、コンデンサ(1 nF〜)・インダクタの各桁 1・2.2・4.7・6.8(一番上の 1 MΩ・1000 µF・10 H は 1 だけ)。`isFavorite(save, key, lab?)`・`toggleFavorite(save, key, lab?)`・`withLabDefaults(favorites)`。
 - 在庫に入る品物(`isInStock`): 初期の品物(`INITIAL_INVENTORY` のキー)、入ったことのある面(`debutsGranted`)の `debut` の品物、種類の初登場の面(`debutStageOf`)をクリア済みでキーの値がその種類の正しい値(`parseItemKey` が通る。値段のない種類は入らない)、全開放なら値段のある種類の正しい値すべて。初登場の面に初めて入ったとき(1 回だけ)、`debut` の品物を ★ の末尾に足す。
 - 盤面に置ける数 = 種類の上限(`typeLimitOf`) − 盤上のその種類(下限 0)。在庫にない・`allowedValues` にない値の品物は 0。★ かどうかは見ない。
 - 値段(`PRICES`)は種類ごと(値によらず同じ)。コストの星・故障の面・部品代の表示に使い、コインは動かない。
@@ -48,7 +49,8 @@ export const GOODS: readonly GoodDef[]; // 盤の色(board-*)・配線の色(wir
 export interface SaveData {
   version: 6;
   coins: number;
-  favorites: ItemKey[];      // ★ お気に入り(付けた順・重複なし。数はない。パズル・実験室で共通)
+  favorites: ItemKey[];      // ★ お気に入り(付けた順・重複なし。数はない。パズル・自作の問題用)
+  labFavorites: ItemKey[];   // 実験室の ★。これがないセーブは、読むときに withLabDefaults(favorites) で一度だけ作る
   stages: Record<number, { cleared: boolean; stars: { clear: boolean; precision: boolean; cost: boolean }; lastBoard?: BoardState }>;
   debutsGranted: number[];   // debut を渡し済みの面 id(その debut の品物は在庫に入る)
   lab?: { board?: BoardState; source?: SourceParams; settings?: LabSettings; example?: string; favorites?: string[]; recent?: string[] };   // 実験室(source は古いセーブを読むためだけで、書かない。favorites = 回路例のお気に入りの鍵(入れた順)、recent = 最近開いた鍵(新しい順・5 つまで)。どちらも盤や設定を変えても消えず、`parseSave` は文字列の配列だけ残して重複を除く。知らない鍵は表示のときに飛ばす)
