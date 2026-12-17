@@ -116,6 +116,34 @@
   }
 }
 
+/* 実験室のヘッダーはボタンが多いので、狭い画面では詰めて 360 px に収める(題は読み上げだけに残す)。それより狭ければ 2 行に折り返す */
+@media (max-width: 439px) {
+  .screen.play .header:has([data-action='lab-settings']) {
+    flex-wrap: wrap;
+    gap: 1px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+
+  .screen.play .header:has([data-action='lab-settings']) .header-title {
+    margin: 0;
+    font-size: 0;
+  }
+
+  .screen.play .header:has([data-action='lab-settings']) .btn {
+    padding: 0 1px;
+  }
+
+  .screen.play .header:has([data-action='lab-settings']) .btn-icon:not(:first-child),
+  .screen.play .header:has([data-action='lab-settings']) .calc-button {
+    min-width: 30px;
+  }
+
+  .screen.play .header:has([data-action='lab-settings']) .coin-go {
+    display: none;
+  }
+}
+
 /* ヘッダーの電卓・回路例・回路・設定の絵と、回路のシートの「回路例を開く」の絵(絵の色は desk.css の .di-*) */
 .header [data-action^='lab-'],
 .header .calc-button {
