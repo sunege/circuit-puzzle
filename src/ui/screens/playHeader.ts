@@ -1,4 +1,4 @@
-// play のヘッダー(戻る・題名・コイン・元に戻す・やり直す・全消去・ヒント・電卓・実験室の回路と設定)。play.ts が 400 行を超えないように分けた(T104)。
+// play のヘッダー(戻る・題名・コイン・ヒント・電卓・実験室の回路と設定)。play.ts が 400 行を超えないように分けた(T104)。
 import type { StageDef } from '../../stages/types';
 import { displayNo } from '../../stages/worlds';
 import { createCoinChip } from '../coins';
@@ -9,14 +9,10 @@ import { CUSTOM_PREVIEW_ID } from '../../stages/customDraft';
 import { gotoHome, gotoShop, gotoStageSelect, returnToLesson } from '../state';
 import { reenterLab } from './customMaker';
 import type { AppStore } from '../state';
-import { SHORTCUTS } from './playKeys';
 import { ownsGood } from '../../game/goods';
 
 export interface PlayHeader {
   header: HTMLElement;
-  undo: HTMLButtonElement;
-  redo: HTMLButtonElement;
-  clear: HTMLButtonElement;
   hintButton: HTMLButtonElement;
   /** 実験室だけ(T92・T94)。 */
   settingsButton: HTMLButtonElement | null;
@@ -50,10 +46,6 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     else if (stage.lab) gotoHome(store); // 実験室は来たホームのタブ(パズル・学ぶ)へ(T239)
     else gotoStageSelect(store);
   });
-  const undo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': '元に戻す', title: `元に戻す (${SHORTCUTS.undo})` }, '↶');
-  const redo = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'やり直す', title: `やり直す (${SHORTCUTS.redo})` }, '↷');
-  const fault = stage.fault !== undefined; // 故障の面は「↺ 最初から」(T245)
-  const clear = h('button', fault ? { class: 'btn', type: 'button', 'aria-label': '最初から', title: '交換をすべて元に戻して最初からやり直す' } : { class: 'btn', type: 'button' }, fault ? '↺ 最初から' : '全消去');
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
   const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings', 'aria-label': '設定' }, headerIcon('settings'), h('span', { class: 'header-label' }, ' 設定')) : null;
   const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files', 'aria-label': '回路' }, headerIcon('files'), h('span', { class: 'header-label' }, ' 回路')) : null;
@@ -71,9 +63,6 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     h('h1', { class: 'header-title' }, ...headerTitle(stage), stage.practice ? practiceTag() : null),
     coins?.el,
     measureCount,
-    undo,
-    redo,
-    clear,
     hintButton,
     calcButton,
     answerButton,
@@ -81,5 +70,5 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     filesButton,
     settingsButton,
   );
-  return { header, undo, redo, clear, hintButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins };
+  return { header, hintButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins };
 }

@@ -189,20 +189,24 @@
   pointer-events: auto;
 }
 
-/* 実験室(T90): 「＋ 測定点」を道具の行の上に 1 行で出す */
-.board-tools.lab-tools {
+/* 下端の行: 履歴・(実験室の)測定点・道具を右寄せで並べ、幅が足りないと道具が下の段に回る */
+.board-bar {
+  display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: 100%;
 }
 
-.board-tools-break {
-  order: -1;
-  flex-basis: 100%;
-  height: 0;
+.history-group {
+  opacity: 0.92;
+  pointer-events: auto;
 }
 
 .board-probe {
-  order: -2;
+  pointer-events: auto;
+  opacity: 0.92;
   font-size: var(--font-s);
   padding: 0 var(--space-2);
 }
@@ -210,6 +214,10 @@
 /* 再生の行(T83)。道具の行の代わりに出し、盤の幅いっぱいに広げる(高さは道具の行と同じ) */
 .board-corner.playback {
   left: var(--space-2);
+}
+
+.board-corner.playback .board-probe {
+  display: none;
 }
 
 .board-tools[hidden] {
@@ -254,7 +262,7 @@
 }
 
 /* テスター・オシロと「ピンを外す」の入れ物(T123)。375 px の道具の行にもう 1 個は入らないので、
-   「ピンを外す」はテスターのボタンの真上に浮かせ、その高さぶん右下の隅を上に広げる */
+   「ピンを外す」はテスターのボタンの真上に浮かせ、その高さぶん道具の行の上を空ける */
 .tester-group {
   position: relative;
   display: flex;
@@ -264,9 +272,9 @@
   flex: none;
 }
 
-.board-corner:has(.tester-clear:not([hidden])),
-.board-corner:has(.scope-clear:not([hidden])) {
-  padding-top: calc(var(--tap) + var(--space-2));
+.board-tools:has(.tester-clear:not([hidden])),
+.board-tools:has(.scope-clear:not([hidden])) {
+  margin-top: calc(var(--tap) + var(--space-2));
 }
 
 /* テスターとオシロ(T257)の「ピンを外す」を横に並べて、入れ物の右端にそろえて浮かせる */

@@ -75,12 +75,12 @@ export const mountPlay: MountScreen = (root, store) => {
   if (!play) return () => {};
   const stage = getStage(play.stageId);
 
-  const { header, undo, redo, clear, hintButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins } = createPlayHeader(stage, store);
+  const { header, hintButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins } = createPlayHeader(stage, store);
 
   // 目標の帯: 短い目標を常に出し、「詳細」で全文をシートに(openGoal は下で決める)
   const goalBar = createGoalBar(stage, () => openGoal());
   const goal = goalBar.el;
-  const { svg, fit, zoomOut, zoomIn, toolButtons, helpButton, tools, corner, banner, ghost, board, setWarning } = createBoardTop(stage);
+  const { svg, fit, zoomOut, zoomIn, undo, redo, clear, toolButtons, helpButton, tools, corner, banner, ghost, board, setWarning } = createBoardTop(stage);
 
   // グラフ(折りたたみ可)。見出し行に「出力」ボタン(左)・測定の結果・開閉ボタン(右端)、その下にグラフ本体の svg
   const errorEl = h('span', { class: 'graph-error' });

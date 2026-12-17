@@ -5,7 +5,7 @@
 ## 8. UI(src/ui)
 
 - 画面: `stageSelect`(面の一覧と星)、`play`(盤面・グラフ・トレイ)、`shop`、`learn`、`result`(play の上に重ねる)。
-- スマホ縦画面が基準。上から ヘッダー(面の名前・コイン・元に戻す/やり直す/全消去)、盤面、グラフ(折りたたみ可)、部品トレイ。幅 520 px を上限に中央寄せ。
+- スマホ縦画面が基準。上から ヘッダー(面の名前・コイン・ヒント)、盤面(下端に元に戻す/やり直す/全消去と道具)、グラフ(折りたたみ可)、部品トレイ。幅 520 px を上限に中央寄せ。
 - 盤面とグラフは SVG。タップ領域は 44 px 以上。
 - 色は CSS 変数で定義し、`prefers-color-scheme: dark` に対応する。グラフは色だけでなく線種で区別する(目標 = 破線、許容幅 = 帯、出力 = 実線)。
 - 回路を変えるたびに `boardToNetlist → simulate → judge` を実行する。連続操作中は requestAnimationFrame で 1 フレーム 1 回にまとめる。
@@ -25,7 +25,7 @@
   - `.header`、`.goal`(目標の帯。`screens/goalBar.ts` の `createGoalBar(stage, onDetail): { el; destroy() }`。`.goal-text` に短い目標 `goalLine(stage)`(brief ?? goal)を 2 行まで、右端の「詳細」`.goal-more` で目標の全文 goal を下端のシートに(部品セットの面は目標文の下に「この面の部品」の一覧 `kitLines`)。「詳細」は `hasGoalDetail(stage)`(brief が goal と違う)なら常に、そうでなければ文がはみ出すときだけ(ResizeObserver)出す。文のタップも「詳細」と同じ)、`.board-area`(残りの高さを使う。上端中央に知らせのバナー `.board-banner`)。
   - `.graph-area`: 見出し行 `.graph-head`(左に「▶ 出力」`.graph-run`・測定結果 `.graph-info`・右端に開閉 `.graph-toggle`)/ 状態の行 `.graph-status` / `.graph-body`。`.collapsed` で状態の行と本体を畳む。開閉状態は play 画面のローカル変数。
   - `.tray`: 1 行目にコストの目安 `.tray-cost`、2 行目に部品トレイ `.tray-body`。部品を選んでいる間も出したまま。選んだ部品の操作は盤の上のツールバー `.part-toolbar`。
-- ヘッダーの元に戻す/やり直す/全消去は 8.4。
+- 盤の下端の元に戻す/やり直す/全消去は 8.4。下端の行 `.board-bar` は 履歴(`.history-group`)・実験室の「＋ 測定点」・道具(`.board-tools`)の順で右寄せ。幅が足りないと道具が下の段に回る。再生の行に変わる間も履歴は押せる(「＋ 測定点」は隠す)。
 - `styles/`: 入口は `styles/index.css`(`main.ts` が読み込む)。**`@import` の順を入れ替えない**(後勝ちの上書きがある)。順序は `index.css` を見る。主題がまたがる規則もあるので、セレクタは grep で探す。新しい規則は、上書きしたい規則より後のファイルに足す。
 - 色・余白・角丸・文字サイズは `:root`(`styles/base.css`)の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
 
@@ -35,7 +35,7 @@
 - 広い画面の play は `.screen.play` を grid にし、ヘッダーは全幅、左 `.play-main`(`.goal` と `.board-area`)、右 `.play-side.sheet-dock`(幅 `--side-width`。`.graph-area` と `.tray`)。狭い画面では `.play-main` `.play-side` は `display: contents` で 1 列のまま。
 - 右の列: グラフは開閉ボタンを出さず常に開く。トレイは列の残りの高さを使い、種類のボタンは 3 列の格子(`.tray-types`)で、あふれたら縦スクロール。
 - `openSheet` と `confirmDialog` が `dockOverlay` を呼ぶので、広い画面の play では右の列の下部に重なる。
-- ヘッダーは `screens/playHeader.ts` の `createPlayHeader(stage, store): PlayHeader`(戻る・題名・コイン・元に戻す・やり直す・全消去・ヒント・電卓・実験室の回路と設定)。合格したときの処理は `screens/playPass.ts` の `createClearHandler({ store, stage, screen, openOverlay })`(`{ pass; answered }`)。
+- ヘッダーは `screens/playHeader.ts` の `createPlayHeader(stage, store): PlayHeader`(戻る・題名・コイン・ヒント・電卓・実験室の回路と設定)。合格したときの処理は `screens/playPass.ts` の `createClearHandler({ store, stage, screen, openOverlay })`(`{ pass; answered }`)。
   - ブラックボックスの面ではヘッダーに「答える」と測った回数も出す。単元の面は `.screen.lesson`(`styles/lessonPlay.css`。狭い画面だけ)。
   - `ownsGood(save, 'calc')` のとき、ヒントの右に `button.calc-button`(「回路の電卓」)を出し、押すと `openCalc`。電卓・回路例・回路・設定のボタンの絵は `deskIcons.ts` の `headerIcon('calc' | 'examples' | 'files' | 'settings')`(大きさは `styles/labExamples.css`)。実験室のヘッダーは幅 439 px 以下で詰めて 360 px に収め、それより狭いと 2 行に折り返す(同 CSS。ボタンを足すときは 360 px で確かめる)。実験室の「回路」「設定」の文字は `.header-label`。電卓のボタンがあるときの狭い画面はアイコンだけにする(`styles/calc.css`)。
 - テスター・範囲・消すのボタンは `screens/playBoardTools.ts`: `createBoardToolButtons(lab?, locked?): { tester, select, erase, probe? }`(locked = 故障の面は「範囲」「消す」を hidden)、`attachBoardTools(buttons, interaction, setTesterRow(on, diff)): { sync(); setTesterDiff(text) }`(3 つは同時にオンにならない。`sync()` は `onToolChange` でボタンの `.on` / `aria-pressed` を合わせる)。

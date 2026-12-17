@@ -1,4 +1,4 @@
-// play 画面の盤の区画(盤の svg・右下の隅のボタンと警告・バナー・置き場所のヒント)を組む(play.ts の行数のため分けた)。
+// play 画面の盤の区画(盤の svg・下端の履歴と道具のボタン・警告・バナー・置き場所のヒント)を組む(play.ts の行数のため分けた)。
 import type { StageDef } from '../../stages/types';
 import { h } from '../dom';
 import { s } from '../board/svg';
@@ -6,6 +6,7 @@ import { toolButton } from '../toolIcons';
 import { createBoardBanner } from './boardBanner';
 import { createGhost } from './ghostController';
 import { createBoardToolButtons } from './playBoardTools';
+import { createHistoryButtons } from './playHistory';
 import { SHORTCUTS } from './playKeys';
 import { canScope } from '../puzzleView';
 
@@ -18,10 +19,13 @@ export function createBoardTop(stage: StageDef) {
   // 広い画面だけに出す操作の一覧(T34)
   const helpButton = toolButton('board-help wide-only', 'view', 'help', '操作', { 'aria-label': '操作の一覧' });
   const viewGroup = h('span', { class: 'tool-group view-group' }, zoomOut, zoomIn, fit);
-  const tools = h('div', { class: stage.lab ? 'board-tools lab-tools' : 'board-tools' }, ...(toolButtons.probe ? [toolButtons.probe, h('span', { class: 'board-tools-break' })] : []), helpButton, viewGroup, toolButtons.testerGroup, toolButtons.editGroup);
+  const tools = h('div', { class: 'board-tools' }, helpButton, viewGroup, toolButtons.testerGroup, toolButtons.editGroup);
+  const { group: historyGroup, ...historyButtons } = createHistoryButtons(stage.fault !== undefined);
+  // 下端の行: 左から 履歴・(実験室は)＋ 測定点・道具。幅が足りないと道具が下の段に回る。再生の行に変わる間も履歴は押せる
+  const bar = h('div', { class: 'board-bar' }, historyGroup, ...(toolButtons.probe ? [toolButtons.probe] : []), tools);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
-  // 盤の上に重ねるのは右下の隅の警告とボタン・上端のバナー・選んだ部品のツールバー
-  const corner = h('div', { class: 'board-corner' }, shortWarning, tools);
+  // 盤の上に重ねるのは下端の警告とボタン・上端のバナー・選んだ部品のツールバー
+  const corner = h('div', { class: 'board-corner' }, shortWarning, bar);
   // 知らせと案内は目標文を置き換えず、盤の上端中央に重ねる
   const banner = createBoardBanner();
   const ghost = createGhost(stage, svg); // 置き場所のヒント(T64)
@@ -34,5 +38,5 @@ export function createBoardTop(stage: StageDef) {
       shortWarning.hidden = false; // 表示し直すたびに揺れが最初から始まる
     }
   };
-  return { svg, fit, zoomOut, zoomIn, toolButtons, helpButton, tools, corner, banner, ghost, board, setWarning };
+  return { svg, fit, zoomOut, zoomIn, ...historyButtons, toolButtons, helpButton, tools, corner, banner, ghost, board, setWarning };
 }

@@ -3,7 +3,7 @@ import { s } from './board/svg';
 import { deskIcon } from './deskIcons';
 import { h } from './dom';
 
-export type ToolIconName = 'help' | 'zoom-out' | 'zoom-in' | 'fit' | 'tester' | 'scope' | 'select' | 'erase' | 'paste';
+export type ToolIconName = 'help' | 'zoom-out' | 'zoom-in' | 'fit' | 'tester' | 'scope' | 'select' | 'erase' | 'paste' | 'undo' | 'redo' | 'trash' | 'restart';
 
 const path = (d: string, cls = ''): SVGElement => s('path', { d, class: cls });
 const lens = (): SVGElement[] => [s('circle', { cx: 10, cy: 10, r: 7 }), path('M15.2 15.2L21 21')];
@@ -18,6 +18,13 @@ const LINE_ICONS: Readonly<Record<Exclude<ToolIconName, 'tester' | 'scope'>, () 
   select: () => [s('rect', { class: 'bi-dash', x: 3.5, y: 5, width: 17, height: 14, rx: 1 })],
   // 消す: 消しゴム
   erase: () => [path('M8.5 19L3.5 14L13.5 4L20.5 11L12.5 19ZM8.5 9L15.5 16M8.5 19H21')],
+  // 元に戻す・やり直す: 左右に折り返す矢印
+  undo: () => [path('M9 4L4 9L9 14M4 9H14.5A5.5 5.5 0 0 1 14.5 20H10')],
+  redo: () => [path('M15 4L20 9L15 14M20 9H9.5A5.5 5.5 0 0 0 9.5 20H14')],
+  // 全消去: ごみ箱
+  trash: () => [path('M4 6.5H20M9 6.5V3.5H15V6.5M6 6.5L7 20.5H17L18 6.5M10 10.5V16.5M14 10.5V16.5')],
+  // 最初から: 左回りの円の矢印
+  restart: () => [path('M4.5 9A8 8 0 1 1 4 13M4 4V9.5H9.5')],
   // 貼り付け: クリップボード
   paste: () => [path('M8 5H5V21H19V5H16'), s('rect', { x: 8, y: 3, width: 8, height: 4, rx: 1 }), path('M8.5 12H15.5M8.5 16H15.5')],
 };
