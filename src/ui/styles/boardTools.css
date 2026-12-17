@@ -1,0 +1,157 @@
+/* 盤の道具の行のボタン。大きさをそろえ、役割で色を分ける: 表示 = 無彩色・測定 = 緑青・編集 = 紫。
+   再生の行に移るテスター・オシロにも効くよう、.board-tools の中に限らない */
+
+.tool-group {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tool-group[hidden] {
+  display: none;
+}
+
+.btn.board-tool {
+  flex: 0 1 var(--tool-w, 52px);
+  width: var(--tool-w, 52px);
+  min-width: 0;
+  height: var(--tap);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 8px;
+}
+
+.btn.board-tool[hidden] {
+  display: none;
+}
+
+.board-tool-label {
+  font-size: 10px;
+  line-height: 1.1;
+}
+
+.board-tool .board-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--tool-color, currentColor);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board-icon .bi-dash {
+  stroke-dasharray: 3.5 3;
+}
+
+.board-tool .desk-icon {
+  width: 25px;
+  height: 25px;
+}
+
+.btn.tool-measure {
+  --tool-color: var(--tool-measure);
+}
+
+.btn.tool-edit {
+  --tool-color: var(--tool-edit);
+}
+
+.btn.tool-measure,
+.btn.tool-edit {
+  background: color-mix(in srgb, var(--tool-color) 20%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--tool-color) 65%, var(--border));
+}
+
+/* 範囲・消すがオンの間も強調する */
+.btn.tool-edit.on {
+  --tool-color: var(--accent-text);
+  background: var(--tool-edit);
+  border-color: var(--tool-edit);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+/* 実験室の「＋ 測定点」がオンの間 */
+.btn.board-probe.on {
+  background: var(--tool-measure);
+  border-color: var(--tool-measure);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+/* テスター・オシロがオンの間は、盤のピン・グラフの線の色で塗る */
+.btn.board-tester.on {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 700;
+}
+
+.btn.board-scope.on {
+  background: var(--scope-1);
+  border-color: var(--scope-1);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ピンを刺したままオフの間は、枠をピンの色に。テスターは右肩にピンの数の小さな印 */
+.btn.board-scope.has-pins {
+  border: 2px solid var(--scope-1);
+}
+
+.btn.board-tester.has-pins {
+  position: relative;
+  border: 2px solid var(--danger);
+}
+
+.board-tester.has-pins::after {
+  content: attr(data-pins);
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* 「オシロのピンを外す」の小さな絵 */
+.scope-clear .desk-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: var(--space-1);
+  vertical-align: middle;
+}
+
+/* スマホ幅: 8 個(− ＋ 全体 テスター オシロ 範囲 消す 貼り付け)を 1 行に収める */
+@media (max-width: 400px) {
+  .btn.board-tool {
+    --tool-w: 40px;
+  }
+
+  .board-tool-label {
+    font-size: 9px;
+  }
+}
+
+/* 「操作」は広い画面だけ(.wide-only より上の .board-tool の display に負けないようにする。条件は ui/layout.ts の WIDE_QUERY) */
+.btn.board-tool.wide-only {
+  display: none;
+}
+
+@media (min-aspect-ratio: 1/1) and (min-width: 640px) {
+  .btn.board-tool.wide-only {
+    display: flex;
+  }
+}

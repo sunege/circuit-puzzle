@@ -29,6 +29,8 @@
   --led-glow: #ff3b30;
   --led-core: #fff3c4;
   --ghost: #1f6feb;
+  --tool-measure: #0b7a75; /* 道具の行の色分け: 測定・編集(boardTools.css) */
+  --tool-edit: #6741d9;
   --prev: #8a93a3; /* グラフの「直前の出力」(T226) */
   --scope-1: #1c7ed6; /* オシロの CH1・CH2(T257。出力の橙・測定点の緑青・入力の紫・目標と見分ける) */
   --scope-2: #5c940d;
@@ -67,6 +69,8 @@
     --led-glow: #ff6b5e;
     --led-core: #fffbe8;
     --ghost: #5b9bff;
+    --tool-measure: #4fd1c5;
+    --tool-edit: #b197fc;
     --prev: #8b95a7;
     --scope-1: #4dabf7;
     --scope-2: #a9e34b;

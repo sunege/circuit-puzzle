@@ -217,11 +217,6 @@
     overflow: visible;
   }
 
-  .board-help {
-    font-size: var(--font-s);
-    padding: 0 var(--space-2);
-  }
-
   /* ---- シート・確認ダイアログ: 右の列の下部に重ねる(位置と幅は layout.ts の dockOverlay が決める) ---- */
   .sheet-overlay.docked,
   .dialog-overlay.docked {

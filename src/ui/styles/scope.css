@@ -1,32 +1,5 @@
 /* オシロ(T257): 道具の行のボタン・盤のピン・グラフの線。色は --scope-1・--scope-2(base.css) */
 
-.board-scope {
-  font-size: var(--font-s);
-  padding: 0 var(--space-2);
-}
-
-.board-scope .scope-icon,
-.scope-clear .scope-icon {
-  font-weight: 700;
-  color: var(--scope-1);
-}
-
-.board-scope.on {
-  background: var(--scope-1);
-  border-color: var(--scope-1);
-  color: #fff;
-  font-weight: 700;
-}
-
-.board-scope.on .scope-icon {
-  color: inherit;
-}
-
-/* ピンを立てたままオフの間は枠をチャンネルの色に */
-.board-scope.has-pins {
-  border-color: var(--scope-1);
-}
-
 /* ---- 盤のピン(チャンネルの色の輪と番号の札。吹き出しは出さない) ---- */
 .board-svg .scope-pin {
   pointer-events: none;
@@ -64,20 +37,4 @@
 
 .graph-svg .g-scope.faded {
   opacity: 0.55;
-}
-
-/* スマホ幅: 道具の行に 8 個(− ＋ 全体 テスター ∿ 範囲 消す 📋)を収めるため、ボタンを少し細くする */
-@media (max-width: 400px) {
-  .board-tools .btn {
-    min-width: 36px;
-  }
-
-  .board-tools .board-fit,
-  .board-tools .board-tester,
-  .board-tools .board-scope,
-  .board-tools .board-select,
-  .board-tools .board-erase,
-  .board-tools .board-paste {
-    padding: 0 5px;
-  }
 }

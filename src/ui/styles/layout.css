@@ -172,6 +172,7 @@
 .board-corner {
   position: absolute;
   right: var(--space-2);
+  max-width: calc(100% - 2 * var(--space-1)); /* 320 px でも道具の行が左へはみ出さず、ボタンが縮む */
   bottom: var(--space-2);
   display: flex;
   flex-direction: column;
@@ -182,7 +183,8 @@
 
 .board-tools {
   display: flex;
-  gap: var(--space-1); /* 375 px で 8 個(− ＋ 全体 テスター オシロ 範囲 消す 貼り付け)が収まる幅(scope.css で細くする) */
+  gap: var(--space-2); /* まとまり(表示・測定・編集)の間。中のすき間は boardTools.css */
+  max-width: 100%;
   opacity: 0.92;
   pointer-events: auto;
 }
@@ -203,13 +205,6 @@
   order: -2;
   font-size: var(--font-s);
   padding: 0 var(--space-2);
-}
-
-.board-probe.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-  font-weight: 700;
 }
 
 /* 再生の行(T83)。道具の行の代わりに出し、盤の幅いっぱいに広げる(高さは道具の行と同じ) */
@@ -258,67 +253,20 @@
   font-size: var(--font-m);
 }
 
-.board-fit,
-.board-tester,
-.board-select,
-.board-paste,
-.board-erase {
-  font-size: var(--font-s);
-  padding: 0 var(--space-2);
-}
-
-/* 範囲・消すがオンの間も強調する */
-.board-select.on,
-.board-erase.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-  font-weight: 700;
-}
-
-/* テスターがオンの間はボタンを強調する */
-.board-tester.on {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
-  font-weight: 700;
-}
-
-/* テスターと「ピンを外す」の入れ物(T123)。375 px の道具の行に 7 個目は入らないので、
+/* テスター・オシロと「ピンを外す」の入れ物(T123)。375 px の道具の行にもう 1 個は入らないので、
    「ピンを外す」はテスターのボタンの真上に浮かせ、その高さぶん右下の隅を上に広げる */
 .tester-group {
   position: relative;
   display: flex;
+}
+
+.transport .tester-group {
   flex: none;
-  gap: var(--space-1); /* テスターとオシロ(T257) */
 }
 
 .board-corner:has(.tester-clear:not([hidden])),
 .board-corner:has(.scope-clear:not([hidden])) {
   padding-top: calc(var(--tap) + var(--space-2));
-}
-
-/* ピンを刺したままオフの間は、右肩にピンの数の小さな印 */
-.board-tester.has-pins {
-  position: relative;
-  border-color: var(--danger);
-}
-
-.board-tester.has-pins::after {
-  content: attr(data-pins);
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 16px;
-  height: 16px;
-  border-radius: 8px;
-  background: var(--danger);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 16px;
-  text-align: center;
-  pointer-events: none;
 }
 
 /* テスターとオシロ(T257)の「ピンを外す」を横に並べて、入れ物の右端にそろえて浮かせる */

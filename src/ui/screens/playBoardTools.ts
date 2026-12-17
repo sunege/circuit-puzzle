@@ -1,5 +1,6 @@
 import { h } from '../dom';
 import type { BoardInteraction } from '../board/interaction';
+import { toolButton, toolIcon } from '../toolIcons';
 import { SHORTCUTS } from './playKeys';
 
 export interface BoardToolButtons {
@@ -13,7 +14,9 @@ export interface BoardToolButtons {
   scopeClear?: HTMLButtonElement;
   select: HTMLButtonElement;
   erase: HTMLButtonElement;
-  /** 「📋 貼り付け」(T254)。コピーしたものがなければ disabled。故障の面では隠す。 */
+  /** 「範囲」「消す」「貼り付け」の入れ物(道具の行に置く。故障の面では丸ごと隠す)。 */
+  editGroup: HTMLElement;
+  /** 「貼り付け」(T254)。コピーしたものがなければ disabled。故障の面では隠す。 */
   paste: HTMLButtonElement;
   /** 実験室だけ: 「＋ 測定点」(T90)。 */
   probe?: HTMLButtonElement;
@@ -22,11 +25,11 @@ export interface BoardToolButtons {
 /** 盤の右下に並べるテスター・範囲・消すのボタン。実験室は「＋ 測定点」も。 */
 /** locked: 盤を編集できない面(故障の面。T104)。「範囲」「消す」を隠す。scope: 「オシロ」を出す面(T257)。 */
 export function createBoardToolButtons(lab = false, locked = false, withScope = false): BoardToolButtons {
-  const tester = h(
-    'button',
-    { class: 'btn board-tester', type: 'button', 'aria-pressed': 'false', 'aria-label': 'テスター(点の電圧を測る)', title: `テスター (${SHORTCUTS.tester})` },
-    'テスター',
-  );
+  const tester = toolButton('board-tester', 'measure', 'tester', 'テスター', {
+    'aria-pressed': 'false',
+    'aria-label': 'テスター(点の電圧を測る)',
+    title: `テスター (${SHORTCUTS.tester})`,
+  });
   const testerClear = h(
     'button',
     { class: 'btn tester-clear', type: 'button', 'aria-label': 'テスターのピンを全部外す', title: 'テスターのピンを全部外す', hidden: '' },
@@ -35,45 +38,45 @@ export function createBoardToolButtons(lab = false, locked = false, withScope = 
   const scope = withScope ? createScopeButtons() : null;
   // 「ピンを外す」はボタンの真上に浮かせる(375 px の道具の行に入らないため)。テスターとオシロの分を横に並べる
   const clears = h('span', { class: 'pin-clears' }, testerClear, ...(scope ? [scope.clear] : []));
-  const testerGroup = h('span', { class: 'tester-group' }, tester, ...(scope ? [scope.button] : []), clears);
-  const select = h(
-    'button',
-    { class: 'btn board-select', type: 'button', 'aria-pressed': 'false', 'aria-label': '範囲選択(囲んだ部品と配線をまとめて選ぶ)', title: '範囲選択 (Shift+ドラッグ)' },
-    '範囲',
-  );
-  const erase = h(
-    'button',
-    { class: 'btn board-erase', type: 'button', 'aria-pressed': 'false', 'aria-label': '消しゴム(なぞった配線と部品を消す)', title: '消しゴム(なぞった配線と部品を消す)' },
-    '消す',
-  );
-  const paste = h(
-    'button',
-    { class: 'btn board-paste', type: 'button', 'aria-label': 'コピーした部品と配線を貼り付ける', title: `貼り付け (${SHORTCUTS.paste}。何もない所を右クリックでその場所に)`, disabled: '' },
-    '📋',
-    h('span', { class: 'wide-only' }, ' 貼り付け'), // スマホ幅では絵だけ(道具の行に収める)
-  );
+  const testerGroup = h('span', { class: 'tester-group tool-group' }, tester, ...(scope ? [scope.button] : []), clears);
+  const select = toolButton('board-select', 'edit', 'select', '範囲', {
+    'aria-pressed': 'false',
+    'aria-label': '範囲選択(囲んだ部品と配線をまとめて選ぶ)',
+    title: '範囲選択 (Shift+ドラッグ)',
+  });
+  const erase = toolButton('board-erase', 'edit', 'erase', '消す', {
+    'aria-pressed': 'false',
+    'aria-label': '消しゴム(なぞった配線と部品を消す)',
+    title: '消しゴム(なぞった配線と部品を消す)',
+  });
+  const paste = toolButton('board-paste', 'edit', 'paste', '貼り付け', {
+    'aria-label': 'コピーした部品と配線を貼り付ける',
+    title: `貼り付け (${SHORTCUTS.paste}。何もない所を右クリックでその場所に)`,
+    disabled: '',
+  });
   if (locked) select.hidden = erase.hidden = paste.hidden = true;
-  if (!lab) return { tester, testerClear, testerGroup, select, erase, paste, scope: scope?.button, scopeClear: scope?.clear };
+  const editGroup = h('span', { class: 'tool-group edit-group' }, select, erase, paste);
+  editGroup.hidden = locked;
+  if (!lab) return { tester, testerClear, testerGroup, select, erase, paste, editGroup, scope: scope?.button, scopeClear: scope?.clear };
   const probe = h(
     'button',
-    { class: 'btn board-probe', type: 'button', 'aria-pressed': 'false', 'aria-label': '測定点を足す(ボードをタップして置く)', title: '測定点を足す(3 つまで)' },
+    { class: 'btn tool-measure board-probe', type: 'button', 'aria-pressed': 'false', 'aria-label': '測定点を足す(ボードをタップして置く)', title: '測定点を足す(3 つまで)' },
     '＋ 測定点',
   );
-  return { tester, testerClear, testerGroup, select, erase, paste, probe };
+  return { tester, testerClear, testerGroup, select, erase, paste, editGroup, probe };
 }
 
-/** 「オシロ」(スマホ幅は ∿ だけ)と「オシロのピンを外す」。 */
+/** 「オシロ」と「オシロのピンを外す」。 */
 function createScopeButtons(): { button: HTMLButtonElement; clear: HTMLButtonElement } {
-  const button = h(
-    'button',
-    { class: 'btn board-scope', type: 'button', 'aria-pressed': 'false', 'aria-label': 'オシロ(点の電圧の波形をグラフに重ねる)', title: 'オシロ(点の電圧の波形をグラフに重ねる。2 本まで)' },
-    h('span', { class: 'scope-icon', 'aria-hidden': 'true' }, '∿'),
-    h('span', { class: 'wide-only' }, ' オシロ'),
-  );
+  const button = toolButton('board-scope', 'measure', 'scope', 'オシロ', {
+    'aria-pressed': 'false',
+    'aria-label': 'オシロ(点の電圧の波形をグラフに重ねる)',
+    title: 'オシロ(点の電圧の波形をグラフに重ねる。2 本まで)',
+  });
   const clear = h(
     'button',
     { class: 'btn tester-clear scope-clear', type: 'button', 'aria-label': 'オシロのピンを外す', title: 'オシロのピンを外す', hidden: '' },
-    h('span', { class: 'scope-icon', 'aria-hidden': 'true' }, '∿ '),
+    toolIcon('scope'),
     h('span', { class: 'wide-only' }, 'オシロの'),
     'ピンを外す',
   );
