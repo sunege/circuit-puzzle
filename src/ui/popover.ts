@@ -1,6 +1,6 @@
 // 盤の上のポップアップ(T39)。選んだ部品のそばに出す小さな箱。交換の値の格子・T45 の「調整」のスライダで使う。
 import { h } from './dom';
-import { placePopover } from './popoverPlace';
+import { placeOver, placePopover } from './popoverPlace';
 import type { AreaRect, PopoverSide } from './popoverPlace';
 
 /** アンカーの画面上の箱(getBoundingClientRect と同じ座標)。 */
@@ -14,6 +14,8 @@ export interface PopoverOptions {
   width?: number;
   /** 先に試す側(ツールバーの反対側など)。置き直すたびに呼ぶ。 */
   prefer?(): 'above' | 'below';
+  /** この箱に重ねて出す(置き直すたびに呼ぶ)。null なら anchor の上か下。 */
+  over?(): AnchorRect | null;
   /** 置いた側を知らせる(ツールバーと同じ側なら呼び出し側がツールバーを隠す)。 */
   onPlace?(side: PopoverSide): void;
   /** true を返す要素への pointerdown では閉じない(開閉のボタンなど)。 */
@@ -81,15 +83,16 @@ export function openPopover(
     if (closed) return;
     const hostRect = host.getBoundingClientRect();
     const area = { w: hostRect.width, h: hostRect.height };
-    const a = anchor();
-    const anchorRect: AreaRect | null = a
-      ? { x: a.left - hostRect.left, y: a.top - hostRect.top, w: a.width, h: a.height }
-      : null;
+    const inArea = (r: AnchorRect | null): AreaRect | null =>
+      r ? { x: r.left - hostRect.left, y: r.top - hostRect.top, w: r.width, h: r.height } : null;
+    const anchorRect = inArea(anchor());
+    const overRect = inArea(opts.over?.() ?? null);
     // 自然な高さを測る(幅を決めてから)
     const w = Math.min(opts.width ?? DEFAULT_WIDTH, area.w);
     el.style.width = `${w}px`;
     el.style.maxHeight = 'none';
-    const spot = placePopover(anchorRect, { w, h: el.offsetHeight }, area, opts.prefer?.() ?? 'below');
+    const size = { w, h: el.offsetHeight };
+    const spot = overRect ? placeOver(overRect, size, area) : placePopover(anchorRect, size, area, opts.prefer?.() ?? 'below');
     el.style.width = `${Math.round(spot.w)}px`;
     el.style.maxHeight = spot.maxH === null ? '' : `${Math.floor(spot.maxH)}px`;
     el.style.transform = `translate(${Math.round(spot.x)}px, ${Math.round(spot.y)}px)`;

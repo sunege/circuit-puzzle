@@ -19,7 +19,7 @@ import { valuesFixedByStage } from '../trayItems';
 import { createSwapFamily, createSwapOwned } from './swapOwned';
 import { createValueGrid } from '../valueGrid';
 
-export interface SwapPopoverOptions extends Pick<PopoverOptions, 'prefer' | 'onPlace' | 'ignoreOutside' | 'onClose'> {
+export interface SwapPopoverOptions extends Pick<PopoverOptions, 'prefer' | 'over' | 'onPlace' | 'ignoreOutside' | 'onClose'> {
   host: HTMLElement;
   anchor(): AnchorRect | null;
   stage: StageDef;
@@ -130,6 +130,7 @@ export function openSwapPopover(o: SwapPopoverOptions): Popover {
     title,
     className: 'swap-popover',
     prefer: o.prefer,
+    over: o.over,
     onPlace: o.onPlace,
     ignoreOutside: o.ignoreOutside,
     onClose: () => {

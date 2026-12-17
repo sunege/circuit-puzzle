@@ -8,7 +8,7 @@ export interface AreaRect {
   h: number;
 }
 
-export type PopoverSide = 'above' | 'below' | 'fill';
+export type PopoverSide = 'above' | 'below' | 'over' | 'fill';
 
 export interface PopoverSpot {
   x: number;
@@ -53,4 +53,18 @@ export function placePopover(
   }
   const cx = anchor && visible ? anchor.x + anchor.w / 2 : area.w / 2;
   return { x: clampX(cx - w / 2), y: pad, w, maxH: Math.max(0, area.h - 2 * pad), side: 'fill' };
+}
+
+/**
+ * ポップアップを `over`(開いたボタンのあるツールバー)に重ねて出す(交換の値の選択。ボタンから指・マウスを遠くへ動かさずに選べる)。
+ * - 上端を over の上端にそろえ、下へ広げる。下に入りきらなければ、入るまで上へずらす。左右は中央をそろえる。
+ * - 下の部品は隠れてよい。表示領域より高いときは上端から下端まで広げる(`fill`)。
+ */
+export function placeOver(over: AreaRect, size: { w: number; h: number }, area: { w: number; h: number }): PopoverSpot {
+  const pad = POPOVER_PAD;
+  const w = Math.max(0, Math.min(size.w, area.w - 2 * pad));
+  const x = Math.min(Math.max(pad, area.w - pad - w), Math.max(pad, over.x + over.w / 2 - w / 2));
+  const room = area.h - 2 * pad;
+  if (size.h > room) return { x, y: pad, w, maxH: Math.max(0, room), side: 'fill' };
+  return { x, y: Math.min(area.h - pad - size.h, Math.max(pad, over.y)), w, maxH: null, side: 'over' };
 }

@@ -235,7 +235,8 @@ export function createSelection(ctx: InteractionCtx): Selection {
     ctx,
     selectedPart,
     flash: flashHint,
-    placing: () => popPlacing('swap'),
+    // 値の選択は、ツールバー(「交換」のボタン)に重ねて出す。部品は隠れてよい
+    placing: () => ({ ...popPlacing('swap'), over: () => (toolbar.side() === null ? null : toolbar.el.getBoundingClientRect()) }),
     closePop: () => pop?.popover.close(),
     opened: (p) => {
       pop = p;

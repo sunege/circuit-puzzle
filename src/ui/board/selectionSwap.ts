@@ -20,7 +20,7 @@ import { openSwapPopover } from './swapPopover';
 import type { SwapPopoverOptions } from './swapPopover';
 
 /** 交換のポップアップの置き方(selection の popPlacing('swap'))。 */
-export type SwapPlacing = Pick<SwapPopoverOptions, 'host' | 'anchor' | 'prefer' | 'onPlace' | 'ignoreOutside' | 'onClose'>;
+export type SwapPlacing = Pick<SwapPopoverOptions, 'host' | 'anchor' | 'prefer' | 'over' | 'onPlace' | 'ignoreOutside' | 'onClose'>;
 
 export interface SelectionSwapDeps {
   ctx: InteractionCtx;
