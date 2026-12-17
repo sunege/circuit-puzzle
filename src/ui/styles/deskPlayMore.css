@@ -189,9 +189,8 @@
 }
 
 .confetti.small {
-  position: absolute;
-  left: 50%;
-  top: 40%;
+  position: fixed; /* 位置は deskConfetti.ts が飾りに合わせる */
+  z-index: 100;
 }
 
 .confetti .confetti-piece {

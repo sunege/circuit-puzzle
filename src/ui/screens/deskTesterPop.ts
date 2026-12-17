@@ -27,7 +27,7 @@ export function createTesterBody(): TesterBody {
 }
 
 /**
- * 帯では、折り返した 2 段目も隠さないように並び全体の下に出す。
+ * 帯では、並びを隠さないように並び全体の下に出す。
  * 両脇の棚(side)では、押したボタンの高さで棚の内側の横に出す。
  */
 export function testerAnchor(btn: HTMLElement, items: HTMLElement, side: boolean): AnchorRect {

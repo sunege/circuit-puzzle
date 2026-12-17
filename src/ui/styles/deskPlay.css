@@ -25,18 +25,23 @@
   font-weight: 700;
 }
 
-/* 🔊 / 🔇(机の右端、「飾り n / 8」の横) */
+/* 効果音のスピーカー(机の右端。両脇の棚では左の棚の上) */
 .desk-mute {
   flex: none;
   min-width: 32px;
   min-height: 32px;
+  display: grid;
+  place-items: center;
   padding: 0;
-  font-size: 16px;
-  line-height: 1;
   background: none;
   border: none;
   border-radius: 8px;
   cursor: pointer;
+}
+
+.desk-mute .desk-icon {
+  width: 24px;
+  height: 24px;
 }
 
 .desk-mute[hidden] {

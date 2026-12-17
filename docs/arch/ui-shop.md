@@ -63,13 +63,13 @@
 
 #### 作業机の飾り
 
-- 純粋な `ui/deskModel.ts`: `DESK_GOODS`、`deskItems(save): { items: GoodDef[]; countText }`(全開放は 8 つ。「飾り 3 / 8」)。
+- 純粋な `ui/deskModel.ts`: `DESK_GOODS`、`deskItems(save): GoodDef[]`(全開放は 8 つ)。
 - 絵は `ui/deskIcons.ts` の `deskIcon(id): SVGSVGElement`(`svg.desk-icon[data-desk]`。知らない id は Error。色は `styles/desk.css` の `.di-*`)。
-- ホームの「パズル」のタブだけ、`screens/desk.ts` の `createDesk(store, host): { el; render(save); close(); destroy() }`(`section.desk`、高さ 60 px 以上の帯。収まらない幅では 2 段に折り返す)を `homeTabs` の下に置く。
-  - 飾りは `button.desk-item`(`aria-label` は名前)で、`.desk-items` の `.desk-shelf.left` / `.right` に分ける。右端に `.desk-count`。
+- ホームの「パズル」のタブだけ、`screens/desk.ts` の `createDesk(store, host): { el; render(save); close(); destroy() }`(`section.desk`、1 段の帯。収まらない分は `.desk-items` の横スクロールで、続きがある端は `ui/trayScroll.ts` の `watchOverflow` が付ける `.more-left` / `.more-right` でぼかす)を `homeTabs` の下に置く。
+  - 飾りは `button.desk-item`(`aria-label` は名前)で、`.desk-items` の `.desk-shelf.left` / `.right` に分ける。
   - 1 つもなければ `button.desk-empty` の案内で、押すと `gotoShop`。
   - 一覧の両脇が空く PC 幅(`layout.ts` の `DESK_SIDE_QUERY`、`isDeskSide()`・`onDeskSideChange(listener) → unsubscribe`。CSS は `styles/desk.css` の同じ @media)では、`.desk` が `position: fixed` の全画面の格子(`pointer-events: none`)になり、左右の棚を #app の外の両脇に縦に置く。
-  - **机のキット**(飾りの品物ではなく、回路を含むオマケの入口): 持っているキット(全開放を含む)が、飾りのあとに `button.desk-item.desk-kit[data-action=desk-synth|desk-tracer|desk-pen]` で並ぶ(絵は `deskKitIcon(id)`)。数「飾り n / 8」には入らない。純粋な `DESK_KITS: DeskKit[]`(`{ id; goodId; groupId; label }`)・`deskKits(save)`。押すと `gotoLabExamples(store, groupId)` で回路例のそのキットの欄へ(実験室の盤には触らない)。回路例のキットの欄の見出しにも同じ絵を付ける。
+  - **机のキット**(飾りの品物ではなく、回路を含むオマケの入口): 持っているキット(全開放を含む)が、飾りのあとに `button.desk-item.desk-kit[data-action=desk-synth|desk-tracer|desk-pen]` で並ぶ(絵は `deskKitIcon(id)`)。純粋な `DESK_KITS: DeskKit[]`(`{ id; goodId; groupId; label }`)・`deskKits(save)`。押すと `gotoLabExamples(store, groupId)` で回路例のそのキットの欄へ(実験室の盤には触らない)。回路例のキットの欄の見出しにも同じ絵を付ける。
   - 飾りを押すと `openPopover`(`.desk-popover`、題は名前・本文は `fact`)。動く飾り(下)は同じ飾りを続けて押しても閉じず、本文の下の様子の行 `p.desk-state` を書き換える。動かない飾りは今までどおり、もう一度押すと閉じる。ショップの棚のカードの見本は `deskIcon`(`.good-desk-icon`。動かない元の絵)。
 - **動く机の飾り**(T301・T302。仕様は `spec/3.62-desk-play.md`):
   - 純粋な `ui/deskPlay.ts`(時刻 `now`(ms)は引数。保存しない、ホームを開いている間だけの状態): `createDeskPlay(now): DeskPlay`(`mug`・`plant`・`iron`・`board`・`tube`・`scope`・`chain`)・`pressDesk(id, play, now, progress): PressResult | null`(`{ event: DeskEvent; line }`。動かない飾りは null)・`deskLine(id, play, now, progress): string | null`(様子の行)・`nextChangeAt(play, now): number | null`(次に見た目が変わる時刻の最小。null ならタイマーを回さない)・`deskView(play, now, progress): DeskView`(絵に当てる状態)。`plantStage(cleared, total)`(0 芽・1 葉 3・2 葉 5・3 つぼみ・4 花)・`plantFacesToNext`・`ironLevel`・`mugHot`・`tubePhase`(off・warm・lit)・`scopeRatio`・`chaining`・`chainSchedule(play, now): ChainStep[]` なども export。`DeskProgress` は `{ cleared; total; stars?; tennisBest?; full? }`(`full` は飾りが全部そろっている)。**飾りを足すときは `DeskPlay` に状態を足し、`PRESSES`・`LINES`・`CHANGES` の表に 1 行ずつ、`DeskView` と `deskView` に見た目の状態を足す。**
@@ -80,7 +80,7 @@
   - 音は `ui/deskSound.ts` の `createDeskSound(): DeskSound`(`play(name, arg?)`・`stop(name)`(鳴り続ける hum を止める)・`setMuted`(鳴っている音も消える)・`close`。`DeskSoundName` = sip・pour・water・sizzle・led・hum・crunch・beep・chime・pong・tock・whiff・point。最初に鳴らすときに AudioContext を作り、消音なら作らない。ゲイン `DESK_GAIN` 0.15)と、押した結果から音を決める `soundForEvent(event, view)`。新しい音は `DeskSoundName` と `VOICES` に足す。
   - **オシロでテニス**(T304): オシロのポップオーバーの `button.desk-tennis[data-action=desk-tennis]`(「🎾 テニスで遊ぶ」)を押すとポップオーバーを閉じて開く。純粋な `ui/tennisModel.ts` — `createTennis(server = 'cpu'): TennisState`・`step(state, dt, rng): TennisEvent[]`(中で 1/120 s に刻む。rng は 0 以上 1 未満で、サーブの狙いとコンピュータの打ち損じ・返す先に使う)・`hit(state): TennisEvent[]`(自分が打つ。ラリー中に打てなければ `whiff`、サーブ待ち・試合後は空)・`cpuMissChance(rally, speed)`・`playerShot(ball)`・`launchTo`・`landingX`。座標は幅 −1〜1(左が自分、ネット x = 0)・高さ 0〜1。`TennisEvent` は serve・hit・bounce・whiff・net・point(by, reason)・over。ルール(自分の側 2 回はねる・端から出る・ネット・自分のコートで先にはねる・コンピュータの打ち損じ(外へ落ちる球は見送る)・5 点先取・サーブは失点した側で 1 s 後に自動・最初はコンピュータ)は全部ここ。ラリーは打った回数(サーブは数えない)。画面は `screens/tennis.ts` の `openTennis({ store, sound, onClose? }): { close() }`(`body` に `div.tennis-overlay[role=dialog]` を重ね、rAF で回す。押す・スペースで打つ、× と Esc で閉じる、`visibilitychange` で止める。最長ラリーは点が入るたびと閉じるときに `recordTennisBest` で保存)と、絵の `screens/tennisDraw.ts`(`createPainter(ctx)`。毎フレーム薄い黒で塗り重ねて残像)、CSS は `styles/tennis.css`。音は `deskSound.ts` の `tennisSound(event)`。`desk.ts` が持つ `DeskSound` を渡すので 🔇 に従い、机を離れると閉じる。
   - 時間で変わる分は `desk.ts` が `nextChangeAt` の時刻に 1 回だけ `setTimeout` で見直す(動きがなければ回さない)。`destroy` でタイマー・音・動きを止める。
-  - 右端の `.desk-meta`(`.desk-count` + `button.desk-mute`。🔊 / 🔇、`aria-label` は「効果音を消す」/「効果音を出す」、飾りが 0 のとき `hidden`)。押すと `setDeskMuted` で保存(`SaveData.desk.muted`)。
+  - 右端の `.desk-meta`(`button.desk-mute`。絵は `deskIcons.ts` の `speakerIcon(muted)`(音波 / 赤い ×)、`aria-label` は「効果音を消す」/「効果音を出す」、飾りが 0 のとき `hidden`)。押すと `setDeskMuted` で保存(`SaveData.desk.muted`)。
 
 #### 回路の電卓
 

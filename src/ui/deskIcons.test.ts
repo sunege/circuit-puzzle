@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DESK_GOODS, DESK_KITS } from './deskModel';
-import { DESK_ICON_IDS, deskIcon, deskKitIcon, deskPlantIcon, labIcon } from './deskIcons';
+import { DESK_ICON_IDS, deskIcon, deskKitIcon, deskPlantIcon, labIcon, speakerIcon } from './deskIcons';
 
 // テストは DOM なし(node)なので、createElementNS だけの小さな偽物で絵を組み立てる
 interface FakeEl {
@@ -93,5 +93,16 @@ describe('labIcon', () => {
     expect(svg.getAttribute('viewBox')).toBe('0 0 40 40');
     expect(svg.children.length).toBeGreaterThan(2);
     expect(DESK_ICON_IDS).not.toContain(svg.getAttribute('data-desk'));
+  });
+});
+
+describe('speakerIcon', () => {
+  it('鳴る・消すで別の絵になり、飾りの id には入らない', () => {
+    const on = speakerIcon(false) as unknown as FakeEl;
+    const off = speakerIcon(true) as unknown as FakeEl;
+    expect([on, off].map((svg) => svg.getAttribute('data-desk'))).toEqual(['speaker-on', 'speaker-off']);
+    const cross = (svg: FakeEl): boolean => svg.children.some((c) => (c.getAttribute('class') ?? '').includes('di-cross'));
+    expect([cross(on), cross(off)]).toEqual([false, true]);
+    expect(DESK_ICON_IDS).not.toContain('speaker-on');
   });
 });

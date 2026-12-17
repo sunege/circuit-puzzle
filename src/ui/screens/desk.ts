@@ -6,7 +6,7 @@
 import type { GoodDef } from '../../game/economy';
 import { isDeskMuted, setDeskMuted } from '../../game/deskSave';
 import type { SaveData } from '../../game/progress';
-import { deskIcon, deskKitIcon } from '../deskIcons';
+import { deskIcon, deskKitIcon, speakerIcon } from '../deskIcons';
 import { CHAIN_MS } from '../deskChain';
 import { DESK_GOODS, clearedProgress, deskItems, deskKits } from '../deskModel';
 import type { DeskKit } from '../deskModel';
@@ -20,6 +20,7 @@ import { openPopover } from '../popover';
 import type { AnchorRect, Popover } from '../popover';
 import { gotoLabExamples, gotoShop, updateSave } from '../state';
 import type { AppStore } from '../state';
+import { watchOverflow, wheelToHorizontal } from '../trayScroll';
 import { createItemAnim } from './deskAnim';
 import { openTennis } from './tennis';
 import type { TennisGame } from './tennis';
@@ -44,9 +45,8 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
   const left = h('div', { class: 'desk-shelf left' });
   const right = h('div', { class: 'desk-shelf right' });
   const items = h('div', { class: 'desk-items' }, left, right);
-  const count = h('span', { class: 'desk-count' });
   const mute = h('button', { class: 'desk-mute', type: 'button' });
-  const meta = h('div', { class: 'desk-meta' }, count, mute);
+  const meta = h('div', { class: 'desk-meta' }, mute);
   const el = h('section', { class: 'desk', 'aria-label': '作業机' }, items, meta);
 
   const empty = h('button', { class: 'desk-empty', type: 'button' }, 'ショップの「道具・飾り」で、机に飾る物を買えます');
@@ -57,6 +57,11 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
   const sound = createDeskSound();
   let progress: DeskProgress = { cleared: 0, total: 0 };
   const anims = new Map<string, ItemAnim>();
+
+  // 帯では 1 段で横スクロール: 続きがある端をぼかし、開いている一言はボタンに付いていく
+  wheelToHorizontal(items);
+  const overflow = watchOverflow(items);
+  items.addEventListener('scroll', () => pop?.reposition(), { passive: true });
 
   let pop: Popover | null = null;
   let popId: string | null = null;
@@ -249,9 +254,9 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     return btn;
   };
 
-  // 🔊 / 🔇(飾りが 1 つもないときは出さない)。押すと消す・戻す(保存する)
+  // 効果音のスピーカー(飾りが 1 つもないときは出さない)。押すと消す・戻す(保存する)
   const paintMute = (muted: boolean): void => {
-    mute.textContent = muted ? '🔇' : '🔊';
+    mute.replaceChildren(speakerIcon(muted));
     mute.setAttribute('aria-label', muted ? '効果音を出す' : '効果音を消す');
     mute.title = muted ? '効果音を出す' : '効果音を消す';
     mute.setAttribute('aria-pressed', String(muted));
@@ -263,11 +268,11 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     const muted = isDeskMuted(save);
     sound.setMuted(muted);
     paintMute(muted);
-    const view = deskItems(save);
-    progress = { ...clearedProgress(save), tennisBest: save.desk?.tennisBest, full: view.items.length === DESK_GOODS.length };
-    mute.hidden = view.items.length === 0;
+    const owned = deskItems(save);
+    progress = { ...clearedProgress(save), tennisBest: save.desk?.tennisBest, full: owned.length === DESK_GOODS.length };
+    mute.hidden = owned.length === 0;
     const kits = deskKits(save);
-    const key = [...view.items, ...kits].map((g) => g.id).join(',');
+    const key = [...owned, ...kits].map((g) => g.id).join(',');
     if (key === shown) {
       syncAll(Date.now()); // クリア数が変わると植物の段が変わる
       return;
@@ -278,15 +283,15 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     stopChain();
     for (const anim of anims.values()) anim.destroy();
     anims.clear();
-    const buttons = [...view.items.map(itemButton), ...kits.map(kitButton)];
+    const buttons = [...owned.map(itemButton), ...kits.map(kitButton)];
     const half = Math.ceil(buttons.length / 2); // 前半を左の棚、後半を右の棚
     if (buttons.length === 0) left.replaceChildren(empty);
     else left.replaceChildren(...buttons.slice(0, half));
     right.replaceChildren(...buttons.slice(half));
-    count.textContent = view.countText;
     el.classList.toggle('empty', buttons.length === 0);
     syncAll(Date.now());
     schedule();
+    overflow.refresh();
   };
   render(store.getState().save);
 
@@ -300,6 +305,7 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     destroy: () => {
       close();
       stopSide();
+      overflow.destroy();
       window.clearTimeout(timer);
       stopChain();
       tennis?.close();

@@ -26,20 +26,18 @@ describe('飾りの品物', () => {
 });
 
 describe('deskItems', () => {
-  it('何も持っていなければ空で「飾り 0 / 8」', () => {
-    expect(deskItems(save(0))).toEqual({ items: [], countText: '飾り 0 / 8' });
+  it('何も持っていなければ空', () => {
+    expect(deskItems(save(0))).toEqual([]);
   });
   it('買った順でなく GOODS の順。持っていない物は出ない', () => {
     let sv = save(2000);
     for (const id of ['desk-trophy', 'desk-mug', 'board-green', 'desk-tester']) sv = buyGood(sv, id);
     const v = deskItems(sv);
-    expect(v.items.map((g) => g.id)).toEqual(['desk-mug', 'desk-tester', 'desk-trophy']);
-    expect(v.countText).toBe('飾り 3 / 8');
+    expect(v.map((g) => g.id)).toEqual(['desk-mug', 'desk-tester', 'desk-trophy']);
   });
   it('全開放では 8 つ全部', () => {
     const v = deskItems(save(0, { debugUnlockAll: true }));
-    expect(v.items.map((g) => g.id)).toEqual(DESK_GOODS.map((g) => g.id));
-    expect(v.countText).toBe('飾り 8 / 8');
+    expect(v.map((g) => g.id)).toEqual(DESK_GOODS.map((g) => g.id));
   });
 });
 
@@ -53,7 +51,7 @@ describe('机のキット', () => {
     expect(deskKits(save(0))).toEqual([]);
     expect(deskKits(buyGood(save(2000), KIT_PEN_ID)).map((k) => k.id)).toEqual(['desk-pen']);
     expect(deskKits(save(0, { debugUnlockAll: true })).map((k) => k.id)).toEqual(['desk-synth', 'desk-tracer', 'desk-pen']);
-    expect(deskItems(buyGood(save(2000), KIT_SYNTH_ID)).countText).toBe('飾り 0 / 8');
+    expect(deskItems(buyGood(save(2000), KIT_SYNTH_ID))).toEqual([]);
   });
 });
 

@@ -13,8 +13,9 @@ const piece = (i: number, vars: Record<string, string>): HTMLSpanElement => {
 };
 
 /** 箱を into に足して、ms で消す。返すのは先に消す関数。 */
-function burst(into: HTMLElement, cls: string, pieces: HTMLElement[], ms: number): () => void {
+function burst(into: HTMLElement, cls: string, pieces: HTMLElement[], ms: number, at: { left?: string; top?: string } = {}): () => void {
   const box = h('span', { class: cls, 'aria-hidden': 'true' }, ...pieces);
+  Object.assign(box.style, at);
   into.append(box);
   const timer = window.setTimeout(() => box.remove(), ms);
   return () => {
@@ -23,13 +24,16 @@ function burst(into: HTMLElement, cls: string, pieces: HTMLElement[], ms: number
   };
 }
 
-export function smallConfetti(into: HTMLElement): () => void {
+/** from の上寄りの中央から散らす。机の帯(横スクロール)で切れないように body に置く。 */
+export function smallConfetti(from: HTMLElement): () => void {
   const pieces = Array.from({ length: 12 }, (_, i) => {
     const a = (i / 12) * 2 * Math.PI + Math.random() * 0.4;
     const r = 18 + Math.random() * 16;
     return piece(i, { '--dx': `${Math.round(r * Math.cos(a))}px`, '--dy': `${Math.round(r * Math.sin(a) - 8)}px` });
   });
-  return burst(into, 'confetti small', pieces, SMALL_MS);
+  const r = from.getBoundingClientRect();
+  const at = { left: `${Math.round(r.left + r.width / 2)}px`, top: `${Math.round(r.top + r.height * 0.4)}px` };
+  return burst(document.body, 'confetti small', pieces, SMALL_MS, at);
 }
 
 export function screenConfetti(): () => void {

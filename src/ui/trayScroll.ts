@@ -13,6 +13,29 @@ export function wheelToHorizontal(el: HTMLElement): void {
   );
 }
 
+/** 横にあふれた行の、続きがある側に `.more-left` / `.more-right`(端のぼかし)を付ける。中身を替えたら refresh を呼ぶ。 */
+export function watchOverflow(scrollEl: HTMLElement, onChange?: (moreLeft: boolean, moreRight: boolean) => void): { refresh(): void; destroy(): void } {
+  const refresh = (): void => {
+    const max = scrollEl.scrollWidth - scrollEl.clientWidth;
+    const moreL = max > 1 && scrollEl.scrollLeft > 1;
+    const moreR = max > 1 && scrollEl.scrollLeft < max - 1;
+    scrollEl.classList.toggle('more-left', moreL);
+    scrollEl.classList.toggle('more-right', moreR);
+    onChange?.(moreL, moreR);
+  };
+  scrollEl.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh);
+  const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refresh) : null;
+  observer?.observe(scrollEl);
+  return {
+    refresh,
+    destroy: () => {
+      window.removeEventListener('resize', refresh);
+      observer?.disconnect();
+    },
+  };
+}
+
 /** 行の両端に重ねる ‹ › ボタン(`.tray-scroll`)と、続きがあることを示すぼかし。広い画面では折り返すので出ない。 */
 export function createScroller(scrollEl: HTMLElement, className: string): { el: HTMLElement; refresh(): void; destroy(): void } {
   const mk = (dir: -1 | 1): HTMLButtonElement => {
@@ -27,17 +50,9 @@ export function createScroller(scrollEl: HTMLElement, className: string): { el: 
   const left = mk(-1);
   const right = mk(1);
   const el = h('div', { class: `tray-scroller ${className}` }, scrollEl, left, right);
-  const refresh = (): void => {
-    const max = scrollEl.scrollWidth - scrollEl.clientWidth;
-    const moreL = max > 1 && scrollEl.scrollLeft > 1;
-    const moreR = max > 1 && scrollEl.scrollLeft < max - 1;
+  const { refresh, destroy } = watchOverflow(scrollEl, (moreL, moreR) => {
     left.hidden = !moreL;
     right.hidden = !moreR;
-    scrollEl.classList.toggle('more-left', moreL);
-    scrollEl.classList.toggle('more-right', moreR);
-  };
-  scrollEl.addEventListener('scroll', refresh, { passive: true });
-  window.addEventListener('resize', refresh);
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(refresh).observe(scrollEl);
-  return { el, refresh, destroy: () => window.removeEventListener('resize', refresh) };
+  });
+  return { el, refresh, destroy };
 }

@@ -206,6 +206,17 @@ function circuitBoard(): Shape[] {
   ];
 }
 
+/** スピーカー: 磁石の箱と開いた振動板。鳴るときは音波 2 本、消しているときは赤い ×。机の品ではなく、効果音の ON/OFF ボタンの絵。 */
+function speaker(muted: boolean): Shape[] {
+  return [
+    rect(3, 13, 9, 14, 'di-metal di-edge', 1.5),
+    s('path', { class: 'di-accent di-edge', d: 'M12 13 L22 5 V35 L12 27 Z' }),
+    ...(muted
+      ? [line('M27 15 L37 25 M37 15 L27 25', 'di-line di-cross')]
+      : [line('M27 14 Q31 20 27 26', 'di-line di-thick'), line('M31.5 9 Q39.5 20 31.5 31', 'di-line di-thick')]),
+  ];
+}
+
 const KIT_ICONS: Record<string, () => Shape[]> = {
   'desk-synth': synth,
   'desk-tracer': tracer,
@@ -248,6 +259,11 @@ export function deskKitIcon(id: string): SVGSVGElement {
 /** 実験室のボタンの回路基板の絵。 */
 export function labIcon(): SVGSVGElement {
   return svgOf('lab-board', circuitBoard);
+}
+
+/** 効果音の ON/OFF ボタンのスピーカーの絵。 */
+export function speakerIcon(muted: boolean): SVGSVGElement {
+  return svgOf(muted ? 'speaker-off' : 'speaker-on', () => speaker(muted));
 }
 
 /** オシロの画面(中心 16.5, 19)に描くリサジュー図形の path。横の周波数 a・縦の周波数 b・位相のずれ phase(rad)。 */
