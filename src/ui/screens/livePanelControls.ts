@@ -8,6 +8,7 @@ import { keyboardOf, knobsOf } from '../livePanelModel';
 import type { Knob } from '../livePanelModel';
 import { pushBoard, replaceBoard } from '../state';
 import type { AppStore } from '../state';
+import { waveIcon } from '../waveIcons';
 import { KEYBOARD_WAVES } from './keyboardSheet';
 
 export const LIVE_NO_KNOBS = '盤に可変抵抗を置くと、ここにつまみが出ます';
@@ -39,7 +40,7 @@ export function createPanelControls(o: PanelControlsOptions): PanelControls {
 
   // 波の形(部品の設定のシートと同じ値。1 回の変更が履歴 1 件)
   const chips = KEYBOARD_WAVES.map((c) => {
-    const b = h('button', { class: 'lab-chip', type: 'button', 'aria-pressed': 'false', 'data-wave': c.wave }, c.label);
+    const b = h('button', { class: 'lab-chip', type: 'button', 'aria-pressed': 'false', 'aria-label': c.label, title: c.label, 'data-wave': c.wave }, waveIcon(c.wave));
     b.addEventListener('click', () => setWave(c.wave));
     return b;
   });

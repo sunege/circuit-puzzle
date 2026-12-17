@@ -8,6 +8,7 @@
   background: var(--surface);
   border-top: 1px solid var(--border);
   min-width: 0;
+  container-type: inline-size; /* 中の並べ方は画面ではなくパネルの幅で決める */
 }
 
 .live-panel[hidden] {
@@ -155,23 +156,41 @@
 }
 
 .live-chips .lab-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
   min-height: 34px;
   min-width: 0;
-  padding: 0 var(--space-2);
-  font-size: var(--font-s);
+  padding: 0;
 }
 
+.wave-icon {
+  width: 28px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* つまみは 1 つ 220px 以上。入らなければ 1 列にする(スライダーがつぶれない) */
 .live-knobs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-2) var(--space-3);
 }
 
 .live-knob {
   display: grid;
-  grid-template-columns: minmax(7em, auto) minmax(0, 1fr);
+  grid-template-columns: 8.5em minmax(48px, 1fr);
   align-items: center;
   gap: var(--space-2);
+}
+
+.live-knob-name {
+  white-space: nowrap;
 }
 
 .live-knob input[type='range'] {
@@ -181,6 +200,7 @@
 }
 
 .live-hint {
+  grid-column: 1 / -1;
   margin: 0;
   font-size: var(--font-s);
   color: var(--text-dim);
@@ -271,7 +291,7 @@
   }
 }
 
-/* 広い画面(WIDE_QUERY と同じ条件。T290): 左の列の盤の下に横長で置く。上に見出しの行、その下を「鍵 | 波の形・つまみ・音量 | 小さな波形」 */
+/* 広い画面(WIDE_QUERY と同じ条件。T290): 左の列の盤の下に横長で置く。上に見出しの行、その下を左に鍵と小さな波形、右に波の形・つまみ・音量 */
 @media (min-aspect-ratio: 1/1) and (min-width: 640px) {
   .live-panel {
     padding-top: var(--space-1);
@@ -285,33 +305,32 @@
 
   .live-body {
     display: grid;
-    grid-template-columns: minmax(220px, 38%) minmax(0, 1fr);
+    grid-template-columns: minmax(200px, 38%) minmax(0, 1fr);
+    grid-template-areas:
+      'keys controls'
+      'scope controls'
+      'notice notice';
+    grid-template-rows: auto 1fr auto;
     align-items: start;
     gap: var(--space-1) var(--space-3);
   }
 
   .live-keys {
+    grid-area: keys;
     height: 100px;
   }
 
   .live-lower {
-    flex-wrap: nowrap;
-    min-width: 0;
+    display: contents;
   }
 
   .live-controls {
-    flex: 1 1 0;
+    grid-area: controls;
     gap: var(--space-1);
   }
 
   .live-knobs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-1) var(--space-3);
-  }
-
-  .live-knob {
-    grid-template-columns: minmax(5em, auto) minmax(0, 1fr);
+    row-gap: var(--space-1);
   }
 
   .live-knob input[type='range'] {
@@ -323,10 +342,33 @@
   }
 
   .live-scope {
-    width: 120px;
+    grid-area: scope;
+    width: 100%;
+    height: 40px;
   }
 
   .live-notice {
-    grid-column: 1 / -1;
+    grid-area: notice;
+  }
+
+  /* 右の列を広げてパネルが狭いときは、鍵の下に操作を積む */
+  @container (max-width: 459px) {
+    .live-body {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'keys'
+        'controls'
+        'scope'
+        'notice';
+      grid-template-rows: none;
+    }
+
+    .live-keys {
+      height: 72px;
+    }
+
+    .live-scope {
+      height: 32px;
+    }
   }
 }

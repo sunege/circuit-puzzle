@@ -222,6 +222,13 @@
   grid-column-start: 1;
 }
 
+/* 鍵盤の「測定で押す音」: 4 列の狭い画面でも「1.05 kHz」が 1 行に入る大きさ */
+.lab-key-note {
+  display: inline-block;
+  font-size: var(--font-s);
+  white-space: nowrap;
+}
+
 /* たたんだ結果シートは盤・グラフ・再生の行をふさがない(T84)。バーとシート自身は押せる */
 .sheet-overlay.peek,
 .sheet-overlay.docked.peek {
