@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DESK_GOODS, DESK_KITS } from './deskModel';
-import { DESK_ICON_IDS, deskIcon, deskKitIcon, deskPlantIcon } from './deskIcons';
+import { DESK_ICON_IDS, deskIcon, deskKitIcon, deskPlantIcon, labIcon } from './deskIcons';
 
 // テストは DOM なし(node)なので、createElementNS だけの小さな偽物で絵を組み立てる
 interface FakeEl {
@@ -83,5 +83,15 @@ describe('動かす部分の目印(T301)', () => {
     const bloom = (stage: number): boolean => classes(deskPlantIcon(stage) as unknown as FakeEl).some((c) => c.includes('dp-bloom'));
     expect([0, 1, 2, 3, 4].map(bloom)).toEqual([false, false, false, true, true]);
     expect((deskPlantIcon(4) as unknown as FakeEl).getAttribute('data-desk')).toBe('desk-plant');
+  });
+});
+
+describe('labIcon', () => {
+  it('実験室の回路基板の絵は飾りの id には入らず、別に作れる', () => {
+    const svg = labIcon() as unknown as FakeEl;
+    expect(svg.tagName).toBe('svg');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 40 40');
+    expect(svg.children.length).toBeGreaterThan(2);
+    expect(DESK_ICON_IDS).not.toContain(svg.getAttribute('data-desk'));
   });
 });

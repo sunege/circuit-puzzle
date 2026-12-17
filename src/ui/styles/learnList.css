@@ -1,8 +1,18 @@
 /* 「学ぶ」: ホームの切り替えと、単元の一覧(T142・T236)。単元の画面は learn.css */
 
-/* ---- ホームのヘッダーの実験室(T239)。狭い画面は「🔬」だけにして 1 行に収める ---- */
+/* ---- ホームのヘッダーの実験室(T239)。狭い画面は回路基板の絵だけにして 1 行に収める ---- */
 .header .home-lab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   white-space: nowrap;
+}
+
+.home-lab .desk-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
 }
 
 @media (max-width: 559px) {

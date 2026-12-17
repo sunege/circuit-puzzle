@@ -230,6 +230,8 @@
 .desk-icon .di-crt { fill: #0f2418; }
 .desk-icon .di-gold { fill: #d4a72c; }
 .desk-icon .di-wood { fill: #7a5534; }
+.desk-icon .di-pcb { fill: #1e7a4c; }
+.desk-icon .di-land { fill: #f2c230; }
 .desk-icon .di-hot-glow { fill: #ff8a00; opacity: 0.45; }
 
 .desk-icon .di-thick { stroke-width: 2.6; }
@@ -245,3 +247,5 @@
 .desk-icon .di-wire-blue { stroke: #1f6feb; stroke-width: 1.6; }
 .desk-icon .di-gold-line { stroke: #d4a72c; stroke-width: 2.6; }
 .desk-icon .di-shine { stroke: rgb(255 255 255 / 0.7); stroke-width: 1.4; }
+.desk-icon .di-trace { stroke: #f2c230; stroke-width: 2.2; }
+.desk-icon .di-pin { stroke: #c3cad3; stroke-width: 2.2; }
