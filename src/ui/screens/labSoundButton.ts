@@ -1,5 +1,6 @@
-// 実験室のグラフの見出し行の「🔊」ボタン(T99 → T208)。最後の測定のスピーカーの両端の電圧を AudioContext で鳴らす。
+// 実験室のグラフの見出し行のスピーカーの絵のボタン(T99 → T208)。最後の測定のスピーカーの両端の電圧を AudioContext で鳴らす。
 import { h } from '../dom';
+import { setGraphIcon } from '../graphIcons';
 import type { Measurement } from '../measure';
 import { createLabSoundPlayer } from './labSoundPlayer';
 import { labSoundSeries } from '../speakerSound';
@@ -10,7 +11,8 @@ const OUT_NOTE = 'OUT1 の電圧を音にします(ボードにスピーカー�
 const OUT_LABEL = 'OUT1 の電圧を音にして聞く';
 
 export function createSoundButton(getMeasurement: () => Measurement | null, toast: (text: string) => void, outFallback: () => boolean = () => false, hidden: () => boolean = () => false): { el: HTMLButtonElement; sync(): void; stop(): void } {
-  const el = h('button', { class: 'btn graph-sound', type: 'button', 'data-action': 'lab-sound', 'aria-label': LABEL, title: LABEL, hidden: '' }, '🔊');
+  const el = h('button', { class: 'btn graph-icon-btn graph-sound', type: 'button', 'data-action': 'lab-sound', 'aria-label': LABEL, title: LABEL, hidden: '' });
+  setGraphIcon(el, 'sound');
   const seriesOf = (): ReturnType<typeof labSoundSeries> => {
     const m = getMeasurement();
     return m ? labSoundSeries(m.board, m.evaluation, outFallback()) : null;
@@ -21,7 +23,7 @@ export function createSoundButton(getMeasurement: () => Measurement | null, toas
   const labelNow = (): string => (seriesOf()?.source === 'out1' ? OUT_LABEL : LABEL);
   const idle = (): void => {
     playing = false;
-    el.textContent = '🔊';
+    setGraphIcon(el, 'sound');
     el.setAttribute('aria-label', labelNow());
     el.title = labelNow();
   };
@@ -39,8 +41,9 @@ export function createSoundButton(getMeasurement: () => Measurement | null, toas
     }
     if (!player.play(series.times, series.values, { minSeconds: 1 }, idle)) return idle();
     playing = true;
-    el.textContent = '■';
+    setGraphIcon(el, 'stop');
     el.setAttribute('aria-label', '音を止める');
+    el.title = '音を止める';
   });
   return {
     el,

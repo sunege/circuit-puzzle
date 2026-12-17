@@ -36,6 +36,7 @@
   - 「ファイルに書き出す」(`<名前>.circuit.json`。`ui/download.ts` の `downloadText`・`safeFileName`)と「ファイルから読む」(`input[type=file]`)。`game/labFile.ts` の `parseLabFile` で検証し、エラーは `.lab-error` に「読み込めません: 理由」と出して何も変えない。成功なら `importLabFile` で今の盤面を「(自動退避) 日時」で slots に退避し、ファイルの回路を(名前が重なれば「 (2)」を付けて)開いて入り直す。
   - 末尾の「📚 回路例を開く」(`button[data-action=lab-examples-open]`)は回路例の画面へ(下の「回路例」)。
   - 「📝 問題にする」(`button[data-action=lab-make]`)は下の「問題を作る画面」へ。
+- 見出し行のボタンは絵(実験室だけ。`ui/graphIcons.ts` の `graphIcon(name)`・`setGraphIcon(el, name)`。`.btn.graph-icon-btn`): グラフの種類(今の種類の絵)・表示(虫めがね)・測定(定規)・カーソル(点線)・🔊(鳴る間は ■)・CSV(下向き矢印の紙)・全画面。言葉は `aria-label` と `title` に持つ。見出し行は折り返さず、狭いとボタンの幅が詰まる(`.graph-head:has(.graph-lab-buttons)`)。文書の「表示」「測定」「CSV」はこれらのボタンのこと。パズルの「表示」「カーソル」は言葉のまま。
 - CSV: グラフの見出し行の「CSV」(`.graph-csv`、`screens/labCsvButton.ts` の `createCsvButton`。実験室だけ・測定したあとだけ。`MeasureController.last()` の測定)→ `<名前>-wave.csv`(`ui/waveCsv.ts` の `waveCsv`)。
 
 #### 回路例

@@ -35,8 +35,6 @@ export type GraphMode = 'wave' | 'xy' | 'iv' | 'spectrum' | 'bode';
 
 export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', iv: 'I-V', spectrum: 'スペクトル', bode: '周波数特性' };
 
-/** 見出し行のボタンの短い表記(スマホの幅で 2 段目へ回りきらないように。T131)。 */
-export const GRAPH_MODE_SHORT: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', iv: 'I-V', spectrum: 'FFT', bode: 'Bode' };
 
 export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true, xySquare: false, xyHalf: 6 };
 

@@ -1,5 +1,6 @@
 // 実験室のグラフの枠: 境界のつまみ(広い画面。右の列の幅・グラフの高さ)と全画面(T212)。
 import { h } from '../dom';
+import { setGraphIcon } from '../graphIcons';
 import { isWide } from '../layout';
 import {
   LAB_GRAPH_LAYOUT_KEY,
@@ -24,7 +25,7 @@ export interface LabGraphFrameOptions {
 }
 
 export interface LabGraphFrame {
-  /** 見出し行に置く「⛶」ボタン。 */
+  /** 見出し行に置く全画面のボタン。 */
   fullButton: HTMLButtonElement;
   destroy(): void;
 }
@@ -120,13 +121,16 @@ export function createLabGraphFrame(o: LabGraphFrameOptions): LabGraphFrame {
   window.addEventListener('resize', apply);
 
   // 全画面(ブラウザの全画面 API は使わない。ポップアップ・シートが隠れるため)
-  const fullButton = h('button', { class: 'btn graph-full-btn', type: 'button', 'data-action': 'graph-full', 'aria-pressed': 'false', 'aria-label': 'グラフを全画面にする' }, '⛶');
+  const fullButton = h('button', { class: 'btn graph-icon-btn graph-full-btn', type: 'button', 'data-action': 'graph-full', 'aria-pressed': 'false', 'aria-label': 'グラフを全画面にする', title: 'グラフを全画面にする' });
+  setGraphIcon(fullButton, 'full');
   const setFull = (on: boolean): void => {
     if (on) o.ensureOpen();
     graph.classList.toggle('graph-full', on);
     screen.classList.toggle('graph-fullscreen', on);
     fullButton.setAttribute('aria-pressed', String(on));
-    fullButton.setAttribute('aria-label', on ? '全画面をやめる' : 'グラフを全画面にする');
+    fullButton.title = on ? '全画面をやめる' : 'グラフを全画面にする';
+    fullButton.setAttribute('aria-label', fullButton.title);
+    setGraphIcon(fullButton, on ? 'full-exit' : 'full');
   };
   fullButton.addEventListener('click', () => setFull(!graph.classList.contains('graph-full')));
   // Esc: ポップアップ・シート・ダイアログが開いていればそちらが先(それぞれが閉じる)。なければ全画面をやめる

@@ -15,7 +15,7 @@
   align-items: center;
   gap: var(--space-2);
   padding-left: var(--space-3);
-  flex-wrap: wrap; /* 実験室のボタンが入りきらないときは、ボタンの組が次の段へ(T130) */
+  flex-wrap: wrap; /* 実験室の見出し行は折り返さない(下の :has) */
 }
 
 .graph-run {
@@ -30,6 +30,61 @@
   flex: 1 0 auto;
   justify-content: flex-end;
   gap: var(--space-1);
+}
+
+/* 実験室の見出し行は言葉の代わりに絵(graphIcons.ts)。狭くても折り返さず、ボタンの幅を詰める */
+.graph-head:has(.graph-lab-buttons) {
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  padding-left: var(--space-2);
+}
+
+.graph-head .graph-lab-buttons {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 2px;
+}
+
+.btn.graph-icon-btn {
+  display: inline-flex;
+  flex: 0 1 var(--tap);
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+}
+
+.btn.graph-icon-btn[hidden] {
+  display: none;
+}
+
+.graph-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.graph-icon .gi-thin {
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+
+.graph-icon .gi-bold {
+  stroke-width: 2.6;
+}
+
+.graph-icon .gi-dash {
+  stroke-dasharray: 3 3;
+}
+
+.graph-icon .gi-fill {
+  fill: currentColor;
+  stroke: none;
 }
 
 .graph-puzzle-buttons {
@@ -705,10 +760,14 @@
   display: none;
 }
 
-.graph-full-btn {
-  flex: none;
-  min-width: 34px;
-  padding: 0 var(--space-2);
+.btn.graph-full-btn {
+  flex: 0 0 34px;
+}
+
+/* 狭い画面の開閉ボタンも、実験室では幅を詰める */
+.graph-lab-buttons ~ .graph-toggle {
+  width: 32px;
+  min-width: 0;
 }
 
 .graph-area.graph-full {

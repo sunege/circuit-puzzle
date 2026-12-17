@@ -2,6 +2,7 @@
 import { readProbe } from '../../sim/probe';
 import { formatStats, measureWave } from '../autoMeasure';
 import { h } from '../dom';
+import { setGraphIcon } from '../graphIcons';
 import { isHidden, timeWindow } from '../labView';
 import type { Measurement } from '../measure';
 import { openPopover } from '../popover';
@@ -16,7 +17,8 @@ export interface LabMeasureButton {
 }
 
 export function createLabMeasureButton(getMeasurement: () => Measurement | null, o: LabViewControlsOptions): LabMeasureButton {
-  const el = h('button', { class: 'btn graph-measure-btn', type: 'button', 'data-action': 'lab-measure', 'aria-expanded': 'false', 'aria-haspopup': 'dialog' }, '測定');
+  const el = h('button', { class: 'btn graph-icon-btn graph-measure-btn', type: 'button', 'data-action': 'lab-measure', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', 'aria-label': '自動測定', title: '自動測定' });
+  setGraphIcon(el, 'measure');
   const body = h('div', { class: 'lab-measure-body' });
   let pop: Popover | null = null;
 
@@ -25,9 +27,9 @@ export function createLabMeasureButton(getMeasurement: () => Measurement | null,
     const bode = o.mode() === 'bode';
     el.disabled = bode;
     if (bode) {
-      el.title = '波形・XY・FFT のときに使えます';
       pop?.close();
-    } else el.removeAttribute('title');
+    }
+    el.title = bode ? '自動測定は波形・XY・FFT のときに使えます' : '自動測定';
     el.setAttribute('aria-expanded', String(pop !== null));
     if (!pop) return;
     const ev = getMeasurement()?.evaluation;

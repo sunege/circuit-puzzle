@@ -2,14 +2,15 @@
 import type { BoardState } from '../../board/model';
 import { sweepSources } from '../../stages/labSweep';
 import { h } from '../dom';
-import { effectiveMode, xyAvailable, GRAPH_MODE_LABELS, GRAPH_MODE_SHORT, modeOnPenChange, modeOnTracerChange } from '../labView';
+import { setGraphIcon } from '../graphIcons';
+import { effectiveMode, xyAvailable, GRAPH_MODE_LABELS, modeOnPenChange, modeOnTracerChange } from '../labView';
 import type { GraphMode } from '../labView';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
 import type { LabViewControlsOptions } from './labViewControls';
 
 export interface GraphModeButton {
-  /** 見出し行のボタン `.graph-mode-btn`(今の種類を文字にする)。 */
+  /** 見出し行のボタン `.graph-mode-btn`(今の種類の絵を出す)。 */
   el: HTMLButtonElement;
   /** 今の種類(XY は電圧が 2 つ以上、または電圧 1 つと電流計のときだけ。足りなければ波形)。 */
   get(): GraphMode;
@@ -23,7 +24,7 @@ export interface GraphModeButton {
   setTracers(n: number): void;
   /** 盤のペンの数を知らせる(0 → 1 個以上で XY・縦横をそろえるに切り替える。T299)。 */
   setPens(n: number): void;
-  /** 表示の状態が変わった(ボタンの文字・ポップアップの印を合わせる)。 */
+  /** 表示の状態が変わった(ボタンの絵・ポップアップの印を合わせる)。 */
   sync(): void;
   destroy(): void;
 }
@@ -43,7 +44,7 @@ export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButto
   let sources = 0;
   let tracers = 0;
   let pens = 0;
-  const el = h('button', { class: 'btn graph-mode-btn', type: 'button', 'data-action': 'lab-mode', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', title: 'グラフの種類' }, '波形');
+  const el = h('button', { class: 'btn graph-icon-btn graph-mode-btn', type: 'button', 'data-action': 'lab-mode', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', });
   const get = (): GraphMode => effectiveMode(o.scope.get(), count, sources, tracers, currents);
   let pop: Popover | null = null;
   const options = new Map<GraphMode, HTMLButtonElement>();
@@ -58,8 +59,9 @@ export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButto
     body.append(b);
   }
   const sync = (): void => {
-    el.textContent = GRAPH_MODE_SHORT[get()];
-    el.setAttribute('aria-label', `グラフの種類(${GRAPH_MODE_LABELS[get()]})`);
+    setGraphIcon(el, get());
+    el.title = `グラフの種類(${GRAPH_MODE_LABELS[get()]})`;
+    el.setAttribute('aria-label', el.title);
     el.setAttribute('aria-expanded', String(pop !== null));
     for (const [m, b] of options) {
       b.setAttribute('aria-pressed', String(get() === m));

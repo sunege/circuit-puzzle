@@ -9,7 +9,7 @@
   display: flex;
 }
 
-.graph-view-btn {
+.graph-view-seg .graph-view-btn {
   position: relative;
   padding: 0 8px;
   border: 1px solid var(--border);
@@ -22,26 +22,26 @@
   cursor: pointer;
 }
 
-.graph-view-btn:first-child { border-radius: 999px 0 0 999px; }
-.graph-view-btn:last-child { border-radius: 0 999px 999px 0; border-left-width: 0; }
+.graph-view-seg .graph-view-btn:first-child { border-radius: 999px 0 0 999px; }
+.graph-view-seg .graph-view-btn:last-child { border-radius: 0 999px 999px 0; border-left-width: 0; }
 
-.graph-view-btn::before {
+.graph-view-seg .graph-view-btn::before {
   content: '';
   position: absolute;
   inset: -6px -1px -10px -1px;
 }
 
-.graph-view-btn[aria-pressed='true'] {
+.graph-view-seg .graph-view-btn[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-text);
 }
 
-.graph-view-btn[aria-pressed='true'] + .graph-view-btn,
-.graph-view-btn + .graph-view-btn[aria-pressed='true'] { border-left-width: 1px; }
+.graph-view-seg .graph-view-btn[aria-pressed='true'] + .graph-view-btn,
+.graph-view-seg .graph-view-btn + .graph-view-btn[aria-pressed='true'] { border-left-width: 1px; }
 
-.graph-view-btn:disabled { cursor: default; opacity: 0.5; }
-.graph-view-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.graph-view-seg .graph-view-btn:disabled { cursor: default; opacity: 0.5; }
+.graph-view-seg .graph-view-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* ---- タイミングチャートの本体 ---- */
 .graph-svg .g-tm-band { fill: var(--text); fill-opacity: 0.06; }

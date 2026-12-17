@@ -1,5 +1,6 @@
 // 実験室のグラフの「表示」ボタンとポップアップ(時間・電圧の拡大。T126)、グラフの上のマウスホイール。
 import { h } from '../dom';
+import { setGraphIcon } from '../graphIcons';
 import type { GraphGeometry } from '../graph';
 import { holdRepeat } from '../holdRepeat';
 import { FFT_SPANS, formatDiv, panTime, selectableTimeDivs, shiftVolt, timeWindow, VOLT_DIVS, XY_HALF_DEFAULT, XY_HALVES, zoomTime, zoomVolt, zoomXyHalf } from '../labView';
@@ -53,6 +54,12 @@ const WHEEL_STEP = 60;
 export function createLabViewControls(o: LabViewControlsOptions): LabViewControls {
   const d = o.durationS;
   const el = h('button', { class: 'btn graph-view-btn', type: 'button', 'data-action': 'lab-view', 'aria-expanded': 'false', 'aria-haspopup': 'dialog' }, '表示');
+  if (!o.puzzle) {
+    el.classList.add('graph-icon-btn');
+    el.title = '表示(拡大・移動)';
+    el.setAttribute('aria-label', el.title);
+    setGraphIcon(el, 'view');
+  }
   const btn = (label: string, aria: string, onClick: () => void): HTMLButtonElement => {
     const b = h('button', { class: 'btn lab-view-step', type: 'button', 'aria-label': aria }, label);
     b.addEventListener('click', onClick);
