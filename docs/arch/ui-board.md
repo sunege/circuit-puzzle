@@ -25,7 +25,7 @@
   - `.header`、`.goal`(目標の帯。`screens/goalBar.ts` の `createGoalBar(stage, onDetail): { el; destroy() }`。`.goal-text` に短い目標 `goalLine(stage)`(brief ?? goal)を 2 行まで、右端の「詳細」`.goal-more` で目標の全文 goal を下端のシートに(部品セットの面は目標文の下に「この面の部品」の一覧 `kitLines`)。「詳細」は `hasGoalDetail(stage)`(brief が goal と違う)なら常に、そうでなければ文がはみ出すときだけ(ResizeObserver)出す。文のタップも「詳細」と同じ)、`.board-area`(残りの高さを使う。上端中央に知らせのバナー `.board-banner`)。
   - `.graph-area`: 見出し行 `.graph-head`(左に「▶ 出力」`.graph-run`・測定結果 `.graph-info`・右端に開閉 `.graph-toggle`)/ 状態の行 `.graph-status` / `.graph-body`。`.collapsed` で状態の行と本体を畳む。開閉状態は play 画面のローカル変数。
   - `.tray`: 1 行目にコストの目安 `.tray-cost`、2 行目に部品トレイ `.tray-body`。部品を選んでいる間も出したまま。選んだ部品の操作は盤の上のツールバー `.part-toolbar`。
-- 盤の下端の元に戻す/やり直す/全消去は 8.4。下端の行 `.board-bar` は 履歴(`.history-group`)・実験室の「＋ 測定点」・道具(`.board-tools`)の順で右寄せ。幅が足りないと道具が下の段に回り、履歴は左端に寄る(テスター・オシロの真上は「外す」に空ける)。再生の行に変わる間も履歴は押せる(「＋ 測定点」は隠す)。
+- 盤の下端の元に戻す/やり直す/全消去は 8.4。道具の行 `.board-tools` の並びは 表示・測定・履歴(`.history-group`)・編集。幅が足りないと 2 段になり、下の段が履歴と編集(`.history-edit`)。下端の行 `.board-bar` は実験室の「＋ 測定点」と道具。再生の行に変わる間は履歴を `.board-bar` の左へ移して押せるままにする(`playbackController.ts`。「＋ 測定点」は隠す)。
 - `styles/`: 入口は `styles/index.css`(`main.ts` が読み込む)。**`@import` の順を入れ替えない**(後勝ちの上書きがある)。順序は `index.css` を見る。主題がまたがる規則もあるので、セレクタは grep で探す。新しい規則は、上書きしたい規則より後のファイルに足す。
 - 色・余白・角丸・文字サイズは `:root`(`styles/base.css`)の CSS 変数(`--bg` `--surface` `--text` `--accent` `--tap` など)。暗い配色は `prefers-color-scheme: dark` で上書き。`#app` は幅 520 px 上限で中央寄せ、高さは `100dvh`。
 

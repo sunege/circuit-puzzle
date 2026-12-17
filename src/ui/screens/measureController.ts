@@ -91,6 +91,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     corner: opts.corner,
     tools: opts.tools,
     tester: opts.tester,
+    history: opts.history,
     reduced: reducedMotion(),
     onTime: (view) => {
       flow.setTime(view.t);

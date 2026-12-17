@@ -19,10 +19,11 @@ export function createBoardTop(stage: StageDef) {
   // 広い画面だけに出す操作の一覧(T34)
   const helpButton = toolButton('board-help wide-only', 'view', 'help', '操作', { 'aria-label': '操作の一覧' });
   const viewGroup = h('span', { class: 'tool-group view-group' }, zoomOut, zoomIn, fit);
-  const tools = h('div', { class: 'board-tools' }, helpButton, viewGroup, toolButtons.testerGroup, toolButtons.editGroup);
   const { group: historyGroup, ...historyButtons } = createHistoryButtons(stage.fault !== undefined);
-  // 下端の行: 左から 履歴・(実験室は)＋ 測定点・道具。幅が足りないと道具が下の段に回る。再生の行に変わる間も履歴は押せる
-  const bar = h('div', { class: 'board-bar' }, historyGroup, ...(toolButtons.probe ? [toolButtons.probe] : []), tools);
+  // 道具の行: 表示・測定・履歴・編集の順。再生の行に変わる間は、履歴を下端の行の左へ移して押せるままにする(playbackController)
+  const tools = h('div', { class: 'board-tools' }, helpButton, viewGroup, toolButtons.testerGroup, h('span', { class: 'history-edit' }, historyGroup, toolButtons.editGroup));
+  // 下端の行: (実験室は)＋ 測定点・道具
+  const bar = h('div', { class: 'board-bar' }, ...(toolButtons.probe ? [toolButtons.probe] : []), tools);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
   // 盤の上に重ねるのは下端の警告とボタン・上端のバナー・選んだ部品のツールバー
   const corner = h('div', { class: 'board-corner' }, shortWarning, bar);
@@ -38,5 +39,5 @@ export function createBoardTop(stage: StageDef) {
       shortWarning.hidden = false; // 表示し直すたびに揺れが最初から始まる
     }
   };
-  return { svg, fit, zoomOut, zoomIn, ...historyButtons, toolButtons, helpButton, tools, corner, banner, ghost, board, setWarning };
+  return { svg, fit, zoomOut, zoomIn, historyGroup, ...historyButtons, toolButtons, helpButton, tools, corner, banner, ghost, board, setWarning };
 }

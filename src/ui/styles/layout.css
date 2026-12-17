@@ -189,7 +189,7 @@
   pointer-events: auto;
 }
 
-/* 下端の行: 履歴・(実験室の)測定点・道具を右寄せで並べ、幅が足りないと道具が下の段に回る */
+/* 下端の行: (実験室の)測定点・道具を右寄せで並べ、幅が足りないと道具が下の段に回る */
 .board-bar {
   display: flex;
   flex-wrap: wrap;
@@ -199,18 +199,23 @@
   max-width: 100%;
 }
 
-/* 道具が下の段に回ったときは左端に寄せ、テスター・オシロの真上を「外す」に空ける */
-.history-group {
-  margin: 0 auto 0 var(--space-1);
-  opacity: 0.92;
-  pointer-events: auto;
+/* 道具の行は幅が足りないと 2 段になる: 上 = 表示・測定、下 = 履歴・編集(「外す」はテスター・オシロの真上) */
+.board-tools:not(.transport) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
-/* 320 px 幅でも「外す」と重ならないように、履歴のボタンを道具と同じくらいまで細くする */
-@media (max-width: 340px) {
-  .history-group .btn.board-tool {
-    --tool-w: 36px;
-  }
+.history-edit {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* 再生の間は下端の行へ移り、左端に出る */
+.board-bar > .history-group {
+  margin: 0 auto 0 0;
+  opacity: 0.92;
+  pointer-events: auto;
 }
 
 .board-probe {
@@ -231,10 +236,6 @@
 
 .board-corner.playback .board-probe {
   display: none;
-}
-
-.board-corner.playback .history-group {
-  margin-left: 0; /* 再生中は隅の左の余白が足されるので */
 }
 
 .board-tools[hidden] {
@@ -279,7 +280,7 @@
 }
 
 /* テスター・オシロの入れ物(T123)。375 px の道具の行にもう 1 個は入らないので、
-   「外す」はそれぞれのボタンの真上に同じ大きさで浮かせる(道具が下の段に回る幅では、履歴の段と同じ高さになる) */
+   「外す」はそれぞれのボタンの真上に同じ大きさで浮かせる */
 .transport .tester-group {
   flex: none;
 }

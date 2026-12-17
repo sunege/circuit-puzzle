@@ -54,6 +54,8 @@ export interface MeasureControllerOptions {
   corner?: HTMLElement | null;
   tools?: HTMLElement | null;
   tester?: HTMLElement | null;
+  /** 元に戻す・やり直す・全消去の入れ物(再生の行を出している間は下端の行へ移す)。 */
+  history?: HTMLElement | null;
   /** 「出力」を押したときに呼ばれる(はじめの案内が段階を見直す。T63)。 */
   onChange?(): void;
   /** 実験室のグラフの表示の状態(T125)と、凡例を押したとき(測定点 p の表示・非表示を切り替える)。 */

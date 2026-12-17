@@ -22,6 +22,8 @@ export interface PlaybackControllerOptions {
   tools?: HTMLElement | null;
   /** テスターのボタン(と「ピンを外す」の入れ物。再生の行を出している間はそちらへ移す)。 */
   tester?: HTMLElement | null;
+  /** 元に戻す・やり直す・全消去の入れ物(道具の行の中。再生の行を出している間は下端の行へ移して押せるままにする)。 */
+  history?: HTMLElement | null;
   reduced: boolean;
   /** 時刻か段階が変わった(1 回目の掃引の間も)。 */
   onTime(view: PlaybackView): void;
@@ -121,7 +123,7 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
     deactivate();
     opts.onClose();
   };
-  const { corner, tools, tester } = opts;
+  const { corner, tools, tester, history } = opts;
   const transport =
     corner && tools
       ? createTransport({
@@ -139,6 +141,8 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
         })
       : null;
   const testerNext = tester?.nextSibling ?? null; // 道具の行で戻す位置
+  const historyHome = history?.parentElement ?? null;
+  const historyNext = history?.nextSibling ?? null;
   if (transport && corner) {
     transport.el.hidden = true;
     corner.append(transport.el);
@@ -148,6 +152,10 @@ export function createPlaybackController(opts: PlaybackControllerOptions): Playb
     transport.el.hidden = !on;
     tools.hidden = on;
     corner.classList.toggle('playback', on);
+    if (history && historyHome) {
+      if (on) tools.parentElement?.prepend(history);
+      else historyHome.insertBefore(history, historyNext);
+    }
     if (!tester) return;
     if (on) transport.adoptTester(tester);
     else if (testerNext && testerNext.parentNode === tools) tools.insertBefore(tester, testerNext);
