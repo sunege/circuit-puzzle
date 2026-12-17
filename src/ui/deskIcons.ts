@@ -200,6 +200,17 @@ function simpleCircuit(): Shape[] {
   ];
 }
 
+/** 店先: 波形の裾のひさしの下に、戸口と窓のある建物。机の品ではなく、ヘッダーのショップのボタンの絵。 */
+function storefront(): Shape[] {
+  return [
+    line('M8 5 H32 L37 15 H3 Z', 'di-line di-thick'),
+    line('M3 15 a4.25 4.25 0 0 0 8.5 0 a4.25 4.25 0 0 0 8.5 0 a4.25 4.25 0 0 0 8.5 0 a4.25 4.25 0 0 0 8.5 0', 'di-line di-thick'),
+    line('M7 21 V35 H33 V21', 'di-line di-thick'),
+    line('M11.5 35 V26 H19 V35', 'di-line di-thick'),
+    rect(23, 25.5, 6, 5, 'di-none di-edge'),
+  ];
+}
+
 /** スピーカー: 磁石の箱と開いた振動板。鳴るときは音波 2 本、消しているときは赤い ×。机の品ではなく、効果音の ON/OFF ボタンの絵。 */
 function speaker(muted: boolean): Shape[] {
   return [
@@ -253,6 +264,11 @@ export function deskKitIcon(id: string): SVGSVGElement {
 /** 実験室のボタンの回路の絵。 */
 export function labIcon(): SVGSVGElement {
   return svgOf('lab-circuit', simpleCircuit);
+}
+
+/** ショップのボタンの店先の絵。 */
+export function shopIcon(): SVGSVGElement {
+  return svgOf('shop-front', storefront);
 }
 
 /** 効果音の ON/OFF ボタンのスピーカーの絵。 */

@@ -1,7 +1,7 @@
 /* 「学ぶ」: ホームの切り替えと、単元の一覧(T142・T236)。単元の画面は learn.css */
 
-/* ---- ホームのヘッダーの実験室(T239)。狭い画面は回路の絵だけにして 1 行に収める ---- */
-.header .home-lab {
+/* ---- ホームのヘッダーの実験室・ショップ(T239)。狭い画面は絵だけにして 1 行に収める ---- */
+.header .home-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -9,14 +9,14 @@
   white-space: nowrap;
 }
 
-.home-lab .desk-icon {
+.home-link .desk-icon {
   flex: none;
   width: 28px;
   height: 28px;
 }
 
 @media (max-width: 559px) {
-  .header .home-lab-label {
+  .header .home-link-label {
     display: none;
   }
 }
