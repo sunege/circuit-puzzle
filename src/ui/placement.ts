@@ -1,4 +1,5 @@
 import { CATALOG, LAB_ONLY_TYPES, PART_TYPES } from '../board/catalog';
+import { LAB_TRAY_ORDER } from '../board/labTrayOrder';
 import { CONFLICT_WIRE, placementConflict } from '../board/layout';
 import { insertOnWire } from '../board/wireInsert';
 import { BOX_INSIDE, boxBlocks, partBoxProblem } from '../board/blackBox';
@@ -82,9 +83,10 @@ export function availabilityReason(save: SaveData, stage: StageLike, board: Boar
  * トレイに並べる部品の種類(プレイヤーが置けるもの)。上限のある面は limits が 1 以上の種類。
  * 自由な面は、電池を除く置ける種類のうち、在庫に値が 1 つ以上ある種類(save がなければ全部)。
  * 実験室(T89)は電池・信号源を含み、開放済みの種類(`labUnlockedTypes`。save がなければ全部)。
+ * 並びは実験室だけ `LAB_TRAY_ORDER`(まとまりごと)、ほかは `PART_TYPES` の順。
  */
 export function trayTypes(stage: StageLike, save?: SaveData): PartType[] {
-  return PART_TYPES.filter((t) => trayTypeShown(stage, t, save));
+  return (stage.lab ? LAB_TRAY_ORDER : PART_TYPES).filter((t) => trayTypeShown(stage, t, save));
 }
 
 /** その種類がトレイに出るか(`trayTypes` の 1 種類分。まとまりの仲間を絞るのにも使う。T120)。 */

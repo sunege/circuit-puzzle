@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { PART_TYPES } from '../board/catalog';
+import { LAB_TRAY_ORDER } from '../board/labTrayOrder';
 import { EMPTY_BOARD, addPart } from '../board/model';
 import { createInitialSave } from '../game/progress';
 import type { SaveData } from '../game/progress';
@@ -140,6 +142,25 @@ describe('部品のまとまり(T120)', () => {
     expect(groupCountText(both, board, members)).toBe('1/3');
     expect(groupReason(save, both, board, members)).toBe('ok');
     expect(groupReason(createInitialSave(), both, board, members)).toBe('stageLimit');
+  });
+});
+
+describe('実験室のトレイの並び', () => {
+  it('PART_TYPES と同じ種類を 1 回ずつ持つ', () => {
+    expect([...LAB_TRAY_ORDER].sort()).toEqual([...PART_TYPES].sort());
+  });
+
+  it('まとまりごとに並ぶ(電源が先頭、入出力・測定が末尾)', () => {
+    const ids = trayGroups(trayTypes(LAB_STAGE)).map((g) => g.id);
+    expect(ids).toEqual([
+      'battery', 'acSource',
+      'resistor', 'capacitor', 'inductor', 'pot', 'varcap', 'transformer',
+      'switch', 'spdt',
+      'diode', 'led', 'zener',
+      'transistor', 'opamp',
+      'gate', 'multiplier', 'delay',
+      'keyboard', 'pen', 'speaker', 'ammeter', 'tracer',
+    ]);
   });
 });
 
