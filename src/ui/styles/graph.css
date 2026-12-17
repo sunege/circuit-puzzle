@@ -746,7 +746,7 @@
   stroke: none;
 }
 
-/* 音の面の「🔊 目標」「🔊 出力」(T196)。スマホ幅でも見出し行に収める */
+/* 音の面の「目標」「出力」の音のボタン(T196)。スマホ幅でも見出し行に収める */
 .graph-amp-sounds {
   display: inline-flex;
   flex: 0 1 auto;
@@ -755,8 +755,17 @@
 }
 
 .graph-amp-sound {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
   white-space: nowrap;
   padding: 0 var(--space-2);
+}
+
+.graph-amp-sound .graph-icon {
+  width: 16px;
+  height: 16px;
 }
 
 /* ---- 実験室の境界のつまみ(広い画面だけ。wide.css で出す)と全画面(T212) ---- */

@@ -1,9 +1,10 @@
-// 音の面(sound: true)のグラフの見出し行の「🔊 目標」「🔊 出力」(T196)。目標の波と OUT の波を、音量をそろえずに聞きくらべる。
+// 音の面(sound: true)のグラフの見出し行の「目標」「出力」の音のボタン(スピーカーの絵と言葉。T196)。目標の波と OUT の波を、音量をそろえずに聞きくらべる。
 import { readProbe } from '../../sim/probe';
 import type { StageDef } from '../../stages/types';
 import { inputPeakV, inputWave } from '../../stages/inputWave';
 import { getReferenceWave } from '../../stages/target';
 import { h } from '../dom';
+import { graphIcon } from '../graphIcons';
 import type { Measurement } from '../measure';
 import { soundRepeats, toSoundSamples } from '../soundBuffer';
 import { movingAverage, needsCarrierSmoothing } from '../soundSmooth';
@@ -65,7 +66,7 @@ export function ampSoundScaleV(stage: StageDef): number {
   return Math.max(stage.soundScaleV ?? AMP_FULL_SCALE_V, inputPeakV(stage));
 }
 
-/** 「🔊 入力」を出すか(inputSource のある音の面だけ)。 */
+/** 「入力」の音のボタンを出すか(inputSource のある音の面だけ)。 */
 export function showsInputSound(stage: StageDef): boolean {
   return showsAmpSound(stage) && stage.inputSource !== undefined;
 }
@@ -75,7 +76,7 @@ export function showsAmpSound(stage: StageDef): boolean {
   return stage.sound === true && stage.lab !== true;
 }
 
-/** 「🔊 目標」はいつでも、「🔊 出力」は測定したあとだけ。 */
+/** 「目標」はいつでも、「出力」は測定したあとだけ。 */
 export function ampSoundShown(kind: AmpSoundKind, measurement: Measurement | null): boolean {
   return kind !== 'output' || measurement?.evaluation.sim != null;
 }
@@ -93,10 +94,9 @@ export function ampSoundSamples(stage: StageDef, kind: AmpSoundKind, measurement
 }
 
 export function createAmpSoundButtons(stage: StageDef, getMeasurement: () => Measurement | null, toast: (text: string) => void): AmpSoundButtons {
-  const labels: Record<AmpSoundKind, string> = { input: '🔊 入力', target: '🔊 目標', output: '🔊 出力' };
   const names: Record<AmpSoundKind, string> = { input: '入力', target: '目標', output: '出力' };
   const mk = (kind: AmpSoundKind): HTMLButtonElement =>
-    h('button', { class: 'btn graph-sound graph-amp-sound', type: 'button', 'data-action': `amp-sound-${kind}`, 'aria-label': `${names[kind]}の音を聞く` }, labels[kind]);
+    h('button', { class: 'btn graph-sound graph-amp-sound', type: 'button', 'data-action': `amp-sound-${kind}`, 'aria-label': `${names[kind]}の音を聞く` }, graphIcon('sound'), names[kind]);
   const buttons: Record<AmpSoundKind, HTMLButtonElement> = { input: mk('input'), target: mk('target'), output: mk('output') };
   buttons.input.hidden = !showsInputSound(stage);
   let ctx: AudioContext | null = null;
@@ -105,7 +105,7 @@ export function createAmpSoundButtons(stage: StageDef, getMeasurement: () => Mea
   let told = false;
   const idle = (): void => {
     if (playing) {
-      buttons[playing].textContent = labels[playing];
+      buttons[playing].replaceChildren(graphIcon('sound'), names[playing]);
       buttons[playing].setAttribute('aria-label', `${names[playing]}の音を聞く`);
     }
     source = null;
@@ -144,7 +144,7 @@ export function createAmpSoundButtons(stage: StageDef, getMeasurement: () => Mea
       };
       source = src;
       playing = kind;
-      buttons[kind].textContent = '■';
+      buttons[kind].replaceChildren(graphIcon('stop'), names[kind]); // 言葉は残して、幅を変えない
       buttons[kind].setAttribute('aria-label', '音を止める');
       src.start();
     } catch {

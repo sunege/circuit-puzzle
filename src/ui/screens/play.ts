@@ -102,7 +102,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const csv: LabHeadButtons | null = lab?.csv ?? null;
   // 実験室は見出し行に測定の結果を出さない(値はカーソルやテスターで読む。結果の文字でボタンの段がずれないように)
   const graphInfo = stage.lab ? null : h('div', { class: 'graph-info' }, errorEl);
-  const ampSound = showsAmpSound(stage) ? createAmpSoundButtons(stage, () => measure.last(), (t) => banner.toast(t, 8000)) : null; // 音の面の「🔊 目標」「🔊 出力」(T196)
+  const ampSound = showsAmpSound(stage) ? createAmpSoundButtons(stage, () => measure.last(), (t) => banner.toast(t, 8000)) : null; // 音の面の「目標」「出力」の音のボタン(T196)
   const graphHead: HTMLElement = h('div', { class: 'graph-head' }, runButton, graphInfo, csv?.el, puzzleHead?.el, ampSound?.el, toggle);
   // 状態の行: 外れたときの手がかり > テスターの「2 点の差」・案内 > 空。中身がなくても 1 行ぶんの高さを取る
   const statusEl = h('div', { class: 'graph-status', 'aria-live': 'polite' });
