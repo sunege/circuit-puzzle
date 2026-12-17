@@ -32,9 +32,26 @@
   visibility: hidden;
 }
 
+/* 回転・交換の位置がそろうように、右端のボタンがあるときは上段(◀ 値 ▶ 交換)の幅を下限にする */
+.part-toolbar.has-main {
+  min-width: 224px;
+}
+
+/* 右端のボタンがない段(電源の「設定」だけなど)も右に寄せる。ある段は margin-left: auto でほかが左に残る */
 .tool-row {
   display: flex;
+  justify-content: flex-end;
   gap: var(--space-1);
+}
+
+.tool-row[hidden] {
+  display: none;
+}
+
+/* 段が 2 つ出るときは、間に区切り線 */
+.tool-row:not([hidden]) ~ .tool-row:not([hidden]) {
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border);
 }
 
 /* 44 px 角のアイコン + 小さな文字 */
@@ -58,6 +75,12 @@
 
 .tool-btn[hidden] {
   display: none;
+}
+
+/* よく使う回転・交換: 段の右端に寄せ、少し広くする */
+.tool-btn.main {
+  width: 56px;
+  margin-left: auto;
 }
 
 .tool-btn:disabled {
@@ -88,22 +111,17 @@
   display: none;
 }
 
-/* スマホ幅(360 px まで)に収まるよう、すき間を詰める。ボタンが 7 つの部品(可変抵抗など)はボタンも横だけ詰める(高さは 44 px のまま) */
-@media (max-width: 400px) {
-  .part-toolbar .tool-row {
-    gap: 2px;
-  }
-
-  .part-toolbar.many .tool-btn {
-    width: 38px;
-  }
-}
-
-/* 「↩ 元の部品に戻す」は文字が長いので、44 px 角から横へ広げる */
-.tool-btn[data-action='repair'] {
+/* 「↩ 元の部品に戻す」「削除(12 個)」は文字が長いので、44 px 角から横へ広げる */
+.tool-btn[data-action='repair'],
+.tool-btn[data-action='delete'] {
   width: auto;
   min-width: var(--tap);
   padding: 0 var(--space-2);
+}
+
+/* 「タイミング」の文字は 44 px に入らない */
+.tool-btn[data-action='timing'] {
+  width: 56px;
 }
 
 .tool-btn[data-action='delete'] .tool-icon {

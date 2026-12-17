@@ -69,6 +69,14 @@ describe('placeToolbar', () => {
     expect(spot?.side).toBe('below');
   });
 
+  it('避けると部品を隠すしかないときは、避ける長方形に重ねて下に出す', () => {
+    const corner = { x: 0, y: 150, w: 375, h: 250 };
+    const anchor = { x: 100, y: 40, w: 200, h: 80 };
+    const spot = placeToolbar(anchor, { w: 270, h: 110 }, area, [corner]);
+    expect(spot?.side).toBe('below');
+    expect(spot?.y).toBe(120 + TOOLBAR_GAP);
+  });
+
   it('基準が表示領域の外なら出さない', () => {
     expect(placeToolbar({ x: -200, y: 100, w: 100, h: 50 }, size, area)).toBeNull();
     expect(placeToolbar({ x: 100, y: 500, w: 100, h: 50 }, size, area)).toBeNull();

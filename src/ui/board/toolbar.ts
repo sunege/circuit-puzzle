@@ -13,10 +13,14 @@ export type ToolbarTarget =
   /** 実験室で選んだ測定点(削除だけ。最後の 1 つは押せない。T90)。 */
   | { kind: 'marker'; label: string; last: boolean };
 
-/** ツールバーのボタン 1 つ。並べる順に渡す(T45 の「調整」もこの形で足す)。 */
+/** ツールバーのボタン 1 つ。段の中で並べる順に渡す(T45 の「調整」もこの形で足す)。 */
 export interface ToolbarAction {
   /** `data-action` に入れる名前。 */
   id: string;
+  /** 段。'value' は上段(値と設定)、'part' は下段(部品そのものの操作)。 */
+  row: ToolbarRow;
+  /** よく使うボタン(回転・交換): 段の右端に寄せ、幅を広くする。段の最後に渡す。 */
+  main?: boolean;
   icon: string;
   label: string;
   /** ボタンに小さく出す短い文字(44 px 角に収める)。title・aria-label は label のまま。なければ label。 */
@@ -36,8 +40,9 @@ export interface ToolbarAction {
   onClick(target: ToolbarTarget): void;
 }
 
-/** ボタンがこの数以上なら、スマホ幅に収まるよう幅を詰める(`.part-toolbar.many`)。 */
-const MANY_BUTTONS = 7;
+/** 上から並べる順。 */
+const ROWS = ['value', 'part'] as const;
+export type ToolbarRow = (typeof ROWS)[number];
 
 export interface PartToolbar {
   /** `.part-toolbar`。`.board-area` の中に入れる(絶対配置)。 */
@@ -59,7 +64,8 @@ export interface PartToolbar {
 }
 
 /**
- * 選んだ部品・配線のすぐ横に出す小さなツールバー。ボタン(44 px 角のアイコン + 小さな文字)を 1 行に並べる。
+ * 選んだ部品・配線のすぐ横に出す小さなツールバー。ボタン(44 px 角のアイコン + 小さな文字)を 2 段(値と設定 / 部品の操作)に並べる。
+ * ボタンが 1 つもない段は出さない。
  * 位置は `place` で決める(上に入らなければ下、左右・避ける長方形は内側へ)。
  */
 export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolbar {
@@ -69,15 +75,19 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
   const buttons = actions.map((a) => {
     const text = h('span', { class: 'tool-label' }, a.label);
     const icon = h('span', { class: 'tool-icon', 'aria-hidden': 'true' }, a.icon);
-    const button = h('button', { class: 'tool-btn', type: 'button', 'data-action': a.id, 'aria-label': a.label }, icon, text);
+    const button = h('button', { class: a.main ? 'tool-btn main' : 'tool-btn', type: 'button', 'data-action': a.id, 'aria-label': a.label }, icon, text);
     button.addEventListener('click', () => {
       if (target) a.onClick(target);
     });
     const readout = a.readout ? h('output', { class: 'tool-value', 'data-readout': a.id }) : null;
     return { action: a, button, text, icon, readout };
   });
-  const row = h('div', { class: 'tool-row', role: 'toolbar', 'aria-label': '選んだ部品の操作' }, ...buttons.flatMap((b) => (b.readout ? [b.button, b.readout] : [b.button])));
-  const el = h('div', { class: 'part-toolbar', hidden: '' }, row);
+  const rows = ROWS.map((name) => {
+    const own = buttons.filter((b) => b.action.row === name);
+    const el = h('div', { class: 'tool-row', 'data-row': name }, ...own.flatMap((b) => (b.readout ? [b.button, b.readout] : [b.button])));
+    return { el, own };
+  });
+  const el = h('div', { class: 'part-toolbar', role: 'toolbar', 'aria-label': '選んだ部品の操作', hidden: '' }, ...rows.map((r) => r.el));
   let side: 'above' | 'below' | null = null;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -120,7 +130,9 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
           readout.textContent = value ?? '';
         }
       }
-      el.classList.toggle('many', buttons.filter((b) => !b.button.hidden).length >= MANY_BUTTONS);
+      for (const r of rows) r.el.hidden = r.own.every((b) => b.button.hidden);
+      // 右端のボタンがあるときは幅の下限を決め、回転・交換が部品ごとに大きく動かないようにする
+      el.classList.toggle('has-main', buttons.some((b) => b.action.main && !b.button.hidden));
       relayout();
     },
     place(anchor, area, avoid) {

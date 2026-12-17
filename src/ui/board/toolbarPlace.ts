@@ -37,7 +37,7 @@ const overlaps = (a: Rect, b: Rect): boolean =>
  * - 基準(選んだ部品を回したときに通る範囲。`toolbarHold.turningBox`)の上に中央をそろえて出す。上に入らなければ下。
  * - 左右にはみ出すなら内側へずらす。
  * - 避ける長方形(右下のボタン群・上端のバナー)に重なるなら、横へずらして避ける。それでも避けられなければ次の候補。
- * - どの候補もだめなら、上に出して表示領域の内側へ押し込む。
+ * - どれもだめなら、部品を隠すより避ける長方形に重ねる(上か下に入る側)。それも入らなければ、上に出して表示領域の内側へ押し込む。
  * 盤の文字や OUT の札は見ない。避けると、回す・値を変えるたびにツールバーが動いて続けて押せないため。
  * 基準が表示領域の外なら null(出さない)。
  */
@@ -78,6 +78,9 @@ export function placeToolbar(anchor: Rect, size: Size, area: Size, avoid: readon
     const y = Math.min(Math.max(pad, area.h - pad - size.h), Math.max(pad, c.y));
     if (c.x < pad || c.x > maxX) continue;
     if (free({ x: c.x, y, w: size.w, h: size.h })) return { x: c.x, y, side: c.side };
+  }
+  for (const c of candidates) {
+    if (c.y >= pad && c.y + size.h <= area.h - pad) return { x: clampX(cx - size.w / 2), y: c.y, side: c.side };
   }
   const y = Math.min(Math.max(pad, area.h - pad - size.h), Math.max(pad, candidates[0].y));
   return { x: clampX(cx - size.w / 2), y, side: 'above' };

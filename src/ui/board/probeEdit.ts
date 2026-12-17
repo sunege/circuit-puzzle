@@ -54,6 +54,7 @@ export function createProbeEdit(ctx: InteractionCtx, flash: (message: string) =>
   const toolbar = createPartToolbar([
     {
       id: 'delete',
+      row: 'part',
       icon: '✕',
       label: '削除',
       visible: (t) => t.kind === 'marker',
