@@ -32,15 +32,9 @@
   visibility: hidden;
 }
 
-/* 回転・交換の位置がそろうように、右端のボタンがあるときは上段(◀ 値 ▶ 交換)の幅を下限にする */
-.part-toolbar.has-main {
-  min-width: 224px;
-}
-
-/* 右端のボタンがない段(電源の「設定」だけなど)も右に寄せる。ある段は margin-left: auto でほかが左に残る */
+/* 段のボタンは横いっぱいに伸ばし、段ごとの隙間を作らない(幅は広いほうの段にそろう) */
 .tool-row {
   display: flex;
-  justify-content: flex-end;
   gap: var(--space-1);
 }
 
@@ -56,7 +50,7 @@
 
 /* 44 px 角のアイコン + 小さな文字 */
 .tool-btn {
-  flex: none;
+  flex: 1 0 auto;
   width: var(--tap);
   height: var(--tap);
   padding: 0;
@@ -77,10 +71,9 @@
   display: none;
 }
 
-/* よく使う回転・交換: 段の右端に寄せ、少し広くする */
+/* よく使う回転・交換: 段の右端に置き、基準の幅を少し広くする */
 .tool-btn.main {
   width: 56px;
-  margin-left: auto;
 }
 
 .tool-btn:disabled {

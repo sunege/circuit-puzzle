@@ -131,8 +131,6 @@ export function createPartToolbar(actions: readonly ToolbarAction[]): PartToolba
         }
       }
       for (const r of rows) r.el.hidden = r.own.every((b) => b.button.hidden);
-      // 右端のボタンがあるときは幅の下限を決め、回転・交換が部品ごとに大きく動かないようにする
-      el.classList.toggle('has-main', buttons.some((b) => b.action.main && !b.button.hidden));
       relayout();
     },
     place(anchor, area, avoid) {
