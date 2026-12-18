@@ -245,7 +245,7 @@
               "kind": "formula",
               "tex": "v = \\frac{8V}{\\pi^2}\\left(\\sin\\omega t - \\frac{1}{9}\\sin 3\\omega t + \\frac{1}{25}\\sin 5\\omega t - \\cdots\\right)"
             },
-            "三角波は、方形波を積分した波です(ステージ 89 の発振器)。$\\int \\sin n\\omega t\\,dt = -\\frac{\\cos n\\omega t}{n\\omega}$ なので、積分すると n 倍音はさらに $\\frac{1}{n}$ 倍になります。",
+            "三角波は、方形波を積分した波です([[面:92]] の発振器)。$\\int \\sin n\\omega t\\,dt = -\\frac{\\cos n\\omega t}{n\\omega}$ なので、積分すると n 倍音はさらに $\\frac{1}{n}$ 倍になります。",
             "3 倍音は 1 倍の $\\frac{1}{9}$ しかなく、図のように 2 つ足しただけでほぼ重なります。",
             {
               "kind": "point",
@@ -1490,13 +1490,13 @@
         },
         {
           "kind": "number",
-          "title": "ステージ 92 の RC",
+          "title": "[[面:95]] の RC",
           "figure": {
             "kind": "circuit",
             "stage": 763,
             "show": "reference"
           },
-          "question": "ステージ 92 のローパスは 4.7 kΩ と 0.1 µF です。$H(s) = \\frac{1}{RCs + 1}$ の $RC$ は何 ms?",
+          "question": "[[面:95]] のローパスは 4.7 kΩ と 0.1 µF です。$H(s) = \\frac{1}{RCs + 1}$ の $RC$ は何 ms?",
           "unit": "ms",
           "answer": 0.47,
           "hint": "$RC = 4700 \\times 0.1 \\times 10^{-6}$ [s]。",

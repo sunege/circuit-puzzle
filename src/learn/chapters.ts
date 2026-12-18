@@ -2,6 +2,7 @@
 import { CATALOG } from '../board/catalog';
 import { roundSetting, timingProblem } from '../board/model';
 import { allStages } from '../stages';
+import { stageOrder } from '../stages/worlds';
 import { expandRefs, refTable } from './refs';
 import { getLessonStage } from './stages';
 import type { ChapterDef, LessonCard, LessonDef, LessonFigure, TweakOption } from './types';
@@ -233,7 +234,7 @@ let cache: ChapterDef[] | null = null;
 export function allChapters(): ChapterDef[] {
   if (!cache) {
     const raw = [chapter1, chapter2, chapter3, chapter4, chapter5, chapter6, chapter7, chapter8, chapter9, chapter10, chapter11, chapter12, chapter13, chapter14, chapter15, chapter16, chapter17, chapter18, chapter19];
-    const table = refTable(raw);
+    const table = refTable(raw, stageOrder());
     const seen = new Set<string>();
     const chapters = raw.map((c) => parseChapter(expandRefs<unknown>(c, table), seen));
     checkChapterOrder(chapters);

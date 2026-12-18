@@ -10,6 +10,12 @@ describe('refTable / expandRefs', () => {
     expect(expandRefs('[[a]] と [[a]]', table)).toBe('1-1 と 1-1');
   });
 
+  it('面の番号に置き換える(並びの i 番目 → i+1)', () => {
+    const t = refTable([], [95, 12, 15]);
+    expect(expandRefs('[[面:95]]・[[面:12]]、[[面:12]]〜[[番:15]]', t)).toBe('ステージ 1・ステージ 2、ステージ 2〜3');
+    expect(() => expandRefs('[[面:7]]', t)).toThrow(/行き先がありません/);
+  });
+
   it('入れ子をたどり、元の値は変えない', () => {
     const v = { n: 2, ok: true, none: null, list: [['[[a]]', 3], { t: '[[章:a]]' }] };
     const before = JSON.stringify(v);
@@ -18,7 +24,7 @@ describe('refTable / expandRefs', () => {
   });
 
   it('表にない id は不正', () => {
-    expect(() => expandRefs({ body: ['[[zz]]'] }, table)).toThrow(/body\[0\].*\[\[zz\]\] の単元がありません/);
+    expect(() => expandRefs({ body: ['[[zz]]'] }, table)).toThrow(/body\[0\].*\[\[zz\]\] の行き先がありません/);
   });
 });
 
@@ -32,8 +38,14 @@ describe('章の JSON', () => {
     }
   });
 
+  it('ステージの番号を直に書いていない([[面:id]]・[[番:id]] を使う)', () => {
+    for (const [path, text] of Object.entries(files)) {
+      expect(text.match(/ステージ ?\d/g), path).toBeNull();
+    }
+  });
+
   it('読み込んだ結果に参照が残っていない', () => {
     // `[[` だけだと図の points(数の配列の配列)に当たる
-    expect(JSON.stringify(allChapters()).match(/\[\[(章:)?[a-z]/)).toBeNull();
+    expect(JSON.stringify(allChapters()).match(/\[\[(章:|面:|番:|[a-z])/)).toBeNull();
   });
 });
