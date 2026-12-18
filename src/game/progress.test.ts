@@ -57,7 +57,8 @@ describe('解放(T50)', () => {
     const save = clearOnly(4);
     expect(canPlay(save, 5)).toBe(true);
     expect(canPlay(save, 6)).toBe(false);
-    expect(canPlay(clearOnly(4, 5), 6)).toBe(true);
+    expect(canPlay(clearOnly(4, 5), 6)).toBe(false); // 面 6 の 1 つ前は面 122、2 つ前は面 38
+    expect(canPlay(clearOnly(38), 6)).toBe(true);
   });
 
   it('面 8 だけクリアすると面 9 と面 33 が遊べる。面 6・7 も初登場なので飛ばせない', () => {
@@ -65,7 +66,7 @@ describe('解放(T50)', () => {
     expect(canPlay(save, 9)).toBe(true);
     expect(canPlay(save, 33)).toBe(true);
     expect(canPlay(save, 10)).toBe(false);
-    expect(canPlay(clearOnly(9), 10)).toBe(true);
+    expect(canPlay(clearOnly(33), 10)).toBe(true); // 面 10 の 1 つ前は面 123、2 つ前は面 33
     expect(canPlay(clearOnly(5), 7)).toBe(false);
     expect(canPlay(clearOnly(6), 8)).toBe(false);
   });
@@ -78,11 +79,12 @@ describe('解放(T50)', () => {
     expect(unlockSources(3)).toEqual([2, 32]);
     expect(unlockSources(5)).toEqual([3, 4]);
     expect(unlockSources(38)).toEqual([5]); // 面 5 はスイッチの初登場
-    expect(unlockSources(6)).toEqual([5, 38]);
+    expect(unlockSources(6)).toEqual([38, 122]);
+    expect(unlockSources(122)).toEqual([5, 38]);
     expect(unlockSources(39)).toEqual([7]);
     expect(unlockSources(8)).toEqual([7, 39]);
     expect(unlockSources(33)).toEqual([8, 9]);
-    expect(unlockSources(10)).toEqual([9, 33]);
+    expect(unlockSources(10)).toEqual([33, 123]);
   });
 });
 
@@ -219,7 +221,7 @@ describe('placeableItemCount', () => {
 
 describe('全ステージ', () => {
   it('全ステージが定義されている', () => {
-    expect(allStages()).toHaveLength(118);
+    expect(allStages()).toHaveLength(130);
   });
 });
 

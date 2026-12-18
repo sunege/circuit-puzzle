@@ -116,6 +116,18 @@ import stage118 from './data/stage118.json';
 import stage119 from './data/stage119.json';
 import stage120 from './data/stage120.json';
 import stage121 from './data/stage121.json';
+import stage122 from './data/stage122.json';
+import stage123 from './data/stage123.json';
+import stage124 from './data/stage124.json';
+import stage125 from './data/stage125.json';
+import stage126 from './data/stage126.json';
+import stage127 from './data/stage127.json';
+import stage128 from './data/stage128.json';
+import stage129 from './data/stage129.json';
+import stage130 from './data/stage130.json';
+import stage131 from './data/stage131.json';
+import stage132 from './data/stage132.json';
+import stage133 from './data/stage133.json';
 import { getDynamicStage } from './dynamic';
 import { LAB_STAGE, LAB_STAGE_ID } from './lab';
 import type { StageDef } from './types';
@@ -139,6 +151,8 @@ const RAW: unknown[] = [
   stage98, stage99, stage100, stage101, stage102, stage103, stage104,
   stage105, stage106, stage107, stage108, stage109, stage110, stage111, stage112,
   stage113, stage114, stage115, stage116, stage117, stage118, stage119, stage120, stage121,
+  stage122, stage123, stage124, stage125, stage126, stage127,
+  stage128, stage129, stage130, stage131, stage132, stage133,
 ];
 
 let cache: StageDef[] | null = null;

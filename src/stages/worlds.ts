@@ -11,17 +11,15 @@ export interface WorldDef {
   opensAfter?: number;
 }
 
-const range = (a: number, b: number): number[] => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-
 export const WORLDS: readonly WorldDef[] = [
-  { id: 1, title: '直流と時間', stages: [1, 31, 2, 32, 3, 4, 5, 38, 6, 7, 39, 8, 9, 33, 10] },
-  { id: 2, title: '波の形を変える', stages: range(11, 15) },
+  { id: 1, title: '直流と時間', stages: [1, 31, 2, 32, 3, 4, 5, 38, 122, 6, 7, 39, 8, 9, 33, 123, 10] },
+  { id: 2, title: '波の形を変える', stages: [11, 12, 13, 124, 14, 15, 125] },
   { id: 3, title: 'コイル', stages: [16, 17, 34, 18, 19, 20] },
-  { id: 4, title: '半導体', stages: [21, 22, 23, 35, 24, 36, 25] },
-  { id: 5, title: 'オペアンプ', stages: [26, 27, 28, 29, 37, 30] },
+  { id: 4, title: '半導体', stages: [21, 22, 23, 126, 35, 24, 36, 127, 25] },
+  { id: 5, title: 'オペアンプ', stages: [26, 27, 128, 28, 129, 29, 130, 37, 30] },
   { id: 6, title: '調べる', stages: [40, 44, 41, 45, 42, 46, 43, 47], opensAfter: 10 },
   { id: 7, title: '増幅', stages: [50, 51, 52, 53, 54, 55, 56, 57, 58], opensAfter: 25 },
-  { id: 8, title: '論理', stages: [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71], opensAfter: 23 },
+  { id: 8, title: '論理', stages: [60, 61, 62, 63, 64, 65, 66, 67, 68, 131, 70, 71, 69, 132, 133], opensAfter: 23 },
   { id: 9, title: '電源アダプタ', stages: [72, 73, 74, 75, 76, 77, 78, 79], opensAfter: 25 },
   { id: 10, title: 'オーディオアンプ', stages: [80, 81, 82, 83, 84, 85], opensAfter: 56 },
   { id: 11, title: 'AM ラジオ', stages: [86, 87, 88, 89, 90, 91], opensAfter: 56 },

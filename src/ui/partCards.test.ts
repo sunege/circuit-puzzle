@@ -61,11 +61,13 @@ describe('debutCardType / nextPreview', () => {
     expect(debutCardType({}, 6)).toBeNull();
   });
 
-  it('面 5 の次は面 38(新しい部品なし)、その次は面 6 とコンデンサ。最後の面は出さない', () => {
+  it('面 5 の次は面 38、その次は面 122(どちらも新しい部品なし)、その次は面 6 とコンデンサ。最後の面は出さない', () => {
     expect(nextPreview(5)?.id).toBe(38);
     expect(nextPreview(5)?.newPart).toBeNull();
-    expect(nextPreview(38)?.id).toBe(6);
-    expect(nextPreview(38)?.newPart).toBe('capacitor');
+    expect(nextPreview(38)?.id).toBe(122);
+    expect(nextPreview(38)?.newPart).toBeNull();
+    expect(nextPreview(122)?.id).toBe(6);
+    expect(nextPreview(122)?.newPart).toBe('capacitor');
     expect(nextPreview(47)?.id).toBe(50);
     expect(nextPreview(54)?.id).toBe(55);
     expect(nextPreview(54)?.newPart).toBe('pnp');
@@ -75,8 +77,8 @@ describe('debutCardType / nextPreview', () => {
     expect(nextPreview(66)?.id).toBe(67);
     expect(nextPreview(67)?.id).toBe(68);
     expect(nextPreview(67)?.newPart).toBe('gateNand');
-    expect(nextPreview(71)?.id).toBe(72);
-    expect(nextPreview(71)?.newPart).toBe('transformer');
+    expect(nextPreview(133)?.id).toBe(72);
+    expect(nextPreview(133)?.newPart).toBe('transformer');
     expect(nextPreview(98)?.id).toBe(99);
     expect(nextPreview(99)?.newPart).toBe('multiplier');
     expect(nextPreview(115)?.id).toBe(116);

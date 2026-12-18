@@ -92,7 +92,7 @@ describe('トランスの面 72〜74 の想定解', () => {
       { transformer: { count: 2, values: [1, 10] } },
       { transformer: { count: 3, values: [5, 10, 20] }, diode: { count: 1 } },
     ]);
-    expect([72, 73, 74].map((id) => displayNo(id))).toEqual([69, 70, 71]);
+    expect([72, 73, 74].map((id) => displayNo(id))).toEqual([81, 82, 83]);
     expect(worldOf(72)?.title).toBe('電源アダプタ');
     for (const id of [72, 74]) expect(getStage(id).goal).toContain('実物のコンセントには、さわらない・つながない');
   });

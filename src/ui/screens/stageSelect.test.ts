@@ -8,8 +8,8 @@ import { lockText, worldStars, worldStarsText } from './stageSelect';
 describe('鍵の文(T50)', () => {
   it('条件が 1 つなら「面 N をクリアすると解放」、2 つなら「面 N か面 M をクリアすると解放」', () => {
     expect(lockText(32)).toBe('ステージ 3 をクリアすると解放');
-    expect(lockText(39)).toBe('ステージ 10 をクリアすると解放');
-    expect(lockText(6)).toBe('ステージ 7 か ステージ 8 をクリアすると解放');
+    expect(lockText(39)).toBe('ステージ 11 をクリアすると解放');
+    expect(lockText(6)).toBe('ステージ 8 か ステージ 9 をクリアすると解放');
     expect(lockText(5)).toBe('ステージ 5 か ステージ 6 をクリアすると解放');
   });
 });
