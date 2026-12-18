@@ -43,11 +43,13 @@ export function gateOutCurrent(el: GateSpec, state: GateState, v: (node: NodeId)
  * (つないでいない入力は gmin で 0 V = 0)。
  * スタンプは out–GND に 1/10 Ω のコンダクタンスと、high なら GND → out に 5/10 A の電流源。
  * 1 回の反復で切り替えるのは 1 個だけ(NAND を 2 つ交差させたラッチが行き来しないように)。初期は low。
+ * 切り替える順は、長く矛盾しているゲートが先、同じ長さなら素子の並び順(T338。ラッチをつないだ輪が並びによらず動く)。
  * 遅れはない。反転が奇数個の輪は収束せず、DeviceBank の警告(devices did not converge)になる。
  */
 export const gateModel: StatefulModel<GateSpec, GateState> = {
   initial: 'low',
   flip: 'one',
+  oldestFirst: true,
   stamp(sys, el, state) {
     stampConductance(sys, el.out, 0, 1 / GATE_OUT_OHMS);
     if (state === 'high') stampCurrent(sys, 0, el.out, GATE_VDD / GATE_OUT_OHMS);

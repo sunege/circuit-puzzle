@@ -55,6 +55,8 @@ export interface StatefulModel<E extends ElementSpec, S extends string> {
   group?: string;
   /** flip が 'one' のとき、どの切り替えを先にするか。小さいほど先。同じなら素子の並び順。省略時は 0 */
   priority?(from: S, to: S): number;
+  /** flip が 'one' のとき、priority が同じなら、長く矛盾している素子から切り替える(T338)。priority があればそちらが先 */
+  oldestFirst?: true;
   /** 記録する電流(素子ごとの向き。ダイオードの仲間はアノード → カソード)。省略した素子は記録しない */
   current?(el: E, state: S, v: (node: NodeId) => number): number;
   /**
@@ -274,6 +276,8 @@ interface DeviceEntry {
   model: StatefulModel<DeviceSpec, string>;
   state: string;
   history: string[];
+  /** 続けて矛盾している反復の数(T338) */
+  waiting: number;
 }
 
 /** 切り替えの候補(entries の添字と移る先の状態) */
@@ -290,7 +294,7 @@ export class DeviceBank {
   constructor(elements: readonly ElementSpec[], models: Partial<ModelTable> = MODELS) {
     this.entries = elements.filter(isDevice).map((el) => {
       const model = (models[el.kind] ?? MODELS[el.kind]) as StatefulModel<DeviceSpec, string>;
-      return { el, model, state: model.initial, history: [model.initial] };
+      return { el, model, state: model.initial, history: [model.initial], waiting: 0 };
     });
   }
 
@@ -306,7 +310,10 @@ export class DeviceBank {
 
   /** ステップの始めに呼ぶ。通った状態の履歴を、今の状態だけにする。 */
   beginStep(): void {
-    for (const e of this.entries) e.history = [e.state];
+    for (const e of this.entries) {
+      e.history = [e.state];
+      e.waiting = 0;
+    }
   }
 
   /** 今の状態で全素子をスタンプする。 */
@@ -320,6 +327,7 @@ export class DeviceBank {
     const one = new Map<string | StatefulModel<DeviceSpec, string>, Change>();
     this.entries.forEach((e, index) => {
       const to = e.model.next(e.el, e.state, v, e.history);
+      e.waiting = to === e.state ? 0 : e.waiting + 1;
       if (to === e.state) return;
       const change = { index, to };
       if (e.model.flip === 'all') {
@@ -385,6 +393,7 @@ export class DeviceBank {
 
   private rank(change: Change): number {
     const e = this.entries[change.index];
-    return e.model.priority?.(e.state, change.to) ?? 0;
+    if (e.model.priority) return e.model.priority(e.state, change.to);
+    return e.model.oldestFirst ? -e.waiting : 0;
   }
 }

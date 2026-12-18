@@ -51,6 +51,7 @@
 - 「学ぶの応用編 2(フェーズ 3.67)」→ [`docs/spec/3.67-learn-applied-2.md`](spec/3.67-learn-applied-2.md)
 - 「学ぶの応用編 3(フェーズ 3.68)」→ [`docs/spec/3.68-learn-applied-3.md`](spec/3.68-learn-applied-3.md)
 - 「学ぶに回路の基本定理を足す(フェーズ 3.69)」→ [`docs/spec/3.69-learn-theorems.md`](spec/3.69-learn-theorems.md)
+- 「基本と論理のワールドに 12 面を足す(フェーズ 3.70)」→ [`docs/spec/3.70-more-stages.md`](spec/3.70-more-stages.md)
 
 ## 素子仕様
 

@@ -70,6 +70,7 @@ interface StatefulModel<E extends ElementSpec, S extends string> {
   flip: 'all' | 'one';               // 矛盾した素子をいっせいに切り替えるか、1 回の反復で 1 個だけか
   group?: string;                   // 'one' のとき 1 個ずつ数える組の名前。同じ group はまとめて 1 個。省略時はモデルごと
   priority?(from: S, to: S): number; // 'one' のとき小さいほど先。同じなら素子の並び順。省略時 0
+  oldestFirst?: true;               // 'one' のとき、priority がなければ、続けて矛盾している反復が多い素子ほど先(T338)。同じなら並び順
   current?(el: E, state: S, v): number; // 記録する電流。省略した素子は currents に入れない
   terminalCurrents?: { suffixes: readonly string[]; of(el, state, v): number[] }; // 複数の電流を `<id>:<suffix>` で記録
 }
@@ -85,7 +86,7 @@ class DeviceBank {                   // constructor(elements, models: Partial<Mo
 - `'one'` は `group` ごとに 1 個(`group` がなければモデルごと。ダイオードの `'all'` とトランジスタの `'one'` が同じ回路にあれば、ダイオードは全部・トランジスタは 1 個を同じ反復で切り替える)。
 - 各モデルは `src/sim/` の `diodeModel`・`ledModel`(ダイオード・LED。`'all'`)・`zenerModel`(`'all'`)・`npnModel`(`devices.ts`。`'one'`、`priority` は遮断へが 0・ほかは 1)・`pnpModel`(`pnp.ts`)・`mosModel`(`mos.ts`)・`gateModel`(`gate.ts`)・`opampModel`(`'all'`)。状態の遷移の規則はそれぞれのファイルを見る。
 - NPN と PNP は同じ 3 状態・同じ定数(`NPN_BETA` = 100・`NPN_VCE_SAT` = 0.2・`NPN_SAT_OHMS` = 1)で**別のオブジェクト**だが、どちらも `group: 'bjt'` なので `'one'` の 1 個ずつは NPN と PNP を合わせて数える(同じ反復で同時に切り替わらない。同じ優先度なら素子の並び順)。遮断から能動へ移るとき、そのステップの `history` に `'active'` が 2 回以上あれば、能動を飛ばして**飽和**へ移す(正帰還で「能動 ⇄ 遮断」を行き来しないように。1 回で飽和へ移すとオペアンプ・プッシュプルのステージが合格しなくなる)。FET は **`MODELS.nmos` と `MODELS.pmos` が同じオブジェクト**(`group` がないので `'one'` はモデルごと。CMOS の N と P が同じ反復で同時に切り替わらない)。FET の記録は `mosDrainCurrent`、定数は `MOS_VTH`・`MOS_GM`。型 `MosSpec`・`MosState`。
-- 論理ゲート: 状態 `'low' | 'high'`、`'one'`(NAND のラッチが行き来しないように)。入力の電圧 > `GATE_VTH` = 2.5 V を 1 として `gateLogic(op, bits)` を計算(`gateTarget(el, v)`)。遅れはない。記録は `gateOutCurrent`。反転が奇数個の輪は収束せず `devices did not converge` の警告になる(UI は `board/gates.ts` の `gateRingWarning` で盤の上端に出す)。新しい op は `types.ts` の `GateOp` と `gateLogic` に足す。型 `GateSpec`・`GateState`。
+- 論理ゲート: 状態 `'low' | 'high'`、`'one'`(NAND のラッチが行き来しないように)で `oldestFirst: true`(長く矛盾しているゲートから切り替え、同じ長さなら素子の並び順。ラッチを 2 つつないだ輪が部品の並びによらず動く。T338)。入力の電圧 > `GATE_VTH` = 2.5 V を 1 として `gateLogic(op, bits)` を計算(`gateTarget(el, v)`)。遅れはない。記録は `gateOutCurrent`。反転が奇数個の輪は収束せず `devices did not converge` の警告になる(UI は `board/gates.ts` の `gateRingWarning` で盤の上端に出す)。新しい op は `types.ts` の `GateOp` と `gateLogic` に足す。型 `GateSpec`・`GateState`。
 - オペアンプ: 状態 `'linear' | 'high' | 'low'`、**初期 high**(0 V から始まる発振器が動き出すように)。**移る先の飽和の状態がそのステップの `history` にすでにあれば(開始時の状態も数える)線形にする**(負帰還で上下を行き来しないように)。ただし、どの素子も切り替えずに収束するとき、線形のまま出力が ±10 V を超えていれば飽和へ戻す(`settle`。T309。FET の貫通電流で電源が一瞬沈む反復で線形に固まり、出力が何 kV にもなるのを防ぐ)。定数 `OPAMP_GAIN` = 1e5・`OPAMP_OUT_OHMS` = 1・`OPAMP_VSAT` = 9。
 
 #### 検出
