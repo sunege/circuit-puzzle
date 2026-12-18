@@ -18,11 +18,11 @@ export interface BoardToolButtons {
   editGroup: HTMLElement;
   /** 「貼り付け」(T254)。コピーしたものがなければ disabled。故障の面では隠す。 */
   paste: HTMLButtonElement;
-  /** 実験室だけ: 「＋ 測定点」(T90)。 */
+  /** 実験室だけ: 「測定点」(T90)。 */
   probe?: HTMLButtonElement;
 }
 
-/** 盤の右下に並べるテスター・範囲・消すのボタン。実験室は「＋ 測定点」も。 */
+/** 盤の右下に並べるテスター・範囲・消すのボタン。実験室は「測定点」も。 */
 /** locked: 盤を編集できない面(故障の面。T104)。「範囲」「消す」を隠す。scope: 「オシロ」を出す面(T257)。 */
 export function createBoardToolButtons(lab = false, locked = false, withScope = false): BoardToolButtons {
   const tester = toolButton('board-tester', 'measure', 'tester', 'テスター', {
@@ -33,7 +33,15 @@ export function createBoardToolButtons(lab = false, locked = false, withScope = 
   const testerClear = createClearButton('tester-clear', 'テスターのピンを全部外す');
   const scope = withScope ? createScopeButtons() : null;
   // 「外す」はそれぞれのボタンの真上に浮かせる(375 px の道具の行に入らないため)
-  const testerGroup = h('span', { class: 'tester-group tool-group' }, pinSlot(tester, testerClear), ...(scope ? [pinSlot(scope.button, scope.clear)] : []));
+  // 実験室だけ: 「測定点」(T90)。テスター・オシロと同じ大きさのボタンで、その横に並べる
+  const probe = lab
+    ? toolButton('board-probe', 'measure', 'probe', '測定点', {
+        'aria-pressed': 'false',
+        'aria-label': '測定点を足す(ボードをタップして置く)',
+        title: '測定点を足す(3 つまで)',
+      })
+    : undefined;
+  const testerGroup = h('span', { class: 'tester-group tool-group' }, pinSlot(tester, testerClear), ...(scope ? [pinSlot(scope.button, scope.clear)] : []), ...(probe ? [probe] : []));
   const select = toolButton('board-select', 'edit', 'select', '範囲', {
     'aria-pressed': 'false',
     'aria-label': '範囲選択(囲んだ部品と配線をまとめて選ぶ)',
@@ -52,13 +60,7 @@ export function createBoardToolButtons(lab = false, locked = false, withScope = 
   if (locked) select.hidden = erase.hidden = paste.hidden = true;
   const editGroup = h('span', { class: 'tool-group edit-group' }, select, erase, paste);
   editGroup.hidden = locked;
-  if (!lab) return { tester, testerClear, testerGroup, select, erase, paste, editGroup, scope: scope?.button, scopeClear: scope?.clear };
-  const probe = h(
-    'button',
-    { class: 'btn tool-measure board-probe', type: 'button', 'aria-pressed': 'false', 'aria-label': '測定点を足す(ボードをタップして置く)', title: '測定点を足す(3 つまで)' },
-    '＋ 測定点',
-  );
-  return { tester, testerClear, testerGroup, select, erase, paste, editGroup, probe };
+  return { tester, testerClear, testerGroup, select, erase, paste, editGroup, scope: scope?.button, scopeClear: scope?.clear, probe };
 }
 
 /** ピンを全部外す「外す」ボタン(どのピンかは真下のボタンで分かるので、文字は短くする)。 */

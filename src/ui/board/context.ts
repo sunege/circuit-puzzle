@@ -35,7 +35,7 @@ export interface InteractionCtx {
   erasing: MultiSelection | null;
   /** トレイで選んだ品物。 */
   armed: ItemKey | null;
-  /** 実験室の「＋ 測定点」を押して、盤のタップで測定点を置く状態(T90)。 */
+  /** 実験室の「測定点」を押して、盤のタップで測定点を置く状態(T90)。 */
   probeArmed: boolean;
   /** 選んだ測定点のラベル(実験室。ツールバーに「削除」だけ出す。T90)。 */
   selectedMarker: string | null;

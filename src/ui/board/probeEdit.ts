@@ -12,7 +12,7 @@ import { worldRectToScreen } from './toolbarPlace';
 // 実験室の測定点の足す・選ぶ・消す(T90)。ふつうの面では何もしない。
 
 export interface ProbeEdit {
-  /** 「＋ 測定点」の入り切り(入れると部品・配線の選択・トレイの選択・道具は外れる)。 */
+  /** 「測定点」の入り切り(入れると部品・配線の選択・トレイの選択・道具は外れる)。 */
   setArmed(on: boolean): void;
   /** 今、測定点をもう 1 つ足せるか(消えている測定点があるか)。 */
   canAdd(board: BoardState): boolean;

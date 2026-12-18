@@ -189,7 +189,7 @@
   pointer-events: auto;
 }
 
-/* 下端の行: (実験室の)測定点・道具を右寄せで並べ、幅が足りないと道具が下の段に回る */
+/* 下端の行: 道具を右寄せで並べ、幅が足りないと下の段に回る */
 .board-bar {
   display: flex;
   flex-wrap: wrap;
@@ -216,13 +216,6 @@
   margin: 0 auto 0 0;
   opacity: 0.92;
   pointer-events: auto;
-}
-
-.board-probe {
-  pointer-events: auto;
-  opacity: 0.92;
-  font-size: var(--font-s);
-  padding: 0 var(--space-2);
 }
 
 /* 再生の行(T83)。道具の行の代わりに出し、盤の幅いっぱいに広げる(高さは道具の行と同じ) */

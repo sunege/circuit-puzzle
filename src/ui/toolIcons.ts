@@ -3,7 +3,7 @@ import { s } from './board/svg';
 import { deskIcon } from './deskIcons';
 import { h } from './dom';
 
-export type ToolIconName = 'help' | 'zoom-out' | 'zoom-in' | 'fit' | 'tester' | 'scope' | 'select' | 'erase' | 'paste' | 'undo' | 'redo' | 'trash' | 'restart';
+export type ToolIconName = 'help' | 'zoom-out' | 'zoom-in' | 'fit' | 'tester' | 'scope' | 'probe' | 'select' | 'erase' | 'paste' | 'undo' | 'redo' | 'trash' | 'restart';
 
 const path = (d: string, cls = ''): SVGElement => s('path', { d, class: cls });
 const lens = (): SVGElement[] => [s('circle', { cx: 10, cy: 10, r: 7 }), path('M15.2 15.2L21 21')];
@@ -14,6 +14,8 @@ const LINE_ICONS: Readonly<Record<Exclude<ToolIconName, 'tester' | 'scope'>, () 
   'zoom-in': () => [...lens(), path('M6.5 10H13.5M10 6.5V13.5')],
   // 全体: 四隅の枠
   fit: () => [path('M3 8V3H8M16 3H21V8M21 16V21H16M8 21H3V16'), s('rect', { x: 8, y: 9, width: 8, height: 6, rx: 1 })],
+  // 測定点: 狙いの印(丸と四方の短い線)
+  probe: () => [s('circle', { cx: 12, cy: 12, r: 4 }), path('M12 3V7M12 17V21M3 12H7M17 12H21')],
   // 範囲: 点線の四角
   select: () => [s('rect', { class: 'bi-dash', x: 3.5, y: 5, width: 17, height: 14, rx: 1 })],
   // 消す: 消しゴム

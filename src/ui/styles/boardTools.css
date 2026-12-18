@@ -76,8 +76,9 @@
   font-weight: 700;
 }
 
-/* 実験室の「＋ 測定点」がオンの間 */
+/* 実験室の「測定点」がオンの間 */
 .btn.board-probe.on {
+  --tool-color: var(--accent-text);
   background: var(--tool-measure);
   border-color: var(--tool-measure);
   color: var(--accent-text);

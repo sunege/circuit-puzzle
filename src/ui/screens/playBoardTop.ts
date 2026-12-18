@@ -22,8 +22,8 @@ export function createBoardTop(stage: StageDef) {
   const { group: historyGroup, ...historyButtons } = createHistoryButtons(stage.fault !== undefined);
   // 道具の行: 表示・測定・履歴・編集の順。再生の行に変わる間は、履歴を下端の行の左へ移して押せるままにする(playbackController)
   const tools = h('div', { class: 'board-tools' }, helpButton, viewGroup, toolButtons.testerGroup, h('span', { class: 'history-edit' }, historyGroup, toolButtons.editGroup));
-  // 下端の行: (実験室は)＋ 測定点・道具
-  const bar = h('div', { class: 'board-bar' }, ...(toolButtons.probe ? [toolButtons.probe] : []), tools);
+  // 下端の行: 道具(実験室は測定点もテスターの横に入る)
+  const bar = h('div', { class: 'board-bar' }, tools);
   const shortWarning = h('div', { class: 'short-warning', role: 'alert', hidden: '' }, 'ショートしています');
   // 盤の上に重ねるのは下端の警告とボタン・上端のバナー・選んだ部品のツールバー
   const corner = h('div', { class: 'board-corner' }, shortWarning, bar);

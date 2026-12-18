@@ -7,7 +7,7 @@
 - 音響モード(`stage.labAudio`)の出力は包絡線の塗りつぶし(`outputBandPolygon`。点の読みは出さない。凡例の印は四角)。詳細は ui-graph.md 8.5。
 - グラフ(`graph.ts`): `stage.lab` では目標・帯・判定区間・「目標」の凡例を描かず、縦軸の基準は `labBaseRange(board)`(信号源の振れと 9 V)。出力・試しの線は列ごとの最小・最大の帯(8.5)。`labCoarseNote` は measureController が `GraphInput.note` に渡す。見出し行は `labParts.ts` の `labHeadParts`(測定点ごとに「OUT1 −4.24〜4.59 V」。ショートは「ショート」)。
 - **測定点の足す・消す**: 最大 3 つ(OUT1〜OUT3)・最小 1 つ。名前は `Evaluation.probeLabels`(消した測定点を除く)、線の色・線種は残っている測定点の並びの順(`probe-0`〜`probe-2`。3 本目は `--out-3` の一点鎖線)。凡例は測定点ごとに 1 項目(`graphLegend.ts` の `probeLegendItem`・`appendLegend`)。
-  - 操作は `board/probeEdit.ts` の `createProbeEdit(ctx, flash)`(`InteractionCtx.probeArmed`・`selectedMarker`)。盤の道具の行(`.board-tools.lab-tools`)の「＋ 測定点」(`.board-probe`、`aria-pressed`・足せないときは `disabled`。`interaction.setProbeArmed`・`isProbeArmed`・`canAddProbe`)を押すと「置く」状態になり、盤のタップで `markerAddCheck`(履歴 1 件。置けなければ理由を flash)。
+  - 操作は `board/probeEdit.ts` の `createProbeEdit(ctx, flash)`(`InteractionCtx.probeArmed`・`selectedMarker`)。盤の道具の行(`.board-tools.lab-tools`)の「測定点」(`toolButton` の `.board-probe`。テスターの横、`aria-pressed`・足せないときは `disabled`。`interaction.setProbeArmed`・`isProbeArmed`・`canAddProbe`)を押すと「置く」状態になり、盤のタップで `markerAddCheck`(履歴 1 件。置けなければ理由を flash)。
   - 測定点のタグのタップで選び(`.marker-sel`)、そばのツールバー(`ToolbarTarget` の `kind: 'marker'`)に「削除」だけ(最後の 1 つは `disabled`)。Delete・Backspace でも消せる、Esc で外す。タグのドラッグで動かす(OUT は 3 つとも動かせる)。
 - **電流のグラフ**: `ui/graphProbes.ts`(純粋)の `graphProbes({ stage, measured, live, view, toggles }): { out; live; mixed; unit(side) }`。`out`・`live` は線の並びごとの `ProbeSet { desc: { kind; label }[]; hidden(p); side(p); current(p) }`。
   - パズルの面・単元の面は `stage.probes` から、実験室・ブラックボックス(`measuresOnly`)は測った評価の `probes`/`probeLabels` から(電圧 → 電流計)。`renderGraph` はこれで軸(電流は右の mA)と出し隠しを決める。

@@ -51,7 +51,7 @@
   - 箱の見せ方は `ui/board/blackBoxMark.ts`: `renderBlackBox(box)`(`.blackbox` と「?」。配線・部品より下)・`renderBoxTerminals(box)`(`.blackbox-term`。配線より上)・`boxFrame`・`withBoxContents(board, box)`・`outsideBox`。`renderBoard` の 8 番目の引数 `box`(既定 `stage?.blackBox`。想定解を見るは `stage.blackBox` を渡す)があれば、box- の部品・配線は描かず、浮いた端点・つながっていない端子・接続点は箱の中身を足した盤面で決めて箱の中のものは出さない。配線は箱の端子に吸い付く(`wirePlan` の点に端子を足す)。
 - `play.ts`: `.board-tools` に「テスター」ボタン(`.board-tester`、`aria-pressed`、ピンを立てる間は `.on`。ピンを刺したままオフの間は `.has-pins` で `data-pins` の印)と真上の「外す」(`.tester-clear`、ラベルは「テスターのピンを全部外す」。ピンがあるときだけ)。
   - 2 つは `screens/playBoardTools.ts` の `BoardToolButtons.testerGroup`(`.tester-group`)に入れ、「ピンを外す」はテスターの真上に浮かせる。再生の行を出している間は `testerGroup` ごと再生の行に移す(`measureController`・`playbackController` の `tester` は `HTMLElement`。そこでオンにしても電流の流れは止めない。道具の行でオンにすると止める = `attachBoardTools` の第 4 引数 `onTesterOn`)。
-  - 「範囲」「消す」「＋ 測定点」を押すとピンを立てる状態は切れる(ピンは残る)。読みは観測時間全体から。「2 点の差」と案内文はグラフの状態の行 `.graph-status` に出す(手がかりがあればそちらが優先。ピンを立てる間は案内か差、刺したままの間は 2 本あるときの差だけ)。クリアの判定には使わない。
+  - 「範囲」「消す」「測定点」を押すとピンを立てる状態は切れる(ピンは残る)。読みは観測時間全体から。「2 点の差」と案内文はグラフの状態の行 `.graph-status` に出す(手がかりがあればそちらが優先。ピンを立てる間は案内か差、刺したままの間は 2 本あるときの差だけ)。クリアの判定には使わない。
 
 ### 8.10b オシロ(T257)
 

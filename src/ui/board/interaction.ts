@@ -83,7 +83,7 @@ export interface BoardInteraction extends TraySink {
   /** 「範囲」(select)・「消す」(erase)の入り切り。入れると選択・トレイの選択は外れる。null で切る。 */
   setTool(tool: 'select' | 'erase' | null): void;
   getTool(): 'select' | 'erase' | null;
-  /** 実験室の「＋ 測定点」(押すと盤のタップで測定点を置く状態。T90)。足せないときは入らない。 */
+  /** 実験室の「測定点」(押すと盤のタップで測定点を置く状態。T90)。足せないときは入らない。 */
   setProbeArmed(on: boolean): void;
   isProbeArmed(): boolean;
   /** 測定点をもう 1 つ足せるか(実験室で消えている測定点があるか)。 */
