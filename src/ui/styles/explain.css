@@ -1,4 +1,4 @@
-/* 【見本】解説のシートと、ヘッダーの「解説」 */
+/* 解説のシートと、結果シートの 1 文(T343) */
 .sheet.explain {
   display: flex;
   flex-direction: column;
@@ -26,6 +26,13 @@
   max-height: 34vh;
 }
 
+.explain-wait {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  color: var(--text-dim);
+}
+
 .explain .explain-foot p {
   font-size: var(--font-s);
   color: var(--text-dim);
@@ -36,7 +43,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin: var(--space-2) 0;
+  margin-top: var(--space-2);
 }
 
 .explain-nav .btn {

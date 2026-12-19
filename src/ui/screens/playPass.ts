@@ -15,6 +15,7 @@ import { CUSTOM_PREVIEW_ID } from '../../stages/customDraft';
 import { reenterLab } from './customMaker';
 import { recordClear } from './playPassModel';
 import { completeLessonPass, leaveLessonPass, showLessonPassBanner } from './lessonPassBanner';
+import type { ExplainControl } from './explainControl';
 import { showReference } from './reference';
 import { finaleText, showResult } from './result';
 import type { AnswerStats } from './result';
@@ -26,10 +27,8 @@ export interface PassDeps {
   screen: HTMLElement;
   /** 今のシートを閉じて、新しいシートを出す。 */
   openOverlay(make: () => Sheet): void;
-  /** 【見本】クリアを記録したとき(ヘッダーの「解説」を出す)。 */
-  onCleared(): void;
-  /** 【見本】解説のシートを開く。解説のない面は false。 */
-  openExplain(board: BoardState, backLabel: string, onBack: () => void): boolean;
+  /** 解説の入口(T343)。 */
+  explain: ExplainControl;
 }
 
 /** ブラックボックスの面で正解したとき(T106)。stars は `answerStars` の結果。 */
@@ -45,7 +44,7 @@ export interface ClearHandler {
 }
 
 /** クリアを記録して、結果シート(想定解を見る・次の面へ)を出す関数を作る。 */
-export function createClearHandler({ store, stage, screen, openOverlay, onCleared, openExplain }: PassDeps): ClearHandler {
+export function createClearHandler({ store, stage, screen, openOverlay, explain }: PassDeps): ClearHandler {
   const isLast = (stage.lab ? null : nextStageId(stage.id)) === null;
   const preview = stage.id === CUSTOM_PREVIEW_ID; // 問題を作る途中の試し: 記録せず、問題を作る画面へ戻る(T109)
   const lesson = stage.lesson === true; // 単元の面: 記録せず、単元のカードへ戻る(T144)
@@ -70,7 +69,7 @@ export function createClearHandler({ store, stage, screen, openOverlay, onCleare
       coinsEarned = recorded.coinsEarned;
       return recorded.save;
     });
-    onCleared();
+    explain.cleared(measured);
     const goNext = stage.lab || stage.custom || lesson ? null : nextPlayableId(store.getState().save, stage.id); // 次がまだ遊べなければ「一覧へ」(T103)
     const finale = preview || stage.custom || lesson ? null : finaleText(isLast, clearedBefore, countCleared(), allStages().length);
     const onNext = (): void => {
@@ -90,9 +89,7 @@ export function createClearHandler({ store, stage, screen, openOverlay, onCleare
           coinsEarned,
           nextLabel: preview ? '問題を作る画面へ' : undefined,
           onNext,
-          onReference: () => {
-            if (!openExplain(measured, '結果にもどる', openResult)) openOverlay(() => showReference(screen, { stage, board: measured, onBack: openResult }));
-          },
+          onReference: () => explain.openFromResult(measured, openResult),
         }),
       );
     openResult();

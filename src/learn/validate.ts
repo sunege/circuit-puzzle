@@ -2,8 +2,9 @@
 import { withFixedParts } from '../board/fixed';
 import { EMPTY_BOARD } from '../board/model';
 import type { BoardState } from '../board/model';
-import { ALLOWED_DT_S, stageMarkers, withStageFixtures } from '../stages/types';
+import { ALLOWED_DT_S, constraintsOf, stageMarkers, withStageFixtures } from '../stages/types';
 import type { StageDef } from '../stages/types';
+import { fixedWireIds } from './figure';
 import { illustNames } from './illust';
 import { MathError, mathError, parseMath } from './math';
 import { hasPairedEmphasis } from './richText';
@@ -70,6 +71,9 @@ export function lessonStage(v: unknown, path: string): StageDef {
     return fail(path, `の単元のステージ ${id} がありません`);
   }
 }
+
+/** 図の面を引く関数。省くと単元の面(`lessonStage`)だけ。解説はパズルの面を渡す(T343)。 */
+export type StageOf = (id: unknown, path: string, kind: 'circuit' | 'wave' | 'spectrum') => StageDef;
 
 export function title(v: unknown, path: string): string {
   const t = str(v, path);
@@ -163,7 +167,7 @@ export function editFields(o: Obj, path: string, stage: StageDef, parts: BoardSt
       const value = num(raw, p);
       if (!(value > 0)) fail(p, 'は 0 より大きい数でなければなりません');
       if (!part.fixed) {
-        const list = (stage.allowedValues as Record<string, number[] | undefined> | undefined)?.[part.type];
+        const list = (constraintsOf(stage).allowedValues as Record<string, number[] | undefined> | undefined)?.[part.type]; // 部品セットの面はセットの値
         if (!list || !list.includes(value)) fail(p, `の ${value} がステージ ${stage.id} の allowedValues(${part.type})にありません`);
       }
       out.set[id] = value;
@@ -171,8 +175,8 @@ export function editFields(o: Obj, path: string, stage: StageDef, parts: BoardSt
   }
 }
 
-function circuit(o: Obj, path: string): CircuitFigure {
-  const stage = lessonStage(o.stage, `${path}.stage`);
+function circuit(o: Obj, path: string, stageOf: StageOf): CircuitFigure {
+  const stage = stageOf(o.stage, `${path}.stage`, 'circuit');
   if (o.show !== 'fixed' && o.show !== 'reference') fail(`${path}.show`, "は 'fixed' か 'reference' でなければなりません");
   const out: CircuitFigure = { kind: 'circuit', stage: stage.id, show: o.show };
   const parts = baseBoard(stage, o.show).parts;
@@ -185,8 +189,11 @@ function circuit(o: Obj, path: string): CircuitFigure {
   if (o.removeWires !== undefined) {
     const wireIds = new Set(baseBoard(stage, o.show).wires.map((w) => w.id));
     out.removeWires = idList(o.removeWires, `${path}.removeWires`, wireIds);
-    // 評価(evaluateBoard)は固定の配線を足し直すので、数値を重ねる図には使えない
-    if (o.readings || o.currents || o.potential || o.flow) fail(`${path}.removeWires`, 'は readings・currents・potential・flow と一緒には使えません');
+    // 評価(evaluateBoard)は固定の配線を足し直すので、固定の配線を外した図には数値を重ねられない
+    const fixed = fixedWireIds(stage);
+    if ((o.readings || o.currents || o.potential || o.flow) && out.removeWires.some((id) => fixed.has(id))) {
+      fail(`${path}.removeWires`, 'に固定の配線があるときは、readings・currents・potential・flow と一緒には使えません');
+    }
   }
   if (o.hideValue !== undefined) {
     out.hideValue = idList(o.hideValue, `${path}.hideValue`, ids);
@@ -227,8 +234,8 @@ function circuit(o: Obj, path: string): CircuitFigure {
   return out;
 }
 
-function wave(o: Obj, path: string): WaveFigure {
-  const stage = lessonStage(o.stage, `${path}.stage`);
+function wave(o: Obj, path: string, stageOf: StageOf): WaveFigure {
+  const stage = stageOf(o.stage, `${path}.stage`, 'wave');
   if (o.show !== 'fixed' && o.show !== 'reference') fail(`${path}.show`, "は 'fixed' か 'reference' でなければなりません");
   const out: WaveFigure = { kind: 'wave', stage: stage.id, show: o.show };
   const parts = baseBoard(stage, o.show).parts;
@@ -384,29 +391,29 @@ function levels(o: Obj, path: string): LevelsFigure {
   return out;
 }
 
-export function figure(v: unknown, path: string): LessonFigure {
+export function figure(v: unknown, path: string, stageOf: StageOf = lessonStage): LessonFigure {
   const o = obj(v, path);
-  if (o.kind !== 'pair') return single(o, path);
+  if (o.kind !== 'pair') return single(o, path, stageOf);
   const list = arr(o.figures, `${path}.figures`);
   if (list.length !== 2) fail(`${path}.figures`, 'はちょうど 2 個でなければなりません');
   const figures = list.map((x, i) => {
     const f = obj(x, `${path}.figures[${i}]`);
     if (f.kind === 'pair') fail(`${path}.figures[${i}].kind`, 'に pair は入れられません');
-    return single(f, `${path}.figures[${i}]`);
+    return single(f, `${path}.figures[${i}]`, stageOf);
   });
   const out: PairFigure = { kind: 'pair', figures: [figures[0]!, figures[1]!] };
   if (o.caption !== undefined) out.caption = rich(o.caption, `${path}.caption`);
   return out;
 }
 
-function single(o: Obj, path: string): SingleFigure {
+function single(o: Obj, path: string, stageOf: StageOf): SingleFigure {
   let out: SingleFigure;
   switch (o.kind) {
     case 'circuit':
-      out = circuit(o, path);
+      out = circuit(o, path, stageOf);
       break;
     case 'wave':
-      out = wave(o, path);
+      out = wave(o, path, stageOf);
       break;
     case 'levels':
       out = levels(o, path);
@@ -433,7 +440,7 @@ function single(o: Obj, path: string): SingleFigure {
       out = responseFigure(o, path);
       break;
     case 'spectrum':
-      out = spectrumFigure(o, path);
+      out = spectrumFigure(o, path, stageOf);
       break;
     case 'blocks':
       out = blocksFigure(o, path);

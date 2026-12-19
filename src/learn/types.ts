@@ -35,7 +35,7 @@ export interface CircuitFigure {
   show: 'fixed' | 'reference'; // 固定部品と固定の配線だけ / 想定解
   set?: Record<string, number>; // 部品の id → 値
   remove?: string[]; // 外す部品の id(配線は残す)
-  removeWires?: string[]; // 外す固定の配線の id(断線させた図)
+  removeWires?: string[]; // 外す配線の id。固定のものは描かないだけ(断線させた図)、固定でないものは計算からも外す(組みかけの回路)
   hideValue?: string[]; // 記号は描き、値の文字を出さない部品の id(値のわからない抵抗)
   readings?: true; // 面の probes の値の札
   hideReading?: string[]; // readings のうち札を出さない測定点の label(その図で要らない値)

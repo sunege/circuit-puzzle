@@ -4,6 +4,7 @@ import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
 import { oscillationParts, oscillationProbeLine, oscillationSummaries } from '../oscillationParts';
 import { h } from '../dom';
+import { inline } from '../learnInline';
 import { buildLogicTable } from '../logicTable';
 import { symbolIcon } from '../tray';
 import type { NextPreview } from '../partCards';
@@ -35,7 +36,7 @@ export interface ResultOptions {
   coinsEarned: number;
   /** 次へのボタンの文字(省くと「次の面へ」か「一覧へ」)。試しに遊ぶ面で使う(T109)。 */
   nextLabel?: string;
-  /** 「想定解を見る」。結果シートを閉じてから呼ばれる。 */
+  /** 「解説を見る」(解説のない面は「想定解を見る」)。結果シートを閉じてから呼ばれる。 */
   onReference(): void;
 }
 
@@ -200,7 +201,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   peek.addEventListener('click', () => setCollapsed(true));
   bar.addEventListener('click', () => setCollapsed(false));
 
-  const explain = explainOf(stage.id); // 【見本】
+  const explain = explainOf(stage.id); // まだない面は「想定解を見る」のまま(T343)
   const sheet = openSheet(host, {
     title: 'クリア!',
     className: 'result',
@@ -230,7 +231,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
               : h('p', { class: 'result-coins none' }, '新しいコインはありません(星を増やすともらえます)'),
           ]),
       h('p', { class: 'result-name' }, '実はこれは『', h('strong', {}, stage.circuitName), '』です'),
-      ...(explain ? [h('p', { class: 'result-summary' }, explain.summary)] : []),
+      ...(explain ? [h('p', { class: 'result-summary' }, ...inline(explain.summary))] : []),
       ...(opts.next ? [nextLine(opts.next)] : []),
     ],
     actions: [

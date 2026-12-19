@@ -29,8 +29,8 @@ export function createReferenceSvg(stage: StageDef): SVGSVGElement {
 
 export interface ReferenceOptions {
   stage: StageDef;
-  /** クリアしたときのプレイヤーの盤面。 */
-  board: BoardState;
+  /** クリアしたときのプレイヤーの盤面。なければコストを比べない。 */
+  board: BoardState | null;
   /** 「結果にもどる」。 */
   onBack(): void;
   /** 戻るボタンの文言(省略は「結果にもどる」。単元の盤は「盤にもどる」)。 */
@@ -41,14 +41,13 @@ export interface ReferenceOptions {
 export function showReference(host: HTMLElement, opts: ReferenceOptions): Sheet {
   const { stage } = opts;
   const refCost = boardCost(withStageFixtures(stage, stage.reference)); // 交換した固定部品を数える(T104)
-  const myCost = boardCost(opts.board);
+  const myCost = opts.board ? boardCost(opts.board) : null;
   return openSheet(host, {
     title: '想定解',
     className: 'reference',
     body: [
       h('div', { class: 'reference-figure' }, createReferenceSvg(stage)),
-      h('p', { class: 'reference-cost' }, costComparison(refCost, myCost)),
-      h('p', { class: 'reference-verdict' }, costVerdict(refCost, myCost)),
+      ...(myCost === null ? [] : [h('p', { class: 'reference-cost' }, costComparison(refCost, myCost)), h('p', { class: 'reference-verdict' }, costVerdict(refCost, myCost))]),
       h('p', { class: 'reference-name' }, '『', h('strong', {}, stage.circuitName), '』'),
     ],
     actions: [{ label: opts.backLabel ?? '結果にもどる', primary: true, onClick: opts.onBack }],

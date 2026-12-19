@@ -1,5 +1,6 @@
 // 遊ぶ画面の上に常に出す目標の帯。短い目標(brief。なければ goal)と「詳細」ボタン。
 // 「詳細」は下からのシートで目標の全文(goal)を出す(開くのは呼び出し側)。
+import { kitLines } from '../../stages/kit';
 import type { StageDef } from '../../stages/types';
 import { h } from '../dom';
 
@@ -16,6 +17,15 @@ export function goalLine(stage: Pick<StageDef, 'goal' | 'brief'>): string {
 /** 帯の文だけでは全文にならない(短い目標が全文と違う)とき true。 */
 export function hasGoalDetail(stage: Pick<StageDef, 'goal' | 'brief'>): boolean {
   return stage.brief !== undefined && stage.brief !== stage.goal;
+}
+
+/** 「詳細」のシートの本文。部品セットの面は、目標文の下に部品の一覧(T258)。 */
+export function goalBody(stage: StageDef): Node[] {
+  const kit = kitLines(stage);
+  return [
+    h('p', { class: 'sheet-text' }, stage.goal),
+    ...(kit.length === 0 ? [] : [h('h3', { class: 'sheet-kit-head' }, 'このステージの部品'), h('ul', { class: 'sheet-kit' }, ...kit.map((t) => h('li', {}, t)))]),
+  ];
 }
 
 export function createGoalBar(stage: StageDef, onDetail: () => void): GoalBar {

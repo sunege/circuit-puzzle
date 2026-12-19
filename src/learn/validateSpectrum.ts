@@ -1,11 +1,12 @@
 // スペクトルの図(`spectrum`)の検証(T331)。
 import { stageMarkers } from '../stages/types';
 import type { SpectrumFigure } from './types';
-import { arr, baseBoard, editFields, fail, lessonStage, num, str } from './validate';
+import { arr, baseBoard, editFields, fail, num, str } from './validate';
+import type { StageOf } from './validate';
 
 /** caption は呼ぶ側(validate.ts の figure)が足す */
-export function spectrumFigure(o: Record<string, unknown>, path: string): SpectrumFigure {
-  const stage = lessonStage(o.stage, `${path}.stage`);
+export function spectrumFigure(o: Record<string, unknown>, path: string, stageOf: StageOf): SpectrumFigure {
+  const stage = stageOf(o.stage, `${path}.stage`, 'spectrum');
   if (o.show !== 'fixed' && o.show !== 'reference') fail(`${path}.show`, "は 'fixed' か 'reference' でなければなりません");
   const show = o.show as SpectrumFigure['show'];
   const edits: { remove?: string[]; set?: Record<string, number> } = {};

@@ -1,8 +1,7 @@
 // 単元のスペクトルの図(T331): SpectrumFigure を svg にする。見た目は周波数特性の図(learnBode.ts)に合わせる。
 import { spectrumFigureData, spectrumLabel } from '../learn/spectrum';
-import { getLessonStage, isLessonStageId } from '../learn/stages';
+import { figureStage } from '../learn/figureStage';
 import type { SpectrumFigure } from '../learn/types';
-import { getStage } from '../stages';
 import { s } from './board/svg';
 import { h } from './dom';
 import { figCaption } from './learnInline';
@@ -14,8 +13,7 @@ const EXPECT_PAD = 2; // 理論の枠は、塗った棒より左右にこれだ�
 const CROWDED = 12; // 倍の数がこれより多いと、横の札がくっつくので字を小さくする
 
 function spectrumSvg(fig: SpectrumFigure): SVGSVGElement {
-  // 図の検証は単元の面だけを通す。基本の面は、プレビューで figureEl に直接渡すとき用
-  const stage = isLessonStageId(fig.stage) ? getLessonStage(fig.stage) : getStage(fig.stage);
+  const stage = figureStage(fig);
   const data = spectrumFigureData(stage, fig);
   const plot = plotFor(data.yTicks.map((t) => t.label));
   const { x0, y0, x1, y1 } = plot;

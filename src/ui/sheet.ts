@@ -13,7 +13,12 @@ export interface SheetOptions {
   /** シートの箱に足すクラス(見た目の出し分け用)。 */
   className?: string;
   body: Node[];
+  /** 下のボタンの列(空なら列ごと出さない)。 */
   actions: SheetAction[];
+  /** 題の右の小さなボタン(T343)。 */
+  corner?: SheetAction;
+  /** Esc 以外のキーを先に受ける。使ったら true(後ろの画面にもブラウザにも渡さない。T343)。 */
+  onKey?(e: KeyboardEvent): boolean;
   /** 外側のタップ・Esc で閉じたときに呼ばれる(ボタンで閉じたときは呼ばれない)。 */
   onDismiss?(): void;
   /** 外側のタップ・Esc で閉じる前に呼ぶ。true を返すと閉じない(結果シートをたたんでいる間など。T35)。 */
@@ -32,20 +37,22 @@ export interface Sheet {
  * 広い画面で host の画面に `.sheet-dock`(play の右の列)があれば、その列の下部に重ねる(T34)。
  */
 export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
-  const buttons = opts.actions.map((a) => {
-    const b = h('button', { class: a.primary ? 'btn btn-primary' : 'btn', type: 'button' }, a.label);
+  const buttonOf = (a: SheetAction, small = false): HTMLButtonElement => {
+    const b = h('button', { class: `btn${a.primary ? ' btn-primary' : ''}${small ? ' sheet-corner' : ''}`, type: 'button' }, a.label);
     b.addEventListener('click', () => {
       close();
       a.onClick();
     });
     return b;
-  });
+  };
+  const buttons = opts.actions.map((a) => buttonOf(a));
+  const title = h('h2', { class: 'sheet-title' }, opts.title);
   const box = h(
     'div',
     { class: opts.className ? `sheet ${opts.className}` : 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title },
-    h('h2', { class: 'sheet-title' }, opts.title),
+    opts.corner ? h('div', { class: 'sheet-head' }, title, buttonOf(opts.corner, true)) : title,
     ...opts.body,
-    h('div', { class: 'sheet-actions' }, ...buttons),
+    buttons.length > 0 ? h('div', { class: 'sheet-actions' }, ...buttons) : null,
   );
   const overlay = h('div', { class: 'sheet-overlay' }, box);
 
@@ -69,6 +76,9 @@ export function openSheet(host: HTMLElement, opts: SheetOptions): Sheet {
       e.preventDefault();
       e.stopPropagation();
       dismiss('escape');
+    } else if (opts.onKey?.(e)) {
+      e.preventDefault();
+      e.stopPropagation();
     } else if (opts.passKeys?.()) {
       // 後ろの画面のキー操作に任せる
     } else if (e.key !== 'Tab' && e.key !== 'Enter' && e.key !== ' ') {

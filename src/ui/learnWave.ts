@@ -1,6 +1,6 @@
 // 単元の波形の図(T151): 横は時間、縦は電圧(電流は mA)。印(縦・横の破線、点)を重ねる。T152 の「動かす」も waveSvg を使う。
 import type { WaveFigure, WaveMark, WaveSpan } from '../learn/types';
-import { getLessonStage } from '../learn/stages';
+import { figureStage } from '../learn/figureStage';
 import { sampleAt, sliceLine, waveFigureData, waveSlope, waveYRange } from '../learn/wave';
 import type { WaveData, WaveLine } from '../learn/wave';
 import { s } from './board/svg';
@@ -170,7 +170,7 @@ function figureShapes(data: WaveData, fig: WaveFigure): Pick<WaveSvgInput, 'tang
 }
 
 export function waveFigureEl(fig: WaveFigure): HTMLElement {
-  const data = waveFigureData(getLessonStage(fig.stage), fig);
+  const data = waveFigureData(figureStage(fig), fig);
   const lines = figureLines(data.lines);
   const range = waveYRange(data.lines, fig.marks, fig.yFrom !== undefined && fig.yTo !== undefined ? { lo: fig.yFrom, hi: fig.yTo } : undefined);
   const notes = [

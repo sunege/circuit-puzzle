@@ -20,10 +20,18 @@ export function editParts(board: BoardState, remove: readonly string[] = [], set
   };
 }
 
-/** 図の盤(`show` の盤から `remove` を外し、`set` を入れたもの)。 */
+/** 固定の配線の id(箱の中も)。評価と描画で足し直されるので、計算からは外せない。 */
+export function fixedWireIds(stage: StageDef): Set<string> {
+  return new Set(withStageFixtures(stage, EMPTY_BOARD).wires.map((w) => w.id));
+}
+
+/** 図の盤(`show` の盤から `remove` と、`removeWires` の固定でない配線を外し、`set` を入れたもの)。計算にもこれを使う。 */
 export function figureBoard(stage: StageDef, fig: CircuitFigure | WaveFigure | SpectrumFigure): BoardState {
   const base = fig.show === 'fixed' ? withStageFixtures(stage, EMPTY_BOARD) : withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires);
-  const board = editParts(base, fig.remove, fig.set);
+  const edited = editParts(base, fig.remove, fig.set);
+  const cut = 'removeWires' in fig ? fig.removeWires : undefined;
+  const fixed = cut ? fixedWireIds(stage) : undefined;
+  const board = cut ? { ...edited, wires: edited.wires.filter((w) => !cut.includes(w.id) || fixed?.has(w.id)) } : edited;
   const hide = 'hideValue' in fig ? fig.hideValue : undefined;
   return hide ? { ...board, parts: board.parts.map((p) => (hide.includes(p.id) ? { ...p, label: '' } : p)) } : board;
 }

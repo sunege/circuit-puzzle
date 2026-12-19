@@ -1,5 +1,4 @@
 import { stageMarkers } from '../../stages/types';
-import { kitLines } from '../../stages/kit';
 import { createBoardTime } from './boardTime';
 import { EMPTY_BOARD } from '../../board/model';
 import { gateRingWarning } from '../../board/gates';
@@ -48,15 +47,14 @@ import { openSourceSheet } from './sourceSheet';
 import { createGraphStatus } from './graphStatus';
 import { createLogicPanel } from '../logicTable';
 import { hintBody } from './hintSheet';
-import { explainOf } from '../../learn/explain';
-import { showExplain } from './explainSheet';
+import { createExplainControl } from './explainControl';
 import { openPartCard } from './partCard';
 import { createEvalScheduler } from './evalScheduler';
 import { createMeasureController } from './measureController';
 import { attachBoardTools } from './playBoardTools';
 import { announcePlayback } from './playbackHint';
 import { attachPlayKeys, SHORTCUTS, shortcutHelpBody } from './playKeys';
-import { createGoalBar } from './goalBar';
+import { createGoalBar, goalBody } from './goalBar';
 import { createClearHandler } from './playPass';
 import { createAnswerFlow } from './answerSheet';
 import { createPlayHeader } from './playHeader';
@@ -150,18 +148,13 @@ export const mountPlay: MountScreen = (root, store) => {
   /** 閉じるだけのシート(目標の全文・ヒント・操作の一覧)。 */
   const openInfo = (title: string, body: Node[], className?: string): void =>
     openOverlay(() => openSheet(screen, { title, className, body, actions: [{ label: '閉じる', primary: true, onClick: () => {} }] }));
-  const openGoal = (): void => {
-    const kit = kitLines(stage); // 部品セットの面は、目標文の下に部品の一覧(T258)
-    openInfo('目標', [
-      h('p', { class: 'sheet-text' }, stage.goal),
-      ...(kit.length === 0 ? [] : [h('h3', { class: 'sheet-kit-head' }, 'このステージの部品'), h('ul', { class: 'sheet-kit' }, ...kit.map((t) => h('li', {}, t)))]),
-    ]);
-  };
+  const openGoal = (): void => openInfo('目標', goalBody(stage));
+  const lessons = (): HTMLElement | null => hintLessons(store, stage.id, () => saveBoardNow(store, stage.id, presentBoard())); // 単元へ(T145)
   let hintsShown = 1; // 何段目まで開いたか(T36)。面を出たら戻る
   const showGhost = (): void => (sheet?.close(), ghost.show());
   const hints = (): Node[] => [
     hintBody(stage.hints, hintsShown, (n) => (hintsShown = n), stage.fault ? undefined : showGhost), // 故障の面は置き場所がない(T104)
-    hintLessons(store, stage.id, () => saveBoardNow(store, stage.id, presentBoard())), // 単元へ(T145)
+    lessons(),
   ].filter((n): n is HTMLElement => n !== null);
   hintButton.addEventListener('click', () => openInfo('ヒント', hints(), 'hints'));
   settingsButton?.addEventListener('click', () => openOverlay(() => openLabSettings(screen, store))); // T92
@@ -171,16 +164,8 @@ export const mountPlay: MountScreen = (root, store) => {
   examplesButton?.addEventListener('click', () => gotoLabExamples(store)); // T243
   const calcMemory = createCalcMemory(); // 電卓のタブと入力は画面を離れるまで覚える(T187)
   calcButton?.addEventListener('click', () => openOverlay(() => openCalc(screen, calcMemory)));
-  // 【見本】解説(クリアしたあとは、いつでもヘッダーから開ける)
-  const openExplain = (b: BoardState | null, backLabel: string, onBack: () => void): boolean => {
-    const explain = explainOf(stage.id);
-    if (!explain) return false;
-    const lessons = hintLessons(store, stage.id, () => saveBoardNow(store, stage.id, presentBoard()));
-    openOverlay(() => showExplain(screen, { stage, explain, board: b, lessons, backLabel, onBack }));
-    return true;
-  };
-  explainButton.addEventListener('click', () => openExplain(null, '閉じる', () => {}));
-  const clears = createClearHandler({ store, stage, screen, openOverlay, openExplain, onCleared: () => (explainButton.hidden = !explainOf(stage.id)) });
+  const explain = createExplainControl({ store, stage, screen, button: explainButton, openOverlay, lessons }); // クリアした面の「解説」(T343)
+  const clears = createClearHandler({ store, stage, screen, openOverlay, explain });
   const answer = stage.blackBox && answerButton && measureCount
     ? createAnswerFlow({ box: stage.blackBox, screen, answerButton, countEl: measureCount, openOverlay, onCorrect: (a) => clears.answered(presentBoard(), a) })
     : null; // ブラックボックスの面の「答える」(T106)
