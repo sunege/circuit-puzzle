@@ -13,16 +13,16 @@ function outRange(stageId: number, label: string): { max: number; min: number } 
   return { max: Math.max(...late), min: Math.min(...late) };
 }
 
-/** 文の「約 N V」と合うか(0.1 V まで) */
+/** 文の「約 N V」と合うか(四捨五入の幅。0.05 V まで) */
 function about(actual: number, written: number): void {
-  expect(Math.abs(actual - written), `${actual} V は 約 ${written} V ではない`).toBeLessThan(0.1);
+  expect(Math.abs(actual - written), `${actual} V は 約 ${written} V ではない`).toBeLessThan(0.05);
 }
 
 describe('id 124(ステージ 21)', () => {
-  it('想定解: 谷 約 −0.7 V・山 約 6.5 V', () => {
+  it('想定解: 谷 約 −0.7 V・山 約 6.6 V', () => {
     const r = outRange(124, '想定解');
     about(r.min, -0.7);
-    about(r.max, 6.5);
+    about(r.max, 6.6);
   });
   it('ダイオードなし: 山 約 3.9 V・谷 約 −4.1 V(持ち上がらない)', () => {
     const r = outRange(124, 'ダイオードなし');
