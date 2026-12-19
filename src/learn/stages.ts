@@ -1,6 +1,7 @@
 // 単元の面(id 800〜899 は基本、700〜799 は応用編。T141・T317)。allStages() には入れない。
 import { validateStage } from '../stages/validate';
 import type { StageDef } from '../stages/types';
+import { explainStage } from './explain';
 import lesson700 from './data/lesson700.json';
 import lesson701 from './data/lesson701.json';
 import lesson702 from './data/lesson702.json';
@@ -174,7 +175,7 @@ export function lessonStages(): StageDef[] {
 }
 
 export function getLessonStage(id: number): StageDef {
-  const s = lessonStages().find((x) => x.id === id);
+  const s = explainStage(id) ?? lessonStages().find((x) => x.id === id); // 【見本】解説の図はパズルの面を使う
   if (!s) throw new Error(`単元のステージ ${id} はありません`);
   return s;
 }

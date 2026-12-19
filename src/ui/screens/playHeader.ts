@@ -10,10 +10,14 @@ import { gotoHome, gotoShop, gotoStageSelect, returnToLesson } from '../state';
 import { reenterLab } from './customMaker';
 import type { AppStore } from '../state';
 import { ownsGood } from '../../game/goods';
+import { isCleared } from '../../game/progress';
+import { explainOf } from '../../learn/explain';
 
 export interface PlayHeader {
   header: HTMLElement;
   hintButton: HTMLButtonElement;
+  /** 【見本】クリアしたあとだけ出す「解説」。 */
+  explainButton: HTMLButtonElement;
   /** 実験室だけ(T92・T94)。 */
   settingsButton: HTMLButtonElement | null;
   filesButton: HTMLButtonElement | null;
@@ -47,6 +51,8 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     else gotoStageSelect(store);
   });
   const hintButton = h('button', { class: 'btn', type: 'button' }, 'ヒント');
+  const explainButton = h('button', { class: 'btn', type: 'button', 'data-action': 'explain' }, '解説');
+  explainButton.hidden = !explainOf(stage.id) || !isCleared(store.getState().save, stage.id);
   const settingsButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-settings', 'aria-label': '設定' }, headerIcon('settings'), h('span', { class: 'header-label' }, ' 設定')) : null;
   const filesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-files', 'aria-label': '回路' }, headerIcon('files'), h('span', { class: 'header-label' }, ' 回路')) : null;
   const examplesButton = stage.lab ? h('button', { class: 'btn', type: 'button', 'data-action': 'lab-examples', 'aria-label': '回路例' }, headerIcon('examples'), h('span', { class: 'header-label' }, ' 回路例')) : null;
@@ -64,11 +70,12 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     coins?.el,
     measureCount,
     hintButton,
+    explainButton,
     calcButton,
     answerButton,
     examplesButton,
     filesButton,
     settingsButton,
   );
-  return { header, hintButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins };
+  return { header, hintButton, explainButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins };
 }

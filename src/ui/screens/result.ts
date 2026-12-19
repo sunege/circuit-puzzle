@@ -1,3 +1,4 @@
+import { explainOf } from '../../learn/explain';
 import type { JudgeResult } from '../../judge/judge';
 import type { StageDef } from '../../stages/types';
 import { getTarget } from '../../stages/target';
@@ -199,6 +200,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   peek.addEventListener('click', () => setCollapsed(true));
   bar.addEventListener('click', () => setCollapsed(false));
 
+  const explain = explainOf(stage.id); // 【見本】
   const sheet = openSheet(host, {
     title: 'クリア!',
     className: 'result',
@@ -228,11 +230,12 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
               : h('p', { class: 'result-coins none' }, '新しいコインはありません(星を増やすともらえます)'),
           ]),
       h('p', { class: 'result-name' }, '実はこれは『', h('strong', {}, stage.circuitName), '』です'),
+      ...(explain ? [h('p', { class: 'result-summary' }, explain.summary)] : []),
       ...(opts.next ? [nextLine(opts.next)] : []),
     ],
     actions: [
       { label: '続ける', onClick: () => {} },
-      { label: '想定解を見る', onClick: opts.onReference },
+      { label: explain ? '解説を見る' : '想定解を見る', onClick: opts.onReference },
       { label: opts.nextLabel ?? (isLast ? '一覧へ' : '次のステージへ'), primary: true, onClick: opts.onNext },
     ],
   });

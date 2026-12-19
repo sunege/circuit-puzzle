@@ -5,9 +5,10 @@ import type { BoardState, Marker } from '../board/model';
 import type { SegmentFlow } from '../board/wireFlow';
 import { potentialRange } from '../board/potential';
 import { figureDrawBoard, figureEvaluation, figureNeedsEvaluation, figureReadings } from '../learn/figure';
-import { getLessonStage } from '../learn/stages';
+import { getLessonStage, isLessonStageId } from '../learn/stages';
 import type { CircuitFigure } from '../learn/types';
 import { withoutBlackBox } from '../stages/blackBox';
+import { getStage } from '../stages';
 import type { Evaluation } from '../stages/evaluate';
 import { netlistContextOf, stageMarkers } from '../stages/types';
 import type { StageDef } from '../stages/types';
@@ -239,7 +240,7 @@ export function lessonBoardSvg(stage: StageDef, board: BoardState, label = '回�
 
 /** 単元の回路の図(`figure.learn-figure`)。数値を重ねる図で盤が不正なら Error。 */
 export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
-  const stage = getLessonStage(fig.stage);
+  const stage = isLessonStageId(fig.stage) ? getLessonStage(fig.stage) : getStage(fig.stage); // 【見本】解説の図はパズルの面(波形だけに使う点の名前は出さない)
   const board = figureDrawBoard(stage, fig);
   const markers = stageMarkers(stage, board);
   const { cols, rows } = stage.board;

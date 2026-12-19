@@ -1,0 +1,56 @@
+/* 【見本】解説のシートと、ヘッダーの「解説」 */
+.sheet.explain {
+  display: flex;
+  flex-direction: column;
+}
+
+.explain-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.explain .learn-card-title {
+  margin-bottom: var(--space-2);
+  font-size: 17px;
+}
+
+.explain .learn-card p {
+  margin-bottom: var(--space-2);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.explain .learn-figure .board-svg.static-board {
+  max-height: 34vh;
+}
+
+.explain .explain-foot p {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+.explain-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.explain-nav .btn {
+  min-width: 96px;
+  min-height: var(--tap);
+}
+
+.explain-count {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-summary {
+  margin: calc(-1 * var(--space-3)) 0 var(--space-4);
+  font-size: var(--font-s);
+  line-height: 1.6;
+}

@@ -48,6 +48,8 @@ import { openSourceSheet } from './sourceSheet';
 import { createGraphStatus } from './graphStatus';
 import { createLogicPanel } from '../logicTable';
 import { hintBody } from './hintSheet';
+import { explainOf } from '../../learn/explain';
+import { showExplain } from './explainSheet';
 import { openPartCard } from './partCard';
 import { createEvalScheduler } from './evalScheduler';
 import { createMeasureController } from './measureController';
@@ -75,7 +77,7 @@ export const mountPlay: MountScreen = (root, store) => {
   if (!play) return () => {};
   const stage = getStage(play.stageId);
 
-  const { header, hintButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins } = createPlayHeader(stage, store);
+  const { header, hintButton, explainButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins } = createPlayHeader(stage, store);
 
   // 目標の帯: 短い目標を常に出し、「詳細」で全文をシートに(openGoal は下で決める)
   const goalBar = createGoalBar(stage, () => openGoal());
@@ -169,7 +171,16 @@ export const mountPlay: MountScreen = (root, store) => {
   examplesButton?.addEventListener('click', () => gotoLabExamples(store)); // T243
   const calcMemory = createCalcMemory(); // 電卓のタブと入力は画面を離れるまで覚える(T187)
   calcButton?.addEventListener('click', () => openOverlay(() => openCalc(screen, calcMemory)));
-  const clears = createClearHandler({ store, stage, screen, openOverlay });
+  // 【見本】解説(クリアしたあとは、いつでもヘッダーから開ける)
+  const openExplain = (b: BoardState | null, backLabel: string, onBack: () => void): boolean => {
+    const explain = explainOf(stage.id);
+    if (!explain) return false;
+    const lessons = hintLessons(store, stage.id, () => saveBoardNow(store, stage.id, presentBoard()));
+    openOverlay(() => showExplain(screen, { stage, explain, board: b, lessons, backLabel, onBack }));
+    return true;
+  };
+  explainButton.addEventListener('click', () => openExplain(null, '閉じる', () => {}));
+  const clears = createClearHandler({ store, stage, screen, openOverlay, openExplain, onCleared: () => (explainButton.hidden = !explainOf(stage.id)) });
   const answer = stage.blackBox && answerButton && measureCount
     ? createAnswerFlow({ box: stage.blackBox, screen, answerButton, countEl: measureCount, openOverlay, onCorrect: (a) => clears.answered(presentBoard(), a) })
     : null; // ブラックボックスの面の「答える」(T106)
