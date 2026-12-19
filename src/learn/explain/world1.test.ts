@@ -10,6 +10,13 @@ function at(stageId: number, label: string, change: ExplainChange = {}, t = 0.5)
   return line.at[0].value * (line.unit === 'A' ? 1000 : 1);
 }
 
+/** 測定点 OUT の範囲 fromS〜(toS)の最大・最小 */
+function range(stageId: number, change: ExplainChange): { max: number; min: number; ripple: number } {
+  const s = explainTry(stageId, change).series.find((x) => x.label === 'OUT');
+  if (!s) throw new Error('OUT の値がありません');
+  return { max: s.max, min: s.min, ripple: s.max - s.min };
+}
+
 /** 文の数値と合うか(四捨五入の幅。0.05 まで) */
 function about(actual: number, written: number): void {
   expect(Math.abs(actual - written), `${actual} は 約 ${written} ではない`).toBeLessThan(0.05);
@@ -64,5 +71,62 @@ describe('スイッチで切り替える', () => {
     about(at(122, 'OUT', { removeWires: ['w4'] }, 1.5), 0);
     about(at(122, 'OUT', { removeWires: ['w4'] }, 3.5), 9);
     about(at(122, 'OUT', { removeWires: ['w3'] }, 3.5), 0);
+  });
+});
+
+describe('コンデンサにためる・逃がす', () => {
+  it('id 6(ステージ 10): 閉じて 1 秒後に約 3.2 V、2.5 秒後に約 4.6 V', () => {
+    about(at(6, 'OUT', {}, 1.5), 3.2);
+    about(at(6, 'OUT', {}, 3), 4.6);
+  });
+  it('id 6(ステージ 10): 10 µF は 0.5 秒後に約 5 V、1000 µF は 2.5 秒後でも約 1.1 V', () => {
+    about(at(6, 'OUT', { set: { p4: 0.00001 } }, 1), 5);
+    about(at(6, 'OUT', { set: { p4: 0.001 } }, 3), 1.1);
+  });
+  it('id 7(ステージ 11): 2 秒で約 4.3 V、3 秒で約 1.6 V、5 秒で約 0.2 V。逃げ道がなければ約 4.3 V のまま', () => {
+    [4.3, 1.6, 0.2].forEach((v, i) => about(at(7, 'OUT', {}, [2, 3, 5][i]!), v));
+    about(at(7, 'OUT', { removeWires: ['w4', 'w5'] }, 5), 4.3);
+  });
+  it('id 39(ステージ 12): 切り替わる時刻の値', () => {
+    [3.2, 1.2, 3.6, 1.3].forEach((v, i) => about(at(39, 'OUT', {}, i + 1), v));
+  });
+});
+
+describe('交流を直流にする', () => {
+  it('id 8(ステージ 13): 正の山は約 4.3 V、負の山は 0 V', () => {
+    about(at(8, 'OUT', {}, 0.025), 4.3);
+    about(at(8, 'OUT', {}, 0.075), 0);
+  });
+  it('id 9(ステージ 14): 揺れは 1000 µF で約 0.3 V、100 µF で約 2.3 V、なしでは 0 V まで下がる', () => {
+    about(range(9, { fromS: 0.5 }).ripple, 0.3);
+    about(range(9, { fromS: 0.5, set: { p2: 0.0001 } }).ripple, 2.3);
+    about(range(9, { fromS: 0.5, set: { p2: 0.0001 } }).min, 1.9);
+    about(range(9, { fromS: 0.5, remove: ['p2'] }).min, 0);
+  });
+  it('id 33(ステージ 15): どちらの山も約 5 V。正の山は p3・p4、負の山は p1・p2 を通る', () => {
+    about(at(33, 'OUT', {}, 0.025), 5);
+    about(at(33, 'OUT', {}, 0.075), 5);
+    for (const id of ['p3', 'p4']) about(at(33, 'OUT', { remove: [id] }, 0.025), 0);
+    for (const id of ['p1', 'p2']) about(at(33, 'OUT', { remove: [id] }, 0.075), 0);
+  });
+  it('id 123(ステージ 16): 直列のコンデンサは負の山で約 5.8 V、正の山で約 4.8 V。OUT の山は約 10.5 V', () => {
+    const points = [{ label: '入力', x: 2, y: 8 }, { label: '中間', x: 5, y: 8 }];
+    const held = (t: number): number => at(123, '中間', { points }, t) - at(123, '入力', { points }, t);
+    about(held(1.375), 5.8);
+    about(held(1.425), 4.8);
+    about(range(123, { fromS: 1.3 }).max, 10.5);
+  });
+  it('id 123(ステージ 16): 直列 10 µF は 1.5 秒で約 5 V、OUT 側 10 µF は約 5.2〜10.8 V', () => {
+    expect(Math.round(at(123, 'OUT', { set: { p1: 0.00001 } }, 1.5))).toBe(5);
+    const out = range(123, { fromS: 1.3, set: { p4: 0.00001 } });
+    about(out.max, 10.8);
+    about(out.min, 5.2);
+  });
+  it('id 10(ステージ 17): リップルは約 0.14 V、1000 µF だけで約 0.17 V、右上を外すと約 0.34 V', () => {
+    const ripple = (remove: string[]): number => range(10, { fromS: 0.5, remove }).ripple;
+    expect(ripple([])).toBeCloseTo(0.14, 2);
+    expect(ripple(['p6'])).toBeCloseTo(0.17, 2);
+    expect(ripple(['p4'])).toBeCloseTo(0.34, 2);
+    about(at(10, 'OUT', {}, 0.975), 4.6);
   });
 });

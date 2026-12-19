@@ -36,6 +36,6 @@ describe('図の面の引き方', () => {
 
   it('単元の面を引く関数は、パズルの面を返さない', () => {
     expect(() => getLessonStage(124)).toThrow('ありません');
-    expect(explainOf(6)).toBeUndefined();
+    expect(explainOf(839)).toBeUndefined(); // 単元の面には解説がない
   });
 });

@@ -353,5 +353,417 @@
         ]
       }
     ]
+  },
+  {
+    "stage": 6,
+    "summary": "抵抗がしぼった電流でコンデンサに少しずつ電気がたまり、OUT がゆっくり上がっています。",
+    "cards": [
+      {
+        "title": "考え方: 電気をためて高さを上げる",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p3", "p4"],
+          "callouts": [{ "part": "p3", "text": "電流をしぼる" }, { "part": "p4", "text": "電気をためる" }]
+        },
+        "body": [
+          "**コンデンサ**は、電気をためる部品です。たまるほど両端の電圧が高くなり、空のときは 0 V です。",
+          "細い管で水そうに水を入れると、水面はゆっくり上がります。管の役が抵抗、水そうの役がコンデンサで、水面の高さが OUT の電圧です。"
+        ]
+      },
+      {
+        "title": "組み方: 抵抗を通してためる",
+        "compare": [
+          {
+            "label": "閉じた直後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.51, "highlight": ["p2", "p3", "p4"], "readings": true, "flow": true },
+            "note": "コンデンサはほぼ空。抵抗に約 5 V がかかり、約 0.5 mA が流れます。"
+          },
+          {
+            "label": "1 秒後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.5, "highlight": ["p2", "p3", "p4"], "readings": true, "flow": true },
+            "note": "OUT は約 3.2 V。抵抗にかかるのは残りの約 1.8 V で、電流は約 0.18 mA です。"
+          },
+          {
+            "label": "2.5 秒後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 3, "highlight": ["p2", "p3", "p4"], "readings": true, "flow": true },
+            "note": "OUT は約 4.6 V。残りは約 0.4 V で、電流は約 0.04 mA まで減りました。"
+          }
+        ],
+        "body": ["OUT が 5 V に近づくほど、抵抗にかかる電圧が減り、電流も減ります。だから、はじめは速く、だんだんゆっくり上がります。"]
+      },
+      {
+        "title": "確かめる: 容量を変えると?",
+        "compare": [
+          {
+            "label": "100 µF",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": 0, "yTo": 6, "marks": [{ "t": 1.5, "v": 3.16, "text": "1 秒後" }] },
+            "note": "想定解。10 kΩ × 100 µF = 1 秒。閉じて 1 秒後に約 3.2 V です。"
+          },
+          {
+            "label": "10 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p4": 0.00001 }, "probes": ["OUT"], "yFrom": 0, "yTo": 6 },
+            "note": "10 kΩ × 10 µF = 0.1 秒。すぐにいっぱいになり、0.5 秒後には約 5 V です。"
+          },
+          {
+            "label": "1000 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p4": 0.001 }, "probes": ["OUT"], "yFrom": 0, "yTo": 6 },
+            "note": "10 kΩ × 1000 µF = 10 秒。2.5 秒たっても約 1.1 V までしか上がりません。"
+          }
+        ],
+        "body": ["抵抗 × 容量 の秒数を**時定数**といいます。この時間で、最後の電圧の約 63% まで上がります。5 V の 63% が、目標の約 3.2 V です。"]
+      }
+    ]
+  },
+  {
+    "stage": 7,
+    "summary": "切替スイッチが、コンデンサのつなぎ先を電池から GND に替え、ためた電気を逃がしています。",
+    "cards": [
+      {
+        "title": "考え方: ためてから、逃がす",
+        "figure": {
+          "kind": "circuit", "show": "reference", "atS": 1, "flow": true,
+          "highlight": ["p2"],
+          "callouts": [{ "part": "p2", "text": "2 秒で右へ" }]
+        },
+        "body": [
+          "上がる部分は [[面:6]] と同じ充電です。下げるには、コンデンサにたまった電気を GND へ逃がします(**放電**)。",
+          "切替スイッチなら、電池を切り離すのと同時に、逃げ道をつなげます。"
+        ]
+      },
+      {
+        "title": "組み方: 同じ抵抗を行き来する",
+        "compare": [
+          {
+            "label": "0〜2 秒",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1, "highlight": ["p3", "p4"], "readings": true, "flow": true },
+            "note": "充電。電池から抵抗を通って、コンデンサへ流れます。2 秒で約 4.3 V です。"
+          },
+          {
+            "label": "2 秒から",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 3, "highlight": ["p3", "p4"], "readings": true, "flow": true },
+            "note": "放電。コンデンサから抵抗を通って GND へ。1 秒で約 1.6 V に下がります。"
+          }
+        ],
+        "body": [
+          "抵抗を切替スイッチと OUT の間に置くと、充電も放電もこの抵抗を通ります。どちらの時定数も 10 kΩ × 100 µF = **1 秒**です。",
+          "放電では、1 秒たつごとに電圧が約 37% に減ります。"
+        ]
+      },
+      {
+        "title": "確かめる: 逃げ道の役割",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 5, "readings": true },
+            "note": "5 秒の OUT は約 0.2 V。ほとんど逃げました。"
+          },
+          {
+            "label": "逃げ道なし",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 5, "removeWires": ["w4", "w5"], "readings": true },
+            "note": "5 秒の OUT も約 4.3 V のまま。切り離しただけでは下がりません。"
+          }
+        ],
+        "body": ["電気の出ていく道がなければ、コンデンサは**ためた電圧を保ちます**。このあとの、交流をならす回路でも使う性質です。"]
+      }
+    ]
+  },
+  {
+    "stage": 39,
+    "summary": "切替スイッチが 1 秒ごとにつなぎ先を替え、コンデンサが充電と放電をくり返しています。",
+    "cards": [
+      {
+        "title": "考え方: 折れ目が切り替えの時刻",
+        "figure": {
+          "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": 0, "yTo": 5,
+          "marks": [{ "t": 1, "text": "GND へ" }, { "t": 2, "text": "電池へ" }, { "t": 3, "text": "GND へ" }]
+        },
+        "body": [
+          "電池につなぐと上がり、GND につなぐと下がります。だから、上がりと下がりが入れかわる**折れ目**が、スイッチの動いた時刻です。",
+          "目標のグラフの折れ目は、1・2・3 秒の 3 か所です。"
+        ]
+      },
+      {
+        "title": "組み方: 同じ回路で時刻を増やす",
+        "figure": {
+          "kind": "circuit", "show": "reference", "atS": 2.5,
+          "highlight": ["p2", "p3", "p4"], "flow": true
+        },
+        "body": [
+          "回路は [[面:7]] と同じで、時定数も 1 秒のままです。切り替える時刻だけを増やします。",
+          { "kind": "table", "head": ["時刻", "つなぎ先", "終わりの OUT"], "rows": [["0〜1 秒", "電池", "約 3.2 V"], ["1〜2 秒", "GND", "約 1.2 V"], ["2〜3 秒", "電池", "約 3.6 V"], ["3〜4 秒", "GND", "約 1.3 V"]] }
+        ]
+      },
+      {
+        "title": "2 回目の山が高いのはなぜ?",
+        "figure": {
+          "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": 0, "yTo": 5,
+          "marks": [{ "t": 2, "v": 1.17, "text": "約 1.2 V" }, { "t": 3, "v": 3.58, "text": "約 3.6 V" }]
+        },
+        "body": [
+          "1 秒の放電では空になりません。2 回目の充電は、残った約 1.2 V から始まります。",
+          "1 秒で、5 V までの残りの約 63% だけ上がります。残りは 5 − 1.2 = 3.8 V なので 3.8 × 0.63 = 約 2.4 V 上がり、**約 3.6 V** に届きます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 8,
+    "summary": "ダイオードが正の半分だけ電流を通し、負の半分では道を切って OUT を 0 V にしています。",
+    "points": [{ "label": "入力", "x": 6, "y": 8 }],
+    "cards": [
+      {
+        "title": "考え方: 片方の向きだけ通す",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p1"],
+          "callouts": [{ "part": "p1", "text": "▶ の向きだけ通す" }]
+        },
+        "body": [
+          "**交流**は、電圧が正と負に入れかわり、電流の向きも入れかわる電気です。",
+          "**ダイオード**は、記号の ▶ の向きにだけ電流を通します。交流電源と OUT の間に置くと、電圧が負の間は道が切れます。"
+        ]
+      },
+      {
+        "title": "確かめる: 正の山と負の山",
+        "compare": [
+          {
+            "label": "正の山",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.025, "readings": true, "flow": true },
+            "note": "電流が流れます。ダイオードで約 0.7 V 下がり、OUT は 5 − 0.7 = 約 4.3 V です。"
+          },
+          {
+            "label": "負の山",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.075, "readings": true, "flow": true },
+            "note": "電流は 0。抵抗にかかる電圧も 1 kΩ × 0 = 0 V なので、OUT は 0 V です。"
+          },
+          {
+            "label": "波形",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT", "入力"], "yFrom": -6, "yTo": 6 },
+            "note": "入力は交流電源の電圧です。OUT には、0.7 V ほど低くなった正の山だけが残ります。"
+          }
+        ],
+        "body": ["OUT と GND の間の抵抗は、電気を使う側の代わりです(**負荷**)。電流が止まると、OUT を 0 V に戻します。"]
+      }
+    ]
+  },
+  {
+    "stage": 9,
+    "summary": "コンデンサが山でためた電気を谷の間に出して、OUT の電圧を支えています。",
+    "cards": [
+      {
+        "title": "考え方: 山でためて、谷で出す",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p1", "p2"]
+        },
+        "body": [
+          "[[面:8]] の出力は、山と山の間で 0 V になります。この間も負荷に電流を送り続けるものが要ります。",
+          "[[面:7]] で見たように、コンデンサはためた電圧を保ちます。負荷と並べて置き、山のときにためた電気を谷で使います。"
+        ]
+      },
+      {
+        "title": "組み方: 電流の道が入れかわる",
+        "compare": [
+          {
+            "label": "山のとき",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.627, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "交流電源からの電流が、負荷とコンデンサの両方へ流れます。"
+          },
+          {
+            "label": "谷のとき",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.7, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "交流電源からの電流は止まり、コンデンサが負荷へ電流を送ります。"
+          }
+        ],
+        "body": ["谷では、交流電源の電圧が OUT より低くなります。ダイオードが**逆向きの流れを止める**ので、ためた電気は交流電源へ戻らず、負荷だけに流れます。"]
+      },
+      {
+        "title": "確かめる: 容量を変えると?",
+        "compare": [
+          {
+            "label": "1000 µF",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.5, "yFrom": -1, "yTo": 5 },
+            "note": "想定解。1 mF とも書きます。時定数は 1 秒。約 3.7〜4.0 V で、揺れは約 0.3 V です。"
+          },
+          {
+            "label": "100 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 0.0001 }, "probes": ["OUT"], "fromS": 0.5, "yFrom": -1, "yTo": 5 },
+            "note": "時定数は 0.1 秒。次の山までに約 1.9 V まで下がり、揺れは約 2.3 V です。"
+          },
+          {
+            "label": "なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p2"], "probes": ["OUT"], "fromS": 0.5, "yFrom": -1, "yTo": 5 },
+            "note": "谷を支えるものがなく、山のたびに 0 V まで下がります。"
+          }
+        ],
+        "body": ["残った揺れを**リップル**といいます。山は 0.1 秒ごとに来ます。負荷 1 kΩ × 1000 µF = 1 秒はその 10 倍長いので、次の山までに少ししか減りません。"]
+      }
+    ]
+  },
+  {
+    "stage": 33,
+    "summary": "4 個のダイオードが 2 個ずつ交代で通り、負の半分も同じ向きで OUT へ届けています。",
+    "cards": [
+      {
+        "title": "考え方: どちらの端からも OUT へ",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p1", "p2", "p3", "p4"]
+        },
+        "body": [
+          "負の半分では、交流電源の左右の高さが入れかわります。高いほうの端子をいつも OUT へ、低いほうをいつも GND へつなげれば、負の半分も正の山になります。",
+          "上の 2 個は OUT へ出す道、下の 2 個は GND から戻る道です。"
+        ]
+      },
+      {
+        "title": "確かめる: 通る 2 個が入れかわる",
+        "compare": [
+          {
+            "label": "正の山",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.025, "highlight": ["p3", "p4"], "readings": true, "flow": true },
+            "note": "左が高い。左上から OUT へ出て、負荷を通り、右下から戻ります。"
+          },
+          {
+            "label": "負の山",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.075, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "右が高い。右上から OUT へ出て、左下から戻ります。負荷の電流は同じ向きです。"
+          },
+          {
+            "label": "左下を外す",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p1"], "probes": ["OUT"], "yFrom": -1, "yTo": 6 },
+            "note": "負の山の戻り道が切れて、山が 1 つおきに消えます。"
+          }
+        ],
+        "body": ["いつもダイオードを 2 個通るので、約 0.75 V ずつ 2 回下がります。6.5 − 1.5 = **約 5 V** が山の高さです。"]
+      }
+    ]
+  },
+  {
+    "stage": 123,
+    "summary": "負の山でためたコンデンサの電圧を正の山に足し、6.5 V の交流から約 10 V を作っています。",
+    "cards": [
+      {
+        "title": "考え方: ためた電圧を足す",
+        "figure": {
+          "kind": "circuit", "show": "reference", "hideValue": ["v1", "p1"],
+          "callouts": [{ "part": "p1", "text": "ためて足す" }, { "part": "p4", "text": "足した山をためる" }]
+        },
+        "body": [
+          "整流してならすだけでは、交流の山の 6.5 V を超えられません。超えるには、別の電圧を上に足します。",
+          "足す電圧は、使っていない**負の山**で作ります。負の山の間にコンデンサへためて、正の山のときに直列の電池のように足します。"
+        ]
+      },
+      {
+        "title": "組み方 1: 負の山でためる",
+        "figure": {
+          "kind": "circuit", "show": "reference", "hideValue": ["v1", "p1"],
+          "remove": ["p3", "p4"], "removeWires": ["w4", "w5", "w6", "w7"],
+          "highlight": ["p1", "p2"], "flow": true, "atS": 0.06,
+          "callouts": [{ "part": "p2", "text": "負の山だけ通す" }]
+        },
+        "body": [
+          "交流電源の先に 100 µF のコンデンサを直列に置き、GND からダイオードをつなぎます。",
+          "負の山では、GND からダイオードを通ってコンデンサへ電流が流れます。コンデンサは 6.5 − 0.7 = **約 5.8 V** までたまります。"
+        ]
+      },
+      {
+        "title": "組み方 2: 正の山に足して、ためる",
+        "figure": {
+          "kind": "circuit", "show": "reference", "hideValue": ["v1", "p1"],
+          "highlight": ["p3", "p4"], "flow": true, "readings": true, "atS": 1.425
+        },
+        "body": [
+          "正の山では、6.5 V にコンデンサの電圧が足されます。2 個目のダイオードで受け、OUT 側のコンデンサにためます。",
+          "電気をわたすので、足せるのは約 4.8 V に減り、ダイオードでも約 0.7 V 下がります。OUT の山は**約 10.5 V** です。"
+        ]
+      },
+      {
+        "title": "確かめる: 部品を変えると?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": 0, "yTo": 12, "marks": [{ "v": 6.5, "text": "交流の山" }] },
+            "note": "山が来るたびに上がり、交流の山を超えて約 10 V に落ち着きます。"
+          },
+          {
+            "label": "直列 10 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 0.00001 }, "probes": ["OUT"], "yFrom": 0, "yTo": 12, "marks": [{ "v": 6.5, "text": "交流の山" }] },
+            "note": "1 回にわたせる電気が少なく、負荷も使うので、なかなか上がりません。1.5 秒でも約 5 V です。"
+          },
+          {
+            "label": "OUT 10 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p4": 0.00001 }, "probes": ["OUT"], "yFrom": 0, "yTo": 12 },
+            "note": "山は約 10.8 V でも、次の山までに約 5.2 V まで下がります。"
+          },
+          {
+            "label": "下を外す",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p2"], "probes": ["OUT"], "yFrom": 0, "yTo": 12, "marks": [{ "v": 6.5, "text": "交流の山" }] },
+            "note": "GND からのダイオードがないと、負の山でためられず、OUT は下がっていきます。"
+          }
+        ],
+        "body": []
+      }
+    ]
+  },
+  {
+    "stage": 10,
+    "summary": "ブリッジが山の間隔を半分に詰め、コンデンサが残った短い谷を埋めています。",
+    "cards": [
+      {
+        "title": "考え方: 折り返してから、ならす",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "callouts": [{ "part": "p2", "text": "折り返す" }, { "part": "p6", "text": "ならす" }]
+        },
+        "body": [
+          "[[面:33]] の**ブリッジ**と、[[面:9]] の**平滑**を合わせた回路です。",
+          "リップルを減らすには、谷を短くするか、谷の間に減る量を小さくします。前半のブリッジが谷を短くし、後半のコンデンサが減る量を小さくします。"
+        ]
+      },
+      {
+        "title": "組み方 1: ブリッジで谷を短く",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "remove": ["p5", "p6"], "removeWires": ["w5", "w6"],
+          "highlight": ["p1", "p2", "p3", "p4"], "flow": true, "atS": 0.025
+        },
+        "body": [
+          "ダイオード 4 個で、負の半分も正の山に折り返します。0.1 秒ごとだった山が、**0.05 秒ごと**に来ます。",
+          "次の山までの時間が半分になるので、同じコンデンサでも、減る量は半分以下で済みます。"
+        ]
+      },
+      {
+        "title": "組み方 2: 容量を足し算する",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p5", "p6"], "readings": true
+        },
+        "body": [
+          "コンデンサは、並列にすると容量が足し算になります。1 mF は 1000 µF なので、1000 + 330 = **1330 µF** です。",
+          "コンデンサへは、山の先だけで一気に大きな電流が流れます。ダイオード 2 個で下がる電圧が約 1.9 V に増え、OUT は 6.5 − 1.9 = **約 4.6 V** です。"
+        ]
+      },
+      {
+        "title": "確かめる: リップルを比べる",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.5, "yFrom": 4, "yTo": 4.8 },
+            "note": "リップルは約 0.14 V。目標の 0.15 V 以内です。"
+          },
+          {
+            "label": "1000 µF だけ",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p6"], "probes": ["OUT"], "fromS": 0.5, "yFrom": 4, "yTo": 4.8 },
+            "note": "リップルは約 0.17 V。目標の 0.15 V を少し超えます。"
+          },
+          {
+            "label": "右上を外す",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p4"], "probes": ["OUT"], "fromS": 0.5, "yFrom": 4, "yTo": 4.8 },
+            "note": "山が 1 つおきに消え、谷が長くなります。リップルは約 0.34 V です。"
+          }
+        ],
+        "body": ["縦軸は 4 V から 4.8 V までを拡大しています。"]
+      }
+    ]
   }
 ]
