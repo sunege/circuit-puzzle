@@ -1,0 +1,514 @@
+[
+  {
+    "stage": 26,
+    "summary": "オペアンプが − を入力と同じ電圧に保ち、2 本の抵抗がその 3 倍の高さに OUT を決めています。",
+    "cards": [
+      {
+        "title": "考え方: 出力を − に戻す",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1"], "callouts": [{ "part": "p2", "text": "− に戻す道" }] },
+        "body": [
+          "**オペアンプ**は、+ と − の差を 10 万倍にして、±9 V の範囲で出す部品です。+ と − には電流が流れません。",
+          "出力を − に戻すと、− が低ければ出力が上がり、高ければ下がって、**+ と − が同じ電圧**になる所で落ち着きます。これが 1 つ目の使い方です。"
+        ]
+      },
+      {
+        "title": "組み方: 1 mA を 2 本に通す",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.05, "highlight": ["p2", "p3"], "readings": true, "flow": true },
+        "body": [
+          "入力が 1 V の山のとき、− も 1 V です。GND 側の 1 kΩ には 1 V ÷ 1 kΩ = 1 mA が流れます。",
+          "− には電流が流れないので、この 1 mA は全部 2 kΩ を通ってきたものです。2 kΩ には 2 V がかかり、OUT は 1 + 2 = **3 V** です。"
+        ]
+      },
+      {
+        "title": "確かめる: 抵抗を変えると?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": -10, "yTo": 10 },
+            "note": "1 + 2 kΩ ÷ 1 kΩ = 3 倍。±3 V です。"
+          },
+          {
+            "label": "4.7 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 4700 }, "probes": ["OUT"], "yFrom": -10, "yTo": 10 },
+            "note": "上の抵抗が 4.7 kΩ。1 + 4.7 = 5.7 倍で、±5.7 V です。"
+          },
+          {
+            "label": "1 kΩ なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p3"], "probes": ["OUT"], "yFrom": -10, "yTo": 10 },
+            "note": "2 kΩ に電流が流れず、OUT は − と同じ。1 倍の ±1 V です。"
+          },
+          {
+            "label": "2 kΩ なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p2"], "probes": ["OUT"], "yFrom": -10, "yTo": 10 },
+            "note": "− に戻らないので差が縮まらず、±9 V に振り切れます。"
+          }
+        ],
+        "body": [
+          "倍率を決めるのは 2 本の抵抗の比です。10 万倍という大きな倍率は、+ と − をそろえるために使われています。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 27,
+    "summary": "− が 0 V に保たれるので、2 つの入力の電流がそこで足し算され、20 kΩ が電圧に戻しています。",
+    "cards": [
+      {
+        "title": "考え方: 電流にして足す",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3"], "callouts": [{ "part": "p4", "text": "合計が流れる" }] },
+        "body": [
+          "[[面:26]] と同じく、出力を − に戻す使い方です。+ が GND なので、**− も 0 V に保たれます**。",
+          "だから、入力の電流はそれぞれ 入力 ÷ 抵抗 で決まり、もう一方の入力に影響されません。2 つの電流は − の点で合わさって、出力側の抵抗へ流れます。"
+        ]
+      },
+      {
+        "title": "組み方: 合計を 20 kΩ に通す",
+        "compare": [
+          {
+            "label": "0.125 秒",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.125, "highlight": ["p2", "p3", "p4"], "readings": true, "flow": true },
+            "note": "入力 1 は 1 V で 0.1 mA。入力 2 は −0.5 V で 0.025 mA を引きます。"
+          },
+          {
+            "label": "0.625 秒",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.625, "highlight": ["p2", "p3", "p4"], "readings": true, "flow": true },
+            "note": "入力 1 は 1 V、入力 2 は 0.5 V。0.1 + 0.025 = 0.125 mA です。"
+          }
+        ],
+        "body": [
+          "合計の電流は、0 V の − から 20 kΩ を通って OUT へ流れます。OUT はその分だけ 0 V より低くなるので、**上下が逆**です。",
+          "0.125 mA × 20 kΩ = 2.5 V なので、0.625 秒の OUT は **−2.5 V** です。"
+        ]
+      },
+      {
+        "title": "確かめる: 1 つずつ外すと?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": -3, "yTo": 3 },
+            "note": "2 つの波が足されています。"
+          },
+          {
+            "label": "入力 1 だけ",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p3"], "probes": ["OUT"], "yFrom": -3, "yTo": 3 },
+            "note": "20 kΩ ÷ 10 kΩ = 2 倍。±2 V の正弦波が上下逆に出ます。"
+          },
+          {
+            "label": "入力 2 だけ",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p2"], "probes": ["OUT"], "yFrom": -3, "yTo": 3 },
+            "note": "20 kΩ ÷ 20 kΩ = 1 倍。±0.5 V の方形波が上下逆に出ます。"
+          }
+        ],
+        "body": [
+          "片方を外しても、もう片方の倍率は変わりません。想定解の波は、残りの 2 つの波をそのまま足したものです。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 128,
+    "summary": "オペアンプがダイオードの 0.7 V を補い、正の半分と −1 倍した負の半分を OUT で合わせています。",
+    "cards": [
+      {
+        "title": "考え方: 損をオペアンプに補わせる",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p3"] },
+        "body": [
+          "[[面:33]] のブリッジは、ダイオード 2 個で約 1.5 V を失います。1 V の波では何も残りません。",
+          "そこで、出力を − に戻す使い方を 2 つ並べます。上は正の半分をそのまま、下は負の半分を −1 倍にして出します。ダイオードが、出す側だけを OUT につなぎます。"
+        ]
+      },
+      {
+        "title": "組み方 1: ダイオードの先から戻す",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.125, "highlight": ["p1", "p2"], "readings": true, "flow": true, "callouts": [{ "x": 9, "y": 3, "text": "約 1.7 V" }] },
+        "body": [
+          "上の − には、ダイオードを**通ったあと**の OUT を戻します。オペアンプは OUT が入力と同じ 1 V になるまで出力を上げるので、ダイオードで下がる 0.7 V の分も足して、約 1.7 V を出します。",
+          "ダイオードの手前から戻すと、この 0.7 V は補われません。"
+        ]
+      },
+      {
+        "title": "組み方 2: 負の半分を −1 倍に",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.375, "highlight": ["p3", "p4", "p5", "p6"], "readings": true, "flow": true, "callouts": [{ "x": 11, "y": 8, "text": "約 1.7 V" }] },
+        "body": [
+          "入力が −1 V のとき、下の − は 0 V です。10 kΩ に 0.1 mA が流れ、同じ電流が OUT 側の 10 kΩ も通るので、OUT は 0.1 mA × 10 kΩ = **1 V** です。",
+          "上のオペアンプは −9 V に振り切れますが、ダイオードが逆向きになり、OUT には届きません。"
+        ]
+      },
+      {
+        "title": "確かめる: 部品の受け持ち",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": -1, "yTo": 2.5 },
+            "note": "正の半分も負の半分も、高さ 1 V の山になります。"
+          },
+          {
+            "label": "上を外す",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p2"], "probes": ["OUT"], "yFrom": -1, "yTo": 2.5 },
+            "note": "上のダイオードなし。正の半分は抵抗を通って届く約 0.33 V だけです。"
+          },
+          {
+            "label": "下を外す",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p4"], "probes": ["OUT"], "yFrom": -1, "yTo": 2.5 },
+            "note": "下のダイオードなし。負の半分が折り返らず、約 −0.33 V になります。"
+          },
+          {
+            "label": "22 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p6": 22000 }, "probes": ["OUT"], "yFrom": -1, "yTo": 2.5 },
+            "note": "OUT 側の抵抗が 22 kΩ。負の半分だけ 2.2 倍になります。"
+          }
+        ],
+        "body": [
+          "片方のダイオードを外しても、もう片方の山は 1 V のままです。半分ずつ受け持っていることが分かります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 28,
+    "summary": "オペアンプが − を 0 V に保ち、いつも同じ大きさの電流でコンデンサの電圧をまっすぐ動かしています。",
+    "points": [{ "label": "入力", "x": 2, "y": 5 }],
+    "cards": [
+      {
+        "title": "考え方: 電流を減らさずにためる",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1"], "callouts": [{ "part": "p2", "text": "電流を決める" }, { "part": "p3", "text": "電気をためる" }], "hideValue": ["p3"] },
+        "body": [
+          "[[面:6]] では、コンデンサにたまるほど抵抗にかかる電圧が減り、上がり方がゆるくなりました。まっすぐ動かすには、**電流を変えない**ことが要ります。",
+          "出力を − に戻す使い方なら、− は 0 V のままです。抵抗にはいつも入力の 1 V がかかります。"
+        ]
+      },
+      {
+        "title": "組み方: 0.1 mA でためる",
+        "compare": [
+          {
+            "label": "入力 1 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.125, "highlight": ["p2", "p3"], "flow": true, "hideValue": ["p3"] },
+            "note": "0.1 mA が左から右へ流れ、OUT は下がっていきます。"
+          },
+          {
+            "label": "入力 −1 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.375, "highlight": ["p2", "p3"], "flow": true, "hideValue": ["p3"] },
+            "note": "0.1 mA が逆向きに流れ、OUT は上がっていきます。"
+          }
+        ],
+        "body": [
+          "10 kΩ の電流は 1 V ÷ 10 kΩ = 0.1 mA。− には流れないので、全部コンデンサへ行きます。",
+          "コンデンサの電圧は 1 秒に 電流 ÷ 容量 だけ変わります。0.1 mA ÷ 10 µF = 10 V なので、半周期の 0.25 秒で **2.5 V** です。"
+        ]
+      },
+      {
+        "title": "確かめる: 傾きを変えると?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["入力", "OUT"], "yFrom": -3, "yTo": 2 },
+            "note": "1 秒に 10 V の傾き。2.5 V 下がって、2.5 V 上がります。"
+          },
+          {
+            "label": "47 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 47000 }, "probes": ["入力", "OUT"], "yFrom": -3, "yTo": 2 },
+            "note": "電流が約 0.021 mA に減り、約 0.53 V しか動きません。"
+          },
+          {
+            "label": "100 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p3": 0.0001 }, "probes": ["入力", "OUT"], "yFrom": -3, "yTo": 2 },
+            "note": "容量が 10 倍なので傾きは 1/10。0.25 V しか動きません。"
+          }
+        ],
+        "body": [
+          "どれもまっすぐなままで、傾きだけが変わります。入力を時間とともに足していく働きなので、**積分回路**といいます(「学ぶ」の [[c7-integ]])。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 129,
+    "summary": "4 本の抵抗が作った 3 つの高さと入力を、3 個のオペアンプがそれぞれ比べて明かりをつけています。",
+    "cards": [
+      {
+        "title": "考え方: − に戻さずに比べる",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p5", "p6", "p7"] },
+        "body": [
+          "2 つ目の使い方です。出力を − に**戻さない**と、差を縮めるものがありません。わずかな差も 10 万倍され、+ が高ければ 9 V、− が高ければ −9 V に振り切れます。これが**比較器**です。",
+          "3 つの高さと比べるので 3 個並べ、どの + にも同じ入力をつなぎます。"
+        ]
+      },
+      {
+        "title": "組み方 1: 比べる高さを作る",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3", "p4"], "focus": ["b1", "p1", "p2", "p3", "p4"], "callouts": [{ "x": 3, "y": 2, "text": "6.75 V" }, { "x": 3, "y": 6, "text": "4.5 V" }, { "x": 3, "y": 10, "text": "2.25 V" }] },
+        "body": [
+          "[[面:4]] のように、一列の抵抗の途中から電圧を取り出します。同じ抵抗 4 本なら 9 V が 2.25 V ずつに分かれます。",
+          "オペアンプの + と − には電流が流れないので、つないでもこの高さは動きません。比が同じなら、4 本とも 22 kΩ でも同じ高さです。"
+        ]
+      },
+      {
+        "title": "組み方 2: 下から順につく",
+        "compare": [
+          {
+            "label": "0.9 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.1, "highlight": ["p5", "p6", "p7"], "flow": true },
+            "note": "入力 0.9 V。どの高さにも届かず、3 つとも −9 V です。"
+          },
+          {
+            "label": "3.6 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.4, "highlight": ["p5", "p6", "p7"], "flow": true },
+            "note": "2.25 V を超えたので、OUT1 だけ 9 V になります。"
+          },
+          {
+            "label": "5.4 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.6, "highlight": ["p5", "p6", "p7"], "flow": true },
+            "note": "4.5 V も超えて、OUT2 も 9 V になります。"
+          },
+          {
+            "label": "8.1 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.9, "highlight": ["p5", "p6", "p7"], "flow": true },
+            "note": "6.75 V も超えて、3 つとも 9 V です。"
+          }
+        ],
+        "body": [
+          "いちばん低い 2.25 V は OUT1 の −、いちばん高い 6.75 V は OUT3 の − につなぎます。出力が −9 V の間は LED が逆向きなので、電流が流れず消えています。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 29,
+    "summary": "47 kΩ が OUT を + に戻し、切り替わる高さを ±1.9 V に離して、揺れで戻らないようにしています。",
+    "points": [{ "label": "入力", "x": 3, "y": 6 }],
+    "cards": [
+      {
+        "title": "考え方: 出力を + に戻す",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1"], "callouts": [{ "part": "p3", "text": "+ に戻す道" }] },
+        "body": [
+          "3 つ目の使い方です。出力を **+ に戻す**と、9 V のときは + がさらに高く、−9 V のときはさらに低くなり、今の状態を保とうとします。",
+          "すると、上がるときと下がるときで、切り替わる高さが変わります。揺れがその幅より小さければ、切り替わったあとに戻りません。"
+        ]
+      },
+      {
+        "title": "組み方: 切り替わる高さを決める",
+        "compare": [
+          {
+            "label": "切り替わる前",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.29, "highlight": ["p2", "p3"], "readings": true, "flow": true, "callouts": [{ "x": 7, "y": 6, "text": "約 0.4 V" }] },
+            "note": "入力は約 −1.4 V。9 V に引かれて、+ はまだ 0 V より上です。"
+          },
+          {
+            "label": "切り替わった後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.3, "highlight": ["p2", "p3"], "readings": true, "flow": true, "callouts": [{ "x": 7, "y": 6, "text": "約 −3 V" }] },
+            "note": "入力は約 −1.8 V。+ は −9 V に引かれて、大きく下がりました。"
+          }
+        ],
+        "body": [
+          "切り替わるのは、+ が − と同じ 0 V になったときです。47 kΩ の電流は 9 V ÷ 47 kΩ = 約 0.19 mA。これが 10 kΩ も通るので、入力は 0.19 mA × 10 kΩ = **約 1.9 V** だけ 0 V より低い所です。"
+        ]
+      },
+      {
+        "title": "確かめる 1: 3 回横切っても 1 回",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["入力"], "fromS": 0.25, "toS": 0.35, "yFrom": -4, "yTo": 1, "marks": [{ "v": -1.915, "text": "約 −1.9 V" }, { "t": 0.296, "text": "OUT が −9 V に" }] },
+        "body": [
+          "入力を拡大した図です。揺れのせいで、−1.9 V の高さを 3 回横切っています。",
+          "でも、1 回目で OUT が −9 V になると、次に切り替わる高さは **+1.9 V** へ移ります。だから、残りの 2 回では切り替わりません。"
+        ]
+      },
+      {
+        "title": "確かめる 2: 戻し方を変える",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["入力", "OUT"], "yFrom": -10, "yTo": 10 },
+            "note": "入力が ±1.9 V に届いたときに切り替わります。"
+          },
+          {
+            "label": "戻さない",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p3"], "probes": ["入力", "OUT"], "yFrom": -10, "yTo": 10 },
+            "note": "0 V と比べるだけの比較器。切り替わりが約 0.045 秒早くなります。"
+          },
+          {
+            "label": "10 kΩ で戻す",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p3": 10000 }, "probes": ["入力", "OUT"], "yFrom": -10, "yTo": 10 },
+            "note": "切り替わる高さが ±9 V に広がり、入力が届かず 9 V のままです。"
+          }
+        ],
+        "body": [
+          "この入力は 0 V をちょうど 1 回で通り過ぎるので、戻さなくても切り替わりは 1 回です。揺れがもっと大きいと、0 V の近くで何度も切り替わります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 130,
+    "summary": "2 組の抵抗とコンデンサが約 7 Hz の波だけを 1/3 で P に戻し、3 倍の増幅で回り続けています。",
+    "cards": [
+      {
+        "title": "考え方: 1 周して元の大きさに",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3", "p4"], "hideValue": ["p1", "p2"] },
+        "body": [
+          "組んである部分は、出力を − に戻す [[面:26]] の増幅です。そこへ、OUT から + の側の P へ戻す道を足します。",
+          "P の波は 3 倍になって OUT に出ます。それが 1/3 になって P に戻れば、1 周で 3 × 1/3 = **1 倍**。入力がなくても同じ大きさで回り続けます。"
+        ]
+      },
+      {
+        "title": "組み方: 遅い波も速い波も弱める",
+        "compare": [
+          {
+            "label": "直列の組",
+            "figure": { "kind": "circuit", "show": "reference", "highlight": ["p3", "p4"], "hideValue": ["p1", "p2"] },
+            "note": "OUT から P へ。コンデンサは遅い波を通しにくく、P に届きません。"
+          },
+          {
+            "label": "並列の組",
+            "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2"], "hideValue": ["p1", "p2"] },
+            "note": "P から GND へ。速い波はコンデンサを通って GND へ逃げます。"
+          }
+        ],
+        "body": [
+          "どちらにも弱められにくい、間の速さが残ります。2 組が同じ値なら、P に戻る量はそこで最大の 1/3 になり、波の山の時刻も OUT とそろいます。",
+          "その速さは 1 ÷ (2π × 10 kΩ × 2.2 µF) = **約 7.2 Hz** です。"
+        ]
+      },
+      {
+        "title": "波の育ち方",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["OUT", "P"], "yFrom": -3, "yTo": 3 },
+        "body": [
+          "きっかけの電池は、1 MΩ を通して P を約 0.015 V だけ動かします。これがないと、ずっと 0 V のままです。",
+          "増幅ははじめ約 3.2 倍なので、波は 1 周ごとに育ちます。大きくなると、組んであるダイオードが 12 kΩ のわきを通して約 3 倍に下げ、振幅は約 2.2 V で止まります。"
+        ]
+      },
+      {
+        "title": "確かめる: 値をそろえるわけ",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 2, "yFrom": -5, "yTo": 5 },
+            "note": "2 個とも 2.2 µF。約 7.2 Hz です。"
+          },
+          {
+            "label": "2 個 1 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 1e-06, "p3": 1e-06 }, "probes": ["OUT"], "fromS": 2, "yFrom": -5, "yTo": 5 },
+            "note": "戻る量は 1/3 のまま。高さはほぼ同じで、約 16 Hz に速くなります。"
+          },
+          {
+            "label": "並列 1 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 1e-06 }, "probes": ["OUT"], "fromS": 2, "yFrom": -5, "yTo": 5 },
+            "note": "P に戻る量が 1/3 より増え、約 4.3 V まで育ちます。"
+          },
+          {
+            "label": "並列 4.7 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 4.7e-06 }, "probes": ["OUT"], "fromS": 2, "yFrom": -5, "yTo": 5 },
+            "note": "戻る量が約 1/4 に減り、1 周で 1 倍に足りず、波が消えます。"
+          }
+        ],
+        "body": [
+          "2 組をそろえて変えると速さだけが変わり、片方だけ変えると 1/3 がくずれます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 37,
+    "summary": "配線 2 本で輪ができ、方形波が三角波を動かし、三角波の高さが方形波を切り替えています。",
+    "cards": [
+      {
+        "title": "考え方: 互いに動かし合う",
+        "compare": [
+          {
+            "label": "OUT1 −9 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.22, "highlight": ["p5", "p6"], "readings": true, "flow": true, "hideValue": ["p6"] },
+            "note": "OUT2 は上がっていく途中。4.5 V に届くと OUT1 が 9 V に変わります。"
+          },
+          {
+            "label": "OUT1 9 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.32, "highlight": ["p5", "p6"], "readings": true, "flow": true, "hideValue": ["p6"] },
+            "note": "OUT2 は下がっていく途中。−4.5 V に届くと OUT1 が −9 V に変わります。"
+          }
+        ],
+        "body": [
+          "上は出力を + に戻す [[面:29]] のシュミットトリガ、下は − に戻す [[面:28]] の積分回路です。",
+          "OUT1 を積分の入力へ、OUT2 をシュミットトリガの入力へつなぐと輪になります。落ち着く所がないので、止まりません。"
+        ]
+      },
+      {
+        "title": "組み方: 2 個の部品で速さを選ぶ",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT1", "OUT2"], "yFrom": -10, "yTo": 10 },
+            "note": "10 kΩ と 10 µF。1 周 0.2 秒で、約 5 Hz です。"
+          },
+          {
+            "label": "20 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p5": 20000 }, "probes": ["OUT1", "OUT2"], "yFrom": -10, "yTo": 10 },
+            "note": "電流が半分になり、約 2.5 Hz。三角波の高さは変わりません。"
+          }
+        ],
+        "body": [
+          "10 kΩ には 9 V がかかり、0.9 mA が流れます。10 µF の電圧は 1 秒に 0.9 mA ÷ 10 µF = 90 V 動きます。",
+          "−4.5 V から 4.5 V までの 9 V には 0.1 秒。行きと帰りで **0.2 秒**なので、1 秒に 5 回です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 30,
+    "summary": "三角波が ±4.5 V に届くたびに方形波が反転し、その方形波が三角波を逆向きに動かしています。",
+    "cards": [
+      {
+        "title": "考え方: 高さと速さを分けて決める",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2"], "callouts": [{ "part": "p3", "text": "高さを決める" }, { "part": "p6", "text": "速さを決める" }], "hideValue": ["p6"] },
+        "body": [
+          "[[面:37]] の輪を、全部自分で組みます。**上のシュミットトリガ**は、三角波が折り返す高さ(±4.5 V)を決めます。**下の積分回路**は、そこへ着くまでの時間を決めます。",
+          "先に高さ、次に速さの順に決めると、値が 1 つずつ選べます。"
+        ]
+      },
+      {
+        "title": "組み方 1: 4.5 V で反転させる",
+        "compare": [
+          {
+            "label": "届く直前",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.54, "highlight": ["p3", "p4"], "readings": true, "flow": true, "hideValue": ["p6"] },
+            "note": "OUT2 は約 4.1 V。+ はまだ 0 V より少し低く、OUT1 は −9 V です。"
+          },
+          {
+            "label": "反転した後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.56, "highlight": ["p3", "p4"], "readings": true, "flow": true, "hideValue": ["p6"] },
+            "note": "OUT1 が 9 V に変わり、OUT2 は下がり始めました。"
+          }
+        ],
+        "body": [
+          "切り替わるのは + が 0 V になるとき、つまり 2 本の電流がつり合ったときです。OUT1 の側は 9 V ÷ 20 kΩ = 0.45 mA。",
+          "OUT2 の側も 0.45 mA になるのは、0.45 mA × 10 kΩ = **4.5 V** のときです。"
+        ]
+      },
+      {
+        "title": "組み方 2: 時間を 22 µF で決める",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.5, "highlight": ["p2", "p5", "p6"], "readings": true, "flow": true, "hideValue": ["p6"] },
+        "body": [
+          "10 kΩ には OUT1 の 9 V がかかり、0.9 mA が流れます。22 µF の電圧は、1 秒に 0.9 mA ÷ 22 µF = 約 41 V 動きます。",
+          "−4.5 V から 4.5 V までの 9 V に約 0.22 秒。往復で約 0.44 秒なので、1 ÷ 0.44 = **約 2.3 Hz** です。"
+        ]
+      },
+      {
+        "title": "確かめる: 高さと速さ",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT1", "OUT2"], "yFrom": -10, "yTo": 10 },
+            "note": "三角波は ±4.5 V、約 2.3 Hz です。"
+          },
+          {
+            "label": "10 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p6": 1e-05 }, "probes": ["OUT1", "OUT2"], "yFrom": -10, "yTo": 10 },
+            "note": "高さは同じまま、約 5 Hz に速くなります。"
+          },
+          {
+            "label": "4.7 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p4": 4700 }, "probes": ["OUT1", "OUT2"], "yFrom": -10, "yTo": 10 },
+            "note": "OUT2 から + への抵抗が 4.7 kΩ。約 ±2.1 V で折り返し、速くもなります。"
+          }
+        ],
+        "body": [
+          "積分の側は速さだけを変えます。シュミットトリガの側は高さを変え、折り返しまでの道のりが縮むので、速さも変わります。"
+        ]
+      }
+    ]
+  }
+]
