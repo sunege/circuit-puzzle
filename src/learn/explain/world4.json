@@ -1,0 +1,537 @@
+[
+  {
+    "stage": 21,
+    "summary": "LED が約 2 V を使い、残りの約 7 V を受け持つ抵抗が、電流を約 10 mA に決めています。",
+    "cards": [
+      {
+        "title": "考え方: 残りの電圧を抵抗に",
+        "figure": {
+          "kind": "levels",
+          "points": [{ "label": "電池の +", "v": 9 }, { "label": "LED の上", "v": 2.1 }, { "label": "GND", "v": 0 }],
+          "steps": ["6.9 V", "2.1 V"],
+          "parts": ["resistor", "led"]
+        },
+        "body": [
+          "**LED** は、電流が流れると光るダイオードです。光っている間、両端の電圧は約 2 V からほとんど変わりません。",
+          "だから、電池の 9 V から 2 V を引いた約 7 V を、ほかの部品が受け持ちます。抵抗を使えば、その 7 V で流れる電流を選べます。"
+        ]
+      },
+      {
+        "title": "組み方: 抵抗で電流を選ぶ",
+        "compare": [
+          {
+            "label": "680 Ω",
+            "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "想定解。約 10 mA が流れます。LED の電圧は約 2.1 V です。"
+          },
+          {
+            "label": "2.2 kΩ",
+            "figure": { "kind": "circuit", "show": "reference", "set": { "p1": 2200 }, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "約 3.2 mA で、暗くなります。LED の電圧は約 2.0 V で、ほぼ同じです。"
+          }
+        ],
+        "body": [
+          "7 V ÷ 10 mA = 700 Ω なので、近い 680 Ω を使います。",
+          "抵抗なしで電池に直接つなぐと、電流をおさえるものがありません。シミュレータでは約 0.7 A も流れて、LED が焼けます(流せるのは 50 mA まで)。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 22,
+    "summary": "ツェナーダイオードが OUT を 5.1 V で止め、電源の揺れは抵抗が受け持っています。",
+    "points": [{ "label": "電源", "x": 6, "y": 6 }],
+    "cards": [
+      {
+        "title": "考え方: あふれ口を作る",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "callouts": [{ "part": "p1", "text": "揺れを受け持つ" }, { "part": "p2", "text": "5.1 V で止める" }]
+        },
+        "body": [
+          "**ツェナーダイオード**は、逆向きの電圧が決まった値(ここでは 5.1 V)に届くと電流を通し、それ以上は上げさせない部品です。",
+          "水そうの**あふれ口**と同じです。水がどれだけ入っても、余った分が流れ出るので、水面はあふれ口の高さのままです。"
+        ]
+      },
+      {
+        "title": "組み方: 差は抵抗にかかる",
+        "compare": [
+          {
+            "label": "電源 10 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.125, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "抵抗に約 4.9 V がかかり、約 10 mA が流れます。"
+          },
+          {
+            "label": "電源 8 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.175, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "抵抗は約 2.9 V、電流は約 6 mA に減ります。OUT はほぼ同じです。"
+          }
+        ],
+        "body": [
+          "OUT と GND の間に、ツェナーを棒(カソード)が OUT の側になる向きで置きます。電源と OUT の間には抵抗を入れます。",
+          "抵抗がないと、10 V と 5.1 V の差を受け持つものがなく、ショートと同じ大きな電流が流れてしまいます。"
+        ]
+      },
+      {
+        "title": "確かめる: 高さを決めるのは?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT", "電源"], "yFrom": 0, "yTo": 12 },
+            "note": "電源は 2 V の幅で揺れますが、OUT の揺れは約 0.01 V です。"
+          },
+          {
+            "label": "3.3 V 品",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 3.3 }, "probes": ["OUT", "電源"], "yFrom": 0, "yTo": 12 },
+            "note": "約 3.3 V で平らになります。高さはツェナーが決めています。"
+          },
+          {
+            "label": "ツェナーなし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p2"], "probes": ["OUT", "電源"], "yFrom": 0, "yTo": 12 },
+            "note": "OUT は電源と同じ 8〜10 V。線が重なっています。"
+          }
+        ],
+        "body": [
+          "ツェナーを外すと抵抗に電流が流れず、抵抗にかかる電圧は 0 V です。揺れを受け持てるのは、ツェナーが電流を流しているからです。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 23,
+    "summary": "ベースの約 0.4 mA で、トランジスタがコレクタの約 9 mA を動かし、OUT を GND へ引き下げています。",
+    "cards": [
+      {
+        "title": "考え方: OUT を GND へ引く",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "callouts": [{ "part": "p3", "text": "9 V へ引き上げる" }, { "part": "p2", "text": "GND へ引き下げる" }]
+        },
+        "body": [
+          "**トランジスタ**は、ベース(左の足)に少し電流を流すと、コレクタ(上)からエミッタ(下)へ大きな電流を通します。電気で開け閉めするスイッチです。",
+          "OUT と GND の間に置くと、入力が高いときに閉じて OUT が下がります。だから、入力と**上下が逆**になります。"
+        ]
+      },
+      {
+        "title": "組み方: 2 本の抵抗で電流を決める",
+        "compare": [
+          {
+            "label": "入力 5 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.25, "highlight": ["p1", "p2", "p3"], "readings": true, "flow": true },
+            "note": "ベースに約 0.43 mA、コレクタに約 8.8 mA。OUT は約 0.2 V です。"
+          },
+          {
+            "label": "入力 0 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.75, "highlight": ["p1", "p2", "p3"], "readings": true, "flow": true },
+            "note": "電流は流れません。1 kΩ にかかる電圧も 0 V なので、OUT は 9 V です。"
+          }
+        ],
+        "body": [
+          "ベースとエミッタの間は、ダイオードと同じ約 0.7 V です。残りの 4.3 V が 10 kΩ にかかり、4.3 V ÷ 10 kΩ = **0.43 mA** がベースに流れます。",
+          "コレクタの側は、(9 − 0.2) V ÷ 1 kΩ = **8.8 mA** です。"
+        ]
+      },
+      {
+        "title": "確かめる: ベースの電流が減ると?",
+        "compare": [
+          {
+            "label": "10 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "想定解。0.43 mA の 100 倍は 43 mA。8.8 mA には余裕があります。"
+          },
+          {
+            "label": "100 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 100000 }, "probes": ["OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "OUT は約 4.7 V までしか下がりません。スイッチが**半開き**です。"
+          }
+        ],
+        "body": [
+          "コレクタに流せるのは、ベースの電流の**約 100 倍まで**です。100 kΩ だと 0.043 mA の 100 倍で 4.3 mA。1 kΩ には 4.3 V しかかからず、OUT は 9 − 4.3 = 約 4.7 V で止まります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 126,
+    "summary": "トランジスタがエミッタの抵抗の電圧を約 1.4 V に保つので、負荷が変わっても電流が変わりません。",
+    "cards": [
+      {
+        "title": "考え方: 量を決める所を分ける",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "callouts": [{ "part": "p2", "text": "電流を決める" }, { "part": "p4", "text": "約 2 V を保つ" }]
+        },
+        "body": [
+          "X と GND の間が 330 Ω だけだと、負荷が増えたとき、電流は約 21 mA から約 12 mA に減ります。",
+          "そこで、**エミッタの下の抵抗**にいつも同じ電圧をかけます。電圧も抵抗も変わらなければ、電流も変わりません。負荷は、決まった電流を通すだけになります。"
+        ]
+      },
+      {
+        "title": "組み方 1: 動かない電圧を作る",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "remove": ["p1", "p2"], "removeWires": ["w3", "w5"],
+          "highlight": ["p3", "p4"], "flow": true
+        },
+        "body": [
+          "[[面:21]] で見たように、光っている LED の電圧は約 2 V のままです。これをベースの基準にします。",
+          "1 kΩ を通して約 7 mA を流します。あとでつなぐベースが取るのは約 0.13 mA だけなので、基準はほとんど動きません。"
+        ]
+      },
+      {
+        "title": "組み方 2: 電流の道を作る",
+        "compare": [
+          {
+            "label": "負荷 100 Ω",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.25, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "負荷に約 1.4 V がかかり、X は約 7.6 V です。"
+          },
+          {
+            "label": "負荷 430 Ω",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.75, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "負荷に約 5.8 V がかかり、X は約 3.2 V に下がります。電流は同じです。"
+          }
+        ],
+        "body": [
+          "エミッタはベースより約 0.7 V 低いので、100 Ω にかかるのは 2.07 − 0.7 = 約 1.37 V。流れる電流は約 13.7 mA で、ほぼ全部が負荷を通ってきます。",
+          "負荷の電圧が増えた分は、トランジスタにかかる電圧が減って引き受けます。"
+        ]
+      },
+      {
+        "title": "確かめる: 基準がないと?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["電流"], "yFrom": 0, "yTo": 0.05 },
+            "note": "0.5 秒で負荷が変わっても、約 13.5 mA のままです。"
+          },
+          {
+            "label": "LED なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p4"], "probes": ["電流"], "yFrom": 0, "yTo": 0.05 },
+            "note": "約 42 mA から約 15 mA に減ります。"
+          },
+          {
+            "label": "330 Ω",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 330 }, "probes": ["電流"], "yFrom": 0, "yTo": 0.05 },
+            "note": "エミッタの抵抗が 330 Ω。約 4.1 mA で、変わらないままです。"
+          }
+        ],
+        "body": [
+          "LED がないと、ベースの電圧を止めるものがありません。トランジスタは全開のスイッチになり、電流は負荷しだいになります。",
+          "電流の大きさは、1.37 V ÷ エミッタの抵抗 で選べます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 35,
+    "summary": "ベースの揺れをエミッタの抵抗が電流の揺れに変え、コレクタの抵抗が大きな電圧の揺れに戻しています。",
+    "points": [{ "label": "コレクタ", "x": 9, "y": 6 }],
+    "cards": [
+      {
+        "title": "考え方: 半開きのまま使う",
+        "figure": {
+          "kind": "circuit", "show": "reference", "hideValue": ["v1"],
+          "callouts": [{ "part": "p5", "text": "電流の揺れを作る" }, { "part": "p3", "text": "電圧の揺れに戻す" }]
+        },
+        "body": [
+          "[[面:23]] の半開きのスイッチでは、ベースの動きに合わせて電流が増減します。その電流を大きめの抵抗に通せば、大きな電圧の揺れになります。",
+          "入力の中心が 1.55 V あるのは、揺れが下がったときも 0.7 V を割らず、いつも半開きでいられるようにするためです。"
+        ]
+      },
+      {
+        "title": "組み方 1: 同じ電流を 2 本に通す",
+        "compare": [
+          {
+            "label": "入力の山",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.625, "highlight": ["p3", "p4", "p5"], "flow": true },
+            "note": "1.75 V のとき約 1.05 mA。コレクタは約 7.0 V に下がります。"
+          },
+          {
+            "label": "入力の谷",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.675, "highlight": ["p3", "p4", "p5"], "flow": true },
+            "note": "1.35 V のとき約 0.65 mA。コレクタは約 7.6 V に上がります。"
+          }
+        ],
+        "body": [
+          "エミッタはベースより約 0.7 V 低いまま、同じ 0.2 V の振幅で揺れます。1 kΩ の電流も 0.2 mA の振幅で揺れます。",
+          "同じ電流が 2 kΩ を通るので、電圧の揺れは **2 kΩ ÷ 1 kΩ = 2 倍**。電流が増えるほど下がるので、上下は逆です。"
+        ]
+      },
+      {
+        "title": "組み方 2: 揺れだけを OUT へ",
+        "compare": [
+          {
+            "label": "回路",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "highlight": ["p6"], "readings": true, "flow": true, "atS": 0.675 },
+            "note": "コレクタと OUT の間に 10 µF を入れます。"
+          },
+          {
+            "label": "波形",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT", "コレクタ"], "yFrom": -2, "yTo": 10 },
+            "note": "はじめの 0.5 秒ほどは、コンデンサを充電している途中です。"
+          }
+        ],
+        "body": [
+          "コレクタの中心は約 7.3 V です。[[面:13]] と同じように、コンデンサは揺れだけを通すので、OUT は 0 V を中心に揺れます。",
+          "OUT の 10 kΩ も電流を分け合うので、2 kΩ は約 1.7 kΩ と同じ働きに。振幅は 0.2 mA × 1.7 kΩ = **約 0.33 V** です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 24,
+    "summary": "エミッタの 1 kΩ が作った電流の揺れを、4.7 kΩ に通して約 3 倍の電圧の揺れにしています。",
+    "points": [{ "label": "コレクタ", "x": 9, "y": 6 }],
+    "cards": [
+      {
+        "title": "考え方: 電流はそのまま、抵抗を大きく",
+        "figure": {
+          "kind": "circuit", "show": "reference", "hideValue": ["v1"],
+          "highlight": ["p1", "p2", "p4"],
+          "callouts": [{ "part": "p3", "text": "倍率を上げる" }]
+        },
+        "body": [
+          "[[面:35]] と同じ回路です。エミッタの 1 kΩ が作る 0.2 mA の揺れを、もっと大きな抵抗に通します。",
+          "0.6 V にするには 0.6 V ÷ 0.2 mA = 3 kΩ。OUT の 10 kΩ と並列になるので、少し大きい 4.7 kΩ を選ぶと約 3.2 kΩ になり、約 0.6 V の揺れが出ます。"
+        ]
+      },
+      {
+        "title": "組み方: 揺れる余地を残す",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["コレクタ", "OUT"], "yFrom": -2, "yTo": 10, "marks": [{ "v": 9, "text": "電池の 9 V" }] },
+        "body": [
+          "コレクタの抵抗は、中心の高さも決めます。入力の中心 1.55 V では、エミッタが 0.85 V で、電流は 0.85 mA です。",
+          "4.7 kΩ で 0.85 mA × 4.7 kΩ = 約 4 V 下がるので、コレクタの中心は約 5 V。上の 9 V にも、下のエミッタの約 1 V にも、ぶつからずに揺れます。"
+        ]
+      },
+      {
+        "title": "確かめる: 値を変えると?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["コレクタ", "OUT"], "fromS": 0.5, "yFrom": -1, "yTo": 6 },
+            "note": "コレクタは約 5 V、OUT は 0 V を中心に、同じ形で揺れます。"
+          },
+          {
+            "label": "10 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p3": 10000 }, "probes": ["コレクタ", "OUT"], "fromS": 0.5, "yFrom": -1, "yTo": 6 },
+            "note": "コレクタが約 1 V より下がれず、波の下側がつぶれます。"
+          },
+          {
+            "label": "1 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p4": 0.000001 }, "probes": ["コレクタ", "OUT"], "fromS": 0.5, "yFrom": -1, "yTo": 6 },
+            "note": "コレクタは揺れていても、OUT は約 0.4 V に減ります。"
+          }
+        ],
+        "body": [
+          "10 kΩ では、中心の電流だけで 0.85 mA × 10 kΩ = 8.5 V も下がり、揺れる余地が残りません。",
+          "1 µF では時定数が約 0.015 秒。1 周期の 0.1 秒より短いので、揺れの途中で充電が進み、OUT へ伝わる分が減ります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 36,
+    "summary": "2 個のトランジスタが、コンデンサで相手のベースを引き下げ合い、交互にオンとオフをくり返しています。",
+    "points": [{ "label": "左のコレクタ", "x": 4, "y": 7 }, { "label": "右のベース", "x": 8, "y": 8 }],
+    "cards": [
+      {
+        "title": "考え方: 相手をしばらくオフにする",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p3", "p4"],
+          "callouts": [{ "part": "p7", "text": "左 → 右" }, { "part": "p8", "text": "右 → 左" }]
+        },
+        "body": [
+          "[[面:23]] のスイッチを 2 個並べ、コレクタと相手のベースをコンデンサでつなぎます。",
+          "片方がオンになると、コンデンサが相手のベースを引き下げてオフにします。時間がたつと効き目が切れて相手がオンに戻り、今度はこちらがオフにされます。だから止まりません。"
+        ]
+      },
+      {
+        "title": "組み方: 左がオンになると",
+        "compare": [
+          {
+            "label": "① 直前",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.07, "highlight": ["p6", "p7"], "readings": true, "flow": true, "callouts": [{ "x": 8, "y": 8, "text": "約 0.7 V" }] },
+            "note": "右がオン。コンデンサは左側が 9 V、右側が 0.7 V で、約 8.3 V の充電です。"
+          },
+          {
+            "label": "② 引き下げ",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.09, "highlight": ["p6", "p7"], "flow": true, "callouts": [{ "x": 8, "y": 8, "text": "約 −8 V" }] },
+            "note": "左がオンになり、左側が 0.2 V へ。右のベースも同じだけ下がり、右がオフに。"
+          },
+          {
+            "label": "③ 戻る途中",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.2, "highlight": ["p6", "p7"], "readings": true, "flow": true, "callouts": [{ "x": 8, "y": 8, "text": "約 −1 V" }] },
+            "note": "22 kΩ を通る電流がコンデンサの電気を入れかえ、右のベースが上がります。"
+          },
+          {
+            "label": "④ 交代",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.255, "highlight": ["p5", "p8"], "readings": true, "flow": true },
+            "note": "約 0.7 V で右がオンに。今度は左のベースが約 −7 V に下がり、左がオフです。"
+          }
+        ],
+        "body": [
+          "[[面:13]] と同じく、コンデンサの電圧は急に変われないので、片側が跳ぶと反対側も跳びます。"
+        ]
+      },
+      {
+        "title": "確かめる: 速さを決めるもの",
+        "figure": {
+          "kind": "wave", "show": "reference", "probes": ["OUT", "右のベース"], "fromS": 1, "toS": 2, "yFrom": -10, "yTo": 12,
+          "marks": [{ "t": 1.246, "text": "右がオン" }]
+        },
+        "body": [
+          "右のベースは、約 −8 V から 9 V へ向かって上がり、ほぼ半分の 0.7 V でオンになります。半分まで上がる時間は、時定数の**約 0.7 倍**です。",
+          "0.7 × 22 kΩ × 10 µF = 約 0.15 秒。左右を合わせて約 0.3 秒なので、1 秒に約 3 回です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 127,
+    "summary": "コンデンサが右のトランジスタを約 0.7 秒だけオフにし、その間は抵抗が左をオンに保っています。",
+    "points": [{ "label": "右のベース", "x": 8, "y": 8 }],
+    "cards": [
+      {
+        "title": "考え方: 片方だけ、時間で戻す",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p2", "p3"]
+        },
+        "body": [
+          "[[面:36]] の下のコンデンサを、抵抗(10 kΩ)に替えた回路です。抵抗はためないので、時間がたっても効き目が切れません。",
+          "止まっていられるのは、右がオンで OUT が約 0.2 V の状態だけ。ボタンで崩しても、コンデンサの側の効き目が切れると、ひとりでに元へ戻ります。"
+        ]
+      },
+      {
+        "title": "組み方: 押してから戻るまで",
+        "compare": [
+          {
+            "label": "① 押す前",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.4, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "47 kΩ からの電流で、右がオン。コンデンサは約 8.3 V の充電です。"
+          },
+          {
+            "label": "② 押した",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.52, "highlight": ["p2"], "readings": true, "flow": true, "callouts": [{ "x": 8, "y": 8, "text": "約 −7.7 V" }] },
+            "note": "左がオンになり、コンデンサが右のベースを引き下げます。右はオフです。"
+          },
+          {
+            "label": "③ 離した後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.9, "highlight": ["p3"], "readings": true, "flow": true, "callouts": [{ "x": 8, "y": 8, "text": "約 −2.6 V" }] },
+            "note": "OUT から 10 kΩ を通る電流が、ボタンの代わりに左をオンに保ちます。"
+          },
+          {
+            "label": "④ 戻った",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.4, "highlight": ["p1"], "readings": true, "flow": true, "callouts": [{ "x": 8, "y": 8, "text": "約 0.7 V" }] },
+            "note": "右がオンになって OUT が下がり、10 kΩ の電流も止まって左がオフです。"
+          }
+        ],
+        "body": [
+          "右がオフの間の OUT は、10 kΩ へ流れる約 0.75 mA の分だけ 1 kΩ で下がり、9 V ではなく約 8.2 V になります。"
+        ]
+      },
+      {
+        "title": "確かめる: 時間と、保つ役",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT", "右のベース"], "yFrom": -10, "yTo": 12 },
+            "note": "右のベースが約 0.7 V に届くまで、OUT は約 8.2 V のままです。"
+          },
+          {
+            "label": "10 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 0.00001 }, "probes": ["OUT", "右のベース"], "yFrom": -10, "yTo": 12 },
+            "note": "容量が半分以下なので、約 0.34 秒で戻ります。"
+          },
+          {
+            "label": "10 kΩ なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p3"], "probes": ["OUT", "右のベース"], "yFrom": -10, "yTo": 12 },
+            "note": "左をオンに保つものがなく、ボタンを離した瞬間に戻ります。"
+          }
+        ],
+        "body": [
+          "時間は [[面:36]] と同じく、時定数の約 0.7 倍です。47 kΩ × 22 µF = 約 1 秒なので、約 0.7 秒になります。0 秒のすぐあとの山は、コンデンサを最初に充電している間です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 25,
+    "summary": "2 個のトランジスタが 0.34 秒ごとに交代でオンになり、電池の 9 V から方形波を作り続けています。",
+    "points": [{ "label": "右のベース", "x": 8, "y": 8 }],
+    "cards": [
+      {
+        "title": "考え方: 3 つの役に分けて組む",
+        "compare": [
+          {
+            "label": "スイッチ",
+            "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3", "p4"] },
+            "note": "トランジスタとコレクタの 1 kΩ。オンで約 0.2 V、オフで 9 V を出します。"
+          },
+          {
+            "label": "オフにする",
+            "figure": { "kind": "circuit", "show": "reference", "highlight": ["p7", "p8"] },
+            "note": "コンデンサ。自分がオンになったとき、相手のベースを引き下げます。"
+          },
+          {
+            "label": "時間を決める",
+            "figure": { "kind": "circuit", "show": "reference", "highlight": ["p5", "p6"] },
+            "note": "ベースの 47 kΩ。引き下げられたベースを、ゆっくり上げて戻します。"
+          }
+        ],
+        "body": [
+          "[[面:36]] の回路を、トランジスタから全部組みます。「非安定」も「無安定」も、落ち着く状態がないという意味で、同じ回路です。",
+          "部品は 8 個ですが、役は 3 つだけで、左右に 1 組ずつあります。"
+        ]
+      },
+      {
+        "title": "組み方 1: スイッチを 2 つ作る",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "remove": ["p5", "p6", "p7", "p8"], "removeWires": ["w6", "w7", "w10", "w11", "w13", "w14", "w15", "w16"],
+          "highlight": ["p1", "p2", "p3", "p4"]
+        },
+        "body": [
+          "[[面:23]] と同じスイッチを、左右に 1 つずつ作ります。右のコレクタが OUT です。",
+          "コレクタの 1 kΩ は、オフになったときにコンデンサを充電し直す道にもなります。1 kΩ × 10 µF = 0.01 秒と短いので、OUT はすぐ 9 V まで上がり、方形波に見えます。"
+        ]
+      },
+      {
+        "title": "組み方 2: 交代の時間を決める",
+        "figure": {
+          "kind": "circuit", "show": "reference", "atS": 1.2,
+          "highlight": ["p5", "p6", "p7", "p8"], "readings": true, "flow": true
+        },
+        "body": [
+          "約 1.5 Hz の 1 周期は約 0.67 秒。左右が半分ずつ受け持つので、片側は約 0.33 秒です。",
+          "これが時定数の約 0.7 倍なので、時定数は 0.33 ÷ 0.7 = 約 0.47 秒。10 µF を使うと、ベースの抵抗は 0.47 秒 ÷ 10 µF = **47 kΩ** です。"
+        ]
+      },
+      {
+        "title": "確かめる: ベースの抵抗を変える",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT", "右のベース"], "yFrom": -10, "yTo": 12 },
+            "note": "左右とも 47 kΩ。9 V の時間と 0 V の時間が同じです。"
+          },
+          {
+            "label": "右 100 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p6": 100000 }, "probes": ["OUT", "右のベース"], "yFrom": -10, "yTo": 12 },
+            "note": "右がオフの時間、つまり OUT が 9 V の時間だけ延びます。"
+          },
+          {
+            "label": "両方 100 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p5": 100000, "p6": 100000 }, "probes": ["OUT", "右のベース"], "yFrom": -10, "yTo": 12 },
+            "note": "約 0.7 Hz に遅くなり、OUT は約 0.8 V までしか下がりません。"
+          }
+        ],
+        "body": [
+          "100 kΩ ではベースの電流が約 0.083 mA で、コレクタに流せるのは 100 倍の約 8.3 mA。全開に要る 8.8 mA に足りず、半開きになります。"
+        ]
+      }
+    ]
+  }
+]
