@@ -17,6 +17,13 @@
   stroke-linejoin: round;
 }
 
+/* 拡大した図(focus)の、範囲の外へ続く線(T344) */
+.board-svg .fig-cut {
+  stroke: var(--text-dim);
+  stroke-width: 3;
+  stroke-dasharray: 4 4;
+}
+
 .board-svg .fig-notes {
   pointer-events: none;
 }

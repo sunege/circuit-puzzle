@@ -4,7 +4,8 @@ import { boardToNetlist } from '../board/netlist';
 import type { BoardState, Marker } from '../board/model';
 import type { SegmentFlow } from '../board/wireFlow';
 import { potentialRange } from '../board/potential';
-import { figureDrawBoard, figureEvaluation, figureNeedsEvaluation, figureReadings } from '../learn/figure';
+import { cropSegment, figureCrop, figureDrawBoard, figureEvaluation, figureNeedsEvaluation, figureReadings } from '../learn/figure';
+import type { FigureCrop } from '../learn/figure';
 import { figureStage } from '../learn/figureStage';
 import type { CircuitFigure } from '../learn/types';
 import { withoutBlackBox } from '../stages/blackBox';
@@ -111,17 +112,30 @@ const segLength = (f: SegmentFlow): number => Math.hypot(f.to.x - f.from.x, f.to
 const CURRENT_TRIES = 3; // 道の中で、長い区間から数えて何本まで置き場を探すか(currentLabels.ts と同じ)
 
 /** 電流の札(遊ぶ画面の T86 と同じ道ごとの値。最後の時刻)。置き場所は札・吹き出しと同じ探し方。 */
-function currentNotes(source: FlowSource, board: BoardState, markers: Marker[], t: number): FigureNote[] {
-  return labelPaths(source.wiresAt(t), board, markers, source.iMax).map((path) => {
-    const spots = [...path.segments]
+function currentNotes(source: FlowSource, board: BoardState, markers: Marker[], t: number, crop: FigureCrop | null): FigureNote[] {
+  return labelPaths(source.wiresAt(t), board, markers, source.iMax).flatMap((path) => {
+    const segments = crop ? path.segments.flatMap((seg) => cropSegment(crop, seg) ?? []) : path.segments;
+    if (segments.length === 0) return [];
+    const spots = [...segments]
       .sort((x, y) => segLength(y) - segLength(x))
       .slice(0, CURRENT_TRIES)
       .map((seg) => ({
         pin: { x: ((seg.from.x + seg.to.x) / 2) * CELL, y: ((seg.from.y + seg.to.y) / 2) * CELL },
         angle: (Math.atan2(seg.to.y - seg.from.y, seg.to.x - seg.from.x) * 180) / Math.PI + (path.amps < 0 ? 180 : 0),
       }));
-    return { kind: 'current', text: formatCurrent(path.amps), pin: spots[0]?.pin ?? { x: 0, y: 0 }, spots };
+    return [{ kind: 'current', text: formatCurrent(path.amps), pin: spots[0]?.pin ?? { x: 0, y: 0 }, spots }];
   });
+}
+
+/** 電流の流れを、切り取った範囲だけにする(区間の並びはどの時刻でも同じ。同じ配列には同じ配列を返す)。 */
+function cropFlow(source: FlowSource, crop: FigureCrop): FlowSource {
+  const cache = new WeakMap<readonly SegmentFlow[], SegmentFlow[]>();
+  const cut = (frame: readonly SegmentFlow[]): SegmentFlow[] => {
+    let out = cache.get(frame);
+    if (!out) cache.set(frame, (out = frame.flatMap((seg) => cropSegment(crop, seg) ?? [])));
+    return out;
+  };
+  return { segments: cut(source.segments), iMax: source.iMax, at: (t) => cut(source.at(t)), wiresAt: (t) => cut(source.wiresAt(t)) };
 }
 
 function notesOf(stage: StageDef, fig: CircuitFigure, board: BoardState, markers: Marker[], ev: Evaluation | null): FigureNote[] {
@@ -135,6 +149,7 @@ function notesOf(stage: StageDef, fig: CircuitFigure, board: BoardState, markers
     for (const r of figureReadings(stage, board, ev, fig.atS)) {
       if (fig.hideReading?.includes(r.label)) continue;
       const pin = anchorPin(board, markers, r.anchor);
+      if (!pin && fig.focus) continue; // 拡大の範囲の外
       if (!pin) throw new Error(`ステージ ${stage.id} の図の札「${r.label}」の付け先がありません`);
       notes.push({ kind: 'reading', text: `${r.label} ${r.text}`, pin });
     }
@@ -216,12 +231,13 @@ function applyFont(svg: SVGSVGElement, font: number, board: BoardState, minFont 
 
 /**
  * 単元の図の盤の SVG(`staticBoardSvg` を、小さめの余白の回路の範囲に合わせ、文字を大きくしたもの)。
- * `content` は回路の範囲、`font` は図の中の文字の大きさ。「動かす」カードも使う。
+ * `content` は回路の範囲、`font` は図の中の文字の大きさ。「動かす」カードも使う。`crop` があれば、その範囲だけを描く(T344)。
  */
-export function lessonBoardSvg(stage: StageDef, board: BoardState, label = '回路の図', box: FigBox = PHONE_BOX): { svg: SVGSVGElement; content: BoxRect; font: number } {
-  const svg = staticBoardSvg(stage, board, label);
+export function lessonBoardSvg(stage: StageDef, whole: BoardState, label = '回路の図', box: FigBox = PHONE_BOX, crop: FigureCrop | null = null): { svg: SVGSVGElement; content: BoxRect; font: number } {
+  const svg = staticBoardSvg(stage, whole, label, crop);
   svg.classList.add('fig-svg');
-  const markers = stageMarkers(stage, board);
+  const board = crop?.board ?? whole;
+  const markers = crop?.markers ?? stageMarkers(stage, board);
   const content = contentBounds(board, markers, stage.board.cols, stage.board.rows, FIG_PAD_CELLS, FIG_MIN_CELLS);
   // 文字を大きくすると範囲が広がるので、広がった範囲でも足りる大きさまで大きくし直す(T180)
   let view: BoxRect = content;
@@ -240,10 +256,13 @@ export function lessonBoardSvg(stage: StageDef, board: BoardState, label = '回�
 /** 単元の回路の図(`figure.learn-figure`)。数値を重ねる図で盤が不正なら Error。 */
 export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   const stage = figureStage(fig);
-  const board = figureDrawBoard(stage, fig);
-  const markers = stageMarkers(stage, board);
+  const whole = figureDrawBoard(stage, fig); // 計算・電流の道は回路全体、描くのは board(`focus` で切り取ったもの)
+  const crop = figureCrop(stage, fig, whole);
+  const board = crop?.board ?? whole;
+  const allMarkers = stageMarkers(stage, whole);
+  const markers = crop?.markers ?? allMarkers;
   const { cols, rows } = stage.board;
-  const base = lessonBoardSvg(stage, board);
+  const base = lessonBoardSvg(stage, whole, undefined, undefined, crop);
   const { svg, content } = base;
   // タグを外に出す印(tagOut): 点だけ残し、タグは引き出し線つきの札(吹き出し)に出す。置き場所の計算では、タグのない印として扱う
   const tagOut = new Set(fig.tagOut ?? []);
@@ -264,17 +283,17 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   const t = fig.atS ?? tEnd;
 
   if (fig.potential && ev && sim) {
-    const { netlist } = boardToNetlist(board, netlistContextOf(stage, board));
+    const { netlist } = boardToNetlist(whole, netlistContextOf(stage, whole));
     const layer = createPotentialLayer(svg);
-    layer.show(withoutBlackBox(board), ev, netlist, potentialRange(sim, netlist));
+    layer.show(withoutBlackBox(board), ev, netlist, potentialRange(sim, netlist), whole);
     layer.setTime(t);
   }
-  const source = ev && (fig.flow || fig.currents) ? flowSource(stage, board, ev) : null;
-  if (fig.flow && source) runFlow(svg, source, t);
+  const source = ev && (fig.flow || fig.currents) ? flowSource(stage, whole, ev) : null;
+  if (fig.flow && source) runFlow(svg, crop ? cropFlow(source, crop) : source, t);
   highlight(svg, fig.highlight ?? []);
 
   // 札・吹き出しで表示の範囲が広がって図が縮むなら、文字を大きくして置き直す(settleFont)
-  const notes = [...notesOf(stage, fig, board, markers, ev), ...[...tagOut].map((label): FigureNote => ({ kind: 'callout', text: label, pin: anchorPin(board, markers, { marker: label }) ?? { x: 0, y: 0 }, tag: true })), ...(fig.currents && source ? currentNotes(source, board, markers, t) : [])];
+  const notes = [...notesOf(stage, fig, board, markers, ev), ...[...tagOut].map((label): FigureNote => ({ kind: 'callout', text: label, pin: anchorPin(board, markers, { marker: label }) ?? { x: 0, y: 0 }, tag: true })), ...(fig.currents && source ? currentNotes(source, whole, allMarkers, t, crop) : [])];
   // 値の文字は図で動かす(applyFont)ので、動かしたあとの箱(labelRects)も避ける
   let applied = base.font;
   let last: BoxRect = content;

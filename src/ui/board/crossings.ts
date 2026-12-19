@@ -37,10 +37,10 @@ export function wireCrossings(board: Pick<BoardState, 'parts' | 'wires'>, marker
 
 /**
  * 十字の縦の線の切れ目(盤の背景の色の短い線 2 本)。横の線の帯は覆わず、横の線は切れない。
- * 配線・電位の色・電流の流れの層より上に置く。操作は下へ通す。
+ * 配線・電位の色・電流の流れの層より上に置く。操作は下へ通す。`only` があれば、その点だけ描く。
  */
-export function renderCrossings(board: Pick<BoardState, 'parts' | 'wires'>, markers: readonly Marker[]): SVGElement[] {
-  const list = wireCrossings(board, markers);
+export function renderCrossings(board: Pick<BoardState, 'parts' | 'wires'>, markers: readonly Marker[], only: (p: GridPoint) => boolean = () => true): SVGElement[] {
+  const list = wireCrossings(board, markers).filter((c) => only(c.point));
   if (list.length === 0) return [];
   const half = GAP / 2;
   const lines = list.flatMap(({ point }) => {

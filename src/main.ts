@@ -1,4 +1,5 @@
 import './ui/styles/index.css';
+import type { ExplainChange, ExplainTryResult } from './learn/explainTry';
 import { browserStorage, startApp } from './ui/app';
 import { runMeasureHook } from './ui/devHooks';
 import { devPlace } from './ui/devPlace';
@@ -20,6 +21,10 @@ declare global {
       measure(): void;
       /** 面の上限・手持ちを無視して、今の盤に部品を 1 個足す(履歴に 1 件)。置けなければ console に理由。 */
       place(type: string, x: number, y: number, rot?: number, value?: number): void;
+      /** 想定解に変更を加えて計算し、測定点・印の数値と本物の判定を返す(解説を書くため。T344)。セーブには触れない。 */
+      explainTry(stageId: number, change?: ExplainChange): Promise<ExplainTryResult>;
+      /** そのワールドの解説の全カードを縦に並べて重ねる。もう一度呼ぶと閉じる(T344)。 */
+      explainPage(worldId: number): Promise<string>;
     };
   }
 }
@@ -37,6 +42,8 @@ if (root) {
       unlockAll: (on = true) => setUnlockAll(store, on),
       measure: () => runMeasureHook(),
       place: (type, x, y, rot = 0, value) => devPlace(store, type, x, y, rot, value),
+      explainTry: async (stageId, change) => (await import('./ui/devExplain')).explainTry(stageId, change),
+      explainPage: async (worldId) => (await import('./ui/devExplain')).explainPage(worldId),
     };
   }
 }

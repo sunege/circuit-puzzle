@@ -9,7 +9,7 @@
 - 盤面とグラフは SVG。タップ領域は 44 px 以上。
 - 色は CSS 変数で定義し、`prefers-color-scheme: dark` に対応する。グラフは色だけでなく線種で区別する(目標 = 破線、許容幅 = 帯、出力 = 実線)。
 - 回路を変えるたびに `boardToNetlist → simulate → judge` を実行する。連続操作中は requestAnimationFrame で 1 フレーム 1 回にまとめる。
-- 開発時だけ(`import.meta.env.DEV`)`main.ts` が `window.__cp` を出す: `goto(stageId)`、`loadReference(stageId)`、`getState()`、`addCoins(n)`、`resetSave()`、`unlockAll(on = true)`、`measure()`(演出なしで出力して結果まで進める)、`place(type, x, y, rot = 0, value?)`(`ui/devPlace.ts`。面の上限・在庫・許される値を無視して今の盤に部品を 1 個足す。履歴に 1 件。置けなければ console に理由を出して何もしない)。
+- 開発時だけ(`import.meta.env.DEV`)`main.ts` が `window.__cp` を出す: `goto(stageId)`、`loadReference(stageId)`、`getState()`、`addCoins(n)`、`resetSave()`、`unlockAll(on = true)`、`measure()`(演出なしで出力して結果まで進める)、`place(type, x, y, rot = 0, value?)`(`ui/devPlace.ts`。面の上限・在庫・許される値を無視して今の盤に部品を 1 個足す。履歴に 1 件。置けなければ console に理由を出して何もしない)。 解説を書くための `explainTry(stageId, change?)`・`explainPage(worldId)`(T344。使い方は `ui-learn.md` の「解説」)。
 - UI の文言は日本語。
 
 ### 8.1 骨格

@@ -23,7 +23,7 @@
 
 #### 電位の色・電流の札
 
-- `ui/board/potentialLayer.ts`: `createPotentialLayer(svg): PotentialLayer { show(board, evaluation, netlist, range); setTime(t); reattach(); stop(); destroy() }`。`board` は固定部品込み。
+- `ui/board/potentialLayer.ts`: `createPotentialLayer(svg): PotentialLayer { show(board, evaluation, netlist, range, whole?); setTime(t); reattach(); stop(); destroy() }`。`board` は固定部品込み(`focus` で切り取った盤なら、`whole` に切る前の盤。T344)。
   - 配線の層 `.pot-wires`(`line.pot-wire` と接続した端点の丸)と、端子・接続点・マーカーの点の丸と 2 端子の部品の本体(`g.part` の記号を写した `.pot-body`。端子 a → b の `linearGradient` を当てる。抵抗・インダクタ・ダイオードなどはなめらか、コンデンサ・電池・信号源・スイッチは 50% で切り替え)の層 `.pot-top`(svg の末尾)。どちらも `pointer-events: none`。
   - 色は `potentialColor(f)` = `color-mix(in oklch, var(--pot-high) f%, var(--pot-low))`、不定は `POTENTIAL_NONE` = `var(--pot-none)`(`base.css`)。スイッチは演出中に記号が描き直されるので `setTime` が写し直す。
 - `screens/potentialController.ts`: `createPotentialController(stage, boardSvg)` が電位の層・凡例・電流の札をまとめ、`begin(m, source)`・`setView(view)`・`reattach()`・`stop()`・`destroy()` で measureController につなぐ。`reattach()` は電流の層より先に付け直す。`issues`・ショートのときは何も出さない。

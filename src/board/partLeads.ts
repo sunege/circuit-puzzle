@@ -63,6 +63,16 @@ export const PART_LEADS: Record<PartType, Record<string, Lead>> = {
 
 const CELL_PX = 40;
 
+/** 端子の名前 → 端子から本体へ向かう向き(マス単位。部品の向きを反映)。 */
+export function partLeadDirections(part: Pick<PlacedPart, 'type' | 'rot'>): Record<string, { x: number; y: number }> {
+  const out: Record<string, { x: number; y: number }> = {};
+  for (const [name, [a, b]] of Object.entries(PART_LEADS[part.type])) {
+    const [x, y] = rotateOffset((b[0] - a[0]) / CELL_PX, (b[1] - a[1]) / CELL_PX, part.rot);
+    out[name] = { x, y };
+  }
+  return out;
+}
+
 /**
  * 部品の端子の線の区間ごとの電流。座標はマス単位(部品の向き・位置を反映)。
  * `amps` は端子から本体へ向かう向きが正(= 配線から部品へ入る電流)。`wireId` は `lead:<部品 id>:<端子名>`。

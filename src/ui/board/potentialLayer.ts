@@ -12,8 +12,8 @@ import { s } from './svg';
 export const POTENTIAL_LAYER_CLASS = 'pot-layer';
 
 export interface PotentialLayer {
-  /** 測定した盤面(固定部品込み)・評価・ネットリスト・色の範囲を受け取って、盤の svg に層を作る(時刻 0 の電位)。 */
-  show(board: BoardState, evaluation: Evaluation, netlist: Netlist, range: PotentialRange): void;
+  /** 測定した盤面(固定部品込み)・評価・ネットリスト・色の範囲を受け取って、盤の svg に層を作る(時刻 0 の電位)。`board` が一部を切り取ったもの(T344)なら、`whole` に切る前の盤を渡す(配線の電位を引くため)。 */
+  show(board: BoardState, evaluation: Evaluation, netlist: Netlist, range: PotentialRange, whole?: BoardState): void;
   /** その時刻 t [s] の電位に色を合わせる(`sampleIndex` のステップの電圧)。 */
   setTime(t: number): void;
   /** 盤を描き直して層が外れていたら付け直す。 */
@@ -128,7 +128,7 @@ export function createPotentialLayer(svg: SVGSVGElement): PotentialLayer {
   };
 
   return {
-    show(board, ev, net, rng) {
+    show(board, ev, net, rng, whole) {
       clear();
       if (!ev.sim || !ev.pointNodes) return;
       evaluation = ev;
@@ -146,8 +146,10 @@ export function createPotentialLayer(svg: SVGSVGElement): PotentialLayer {
 
       // 配線の層: 線と、つながっている端点の丸(浮いた端点の白抜きは残す)
       const wireEls: SVGElement[] = [];
+      const uncut = new Map(whole?.wires.map((w) => [w.id, w]));
       for (const w of board.wires) {
-        const node = [w.from, w.to, ...wireGridPoints(w)].map((p) => nodes[key(p.x, p.y)]).find((n) => n !== undefined);
+        const full = uncut.get(w.id) ?? w;
+        const node = [full.from, full.to, ...wireGridPoints(full)].map((p) => nodes[key(p.x, p.y)]).find((n) => n !== undefined);
         const line = s('line', { x1: w.from.x * CELL, y1: w.from.y * CELL, x2: w.to.x * CELL, y2: w.to.y * CELL, class: 'pot-wire' });
         paints.push({ el: line, prop: 'stroke', node });
         wireEls.push(line);
