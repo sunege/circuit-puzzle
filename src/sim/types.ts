@@ -17,13 +17,14 @@ export interface AmMod {
 /** 鍵盤の事象(T282)。hz = 押した鍵の高さ、null = 離した */
 export type KeyEvent = { t: number; hz: number | null };
 
-/** 信号源(acSource)の設定。起電力 = offset + amplitude·w(hz·t)·(1 + mod) + extra.amplitude·(1 + extra.mod)·sin(2π·extra.hz·t) */
+/** 信号源(acSource)の設定。起電力 = offset + amplitude·w(hz·t + phase)·(1 + mod) + extra.amplitude·(1 + extra.mod)·sin(2π·extra.hz·t) */
 export interface SourceParams {
   amplitude: number; // V
   hz: number;
   wave?: Wave; // 省略は sine
   seed?: number; // 雑音(wave: 'noise')の種。0〜2147483647 の整数、省略は 1(T138)
   offset?: number; // V。省略は 0
+  phase?: number; // 主の波の位相のずれ(周期を単位に。−0.25 なら三角波は t = 0 で谷から始まる)。省略は 0
   mod?: AmMod; // 主の波の振れ幅を変調する(AM。T218)
   extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す(混ざった波)。mod は足す波の変調
 }

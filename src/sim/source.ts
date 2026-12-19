@@ -51,7 +51,7 @@ export function sourceEmf(p: SourceParams, t: number): number {
       ? bandNoise(p.seed ?? 1, p.amplitude, p.hz, t)
       : wave === 'pluck'
         ? p.amplitude * pluckShape(p.hz, t)
-        : p.amplitude * waveShape(wave, p.hz * t) * envelope(p.mod, t);
+        : p.amplitude * waveShape(wave, p.hz * t + (p.phase ?? 0)) * envelope(p.mod, t);
   let v = (p.offset ?? 0) + main;
   if (p.extra) v += p.extra.amplitude * envelope(p.extra.mod, t) * Math.sin(2 * Math.PI * p.extra.hz * t);
   return v;
@@ -100,6 +100,7 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
     p.seed = n;
   }
   if (o.offset !== undefined) p.offset = finite(o.offset, `${path}.offset`);
+  if (o.phase !== undefined) p.phase = finite(o.phase, `${path}.phase`);
   if (o.extra !== undefined) {
     const e = obj(o.extra, `${path}.extra`);
     p.extra = { amplitude: finite(e.amplitude, `${path}.extra.amplitude`), hz: positive(e.hz, `${path}.extra.hz`) };

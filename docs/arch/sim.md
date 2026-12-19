@@ -17,7 +17,7 @@
 
 - ステップ n = 0..S。S = round(duration / Δt)。tₙ = n·Δt。n = 0 から後退オイラーで解く。コンデンサの「直前の電圧」は n = 0 のとき 0 V(未充電で開始)。
 - スイッチの状態は、時刻 tₙ + 1e-9 以下のイベントをすべて適用した状態。
-- 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ)·(1 + mod.depth·sin(2π·mod.hz·tₙ)) + extra.amplitude·(1 + extra.mod.depth·sin(2π·extra.mod.hz·tₙ))·sin(2π·extra.hz·tₙ)`(mod・extra.mod がなければ括弧は 1。AM は T218。雑音には mod を付けない)(`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1、saw(T282)= 2·frac(x + 0.5) − 1(x = 0 で 0、周期の半ばで +1 から −1 へ落ちる)。wave 省略は sine、offset 省略は 0。
+- 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ + phase)·(1 + mod.depth·sin(2π·mod.hz·tₙ)) + extra.amplitude·(1 + extra.mod.depth·sin(2π·extra.mod.hz·tₙ))·sin(2π·extra.hz·tₙ)`(mod・extra.mod がなければ括弧は 1。AM は T218。雑音には mod を付けない)(`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が 0.5 未満なら +1・それ以外 −1、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1、saw(T282)= 2·frac(x + 0.5) − 1(x = 0 で 0、周期の半ばで +1 から −1 へ落ちる)。wave 省略は sine、offset・phase 省略は 0(phase は周期単位。三角波を 0 s で谷から始めるなら −0.25。id 129)。
 - 雑音(T138): `wave: 'noise'` のとき主な波は `bandNoise(seed ?? 1, amplitude, hz, t)`(`src/sim/noise.ts`。`mix32`・`noiseGauss(stream, k)`・`NOISE_POINTS_PER_HZ` = 4 も export。t と seed だけで決まる)。offset・extra は足す。
 - はじいた音(`wave: 'pluck'`): 主な波は `amplitude·Σ_{k=1..6} (1/k)·e^(−t·√k/0.1)·sin(2π·k·hz·t)`(`pluckShape(hz, t)`、`PLUCK_HARMONICS` = 6・`PLUCK_DECAY_S` = 0.1。t < 0 は 0。t = 0 に 1 回はじくだけ)。offset・extra は足す。mod は付けない。
 - 鍵盤(T282、`keyboard`)の鍵の状態は、時刻 tₙ + 1e-9 以下の `notes`(`{ t, hz: 高さ | null(離した) }`)をすべて当てた状態(スイッチと同じ約束)。初めは「押していない・高さ `hz`」。位相 φ は φ₀ = 0、φₙ = φₙ₋₁ + fₙ₋₁·Δt(fₙ₋₁ は直前のステップで効いていた高さ。押していない間も進み、高さを変えても飛ばない。周期ごとに 0〜1 へ畳む)。音の起電力 = `amplitude·waveShape(wave, φₙ)`。
@@ -110,6 +110,7 @@ export interface SourceParams {
   wave?: Wave;                        // 省略は sine
   seed?: number;                      // 0〜2147483647 の整数、省略は 1。noise のときだけ意味を持つ
   offset?: number;                    // V。省略は 0
+  phase?: number;                     // 主の波の位相のずれ(周期単位)。省略は 0
   mod?: AmMod;                        // 主の波の振れ幅の変調(AM)。{ depth: 0〜1, hz: 声 }。noise・pluck には付けない
   extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す。mod は足す波の AM
 }

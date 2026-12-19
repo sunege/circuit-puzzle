@@ -54,7 +54,7 @@ describe('面 id 129(ステージ 44)レベルメーター', () => {
       }
     }
   });
-  it('再生すると LED が 1 つずつ増えて 1 つずつ消える(点灯数 2 → 3 → 2 → 1 → 0 → 1。2 s ちょうどで 2)', () => {
+  it('再生すると LED が 1 つずつ増えて 1 つずつ消える(0 s の 0 V から始まり、点灯数 0 → 1 → 2 → 3 → 2 → 1 → 0)', () => {
     const ev = evaluateBoard(st, variant(st));
     const outs = ['16,11', '16,7', '16,3'].map((at) => wave(ev, at));
     const dt = st.dtS ?? 1e-3;
@@ -64,10 +64,10 @@ describe('面 id 129(ステージ 44)レベルメーター', () => {
       const c = lit(n);
       if (seq[seq.length - 1] !== c) seq.push(c);
     }
-    expect(seq).toEqual([2, 3, 2, 1, 0, 1]);
-    // 三角波(4.5 V から上がる)の頂上 0.5 s で 3 つ、谷 1.5 s で 0 個
-    expect(lit(Math.round(0.5 / dt))).toBe(3);
-    expect(lit(Math.round(1.5 / dt))).toBe(0);
+    expect(seq).toEqual([0, 1, 2, 3, 2, 1, 0]);
+    // 三角波(0 V から上がる)の頂上 1 s で 3 つ、谷の 0 s で 0 個
+    expect(lit(0)).toBe(0);
+    expect(lit(Math.round(1 / dt))).toBe(3);
   });
 });
 
