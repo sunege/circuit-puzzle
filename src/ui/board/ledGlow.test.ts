@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addPart, EMPTY_BOARD } from '../../board/model';
 import type { SimResult } from '../../sim/types';
 import { CELL } from './geometry';
-import { LED_FULL_AMPS, glowShape, ledBrightness, ledGlows, meanAround, tailMean } from './ledGlow';
+import { LED_FULL_AMPS, glowShape, ledBrightness, ledGlows, litMeanAround, meanAround, tailMean } from './ledGlow';
 
 describe('tailMean', () => {
   it('最後の 20% の時刻の点だけを平均する', () => {
@@ -97,5 +97,34 @@ describe('glowShape', () => {
     expect(sh.outerOpacity).toBeCloseTo(0.625, 9);
     expect(sh.coreR).toBeCloseTo(6.5, 9);
     expect(sh.coreOpacity).toBeCloseTo(0.775, 9);
+  });
+});
+
+describe('litMeanAround(電流が続いている範囲だけで平均する)', () => {
+  const times = Array.from({ length: 201 }, (_, i) => i * 0.01); // 0〜2 s、10 ms 刻み
+  const step = times.map((t) => (t >= 1 && t < 1.5 ? 0.02 : 0)); // 1.0〜1.5 s だけ 20 mA
+  const half = 0.1;
+
+  it('電流が流れ出す前・止まったあとは 0(窓の平均で薄く光らない)', () => {
+    expect(litMeanAround(times, step, 0.8, half)).toBe(0);
+    expect(litMeanAround(times, step, 0.9, half)).toBe(0); // 窓は 1.0 s に届くが、t が流れ出す前
+    expect(litMeanAround(times, step, 1.6, half)).toBe(0);
+    expect(litMeanAround(times, step, 1.8, half)).toBe(0);
+  });
+  it('流れている間は、端でも薄まらず 20 mA のまま', () => {
+    for (const t of [1.0, 1.02, 1.25, 1.48]) expect(litMeanAround(times, step, t, half)).toBeCloseTo(0.02, 9);
+  });
+  it('交流の整流電流(半周期ごとの切れ目)はつなげて、窓の平均で安定して光る', () => {
+    const fine = Array.from({ length: 2001 }, (_, i) => i * 1e-4); // 0.2 s、0.1 ms 刻み
+    const half1k = fine.map((t) => Math.max(0, 0.02 * Math.sin(2 * Math.PI * 1000 * t))); // 1 kHz の半波
+    const a = litMeanAround(fine, half1k, 0.1, 0.01);
+    const b = litMeanAround(fine, half1k, 0.10025, 0.01); // 電流のない半周期の中
+    expect(a).toBeGreaterThan(0.005);
+    expect(b).toBeCloseTo(a, 3);
+  });
+  it('点がなければ 0。端でも壊れない', () => {
+    expect(litMeanAround([], [], 0.5, 0.1)).toBe(0);
+    expect(litMeanAround(times, step.map(() => 0.02), 0, half)).toBeCloseTo(0.02, 9);
+    expect(litMeanAround(times, step.map(() => 0.02), 2, half)).toBeCloseTo(0.02, 9);
   });
 });

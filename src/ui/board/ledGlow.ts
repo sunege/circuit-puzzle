@@ -61,6 +61,72 @@ export function meanAround(times: ArrayLike<number>, values: ArrayLike<number>, 
   return Math.abs(times[j] - t) < Math.abs(times[i] - t) ? values[j] : values[i];
 }
 
+/** 電流が切れていても「流れ続けている」とみなす最長の切れ目 [s]。交流の半周期(1 kHz で 0.5 ms)はつなぎ、直流の立ち上がり・立ち下がりの前後には光を残さない */
+export const LED_GAP_S = 0.005;
+
+/**
+ * 時刻 t の前後 half の平均電流。ただし電流(minAmps 以上)が続いている範囲の中だけで平均する。
+ * t の gap 以内に電流が流れていなければ 0(電流が流れ出す前・止まったあとに光らせない)。
+ * 流れている範囲は、gap より長い切れ目で区切る(gap は標本の間隔の 2 倍より短くしない)。交流は切れ目が短いのでつながって、窓の平均で安定して光る。
+ * times は増える向き。
+ */
+export function litMeanAround(
+  times: ArrayLike<number>,
+  values: ArrayLike<number>,
+  t: number,
+  half: number,
+  minAmps = LED_MIN_AMPS,
+  gap = LED_GAP_S,
+): number {
+  const n = Math.min(times.length, values.length);
+  if (n === 0) return 0;
+  const g = Math.max(gap, n > 1 ? 2 * (times[1] - times[0]) : 0);
+  const eps = 1e-12;
+  const on = (i: number): boolean => values[i] >= minAmps;
+  // t 以前で最後の添字
+  let lo = 0;
+  let hi = n;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (times[mid] <= t + eps) lo = mid + 1;
+    else hi = mid;
+  }
+  const before = lo - 1;
+  // t に最も近い、電流が流れている標本(g 以内)
+  let left = -1;
+  for (let i = before; i >= 0 && times[i] >= t - g - eps; i--) {
+    if (on(i)) {
+      left = i;
+      break;
+    }
+  }
+  let right = -1;
+  for (let i = before + 1; i < n && times[i] <= t + g + eps; i++) {
+    if (on(i)) {
+      right = i;
+      break;
+    }
+  }
+  if (left < 0 && right < 0) return 0;
+  const seed = left < 0 ? right : right < 0 ? left : t - times[left] <= times[right] - t ? left : right;
+  // seed から、g 以内でつながる標本を窓の中で広げる
+  let first = seed;
+  for (let i = seed - 1; i >= 0 && times[i] >= t - half - eps; i--) {
+    if (!on(i)) continue;
+    if (times[first] - times[i] > g + eps) break;
+    first = i;
+  }
+  let last = seed;
+  for (let i = seed + 1; i < n && times[i] <= t + half + eps; i++) {
+    if (!on(i)) continue;
+    if (times[i] - times[last] > g + eps) break;
+    last = i;
+  }
+  let sum = 0;
+  for (let i = first; i <= last; i++) sum += values[i];
+  return sum / (last - first + 1);
+}
+
 /** 平均電流 [A] → 明るさ 0〜1。0 mA 以下で 0、LED_FULL_AMPS 以上で 1、その間は比例。 */
 export function ledBrightness(amps: number): number {
   if (!(amps > 0)) return 0;
@@ -83,7 +149,7 @@ export interface LedGlow {
 /**
  * 盤の LED ごとの光。位置は board(今描いている盤面)、電流は評価(部品 id で引く)から。
  * 評価がない・検証エラーがある盤は光らせない。
- * around があれば時刻 around.t の前後 around.half の平均の電流(再生中。T83)、なければ最後の 20% の平均。
+ * around があれば時刻 around.t の前後 around.half の、電流が続いている範囲の平均(`litMeanAround`。再生中。T83。電流が流れ出す前・止まったあとは光らない)、なければ最後の 20% の平均。
  * 焼けた LED(`burned`)は、焼けた時刻 atS に届いていれば(around なしは届いた扱い)光らない(T135)。
  */
 export function ledGlows(
@@ -100,7 +166,7 @@ export function ledGlows(
     if (burn && burn.atS <= (around ? around.t : Infinity) + 1e-9) continue;
     const series = sim.currents[part.id];
     if (!series) continue;
-    const amps = around ? meanAround(sim.times, series, around.t, around.half) : tailMean(sim.times, series);
+    const amps = around ? litMeanAround(sim.times, series, around.t, around.half) : tailMean(sim.times, series);
     const level = amps < LED_MIN_AMPS ? 0 : ledBrightness(amps); // 漏れ電流(nA)では光らせない
     if (level <= 0) continue;
     const [mx, my] = rotatePx(40, 0, part.rot);
