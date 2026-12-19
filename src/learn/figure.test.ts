@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { allChapters, getLesson } from './chapters';
-import { figureBoard, figureDrawBoard, figureEvaluation, figureNeedsEvaluation, figureReadings } from './figure';
+import { figureBoard, figureDrawBoard, figureEvaluation, figureNeedsEvaluation, figureReadings, figureSwitchAt } from './figure';
+import { getStage } from '../stages';
 import { getLessonStage } from './stages';
 import type { CircuitFigure, LessonCard, LessonFigure } from './types';
 
@@ -92,5 +93,27 @@ describe('figureDrawBoard の removeWires', () => {
     const ids = figureDrawBoard(getLessonStage(705), fig).wires.map((w) => w.id);
     expect(ids).not.toContain('fw9');
     expect(ids).toContain('fw4');
+  });
+});
+
+describe('figureSwitchAt', () => {
+  /** 図の部品 id の向き */
+  const states = (stageId: number, ids: string[], extra: Partial<CircuitFigure>): unknown[] => {
+    const stage = getStage(stageId);
+    const fig: CircuitFigure = { kind: 'circuit', stage: stageId, show: 'reference', ...extra };
+    const at = figureSwitchAt(stage, fig);
+    return ids.map((id) => at?.(figureDrawBoard(stage, fig).parts.find((p) => p.id === id)!));
+  };
+  it('数値を重ねない図は undefined(開・a で描く)', () => {
+    expect(states(38, ['p2'], {})).toEqual([undefined]);
+  });
+  it('部品の時刻(timing): atS の向き。省くと最後の時刻', () => {
+    expect(states(38, ['p2', 'p3'], { flow: true, atS: 1.5 })).toEqual([{ closed: true }, { closed: false }]);
+    expect(states(38, ['p2', 'p3'], { readings: true })).toEqual([{ closed: true }, { closed: true }]);
+    expect(states(122, ['s1', 's2'], { flow: true, atS: 2.5 })).toEqual([{ to: 'b' }, { to: 'b' }]);
+  });
+  it('面の時刻(switchEvents)', () => {
+    expect(states(5, ['p2'], { flow: true, atS: 0.5 })).toEqual([{ closed: false }]);
+    expect(states(5, ['p2'], { flow: true, atS: 2 })).toEqual([{ closed: true }]);
   });
 });

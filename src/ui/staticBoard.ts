@@ -9,6 +9,7 @@ import { CELL, contentBounds } from './board/geometry';
 import { junctionDot } from './board/junction';
 import { renderCrossings } from './board/crossings';
 import { renderBoard } from './board/render';
+import type { SwitchAt } from './board/render';
 import { s } from './board/svg';
 
 /** 範囲の外へ続く線の長さ(マス)。 */
@@ -39,13 +40,13 @@ function markCuts(svg: SVGSVGElement, whole: BoardState, markers: Marker[], crop
   else svg.append(...top);
 }
 
-/** `board` を盤と同じ見た目で描く。表示範囲は回路の範囲。箱の中は見せない(T106)。`crop` があれば、その範囲だけ(T344)。 */
-export function staticBoardSvg(stage: StageDef, board: BoardState, label: string, crop: FigureCrop | null = null): SVGSVGElement {
+/** `board` を盤と同じ見た目で描く。表示範囲は回路の範囲。箱の中は見せない(T106)。`crop` があれば、その範囲だけ(T344)。`switchAt` はスイッチの向き(省くと開・a)。 */
+export function staticBoardSvg(stage: StageDef, board: BoardState, label: string, crop: FigureCrop | null = null, switchAt?: SwitchAt): SVGSVGElement {
   const view = { cols: stage.board.cols, rows: stage.board.rows };
   const svg = s('svg', { class: 'board-svg static-board', role: 'img', 'aria-label': label });
   const shown = crop?.board ?? board;
   const markers = crop?.markers ?? stageMarkers(stage);
-  renderBoard(svg, shown, markers, view, undefined, undefined, undefined, crop && !crop.box ? undefined : stage.blackBox, namedPointLabels(stage));
+  renderBoard(svg, shown, markers, view, undefined, switchAt, undefined, crop && !crop.box ? undefined : stage.blackBox, namedPointLabels(stage));
   if (crop) markCuts(svg, board, stageMarkers(stage), crop);
   const r = contentBounds(shown, markers, view.cols, view.rows);
   svg.setAttribute('viewBox', `${r.x} ${r.y} ${r.w} ${r.h}`);

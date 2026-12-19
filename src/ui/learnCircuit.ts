@@ -4,7 +4,7 @@ import { boardToNetlist } from '../board/netlist';
 import type { BoardState, Marker } from '../board/model';
 import type { SegmentFlow } from '../board/wireFlow';
 import { potentialRange } from '../board/potential';
-import { cropSegment, figureCrop, figureDrawBoard, figureEvaluation, figureNeedsEvaluation, figureReadings } from '../learn/figure';
+import { cropSegment, figureCrop, figureDrawBoard, figureEvaluation, figureNeedsEvaluation, figureReadings, figureSwitchAt } from '../learn/figure';
 import type { FigureCrop } from '../learn/figure';
 import { figureStage } from '../learn/figureStage';
 import type { CircuitFigure } from '../learn/types';
@@ -20,6 +20,7 @@ import { CELL, contentBounds } from './board/geometry';
 import type { Rect as BoxRect } from './board/geometry';
 import { boardRect } from './board/labels';
 import { createPotentialLayer } from './board/potentialLayer';
+import type { SwitchAt } from './board/render';
 import { s } from './board/svg';
 import { h } from './dom';
 import { figCaption } from './learnInline';
@@ -233,8 +234,8 @@ function applyFont(svg: SVGSVGElement, font: number, board: BoardState, minFont 
  * 単元の図の盤の SVG(`staticBoardSvg` を、小さめの余白の回路の範囲に合わせ、文字を大きくしたもの)。
  * `content` は回路の範囲、`font` は図の中の文字の大きさ。「動かす」カードも使う。`crop` があれば、その範囲だけを描く(T344)。
  */
-export function lessonBoardSvg(stage: StageDef, whole: BoardState, label = '回路の図', box: FigBox = PHONE_BOX, crop: FigureCrop | null = null): { svg: SVGSVGElement; content: BoxRect; font: number } {
-  const svg = staticBoardSvg(stage, whole, label, crop);
+export function lessonBoardSvg(stage: StageDef, whole: BoardState, label = '回路の図', box: FigBox = PHONE_BOX, crop: FigureCrop | null = null, switchAt?: SwitchAt): { svg: SVGSVGElement; content: BoxRect; font: number } {
+  const svg = staticBoardSvg(stage, whole, label, crop, switchAt);
   svg.classList.add('fig-svg');
   const board = crop?.board ?? whole;
   const markers = crop?.markers ?? stageMarkers(stage, board);
@@ -262,7 +263,7 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   const allMarkers = stageMarkers(stage, whole);
   const markers = crop?.markers ?? allMarkers;
   const { cols, rows } = stage.board;
-  const base = lessonBoardSvg(stage, whole, undefined, undefined, crop);
+  const base = lessonBoardSvg(stage, whole, undefined, undefined, crop, figureSwitchAt(stage, fig));
   const { svg, content } = base;
   // タグを外に出す印(tagOut): 点だけ残し、タグは引き出し線つきの札(吹き出し)に出す。置き場所の計算では、タグのない印として扱う
   const tagOut = new Set(fig.tagOut ?? []);

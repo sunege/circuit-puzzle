@@ -212,16 +212,16 @@
         ]
       },
       {
-        "title": "組み方: 閉じる前と後の分圧",
+        "title": "組み方: 閉じる前と後",
         "compare": [
           {
             "label": "0〜1 秒",
-            "figure": { "kind": "circuit", "show": "reference", "atS": 0.5, "focus": ["p3", "p4"], "highlight": ["p3", "p4"], "readings": true, "flow": true },
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.5, "highlight": ["p3", "p4"], "readings": true, "flow": true },
             "note": "電流は 0。下の抵抗にかかる電圧も 10 kΩ × 0 = 0 V なので、OUT は 0 V です。"
           },
           {
             "label": "1 秒から",
-            "figure": { "kind": "circuit", "show": "reference", "atS": 2, "focus": ["p3", "p4"], "highlight": ["p3", "p4"], "readings": true, "flow": true },
+            "figure": { "kind": "circuit", "show": "reference", "atS": 2, "highlight": ["p3", "p4"], "readings": true, "flow": true },
             "note": "0.3 mA が流れます。下の抵抗に 10 kΩ × 0.3 mA = 3 V がかかり、OUT は 3 V です。"
           }
         ],
@@ -266,10 +266,9 @@
       {
         "title": "組み方 1: 1 秒で 3 V にする",
         "figure": {
-          "kind": "circuit", "show": "reference",
+          "kind": "circuit", "show": "reference", "atS": 1.5,
           "remove": ["p3", "p5"], "removeWires": ["w4"],
-          "highlight": ["p2", "p4", "p6"],
-          "callouts": [{ "part": "p2", "text": "1 秒で閉じる" }]
+          "highlight": ["p2", "p4", "p6"], "flow": true, "readings": true
         },
         "body": [
           "まず 1 本目の道だけを作ります。スイッチ・20 kΩ・10 kΩ の一列で、[[面:5]] と同じ回路です。",
@@ -279,9 +278,8 @@
       {
         "title": "組み方 2: 2 秒で道を 1 本足す",
         "figure": {
-          "kind": "circuit", "show": "reference",
-          "highlight": ["p3", "p5"],
-          "callouts": [{ "part": "p3", "text": "2 秒で閉じる" }]
+          "kind": "circuit", "show": "reference", "atS": 2.5,
+          "highlight": ["p3", "p5"], "flow": true, "readings": true
         },
         "body": [
           "2 本目の道にも 20 kΩ とスイッチを置き、2 秒で閉じます。20 kΩ が 2 本の並列で、上は 10 kΩ。下と同じになるので、OUT は 9 V の半分の **4.5 V** です。",
@@ -308,13 +306,31 @@
       },
       {
         "title": "どちらを動かしても入れかわる",
-        "figure": {
-          "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": -1, "yTo": 10,
-          "marks": [{ "t": 1, "text": "下を B へ" }, { "t": 2, "text": "上を A へ" }, { "t": 3, "text": "下を A へ" }]
-        },
+        "compare": [
+          {
+            "label": "0〜1 秒",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.5, "flow": true, "readings": true, "callouts": [{ "x": 6, "y": 5, "text": "線 A" }, { "x": 6, "y": 7, "text": "線 B" }] },
+            "note": "下は線 A、上は線 B。違う線なので、電灯は消えています。"
+          },
+          {
+            "label": "1〜2 秒",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.5, "flow": true, "readings": true, "callouts": [{ "x": 6, "y": 5, "text": "線 A" }, { "x": 6, "y": 7, "text": "線 B" }] },
+            "note": "下を線 B に切り替えました。上も線 B なので、つきます。"
+          },
+          {
+            "label": "2〜3 秒",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 2.5, "flow": true, "readings": true, "callouts": [{ "x": 6, "y": 5, "text": "線 A" }, { "x": 6, "y": 7, "text": "線 B" }] },
+            "note": "上を線 A に切り替えました。下は線 B のままなので、消えます。"
+          },
+          {
+            "label": "3〜4 秒",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 3.5, "flow": true, "readings": true, "callouts": [{ "x": 6, "y": 5, "text": "線 A" }, { "x": 6, "y": 7, "text": "線 B" }] },
+            "note": "下を線 A に戻しました。上も線 A なので、またつきます。"
+          }
+        ],
         "body": [
           { "kind": "table", "head": ["階段の下", "上が A", "上が B"], "rows": [["A", "つく", "消える"], ["B", "消える", "つく"]], "inputs": 1 },
-          "最初は、階段の下が線 A、上が線 B を選んでいて、消えています。どちらか 1 つを動かすと、表の隣のます目へ移ります。隣はいつも反対なので、どちらのスイッチでも、つけたり消したりできます。"
+          "どちらか 1 つのスイッチを動かすと、表の隣のます目へ移ります。隣はいつも反対なので、どちらのスイッチでも、つけたり消したりできます。"
         ]
       },
       {

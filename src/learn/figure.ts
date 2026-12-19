@@ -2,14 +2,16 @@
 import { withFixedParts } from '../board/fixed';
 import { EMPTY_BOARD } from '../board/model';
 import { terminalPositions } from '../board/model';
-import type { BoardState, GridPoint, Marker, Wire } from '../board/model';
+import type { BoardState, GridPoint, Marker, PlacedPart, Wire } from '../board/model';
 import { isBoxId } from '../board/blackBox';
 import { floatingEnds, junctionPoints, openTerminals, pointInfo, wireGridPoints } from '../board/layout';
 import { partLeadDirections } from '../board/partLeads';
+import { switchStateAt } from '../board/switchState';
+import type { SwitchState } from '../board/switchState';
 import type { SegmentFlow } from '../board/wireFlow';
 import { evaluateBoard } from '../stages/evaluate';
 import type { Evaluation } from '../stages/evaluate';
-import { activeProbes, stageMarkers, withStageFixtures } from '../stages/types';
+import { activeProbes, netlistContextOf, stageMarkers, withStageFixtures } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { nearestStepIndex } from '../judge/judge';
 import { readProbe } from '../sim/probe';
@@ -51,6 +53,17 @@ export function figureDrawBoard(stage: StageDef, fig: CircuitFigure): BoardState
 /** 数値(札・電流の札・電位の色・流れ)を重ねる図か。 */
 export function figureNeedsEvaluation(fig: CircuitFigure): boolean {
   return Boolean(fig.readings || fig.currents || fig.potential || fig.flow);
+}
+
+/**
+ * 図のスイッチ・切替スイッチを描く向き。数値を重ねる図では、重ねる値と同じ時刻(`atS`。なければ最後)の状態。
+ * 重ねない図は undefined(開・a で描く)。
+ */
+export function figureSwitchAt(stage: StageDef, fig: CircuitFigure): ((part: PlacedPart) => SwitchState | undefined) | undefined {
+  if (!figureNeedsEvaluation(fig)) return undefined;
+  const ctx = netlistContextOf(stage, figureDrawBoard(stage, fig));
+  const t = fig.atS ?? stage.durationS;
+  return (part) => switchStateAt(part, ctx, t);
 }
 
 const evalCache = new WeakMap<CircuitFigure, Evaluation>();
