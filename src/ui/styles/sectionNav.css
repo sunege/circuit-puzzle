@@ -96,7 +96,6 @@
 
 .section-nav-item.active .section-nav-no,
 .section-nav-item.active .section-nav-stat,
-.section-nav-item.active .section-nav-size,
 .section-nav-item.active .section-nav-mark {
   color: var(--accent-text);
 }
@@ -175,7 +174,7 @@
 
   .section-nav-sub {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: var(--space-1);
     font-size: 12px;
     color: var(--text-dim);

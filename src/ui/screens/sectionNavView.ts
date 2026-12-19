@@ -46,7 +46,6 @@ function itemButton(it: SectionNavItem, opts: SectionNavOptions, onPick: (id: nu
     h(
       'span',
       { class: 'section-nav-sub' },
-      h('span', { class: 'section-nav-size' }, it.sub),
       h('span', { class: 'section-nav-stat' }, opts.statText(it)),
     ),
     h('span', { class: 'section-nav-bar' }, h('span', { class: 'section-nav-fill', style: `width: ${it.total > 0 ? (100 * it.got) / it.total : 0}%` })),
