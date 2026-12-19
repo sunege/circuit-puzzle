@@ -288,13 +288,13 @@
         "compare": [
           {
             "label": "切り替わる前",
-            "figure": { "kind": "circuit", "show": "reference", "atS": 0.29, "highlight": ["p2", "p3"], "readings": true, "flow": true, "callouts": [{ "x": 7, "y": 6, "text": "約 0.4 V" }] },
-            "note": "入力は約 −1.4 V。9 V に引かれて、+ はまだ 0 V より上です。"
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.299, "highlight": ["p2", "p3"], "readings": true, "flow": true, "callouts": [{ "x": 7, "y": 6, "text": "約 0.3 V" }] },
+            "note": "入力は約 −1.6 V。9 V に引かれて、+ はまだ 0 V より上です。"
           },
           {
             "label": "切り替わった後",
-            "figure": { "kind": "circuit", "show": "reference", "atS": 0.3, "highlight": ["p2", "p3"], "readings": true, "flow": true, "callouts": [{ "x": 7, "y": 6, "text": "約 −3 V" }] },
-            "note": "入力は約 −1.8 V。+ は −9 V に引かれて、大きく下がりました。"
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.325, "highlight": ["p2", "p3"], "readings": true, "flow": true, "callouts": [{ "x": 7, "y": 6, "text": "約 −3 V" }] },
+            "note": "入力は約 −1.7 V でほぼ同じ。でも + は −9 V に引かれて、大きく下がりました。"
           }
         ],
         "body": [
@@ -303,7 +303,7 @@
       },
       {
         "title": "確かめる 1: 3 回横切っても 1 回",
-        "figure": { "kind": "wave", "show": "reference", "probes": ["入力"], "fromS": 0.25, "toS": 0.35, "yFrom": -4, "yTo": 1, "marks": [{ "v": -1.915, "text": "約 −1.9 V" }, { "t": 0.296, "text": "OUT が −9 V に" }] },
+        "figure": { "kind": "wave", "show": "reference", "probes": ["入力"], "fromS": 0.25, "toS": 0.35, "yFrom": -4, "yTo": 1, "marks": [{ "v": -1.915, "text": "約 −1.9 V" }, { "t": 0.301, "text": "OUT が −9 V に" }] },
         "body": [
           "入力を拡大した図です。揺れのせいで、−1.9 V の高さを 3 回横切っています。",
           "でも、1 回目で OUT が −9 V になると、次に切り替わる高さは **+1.9 V** へ移ります。だから、残りの 2 回では切り替わりません。"
@@ -320,7 +320,7 @@
           {
             "label": "戻さない",
             "figure": { "kind": "wave", "show": "reference", "remove": ["p3"], "probes": ["入力", "OUT"], "yFrom": -10, "yTo": 10 },
-            "note": "0 V と比べるだけの比較器。切り替わりが約 0.045 秒早くなります。"
+            "note": "0 V と比べるだけの比較器。0 V の近くで何度も切り替わります。"
           },
           {
             "label": "10 kΩ で戻す",
@@ -329,7 +329,7 @@
           }
         ],
         "body": [
-          "この入力は 0 V をちょうど 1 回で通り過ぎるので、戻さなくても切り替わりは 1 回です。揺れがもっと大きいと、0 V の近くで何度も切り替わります。"
+          "戻さないと、入力が 0 V を通るころに 3 回ずつ切り替わります。戻すと **1 回ずつ**です。切り替わる高さの幅(約 3.8 V)が、揺れの幅(2 V)より広いからです。"
         ]
       }
     ]

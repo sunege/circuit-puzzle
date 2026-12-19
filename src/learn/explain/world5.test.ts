@@ -83,21 +83,23 @@ describe('id 128・28・129(ステージ 42〜44)', () => {
 });
 
 describe('id 29・130(ステージ 45・46)', () => {
-  it('id 29: 切り替わりは 0.296 秒。+ は約 0.4 V から約 −3 V へ', () => {
+  it('id 29: 切り替わりは 0.301 秒。+ は約 0.3 V から約 −3 V へ', () => {
     const points: Marker[] = [{ label: '+', x: 7, y: 6 }];
-    expect(crossings(29, 'OUT', 0)[0]).toBeCloseTo(0.296, 3);
-    expect(at(29, '入力', 0.296)).toBeCloseTo(-1.92, 1);
-    expect(at(29, '+', 0.29, { points })).toBeCloseTo(0.4, 1);
-    expect(at(29, '+', 0.3, { points })).toBeCloseTo(-3, 1);
+    expect(crossings(29, 'OUT', 0)[0]).toBeCloseTo(0.301, 3);
+    expect(at(29, '入力', 0.299)).toBeCloseTo(-1.6, 1);
+    expect(at(29, '入力', 0.325)).toBeCloseTo(-1.7, 1);
+    expect(at(29, '+', 0.299, { points })).toBeCloseTo(0.3, 1);
+    expect(at(29, '+', 0.325, { points })).toBeCloseTo(-3, 1);
   });
   it('id 29: 入力は −1.9 V を 3 回横切るが、OUT は 1 回だけ切り替わる', () => {
     const inside = (t: number): boolean => t > 0.25 && t < 0.35;
     expect(crossings(29, '入力', (-9 * 10) / 47).filter(inside)).toHaveLength(3);
     expect(crossings(29, 'OUT', 0).filter(inside)).toHaveLength(1);
   });
-  it('id 29: 戻さないと 0.251 秒で 1 回だけ。10 kΩ で戻すと 9 V のまま', () => {
-    expect(crossings(29, 'OUT', 0, { remove: ['p3'] })).toHaveLength(3);
-    expect(crossings(29, 'OUT', 0, { remove: ['p3'] })[0]).toBeCloseTo(0.251, 3);
+  it('id 29: 戻さないと 0 V を通るころに 3 回ずつ、戻すと 1 回ずつ。10 kΩ で戻すと 9 V のまま', () => {
+    const counts = (times: number[]): number[] => [0.25, 0.5, 0.75].map((s) => times.filter((t) => Math.abs(t - s) < 0.06).length);
+    expect(counts(crossings(29, 'OUT', 0, { remove: ['p3'] }))).toEqual([3, 3, 3]);
+    expect(counts(crossings(29, 'OUT', 0))).toEqual([1, 1, 1]);
     expect(line(29, 'OUT', { set: { p3: 10000 } }).min).toBeCloseTo(9, 2);
   });
   it('id 130: 約 7.2 Hz・約 2.2 V。2 個とも 1 µF で約 16 Hz', () => {

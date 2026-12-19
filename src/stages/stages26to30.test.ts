@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { removeWire, withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
+import { readProbe } from '../sim/probe';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
 import { withoutKit } from './kitFixture';
@@ -29,6 +30,9 @@ const notPassed = (stage: StageDef, board: BoardState): number => {
 };
 
 const range = (s: ArrayLike<number>): { min: number; max: number } => ({ min: Math.min(...Array.from(s)), max: Math.max(...Array.from(s)) });
+
+/** 0 V をまたいで切り替わった回数 */
+const flips = (s: ArrayLike<number>): number => Array.from(s).filter((v, i, a) => i > 0 && a[i - 1]! < 0 !== v < 0).length;
 
 describe('面 26〜30 の想定解', () => {
   for (const id of [26, 27, 28, 29, 30]) {
@@ -89,8 +93,10 @@ describe('面 26〜30 の仕様値', () => {
     expect(s[10]).toBeLessThan(s[5]);
   });
 
-  it('面 29: OUT は ±9 V の方形波', () => {
-    const { min, max } = range(getTarget(getStage(29)).samples[0]);
+  it('面 29: OUT は ±9 V の方形波で、1 秒に 3 回だけ切り替わる', () => {
+    const s = getTarget(getStage(29)).samples[0];
+    expect(flips(s)).toBe(3);
+    const { min, max } = range(s);
     expect(max).toBeCloseTo(9, 2);
     expect(min).toBeCloseTo(-9, 2);
   });
@@ -132,7 +138,7 @@ describe('面 26〜30 の通らないこと', () => {
     }
   });
 
-  it('面 29: 比較器だけ(入力を + へ直結、− は GND)は passed でない', () => {
+  it('面 29: 比較器だけ(入力を + へ直結、− は GND)は 9 回切り替わり、passed でない', () => {
     const stage = getStage(29);
     const comparator = build(
       stage,
@@ -140,6 +146,13 @@ describe('面 26〜30 の通らないこと', () => {
       [wire('w1', [3, 10], [3, 6]), wire('w2', [3, 6], [7, 6]), wire('w3', [10, 5], [11, 5]), wire('w4', [7, 4], [1, 4]), wire('w5', [1, 4], [1, 12])],
     );
     expect(notPassed(stage, comparator)).toBeGreaterThan(0.3);
+    const { sim, probes } = evaluateBoard(stage, comparator);
+    expect(flips(readProbe(sim!, probes[0]!))).toBe(9);
+  });
+
+  it('面 29: 戻す側を 100 kΩ にした回路(切り替わる高さ ±0.9 V)は passed でない', () => {
+    const stage = getStage(29);
+    expect(notPassed(stage, withValue(solution(stage), 'p3', 100000))).toBeGreaterThan(0.2);
   });
 
   it('面 30: 22 µF を 10 µF にした回路(周期が約半分)は passed でない', () => {
