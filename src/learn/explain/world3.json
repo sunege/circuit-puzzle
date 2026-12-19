@@ -1,0 +1,360 @@
+[
+  {
+    "stage": 16,
+    "summary": "コイルが電流の急な変化を止めるので、電流が 0.1 秒の時定数でゆっくり 50 mA に近づきます。",
+    "cards": [
+      {
+        "title": "考え方: 電流を急に変えさせない",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "callouts": [{ "part": "p1", "text": "最後の電流を決める" }, { "part": "p2", "text": "急な変化を止める" }]
+        },
+        "body": [
+          "**コイル**(インダクタ)は、電流を急に変えさせない部品です。管の中の重い水車のように、回り始めはゆっくりで、回り出すと止まりにくくなります。",
+          "コンデンサは電圧を、コイルは**電流を**、急に変えさせません。電流をゆっくり増やしたいので、電流の通り道にコイルを入れます。"
+        ]
+      },
+      {
+        "title": "組み方: 抵抗と一列につなぐ",
+        "compare": [
+          {
+            "label": "閉じた直後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.51, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "電流はまだ約 5 mA。5 V のうち約 4.5 V がコイルにかかっています。"
+          },
+          {
+            "label": "0.1 秒後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.6, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "約 32 mA。抵抗に約 3.2 V がかかり、コイルの分は約 1.8 V に減りました。"
+          },
+          {
+            "label": "1 秒後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.5, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "note": "約 50 mA。5 V がほぼ全部抵抗にかかり、コイルはただの線と同じです。"
+          }
+        ],
+        "body": [
+          "コイルにかかる電圧が大きいほど、電流は速く増えます。電流が増えると抵抗にかかる電圧が増え、コイルの分が減るので、だんだんゆっくりになります。"
+        ]
+      },
+      {
+        "title": "確かめる: コイルを変えると?",
+        "compare": [
+          {
+            "label": "10 H",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["電流"], "yFrom": 0, "yTo": 0.06, "marks": [{ "t": 0.6, "v": 0.0317, "text": "0.1 秒後" }] },
+            "note": "想定解。0.1 秒で 50 mA の約 63%(約 32 mA)に届きます。"
+          },
+          {
+            "label": "1 H",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 1 }, "probes": ["電流"], "yFrom": 0, "yTo": 0.06 },
+            "note": "時定数は 0.01 秒。ほとんどすぐに 50 mA になります。"
+          }
+        ],
+        "body": [
+          "コイルの時定数は、インダクタンス ÷ 抵抗です。10 H ÷ 100 Ω = **0.1 秒**。コンデンサとは逆に、抵抗が大きいほど短くなります。",
+          "最後の電流は 5 V ÷ 100 Ω = 50 mA で、コイルを替えても変わりません。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 17,
+    "summary": "スイッチが切れたあとも、コイルの電流がダイオードを通って回り続け、ゆっくり減っています。",
+    "points": [{ "label": "コイルの左", "x": 4, "y": 8 }],
+    "cards": [
+      {
+        "title": "考え方: 電流に逃げ道を作る",
+        "compare": [
+          {
+            "label": "切る前",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.9, "highlight": ["p1"], "readings": true, "flow": true },
+            "note": "コイルに約 90 mA。ダイオードには逆向きの電圧がかかり、電流は通りません。"
+          },
+          {
+            "label": "切ったあと",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.05, "highlight": ["p1"], "readings": true, "flow": true },
+            "note": "0.05 秒後で約 49 mA。電池を通らず、GND からダイオードを通ってコイルへ戻ります。"
+          }
+        ],
+        "body": [
+          "[[面:16]] のコイルは、電流が減るときも急な変化を止めます。スイッチが切れても流れ続けられる道を、ダイオードで作ります。",
+          "減る速さの目安は、同じ 10 H ÷ 100 Ω = **0.1 秒**です。ダイオードで電圧が下がる分だけ、少し早く減ります。"
+        ]
+      },
+      {
+        "title": "確かめる: 逃げ道がないと?",
+        "compare": [
+          {
+            "label": "電流: あり",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["電流"], "yFrom": 0, "yTo": 0.1 },
+            "note": "想定解。切れてから 0.1 秒で約 26 mA になり、なめらかに 0 へ近づきます。"
+          },
+          {
+            "label": "電流: なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p1"], "probes": ["電流"], "yFrom": 0, "yTo": 0.1 },
+            "note": "ダイオードがないと、切れた瞬間に 0 になります。"
+          },
+          {
+            "label": "電圧: あり",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["コイルの左"], "fromS": 0.98, "toS": 1.02, "yFrom": -2000, "yTo": 200 },
+            "note": "コイルの左の電圧。9 V から約 −1.6 V へ下がるだけです。"
+          },
+          {
+            "label": "電圧: なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p1"], "probes": ["コイルの左"], "fromS": 0.98, "toS": 1.02, "yFrom": -2000, "yTo": 200 },
+            "note": "切れた瞬間に、約 −1800 V まで跳びます。"
+          }
+        ],
+        "body": [
+          "電流の変わり方が急なほど、コイルは大きな電圧を出します。シミュレータでは 0.5 ms で電流が消えるので、10 H × 0.09 A ÷ 0.0005 秒 = **約 1800 V** です。実物では、スイッチのすき間に火花が飛びます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 34,
+    "summary": "コイルの電流が 0 V で止まれずに行き過ぎるので、コンデンサの電圧が揺れています。",
+    "cards": [
+      {
+        "title": "考え方: 行き過ぎて、戻る",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "callouts": [{ "part": "p1", "text": "5 V をためておく" }, { "part": "p2", "text": "電流を続ける" }, { "part": "p3", "text": "揺れを減らす" }]
+        },
+        "body": [
+          "ためた電気を抵抗だけで逃がすと、[[面:7]] のように 0 V へ近づいて終わります。",
+          "コイルを通すと、0 V になっても**電流が急に止まれません**。流れ続けた電流がコンデンサに反対向きの電圧をため、また戻ってきます。これが揺れです。"
+        ]
+      },
+      {
+        "title": "確かめる: 容量で速さが変わる",
+        "compare": [
+          {
+            "label": "10 µF",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.4, "yFrom": -6, "yTo": 6 },
+            "note": "想定解。1 秒に約 16 回揺れます。最初の谷は約 −4.2 V です。"
+          },
+          {
+            "label": "100 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 0.0001 }, "probes": ["OUT"], "fromS": 0.4, "yFrom": -6, "yTo": 6 },
+            "note": "1 秒に約 5 回。たまっている電気が多く、出し入れに時間がかかります。"
+          }
+        ],
+        "body": [
+          "容量が小さいほど、早く空になって早く反対側へたまるので、速く揺れます。容量を 1/10 にすると、約 3.2 倍の速さです(計算は「学ぶ」の [[c5-lc]])。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 18,
+    "summary": "コンデンサとコイルが電気をやり取りして揺れ、そのたびに抵抗が揺れを小さくしています。",
+    "cards": [
+      {
+        "title": "考え方: ゆっくり揺らす",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p1"]
+        },
+        "body": [
+          "[[面:34]] と同じ、コンデンサ・コイル・抵抗の輪です。目標の約 5 Hz は 1 往復が約 0.2 秒で、[[面:34]] より約 3 倍ゆっくりです。",
+          "揺れの速さは**インダクタンス × 容量**で決まり、大きいほどゆっくりになります。10 H のまま、容量を 10 µF の 10 倍の 100 µF にします。"
+        ]
+      },
+      {
+        "title": "組み方 1: 先に 5 V をためる",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "remove": ["p2", "p3"], "removeWires": ["w2"],
+          "highlight": ["p1"],
+          "readings": true, "atS": 0.3
+        },
+        "body": [
+          "コンデンサを OUT と GND の間に置きます。0.5 秒までは、切替スイッチが電池の側につながっています。",
+          "充電の時定数は 10 Ω × 100 µF = 0.001 秒なので、すぐに 5 V までたまります。この電気が、あとの揺れのもとになります。"
+        ]
+      },
+      {
+        "title": "組み方 2: コイルの側へ放す",
+        "compare": [
+          {
+            "label": "① 流れ出す",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.505, "highlight": ["p2", "p3"], "readings": true, "flow": true },
+            "note": "0.505 秒。約 5 V のコンデンサから、コイルへ電流が流れ始めます。"
+          },
+          {
+            "label": "② 止まれない",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.555, "highlight": ["p2", "p3"], "readings": true, "flow": true },
+            "note": "0.555 秒。コンデンサはほぼ空ですが、コイルには約 12 mA が流れ続けています。"
+          },
+          {
+            "label": "③ 反対向き",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.6, "highlight": ["p2", "p3"], "readings": true, "flow": true },
+            "note": "0.6 秒。電流が止まり、コンデンサには反対向きに約 −3.0 V がたまりました。"
+          },
+          {
+            "label": "④ 戻る",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.65, "highlight": ["p2", "p3"], "readings": true, "flow": true },
+            "note": "0.65 秒。今度は逆向きの電流が流れ、0.7 秒に約 1.8 V の山になります。"
+          }
+        ],
+        "body": [
+          "切替スイッチの上の端子から、コイルと抵抗を一列につないで GND へ戻します。"
+        ]
+      },
+      {
+        "title": "確かめる: 減り方を決めるもの",
+        "compare": [
+          {
+            "label": "10 H",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.4, "yFrom": -6, "yTo": 6 },
+            "note": "想定解。5 → −3.0 → 1.8 → −1.1 V と、半往復ごとに約 6 割になります。"
+          },
+          {
+            "label": "1 H",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 1 }, "probes": ["OUT"], "fromS": 0.4, "yFrom": -6, "yTo": 6 },
+            "note": "速く動きますが、約 −0.8 V まで行き過ぎただけで、ほぼ止まります。"
+          }
+        ],
+        "body": [
+          "電流が抵抗を通るたびに、電気の勢いが熱になって逃げるので、揺れは小さくなります。",
+          "同じ 100 Ω でも、コイルが小さいと電流を続ける力が弱く、早く止まります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 19,
+    "summary": "コイルが 50 Hz の細かい波を止め、残りをコンデンサが GND へ逃がしています。",
+    "points": [{ "label": "入力", "x": 6, "y": 7 }],
+    "cards": [
+      {
+        "title": "考え方: 速い波だけを止める",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p2"],
+          "callouts": [{ "part": "p1", "text": "速い波を止める" }]
+        },
+        "body": [
+          "[[面:12]] のローパスフィルタの抵抗を、コイルに替えた形です。負荷が 100 Ω と小さいので、抵抗を使うと分圧になり、残したい波まで小さくなります。",
+          "コイルが止めるのは**急な変化**だけです。ゆっくりの 4 Hz は通し、細かい 50 Hz は通しにくくします。"
+        ]
+      },
+      {
+        "title": "組み方: 止めて、逃がす",
+        "compare": [
+          {
+            "label": "コイルだけ",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p2"], "probes": ["OUT", "入力"], "yFrom": -4, "yTo": 4 },
+            "note": "50 Hz の波の振幅は、1 V から約 0.3 V に減りました。まだギザギザが残ります。"
+          },
+          {
+            "label": "両方",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT", "入力"], "yFrom": -4, "yTo": 4 },
+            "note": "コンデンサも置くと約 0.08 V。4 Hz の波は約 2 V のまま残ります。"
+          }
+        ],
+        "body": [
+          "入力と OUT の間にコイルを入れて、細かい波を止めます。通り抜けた分は、OUT と GND の間のコンデンサが受け止めます。",
+          "コンデンサの電圧は急に変われないので、細かい波では OUT がほとんど動きません。"
+        ]
+      },
+      {
+        "title": "確かめる: 値はどう決める?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": -4, "yTo": 4 },
+            "note": "1 H と 100 µF。細かい波だけが消えます。"
+          },
+          {
+            "label": "コイル 10 H",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 10 }, "probes": ["OUT"], "yFrom": -4, "yTo": 4 },
+            "note": "止める力が強すぎて、残したい 4 Hz の波も約 0.8 V に減ります。"
+          },
+          {
+            "label": "10 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 0.00001 }, "probes": ["OUT"], "yFrom": -4, "yTo": 4 },
+            "note": "逃がしきれず、50 Hz の波が約 0.3 V 残ります。"
+          }
+        ],
+        "body": [
+          "コイルとコンデンサの**揺れる速さ**が境目です。それより遅い波は通り、速い波は通りません。",
+          "1 H × 100 µF は、[[面:34]] の 10 H × 10 µF と同じ値なので約 16 Hz。4 Hz と 50 Hz の間に入ります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 20,
+    "summary": "コンデンサで平らにした電圧に残る揺れを、コイルと 2 個目のコンデンサが約 0.02 V まで減らしています。",
+    "points": [{ "label": "コイルの手前", "x": 6, "y": 8 }],
+    "cards": [
+      {
+        "title": "考え方: ならしてから、こし取る",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "callouts": [{ "part": "p2", "text": "折り返す" }, { "part": "p6", "text": "揺れを止める" }]
+        },
+        "body": [
+          "[[面:10]] のブリッジと平滑の後ろに、[[面:19]] の LC ローパスフィルタをつなぎます。",
+          "平滑のあとのリップルは、直流に 20 Hz の細かい波が混ざったものです。だから、細かい波を取り除く回路で消せます。コンデンサ・コイル・コンデンサの並びを **π 型**といいます。"
+        ]
+      },
+      {
+        "title": "組み方 1: ブリッジでためる",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "remove": ["p6", "p7"], "removeWires": ["w3", "w5"],
+          "highlight": ["p1", "p2", "p3", "p4", "p5"],
+          "flow": true, "atS": 0.025
+        },
+        "body": [
+          "まず、[[面:10]] と同じように、折り返した山を 1 mF(1000 µF)のコンデンサにためます。",
+          "これだけで負荷につなぐと、リップルは約 0.17 V です。目標の 0.05 V 以内にするには、1/3 以下に減らす必要があります。"
+        ]
+      },
+      {
+        "title": "組み方 2: コイルとコンデンサ",
+        "figure": {
+          "kind": "circuit", "show": "reference",
+          "highlight": ["p6", "p7"], "hideValue": ["p5"],
+          "flow": true, "readings": true
+        },
+        "body": [
+          "コイルは変わらない電流をそのまま通し、揺れだけを止めます。残りは 2 個目のコンデンサが受け止めます。",
+          "1 H × 1000 µF は、[[面:18]] の 10 H × 100 µF と同じ値なので、揺れる速さは約 5 Hz。リップルの 20 Hz よりずっと遅いので、リップルは通りません。"
+        ]
+      },
+      {
+        "title": "確かめる: リップルを比べる",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT", "コイルの手前"], "fromS": 1, "yFrom": 4.2, "yTo": 4.9 },
+            "note": "コイルの手前の約 0.19 V が、OUT では約 0.02 V になります。"
+          },
+          {
+            "label": "2 個目なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p7"], "probes": ["OUT"], "fromS": 1, "yFrom": 4.2, "yTo": 4.9 },
+            "note": "約 0.16 V。コイルを足しただけでは、ほとんど減りません。"
+          },
+          {
+            "label": "100 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p7": 0.0001 }, "probes": ["OUT"], "fromS": 1, "yFrom": 4.2, "yTo": 4.9 },
+            "note": "2 個目が 100 µF。約 16 Hz で揺れやすく、20 Hz に近いので約 0.24 V に増えます。"
+          },
+          {
+            "label": "コイル 10 H",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p6": 10 }, "probes": ["OUT"], "fromS": 1, "yFrom": 4.2, "yTo": 4.9 },
+            "note": "電源を入れたときの大きくゆっくりした揺れが、なかなか収まりません。"
+          }
+        ],
+        "body": [
+          "縦軸は 4.2 V から 4.9 V までを拡大しています。"
+        ]
+      }
+    ]
+  }
+]
