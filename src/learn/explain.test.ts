@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { allStages } from '../stages';
 import { evaluateBoard } from '../stages/evaluate';
-import { allExplains, explainOf, explainStage } from './explain';
+import { allExplains, explainOf, explainStage, loadAllExplains } from './explain';
 import { figureBoard } from './figure';
 import { figureStage } from './figureStage';
 import { spectrumFigureData } from './spectrum';
 import { getLessonStage } from './stages';
 import { cardFigures } from './validateExplain';
 import { waveFigureData } from './wave';
+
+await loadAllExplains();
 
 describe('登録した解説', () => {
   it('全部の面に解説がある', () => {

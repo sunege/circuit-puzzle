@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { explainTry } from '../explainTry';
 import type { ExplainChange } from '../explainTry';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 /** 想定解を変えて計算した、測定点 label の時刻 t の値(電圧は V、電流は mA) */
 function at(stageId: number, label: string, change: ExplainChange = {}, t = 0.5): number {

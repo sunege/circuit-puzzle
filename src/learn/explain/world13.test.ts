@@ -8,6 +8,9 @@ import { explainTry } from '../explainTry';
 import type { ExplainChange } from '../explainTry';
 import { figureBoard } from '../figure';
 import { simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 /** 点・測定点 1 つの、範囲の最大・最小と、時刻 [s] ごとの値 */
 function line(stageId: number, label: string, change: ExplainChange = {}) {

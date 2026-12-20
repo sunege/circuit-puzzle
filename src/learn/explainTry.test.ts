@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { explainTry } from './explainTry';
+import { loadAllExplains } from './explain';
+
+await loadAllExplains();
 
 const out = (r: ReturnType<typeof explainTry>, label = 'OUT'): (typeof r.series)[number] => r.series.find((s) => s.label === label)!;
 

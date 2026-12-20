@@ -7,6 +7,9 @@ import { explainStage } from '../explain';
 import type { CircuitFigure } from '../types';
 import { withPoints } from '../validateExplain';
 import { figureSim, simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 type Line = { times: ArrayLike<number>; values: ArrayLike<number> };
 

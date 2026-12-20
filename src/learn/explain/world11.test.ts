@@ -13,6 +13,9 @@ import type { ExplainChange } from '../explainTry';
 import { evalExpr, parseExpr } from '../expr';
 import { figureBoard } from '../figure';
 import { simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 /** 落ち着いたあと(2 ms から)の最大・最小・平均 */
 function line(stageId: number, label: string, change: ExplainChange = {}) {

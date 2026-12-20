@@ -5,6 +5,9 @@ import { explainTry } from '../explainTry';
 import type { ExplainChange } from '../explainTry';
 import type { WaveFigure } from '../types';
 import { figureSim, simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 /** 見比べの選択肢 label の、1 秒より後の OUT の最大・最小 */
 function outRange(stageId: number, label: string): { max: number; min: number } {

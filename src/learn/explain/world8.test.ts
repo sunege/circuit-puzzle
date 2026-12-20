@@ -7,6 +7,9 @@ import { explainTry } from '../explainTry';
 import type { ExplainChange } from '../explainTry';
 import { figureBoard } from '../figure';
 import { simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 /** 真理値表の 4 行(A・B が 1・1 → 1・0 → 0・1 → 0・0)を読む時刻。 */
 const ROWS = [0.25, 0.75, 1.25, 1.75];

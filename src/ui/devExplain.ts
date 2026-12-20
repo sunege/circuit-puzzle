@@ -1,5 +1,5 @@
 // 開発用の、解説を書くための道具(T344)。main.ts が開発時だけ動的に読む(本番のビルドには入らない)。
-import { allExplains } from '../learn/explain';
+import { allExplains, loadAllExplains } from '../learn/explain';
 import type { ExplainCard, ExplainDef } from '../learn/explain';
 import type { LessonFigure } from '../learn/types';
 import { getStage } from '../stages';
@@ -10,7 +10,14 @@ import { sheetDock } from './layout';
 import { figureEl } from './screens/learnFigure';
 import { blockEl, inline } from './screens/learnText';
 
-export { explainTry } from '../learn/explainTry';
+import { explainTry as explainTryNow } from '../learn/explainTry';
+import type { ExplainChange, ExplainTryResult } from '../learn/explainTry';
+
+/** 想定解を変えて測る(全ワールドの解説を読んでから)。 */
+export async function explainTry(stageId: number, change?: ExplainChange): Promise<ExplainTryResult> {
+  await loadAllExplains();
+  return explainTryNow(stageId, change);
+}
 
 interface Page {
   worldId: number;
@@ -82,13 +89,14 @@ function close(): void {
 }
 
 /** そのワールドの解説の全カードを、本物のシートと同じ幅で縦に並べて重ねる。同じワールドでもう一度呼ぶと閉じる。描き終えたら図の数を返す。 */
-export function explainPage(worldId: number): Promise<string> {
+export async function explainPage(worldId: number): Promise<string> {
+  await loadAllExplains();
   const same = page?.worldId === worldId;
   close();
-  if (same) return Promise.resolve('閉じました');
+  if (same) return '閉じました';
   const world = WORLDS.find((w) => w.id === worldId);
   const defs = allExplains().filter((d) => world?.stages.includes(d.stage));
-  if (defs.length === 0) return Promise.resolve(`ワールド ${worldId} の解説はありません`);
+  if (defs.length === 0) return `ワールド ${worldId} の解説はありません`;
 
   const queue: Draw[] = [];
   const closeButton = h('button', { class: 'btn', type: 'button' }, '閉じる');

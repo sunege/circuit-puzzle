@@ -10,6 +10,9 @@ import { parseExpr } from '../expr';
 import { figureBoard } from '../figure';
 import { plotSamples } from '../plot';
 import { figureSim, simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 type Change = Pick<ExplainChange, 'set' | 'remove'>;
 

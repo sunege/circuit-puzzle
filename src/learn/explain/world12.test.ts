@@ -16,6 +16,9 @@ import { spectrumFigureData } from '../spectrum';
 import { figureStage } from '../figureStage';
 import type { PlotFigure, SpectrumFigure } from '../types';
 import { simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 /** 落ち着いたあと(12 ms から)の最大・最小・平均 */
 function line(stageId: number, label: string, change: ExplainChange = {}) {

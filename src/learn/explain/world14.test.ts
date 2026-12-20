@@ -9,6 +9,9 @@ import type { ExplainChange } from '../explainTry';
 import { evalExpr, parseExpr } from '../expr';
 import { figureBoard } from '../figure';
 import { simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 /** 想定解(部品を外す・値を替える)の波と、部品の電流 [mA] */
 function run(stageId: number, change: Pick<ExplainChange, 'remove' | 'set'> = {}) {

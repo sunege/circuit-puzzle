@@ -8,6 +8,9 @@ import { explainStage } from '../explain';
 import type { ExplainChange } from '../explainTry';
 import { figureBoard } from '../figure';
 import { simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 const mean = (v: readonly number[]): number => v.reduce((a, b) => a + b, 0) / v.length;
 const span = (v: readonly number[]): number => Math.max(...v) - Math.min(...v);

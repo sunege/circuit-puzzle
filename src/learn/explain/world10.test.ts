@@ -9,6 +9,9 @@ import { explainTry } from '../explainTry';
 import type { ExplainChange } from '../explainTry';
 import { figureBoard } from '../figure';
 import { simSeries } from '../wave';
+import { loadAllExplains } from '../explain';
+
+await loadAllExplains();
 
 function line(stageId: number, label: string, change: ExplainChange = {}) {
   const found = explainTry(stageId, change).series.find((s) => s.label === label);
