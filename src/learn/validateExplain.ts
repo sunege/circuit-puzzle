@@ -88,11 +88,19 @@ function card(v: unknown, path: string, figureOf: (v: unknown, path: string) => 
     out.compare = list.map((x, i): ExplainCompare => {
       const p = `${path}.compare[${i}]`;
       const c = obj(x, p);
-      return {
+      const item: ExplainCompare = {
         label: limited(str(c.label, `${p}.label`), `${p}.label`, LABEL_MAX),
         figure: figureOf(c.figure, `${p}.figure`),
         note: limited(rich(c.note, `${p}.note`), `${p}.note`, NOTE_MAX),
       };
+      if (c.body !== undefined) {
+        const own = arr(c.body, `${p}.body`);
+        if (own.length < 1 || own.length > BODY_MAX) fail(`${p}.body`, `は 1〜${BODY_MAX} 個でなければなりません`);
+        item.body = own.map((b, j) => block(b, `${p}.body[${j}]`));
+        const len = item.body.reduce((n, b) => n + blockLength(b), 0);
+        if (len > BODY_TEXT_MAX) fail(`${p}.body`, `の文字は合計 ${BODY_TEXT_MAX} 文字までです(${len} 文字)`);
+      }
+      return item;
     });
   }
   const body = arr(o.body, `${path}.body`);

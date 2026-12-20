@@ -36,6 +36,7 @@ function cardEl(card: ExplainCard, n: string, queue: Draw[]): HTMLElement {
     h('div', { class: 'learn-tweak-options' }, h('span', { class: 'learn-tweak-option', 'aria-pressed': 'true' }, c.label)),
     figureSlot(c.figure, queue),
     h('p', {}, ...inline(c.note)),
+    ...(c.body ?? []).map(blockEl),
   ]);
   const box = h(
     'div',

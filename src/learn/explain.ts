@@ -14,6 +14,8 @@ export interface ExplainCompare {
   figure: LessonFigure;
   /** 図の下の一言。 */
   note: string;
+  /** この見比べを選んだときだけ、図の下に出す文(なければ出さない)。 */
+  body?: LessonBlock[];
 }
 
 export interface ExplainCard {

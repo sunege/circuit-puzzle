@@ -88,7 +88,7 @@
 
 パズルの面をクリアしたあとに見せるカード。仕様は `docs/spec/3.71-explain.md`。入口とシートは `ui-tools.md` の 8.11。
 
-- データ: `src/learn/explain/world<ワールドの id>.json`(面の並び順の配列)を置くだけで、`learn/explain.ts` が `import.meta.glob` で読む。型 `ExplainDef`・`ExplainCard`・`ExplainCompare` と、`explainOf(stageId)`・`allExplains()`・`explainStage(stageId)`(波形・スペクトルの図の面 = 面に `points` を足したもの)。初めて呼んだときに `[[面:id]]` などの参照を開いて検証する。
+- データ: `src/learn/explain/world<ワールドの id>.json`(面の並び順の配列)を置くだけで、`learn/explain.ts` が `import.meta.glob` で読む。型 `ExplainDef`・`ExplainCard`・`ExplainCompare`(見比べの 1 項目は `body?` を持てる。選んだときだけ図の下に出る文で、1〜3 個・160 文字まで)と、`explainOf(stageId)`・`allExplains()`・`explainStage(stageId)`(波形・スペクトルの図の面 = 面に `points` を足したもの)。初めて呼んだときに `[[面:id]]` などの参照を開いて検証する。
 - 検証: `learn/validateExplain.ts` の `parseExplains(raw, worldId)`(文字数・個数・並び順・想定解の部品が `highlight` か `callouts` に出る、など)。文字数は `textLength`(`**`・`$`・波かっこは数えず、式の命令は 1 文字)。`body` の合計は表・式も数える。`cardFigures(card)` はカードの図の全部(見比べ・並べた図の中も)。`summary` と `note` でも強調と式が使える。
 - 図の検証: `validate.ts` の `figure(v, path, stageOf?)`。`stageOf: StageOf`(`(id, path, kind) => StageDef`)を省くと単元の面だけ(`lessonStage`)。`set` の値は `constraintsOf(stage).allowedValues` にあるもの(部品セットの面はセットの値だけ)。
 - 描く側が図の面を引くのは `learn/figureStage.ts` の `figureStage(fig)` だけ(単元の面 → `getLessonStage`、パズルの面の波形・スペクトル → `explainStage`、回路 → `getStage`)。読み込みの向きは `figureStage → explain → chapters → validate → stages`。`learn/stages.ts`・`validate.ts` から `explain.ts` を読まない(輪になる)。

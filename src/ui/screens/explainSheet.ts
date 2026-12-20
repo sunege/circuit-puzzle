@@ -60,6 +60,7 @@ function figureSlot(): { el: HTMLElement; show(figure: LessonFigure): void } {
 function compareEl(items: readonly ExplainCompare[]): HTMLElement {
   const slot = figureSlot();
   const note = h('p', { role: 'status' });
+  const own = h('div', {});
   const buttons = items.map((item, i) => {
     const b = h('button', { class: 'learn-tweak-option', type: 'button' }, item.label);
     b.addEventListener('click', () => select(i));
@@ -69,9 +70,10 @@ function compareEl(items: readonly ExplainCompare[]): HTMLElement {
     buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
     slot.show(items[i].figure);
     note.replaceChildren(...inline(items[i].note));
+    own.replaceChildren(...(items[i].body ?? []).map(blockEl));
   };
   select(0);
-  return h('div', {}, h('div', { class: 'learn-tweak-options' }, ...buttons), slot.el, note);
+  return h('div', {}, h('div', { class: 'learn-tweak-options' }, ...buttons), slot.el, note, own);
 }
 
 export function showExplain(host: HTMLElement, opts: ExplainOptions): Sheet {
