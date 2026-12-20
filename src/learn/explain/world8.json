@@ -798,5 +798,765 @@
         ]
       }
     ]
+  },
+  {
+    "stage": 68,
+    "summary": "左の NAND が「両方 1」のときだけ上下の門を閉じ、OUT を 0 に変えています。",
+    "cards": [
+      {
+        "title": "考え方: 「両方 1」だけを除く",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3", "p4"],
+          "callouts": [{"part": "p1", "text": "両方 1 なら 0"}, {"part": "p4", "text": "まとめる"}],
+          "hideValue": ["a1", "b1", "r9"],
+          "tagOut": ["A"]
+        },
+        "body": ["XOR は、「どちらかが 1」から「両方 1」を除いたものです。", "左の NAND が「両方 1」を見つけて 0 を出します。そのときだけ、上下の NAND の働きを止めます。"]
+      },
+      {
+        "title": "道具: NAND は門になる",
+        "figure": {
+          "kind": "table",
+          "head": ["片方", "もう片方", "出力", "門"],
+          "rows": [["0", "0", "1", "閉じる"], ["0", "1", "1", "閉じる"], ["1", "0", "1", "開く"], ["1", "1", "0", "開く"]],
+          "inputs": 2
+        },
+        "body": ["片方の入力が 0 だと、もう片方が何でも出力は 1 のままです。これを**門が閉じる**と呼びます。", "片方が 1 だと、もう片方が逆になって出ます。これを**門が開く**と呼びます。"]
+      },
+      {
+        "title": "組み方: 左の NAND で門を動かす",
+        "compare": [
+          {
+            "label": "A 1・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A"]
+            },
+            "note": "左が 0 を出し、上下の門が閉じます。どちらも 1 なので、OUT は 0 です。"
+          },
+          {
+            "label": "A 1・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A"]
+            },
+            "note": "左は 1 で、門は開いています。上が A の 1 を逆にした 0 を出し、OUT は 1 です。"
+          },
+          {
+            "label": "A 0・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A"]
+            },
+            "note": "左は 1 です。今度は下が B の 1 を逆にした 0 を出し、OUT は 1 です。"
+          },
+          {
+            "label": "A 0・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A"]
+            },
+            "note": "左は 1 です。上下とも 0 を逆にした 1 を出すので、OUT は 0 です。"
+          }
+        ],
+        "body": ["右の NAND はまとめ役です。上と下のどちらかから 0 が来たら、OUT を 1 にします。図では、赤い配線が 1、青い配線が 0 です。"]
+      },
+      {
+        "title": "確かめる: 途中の値を表に足す",
+        "figure": {
+          "kind": "table",
+          "head": ["A", "B", "左", "上", "下", "OUT"],
+          "rows": [
+            ["1", "1", "0", "1", "1", "0"],
+            ["1", "0", "1", "0", "1", "1"],
+            ["0", "1", "1", "1", "0", "1"],
+            ["0", "0", "1", "1", "1", "0"]
+          ],
+          "inputs": 2,
+          "hl": [0]
+        },
+        "body": ["もし左がいつも 1 なら、残りの 3 個は「どちらかが 1」で 1 になる回路です。両方 1 の行も 1 になります。", "その 1 行だけを 0 に変えるのが、左の NAND の仕事です。"]
+      }
+    ]
+  },
+  {
+    "stage": 131,
+    "summary": "S が A の門と B の門を交代で開け、開いた門の値だけが OUT まで届いています。",
+    "cards": [
+      {
+        "title": "考え方: 門を 1 つずつ付ける",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3", "p4"],
+          "callouts": [{"part": "p1", "text": "A の門"}, {"part": "p3", "text": "B の門"}, {"part": "p2", "text": "S を逆に"}],
+          "hideValue": ["a1", "s1", "b1", "r9"],
+          "tagOut": ["A", "S"]
+        },
+        "body": [
+          "[[面:68]] で見たように、NAND は片方の入力で開け閉めできる門です。A と B に 1 つずつ付けます。",
+          "A の門には S を、B の門には S を逆にしたものを入れます。すると、いつも**片方だけ**が開きます。"
+        ]
+      },
+      {
+        "title": "組み方: 2 回逆にして元の形に",
+        "compare": [
+          {
+            "label": "S1・A1・B0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "s1", "b1", "r9"],
+              "tagOut": ["A", "S"]
+            },
+            "note": "A の門が開き、1 を逆にした 0 を出します。右でまた逆になり、OUT は A と同じ 1 です。"
+          },
+          {
+            "label": "S1・A0・B1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.125,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "s1", "b1", "r9"],
+              "tagOut": ["A", "S"]
+            },
+            "note": "A の門は 1 を出し、OUT は A と同じ 0 です。B は 1 でも、門が閉じていて届きません。"
+          },
+          {
+            "label": "S0・A1・B0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.875,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "s1", "b1", "r9"],
+              "tagOut": ["A", "S"]
+            },
+            "note": "今度は B の門が開き、OUT は B と同じ 0 です。A は 1 でも届きません。"
+          },
+          {
+            "label": "S0・A0・B1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.375,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "s1", "b1", "r9"],
+              "tagOut": ["A", "S"]
+            },
+            "note": "B の門が 1 を逆にした 0 を出し、OUT は B と同じ 1 です。"
+          }
+        ],
+        "body": ["開いた門は値を逆にします。右の NAND がもう一度逆にするので、OUT には**元の形**で出ます。閉じた門は 1 を出し、右の NAND を開けておきます。"]
+      },
+      {
+        "title": "まとめ: S で何が変わるか",
+        "figure": {
+          "kind": "table",
+          "head": ["S", "A の門", "B の門", "OUT"],
+          "rows": [["1", "A の逆", "1 のまま", "A"], ["0", "1 のまま", "B の逆", "B"]],
+          "inputs": 1
+        },
+        "body": [
+          "S を逆にせず両方の門へ入れると、S が 1 の間は両方開いて A と B が混ざり、0 の間は両方閉じて OUT は 0 のままです。",
+          "だから、入力を 2 つとも S につないだ NAND で S を逆にして、片方だけを開けます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 70,
+    "summary": "XOR が 1 の位を、NAND と NOT の組がけた上がりを、同じ A と B から別々に作っています。",
+    "cards": [
+      {
+        "title": "考え方: 位ごとに別の回路",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3"],
+          "callouts": [
+            {"part": "p1", "text": "1 の位"},
+            {"part": "p2", "text": "両方 1 なら 0"},
+            {"part": "p3", "text": "逆にする"}
+          ],
+          "hideValue": ["a1", "b1", "r8", "r9"],
+          "tagOut": ["A", "C"]
+        },
+        "body": [
+          "1 + 1 は、2 進数では 10 です。1 の位 S は「どちらか一方だけ 1」、2 の位 C は「両方 1」のときに 1 になります。",
+          "S は XOR の仕事です。[[面:68]] で NAND 4 個から作った回路が、1 個の部品になっています。"
+        ]
+      },
+      {
+        "title": "組み方: C は NAND をもう一度逆に",
+        "compare": [
+          {
+            "label": "1 + 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r8", "r9"],
+              "tagOut": ["A", "C"]
+            },
+            "note": "XOR は 0、左の NAND も 0 です。逆にした C は 1 で、答えは 10 です。"
+          },
+          {
+            "label": "1 + 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r8", "r9"],
+              "tagOut": ["A", "C"]
+            },
+            "note": "XOR は 1 です。左の NAND は 1 なので C は 0 で、答えは 01 です。"
+          },
+          {
+            "label": "0 + 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r8", "r9"],
+              "tagOut": ["A", "C"]
+            },
+            "note": "1 + 0 と同じで、S は 1、C は 0 です。"
+          },
+          {
+            "label": "0 + 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r8", "r9"],
+              "tagOut": ["A", "C"]
+            },
+            "note": "S も C も 0 で、答えは 00 です。"
+          }
+        ],
+        "body": ["NAND は「両方 1」のときだけ 0 で、C とはちょうど逆です。2 つの入力を同じ線につないだ NAND は NOT になるので、それでもう一度逆にします。"]
+      },
+      {
+        "title": "確かめる: 数として読む",
+        "figure": {
+          "kind": "table",
+          "head": ["A", "B", "NAND", "C", "S", "A + B"],
+          "rows": [
+            ["1", "1", "0", "1", "0", "2"],
+            ["1", "0", "1", "0", "1", "1"],
+            ["0", "1", "1", "0", "1", "1"],
+            ["0", "0", "1", "0", "0", "0"]
+          ],
+          "inputs": 2,
+          "hl": [0]
+        },
+        "body": [
+          "どの行も、C × 2 + S が A + B と同じです。",
+          "下のけたから上がってきた 1 は、まだ受け取れません。だから**半**加算器といいます。受け取れるようにするのが [[面:71]] です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 71,
+    "summary": "足し算を 2 回に分け、どちらかの回でけたが上がれば Cout を 1 にしています。",
+    "cards": [
+      {
+        "title": "考え方: 2 回に分けて足す",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3", "p4", "p5"],
+          "callouts": [
+            {"part": "p1", "text": "1 回目の和"},
+            {"part": "p3", "text": "2 回目の和"},
+            {"part": "p5", "text": "けた上がり"}
+          ],
+          "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+          "tagOut": ["A", "B"]
+        },
+        "body": [
+          "[[面:70]] の半加算器は、2 つの数しか足せません。3 つなら 2 回に分けます。まず A + B、次にその和と C です。",
+          "XOR と NAND の 1 組が、1 回の足し算です。左の組が 1 回目、右の組が 2 回目です。"
+        ]
+      },
+      {
+        "title": "組み方 1: 1 + 0 + 1 を追う",
+        "compare": [
+          {
+            "label": "1 回目",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B"]
+            },
+            "note": "A + B = 1 + 0。XOR の和は 1 です。けたは上がらず、左の NAND は 1 です。"
+          },
+          {
+            "label": "2 回目",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["p3", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B"]
+            },
+            "note": "その和 1 と C の 1 を足します。S は 0、けたが上がり、右の NAND は 0 です。"
+          }
+        ],
+        "body": ["NAND の 0 は「けたが上がった」の合図です。"]
+      },
+      {
+        "title": "組み方 2: けた上がりをまとめる",
+        "compare": [
+          {
+            "label": "1 + 1 + 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.375,
+              "highlight": ["p5"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B"]
+            },
+            "note": "1 回目で上がり、左の NAND が 0 を出します。Cout は 1 です。"
+          },
+          {
+            "label": "1 + 0 + 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["p5"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B"]
+            },
+            "note": "2 回目で上がり、右の NAND が 0 を出します。Cout は 1 です。"
+          },
+          {
+            "label": "1 + 0 + 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.875,
+              "highlight": ["p5"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B"]
+            },
+            "note": "どちらでも上がりません。2 本とも 1 なので、Cout は 0 です。"
+          }
+        ],
+        "body": [
+          "[[面:70]] では NAND を NOT で逆に戻しました。ここでは**逆のまま** 2 本を右下の NAND へ入れます。どちらかが 0 なら 1 が出るので、NOT が 2 個とも要りません。"
+        ]
+      },
+      {
+        "title": "確かめる: 途中の和を表に足す",
+        "figure": {
+          "kind": "table",
+          "head": ["A", "B", "C", "A+B の和", "S", "Cout"],
+          "rows": [
+            ["1", "1", "1", "0", "1", "1"],
+            ["1", "1", "0", "0", "0", "1"],
+            ["1", "0", "1", "1", "0", "1"],
+            ["1", "0", "0", "1", "1", "0"],
+            ["0", "1", "1", "1", "0", "1"],
+            ["0", "1", "0", "1", "1", "0"],
+            ["0", "0", "1", "0", "1", "0"],
+            ["0", "0", "0", "0", "0", "0"]
+          ],
+          "inputs": 3,
+          "hl": [0, 1]
+        },
+        "body": [
+          "どの行も、Cout × 2 + S が A・B・C の中の 1 の個数です。",
+          "1 回目で上がる行では、途中の和が 0 です。だから 2 回目は上がらず、けた上がりが 2 回重なることはありません。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 69,
+    "summary": "2 つの NAND が互いの出力を受け取り合い、入力が 1・1 に戻っても値を支え合っています。",
+    "cards": [
+      {
+        "title": "考え方: 出力を入力へ戻す",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2"],
+          "callouts": [{"part": "p1", "text": "Q を出す"}, {"part": "p2", "text": "Q̄ を出す"}],
+          "hideValue": ["r1", "r2", "r8", "r9"],
+          "tagOut": ["S̄", "R̄"]
+        },
+        "body": [
+          "同じ 1・1 でも出力が違うので、今の入力だけでは答えが決まりません。**今の出力**も材料に使います。",
+          "そこで、2 つの NAND の出力を、互いの入力へ戻します。Q̄ は「Q の反対」、S̄ と R̄ の線は「0 のとき働く」という印です。"
+        ]
+      },
+      {
+        "title": "組み方と確かめ: 押して、戻す",
+        "compare": [
+          {
+            "label": "S̄ を 0 に",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.45,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["r1", "r2", "r8", "r9"],
+              "tagOut": ["S̄", "R̄"]
+            },
+            "note": "上に 0 が入り、Q は 1 です。下は 2 つとも 1 なので、Q̄ は 0 です。"
+          },
+          {
+            "label": "S̄ を戻す",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.95,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["r1", "r2", "r8", "r9"],
+              "tagOut": ["S̄", "R̄"]
+            },
+            "note": "S̄ は 1 ですが、上にはまだ Q̄ の 0 が入っています。Q は 1 のままです。"
+          },
+          {
+            "label": "R̄ を 0 に",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.45,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["r1", "r2", "r8", "r9"],
+              "tagOut": ["S̄", "R̄"]
+            },
+            "note": "今度は下に 0 が入り、Q̄ は 1 です。上は 2 つとも 1 になり、Q は 0 です。"
+          },
+          {
+            "label": "R̄ を戻す",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.95,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["r1", "r2", "r8", "r9"],
+              "tagOut": ["S̄", "R̄"]
+            },
+            "note": "入力は同じ 1・1 ですが、下には Q の 0 が入っています。Q̄ は 1 のままです。"
+          }
+        ],
+        "body": ["0 が入った NAND は、もう片方が何でも 1 を出します。だから、押した側の出力が必ず 1 になります。"]
+      },
+      {
+        "title": "なぜ残る?: どちらでも落ち着く",
+        "figure": {
+          "kind": "table",
+          "head": ["今の Q", "今の Q̄", "次の Q", "次の Q̄"],
+          "rows": [["1", "0", "1", "0"], ["0", "1", "0", "1"]],
+          "inputs": 2,
+          "caption": "S̄ と R̄ が両方 1 のとき"
+        },
+        "body": [
+          "S̄ と R̄ が 1 の間、NAND はどちらも開いた門で、相手の出力を逆にするだけです。",
+          "Q が 1 なら Q̄ は 0、その 0 が Q を 1 に保ちます。Q が 0 でも同じように回ります。**どちらでもつじつまが合う**ので、先に決まったほうが残ります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 132,
+    "summary": "左の 2 つの門が、G が 1 の間だけ D を SR ラッチへ伝え、0 の間は覚えさせています。",
+    "cards": [
+      {
+        "title": "考え方: ラッチの前に門を付ける",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3", "p4"],
+          "callouts": [{"part": "p1", "text": "S̄ を作る"}, {"part": "p2", "text": "R̄ を作る"}, {"part": "p3", "text": "覚える"}],
+          "hideValue": ["a1", "g1", "r9"],
+          "tagOut": ["G"]
+        },
+        "body": [
+          "覚えるのは、[[面:69]] のラッチ(右の 2 個)です。1・1 を入れておけば、前の値を保ちます。",
+          "左の 2 個は、G で開け閉めする門です。G が 0 なら閉じて 1・1 を出します。G が 1 なら、D に合わせて片方だけ 0 を出します。"
+        ]
+      },
+      {
+        "title": "組み方: 下の門には S̄ を入れる",
+        "compare": [
+          {
+            "label": "G 1・D 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.9,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "g1", "r9"],
+              "tagOut": ["G"]
+            },
+            "note": "上の門だけが 0 を出します。S̄ を押したのと同じで、Q は 1 です。"
+          },
+          {
+            "label": "G 1・D 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.6,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "g1", "r9"],
+              "tagOut": ["G"]
+            },
+            "note": "上の門は 1、それを受けた下の門が 0 を出します。Q は 0 です。"
+          },
+          {
+            "label": "G 0・D 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.4,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "g1", "r9"],
+              "tagOut": ["G"]
+            },
+            "note": "門が閉じ、2 つとも 1 です。D は 0 ですが、Q は覚えた 1 のままです。"
+          },
+          {
+            "label": "G 0・D 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 3.4,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "g1", "r9"],
+              "tagOut": ["G"]
+            },
+            "note": "やはり 2 つとも 1 です。D は 1 ですが、Q は覚えた 0 のままです。"
+          }
+        ],
+        "body": ["下の門には、D の逆が要ります。門が開いている間、上の門の出力 S̄ はちょうど **D の逆**です。それを使えば、NOT を 1 個足さずにすみます。"]
+      },
+      {
+        "title": "確かめる: D と Q を並べる",
+        "figure": {
+          "kind": "pair",
+          "figures": [
+            {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["D"],
+              "yFrom": -1,
+              "yTo": 6,
+              "caption": "D",
+              "marks": [{"t": 1, "text": "G が 0 に"}, {"t": 2, "text": "G が 1 に"}, {"t": 3, "text": "G が 0 に"}]
+            },
+            {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["Q"],
+              "yFrom": -1,
+              "yTo": 6,
+              "caption": "Q",
+              "marks": [{"t": 1, "text": "G が 0 に"}, {"t": 2, "text": "G が 1 に"}, {"t": 3, "text": "G が 0 に"}]
+            }
+          ]
+        },
+        "body": ["G が 1 の間、Q は D と同じ形です。", "1 秒で G が 0 になったとき、D は 1 でした。3 秒のときは 0 でした。Q はその値のまま、D が変わっても動きません。"]
+      }
+    ]
+  },
+  {
+    "stage": 133,
+    "summary": "2 つのラッチが交互に開き、Q の反対の値が CK の 1 回ごとに 1 周しています。",
+    "cards": [
+      {
+        "title": "考え方: 交互に開く 2 つのドア",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1"],
+          "callouts": [{"part": "p1", "text": "CK を逆に"}, {"part": "g3", "text": "左のラッチ"}, {"part": "g7", "text": "右のラッチ"}],
+          "hideValue": ["a1", "r9"],
+          "tagOut": ["D1", "D2"]
+        },
+        "body": [
+          "Q を入れかえるには、Q の反対(Q̄2)を D1 へ戻します。でもラッチが 1 つだと、開いている間に何周もして止まりません。",
+          "そこでラッチを 2 つ続け、NAND で逆にした CK で**交互に**開けます。値は、CK が変わるたびに 1 つずつしか進めません。"
+        ]
+      },
+      {
+        "title": "組み方 1: 左は CK、右はその逆",
+        "compare": [
+          {
+            "label": "CK 1・左",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["g1", "g2", "g3", "g4"],
+              "potential": true,
+              "focus": ["g1", "g2", "g3", "g4"],
+              "tagOut": ["D1", "G1"]
+            },
+            "note": "G1 が 1 なので開いています。D1 の 1 が、Q1 まで進みます。"
+          },
+          {
+            "label": "CK 1・右",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["g5", "g6", "g7", "g8"],
+              "potential": true,
+              "focus": ["g5", "g6", "g7", "g8"],
+              "tagOut": ["D2", "G2"]
+            },
+            "note": "G2 は 0 で閉じています。D2 に 1 が来ていても、Q は 0 のままです。"
+          },
+          {
+            "label": "CK 0・左",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.875,
+              "highlight": ["g1", "g2", "g3", "g4"],
+              "potential": true,
+              "focus": ["g1", "g2", "g3", "g4"],
+              "tagOut": ["D1", "G1"]
+            },
+            "note": "G1 が 0 で閉じました。D1 が 0 に変わっても、Q1 は 1 のままです。"
+          },
+          {
+            "label": "CK 0・右",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.875,
+              "highlight": ["g5", "g6", "g7", "g8"],
+              "potential": true,
+              "focus": ["g5", "g6", "g7", "g8"],
+              "tagOut": ["D2", "G2"]
+            },
+            "note": "G2 が 1 で開きました。待っていた 1 が Q へ進みます。"
+          }
+        ],
+        "body": ["[[面:132]] のとおり、G が 1 のラッチは通し、0 のラッチは覚えています。"]
+      },
+      {
+        "title": "組み方 2: Q の反対を左へ戻す",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "atS": 0.875,
+          "highlight": ["p1"],
+          "potential": true,
+          "hideValue": ["a1", "r9"],
+          "callouts": [{"x": 12, "y": 1, "text": "Q̄2 を D1 へ"}],
+          "tagOut": ["D1", "D2"]
+        },
+        "body": [
+          "上を回る長い配線が、Q̄2 を D1 へ運びます。CK が 1 の間に左が受け取り、0 になった瞬間に右へ渡すので、Q が変わるのは**CK が 0 になるとき**だけです。",
+          {
+            "kind": "table",
+            "head": ["CK", "D1", "Q1", "Q"],
+            "rows": [["1", "1", "1", "0"], ["0", "0", "1", "1"], ["1", "0", "0", "1"], ["0", "1", "0", "0"]],
+            "inputs": 1
+          }
+        ]
+      },
+      {
+        "title": "確かめる: 2 回で 1 回",
+        "figure": {
+          "kind": "pair",
+          "figures": [
+            {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["CK"],
+              "yFrom": -1,
+              "yTo": 6,
+              "caption": "CK(2 Hz)",
+              "marks": [
+                {"t": 0.25, "text": "CK 0"},
+                {"t": 0.75, "text": "CK 0"},
+                {"t": 1.25, "text": "CK 0"},
+                {"t": 1.75, "text": "CK 0"}
+              ]
+            },
+            {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["Q"],
+              "yFrom": -1,
+              "yTo": 6,
+              "caption": "Q(1 Hz)",
+              "marks": [
+                {"t": 0.25, "text": "CK 0"},
+                {"t": 0.75, "text": "CK 0"},
+                {"t": 1.25, "text": "CK 0"},
+                {"t": 1.75, "text": "CK 0"}
+              ]
+            }
+          ]
+        },
+        "body": ["CK が 2 回くり返す間に、Q は 1 回です。2 Hz が 1 Hz になります。このように周波数を整数分の 1 にする回路を**分周回路**といいます。"]
+      }
+    ]
   }
 ]

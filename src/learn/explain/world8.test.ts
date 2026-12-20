@@ -23,8 +23,8 @@ function expectRows(actual: readonly number[], expected: readonly number[]): voi
 
 const wire = (id: string, x1: number, y1: number, x2: number, y2: number): Wire => ({ id, from: { x: x1, y: y1 }, to: { x: x2, y: y2 } });
 
-/** 想定解から部品・配線を外し、別の部品・配線を足した盤の OUT */
-function rebuilt(stageId: number, gone: string[], parts: PlacedPart[], wires: Wire[]): number[] {
+/** 想定解から部品・配線を外し、別の部品・配線を足した盤の OUT(読む時刻は atS) */
+function rebuilt(stageId: number, gone: string[], parts: PlacedPart[], wires: Wire[], atS: readonly number[] = ROWS): number[] {
   const s = getStage(stageId);
   const ref = figureBoard(s, { kind: 'circuit', stage: stageId, show: 'reference' });
   const board: BoardState = {
@@ -36,7 +36,7 @@ function rebuilt(stageId: number, gone: string[], parts: PlacedPart[], wires: Wi
   if (!ev.sim) throw new Error(ev.issues.join());
   const { times } = ev.sim;
   const { values } = simSeries(s, ev, ev.sim, 'OUT');
-  return ROWS.map((t) => {
+  return atS.map((t) => {
     let near = 0;
     for (let i = 0; i < times.length; i++) if (Math.abs(times[i]! - t) < Math.abs(times[near]! - t)) near = i;
     return values[near]!;
@@ -118,5 +118,84 @@ describe('id 66・67(ステージ 72・73)', () => {
     expectRows(rows(67, { remove: ['p1'] }), [0, 5, 2.5, 5]);
     expectRows(rows(67, { remove: ['p2'] }), [0, 2.5, 5, 5]);
     expectRows(rows(67, { remove: ['p3'] }), [2.5, 5, 5, 5]);
+  });
+});
+
+/** 8 行の真理値表(A・B・3 つめの入力)を読む時刻。 */
+const ROWS8 = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => 0.125 + i * 0.25);
+
+type Point = { label: string; x: number; y: number };
+
+/** 測定点・印・途中の点の値を 0 と 1 で(5 V と 0 V からずれていたら落とす)。 */
+function bits(stageId: number, atS: readonly number[], points: Point[] = []): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const s of explainTry(stageId, { points, atS: [...atS] }).series) {
+    out[s.label] = s.at!
+      .map(({ t, value }) => {
+        const bit = value > 2.5 ? 1 : 0;
+        expect(Math.abs(value - bit * 5), `${s.label} ${t} 秒 ${value}`).toBeLessThan(0.03);
+        return bit;
+      })
+      .join('');
+  }
+  return out;
+}
+
+describe('id 68・131(ステージ 74・75)', () => {
+  it('id 68: 左は両方 1 だけ 0。左がいつも 1 と同じ形(上・下が NOT)なら「どちらかが 1」になる', () => {
+    const points = [{ label: '左', x: 8, y: 5 }, { label: '上', x: 14, y: 2 }, { label: '下', x: 14, y: 8 }];
+    expect(bits(68, ROWS, points)).toMatchObject({ A: '1100', B: '1010', 左: '0111', 上: '1011', 下: '1101', OUT: '0110' });
+    // 左の NAND の代わりに、上は A、下は B を 2 つの入力へ入れる(左が 1 のときの上下と同じ働き)
+    const or = rebuilt(68, ['p1', 'w2', 'w4', 'w8', 'w9', 'w10', 'w11', 'w12'], [], [wire('x1', 11, 1, 11, 3), wire('x2', 11, 7, 11, 9)]);
+    expectRows(or, [5, 5, 5, 0]);
+  });
+  it('id 131: 閉じた門は 1、開いた門は逆。S を逆にしないと、S が 1 の間は混ざり、0 の間は 0 のまま', () => {
+    const points = [{ label: 'A の門', x: 15, y: 3 }, { label: 'B の門', x: 17, y: 8 }];
+    expect(bits(131, ROWS8, points)).toMatchObject({ S: '10101010', 'A の門': '01011111', 'B の門': '10111011', OUT: '11100100' });
+    const same = rebuilt(131, ['p2', 'w7', 'w8'], [], [wire('x1', 9, 7, 12, 7)], ROWS8);
+    expectRows(same, [5, 0, 5, 0, 5, 0, 0, 0]);
+  });
+});
+
+describe('id 70・71(ステージ 76・77)', () => {
+  it('id 70: C × 2 + S が A + B と同じ', () => {
+    expect(bits(70, ROWS, [{ label: 'NAND', x: 9, y: 7 }])).toMatchObject({ NAND: '0111', C: '1000', S: '0110' });
+  });
+  it('id 71: Cout × 2 + S が 1 の個数。1 回目に上がる行では途中の和が 0', () => {
+    const points = [{ label: '和', x: 12, y: 2 }, { label: '左', x: 12, y: 8 }, { label: '右', x: 18, y: 6 }];
+    const b = bits(71, ROWS8, points);
+    expect(b).toMatchObject({ 和: '00111100', 左: '00111111', 右: '11010111', S: '10010110', Cout: '11101000' });
+    for (let i = 0; i < 8; i++) {
+      const n = (k: string): number => Number(b[k]![i]);
+      expect(n('Cout') * 2 + n('S')).toBe(n('A') + n('B') + n('C'));
+      expect(n('左') + n('右')).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('id 69・132・133(ステージ 78・79・80)', () => {
+  it('id 69: 押す・戻すの 4 つの時刻', () => {
+    expect(bits(69, [0.45, 0.95, 1.45, 1.95])).toEqual({ 'S̄': '0111', 'R̄': '1101', Q: '1100', 'Q̄': '0011' });
+  });
+  it('id 132: G が 1 なら片方だけ 0、G が 0 なら 1・1。1 秒の D(1)と 3 秒の D(0)を覚える', () => {
+    const points = [{ label: 'S̄', x: 10, y: 3 }, { label: 'R̄', x: 10, y: 11 }];
+    expect(bits(132, [0.9, 0.6, 1.4, 3.4], points)).toMatchObject({ G: '1100', D: '1001', 'S̄': '0111', 'R̄': '1011', Q: '1010' });
+    expect(bits(132, [0.95, 1.05, 1.5, 2.95, 3.05, 3.4])).toMatchObject({ D: '110001', Q: '111000' });
+  });
+  it('id 133: CK が 0 になるときだけ Q が変わり、4 つの状態でひと回り', () => {
+    expect(bits(133, [0.625, 0.875, 1.125, 1.375, 1.625])).toMatchObject({ CK: '10101', D1: '10011', Q1: '11001', D2: '11001', G1: '10101', G2: '01010', Q: '01100' });
+  });
+  it('id 133: 両方のラッチを同時に開けると、Q̄2 が回り続けて値が決まらない', () => {
+    const s = getStage(133);
+    const ref = figureBoard(s, { kind: 'circuit', stage: 133, show: 'reference' });
+    const gone = ['w4', 'w5', 'w6'];
+    const board: BoardState = {
+      ...ref,
+      parts: ref.parts.filter((p) => p.id !== 'p1'),
+      wires: [...ref.wires.filter((w) => !gone.includes(w.id)), wire('x1', 8, 14, 15, 14), wire('x2', 15, 14, 15, 13)],
+    };
+    const ev = evaluateBoard(s, board);
+    expect(ev.judge?.passed).toBe(false);
+    expect(ev.sim?.warnings.length).toBeGreaterThan(0);
   });
 });
