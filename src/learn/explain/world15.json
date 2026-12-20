@@ -1,0 +1,451 @@
+[
+  {
+    "stage": 113,
+    "summary": "三角波が REF の 3 V より高い間だけ +9 V になり、その時間がちょうど 2/3 です。",
+    "points": [{ "label": "三角波", "x": 5, "y": 6 }],
+    "cards": [
+      {
+        "title": "考え方: 時間の割合で決める",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["三角波", "REF", "OUT"], "toS": 0.003, "yFrom": -10, "yTo": 10 },
+        "body": [
+          "[[面:78]] では、余った電圧をトランジスタが熱にしていました。このワールドでは電源を速く入り切りし、入っている**時間の割合**で電圧を決めます。",
+          "その合図が **PWM** です。三角波が REF より高い間だけ OUT を +9 V にすると、割合は REF の高さで決まります。"
+        ]
+      },
+      {
+        "title": "組み方: 三角波を 3 V と比べる",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3"], "hideValue": ["tri"], "tagOut": ["REF"], "callouts": [{ "marker": "REF", "text": "3 V" }, { "part": "tri", "text": "0〜9 V の三角波" }, { "marker": "OUT", "text": "±9 V" }] },
+        "body": [
+          "三角波は 0〜9 V をまっすぐ上り下りするので、3 V より高い時間は (9 − 3) ÷ 9 = **2/3** です。3 V は、9 V を 20 kΩ と 10 kΩ で分けて作ります。",
+          "オペアンプは出力を − に戻さず、[[面:129]] と同じ**比較器**にします。+ が高ければ +9 V、− が高ければ −9 V です。"
+        ]
+      },
+      {
+        "title": "確かめる: REF を動かすと?",
+        "compare": [
+          {
+            "label": "3 V",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["三角波", "REF", "OUT"], "toS": 0.003, "yFrom": -10, "yTo": 10 },
+            "note": "想定解。+9 V の時間は 2/3 です。"
+          },
+          {
+            "label": "4.5 V",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["三角波", "REF", "OUT"], "toS": 0.003, "yFrom": -10, "yTo": 10, "set": { "p1": 10000 } },
+            "note": "20 kΩ を 10 kΩ に。三角波の真ん中と比べるので、ちょうど半分です。"
+          },
+          {
+            "label": "1.7 V",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["三角波", "REF", "OUT"], "toS": 0.003, "yFrom": -10, "yTo": 10, "set": { "p2": 4700 } },
+            "note": "10 kΩ を 4.7 kΩ に。+9 V の時間は約 81% に増えます。"
+          }
+        ],
+        "body": ["入り切りの速さは、どれも三角波と同じ 1 秒に 1000 回です。**REF の電圧 1 つで割合だけを変えられる**ことを、ワールドの最後の [[面:120]] で使います。"]
+      }
+    ]
+  },
+  {
+    "stage": 114,
+    "summary": "合図が −9 V の間だけ FET(P)が通り、負荷に 9 V が 1/3 の時間だけかかっています。",
+    "points": [{ "label": "合図", "x": 11, "y": 5 }],
+    "cards": [
+      {
+        "title": "考え方と組み方: 合図で刻む",
+        "compare": [
+          {
+            "label": "入り",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.00075, "flow": true, "highlight": ["p1"], "hideValue": ["tri"], "callouts": [{ "x": 11, "y": 5, "text": "−9 V" }, { "marker": "OUT", "text": "8.9 V" }, { "part": "rl", "text": "89 mA" }] },
+            "note": "合図が −9 V。FET が通り、負荷に電源がつながります。"
+          },
+          {
+            "label": "切れ",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.0003, "flow": true, "highlight": ["p1"], "hideValue": ["tri"], "callouts": [{ "x": 11, "y": 5, "text": "+9 V" }, { "marker": "OUT", "text": "0 V" }, { "part": "rl", "text": "0 mA" }] },
+            "note": "合図が +9 V。FET が閉じ、負荷の電流は 0 です。"
+          }
+        ],
+        "body": [
+          "FET(P)は、ゲートがソースの 9 V より低いと通ります。[[面:113]] の合図が −9 V になる **1/3** の時間だけ入ります。",
+          "FET(N)が通るには、ゲートが OUT より約 2 V 高くなければなりません。ここに置くと、OUT は約 7 V で止まります。"
+        ]
+      },
+      {
+        "title": "確かめる: なぜ熱が少ない?",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["合図", "OUT"], "toS": 0.003, "yFrom": -10, "yTo": 10 },
+        "body": [
+          "OUT の平均は 8.9 V × 1/3 = **約 2.9 V** です。",
+          "部品の熱は 電圧 × 電流 です。切れの間は電流が 0、入りの間は電圧が約 0.09 V なので、0.09 V × 89 mA = **約 0.008 W** で済みます。[[面:78]] のトランジスタは約 0.24 W でした。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 115,
+    "summary": "スイッチが切れても、コイルの電流がダイオードを通って流れ続け、OUT が平らになっています。",
+    "cards": [
+      {
+        "title": "考え方: コイルを間に入れる",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["SW", "OUT"], "fromS": 0.195, "toS": 0.198, "yFrom": -2, "yTo": 10 },
+        "body": [
+          "刻んだ電圧を平らにします。でも、SW にコンデンサを直接つなぐと、入った瞬間に大きな電流が流れてショートします。",
+          "そこで、電流を急に変えさせない**コイル**([[面:16]])を間に入れます。OUT は、激しく動く SW の平均の約 2.3 V で平らになります。"
+        ]
+      },
+      {
+        "title": "組み方 1: 切れたときの道",
+        "figure": {
+          "kind": "pair",
+          "figures": [
+            { "kind": "circuit", "show": "reference", "atS": 0.1959, "flow": true, "focus": ["q1", "p1", "p2", "p3", "rl"], "hideValue": ["p1", "p3"], "tagOut": ["SW"], "highlight": ["p1"], "callouts": [{ "part": "p1", "text": "増えて 34 mA" }], "caption": "入り: 電源から FET を通る" },
+            { "kind": "circuit", "show": "reference", "atS": 0.1953, "flow": true, "focus": ["q1", "p1", "p2", "p3", "rl"], "hideValue": ["p1", "p3"], "tagOut": ["SW"], "highlight": ["p1", "p2"], "callouts": [{ "part": "p1", "text": "減って 21 mA" }], "caption": "切れ: GND からダイオードを通る" }
+          ]
+        },
+        "body": [
+          "入りの間は、電源がコイルの電流を増やします。FET が切れても、コイルの電流は急に止まれません。",
+          "[[面:17]] と同じく、**ダイオード**で GND から SW への道を作ると、同じ向きに流れ続けます。この間、電源からは電流を取りません。"
+        ]
+      },
+      {
+        "title": "組み方 2: コンデンサで埋める",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.1959, "flow": true, "focus": ["q1", "p1", "p2", "p3", "rl"], "hideValue": ["p1", "p3"], "tagOut": ["SW"], "highlight": ["p1", "p3"], "callouts": [{ "part": "p1", "text": "34 mA" }, { "x": 16, "y": 10, "text": "10 mA ためる" }, { "part": "rl", "text": "23 mA" }] },
+        "body": [
+          "コイルの電流は 12〜34 mA の間で上下します。平均の 23 mA との差を、100 µF の**コンデンサ**がためたり出したりして埋めます。",
+          "上下の幅は (9 − 2.3) V × 0.33 ms ÷ 100 mH = **約 22 mA**。47 mH では約 47 mA に広がり、電流が途切れる寸前になります。"
+        ]
+      },
+      {
+        "title": "確かめる: 部品を外すと?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.195, "toS": 0.198, "yFrom": 0, "yTo": 4 },
+            "note": "約 2.3 V。揺れは約 0.03 V しかありません。"
+          },
+          {
+            "label": "コンデンサなし",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.195, "toS": 0.198, "yFrom": 0, "yTo": 4, "remove": ["p3"] },
+            "note": "コイルの電流の上下が、そのまま約 1.3〜3.5 V の揺れになります。"
+          },
+          {
+            "label": "ダイオードなし",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.195, "toS": 0.198, "yFrom": 0, "yTo": 4, "remove": ["p2"] },
+            "note": "切れるたびにコイルの電流が止まり、OUT は約 0.5 V です。"
+          }
+        ],
+        "body": ["ダイオードがないと、切れた瞬間に SW が −280 V くらいまで跳ねます。本物なら FET が壊れます。ダイオードは平らにするためだけでなく、部品を守るためにも要ります。"]
+      },
+      {
+        "title": "確かめる: 電源の電流は少ない",
+        "figure": {
+          "kind": "table",
+          "head": ["平均の値", "入り", "切れ", "全体"],
+          "rows": [["時間", "1/3", "2/3", "1 周期"], ["SW", "9.0 V", "−0.9 V", "2.3 V"], ["コイル", "24 mA", "23 mA", "23 mA"], ["電源 → FET", "24 mA", "0 mA", "8 mA"]],
+          "inputs": 1
+        },
+        "body": [
+          "OUT が 9 V × 1/3 = 3 V より低いのは、切れの間に、ダイオードが SW を約 −0.9 V に下げるからです。",
+          "負荷には 23 mA 流れるのに、電源から取るのは平均 **8 mA** です。抵抗で下げると電源からも 23 mA 要り、余りは熱になります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 116,
+    "summary": "切れの間の道を、約 0.9 V 下がるダイオードから、ほとんど下がらない FET に替えています。",
+    "cards": [
+      {
+        "title": "考え方と組み方: 交互に入れる",
+        "figure": {
+          "kind": "pair",
+          "figures": [
+            { "kind": "circuit", "show": "reference", "atS": 0.1959, "flow": true, "focus": ["q1", "p1", "l1", "c1", "rl"], "tagOut": ["SW"], "highlight": ["q1"], "callouts": [{ "x": 11, "y": 5, "text": "−9 V" }], "caption": "合図が −9 V: 上の FET(P)が入る" },
+            { "kind": "circuit", "show": "reference", "atS": 0.1953, "flow": true, "focus": ["q1", "p1", "l1", "c1", "rl"], "tagOut": ["SW"], "highlight": ["p1"], "callouts": [{ "x": 11, "y": 5, "text": "+9 V" }], "caption": "合図が +9 V: 下の FET(N)が入る" }
+          ]
+        },
+        "body": [
+          "[[面:115]] のダイオードは、通すたびに約 0.9 V 下がります。入った FET は約 1 Ω の抵抗と同じで、30 mA なら約 0.03 V です。",
+          "2 つのゲートに同じ合図を入れると、P と N は必ず**交互に**入ります。[[面:66]] の CMOS と同じ組み合わせです。"
+        ]
+      },
+      {
+        "title": "確かめる: 熱はどれだけ減る?",
+        "figure": {
+          "kind": "table",
+          "head": ["項目", "ダイオード", "FET(N)"],
+          "rows": [["切れの間の SW", "−0.93 V", "−0.03 V"], ["OUT", "2.34 V", "2.94 V"], ["下の部品の熱", "15 mW", "0.6 mW"], ["負荷に届く電力", "55 mW", "86 mW"]],
+          "inputs": 1,
+          "caption": "ダイオードは [[面:115]] の値"
+        },
+        "body": [
+          "OUT は 9 V × 1/3 = 3 V に近づきます。電源が出した電力のうち、負荷に届くのは約 77% から**約 98%** に増えます。",
+          "上下が同時に入ると、電源から GND へ大きな電流が抜けます(**貫通電流**)。本物は入れかわるたびに、両方を切る短い休みを入れます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 117,
+    "summary": "入りの間にコイルへためた電流を、切れたときに 3 V の上に重ねて OUT へ押し出しています。",
+    "points": [{ "label": "SW", "x": 15, "y": 4 }],
+    "cards": [
+      {
+        "title": "考え方: 置き場所を替える",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3"], "hideValue": ["tri", "p1", "p4"], "tagOut": ["VIN"], "callouts": [{ "part": "p2", "text": "スイッチ" }, { "part": "p1", "text": "コイル" }, { "part": "p3", "text": "ダイオード" }] },
+        "body": [
+          "3 V を刻んでならしても、平均は 3 V より高くなりません。そこで [[面:115]] と同じ 3 つの部品を、置き場所を替えて使います。",
+          "コイルは乾電池のすぐ後ろ、スイッチの FET(N)は GND との間、ダイオードは OUT の手前です。3 つが集まる点を SW と呼びます。"
+        ]
+      },
+      {
+        "title": "組み方 1: ためて、押し出す",
+        "figure": {
+          "kind": "pair",
+          "figures": [
+            { "kind": "circuit", "show": "reference", "atS": 0.1964, "flow": true, "focus": ["p1", "p2", "p3", "p4", "vin", "rl"], "highlight": ["p1", "p2"], "hideValue": ["p1", "p4"], "tagOut": ["VIN"], "callouts": [{ "x": 13, "y": 4, "text": "SW 0 V" }], "caption": "入り: コイルの電流が増える" },
+            { "kind": "circuit", "show": "reference", "atS": 0.1966, "flow": true, "focus": ["p1", "p2", "p3", "p4", "vin", "rl"], "highlight": ["p1", "p3", "p4"], "hideValue": ["p1", "p4"], "tagOut": ["VIN"], "callouts": [{ "x": 13, "y": 4, "text": "SW 6.1 V" }], "caption": "切れ: ダイオードの先へ押し出す" }
+          ]
+        },
+        "body": [
+          "入りの間、電流は乾電池 → コイル → FET → GND と流れ、OUT へは行きません。",
+          "切れても電流は止まれないので、**コイルが自分の電圧を乾電池に足して**、ダイオードの先へ押し出します。ダイオードは、OUT から GND へ逆に流れるのも防ぎます。"
+        ]
+      },
+      {
+        "title": "組み方 2: 電圧の決まり方",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["VIN", "SW", "OUT"], "fromS": 0.196, "toS": 0.199, "yFrom": -1, "yTo": 8, "spans": [{ "t": 0.19725, "from": 0.02, "to": 3, "text": "3 V" }, { "t": 0.19775, "from": 3, "to": 6.1, "text": "約 3 V" }] },
+        "body": [
+          "VIN と SW の差が、コイルにかかる電圧です。入りの 3 V で増えた電流が切れで同じだけ減ると、落ち着きます。時間が半分ずつなら、切れの差も 3 V です。",
+          "SW は約 6.1 V。ダイオードで約 0.8 V 下がり、OUT は**約 5.3 V** です。"
+        ]
+      },
+      {
+        "title": "確かめる: 部品を外すと?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.196, "toS": 0.199, "yFrom": 0, "yTo": 18 },
+            "note": "約 5.3 V で平らです。"
+          },
+          {
+            "label": "FET なし",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.196, "toS": 0.199, "yFrom": 0, "yTo": 18, "remove": ["p2"] },
+            "note": "コイルにためられず、3 V からダイオードの分が下がった約 2.3 V です。"
+          },
+          {
+            "label": "コンデンサなし",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.196, "toS": 0.199, "yFrom": 0, "yTo": 18, "remove": ["p4"] },
+            "note": "切れた瞬間に約 16 V へ跳ね、入りの間は 0 V です。"
+          }
+        ],
+        "body": [
+          "入りの間、負荷に電流を出すのは**コンデンサ**だけです。",
+          "電圧を上げる代わりに、電流は多く要ります。負荷の 5.3 mA に対し、乾電池からは平均 11 mA を取ります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 118,
+    "summary": "切れたあともコイルが同じ向きに電流を引き続け、OUT を 0 V より下へ引き下げています。",
+    "cards": [
+      {
+        "title": "考え方: コイルを GND へつなぐ",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3"], "hideValue": ["tri", "p1", "p3"], "tagOut": ["SW"], "callouts": [{ "part": "p1", "text": "引く" }, { "part": "p3", "text": "ためる" }] },
+        "body": [
+          "[[面:115]] のコイルとダイオードの場所を入れ替えます。入りの間、コイルには 9 V から GND へ、下向きの電流が流れます。",
+          "切れても**同じ下向き**に流れ続けるので、コイルは SW から電流を引きます。電源からの道は切れているので、SW は 0 V より下がります。"
+        ]
+      },
+      {
+        "title": "組み方: OUT から引き出す",
+        "figure": {
+          "kind": "pair",
+          "figures": [
+            { "kind": "circuit", "show": "reference", "atS": 0.1959, "flow": true, "focus": ["q1", "p1", "p2", "p3", "rl"], "highlight": ["p1"], "hideValue": ["p1", "p3"], "tagOut": ["SW"], "callouts": [{ "marker": "SW", "text": "8.9 V" }, { "marker": "OUT", "text": "−3.2 V" }], "caption": "入り: コイルの電流が増える" },
+            { "kind": "circuit", "show": "reference", "atS": 0.1953, "flow": true, "focus": ["q1", "p1", "p2", "p3", "rl"], "highlight": ["p1", "p2", "p3"], "hideValue": ["p1", "p3"], "tagOut": ["SW"], "callouts": [{ "marker": "SW", "text": "−4.4 V" }, { "marker": "OUT", "text": "−3.2 V" }], "caption": "切れ: コイルが OUT から引く" }
+          ]
+        },
+        "body": [
+          "SW が OUT より下がると、OUT から SW へ向けた**ダイオード**が通ります。電流は GND から負荷とコンデンサを上へ通り、OUT がマイナスになります。",
+          "入りの間はダイオードが閉じ、**コンデンサ**が −3.2 V を保ちます。"
+        ]
+      },
+      {
+        "title": "確かめる: なぜ −3.2 V?",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["SW", "OUT"], "fromS": 0.195, "toS": 0.198, "yFrom": -6, "yTo": 10 },
+        "body": [
+          "[[面:117]] と同じく、コイルの電流は増えた分だけ減ります。切れは入りの 2 倍の時間があるので、電圧は約 9 V の半分で足り、SW は約 −4.4 V です。",
+          "ダイオードは約 50 mA を通して約 1.2 V 下がるので、OUT は −4.4 + 1.2 = **約 −3.2 V** です。"
+        ]
+      },
+      {
+        "title": "まとめ: 3 つの形をくらべる",
+        "figure": {
+          "kind": "table",
+          "head": ["形", "スイッチ", "コイル", "ダイオード"],
+          "rows": [["下げる", "電源と SW", "SW と OUT", "GND → SW"], ["上げる", "SW と GND", "SW と 電源", "SW → OUT"], ["マイナス", "電源と SW", "SW と GND", "OUT → SW"]],
+          "inputs": 1,
+          "caption": "上から [[面:115]]・[[面:117]]・[[面:118]]"
+        },
+        "body": ["どれも同じ 3 つの部品が SW に集まります。違うのは、コイルのもう片方を**どこへつなぐか**です。残りの 2 か所にスイッチとダイオードを置き、切れの間もコイルの電流が流れ続けるようにします。"]
+      }
+    ]
+  },
+  {
+    "stage": 119,
+    "summary": "3 V を約 7.9 V に上げて LED 3 個を光らせ、残りの 1.4 V と 100 Ω で電流が決まります。",
+    "cards": [
+      {
+        "title": "考え方: 3 V では光らない",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3"], "hideValue": ["tri", "l1", "c1"], "callouts": [{ "part": "vin", "text": "3 V" }, { "marker": "A", "text": "7.9 V" }] },
+        "body": [
+          "LED は 1 個に約 2.1 V かかって光ります。直列の 3 個には約 6.4 V 要り、乾電池の 3 V では 1 mA も流れません。",
+          "そこで [[面:117]] の昇圧を使います。切れの時間が 1/3 なので、SW は 3 ÷ 1/3 = 約 9 V。ダイオードで下がり、A は約 7.9 V です。"
+        ]
+      },
+      {
+        "title": "組み方: 100 Ω で電流を決める",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.2, "flow": true, "focus": ["p1", "p2", "p3", "p4"], "highlight": ["p1", "p2", "p3", "p4"], "callouts": [{ "part": "p1", "text": "約 2.1 V" }, { "part": "p4", "text": "約 1.4 V" }, { "part": "p2", "text": "14 mA" }] },
+        "body": [
+          "直列の 3 個には同じ電流が通るので、明るさがそろいます。",
+          "LED の電圧は、電流が変わってもあまり変わりません。残りの 7.85 − 6.43 = 約 1.4 V を抵抗が受け持ち、1.4 V ÷ 100 Ω = **約 14 mA** に決まります。"
+        ]
+      },
+      {
+        "title": "確かめる: 抵抗を替えると?",
+        "figure": {
+          "kind": "table",
+          "head": ["抵抗", "A", "抵抗の電圧", "電流"],
+          "rows": [["47 Ω", "7.6 V", "1.0 V", "21 mA"], ["100 Ω", "7.9 V", "1.4 V", "14 mA"], ["220 Ω", "8.1 V", "1.8 V", "8.3 mA"]],
+          "inputs": 1,
+          "hl": [1]
+        },
+        "body": [
+          "抵抗を約半分にしても、電流は約 1.5 倍です。電流が増えると LED の電圧が少し上がり、A も下がって、抵抗に残る電圧が減るからです。",
+          "昇圧した電圧は、このように**負荷で動きます**。動かない電圧にするのが、次の [[面:121]] です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 121,
+    "summary": "オペアンプが OUT の半分を 2.5 V と比べ、下がりかけるとトランジスタにもっと流させています。",
+    "points": [{ "label": "ベース", "x": 11, "y": 9 }],
+    "cards": [
+      {
+        "title": "考え方: 出力を見て直す",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3"], "hideValue": ["p1", "p2"], "callouts": [{ "part": "p1", "text": "見張る" }, { "part": "p3", "text": "比べる" }, { "part": "q1", "text": "流す" }] },
+        "body": [
+          "ここまでの回路は出力を見ていないので、負荷や電源が変わると出力も動きます。[[面:78]] も、0.7 V 下がったまま約 4.4 V でした。",
+          "そこで OUT を**見張り**、基準からずれた分だけ直します。まず、刻まない回路でこの輪を作ります。"
+        ]
+      },
+      {
+        "title": "組み方 1: OUT の半分を作る",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.1, "flow": true, "focus": ["p1", "p2", "rl"], "highlight": ["p1", "p2"], "callouts": [{ "x": 18, "y": 6, "text": "FB 2.5 V" }, { "x": 18, "y": 10, "text": "OUT 5.0 V" }] },
+        "body": [
+          "基準の電池は 2.5 V なので、OUT も半分にして比べます。10 kΩ 2 本の真ん中(**FB**)が 2.5 V なら、OUT は 2.5 × 2 = **5 V** です。",
+          "出力は分ける比で決まります。GND 側だけ 22 kΩ にすると、FB は OUT の約 0.69 倍になり、OUT は約 3.6 V です。"
+        ]
+      },
+      {
+        "title": "組み方 2: 輪を 1 周たどる",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.2, "flow": true, "highlight": ["p3"], "hideValue": ["p1", "p2"], "callouts": [{ "x": 6, "y": 8, "text": "FB" }, { "x": 11, "y": 9, "text": "ベース" }] },
+        "body": [
+          {
+            "kind": "list",
+            "items": [
+              "OUT が下がりかけると、FB が 2.5 V より下がる",
+              "− が + より低くなり、オペアンプの出力が上がる",
+              "ベースが上がり、トランジスタがもっと流す",
+              "OUT が戻り、FB が 2.5 V になると止まる"
+            ]
+          },
+          "ずれを減らす向きに回る輪が**負帰還**です([[面:26]])。FB を + につなぐと、ずれが広がります。"
+        ]
+      },
+      {
+        "title": "確かめる: 負荷が重くなると?",
+        "figure": {
+          "kind": "table",
+          "head": ["項目", "つなぐ前", "重い負荷"],
+          "rows": [["OUT", "5.00 V", "5.00 V"], ["トランジスタ", "5 mA", "111 mA"], ["オペアンプ", "0.05 mA", "1.1 mA"], ["ベース", "5.70 V", "5.71 V"]],
+          "inputs": 1
+        },
+        "body": [
+          "電流が約 20 倍になっても、OUT は動きません。流すのはトランジスタで、オペアンプはその約 1/100 を出すだけです。",
+          "ただし差の 4 V は熱になり、4 V × 111 mA = **約 0.44 W** です。[[面:120]] では、この輪を熱の少ない刻む回路につなぎます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 120,
+    "summary": "OUT のずれをコンデンサにためて、入りの割合を 56% から 84% へ上げ、5 V を保っています。",
+    "points": [{ "label": "電源", "x": 1, "y": 4 }, { "label": "FB", "x": 5, "y": 8 }],
+    "cards": [
+      {
+        "title": "考え方: 割合を動かして保つ",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3", "p4", "p5"], "hideValue": ["vs", "tri", "p1", "p2", "p3", "p5", "l1", "c1"], "tagOut": ["VSET"], "callouts": [{ "part": "p1", "text": "見張る" }, { "part": "p5", "text": "ずれをためる" }, { "part": "u1", "text": "割合を決める" }] },
+        "body": [
+          "[[面:116]] の回路で割合を 56% に決めたままだと、電源が 9 V のとき 5 V の OUT は、6 V では約 3.4 V に下がります。",
+          "そこで [[面:121]] の見張る輪をつなぎます。動かすのはトランジスタのベースではなく、**割合を決める REF** です。"
+        ]
+      },
+      {
+        "title": "組み方 1: OUT を見張る",
+        "figure": { "kind": "circuit", "show": "reference", "focus": ["c1", "rl", "p1", "p2"], "highlight": ["p1", "p2"], "callouts": [{ "x": 24, "y": 4, "text": "FB 2.5 V" }, { "marker": "OUT", "text": "5 V" }] },
+        "body": [
+          "前のステージと同じ 10 kΩ 2 本で、OUT の半分の FB を作ります。FB が 2.5 V なら、OUT は 5 V です。",
+          "FB は上の線を通って、左のオペアンプまで戻ります。これで、電源 → 刻む → ならす → 見張る → 割合を直す、という輪になります。"
+        ]
+      },
+      {
+        "title": "組み方 2: ずれをためる",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.16, "flow": true, "focus": ["p3", "p4", "p5", "vr"], "highlight": ["p3", "p4", "p5"], "callouts": [{ "x": 5, "y": 8, "text": "FB 2.2 V" }, { "marker": "REF", "text": "6.0 V" }] },
+        "body": [
+          "[[面:28]] の**積分回路**です。10 kΩ には、FB と 2.5 V の**ずれ**の分だけ電流が流れ、0.47 µF にたまります。",
+          "図は、電源が下がった直後です。FB が低い間、REF は上がり続け、入りの割合が増えます。ずれが 0 になると止まり、その割合を保ちます。"
+        ]
+      },
+      {
+        "title": "確かめる: 電源が下がると?",
+        "compare": [
+          {
+            "label": "波形",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["電源", "REF", "OUT"], "toS": 0.299, "yFrom": 0, "yTo": 10 },
+            "note": "0.15 秒で電源が 6 V に。OUT は一度約 3 V まで落ちて、戻ります。"
+          },
+          {
+            "label": "落ち着くと",
+            "figure": {
+              "kind": "table",
+              "head": ["電源", "REF", "割合", "OUT"],
+              "rows": [["9 V", "5.0 V", "56%", "5.0 V"], ["6 V", "7.6 V", "84%", "5.0 V"]],
+              "inputs": 1
+            },
+            "note": "割合は REF ÷ 9。9 × 0.56 も 6 × 0.84 も、約 5 V です。"
+          }
+        ],
+        "body": ["電源が下がった分だけ、割合が上がっています。ずれが少しずつたまるので、すぐには戻りません。約 0.05 秒後に約 4.8 V、そのあと 5 V に戻ります。"]
+      },
+      {
+        "title": "確かめる: ためる速さを替えると?",
+        "compare": [
+          {
+            "label": "0.1 µF",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["電源", "REF", "OUT"], "toS": 0.299, "yFrom": 0, "yTo": 10, "set": { "p5": 1e-7 } },
+            "note": "すぐ戻りますが、はじめに約 7.5 V まで行き過ぎます。"
+          },
+          {
+            "label": "2.2 µF",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["電源", "REF", "OUT"], "toS": 0.299, "yFrom": 0, "yTo": 10, "set": { "p5": 2.2e-6 } },
+            "note": "行き過ぎませんが遅く、0.3 秒たっても約 4.6 V です。"
+          }
+        ],
+        "body": [
+          "容量が小さいほど、同じずれで REF が大きく動きます。コイルとコンデンサのせいで OUT は遅れて変わるので、急いで直すと直しすぎます。",
+          "想定解の 0.47 µF は、その間の値です。"
+        ]
+      }
+    ]
+  }
+]
