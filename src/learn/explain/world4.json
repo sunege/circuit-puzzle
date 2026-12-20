@@ -57,14 +57,14 @@
         "title": "組み方: 差は抵抗にかかる",
         "compare": [
           {
-            "label": "電源 10 V",
-            "figure": { "kind": "circuit", "show": "reference", "atS": 0.125, "highlight": ["p1", "p2"], "readings": true, "flow": true, "callouts": [{ "x": 6, "y": 6, "text": "電源 10 V" }, { "part": "p1", "text": "抵抗に約 4.9 V" }] },
-            "note": "抵抗に約 4.9 V がかかり、約 10 mA が流れます。"
+            "label": "10 V の瞬間",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.125, "highlight": ["p1", "p2"], "hideValue": ["v1"], "readings": true, "flow": true, "callouts": [{ "part": "v1", "text": "交流 いま +1 V" }, { "x": 6, "y": 6, "text": "9 + 1 = 10 V" }, { "part": "p1", "text": "抵抗に約 4.9 V" }] },
+            "note": "電池の 9 V に交流の +1 V が足されて 10 V。抵抗に約 4.9 V、約 10 mA です。"
           },
           {
-            "label": "電源 8 V",
-            "figure": { "kind": "circuit", "show": "reference", "atS": 0.175, "highlight": ["p1", "p2"], "readings": true, "flow": true, "callouts": [{ "x": 6, "y": 6, "text": "電源 8 V" }, { "part": "p1", "text": "抵抗に約 2.9 V" }] },
-            "note": "抵抗は約 2.9 V、電流は約 6 mA に減ります。OUT はほぼ同じです。"
+            "label": "8 V の瞬間",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.175, "highlight": ["p1", "p2"], "hideValue": ["v1"], "readings": true, "flow": true, "callouts": [{ "part": "v1", "text": "交流 いま −1 V" }, { "x": 6, "y": 6, "text": "9 − 1 = 8 V" }, { "part": "p1", "text": "抵抗に約 2.9 V" }] },
+            "note": "交流が −1 V になって 8 V。抵抗は約 2.9 V、約 6 mA に減り、OUT はほぼ同じです。"
           }
         ],
         "body": [
