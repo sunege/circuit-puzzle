@@ -79,8 +79,8 @@ describe('id 92・93(ステージ 101・102): 音の高さ', () => {
 });
 
 describe('id 94・95(ステージ 103・104): 音色', () => {
-  it('id 94: くらべる電圧は約 2.5 V。2 倍の音が約 5.7 V、3 倍が約 2.8 V', () => {
-    expect(line(94, 'くらべる電圧').mean).toBeCloseTo(2.52, 2);
+  it('id 94: 比べる電圧は約 2.5 V。2 倍の音が約 5.7 V、3 倍が約 2.8 V', () => {
+    expect(line(94, '比べる電圧').mean).toBeCloseTo(2.52, 2);
     const a = amps(94, 'OUT');
     expect(a[1]).toBeCloseTo(5.73, 1);
     expect(a[2]).toBeCloseTo(2.76, 1);
@@ -88,7 +88,7 @@ describe('id 94・95(ステージ 103・104): 音色', () => {
   it('id 94: 「0 V」の図(可変抵抗なし)は、電池を外して − を GND につないだ波と同じ', () => {
     const none = explainTry(94, { remove: ['p2'] });
     const gnd = explainTry(94, { removeWires: ['w2'] });
-    expect(none.series.find((s) => s.label === 'くらべる電圧')!.max).toBeCloseTo(0, 3);
+    expect(none.series.find((s) => s.label === '比べる電圧')!.max).toBeCloseTo(0, 3);
     expect(none.judge!.error).toBeCloseTo(gnd.judge!.error, 4);
     for (const i of [1, 3, 5, 7]) expect(amps(94, 'OUT', { remove: ['p2'] })[i]).toBeLessThan(0.05);
   });

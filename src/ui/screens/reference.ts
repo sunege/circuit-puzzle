@@ -33,11 +33,11 @@ export interface ReferenceOptions {
   board: BoardState | null;
   /** 「結果にもどる」。 */
   onBack(): void;
-  /** 戻るボタンの文言(省略は「結果にもどる」。単元の盤は「盤にもどる」)。 */
+  /** 戻るボタンの文言(省略は「結果にもどる」。単元の面は「ボードにもどる」)。 */
   backLabel?: string;
 }
 
-/** 想定解の回路図と、コインの比較を出すシート。クリア済みの面の結果から開く。 */
+/** 想定解の回路図と、コインの比較を出すシート。解説のない面(自作の問題の結果・単元の面の合格の帯)から開く。 */
 export function showReference(host: HTMLElement, opts: ReferenceOptions): Sheet {
   const { stage } = opts;
   const refCost = boardCost(withStageFixtures(stage, stage.reference)); // 交換した固定部品を数える(T104)

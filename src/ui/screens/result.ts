@@ -36,7 +36,7 @@ export interface ResultOptions {
   coinsEarned: number;
   /** 次へのボタンの文字(省くと「次の面へ」か「一覧へ」)。試しに遊ぶ面で使う(T109)。 */
   nextLabel?: string;
-  /** 「解説を見る」(解説のない面は「想定解を見る」)。結果シートを閉じてから呼ばれる。 */
+  /** 「解説を見る」(解説のない自作の問題は「想定解を見る」)。結果シートを閉じてから呼ばれる。 */
   onReference(): void;
 }
 
@@ -201,7 +201,7 @@ export function showResult(host: HTMLElement, opts: ResultOptions): Sheet {
   peek.addEventListener('click', () => setCollapsed(true));
   bar.addEventListener('click', () => setCollapsed(false));
 
-  const explain = explainOf(stage.id); // まだない面は「想定解を見る」のまま(T343)
+  const explain = explainOf(stage.id); // 自作の問題にはない(「想定解を見る」のまま。T343)
   const sheet = openSheet(host, {
     title: 'クリア!',
     className: 'result',

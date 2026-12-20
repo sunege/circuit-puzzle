@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { allStages } from '../stages';
 import { evaluateBoard } from '../stages/evaluate';
 import { allExplains, explainOf, explainStage } from './explain';
 import { figureBoard } from './figure';
@@ -9,6 +10,11 @@ import { cardFigures } from './validateExplain';
 import { waveFigureData } from './wave';
 
 describe('登録した解説', () => {
+  it('全部の面に解説がある', () => {
+    expect(allStages().map((s) => s.id).filter((id) => !explainOf(id))).toEqual([]);
+    expect(allExplains()).toHaveLength(allStages().length);
+  });
+
   it.each(allExplains().map((d) => [d.stage, d] as const))('id %i の図は全部計算できる', (_id, def) => {
     for (const card of def.cards) {
       for (const fig of cardFigures(card)) {
