@@ -1,0 +1,1410 @@
+[
+  {
+    "stage": 98,
+    "summary": "Y が高いほど X を長く通し、その平均を取ることで、X × Y の掛け算をしています。",
+    "points": [
+      {
+        "label": "刻み",
+        "x": 7,
+        "y": 8
+      },
+      {
+        "label": "Y",
+        "x": 4,
+        "y": 8
+      },
+      {
+        "label": "N",
+        "x": 13,
+        "y": 4
+      }
+    ],
+    "cards": [
+      {
+        "title": "考え方: 通す割合で掛ける",
+        "figure": {
+          "kind": "wave",
+          "show": "reference",
+          "probes": [
+            "Y",
+            "OUT"
+          ],
+          "yFrom": -6,
+          "yTo": 6
+        },
+        "body": [
+          "ワールド 12 で作った音は、ずっと同じ大きさで鳴り続けます。音量を動かすには、音に「形を決める電圧」を**掛けます**。",
+          "掛け算は、通す時間の割合で作れます。X を全体の 3 割の時間だけ通すと、平均は X の 3 割。その割合を Y で決めます。"
+        ]
+      },
+      {
+        "title": "組み方 1: Y で開け閉めする",
+        "compare": [
+          {
+            "label": "回路",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "highlight": [
+                "p1",
+                "p2",
+                "p3"
+              ],
+              "hideValue": [
+                "x1",
+                "y1",
+                "c1",
+                "p4"
+              ],
+              "callouts": [
+                {
+                  "x": 1,
+                  "y": 5,
+                  "text": "X"
+                },
+                {
+                  "x": 4,
+                  "y": 6,
+                  "text": "Y"
+                },
+                {
+                  "x": 7,
+                  "y": 7,
+                  "text": "刻み"
+                }
+              ]
+            },
+            "note": "刻みのほうが Y より高い間だけ、FET がその上の点 N を GND につなぎます。"
+          },
+          {
+            "label": "Y = 1.5 V",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "刻み",
+                "Y",
+                "N"
+              ],
+              "fromS": 0.0442,
+              "toS": 0.0458,
+              "yFrom": 0,
+              "yTo": 6
+            },
+            "note": "X が 5 V のとき。N に X が出るのは、全体の約 3 割です。"
+          },
+          {
+            "label": "Y = 4.2 V",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "刻み",
+                "Y",
+                "N"
+              ],
+              "fromS": 0.1242,
+              "toS": 0.1258,
+              "yFrom": 0,
+              "yTo": 6
+            },
+            "note": "同じく X が 5 V のとき。約 8 割に増えました。"
+          }
+        ],
+        "body": [
+          "オペアンプは [[面:94]] と同じ「くらべる」役です。刻みは 0〜5 V をまっすぐ上下するので、通す割合は Y ÷ 5 になります。",
+          "1 kΩ は、FET が N を GND につなぐ間に X をショートさせないための抵抗です。"
+        ]
+      },
+      {
+        "title": "組み方 2: ならして平均を取り出す",
+        "compare": [
+          {
+            "label": "回路",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "highlight": [
+                "p4",
+                "p5"
+              ],
+              "hideValue": [
+                "x1",
+                "y1",
+                "c1",
+                "p4"
+              ],
+              "callouts": [
+                {
+                  "x": 13,
+                  "y": 4,
+                  "text": "点 N"
+                },
+                {
+                  "part": "p4",
+                  "text": "10 kΩ"
+                }
+              ]
+            },
+            "note": "N と OUT の間に 10 kΩ、OUT と GND の間に 0.1 µF を置きます。"
+          },
+          {
+            "label": "N と OUT",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "N",
+                "OUT"
+              ],
+              "fromS": 0.0442,
+              "toS": 0.0458,
+              "yFrom": 0,
+              "yTo": 6
+            },
+            "note": "Y = 1.5 V のとき。N の細いパルスが、約 1.2 V にならされます。"
+          }
+        ],
+        "body": [
+          "[[面:95]] と同じローパスです。残したいのは 50 Hz の X、消したいのは 2 kHz の刻み。10 kΩ と 0.1 µF のカットオフは約 160 Hz で、その間にあります。"
+        ]
+      },
+      {
+        "title": "確かめる: ローパスを替えると?",
+        "compare": [
+          {
+            "label": "10 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "OUT"
+              ],
+              "fromS": 0.07,
+              "toS": 0.085,
+              "yFrom": -5,
+              "yTo": 5
+            },
+            "note": "想定解。刻みのギザギザは小さく、X の形がはっきり見えます。"
+          },
+          {
+            "label": "1 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "OUT"
+              ],
+              "fromS": 0.07,
+              "toS": 0.085,
+              "yFrom": -5,
+              "yTo": 5,
+              "set": {
+                "p4": 1000
+              }
+            },
+            "note": "カットオフが約 1.6 kHz。刻みが大きく残ります。"
+          },
+          {
+            "label": "なし",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "OUT"
+              ],
+              "fromS": 0.07,
+              "toS": 0.085,
+              "yFrom": -5,
+              "yTo": 5,
+              "remove": [
+                "p5"
+              ]
+            },
+            "note": "コンデンサなし。点 N の波がそのまま出ます。"
+          }
+        ],
+        "body": [
+          "カットオフが刻みの 2 kHz に近づくと、ならしきれません。反対に下げすぎると、50 Hz の X まで小さくなります。",
+          "この回路を 1 つにまとめた部品が、次のステージからの**乗算器**です([[c18-pwm]])。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 99,
+    "summary": "1 kΩ がコンデンサにためる速さを、10 kΩ が抜く速さを決め、その電圧が音量になります。",
+    "points": [
+      {
+        "label": "ENV",
+        "x": 11,
+        "y": 5
+      }
+    ],
+    "cards": [
+      {
+        "title": "考え方: 音 × 形",
+        "compare": [
+          {
+            "label": "形",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ]
+            },
+            "note": "音量の形。押すとすぐ約 8.2 V まで上がり、離すとゆっくり下がります。"
+          },
+          {
+            "label": "鳴り始め",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "OUT"
+              ],
+              "fromS": 0.04,
+              "toS": 0.09,
+              "yFrom": -5,
+              "yTo": 5
+            },
+            "note": "形に合わせて、440 Hz の音が約 ±4.1 V まで大きくなります。"
+          },
+          {
+            "label": "消える所",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "OUT"
+              ],
+              "fromS": 0.34,
+              "toS": 0.39,
+              "yFrom": -5,
+              "yTo": 5
+            },
+            "note": "離したあと。音の高さは変わらず、大きさだけが減っていきます。"
+          }
+        ],
+        "body": [
+          "乗算器は X × Y ÷ 10 を出します。X に音、Y に**形を決める電圧**をつなぐと、Y が音量のつまみになります。この使い方が **VCA**、Y の形が**エンベロープ**です。"
+        ]
+      },
+      {
+        "title": "組み方: ためる道と、抜く道",
+        "compare": [
+          {
+            "label": "押した直後",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.055,
+              "flow": true,
+              "highlight": [
+                "p1",
+                "p2"
+              ],
+              "hideValue": [
+                "f1"
+              ],
+              "callouts": [
+                {
+                  "part": "p1",
+                  "text": "5.5 mA"
+                },
+                {
+                  "x": 8,
+                  "y": 6,
+                  "text": "3.5 V"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "text": "音"
+                }
+              ]
+            },
+            "note": "1 kΩ を通る電流が、コンデンサにたまっていきます。"
+          },
+          {
+            "label": "離したあと",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.4,
+              "flow": true,
+              "highlight": [
+                "p2",
+                "p3"
+              ],
+              "hideValue": [
+                "f1"
+              ],
+              "callouts": [
+                {
+                  "part": "p3",
+                  "text": "0.5 mA"
+                },
+                {
+                  "x": 8,
+                  "y": 6,
+                  "text": "5.0 V"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "text": "音"
+                }
+              ]
+            },
+            "note": "スイッチが開き、電流の道は 10 kΩ だけになります。"
+          }
+        ],
+        "body": [
+          "抵抗が小さいほど速くたまり、大きいほどゆっくり抜けます。10 kΩ × 10 µF = **0.1 秒**で、音量は約 37% まで下がります。",
+          "押している間の高さは 2 本の分圧で、9 V × 10 ÷ 11 = 約 8.2 V です。"
+        ]
+      },
+      {
+        "title": "確かめる: 抵抗の役割",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ]
+            },
+            "note": "速く上がり、ゆっくり消えます。"
+          },
+          {
+            "label": "1→10 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ],
+              "set": {
+                "p1": 10000
+              }
+            },
+            "note": "ためる側を 10 kΩ に。ゆっくり上がり、約 4.5 V で止まります。"
+          },
+          {
+            "label": "10→1 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ],
+              "set": {
+                "p3": 1000
+              }
+            },
+            "note": "抜く側を 1 kΩ に。約 4.5 V で止まり、離すとすぐ消えます。"
+          },
+          {
+            "label": "10 kΩ なし",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ],
+              "remove": [
+                "p3"
+              ]
+            },
+            "note": "抜く道がなく、離しても 9 V のまま鳴り続けます。"
+          }
+        ],
+        "body": [
+          "立ち上がりと消え方を別々に決められるのは、ためるときと抜くときで、電流の通る道が違うからです。詳しくは [[c18-env]]。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 100,
+    "summary": "直列のコンデンサがたまるまでの間だけ電流が流れ、押したままでも音量が 0 に戻ります。",
+    "points": [
+      {
+        "label": "ENV",
+        "x": 11,
+        "y": 5
+      }
+    ],
+    "cards": [
+      {
+        "title": "考え方: 押した瞬間だけ通す",
+        "compare": [
+          {
+            "label": "今回の形",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ]
+            },
+            "note": "押した瞬間に約 9 V。押したままでも、下がっていきます。"
+          },
+          {
+            "label": "押した瞬間",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.051,
+              "flow": true,
+              "highlight": [
+                "p1",
+                "p2"
+              ],
+              "hideValue": [
+                "f1",
+                "p1"
+              ],
+              "callouts": [
+                {
+                  "x": 9,
+                  "y": 6,
+                  "text": "約 8.9 V"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "text": "音"
+                },
+                {
+                  "part": "p1",
+                  "text": "10 µF"
+                }
+              ]
+            },
+            "note": "コンデンサはまだ空。電池の 9 V が、ほぼそのまま ENV に出ます。"
+          },
+          {
+            "label": "0.1 秒後",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.15,
+              "flow": true,
+              "highlight": [
+                "p1",
+                "p2"
+              ],
+              "hideValue": [
+                "f1",
+                "p1"
+              ],
+              "callouts": [
+                {
+                  "x": 9,
+                  "y": 6,
+                  "text": "約 3.3 V"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "text": "音"
+                },
+                {
+                  "part": "p1",
+                  "text": "10 µF"
+                }
+              ]
+            },
+            "note": "コンデンサに約 5.7 V たまり、ENV には残りだけが出ます。"
+          }
+        ],
+        "body": [
+          "[[面:99]] の形は、押している間ずっと同じ高さでした。今度はコンデンサを、電流の通り道の途中に**直列**に入れます。",
+          "たまるほど ENV の取り分が減り、たまりきると 0 V。だから押したままでも消えます。"
+        ]
+      },
+      {
+        "title": "組み方: 形を作って、音に掛ける",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": [
+            "p1",
+            "p2",
+            "p3"
+          ],
+          "hideValue": [
+            "f1",
+            "p1"
+          ],
+          "callouts": [
+            {
+              "x": 9,
+              "y": 6,
+              "text": "ENV"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "text": "音"
+            },
+            {
+              "part": "p1",
+              "text": "10 µF"
+            }
+          ]
+        },
+        "body": [
+          "スイッチの先に 10 µF、ENV と GND の間に 10 kΩ。抵抗は、コンデンサにたまる電流を流す道です。",
+          "消える速さは 10 kΩ × 10 µF = **0.1 秒**。[[面:99]] の消え方と同じです。乗算器の X に音、Y に ENV をつなぎます。"
+        ]
+      },
+      {
+        "title": "確かめる: 抵抗を替えると?",
+        "compare": [
+          {
+            "label": "10 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ]
+            },
+            "note": "想定解。0.1 秒後に約 3.3 V まで下がります。"
+          },
+          {
+            "label": "1 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ],
+              "set": {
+                "p2": 1000
+              }
+            },
+            "note": "0.01 秒で約 37% に。短い「プツッ」という音になります。"
+          }
+        ],
+        "body": [
+          "消える速さは抵抗 × 容量で決まるので、10 µF と 1 kΩ でも、1 µF と 10 kΩ でも、同じ形になります。詳しくは [[c18-ping]]。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 101,
+    "summary": "22 µF が押した瞬間のとげを、10 kΩ がそのあと続く高さを作り、1 つの点で重なっています。",
+    "points": [
+      {
+        "label": "ENV",
+        "x": 11,
+        "y": 5
+      }
+    ],
+    "cards": [
+      {
+        "title": "考え方: とげと、続く音を重ねる",
+        "figure": {
+          "kind": "wave",
+          "show": "reference",
+          "probes": [
+            "ENV"
+          ],
+          "yFrom": 0,
+          "yTo": 10,
+          "marks": [
+            {
+              "t": 0.05,
+              "text": "押す"
+            },
+            {
+              "t": 0.35,
+              "text": "離す"
+            }
+          ]
+        },
+        "body": [
+          "ENV は、跳ねる → 下がる → 続く → 消える、と動きます。この 4 つをつまみにしたものが **ADSR** です。",
+          "[[面:100]] の形だけでは続かず、[[面:99]] の形だけでは跳ねません。コンデンサの道と抵抗の道を並べて、同じ ENV につなぎます。"
+        ]
+      },
+      {
+        "title": "組み方 1: 22 µF で跳ねさせる",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "atS": 0.052,
+          "flow": true,
+          "highlight": [
+            "p2"
+          ],
+          "hideValue": [
+            "f1",
+            "p1"
+          ],
+          "callouts": [
+            {
+              "x": 10,
+              "y": 5,
+              "text": "約 7.3 V"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "text": "音"
+            }
+          ]
+        },
+        "body": [
+          "押した瞬間は、22 µF と下の 4.7 µF に同じ量の電気がたまります。同じ量なら、小さいコンデンサのほうが高い電圧になります。",
+          {
+            "kind": "formula",
+            "tex": "9\\,\\mathrm{V} \\times \\frac{22}{22 + 4.7} = 7.4\\,\\mathrm{V}",
+            "caption": "とげの高さ。下がり始めているので、実際の山は約 7.3 V"
+          }
+        ]
+      },
+      {
+        "title": "組み方 2: 10 kΩ で続ける",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "atS": 0.34,
+          "flow": true,
+          "highlight": [
+            "p1"
+          ],
+          "hideValue": [
+            "f1",
+            "p1"
+          ],
+          "callouts": [
+            {
+              "x": 10,
+              "y": 5,
+              "text": "約 4.8 V"
+            },
+            {
+              "x": 1,
+              "y": 5,
+              "text": "音"
+            }
+          ]
+        },
+        "body": [
+          "22 µF にたまるにつれて、とげは消えます。残るのは 2 本の抵抗の分圧で、9 V の半分の **4.5 V** へ近づきます。離す直前は約 4.8 V です。",
+          "離すと、4.7 µF が右下の 10 kΩ を通って抜けます。10 kΩ × 4.7 µF = 約 0.05 秒の、短い余韻です。"
+        ]
+      },
+      {
+        "title": "確かめる: 片方を外すと?",
+        "compare": [
+          {
+            "label": "両方",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ]
+            },
+            "note": "想定解。約 7.3 V に跳ね、離す直前は約 4.8 V です。"
+          },
+          {
+            "label": "22 µF だけ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ],
+              "remove": [
+                "p1"
+              ]
+            },
+            "note": "跳ねますが、支えがなく、離す直前は約 2.4 V まで下がります。"
+          },
+          {
+            "label": "10 kΩ だけ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                },
+                {
+                  "t": 0.35,
+                  "text": "離す"
+                }
+              ],
+              "remove": [
+                "p2"
+              ]
+            },
+            "note": "約 4.5 V で続きますが、とげがなく、ゆっくり立ち上がります。"
+          }
+        ],
+        "body": [
+          "とげの高さは**コンデンサの比**、続く高さは**抵抗の比**。別々の部品で決まるので、片方ずつ合わせられます。詳しくは [[c18-adsr]]。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 102,
+    "summary": "2 本の抵抗が電池を 2/3、LFO を 1/3 の割合で混ぜ、音量を 6 V のまわりでゆらします。",
+    "points": [
+      {
+        "label": "Y",
+        "x": 11,
+        "y": 5
+      }
+    ],
+    "cards": [
+      {
+        "title": "考え方: 0 をまたがずにゆらす",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "Y"
+              ],
+              "yFrom": -6,
+              "yTo": 10
+            },
+            "note": "6 V を中心に ±1.7 V。音の大きさは約 2.2〜3.8 V でゆれます。"
+          },
+          {
+            "label": "LFO だけ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "Y"
+              ],
+              "yFrom": -6,
+              "yTo": 10,
+              "remove": [
+                "p1"
+              ]
+            },
+            "note": "電池側を外した形。0 V を 1 秒に 10 回通り、そのたびに音がとぎれます。"
+          }
+        ],
+        "body": [
+          "今度の「形」は、鍵盤ではなく 1 秒に 5 回のゆっくりした波(**LFO**)です。音 × 形 ÷ 10 なので、形が 0 V なら音も消えます。",
+          "とぎれさせないために、電池で真ん中を持ち上げます。"
+        ]
+      },
+      {
+        "title": "組み方: 2 本の抵抗で混ぜる",
+        "compare": [
+          {
+            "label": "LFO +5 V",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.05,
+              "flow": true,
+              "highlight": [
+                "p1",
+                "p2",
+                "p3"
+              ],
+              "hideValue": [
+                "f1",
+                "f2"
+              ],
+              "callouts": [
+                {
+                  "x": 7,
+                  "y": 5,
+                  "text": "7.7 V"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "text": "音"
+                },
+                {
+                  "part": "f2",
+                  "text": "LFO"
+                }
+              ]
+            },
+            "note": "Y は 9 V と 5 V の間。9 V から 1/3 だけ下がった所です。"
+          },
+          {
+            "label": "LFO −5 V",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.15,
+              "flow": true,
+              "highlight": [
+                "p1",
+                "p2",
+                "p3"
+              ],
+              "hideValue": [
+                "f1",
+                "f2"
+              ],
+              "callouts": [
+                {
+                  "x": 7,
+                  "y": 5,
+                  "text": "4.3 V"
+                },
+                {
+                  "x": 1,
+                  "y": 5,
+                  "text": "音"
+                },
+                {
+                  "part": "f2",
+                  "text": "LFO"
+                }
+              ]
+            },
+            "note": "Y は 9 V と −5 V の間。やはり 9 V から 1/3 下がった所です。"
+          }
+        ],
+        "body": [
+          "Y は、抵抗の小さい側に引き寄せられます。電池側 10 kΩ、LFO 側 20 kΩ なら、電池が 2/3、LFO が 1/3 です。",
+          {
+            "kind": "formula",
+            "tex": "Y = 9 \\times \\frac{2}{3} + \\mathrm{LFO} \\times \\frac{1}{3}",
+            "caption": "6 V ± 1.7 V。乗算器の X には音をつなぐ"
+          }
+        ]
+      },
+      {
+        "title": "確かめる: 混ぜる割合を替えると?",
+        "compare": [
+          {
+            "label": "20 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "Y"
+              ],
+              "yFrom": -6,
+              "yTo": 10
+            },
+            "note": "想定解。4.3〜7.7 V。真ん中の約 3 割だけゆれます。"
+          },
+          {
+            "label": "10 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "Y"
+              ],
+              "yFrom": -6,
+              "yTo": 10,
+              "set": {
+                "p2": 10000
+              }
+            },
+            "note": "LFO 側を 10 kΩ に。2〜7 V と大きくゆれ、真ん中は 4.5 V です。"
+          }
+        ],
+        "body": [
+          "同じ抵抗なら半分ずつ混ざり、ゆれが深くなって、音量の真ん中も下がります。詳しくは [[c18-mixer]]。",
+          "音量ではなく音の高さを LFO でゆらすと、ビブラートになります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 103,
+    "summary": "1 µF が一瞬たたき、コイルとコンデンサが約 130 Hz で揺れ、6.8 kΩ が揺れを止めます。",
+    "cards": [
+      {
+        "title": "考え方: 自分で揺れて、自分で消える",
+        "figure": {
+          "kind": "wave",
+          "show": "reference",
+          "probes": [
+            "OUT"
+          ],
+          "fromS": 0.04,
+          "toS": 0.16,
+          "yFrom": -3,
+          "yTo": 3,
+          "marks": [
+            {
+              "t": 0.05,
+              "text": "押す"
+            }
+          ]
+        },
+        "body": [
+          "ここまでは、鳴り続ける音に形を掛けました。今度は乗算器を使いません。コイルとコンデンサは、一度たたくと自分で揺れ、だんだん小さくなります([[面:18]])。",
+          "**音と形を、1 つの回路が両方作る**やり方です。"
+        ]
+      },
+      {
+        "title": "組み方 1: 約 130 Hz で揺らす",
+        "compare": [
+          {
+            "label": "押した直後",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.0501,
+              "flow": true,
+              "highlight": [
+                "p1",
+                "p2"
+              ],
+              "callouts": [
+                {
+                  "marker": "OUT",
+                  "text": "約 2.8 V"
+                }
+              ]
+            },
+            "note": "1 µF と 2.2 µF で 9 V を分け合い、9 × 1 ÷ 3.2 = 約 2.8 V です。"
+          },
+          {
+            "label": "約 4 ms 後",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.0538,
+              "flow": true,
+              "highlight": [
+                "p1",
+                "p2"
+              ],
+              "callouts": [
+                {
+                  "marker": "OUT",
+                  "text": "約 −2.5 V"
+                }
+              ]
+            },
+            "note": "コイルの電流が止まらずに流れ続け、OUT は逆向きまで行きます。"
+          }
+        ],
+        "body": [
+          "たたいたあとは電池の電圧が変わらないので、1 µF も 2.2 µF と並んで揺れに加わります。C は**合計 3.2 µF** です。",
+          {
+            "kind": "formula",
+            "tex": "f = \\frac{1}{2\\pi\\sqrt{LC}}",
+            "caption": "0.47 H と 3.2 µF で約 130 Hz(1 往復 約 7.7 ミリ秒)"
+          }
+        ]
+      },
+      {
+        "title": "組み方 2: 抵抗で揺れを止める",
+        "compare": [
+          {
+            "label": "6.8 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "OUT"
+              ],
+              "fromS": 0.04,
+              "toS": 0.16,
+              "yFrom": -3,
+              "yTo": 3
+            },
+            "note": "想定解。0.05 秒後には、はじめの約 1/3 になります。"
+          },
+          {
+            "label": "なし",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "OUT"
+              ],
+              "fromS": 0.04,
+              "toS": 0.16,
+              "yFrom": -3,
+              "yTo": 3,
+              "remove": [
+                "p3"
+              ]
+            },
+            "note": "抵抗なし。ポーンと長く響きます。"
+          },
+          {
+            "label": "2.2 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "OUT"
+              ],
+              "fromS": 0.04,
+              "toS": 0.16,
+              "yFrom": -3,
+              "yTo": 3,
+              "set": {
+                "p3": 2200
+              }
+            },
+            "note": "2.2 kΩ に。揺れの力が速く抜け、5 回ほどでほとんど消えます。"
+          },
+          {
+            "label": "回路",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "highlight": [
+                "p3"
+              ],
+              "callouts": [
+                {
+                  "part": "p3",
+                  "text": "6.8 kΩ"
+                }
+              ],
+              "hideValue": [
+                "p3"
+              ]
+            },
+            "note": "コイル・コンデンサと並べて、OUT と GND の間に置きます。"
+          }
+        ],
+        "body": [
+          "OUT に電圧があると、抵抗に電流が流れ、揺れの力が熱になって減ります。並べた抵抗は、**小さいほど**多く流れて早く止まります。詳しくは [[c18-drum]]。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 104,
+    "summary": "1 つ目の乗算器が 2 つの音から鐘の響きを、2 つ目が長く消える音量の形を作ります。",
+    "points": [
+      {
+        "label": "A",
+        "x": 1,
+        "y": 8
+      },
+      {
+        "label": "B",
+        "x": 4,
+        "y": 8
+      },
+      {
+        "label": "A × B",
+        "x": 7,
+        "y": 3
+      },
+      {
+        "label": "ENV",
+        "x": 10,
+        "y": 5
+      }
+    ],
+    "cards": [
+      {
+        "title": "考え方: 掛け算を 2 回使う",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": [
+            "p1",
+            "p2"
+          ],
+          "hideValue": [
+            "f1",
+            "f2",
+            "p3"
+          ],
+          "callouts": [
+            {
+              "x": 1,
+              "y": 5,
+              "text": "A"
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "text": "B"
+            },
+            {
+              "part": "p2",
+              "text": "音 × 形"
+            }
+          ]
+        },
+        "body": [
+          "鐘の音には、響きの**音色**と、長く消えていく**形**が要ります。形は [[面:100]] の作り方が使えます。",
+          "足りないのは音色です。A と B を足しても、2 つの音が重なって聞こえるだけ。1 つ目の乗算器で**掛ける**と、別の高さの音に変わります。"
+        ]
+      },
+      {
+        "title": "組み方 1: 音と音を掛ける",
+        "compare": [
+          {
+            "label": "A と B",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "A",
+                "B"
+              ],
+              "fromS": 0.1,
+              "toS": 0.112,
+              "yFrom": -10,
+              "yTo": 10
+            },
+            "note": "440 Hz と 620 Hz の、どちらもなめらかな正弦波です。"
+          },
+          {
+            "label": "A × B",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "A × B"
+              ],
+              "fromS": 0.1,
+              "toS": 0.112,
+              "yFrom": -10,
+              "yTo": 10
+            },
+            "note": "ゆっくりした揺れ(180 Hz)に、細かい揺れ(1060 Hz)が乗っています。"
+          }
+        ],
+        "body": [
+          "2 つの音を掛けると、高さの**差**と**和**の音になり、元の高さは消えます。620 − 440 = 180 Hz と、620 + 440 = 1060 Hz です。",
+          "1060 は 180 のちょうど何倍でもありません。このずれが、金属らしい響きになります。"
+        ]
+      },
+      {
+        "title": "組み方 2: 長く消える形を掛ける",
+        "compare": [
+          {
+            "label": "回路",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "highlight": [
+                "p3",
+                "p4",
+                "p2"
+              ],
+              "callouts": [
+                {
+                  "part": "p4",
+                  "text": "22 kΩ"
+                },
+                {
+                  "x": 10,
+                  "y": 5,
+                  "text": "ENV"
+                },
+                {
+                  "part": "p3",
+                  "text": "10 µF"
+                }
+              ],
+              "hideValue": [
+                "p3",
+                "p4",
+                "f1",
+                "f2"
+              ]
+            },
+            "note": "コンデンサを直列に入れ、ENV と GND の間に抵抗を置きます。"
+          },
+          {
+            "label": "22 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                }
+              ]
+            },
+            "note": "想定解。0.22 秒後でも約 3.3 V。長く響きます。"
+          },
+          {
+            "label": "4.7 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": [
+                "ENV"
+              ],
+              "yFrom": 0,
+              "yTo": 10,
+              "marks": [
+                {
+                  "t": 0.05,
+                  "text": "押す"
+                }
+              ],
+              "set": {
+                "p4": 4700
+              }
+            },
+            "note": "約 0.05 秒で 3.3 V まで下がり、響きが短く切れます。"
+          }
+        ],
+        "body": [
+          "鐘は [[面:100]] の「ポーン」より長く響くので、抵抗を約 2 倍にします。22 kΩ × 10 µF = **0.22 秒**です。",
+          "2 つの音を掛けて音色を作るこの回路が、**リングモジュレーター**です([[c18-ring]])。"
+        ]
+      }
+    ]
+  }
+]
