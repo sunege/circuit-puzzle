@@ -244,12 +244,12 @@
         "compare": [
           {
             "label": "入力の山",
-            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.625, "highlight": ["p3", "p4", "p5"], "flow": true },
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.625, "highlight": ["p3", "p4", "p5"], "flow": true, "callouts": [{ "part": "v1", "text": "入力 1.75 V" }, { "part": "p5", "text": "電流 約 1.05 mA" }, { "x": 9, "y": 6, "text": "コレクタ 約 7.0 V" }] },
             "note": "1.75 V のとき約 1.05 mA。コレクタは約 7.0 V に下がります。"
           },
           {
             "label": "入力の谷",
-            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.675, "highlight": ["p3", "p4", "p5"], "flow": true },
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.675, "highlight": ["p3", "p4", "p5"], "flow": true, "callouts": [{ "part": "v1", "text": "入力 1.35 V" }, { "part": "p5", "text": "電流 約 0.65 mA" }, { "x": 9, "y": 6, "text": "コレクタ 約 7.6 V" }] },
             "note": "1.35 V のとき約 0.65 mA。コレクタは約 7.6 V に上がります。"
           }
         ],

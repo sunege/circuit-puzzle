@@ -92,6 +92,10 @@ describe('id 35・24(ステージ 35・36)', () => {
   it('id 35: コレクタは約 7.0 V と約 7.6 V、OUT の振幅は約 0.33 V', () => {
     expect(at(35, 'コレクタ', 0.625)).toBeCloseTo(7, 1);
     expect(at(35, 'コレクタ', 0.675)).toBeCloseTo(7.6, 1);
+    // 図の札「電流 約 1.05 mA」「約 0.65 mA」: 1 kΩ の電流 [mA] = エミッタの電圧 [V]
+    const emitter = line(35, 'エミッタ', { points: [{ label: 'エミッタ', x: 9, y: 8 }], atS: [0.625, 0.675] }).at ?? [];
+    expect(Math.abs((emitter[0]?.value ?? 0) - 1.05)).toBeLessThan(0.03);
+    expect(Math.abs((emitter[1]?.value ?? 0) - 0.65)).toBeLessThan(0.03);
     expect(amplitude(35)).toBeCloseTo(0.33, 1);
   });
   it('id 24: 約 0.6 V、1 µF では約 0.4 V。中心は約 5 V', () => {
