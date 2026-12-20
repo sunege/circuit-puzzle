@@ -1,0 +1,698 @@
+[
+  {
+    "stage": 72,
+    "summary": "トランスが、一次と二次の巻数の比 10:1 で、141 V の山を約 14 V に下げています。",
+    "points": [{"label": "入力", "x": 2, "y": 7}],
+    "cards": [
+      {
+        "title": "考え方: 巻数の比で下げる",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1"],
+          "hideValue": ["p1"],
+          "callouts": [{"part": "p1", "text": "一次 10 : 二次 1"}]
+        },
+        "body": [
+          "コンセントから 5 V を作る**電源アダプタ**を、1 段ずつ組みます。最初は「下げる」段です。",
+          "**トランス**は、鉄心に 2 本の線を巻いた部品です。左の一次の電流が鉄心の磁気を変え、その変化が右の二次に電圧を生みます。1 巻きあたりの電圧は同じなので、巻数が 1/10 なら電圧も 1/10 です。"
+        ]
+      },
+      {
+        "title": "確かめる: 巻数の比を変える",
+        "compare": [
+          {
+            "label": "入力",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["入力"],
+              "yFrom": -150,
+              "yTo": 150
+            },
+            "note": "コンセントの電圧です。山の高さは約 141 V。"
+          },
+          {
+            "label": "10:1",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": -15,
+              "yTo": 15
+            },
+            "note": "想定解。山は 141 ÷ 10 = 約 14 V で、入力と同じ向きに揺れます。"
+          },
+          {
+            "label": "20:1",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": -15,
+              "yTo": 15,
+              "set": {"p1": 20}
+            },
+            "note": "山は 141 ÷ 20 = 約 7 V。半分になります。"
+          }
+        ],
+        "body": [
+          "「100 V」は**実効値**で、$V_\\mathrm{e}$ と書きます。同じ熱を出す直流の電圧のことで、山はその約 1.41 倍です。",
+          "記号の点は巻き始めの印です。点のある端どうしは、同じ向きに上下します。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 73,
+    "summary": "一次の電流が変わっている間だけ、トランスの二次に電圧が出ています。",
+    "points": [{"label": "入力", "x": 2, "y": 7}],
+    "cards": [
+      {
+        "title": "考え方: 伝わるのは変化だけ",
+        "compare": [
+          {
+            "label": "変わった直後",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.001,
+              "highlight": ["p1"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["v1"],
+              "callouts": [{"part": "v1", "text": "いま 9 V、約 9 mA"}]
+            },
+            "note": "一次の電流が増え始めた所です。磁気が速く変わり、OUT は巻線の抵抗で少し減った約 7.4 V です。"
+          },
+          {
+            "label": "平らな間",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.24,
+              "highlight": ["p1"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["v1"],
+              "callouts": [{"part": "v1", "text": "いま 9 V、約 81 mA"}]
+            },
+            "note": "電圧は同じ 9 V でも、電流はもうほとんど増えません。OUT は約 0.8 V です。"
+          }
+        ],
+        "body": [
+          "二次の電圧は、鉄心の磁気が**変わっている間だけ**出ます。磁気を作るのは一次の電流です。",
+          "9 V をかけ続けると、一次の電流は巻線の抵抗で決まる約 90 mA に近づいて止まります。磁気も変わらなくなるので、二次の電圧は 0 V へ減ります。"
+        ]
+      },
+      {
+        "title": "確かめる: 上がる時と下がる時",
+        "compare": [
+          {
+            "label": "1:1",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["入力", "OUT"],
+              "yFrom": -10,
+              "yTo": 10
+            },
+            "note": "想定解。上がる時は +、下がる時は − に跳び、平らな間に 0 V へ戻ります。"
+          },
+          {
+            "label": "10:1",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["入力", "OUT"],
+              "yFrom": -10,
+              "yTo": 10,
+              "set": {"p1": 10}
+            },
+            "note": "跳ぶ高さが約 0.9 V に下がります。0 V へ戻る形は同じです。"
+          }
+        ],
+        "body": [
+          "下がる時は電流が減り、磁気の変化が逆になるので、電圧も逆向きです。",
+          "だから、つないだままの電池の電圧は、トランスでは下げられません。[[面:72]] で下げられたのは、コンセントの電気がいつも変わり続ける**交流**だからです。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 74,
+    "summary": "2 個のトランスの二次で、GND につなぐ端を逆にして、上下が逆の 2 つの電圧を作っています。",
+    "cards": [
+      {
+        "title": "考え方: どちらの端を GND に",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "hideValue": ["v1"],
+          "atS": 0.0042,
+          "potential": true,
+          "highlight": ["p1", "p2"],
+          "callouts": [{"part": "p1", "text": "点の側が OUT1"}, {"part": "p2", "text": "点の側が GND"}]
+        },
+        "body": [
+          "オペアンプのように + と − の電源が要る製品では、1 つのコンセントから 2 つの電圧を作ります。",
+          "二次は一次と線でつながっていないので、どちらの端を GND にするかは自由です。下の端を GND にすれば上の端が +、上の端を GND にすれば、同じ瞬間に下の端が − になります。"
+        ]
+      },
+      {
+        "title": "組み方: 比と向きを別々に決める",
+        "compare": [
+          {
+            "label": "正の山",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "atS": 0.0042,
+              "readings": true,
+              "flow": true,
+              "highlight": ["p1", "p2"]
+            },
+            "note": "コンセントが + の山のとき。OUT1 は約 +14 V、OUT2 は約 −7 V です。"
+          },
+          {
+            "label": "負の山",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "atS": 0.0125,
+              "readings": true,
+              "flow": true,
+              "highlight": ["p1", "p2"]
+            },
+            "note": "どちらも入れかわります。OUT1 は約 −14 V、OUT2 は約 +7 V です。"
+          },
+          {
+            "label": "波形",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT1", "OUT2"],
+              "yFrom": -15,
+              "yTo": 15
+            },
+            "note": "山の高さは 2 対 1 で、上下はいつも逆です。"
+          }
+        ],
+        "body": [
+          "一次は 2 個とも電源と並列なので、どちらにも 141 V がそのままかかります。高さは**巻数の比**で決め、141 ÷ 10 = 約 14 V、141 ÷ 20 = 約 7 V です。",
+          "向きは、点のある端を OUT と GND のどちらへつなぐかで決めます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 75,
+    "summary": "4 個のダイオードが、二次の高いほうの端をいつも OUT へつなぎ、負の山も上へ向けています。",
+    "cards": [
+      {
+        "title": "考え方: 二次を浮かせて折り返す",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "hideValue": ["v1"],
+          "callouts": [{"part": "p1", "text": "下げる"}, {"part": "p3", "text": "そろえる"}]
+        },
+        "body": [
+          "「下げる」の次は、向きを「そろえる」段です。[[面:33]] の**ブリッジ**の入口に、トランスの二次をつなぎます。",
+          "[[面:72]] と違い、二次の端は**どちらも GND につなぎません**。コンセントの片側は GND ですが、トランスを通したので、二次は両方の端をブリッジに任せられます。"
+        ]
+      },
+      {
+        "title": "組み方: 通る 2 個が入れかわる",
+        "compare": [
+          {
+            "label": "正の山",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "atS": 0.0042,
+              "readings": true,
+              "flow": true,
+              "highlight": ["p2", "p5"]
+            },
+            "note": "二次の上の端が高い。光っている 2 個を通り、OUT は約 12.1 V です。"
+          },
+          {
+            "label": "負の山",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "atS": 0.0125,
+              "readings": true,
+              "flow": true,
+              "highlight": ["p3", "p4"]
+            },
+            "note": "下の端が高い。別の 2 個に替わっても、負荷には同じ向きに流れます。"
+          }
+        ],
+        "body": [
+          "二次のそれぞれの端から、OUT へ出す 1 個と、GND から戻す 1 個をつなぎます。",
+          "いつも 2 個を通り、1 個で約 0.8 V 下がります。電源を入れた直後は山ごとに少し違いますが、やがて 14 − 1.6 = **約 12.4 V** にそろいます。"
+        ]
+      },
+      {
+        "title": "確かめる: 1 個外すと?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": -1,
+              "yTo": 14
+            },
+            "note": "山が 1/120 秒ごとに来ます。コンセントの 60 Hz の 2 倍の速さです。"
+          },
+          {
+            "label": "1 個外す",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": -1,
+              "yTo": 14,
+              "remove": ["p4"]
+            },
+            "note": "負の山の戻り道が切れて、山が 1 つおきに消えます。"
+          }
+        ],
+        "body": [
+          "山の間隔が短いほど、次の「ならす」段で埋める谷が短くて済みます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 76,
+    "summary": "1000 µF が山でためた電気で谷を埋め、揺れを約 0.09 V まで減らしています。",
+    "cards": [
+      {
+        "title": "考え方と組み方: 谷を埋める",
+        "compare": [
+          {
+            "label": "山の先",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "atS": 0.5042,
+              "readings": true,
+              "flow": true,
+              "highlight": ["p1"],
+              "callouts": [{"part": "p1", "text": "約 49 mA でためる"}]
+            },
+            "note": "二次から約 60 mA が流れ、負荷とコンデンサで分けます。"
+          },
+          {
+            "label": "谷",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "atS": 0.502,
+              "readings": true,
+              "flow": true,
+              "highlight": ["p1"],
+              "callouts": [{"part": "p1", "text": "約 11 mA を出す"}]
+            },
+            "note": "ダイオードは 4 個とも止まり、コンデンサだけが負荷へ流します。"
+          }
+        ],
+        "body": [
+          "3 つ目は「ならす」段です。[[面:10]] と同じく、ブリッジの後ろにコンデンサを置きます。",
+          "ためるのは山の先の短い間だけなので、電流が大きくなります。ダイオード 1 個で下がる電圧も約 1.3 V に増え、OUT は 14 − 2.6 = **約 11.4 V** です。"
+        ]
+      },
+      {
+        "title": "確かめる: 容量と揺れ",
+        "compare": [
+          {
+            "label": "1000 µF",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": 6,
+              "yTo": 14,
+              "fromS": 0.5
+            },
+            "note": "想定解。揺れは約 0.09 V で、目標の 0.12 V 以内です。"
+          },
+          {
+            "label": "100 µF",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": 6,
+              "yTo": 14,
+              "fromS": 0.5,
+              "set": {"p1": 0.0001}
+            },
+            "note": "揺れは約 0.7 V。想定解の約 8 倍です。"
+          },
+          {
+            "label": "10 µF",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": 6,
+              "yTo": 14,
+              "fromS": 0.5,
+              "set": {"p1": 1e-05}
+            },
+            "note": "揺れは約 5 V。次の山までに約 7.2 V まで下がります。"
+          }
+        ],
+        "body": [
+          "容量は、揺れの見積もりから選びます。谷の間に出ていく電気は、負荷の電流 × 山の間隔です。",
+          "これを容量で割ると揺れになり、11 mA × 1/120 秒 ÷ 1000 µF = **約 0.09 V** です。"
+        ]
+      },
+      {
+        "title": "大きいほど、満ちるのが遅い",
+        "compare": [
+          {
+            "label": "1000 µF",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": 0,
+              "yTo": 14
+            },
+            "note": "0.1 秒で約 10 V。約 11.4 V に落ち着くまで 0.3 秒ほどかかります。"
+          },
+          {
+            "label": "100 µF",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": 0,
+              "yTo": 14,
+              "set": {"p1": 0.0001}
+            },
+            "note": "0.02 秒ほどで約 11 V まで上がります。でも、揺れは大きいままです。"
+          }
+        ],
+        "body": [
+          "空のコンデンサは、山が来るたびに少しずつたまります。容量が 10 倍だと、同じ電圧にするのに 10 倍の電気が要ります。揺れの小ささと、立ち上がりの速さの引きかえです。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 77,
+    "summary": "470 Ω が余った電圧を受け持ち、ツェナーが余った電流を逃がして、OUT を 5.1 V に保っています。",
+    "points": [{"label": "ならした電圧", "x": 10, "y": 3}],
+    "cards": [
+      {
+        "title": "考え方と組み方: 余りを逃がす",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "atS": 0.25,
+          "readings": true,
+          "flow": true,
+          "focus": ["c1", "p1", "p2", "r1"],
+          "highlight": ["p1", "p2"],
+          "callouts": [
+            {
+              "part": "p1",
+              "text": "約 12.8 mA"
+            },
+            {
+              "part": "p2",
+              "text": "余り 約 7.7 mA"
+            },
+            {
+              "part": "r1",
+              "text": "約 5.1 mA"
+            }
+          ]
+        },
+        "body": [
+          "最後は「一定にする」段です。[[面:22]] の**あふれ口**を、ならした約 11 V の後ろに付けます。",
+          "抵抗には差の約 6 V がかかり、6 V ÷ 470 Ω = **約 12.8 mA** が流れます。負荷が使うのは 5.1 mA。余りの約 7.7 mA をツェナーが GND へ逃がします。"
+        ]
+      },
+      {
+        "title": "確かめる: 抵抗が大きすぎると?",
+        "compare": [
+          {
+            "label": "470 Ω",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["ならした電圧", "OUT"],
+              "yFrom": 0,
+              "yTo": 13
+            },
+            "note": "想定解。前の段が立ち上がる途中でも、OUT はもう 5.1 V で平らです。"
+          },
+          {
+            "label": "4.7 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["ならした電圧", "OUT"],
+              "yFrom": 0,
+              "yTo": 13,
+              "set": {"p1": 4700}
+            },
+            "note": "OUT は約 2 V にしかならず、5.1 V に届きません。"
+          }
+        ],
+        "body": [
+          "4.7 kΩ では、OUT が 5.1 V のときに流せるのは約 1.5 mA だけ。負荷の 5.1 mA に足りません。あふれる分がないので、ツェナーは働きません。",
+          "抵抗は、**負荷が使う分より多く流せる値**にします。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 78,
+    "summary": "ツェナーはベースの電圧を決めるだけにして、負荷の約 48 mA はトランジスタが流しています。",
+    "points": [{"label": "ならした電圧", "x": 10, "y": 3}, {"label": "ベース", "x": 15, "y": 5}],
+    "cards": [
+      {
+        "title": "考え方: ツェナーだけの弱点",
+        "figure": {
+          "kind": "table",
+          "head": ["負荷", "ツェナーだけ", "今回の回路"],
+          "rows": [["1 kΩ だけ", "5.1 V", "4.4 V"], ["100 Ω も", "約 1.75 V", "4.4 V"]],
+          "inputs": 1,
+          "caption": "OUT の電圧"
+        },
+        "body": [
+          "[[面:77]] の回路に 100 Ω をつなぐと、5.1 V を保つには約 56 mA が要ります。470 Ω を通れるのは約 12 mA なので、あふれる分がなくなり、OUT が落ちます。",
+          "そこで、電圧を決める役と電流を流す役を分け、**トランジスタ**に電流を任せます。"
+        ]
+      },
+      {
+        "title": "組み方: ベースの電圧を決める",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "atS": 0.25,
+          "readings": true,
+          "flow": true,
+          "focus": ["p1", "p2", "p3", "r1"],
+          "highlight": ["p1", "p2", "p3"],
+          "callouts": [{"part": "p1", "text": "約 4.1 mA"}, {"part": "p2", "text": "約 3.7 mA"}, {"part": "p3", "text": "約 48 mA"}]
+        },
+        "body": [
+          "1 kΩ とツェナーで、ベースを 5.1 V にします。トランジスタは[[面:51]] の**エミッタフォロワ**で、OUT は 0.7 V 下の約 4.4 V です。",
+          "負荷の約 48 mA はコレクタから来ます。ベースに要るのは約 100 分の 1 の 0.48 mA だけなので、ツェナーには約 3.7 mA が残ります。"
+        ]
+      },
+      {
+        "title": "確かめる: 前の段が下がっても",
+        "figure": {
+          "kind": "wave",
+          "show": "reference",
+          "probes": ["ならした電圧", "ベース", "OUT"],
+          "yFrom": 0,
+          "yTo": 12,
+          "marks": [{"t": 0.15, "text": "100 Ω をつなぐ"}]
+        },
+        "body": [
+          "負荷が重くなると、ならした電圧は下がり、揺れも大きくなります。それでもベースが動かないので、OUT は約 4.4 V のままです。",
+          "差の約 5 V はトランジスタが受け持ちます。5 V × 48 mA = **約 0.24 W** は熱になります。"
+        ]
+      },
+      {
+        "title": "確かめる: ベースの抵抗を変える",
+        "compare": [
+          {
+            "label": "1 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["ベース", "OUT"],
+              "yFrom": 3,
+              "yTo": 6,
+              "fromS": 0.1,
+              "marks": [{"t": 0.15, "text": "100 Ω をつなぐ"}]
+            },
+            "note": "想定解。ベースも OUT も、つないだ前後でほとんど動きません。"
+          },
+          {
+            "label": "10 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["ベース", "OUT"],
+              "yFrom": 3,
+              "yTo": 6,
+              "fromS": 0.1,
+              "set": {"p1": 10000},
+              "marks": [{"t": 0.15, "text": "100 Ω をつなぐ"}]
+            },
+            "note": "0.2 秒ごろからベースが下がって揺れ、OUT も約 4.1 V まで下がります。"
+          }
+        ],
+        "body": [
+          "重い負荷では、ベースに 0.48 mA が要ります。ならした電圧が約 9.9 V を切ると、10 kΩ で流せるのは 4.8 V ÷ 10 kΩ = 0.48 mA より少なくなります。ツェナーにあふれる分が残らず、ベースが下がります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 79,
+    "summary": "下げる・そろえる・ならす・一定にするの 4 段で、コンセントから揺れない約 5.1 V を作っています。",
+    "points": [{"label": "ならした電圧", "x": 10, "y": 3}],
+    "cards": [
+      {
+        "title": "考え方: 4 つの段をつなぐ",
+        "compare": [
+          {
+            "label": "下げる",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "highlight": ["p1"]
+            },
+            "note": "10:1 のトランス。山が 141 V の交流を、約 14 V の交流にします。"
+          },
+          {
+            "label": "そろえる",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "highlight": ["p2", "p3", "p4", "p5"]
+            },
+            "note": "ブリッジ。負の山も上へ折り返します。"
+          },
+          {
+            "label": "ならす",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "highlight": ["p6"]
+            },
+            "note": "1000 µF。谷を埋めて、約 9〜11 V の直流にします。"
+          },
+          {
+            "label": "一定にする",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "hideValue": ["v1"],
+              "highlight": ["p7", "p8", "p9", "p10"]
+            },
+            "note": "揺れと負荷の変化を受け止め、約 5.1 V にします。"
+          }
+        ],
+        "body": [
+          "コンセントから OUT まで、これまでの段を順につなぎます。前の段が少し揺れても、次の段がその分を受け持ちます。",
+          "ただし[[面:78]] の回路のままだと、OUT は約 4.4 V です。"
+        ]
+      },
+      {
+        "title": "組み方: 足りない 0.7 V を足す",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "atS": 0.25,
+          "flow": true,
+          "focus": ["p7", "p8", "p9", "p10", "r1"],
+          "highlight": ["p7", "p8", "p9", "p10"],
+          "callouts": [{"part": "p9", "text": "5.1 V"}, {"part": "p8", "text": "+ 約 0.7 V"}, {"part": "p10", "text": "− 約 0.7 V"}]
+        },
+        "body": [
+          "トランジスタのベースからエミッタで、約 0.7 V 下がります。そこで、ツェナーの上に**ダイオード**を 1 個重ね、先に約 0.7 V 上げておきます。",
+          "ベースは 5.1 + 0.7 = 約 5.8 V。そこから 0.7 V 下がり、OUT は**約 5.1 V** です。"
+        ]
+      },
+      {
+        "title": "確かめる: 前の段が弱いと?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["ならした電圧", "OUT"],
+              "yFrom": 0,
+              "yTo": 14,
+              "fromS": 0.1,
+              "toS": 0.2,
+              "marks": [{"t": 0.15, "text": "100 Ω をつなぐ"}]
+            },
+            "note": "重い負荷がつながっても、OUT は約 5.1 V のままです。"
+          },
+          {
+            "label": "10 µF",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["ならした電圧", "OUT"],
+              "yFrom": 0,
+              "yTo": 14,
+              "fromS": 0.1,
+              "toS": 0.2,
+              "marks": [{"t": 0.15, "text": "100 Ω をつなぐ"}],
+              "set": {"p6": 1e-05}
+            },
+            "note": "重い負荷では、ならした電圧の谷が約 1.5 V まで落ち、OUT も落ちます。"
+          },
+          {
+            "label": "20:1",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["ならした電圧", "OUT"],
+              "yFrom": 0,
+              "yTo": 14,
+              "fromS": 0.1,
+              "toS": 0.2,
+              "marks": [{"t": 0.15, "text": "100 Ω をつなぐ"}],
+              "set": {"p1": 20}
+            },
+            "note": "ならした電圧が 5 V に届かず、OUT は約 3〜4 V です。"
+          }
+        ],
+        "body": [
+          "「一定にする」段は、余った電圧を受け持つだけで、足りない分は足せません。だから前の段で、5.1 V より 1 V 以上高く保ちます。",
+          "余りはトランジスタの熱になります。この熱を減らす方法は、DC-DC コンバータのワールドで組みます。"
+        ]
+      }
+    ]
+  }
+]
