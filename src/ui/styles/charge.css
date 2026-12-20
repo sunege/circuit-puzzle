@@ -1,0 +1,17 @@
+/* コンデンサの極板の電荷の ±。赤・青は電位の色なので使わない。丸は後ろの配線を隠す地 */
+.board-svg .charge-layer {
+  pointer-events: none;
+}
+
+.board-svg .charge-mark circle {
+  fill: var(--board-fill);
+}
+
+.board-svg .charge-mark line {
+  stroke: var(--flow-mark);
+  stroke-width: 1.7;
+}
+
+.fig-svg .charge-mark line {
+  stroke-width: 2;
+}

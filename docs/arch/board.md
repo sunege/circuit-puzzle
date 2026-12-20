@@ -93,6 +93,8 @@ export function opampGroundReturns(board, markers, sim, n): { x: number; y: numb
   - トランスの p1–p2 と s1–s2(一次と二次の間はつながないので、二次をどこにもつながなければ不定)。
 - `potentialRange(sim, netlist?): { lo; hi; clamped? }`(全節点・全ステップの最小・最大に 0 を含める。netlist にトランスがあれば一次側の節点(GND を通らずトランスの辺も使わず p1・p2 からたどれる節点)を除く。除いた幅が 1e-6 未満なら全節点。除いたとき `clamped: true` で、一次側は端の色に張り付き、凡例の両端は「≤ 」「≥ 」付き)、`potentialFraction(v, range)`(0〜1。幅 1e-6 未満は 0)。
 
+`src/board/charge.ts`(純粋。T363): コンデンサの極板の電荷。`capacitorsOf(netlist)`(id → 節点と容量。可変コンデンサも入る)・`chargeAt(cap, sim, n)`(Q = C(Va − Vb)。正なら a 側が +)・`chargeMax(caps, sim)`(全ステップ・全コンデンサの |Q| の最大。どれも 1e-6 V 未満なら 0)・`chargeMarks(q, qMax): number[]`(± の `CHARGE_MARKS` = 5 個それぞれの濃さ 0〜1。|q| に比例し、最大の 1% 未満は全部 0、1 個目は 0.4 以上)。
+
 ### 5.3 値の候補
 
 - 抵抗: E24(10, 11, 12, 13, 15, 16, 18, 20, 22, 24, 27, 30, 33, 36, 39, 43, 47, 51, 56, 62, 68, 75, 82, 91)× 10ⁿ、10 Ω〜1 MΩ(両端含む)。

@@ -13,6 +13,7 @@ import type { Evaluation } from '../stages/evaluate';
 import { netlistContextOf, stageMarkers } from '../stages/types';
 import type { StageDef } from '../stages/types';
 import { labelPaths } from './board/currentLabels';
+import { createChargeLayer } from './board/chargeLayer';
 import { createFlowLayer } from './board/flowLayer';
 import { flowSource } from './board/flowModel';
 import type { FlowSource } from './board/flowModel';
@@ -254,6 +255,9 @@ export function lessonBoardSvg(stage: StageDef, whole: BoardState, label = '回�
   return { svg, content, font };
 }
 
+/** 図の中のコンデンサの電荷の ± の大きさ(盤の再生中に対する倍率) */
+const FIG_CHARGE_SCALE = 1.1;
+
 /** 単元の回路の図(`figure.learn-figure`)。数値を重ねる図で盤が不正なら Error。 */
 export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   const stage = figureStage(fig);
@@ -283,11 +287,16 @@ export function circuitFigureEl(fig: CircuitFigure): HTMLElement {
   const tEnd = sim ? (sim.times[sim.times.length - 1] ?? 0) : 0;
   const t = fig.atS ?? tEnd;
 
+  const { netlist } = boardToNetlist(whole, netlistContextOf(stage, whole));
   if (fig.potential && ev && sim) {
-    const { netlist } = boardToNetlist(whole, netlistContextOf(stage, whole));
     const layer = createPotentialLayer(svg);
     layer.show(withoutBlackBox(board), ev, netlist, potentialRange(sim, netlist), whole);
     layer.setTime(t);
+  }
+  if (sim) {
+    const charge = createChargeLayer(svg, FIG_CHARGE_SCALE);
+    charge.show(withoutBlackBox(board), sim, netlist);
+    charge.setTime(t);
   }
   const source = ev && (fig.flow || fig.currents) ? flowSource(stage, whole, ev) : null;
   if (fig.flow && source) runFlow(svg, crop ? cropFlow(source, crop) : source, t);
