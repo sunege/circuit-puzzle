@@ -1,0 +1,802 @@
+[
+  {
+    "stage": 60,
+    "summary": "1 の入力だけがダイオードを通って OUT を押し上げ、0 の入力へは流れ込みません。",
+    "cards": [
+      {
+        "title": "考え方: 1 の入力だけを通す",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2"],
+          "callouts": [{"part": "p1", "text": "A から OUT へ"}, {"part": "p2", "text": "B から OUT へ"}],
+          "hideValue": ["a1", "b2"]
+        },
+        "body": [
+          "論理のステージでは、5 V を **1**、0 V を **0** と呼びます。OUT は 3.5 V 以上なら 1、1.5 V 以下なら 0 です。",
+          "2 つの入力を配線だけで OUT につなぐと、5 V と 0 V が引っぱり合い、0 でも 1 でもない 2.5 V になります。そこで、入力から OUT への**一方通行**にします。"
+        ]
+      },
+      {
+        "title": "組み方と確かめ: 4 つの組み合わせ",
+        "compare": [
+          {
+            "label": "A 1・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "A から電流が流れ、OUT は 5 − 0.7 = 約 4.3 V。B へは逆向きなので流れません。"
+          },
+          {
+            "label": "A 0・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "今度は B からだけ流れます。OUT は同じ約 4.3 V です。"
+          },
+          {
+            "label": "A 1・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "両方から流れますが、押し上げる高さは変わらず約 4.3 V です。"
+          },
+          {
+            "label": "A 0・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p1", "p2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "押し上げる入力がありません。100 kΩ に電流が流れないので、OUT は 0 V です。"
+          }
+        ],
+        "body": [
+          "ダイオードで約 0.7 V 下がっても、3.5 V より上なら 1 のままです。4 つの組み合わせは、0.5 秒ずつ順に来ます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 61,
+    "summary": "抵抗が OUT を 1 に引き上げ、0 の入力があればダイオードがそこへ引き下げています。",
+    "cards": [
+      {
+        "title": "考え方: 0 が 1 つでもあれば下げる",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3"],
+          "callouts": [{"part": "p1", "text": "5 V へ引き上げる"}, {"part": "p2", "text": "A へ"}, {"part": "p3", "text": "B へ"}],
+          "hideValue": ["a1", "b2"]
+        },
+        "body": [
+          "「両方 1 のときだけ 1」は、「どちらかが 0 なら 0」と同じことです。",
+          "[[面:60]] と逆に考えます。OUT はふだん抵抗で 1 に引き上げておき、0 の入力があれば、そこへ電流を逃がして引き下げます。だから、ダイオードの向きも逆です。"
+        ]
+      },
+      {
+        "title": "組み方: 引き上げる役と引き下げる役",
+        "compare": [
+          {
+            "label": "A 1・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2", "p3"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "逃げ道がありません。10 kΩ と 100 kΩ の分圧で、OUT は約 4.55 V です。"
+          },
+          {
+            "label": "A 1・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p2", "p3"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "B のダイオードへ電流が逃げ、OUT は 0 + 0.7 = 約 0.7 V に下がります。"
+          },
+          {
+            "label": "A 0・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p1", "p2", "p3"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "逃げ道が 2 つになるだけで、OUT は約 0.7 V のままです。"
+          }
+        ],
+        "body": [
+          "引き下げている間は、10 kΩ に 4.3 V がかかり、4.3 V ÷ 10 kΩ = **0.43 mA** が 0 の入力へ流れ込みます。",
+          "ぴったり 0 V にはなりませんが、1.5 V 以下なので 0 です。"
+        ]
+      },
+      {
+        "title": "確かめる: 引き上げる抵抗を変えると?",
+        "compare": [
+          {
+            "label": "10 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "想定解。両方 1 の間は 5 × 100 ÷ (10 + 100) = 約 4.55 V です。"
+          },
+          {
+            "label": "100 kΩ",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "set": {"p1": 100000},
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "OUT の先の 100 kΩ と半分ずつになり、2.5 V。0 でも 1 でもありません。"
+          },
+          {
+            "label": "外す",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "remove": ["p1"],
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "引き上げる部品がなく、両方 1 でも OUT は 0 V のままです。"
+          }
+        ],
+        "body": [
+          "この向きのダイオードにできるのは、引き下げることだけです。**1 を作っているのは抵抗**です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 62,
+    "summary": "A が 1 になるとトランジスタが開き、抵抗で引き上げた OUT を GND へ引き下げています。",
+    "cards": [
+      {
+        "title": "考え方: 1 の入力で引き下げる",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p2", "p3"],
+          "callouts": [{"part": "p3", "text": "5 V へ引き上げる"}, {"part": "p2", "text": "GND へ引き下げる"}],
+          "hideValue": ["a1"]
+        },
+        "body": [
+          "OUT を抵抗で引き上げておく所は、[[面:61]] と同じです。ちがうのは、引き下げる役です。",
+          "ダイオードは入力が **0** のとき引き下げました。トランジスタは、ベースに電流が入る **1** のときに開いて(電流を通して)引き下げます。だから、出力が入力の逆になります。"
+        ]
+      },
+      {
+        "title": "組み方: 2 本の抵抗で電流を決める",
+        "compare": [
+          {
+            "label": "A = 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2", "p3"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1"]
+            },
+            "note": "トランジスタが開き、OUT は約 0.2 V。1 kΩ に約 4.8 mA が流れます。",
+            "body": [
+              "ベースの電流は (5 − 0.7) V ÷ 10 kΩ = **0.43 mA** です。その約 100 倍の 43 mA まで流せるので、4.8 mA には余裕があります。"
+            ]
+          },
+          {
+            "label": "A = 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p2", "p3"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1"]
+            },
+            "note": "ベースに電流が入らず、閉じます。OUT は 1 kΩ で約 4.95 V に上がります。",
+            "body": [
+              "OUT の先の 100 kΩ とで分圧になり、5 × 100 ÷ (1 + 100) = **約 4.95 V** です。"
+            ]
+          }
+        ],
+        "body": []
+      },
+      {
+        "title": "確かめる: 引き上げる抵抗を変えると?",
+        "figure": {
+          "kind": "table",
+          "head": ["抵抗", "1 の高さ", "0 の高さ", "電流"],
+          "rows": [["1 kΩ", "4.95 V", "0.20 V", "4.8 mA"], ["10 kΩ", "4.55 V", "0.20 V", "0.48 mA"]],
+          "inputs": 1,
+          "caption": "高さは OUT の電圧。電流は、OUT が 0 の間に抵抗を流れる分"
+        },
+        "body": [
+          "どちらの値でも正解です。1 kΩ は OUT をしっかり引き上げます。10 kΩ は電流が 10 分の 1 で済みます。",
+          "ただ、どちらも OUT が 0 の間は**ずっと電流が流れます**。これをなくすのが [[面:66]] です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 63,
+    "summary": "A と B が同じベースへ電流を送り、どちらが 1 でもトランジスタが開いて OUT を引き下げます。",
+    "cards": [
+      {
+        "title": "考え方: 開ける入口を 2 つにする",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p4"],
+          "callouts": [{"x": 8, "y": 6, "text": "同じベースへ"}],
+          "hideValue": ["a1", "b2"]
+        },
+        "body": [
+          "「両方 0 のときだけ 1」は、「どちらかが 1 なら 0」と同じです。[[面:62]] のトランジスタを、どちらの入力からでも開けられるようにします。",
+          "トランジスタを 2 個並べて 1 個ずつ受け持たせる形でも作れます。ここでは、1 個のベースに抵抗を 2 本つなぎます。"
+        ]
+      },
+      {
+        "title": "組み方: 同じベースへ 10 kΩ ずつ",
+        "compare": [
+          {
+            "label": "A 1・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p4", "p2", "p3"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "A から電流が入り、トランジスタが開きます。OUT は約 0.2 V です。"
+          },
+          {
+            "label": "A 0・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p4", "p2", "p3"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "今度は B から入ります。OUT は同じ約 0.2 V です。"
+          },
+          {
+            "label": "A 1・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p4", "p2", "p3"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "両方から入ります。もう十分に開いているので、OUT は変わりません。"
+          },
+          {
+            "label": "A 0・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p1", "p4", "p2", "p3"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "ベースに電流が入らず閉じ、1 kΩ が OUT を約 4.95 V に引き上げます。"
+          }
+        ],
+        "body": [
+          "片方だけ 1 のとき、0.43 mA が入り、0.07 mA は 0 の入力へ逃げます。ベースに残るのは**約 0.36 mA**。100 倍で 36 mA なので、1 kΩ の 4.8 mA には足ります。"
+        ]
+      },
+      {
+        "title": "確かめる: ベースの抵抗を変えると?",
+        "compare": [
+          {
+            "label": "10 kΩ ずつ",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p4"],
+              "callouts": [{"x": 8, "y": 6, "text": "ベース 約 0.7 V"}],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "想定解。A だけが 1 の時刻です。ベースは約 0.7 V で、開いています。"
+          },
+          {
+            "label": "B を 1 kΩ",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "set": {"p4": 1000},
+              "highlight": ["p1", "p4"],
+              "callouts": [{"x": 8, "y": 6, "text": "ベース 約 0.45 V"}],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "A の電流が全部 B へ逃げます。ベースは 0.7 V に届かず、OUT は 1 のまま。"
+          },
+          {
+            "label": "100 kΩ ずつ",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "set": {"p1": 100000, "p4": 100000},
+              "highlight": ["p1", "p4"],
+              "callouts": [{"x": 8, "y": 6, "text": "ベース 約 0.7 V"}],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "ベースの電流が約 0.036 mA に減って**半開き**。OUT は約 1.4 V です。"
+          }
+        ],
+        "body": [
+          "0 の入力は 0 V につながっているので、電流の逃げ道にもなります。**2 本の値をそろえる**と、どちらの入力でも同じように開きます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 64,
+    "summary": "縦に積んだ 2 個のトランジスタが両方開いたときだけ、OUT から GND への道がつながります。",
+    "cards": [
+      {
+        "title": "考え方: 1 本の道にスイッチを 2 つ",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["q1", "q2", "p1"],
+          "callouts": [{"part": "p1", "text": "5 V へ引き上げる"}, {"part": "q1", "text": "A で開く"}, {"part": "q2", "text": "B で開く"}],
+          "hideValue": ["a1", "b2"],
+          "tagOut": ["B"]
+        },
+        "body": [
+          "OUT を 0 にするのは、両方 1 のときだけです。そこで、OUT から GND への道に、A で開くトランジスタと B で開くトランジスタを**縦に積みます**。",
+          "道は 1 本なので、片方でも閉じていれば電流は流れず、抵抗が OUT を 1 に保ちます。"
+        ]
+      },
+      {
+        "title": "組み方: 入力ごとに 10 kΩ",
+        "compare": [
+          {
+            "label": "A 1・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p2", "p3", "q1", "q2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"],
+              "tagOut": ["B"]
+            },
+            "note": "道がつながります。1 個で約 0.2 V ずつ残り、OUT は約 0.4 V です。"
+          },
+          {
+            "label": "A 1・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p2", "p3", "q1", "q2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"],
+              "tagOut": ["B"]
+            },
+            "note": "下が閉じています。上だけ開いても道は切れていて、OUT は約 4.95 V です。"
+          },
+          {
+            "label": "A 0・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p2", "p3", "q1", "q2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"],
+              "tagOut": ["B"]
+            },
+            "note": "上が閉じています。下だけ開いても道は切れていて、OUT は約 4.95 V です。"
+          },
+          {
+            "label": "A 0・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p2", "p3", "q1", "q2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"],
+              "tagOut": ["B"]
+            },
+            "note": "どちらも閉じています。OUT は約 4.95 V です。"
+          }
+        ],
+        "body": [
+          "上のエミッタは GND ではなく、約 0.2 V です。上のベースは、その 0.7 V 上の約 0.9 V。それでも (5 − 0.9) V ÷ 10 kΩ = **0.41 mA** が入り、しっかり開きます。"
+        ]
+      },
+      {
+        "title": "まとめ: 並べるか、積むか",
+        "figure": {
+          "kind": "table",
+          "head": ["形", "OUT が 0 になる", "名前"],
+          "rows": [["並べる", "どちらかが 1", "NOR"], ["積む", "両方 1", "NAND"]],
+          "inputs": 1
+        },
+        "body": [
+          "トランジスタは 1 で開いて OUT を 0 にします。あとは GND への道の形で、どの組み合わせのときに 0 にするかが決まります。",
+          "[[面:63]] は、並べる代わりに 1 個で「どちらか」を作った形です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 65,
+    "summary": "FET がゲートの電圧だけで開き、LED の電流を GND へ通しています。ゲートに電流は流れません。",
+    "cards": [
+      {
+        "title": "考え方と組み方: 電圧で開くスイッチ",
+        "compare": [
+          {
+            "label": "入力 5 V",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1"]
+            },
+            "note": "FET が開き、LED に約 19 mA が流れます。OUT は約 0.02 V です。",
+            "body": [
+              "LED に約 2.2 V。残りの約 2.8 V が 150 Ω にかかり、2.8 V ÷ 150 Ω = **約 19 mA** です。"
+            ]
+          },
+          {
+            "label": "入力 0 V",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1"]
+            },
+            "note": "FET が閉じ、LED は消えます。OUT は 5 − 2 = 約 3 V です。",
+            "body": [
+              "LED は、約 2 V より小さい電圧では電流を通しません。OUT は、電流が止まる 3 V まで上がります。"
+            ]
+          }
+        ],
+        "body": [
+          "**FET(N)** は、ゲート(左)がソース(下)より約 2 V 以上高いと開き、ドレイン(上)からソースへ電流を通します。"
+        ]
+      },
+      {
+        "title": "確かめる: トランジスタと比べると?",
+        "figure": {
+          "kind": "table",
+          "head": ["項目", "トランジスタ", "FET(N)"],
+          "rows": [["開くもの", "電流", "電圧"], ["入口の電流", "約 0.43 mA", "0 mA"], ["開いた OUT", "約 0.2 V", "約 0.02 V"]],
+          "inputs": 1,
+          "caption": "トランジスタは [[面:23]] の値"
+        },
+        "body": [
+          "[[面:23]] のベースの抵抗は、ベースの電流を決める部品でした。ゲートには電流が流れないので、決めるものがなく、じかにつなげます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 66,
+    "summary": "上の P と下の N が A で交代に開き、OUT を 5 V か GND のどちらかへつないでいます。",
+    "cards": [
+      {
+        "title": "考え方: 抵抗をスイッチに替える",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2"],
+          "callouts": [{"part": "p1", "text": "A が 0 で開く"}, {"part": "p2", "text": "A が 1 で開く"}],
+          "hideValue": ["a1"]
+        },
+        "body": [
+          "[[面:62]] の抵抗は、OUT が 0 の間も電流を流し続けました。引き上げる役も、要るときだけ開くスイッチにします。",
+          "**FET(P)** は、ゲートがソースより約 2 V 以上**低い**と開きます。ソースを 5 V につなぐと、A が 0 のときに開き、N とちょうど逆になります。"
+        ]
+      },
+      {
+        "title": "組み方: ゲートを 2 つとも A へ",
+        "compare": [
+          {
+            "label": "A = 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1"]
+            },
+            "note": "N だけが開き、OUT は GND につながって約 0 V です。",
+            "body": [
+              "P のゲートはソースと同じ 5 V なので、閉じています。"
+            ]
+          },
+          {
+            "label": "A = 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p2"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1"]
+            },
+            "note": "P だけが開き、OUT は 5 V につながって約 5 V です。",
+            "body": [
+              "N のゲートはソースと同じ 0 V なので、閉じています。"
+            ]
+          }
+        ],
+        "body": [
+          "どちらのときも片方が閉じているので、5 V から GND へ**通り抜ける道がありません**。流れているのは、OUT の先の 1 kΩ の分(2.5 mA)だけです。"
+        ]
+      },
+      {
+        "title": "確かめる: 片方だけだと?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "OUT は、はっきり 0 V か 5 V になります。"
+          },
+          {
+            "label": "P を外す",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "remove": ["p1"],
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "0 は出せますが、A が 0 のとき OUT は 2.5 V で止まります。"
+          },
+          {
+            "label": "N を外す",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "remove": ["p2"],
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "1 は出せますが、A が 1 のとき OUT は 2.5 V で止まります。"
+          }
+        ],
+        "body": [
+          "閉じた FET は、道を切るだけです。OUT を**引き上げる役と引き下げる役**の両方が要ります。この P と N の組を **CMOS**(シーモス)といいます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 67,
+    "summary": "積んだ N が両方 1 のときだけ OUT を GND へ、並べた P がそれ以外のとき 5 V へつなぎます。",
+    "cards": [
+      {
+        "title": "考え方: 下は積み、上は並べる",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3", "p4"],
+          "callouts": [{"part": "p1", "text": "A が 0 で開く"}, {"part": "p2", "text": "B が 0 で開く"}],
+          "hideValue": ["a1", "b2"]
+        },
+        "body": [
+          "GND への道は、[[面:64]] と同じく N を**積みます**。両方 1 のときだけつながります。",
+          "5 V への道は、その逆のとき、つまり「どちらかが 0」でつながる必要があります。0 で開く P を**並べます**。図では上下に描いてありますが、2 個とも 5 V と OUT の間にあります。"
+        ]
+      },
+      {
+        "title": "組み方: P と N に 1 つずつ",
+        "compare": [
+          {
+            "label": "A 1・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "N が 2 個とも開き、P は 2 個とも閉じます。OUT は約 0 V です。"
+          },
+          {
+            "label": "A 1・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "B の P が開いて、OUT は約 5 V。B の N が閉じ、GND への道は切れます。"
+          },
+          {
+            "label": "A 0・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "A の P が開いて、OUT は約 5 V。A の N が閉じ、GND への道は切れます。"
+          },
+          {
+            "label": "A 0・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p1", "p2", "p3", "p4"],
+              "readings": true,
+              "flow": true,
+              "hideValue": ["a1", "b2"]
+            },
+            "note": "P は 2 個とも開き、N は 2 個とも閉じます。OUT は約 5 V です。"
+          }
+        ],
+        "body": [
+          "どの組み合わせでも、つながるのは上か下の**どちらか一方だけ**です。だから引き上げる抵抗が要らず、5 V から GND へ通り抜ける電流もありません。"
+        ]
+      },
+      {
+        "title": "確かめる: 1 個外すと?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "両方 1 の 0〜0.5 秒だけ 0 で、あとは 1 です。"
+          },
+          {
+            "label": "A の P なし",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "remove": ["p1"],
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "A だけが 0 の 1〜1.5 秒に、5 V への道がなく、2.5 V で止まります。"
+          },
+          {
+            "label": "B の P なし",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "remove": ["p2"],
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "B だけが 0 の 0.5〜1 秒に、5 V への道がなく、2.5 V で止まります。"
+          },
+          {
+            "label": "A の N なし",
+            "figure": {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["OUT"],
+              "remove": ["p3"],
+              "yFrom": -1,
+              "yTo": 6,
+              "marks": [{"v": 3.5, "text": "3.5 V 以上が 1"}, {"v": 1.5, "text": "1.5 V 以下が 0"}]
+            },
+            "note": "GND への道がつながりません。両方 1 のとき 2.5 V で止まります。"
+          }
+        ],
+        "body": [
+          "並べた P は、**1 個ずつ別の組み合わせ**を受け持っています。積んだ N は、1 個欠けても道になりません。"
+        ]
+      }
+    ]
+  }
+]
