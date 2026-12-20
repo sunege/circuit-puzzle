@@ -74,8 +74,10 @@ export function dockOverlay(host: HTMLElement, overlay: HTMLElement, box: HTMLEl
       return;
     }
     const r = dock.getBoundingClientRect();
-    box.style.left = `${r.left}px`;
-    box.style.width = `${r.width}px`;
+    // 解説のシートは図が大きいので、右の列より広く、画面の半分ほどにする(右端は列にそろえる)
+    const width = box.classList.contains('explain') ? Math.max(r.width, Math.min(window.innerWidth * 0.5, r.right)) : r.width;
+    box.style.left = `${r.right - width}px`;
+    box.style.width = `${width}px`;
     box.style.bottom = `${Math.max(0, window.innerHeight - r.bottom)}px`;
     box.style.maxHeight = `${r.height}px`;
     box.style.setProperty('--dock-height', `${r.height}px`); // 列いっぱいの高さにするシート(解説)が使う
