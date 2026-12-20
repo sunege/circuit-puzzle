@@ -70,6 +70,7 @@ export function dockOverlay(host: HTMLElement, overlay: HTMLElement, box: HTMLEl
       box.style.removeProperty('width');
       box.style.removeProperty('bottom');
       box.style.removeProperty('max-height');
+      box.style.removeProperty('--dock-height');
       return;
     }
     const r = dock.getBoundingClientRect();
@@ -77,6 +78,7 @@ export function dockOverlay(host: HTMLElement, overlay: HTMLElement, box: HTMLEl
     box.style.width = `${r.width}px`;
     box.style.bottom = `${Math.max(0, window.innerHeight - r.bottom)}px`;
     box.style.maxHeight = `${r.height}px`;
+    box.style.setProperty('--dock-height', `${r.height}px`); // 列いっぱいの高さにするシート(解説)が使う
   };
   place();
   const stop = onWideChange(place);

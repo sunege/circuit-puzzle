@@ -4,6 +4,11 @@
   flex-direction: column;
 }
 
+/* 広い画面では右の列いっぱい。カードの中身の量で大きさが変わらないように */
+.sheet-overlay.docked > .sheet.explain {
+  height: var(--dock-height);
+}
+
 .explain-body {
   flex: 1;
   min-height: 0;

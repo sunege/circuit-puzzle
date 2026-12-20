@@ -64,6 +64,9 @@ describe('id 21・22(ステージ 31・32)', () => {
     expect(out.max - out.min).toBeCloseTo(0.01, 2);
     expect(at(22, '電源', 0.125)).toBeCloseTo(10, 1);
     expect(at(22, '電源', 0.175)).toBeCloseTo(8, 1);
+    // 図の札「抵抗に約 4.9 V」「約 2.9 V」
+    expect(at(22, '電源', 0.125) - at(22, 'OUT', 0.125)).toBeCloseTo(4.9, 1);
+    expect(at(22, '電源', 0.175) - at(22, 'OUT', 0.175)).toBeCloseTo(2.9, 1);
   });
 });
 

@@ -34,7 +34,7 @@
 - 条件は `@media (min-aspect-ratio: 1/1) and (min-width: 640px)`。JS は `layout.ts` だけで判断する: `WIDE_QUERY`、`isWide()`、`onWideChange(listener) → unsubscribe`、`sheetDock(host)`(広い画面で host の `.screen` の中の `.sheet-dock`。なければ null)、`dockOverlay(host, overlay, box) → cleanup`(広い画面ならオーバーレイに `.docked` を付け、箱をドックの下端に合わせる)。CSS は `styles/wide.css`(条件の文字列をそろえること)。
 - 広い画面の play は `.screen.play` を grid にし、ヘッダーは全幅、左 `.play-main`(`.goal` と `.board-area`)、右 `.play-side.sheet-dock`(幅 `--side-width`。`.graph-area` と `.tray`)。狭い画面では `.play-main` `.play-side` は `display: contents` で 1 列のまま。
 - 右の列: グラフは開閉ボタンを出さず常に開く。トレイは列の残りの高さを使い、種類のボタンは 3 列の格子(`.tray-types`)で、あふれたら縦スクロール。
-- `openSheet` と `confirmDialog` が `dockOverlay` を呼ぶので、広い画面の play では右の列の下部に重なる。
+- `openSheet` と `confirmDialog` が `dockOverlay` を呼ぶので、広い画面の play では右の列の下部に重なる。高さは中身しだい。解説のシートだけは `dockOverlay` が箱に書く `--dock-height`(列の高さ)を使い、いつも列いっぱいにする(カードで大きさが変わらないように)。
 - ヘッダーは `screens/playHeader.ts` の `createPlayHeader(stage, store): PlayHeader`(戻る・題名・コイン・ヒント・電卓・実験室の回路と設定)。合格したときの処理は `screens/playPass.ts` の `createClearHandler({ store, stage, screen, openOverlay })`(`{ pass; answered }`)。
   - ブラックボックスの面ではヘッダーに「答える」と測った回数も出す。単元の面は `.screen.lesson`(`styles/lessonPlay.css`。狭い画面だけ)。
   - `ownsGood(save, 'calc')` のとき、ヒントの右に `button.calc-button`(「回路の電卓」)を出し、押すと `openCalc`。電卓・回路例・回路・設定のボタンの絵は `deskIcons.ts` の `headerIcon('calc' | 'examples' | 'files' | 'settings')`(大きさは `styles/labExamples.css`)。実験室のヘッダーは幅 439 px 以下で詰めて 360 px に収め、それより狭いと 2 行に折り返す(同 CSS。ボタンを足すときは 360 px で確かめる)。実験室の「回路」「設定」の文字は `.header-label`。電卓のボタンがあるときの狭い画面はアイコンだけにする(`styles/calc.css`)。

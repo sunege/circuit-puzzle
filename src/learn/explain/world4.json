@@ -58,12 +58,12 @@
         "compare": [
           {
             "label": "電源 10 V",
-            "figure": { "kind": "circuit", "show": "reference", "atS": 0.125, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.125, "highlight": ["p1", "p2"], "readings": true, "flow": true, "callouts": [{ "x": 6, "y": 6, "text": "電源 10 V" }, { "part": "p1", "text": "抵抗に約 4.9 V" }] },
             "note": "抵抗に約 4.9 V がかかり、約 10 mA が流れます。"
           },
           {
             "label": "電源 8 V",
-            "figure": { "kind": "circuit", "show": "reference", "atS": 0.175, "highlight": ["p1", "p2"], "readings": true, "flow": true },
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.175, "highlight": ["p1", "p2"], "readings": true, "flow": true, "callouts": [{ "x": 6, "y": 6, "text": "電源 8 V" }, { "part": "p1", "text": "抵抗に約 2.9 V" }] },
             "note": "抵抗は約 2.9 V、電流は約 6 mA に減ります。OUT はほぼ同じです。"
           }
         ],
