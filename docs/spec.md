@@ -53,6 +53,7 @@
 - 「学ぶに回路の基本定理を足す(フェーズ 3.69)」→ [`docs/spec/3.69-learn-theorems.md`](spec/3.69-learn-theorems.md)
 - 「基本と論理のワールドに 12 面を足す(フェーズ 3.70)」→ [`docs/spec/3.70-more-stages.md`](spec/3.70-more-stages.md)
 - 「解説(フェーズ 3.71)」→ [`docs/spec/3.71-explain.md`](spec/3.71-explain.md)
+- 「すでにあるワールドに 12 面を足す・第 2 弾(フェーズ 3.72)」→ [`docs/spec/3.72-more-stages-2.md`](spec/3.72-more-stages-2.md)
 
 ## 素子仕様
 

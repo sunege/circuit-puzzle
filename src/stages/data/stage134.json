@@ -1,0 +1,196 @@
+{
+  "id": 134,
+  "title": "50 Hz だけ消す",
+  "goal": "ゆっくりした波(10 Hz)と細かい波(150 Hz)に、電灯線のハム(50 Hz)が混ざっている。ハムだけを消して、残りの 2 つはそのまま OUT に出す",
+  "brief": "低い波と高い波を残し、50 Hz だけを消す",
+  "durationS": 0.2,
+  "dtS": 0.0002,
+  "board": {
+    "cols": 12,
+    "rows": 12
+  },
+  "judge": {
+    "type": "waveform",
+    "tolerance": 0.05
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 10,
+      "y": 3
+    }
+  ],
+  "ground": {
+    "y": 11
+  },
+  "fixedParts": [
+    {
+      "id": "v1",
+      "type": "acSource",
+      "x": 1,
+      "y": 5,
+      "rot": 90,
+      "params": {
+        "amplitude": 2,
+        "hz": 10,
+        "extra": {
+          "amplitude": 1,
+          "hz": 150
+        }
+      },
+      "fixed": true
+    },
+    {
+      "id": "v2",
+      "type": "acSource",
+      "x": 1,
+      "y": 9,
+      "rot": 90,
+      "params": {
+        "amplitude": 2,
+        "hz": 50
+      },
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 1,
+        "y": 7
+      },
+      "to": {
+        "x": 1,
+        "y": 9
+      },
+      "fixed": true
+    }
+  ],
+  "partNames": {
+    "v1": "信号",
+    "v2": "ハム"
+  },
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "kit": {
+    "resistor": {
+      "count": 2,
+      "values": [
+        100,
+        1000
+      ]
+    },
+    "inductor": {
+      "count": 2,
+      "values": [
+        0.1,
+        1
+      ]
+    },
+    "capacitor": {
+      "count": 2,
+      "values": [
+        4.7e-06,
+        1e-05,
+        2.2e-05
+      ]
+    }
+  },
+  "hints": [
+    "ローパスでは、ハムといっしょに 150 Hz の波も消えてしまいます。50 Hz だけに効く「逃げ道」を、OUT と GND の間に作ります。",
+    "コイルは速い波ほど、コンデンサは遅い波ほど通しにくい部品です。直列につなぐと、ちょうど 1 つの速さでだけ 2 つの働きが打ち消し合い、素通しになります。",
+    "入力 → 100 Ω → OUT。OUT → コイル → コンデンサ → GND。素通しになる速さは 1 ÷ (2π√(LC)) で、1 H と 10 µF なら約 50 Hz です。"
+  ],
+  "circuitName": "ノッチフィルタ(直列共振)",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "resistor",
+        "x": 3,
+        "y": 3,
+        "rot": 0,
+        "value": 100
+      },
+      {
+        "id": "p2",
+        "type": "inductor",
+        "x": 7,
+        "y": 3,
+        "rot": 90,
+        "value": 1
+      },
+      {
+        "id": "p3",
+        "type": "capacitor",
+        "x": 7,
+        "y": 5,
+        "rot": 90,
+        "value": 1e-05
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 1,
+          "y": 5
+        },
+        "to": {
+          "x": 1,
+          "y": 3
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 1,
+          "y": 3
+        },
+        "to": {
+          "x": 3,
+          "y": 3
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 5,
+          "y": 3
+        },
+        "to": {
+          "x": 7,
+          "y": 3
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 7,
+          "y": 3
+        },
+        "to": {
+          "x": 10,
+          "y": 3
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 7,
+          "y": 7
+        },
+        "to": {
+          "x": 7,
+          "y": 11
+        }
+      }
+    ]
+  }
+}
