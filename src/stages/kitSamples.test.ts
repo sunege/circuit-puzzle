@@ -1,6 +1,7 @@
 // シンセのキットの完成品の回路 3 つ(T286): 盤の検証・置き場所・測定の値。その場で鳴らす速さは kitSamples.speed.test.ts。
 import { describe, expect, it } from 'vitest';
 import { placementConflict } from '../board/layout';
+import { terminalPositions } from '../board/shape';
 import { parseLabFile, stringifyLabFile } from '../game/labFile';
 import { readProbe } from '../sim/probe';
 import { evaluateBoard } from './evaluate';
@@ -51,6 +52,14 @@ describe('完成品の回路(T286)', () => {
         for (const p of board.parts) {
           const others = { ...board, parts: board.parts.filter((q) => q.id !== p.id) };
           expect(placementConflict(others, p, undefined, settings.rows - 1), `${p.id} ${p.type}`).toBeNull();
+        }
+      });
+      it('鍵盤は左、OUT1 は右(信号は左から右へ)。ほかの部品はその間', () => {
+        const keyX = board.parts.find((p) => p.type === 'keyboard')!.x;
+        const outX = board.markerMoves!.OUT1!.x;
+        for (const p of board.parts) for (const t of terminalPositions(p)) {
+          expect(t.x, `${p.id} ${p.type}`).toBeGreaterThanOrEqual(keyX);
+          expect(t.x, `${p.id} ${p.type}`).toBeLessThanOrEqual(outX);
         }
       });
       it('測定: issues・焼けた部品・ショート・警告がなく、押している間(0.05〜0.3 s)の OUT1 は 1 V 以上 9 V 以下', () => {

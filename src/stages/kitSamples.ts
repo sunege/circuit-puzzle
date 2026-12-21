@@ -45,43 +45,43 @@ export const FILTER_KNOBS: FilterKnobs = { cutoff: 0.3, reso: 0.5 };
 const FILTER = { r1: 220, r2: 220, c2: 1e-6, rf: 5600, rt: 1000, rb: 1000 };
 
 /**
- * フィルタ部分(面 96 のサレン・キーのローパス)を (dx, dy) ずらして足す。入力は (12,6)、出力は (3,7)(ずらす前)。
+ * フィルタ部分(面 96 のサレン・キーのローパス)を足す。左の (x, y) が入力、右の (x + 11, y − 1) が出力。
  * ⏚ へ下ろす 2 本の配線は groundY の行まで届かせる。
  */
-export function addFilter(b: Builder, dx: number, dy: number, groundY: number, k: FilterKnobs): Builder {
-  const p = (x: number, y: number): [number, number] => [x + dx, y + dy];
+export function addFilter(b: Builder, x: number, y: number, groundY: number, k: FilterKnobs): Builder {
+  const p = (dx: number, dy: number): [number, number] => [x + dx, y + dy];
   return b
-    .part('resistor', ...p(10, 6), 0, { value: FILTER.r1 })
-    .part('resistor', ...p(8, 6), 0, { value: FILTER.r2 })
-    .part('capacitor', ...p(8, 6), 90, { value: FILTER.c2 })
-    .part('opamp', ...p(6, 7), 180)
-    .part('resistor', ...p(7, 8), 90, { value: 10000 })
-    .part('resistor', ...p(3, 7), 90, { value: FILTER.rf })
-    .part('varcap', ...p(5, 3), 0, { value: 1e-6, setting: k.cutoff })
-    .part('pot', ...p(4, 9), 90, { value: 10000, setting: k.reso })
-    .wire(p(8, 6), p(6, 6))
-    .wire(p(8, 8), [8 + dx, groundY])
-    .wire(p(7, 10), [7 + dx, groundY])
-    .wire(p(6, 8), p(7, 8))
-    .wire(p(10, 6), p(10, 3), p(7, 3))
-    .wire(p(5, 3), p(3, 3), p(3, 7))
-    .wire(p(3, 9), p(4, 9))
-    .wire(p(5, 10), p(6, 10), p(6, 8));
+    .part('resistor', ...p(0, 0), 0, { value: FILTER.r1 })
+    .part('resistor', ...p(2, 0), 0, { value: FILTER.r2 })
+    .part('capacitor', ...p(4, 0), 90, { value: FILTER.c2 })
+    .part('opamp', ...p(7, -1), 0) // − (7,−2)・+ (7,0)・出力 (10,−1)
+    .part('resistor', ...p(6, 1), 90, { value: 10000 }) // − → ⏚
+    .part('pot', ...p(7, -5), 0, { value: 10000, setting: k.reso }) // a (7,−5)・w (8,−6)
+    .part('resistor', ...p(8, -6), 0, { value: FILTER.rf })
+    .part('varcap', ...p(4, -8), 0, { value: 1e-6, setting: k.cutoff })
+    .wire(p(4, 0), p(7, 0))
+    .wire(p(4, 2), [x + 4, groundY])
+    .wire(p(7, -2), p(6, -2), p(6, 1))
+    .wire(p(6, 3), [x + 6, groundY])
+    .wire(p(7, -2), p(7, -5))
+    .wire(p(10, -6), p(10, -1), p(11, -1))
+    .wire(p(2, 0), p(2, -8), p(4, -8))
+    .wire(p(6, -8), p(11, -8), p(11, -1));
 }
 
-/** 2. フィルタのシンセ: 分圧 → フィルタ → 乗算器(ゲートで通す)→ OUT。盤 21 × 15(⏚ は y = 14)。 */
+/** 2. フィルタのシンセ: 分圧 → フィルタ → 乗算器(ゲートで通す)→ OUT。左から右へ流れる。盤 21 × 15(⏚ は y = 14)。 */
 export function filterSynth(k: FilterKnobs = FILTER_KNOBS): Builder {
   const b = new Builder()
-    .part('keyboard', 19, 10, 180, { params: key() }) // com (19,10)・音 (16,11)・ゲート (16,9)
-    .part('resistor', 16, 11, 180, { value: FILTER.rt }) // 音 → N (14,11)
-    .part('resistor', 14, 11, 90, { value: FILTER.rb }) // N → ⏚
-    .part('multiplier', 5, 2, 0) // x (5,1)・y (5,3)・出力 (8,2)
-    .wire([19, 10], [19, 14])
-    .wire([14, 13], [14, 14])
-    .wire([14, 11], [14, 8], [12, 8])
-    .wire([16, 9], [16, 4], [4, 4], [4, 3], [5, 3]) // ゲート → 乗算器の y
-    .wire([3, 5], [3, 1], [5, 1]); // フィルタの出力 → 乗算器の x
-  return addFilter(b, 0, 2, 14, k).probe('OUT1', [8, 2]).without('OUT2', 'OUT3');
+    .part('keyboard', 0, 10, 0, { params: key() }) // com (0,10)・音 (3,9)・ゲート (3,11)
+    .part('resistor', 3, 9, 0, { value: FILTER.rt }) // 音 → N (5,9)
+    .part('resistor', 5, 9, 90, { value: FILTER.rb }) // N → ⏚
+    .part('multiplier', 17, 9, 0) // x (17,8)・y (17,10)・出力 (20,9)
+    .wire([0, 10], [0, 14])
+    .wire([5, 11], [5, 14])
+    .wire([3, 11], [3, 13], [17, 13], [17, 10]) // ゲート → 乗算器の y
+    .wire([16, 8], [17, 8]) // フィルタの出力 → 乗算器の x
+    .wire([20, 9], [20, 6]); // 盤の右端なので、OUT1 の札が乗算器にかからない所まで上げる
+  return addFilter(b, 5, 9, 14, k).probe('OUT1', [20, 6]).without('OUT2', 'OUT3');
 }
 
 export interface FullKnobs extends FilterKnobs {
@@ -92,30 +92,30 @@ export const FULL_KNOBS: FullKnobs = { cutoff: 0.3, reso: 0.5, release: 0.7 };
 /** 3 のフィルタの入りの分圧。出力が乗算器で ÷ 10 V されるので、2 より大きく取る。 */
 const FULL = { rt: 1000, rb: 2200 };
 
-/** 3. フルセットのシンセ。盤 27 × 19(⏚ は y = 18)。 */
+/** 3. フルセットのシンセ。上の段が 音 → フィルタ、下の段が ゲート → ADSR で、右の乗算器で合わさる。盤 27 × 19(⏚ は y = 18)。 */
 export function fullSynth(k: FullKnobs = FULL_KNOBS): Builder {
   const b = new Builder()
-    // 鍵盤(右の上)。音 → 分圧 → フィルタ、ゲート → 上を回って左下の ADSR へ
-    .part('keyboard', 26, 5, 180, { params: key() }) // com (26,5)・音 (23,6)・ゲート (23,4)
-    .part('resistor', 23, 6, 180, { value: FULL.rt }) // 音 → N (21,6)
-    .part('resistor', 21, 6, 90, { value: FULL.rb }) // N → ⏚
-    .wire([26, 5], [26, 18])
-    .wire([21, 8], [21, 18])
-    .wire([23, 4], [23, 1], [3, 1], [3, 12], [5, 12])
+    // 鍵盤(左)。音 → 分圧 → フィルタ、ゲート → 下の ADSR へ
+    .part('keyboard', 1, 10, 0, { params: key() }) // com (1,10)・音 (4,9)・ゲート (4,11)
+    .part('resistor', 6, 9, 0, { value: FULL.rt }) // 音 → N (10,9)
+    .part('resistor', 10, 9, 90, { value: FULL.rb }) // N → ⏚
+    .wire([1, 10], [1, 18])
+    .wire([4, 9], [6, 9])
+    .wire([8, 9], [10, 9])
+    .wire([10, 11], [10, 18])
     // ADSR(面 101)。ゲートの 100 Ω は鍵盤が持っているので要らない。離すと逆向きのとげが出ないよう、ダイオードで切り離す
-    .part('diode', 5, 12, 0) // ゲート → G (7,12)
-    .part('resistor', 7, 16, 0, { value: 10000 })
-    .part('capacitor', 9, 14, 90, { value: 2.2e-5 })
-    .part('varcap', 9, 16, 90, { value: 1e-5, setting: k.release })
-    .part('resistor', 12, 16, 90, { value: 10000 })
-    .wire([7, 12], [7, 16])
-    .wire([7, 14], [9, 14])
-    .wire([9, 16], [12, 16])
-    .wire([12, 16], [12, 10], [9, 10]) // ENV → 乗算器の下の入力
-    // 乗算器: 上の入力にフィルタの出力
-    .part('multiplier', 9, 9, 180) // x (9,10)・y (9,8)・出力 (6,9)
-    .wire([12, 7], [9, 7], [9, 8]);
-  return addFilter(b, 9, 0, 18, k).probe('OUT1', [6, 9]).without('OUT2', 'OUT3');
+    .part('diode', 4, 11, 90) // ゲート → G (4,13)
+    .part('capacitor', 4, 13, 0, { value: 2.2e-5 })
+    .part('resistor', 4, 15, 0, { value: 10000 }) // G → ENV (6,15)
+    .part('varcap', 6, 16, 90, { value: 1e-5, setting: k.release })
+    .part('resistor', 8, 16, 90, { value: 10000 })
+    .wire([4, 13], [4, 15])
+    .wire([6, 13], [6, 15], [6, 16])
+    .wire([6, 15], [8, 15], [8, 16])
+    .wire([8, 15], [22, 15], [22, 10]) // ENV → 乗算器の y
+    .part('multiplier', 22, 9, 0) // x (22,8)・y (22,10)・出力 (25,9)
+    .wire([21, 8], [22, 8]); // フィルタの出力 → 乗算器の x
+  return addFilter(b, 10, 9, 18, k).probe('OUT1', [25, 9]).without('OUT2', 'OUT3');
 }
 
 export const KIT_SAMPLES: LabSample[] = [
