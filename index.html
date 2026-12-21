@@ -3,10 +3,34 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>回路パズル</title>
+    <title>回路パズル – 目標の波形を回路で作る電子回路ゲーム</title>
+    <meta
+      name="description"
+      content="目標の波形と同じ出力になるよう、抵抗・コンデンサ・コイル・ダイオード・論理ゲートなどの素子で回路を組むブラウザパズル。オシロスコープで波形を確かめながら、電気回路を遊んで学べます。無料・登録不要。"
+    />
+    <link rel="canonical" href="https://circuit-puzzle-tau.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="回路パズル" />
+    <meta property="og:title" content="回路パズル – 目標の波形を回路で作る電子回路ゲーム" />
+    <meta
+      property="og:description"
+      content="手持ちの素子で回路を組み、目標の波形と同じ出力を作るブラウザパズル。波形を見ながら電気回路を遊んで学べます。"
+    />
+    <meta property="og:url" content="https://circuit-puzzle-tau.vercel.app/" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta name="twitter:card" content="summary" />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- JS が動けば startApp が消す。JS を実行しないクローラー向けの説明文。 -->
+      <h1>回路パズル</h1>
+      <p>
+        目標の波形と同じ出力になるように、手持ちの素子で回路を組むブラウザパズルゲームです。
+        抵抗・コンデンサ・コイル・ダイオード・トランジスタ・論理ゲートなどを盤に並べ、
+        オシロスコープで出力の波形を確かめながら、電気回路のしくみを遊んで学べます。
+      </p>
+      <noscript>このゲームの実行には JavaScript が必要です。</noscript>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,7 +1,35 @@
+import { loadEnv, type Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
+
+/**
+ * 本番ビルドのときだけ、環境変数 VITE_GA_ID(例 G-XXXXXXXXXX)があれば GA4 のタグを <head> に入れる。
+ * 開発中(npm run dev)と ID 未設定のビルドには入れないので、手元の操作が計測に混ざらない。
+ */
+function googleAnalytics(): Plugin {
+  let id = '';
+  return {
+    name: 'inject-google-analytics',
+    apply: 'build',
+    configResolved(config) {
+      id = loadEnv(config.mode, config.root, 'VITE_').VITE_GA_ID ?? '';
+    },
+    transformIndexHtml() {
+      if (!/^G-[A-Z0-9]+$/.test(id)) return [];
+      return [
+        { tag: 'script', attrs: { async: true, src: `https://www.googletagmanager.com/gtag/js?id=${id}` }, injectTo: 'head' },
+        {
+          tag: 'script',
+          children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${id}');`,
+          injectTo: 'head',
+        },
+      ];
+    },
+  };
+}
 
 export default defineConfig({
   base: './',
+  plugins: [googleAnalytics()],
   test: {
     environment: 'node',
     passWithNoTests: true,
