@@ -77,8 +77,10 @@ describe('debutCardType / nextPreview', () => {
     expect(nextPreview(66)?.id).toBe(67);
     expect(nextPreview(67)?.id).toBe(68);
     expect(nextPreview(67)?.newPart).toBe('gateNand');
-    expect(nextPreview(133)?.id).toBe(72);
-    expect(nextPreview(133)?.newPart).toBe('transformer');
+    expect(nextPreview(133)?.id).toBe(139);
+    expect(nextPreview(133)?.newPart).toBeNull();
+    expect(nextPreview(139)?.id).toBe(72);
+    expect(nextPreview(139)?.newPart).toBe('transformer');
     expect(nextPreview(98)?.id).toBe(99);
     expect(nextPreview(99)?.newPart).toBe('multiplier');
     expect(nextPreview(115)?.id).toBe(116);

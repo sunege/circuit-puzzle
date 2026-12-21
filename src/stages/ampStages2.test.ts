@@ -75,9 +75,9 @@ describe('増幅の面 55〜58 の想定解', () => {
     }
   });
 
-  it('PNP は面 55 で初登場し、並びでは表示 62 番目', () => {
+  it('PNP は面 55 で初登場し、並びでは表示 66 番目', () => {
     expect(getStage(55).debut).toEqual({ pnp: 1 });
-    expect(displayNo(55)).toBe(62);
+    expect(displayNo(55)).toBe(66);
   });
 });
 

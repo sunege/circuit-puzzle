@@ -7,8 +7,8 @@ import { allStages } from './index';
 import { kitSpacingProblem } from './kit';
 
 describe('全面の想定解', () => {
-  it('130 面ある', () => {
-    expect(allStages()).toHaveLength(130);
+  it('142 面ある', () => {
+    expect(allStages()).toHaveLength(142);
   });
 
   for (const stage of allStages()) {

@@ -69,7 +69,7 @@ describe('AC アダプタの面 75〜77 の想定解', () => {
 
   it('設定: 固定部品・上限・ワールド 9・表示番号・注意文', () => {
     expect(worldOf(75)?.title).toBe('電源アダプタ');
-    expect([75, 76, 77].map((id) => displayNo(id))).toEqual([84, 85, 86]);
+    expect([75, 76, 77].map((id) => displayNo(id))).toEqual([90, 91, 92]);
     expect([75, 76, 77].map((id) => getStage(id).kit)).toEqual([
       { transformer: { count: 2, values: [10, 20] }, diode: { count: 5 } },
       { capacitor: { count: 3, values: [0.00001, 0.0001, 0.001] } },

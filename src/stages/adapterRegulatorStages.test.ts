@@ -118,7 +118,7 @@ describe('AC アダプタの面 78・79 の想定解', () => {
 
   it('設定: ワールド 9・表示番号・上限・支給・スイッチの時刻・注意文', () => {
     expect(worldOf(78)?.title).toBe('電源アダプタ');
-    expect([78, 79].map((id) => displayNo(id))).toEqual([87, 88]);
+    expect([78, 79].map((id) => displayNo(id))).toEqual([93, 95]);
     expect(getStage(78).kit).toEqual({
       resistor: { count: 2, values: [1000, 10000] }, zener: { count: 1, values: [5.1] }, transistor: { count: 2, types: ['npn', 'pnp'] },
     });

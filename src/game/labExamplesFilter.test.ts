@@ -16,9 +16,9 @@ const keys = (q: Partial<typeof NO_QUERY>, save = all): string[] => filterExampl
 
 describe('filterExamples', () => {
   it('面番号(全角・「面」付き・空白つき)で探せる', () => {
-    expect(displayNo(30)).toBe(48);
-    for (const text of ['48', '４８', '面 48', ' 面48 ']) expect(keys({ text })).toContain(stageKey(30));
-    expect(keys({ text: '48' })).not.toContain(stageKey(31 + 20));
+    expect(displayNo(30)).toBe(52);
+    for (const text of ['52', '５２', '面 52', ' 面52 ']) expect(keys({ text })).toContain(stageKey(30));
+    expect(keys({ text: '52' })).not.toContain(stageKey(31 + 20));
   });
   it('名前で探せる(ラジオで面 88 の高一ラジオ)', () => {
     const ks = keys({ text: 'ラジオ' });

@@ -91,18 +91,20 @@ describe('面 id 112(画面の面 106)遅延を組む(バケツリレー)', () =
     check({ value: { c2: 1e-5, c3: 1e-5, c4: 1e-5 } }, 0.0045, true);
   });
 
-  it('ワールド 14 の並び: 108 と 109 の間に入り、画面の番号は 118(112)・119(109)・121(111)', () => {
-    expect(WORLDS[13].stages).toEqual([105, 106, 107, 108, 112, 109, 110, 111]);
-    expect([105, 106, 107, 108, 112, 109, 110, 111].map((id) => displayNo(id))).toEqual([114, 115, 116, 117, 118, 119, 120, 121]);
-    expect([nextStageId(108), nextStageId(112), nextStageId(111)]).toEqual([112, 109, 113]);
+  it('ワールド 14 の並び: 108 と 109 の間に入り、画面の番号は 129(112)・130(109)・132(111)。間に 144 が入る', () => {
+    expect(WORLDS[13].stages).toEqual([105, 106, 107, 108, 144, 112, 109, 110, 111]);
+    expect([105, 106, 107, 108, 144, 112, 109, 110, 111].map((id) => displayNo(id))).toEqual([124, 125, 126, 127, 128, 129, 130, 131, 132]);
+    expect([nextStageId(108), nextStageId(144), nextStageId(112), nextStageId(111)]).toEqual([144, 112, 109, 113]);
   });
 
   it('id 105〜111 をクリア済みから始めても、112 も 109〜111 も遊べる', () => {
     let save = createInitialSave();
-    for (const id of [105, 106, 107, 108, 109, 110, 111]) save = applyClear(save, id, { clear: true, precision: false, cost: false }, EMPTY_BOARD).save;
+    for (const id of [105, 106, 107, 108, 144, 109, 110, 111]) save = applyClear(save, id, { clear: true, precision: false, cost: false }, EMPTY_BOARD).save;
     for (const id of [112, 109, 110, 111]) expect(canPlay(save, id)).toBe(true);
-    // 112 を飛ばしても 108 のクリアだけで 109 が開く(112 だけ未クリア)
-    const from108 = applyClear(applyClear(createInitialSave(), 107, { clear: true, precision: false, cost: false }, EMPTY_BOARD).save, 108, { clear: true, precision: false, cost: false }, EMPTY_BOARD).save;
-    expect([canPlay(from108, 112), canPlay(from108, 109)]).toEqual([true, true]);
+    // 112 を飛ばしても 144 のクリアで 109 が開く(112 だけ未クリア。144 は 108 と 112 の間にある面)
+    const clearOnly = { clear: true, precision: false, cost: false };
+    let from144 = createInitialSave();
+    for (const id of [107, 108, 144]) from144 = applyClear(from144, id, clearOnly, EMPTY_BOARD).save;
+    expect([canPlay(from144, 112), canPlay(from144, 109)]).toEqual([true, true]);
   });
 });

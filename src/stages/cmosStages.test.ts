@@ -59,10 +59,10 @@ describe('論理の面 65〜67 の想定解', () => {
     });
   }
 
-  it('面 65・66 は FET(N)・FET(P)の初登場、表示は 71〜73 番目', () => {
+  it('面 65・66 は FET(N)・FET(P)の初登場、表示は 76〜78 番目', () => {
     expect(getStage(65).debut).toEqual({ nmos: 1 });
     expect(getStage(66).debut).toEqual({ pmos: 1 });
-    expect([65, 66, 67].map((id) => displayNo(id))).toEqual([71, 72, 73]);
+    expect([65, 66, 67].map((id) => displayNo(id))).toEqual([76, 77, 78]);
   });
 });
 

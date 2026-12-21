@@ -11,10 +11,14 @@ import { waveFigureData } from './wave';
 
 await loadAllExplains();
 
+// フェーズ 3.72 で足した面のうち、解説をまだ書いていないもの。T367・T368 が減らし、T368 で一覧ごと消す。
+const EXPLAIN_PENDING = [134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145];
+
 describe('登録した解説', () => {
-  it('全部の面に解説がある', () => {
-    expect(allStages().map((s) => s.id).filter((id) => !explainOf(id))).toEqual([]);
-    expect(allExplains()).toHaveLength(allStages().length);
+  it('全部の面に解説がある(まだ書いていない面を除く)', () => {
+    expect(allStages().map((s) => s.id).filter((id) => !EXPLAIN_PENDING.includes(id) && !explainOf(id))).toEqual([]);
+    expect(EXPLAIN_PENDING.filter((id) => explainOf(id))).toEqual([]);
+    expect(allExplains()).toHaveLength(allStages().length - EXPLAIN_PENDING.length);
   });
 
   it.each(allExplains().map((d) => [d.stage, d] as const))('id %i の図は全部計算できる', (_id, def) => {
