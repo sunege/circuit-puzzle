@@ -1,0 +1,91 @@
+/* 火花: 部品のすき間の稲妻・光・飛び散る粒(長さは sparkLayer.ts の SPARK_MS より短くする) */
+.board-svg .spark-burst {
+  pointer-events: none;
+}
+
+.board-svg .spark-burst path,
+.board-svg .spark-burst line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board-svg .spark-burst .spark-edge {
+  stroke: var(--hot);
+  stroke-width: 6;
+}
+
+.board-svg .spark-burst .spark-core {
+  stroke: var(--led-core);
+  stroke-width: 2.5;
+}
+
+.board-svg .spark-burst .spark-flash {
+  fill: var(--warn);
+  stroke: none;
+  opacity: 0;
+  animation: spark-flash 0.45s ease-out;
+}
+
+/* 形の違う 3 本を順に光らせて、ちらつかせる */
+.board-svg .spark-burst .spark-bolt {
+  opacity: 0;
+  animation: spark-bolt 0.18s linear 2;
+}
+
+.board-svg .spark-burst .spark-bolt-1 {
+  animation-delay: 0.08s;
+}
+
+.board-svg .spark-burst .spark-bolt-2 {
+  animation-delay: 0.16s;
+}
+
+.board-svg .spark-burst .spark-dot {
+  stroke: var(--hot);
+  stroke-width: 3;
+  opacity: 0;
+  animation: spark-fly 0.75s ease-out;
+}
+
+/* reduced-motion: 稲妻を置くだけ */
+.board-svg .spark-burst.still .spark-bolt {
+  opacity: 1;
+  animation: none;
+}
+
+@keyframes spark-flash {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes spark-bolt {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes spark-fly {
+  0% {
+    opacity: 1;
+    transform: translateX(4px);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--reach));
+  }
+}

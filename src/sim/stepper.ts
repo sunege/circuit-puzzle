@@ -37,7 +37,7 @@ const EVENT_EPS = 1e-9;
 /** ショートとみなす電源電流の絶対値 [A] */
 const SHORT_AMPS = 1;
 /** 火花とみなす節点電圧の絶対値 [V] */
-const SPARK_VOLTS = 1000;
+export const SPARK_VOLTS = 1000;
 
 export interface StepperOptions {
   dt: number;

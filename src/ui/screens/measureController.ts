@@ -1,6 +1,6 @@
 import type { Evaluation } from '../../stages/evaluate';
 import { getTarget } from '../../stages/target';
-import { createBurnMarks } from '../board/burnMarks';
+import { createEventMarks } from '../board/eventMarks';
 import { createFlowLayer } from '../board/flowLayer';
 import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
@@ -63,8 +63,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   let liveSerial = 0; // 試しの線の元の評価が変わるたびに増える(描き直しの判定用)
   const hcursor = createGraphHCursor(graphSvg, { onMove: (i, v) => opts.onMoveCursor?.(i, v) }); // 実験室・パズルの水平カーソル(T127・T256)
   const flow = createFlowLayer(opts.boardSvg);
-  const burns = createBurnMarks(opts.boardSvg); // 焼けた部品の印(T102)
-  let burnsOn = false;
+  const marks = createEventMarks(stage, opts.boardSvg); // 焼けた部品の印(T102)と火花
+  let marksOn = false;
   let inputHidden = true; const inputs = inputBand(stage); // 音の面の「入力」の線(初めは隠す。この面を開いている間だけ)
   let previousHidden = false; // 「直前の出力」を凡例で隠している(この面を開いている間だけ。測定しても保つ)
   let burnT = Infinity; // 盤と同じ時刻。グラフの焼けた印を出すかどうか(T136)
@@ -95,7 +95,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     reduced: reducedMotion(),
     onTime: (view) => {
       flow.setTime(view.t);
-      burns.setTime(view.t);
+      marks.setTime(view.t);
       setBurnTime(view.t);
       opts.onSwitchTime?.(view.t);
       potential.setView(view);
@@ -105,7 +105,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     onFirstEnd: () => onSweepDone(),
     onClose: () => {
       flow.setTime(stage.durationS);
-      burns.setTime(stage.durationS);
+      marks.setTime(stage.durationS, true);
       setBurnTime(stage.durationS);
       potential.stop();
       opts.onSwitchTime?.(stage.durationS);
@@ -210,11 +210,11 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     return geometry;
   };
 
-  /** 盤が測定した盤面から変わったら、焼けた・熱い印をすぐ外す(印は測定のとき set、時刻ごとに setTime で付く。T135)。 */
-  const syncBurns = (status: MeasureStatus): void => {
-    if (status === 'fresh' || !burnsOn) return;
-    burnsOn = false;
-    burns.clear();
+  /** 盤が測定した盤面から変わったら、焼けた・熱い印と火花をすぐ外す(印は測定のとき set、時刻ごとに setTime で付く。T135)。 */
+  const syncMarks = (status: MeasureStatus): void => {
+    if (status === 'fresh' || !marksOn) return;
+    marksOn = false;
+    marks.clear();
   };
 
   const refresh = (ev?: Evaluation | null, force = false): void => {
@@ -223,7 +223,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       liveSerial++;
     }
     const status = measureStatus(measurement, opts.getPresent());
-    syncBurns(status);
+    syncMarks(status);
     if (busy()) {
       syncButton(status);
       return;
@@ -236,7 +236,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     if (flowOn) {
       if (status === 'fresh') {
         potential.reattach();
-        burns.reattach();
+        marks.reattach();
         flow.reattach();
       } else stopFlow();
     }
@@ -307,10 +307,10 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     ran = true;
     opts.onChange?.();
     version++;
-    burns.set(ev.burned, ev.hot);
-    burnsOn = true;
+    marks.set(present, ev);
+    marksOn = true;
     startFlow(measurement);
-    burns.setTime(animate && !reducedMotion() ? 0 : stage.durationS);
+    marks.setTime(animate && !reducedMotion() ? 0 : stage.durationS);
     setBurnTime(animate && !reducedMotion() ? 0 : stage.durationS);
     if (!animate) {
       playback.begin(null);
@@ -380,7 +380,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     },
     reattach: () => {
       potential.reattach(); // 電流の破線より下に入れるので先
-      burns.reattach();
+      marks.reattach();
       if (flowOn) flow.reattach();
     },
     boardTime: (b) => (measurement?.board === b ? (playback.view()?.t ?? stage.durationS) : 0),
@@ -389,7 +389,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       detachScrub();
       hcursor.hide();
       flow.destroy();
-      burns.clear();
+      marks.clear();
       potential.destroy();
       playback.destroy();
       window.clearTimeout(holdTimer);

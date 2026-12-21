@@ -60,6 +60,9 @@
 - **焼けた部品**: `measureOutcome` は `evaluation.burned` が空でなければ(ふつうの面で)合格にしない。`measureHints` は手がかりの先頭に `burnText` を置き「おしい!」を出さない。見出し行の誤差の ✓ も付けない。
   - 見せ方は `ui/board/burnMarks.ts` の `createBurnMarks(svg)`(`set(burned, hot)`・`setTime(t)`・`reattach()`・`clear()`)と純粋な `marksAt(burned, hot, t)`: 盤の時刻 t に `atS ≤ t` の部品の `g.part` と電位の層の `.pot-body[data-part]` に `.burned`(`burn.css`)、`Evaluation.hot` の部品に `.hot` を付ける。シークバーで戻すと外れる。
   - LED の光は `ledGlows` が `burned` の `atS` と時刻で除く(漏れ電流 `LED_MIN_AMPS` = 1 µA 未満も光らせない)。`measureController` は測定のとき `set`+`setTime`、`onTime`・`onClose` で `setTime`、盤が測定から変わったらすぐ `clear`。実験室でも出る。試しの線では出さない。
+- **火花**: 盤に「火花が飛びそうです」が出る回路で「出力」すると、再生が火花の時刻を通ったときに、部品のすき間で火花がとぶ(ショートのときは警告と同じく出さない)。場所と時刻は `board/sparks.ts` の `sparkGaps(board, sim, pointNodes)`(盤は固定部品込み): 節点が `SPARK_VOLTS` を超え始めたステップごとに 1 か所。最大の節点電圧の半分以上がかかるすき間から、開いた接点 → 半導体 → そのほか → コイルの順に選ぶ。箱の中は選ばない。
+  - 見せ方は `ui/board/sparkLayer.ts`(`spark.css`)。時刻が前へ進んで通ったときだけ 1 回とぶ(巻き戻し・✕ ではとばない)。reduced-motion では火花の時刻から後ろの間、稲妻を置くだけ。
+  - `measureController` は、焼けた・熱い印と火花を `ui/board/eventMarks.ts` の `createEventMarks(stage, svg)`(`set(board, ev)`・`setTime(t, quiet?)`・`reattach()`・`clear()`)でまとめて扱う。
 
 #### 演出と再生
 
