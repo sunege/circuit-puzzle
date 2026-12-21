@@ -1558,5 +1558,73 @@
         "body": ["CK が 2 回くり返す間に、Q は 1 回です。2 Hz が 1 Hz になります。このように周波数を整数分の 1 にする回路を**分周回路**といいます。"]
       }
     ]
+  },
+  {
+    "stage": 139,
+    "summary": "抵抗のはしごが 1 段ごとに効き目を半分にし、3 つの 0・1 を 8 段の電圧に変えています。",
+    "cards": [
+      {
+        "title": "考え方: 位ごとに効き目を変える",
+        "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1", "v2", "v3"], "callouts": [{ "part": "v1", "text": "1 の位" }, { "part": "v2", "text": "2 の位" }, { "part": "v3", "text": "4 の位" }] },
+        "body": [
+          "2 進数では、位が 1 つ上がるごとに重みが 2 倍です。OUT への効き目も 2 倍ずつ変えて足せば、数がそのまま電圧の高さになります。",
+          "入力はどれも同じ 5 V なので、差は抵抗で付けます。OUT から遠い位ほど、多くの段を通って弱くなる形が**はしご**です。"
+        ]
+      },
+      {
+        "title": "組み方 1: 1 段通ると半分",
+        "compare": [
+          {
+            "label": "4 の位だけ",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1", "v2", "v3"], "atS": 0.5625, "highlight": ["p6"], "readings": true, "flow": true, "callouts": [{ "part": "v3", "text": "5 V" }] },
+            "note": "数は 4。5 V が半分になって、OUT は 2.5 V です。"
+          },
+          {
+            "label": "2 の位だけ",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1", "v2", "v3"], "atS": 0.3125, "highlight": ["p4", "p5"], "readings": true, "flow": true, "callouts": [{ "part": "v2", "text": "5 V" }] },
+            "note": "数は 2。はしごを 1 段通るので、また半分の 1.25 V です。"
+          },
+          {
+            "label": "1 の位だけ",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1", "v2", "v3"], "atS": 0.1875, "highlight": ["p2", "p3", "p5"], "readings": true, "flow": true, "callouts": [{ "part": "v1", "text": "5 V" }] },
+            "note": "数は 1。2 段通るので、さらに半分の約 0.63 V です。"
+          }
+        ],
+        "body": [
+          "4 の位だけが 5 V のとき、OUT から左のはしご全体は、合わせて 20 kΩ に見えます。4 の位の 20 kΩ と同じ大きさなので、[[面:31]] の分圧でちょうど半分です。"
+        ]
+      },
+      {
+        "title": "組み方 2: 端の 20 kΩ",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3"], "focus": ["p1", "p2", "p3", "p4"], "callouts": [{ "part": "p1", "text": "端" }] },
+        "body": [
+          "左端では、20 kΩ 2 本の並列が 10 kΩ。横の 10 kΩ を足すと 20 kΩ です。次のつなぎ目でも、また 20 kΩ 2 本の並列から同じことがくり返されます。",
+          "端の 20 kΩ がないと、最初の並列が作れません。2 の位から左が 30 kΩ に見えてしまい、半分ずつになりません。"
+        ]
+      },
+      {
+        "title": "確かめる: 段はそろう?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": -0.5, "yTo": 5.5 },
+            "note": "0 V から約 4.4 V まで、どの段も 0.625 V です。"
+          },
+          {
+            "label": "端なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p1"], "probes": ["OUT"], "yFrom": -0.5, "yTo": 5.5 },
+            "note": "0 から 1 は約 0.95 V、3 から 4 は約 0.24 V と、段がばらばらです。"
+          },
+          {
+            "label": "全部 10 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 10000, "p2": 10000, "p4": 10000, "p6": 10000 }, "probes": ["OUT"], "yFrom": -0.5, "yTo": 5.5 },
+            "note": "1 の位は約 0.38 V、4 の位は約 3.1 V。4 倍ではなく 8 倍になります。"
+          }
+        ],
+        "body": [
+          "数を電圧に変えるので、**DA 変換**といいます。音楽の再生でも、数で記録した音を電圧の波に戻すときに使う働きです。位を増やすほど、階段は細かくなります。"
+        ]
+      }
+    ]
   }
 ]

@@ -126,3 +126,42 @@ describe('id 20(ステージ 30)', () => {
     expect(value(20, 'p6') * value(20, 'p7')).toBeCloseTo(value(18, 'p1') * value(18, 'p2'), 8);
   });
 });
+
+describe('id 134(ステージ 30)', () => {
+  /** 0.1 秒から後の、hz の波の振幅 */
+  function left(hz: number, set: Record<string, number> = {}): number {
+    const stage = explainStage(134)!;
+    const { ev, sim } = figureSim(stage, { kind: 'wave', stage: 134, show: 'reference', set });
+    const { values } = simSeries(stage, ev, sim, 'OUT');
+    let a = 0;
+    let b = 0;
+    let n = 0;
+    sim.times.forEach((t, i) => {
+      if (t <= 0.1 + 1e-9) return;
+      a += values[i]! * Math.sin(2 * Math.PI * hz * t);
+      b += values[i]! * Math.cos(2 * Math.PI * hz * t);
+      n++;
+    });
+    return (2 * Math.hypot(a, b)) / n;
+  }
+
+  it('ハムは約 0.3 V に減り、10 Hz は約 2 V、150 Hz は約 1 V のまま', () => {
+    expect(left(50)).toBeCloseTo(0.34, 1);
+    expect(left(10)).toBeCloseTo(2, 1);
+    expect(left(150)).toBeCloseTo(1, 1);
+  });
+  it('22 µF ではハムが約 1.7 V 残り、1 kΩ では 10 Hz が約 1.7 V・150 Hz が約 0.6 V に減る', () => {
+    expect(left(50, { p3: 0.000022 })).toBeCloseTo(1.66, 1);
+    expect(left(10, { p1: 1000 })).toBeCloseTo(1.67, 1);
+    expect(left(150, { p1: 1000 })).toBeCloseTo(0.61, 1);
+  });
+  it('表の通しにくさ(2πfL と 1 ÷ 2πfC)と、22 µF で打ち消し合う約 34 Hz', () => {
+    const [l, c] = [value(134, 'p2'), value(134, 'p3')];
+    const rows = [[10, 63, 1592], [50, 314, 318], [150, 942, 106]] as const;
+    for (const [hz, xl, xc] of rows) {
+      expect(Math.round(2 * Math.PI * hz * l)).toBe(xl);
+      expect(Math.round(1 / (2 * Math.PI * hz * c))).toBe(xc);
+    }
+    expect(1 / (2 * Math.PI * Math.sqrt(l * 0.000022))).toBeCloseTo(34, 0);
+  });
+});

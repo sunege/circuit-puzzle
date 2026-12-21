@@ -162,3 +162,22 @@ describe('id 58(ステージ 65)', () => {
     expect(amplitudeOf(times, values, 10, 1)).toBeCloseTo(0.05, 2);
   });
 });
+
+describe('id 138(ステージ 69)', () => {
+  const mA = (t: number, change: Change = {}): number => at(138, '電流', t, change) * 1000;
+  it('負荷が変わっても約 0.99 mA。X は約 8 V から約 3.3 V、ベースは約 0.7 V', () => {
+    expect(mA(0.25)).toBeCloseTo(0.992, 2);
+    expect(mA(0.75)).toBeCloseTo(0.992, 2);
+    expect(at(138, 'X', 0.25)).toBeCloseTo(8, 1);
+    expect(at(138, 'X', 0.75)).toBeCloseTo(3.34, 1);
+    expect(at(138, 'ベース', 0.25, { points: [{ label: 'ベース', x: 5, y: 7 }] })).toBeCloseTo(0.7, 2);
+  });
+  it('左なしは約 8.8 → 1.5 mA、18 kΩ は約 0.45 mA のまま、3.9 kΩ は約 2 → 1.5 mA', () => {
+    expect(mA(0.25, { remove: ['p1'] })).toBeCloseTo(8.8, 1);
+    expect(mA(0.75, { remove: ['p1'] })).toBeCloseTo(1.54, 1);
+    expect(mA(0.25, { set: { p3: 18000 } })).toBeCloseTo(0.45, 2);
+    expect(mA(0.75, { set: { p3: 18000 } })).toBeCloseTo(0.45, 2);
+    expect(mA(0.25, { set: { p3: 3900 } })).toBeCloseTo(2.09, 1);
+    expect(mA(0.75, { set: { p3: 3900 } })).toBeCloseTo(1.54, 1);
+  });
+});

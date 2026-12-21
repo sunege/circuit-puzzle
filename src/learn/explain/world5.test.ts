@@ -137,3 +137,45 @@ describe('id 37・30(ステージ 47・48)', () => {
     expect(at(30, 'OUT1', 0.56)).toBeCloseTo(9, 1);
   });
 });
+
+describe('id 136(ステージ 45)', () => {
+  const points: Marker[] = [{ label: '出力', x: 7, y: 5 }];
+  it('ためる時の出力は約 3.8 V(OUT より 0.7 V 高い)、保つ時は −9 V', () => {
+    expect(at(136, '出力', 0.6, { points })).toBeCloseTo(3.8, 1);
+    expect(at(136, '出力', 0.6, { points }) - at(136, 'OUT', 0.6)).toBeCloseTo(0.7, 1);
+    expect(at(136, '出力', 0.75, { points })).toBeCloseTo(-9, 1);
+    expect(at(136, '入力', 0.75)).toBeCloseTo(0, 2);
+  });
+  it('約 3.6 V から最後は約 3.3 V。1 µF では約 2 V、コンデンサなしでは 0 V に戻る', () => {
+    expect(line(136, 'OUT').max).toBeCloseTo(3.57, 1);
+    expect(line(136, 'OUT').last).toBeCloseTo(3.27, 1);
+    expect(line(136, 'OUT', { set: { p3: 0.000001 } }).last).toBeCloseTo(1.99, 1);
+    expect(at(136, 'OUT', 0.75, { remove: ['p3'] })).toBeCloseTo(0, 2);
+  });
+});
+
+describe('id 137(ステージ 48)', () => {
+  const points: Marker[] = [{ label: '高い方', x: 3, y: 4 }, { label: '低い方', x: 3, y: 7 }];
+  it('はしごは 3 V と 6 V(3 本とも 22 kΩ でも同じ)。真ん中だけ 22 kΩ で約 2.1〜6.9 V', () => {
+    const sets: Record<string, number>[] = [{}, { p1: 22000, p2: 22000, p3: 22000 }];
+    for (const set of sets) {
+      expect(at(137, '低い方', 0.5, { points, set })).toBeCloseTo(3, 2);
+      expect(at(137, '高い方', 0.5, { points, set })).toBeCloseTo(6, 2);
+    }
+    expect(at(137, '低い方', 0.5, { points, set: { p2: 22000 } })).toBeCloseTo(2.14, 1);
+    expect(at(137, '高い方', 0.5, { points, set: { p2: 22000 } })).toBeCloseTo(6.86, 1);
+  });
+  it('入力 1.8・4.5・7.2 V のうち 4.5 V だけ約 3.5 V。外れると X は約 −8.1 V', () => {
+    [[0.2, 1.8, 0, -8.1], [0.5, 4.5, 3.48, 5.5], [0.8, 7.2, 0, -8.1]].forEach(([t, input, out, x]) => {
+      expect(at(137, '入力', t!)).toBeCloseTo(input!, 2);
+      expect(at(137, 'OUT', t!)).toBeCloseTo(out!, 1);
+      expect(at(137, 'X', t!)).toBeCloseTo(x!, 1);
+    });
+  });
+  it('上のダイオードなしは 7.2 V でも、下のダイオードなしは 1.8 V でも光る', () => {
+    expect(at(137, 'OUT', 0.8, { remove: ['p6'] })).toBeCloseTo(3.48, 1);
+    expect(at(137, 'OUT', 0.2, { remove: ['p6'] })).toBeCloseTo(0, 1);
+    expect(at(137, 'OUT', 0.2, { remove: ['p7'] })).toBeCloseTo(3.48, 1);
+    expect(at(137, 'OUT', 0.8, { remove: ['p7'] })).toBeCloseTo(0, 1);
+  });
+});

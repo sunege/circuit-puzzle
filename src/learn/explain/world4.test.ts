@@ -146,3 +146,24 @@ describe('id 36・127・25(ステージ 37〜39)', () => {
     expect(up[1]! - down[0]!).toBeCloseTo(0.32, 1);
   });
 });
+
+describe('id 135(ステージ 40)', () => {
+  it('押した方を覚える: 0.2 V → 8.2 V → 0.2 V。はなしても変わらない', () => {
+    for (const t of [0.3, 1.22, 1.6]) expect(at(135, 'OUT', t)).toBeCloseTo(0.2, 1);
+    for (const t of [0.52, 0.7, 0.82, 1]) expect(at(135, 'OUT', t)).toBeCloseTo(8.245, 2);
+    expect(at(135, '左のコレクタ', 0.7, { points: [{ label: '左のコレクタ', x: 5, y: 6 }] })).toBeCloseTo(0.2, 1);
+  });
+  it('OUT から左のベースへ約 0.75 mA(1 kΩ で下がる約 0.75 V と同じ電流)', () => {
+    expect((at(135, 'OUT', 0.7) - at(135, 'A', 0.7)) / 10000).toBeCloseTo(0.00075, 5);
+  });
+  it('右→左なし・100 kΩ は、はなすと戻る。左→右なしは約 8.2 V のまま', () => {
+    for (const change of [{ remove: ['p4'] }, { set: { p4: 100000 } }]) {
+      expect(at(135, 'OUT', 0.52, change)).toBeGreaterThan(8.8);
+      expect(at(135, 'OUT', 0.7, change)).toBeCloseTo(0.2, 1);
+    }
+    expect((at(135, 'OUT', 0.52, { set: { p4: 100000 } }) - at(135, 'A', 0.52, { set: { p4: 100000 } })) / 100000).toBeCloseTo(0.00008, 5);
+    const none = line(135, 'OUT', { remove: ['p3'] });
+    expect(none.min).toBeCloseTo(8.2, 1);
+    expect(none.max).toBeCloseTo(8.2, 1);
+  });
+});

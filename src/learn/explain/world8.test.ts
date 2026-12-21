@@ -202,3 +202,25 @@ describe('id 69・132・133(ステージ 78・79・80)', () => {
     expect(ev.sim?.warnings.length).toBeGreaterThan(0);
   });
 });
+
+describe('id 139(ステージ 86)', () => {
+  /** 数 0〜7 のときの OUT */
+  function steps(change: ExplainChange = {}): number[] {
+    const atS = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => (n + 0.5) / 8);
+    return explainTry(139, { ...change, atS }).series.find((s) => s.label === 'OUT')!.at!.map((a) => a.value);
+  }
+  it('1 段 0.625 V の 8 段(1 の位 0.625・2 の位 1.25・4 の位 2.5 V)', () => {
+    steps().forEach((v, n) => expect(v).toBeCloseTo(0.625 * n, 2));
+  });
+  it('端なしは 0→1 が約 0.95 V、3→4 が約 0.24 V', () => {
+    const v = steps({ remove: ['p1'] });
+    expect(v[1]! - v[0]!).toBeCloseTo(0.95, 2);
+    expect(v[4]! - v[3]!).toBeCloseTo(0.24, 2);
+  });
+  it('全部 10 kΩ では 4 の位(約 3.1 V)が 1 の位(約 0.38 V)の 8 倍', () => {
+    const v = steps({ set: { p1: 10000, p2: 10000, p4: 10000, p6: 10000 } });
+    expect(v[1]!).toBeCloseTo(0.385, 2);
+    expect(v[4]!).toBeCloseTo(3.08, 2);
+    expect(v[4]! / v[1]!).toBeCloseTo(8, 1);
+  });
+});

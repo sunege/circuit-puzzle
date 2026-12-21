@@ -467,6 +467,74 @@
     ]
   },
   {
+    "stage": 138,
+    "summary": "左のトランジスタが約 1 mA に合うベースの電圧を決め、右が同じ電圧で同じ電流を流しています。",
+    "cards": [
+      {
+        "title": "考え方: 電圧を渡して電流を写す",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2"], "callouts": [{ "part": "p1", "text": "お手本" }, { "part": "p2", "text": "写す" }] },
+        "body": [
+          "コレクタの電流は、ベースとエミッタの間の電圧で決まります。同じトランジスタ 2 個に同じ電圧をかければ、同じ電流が流れます。",
+          "そこで、左に流したい電流を流し、そのときのベースの電圧を右のベースにも渡します。電流を鏡のように写すので、**カレントミラー**といいます。"
+        ]
+      },
+      {
+        "title": "組み方: 合う電圧を決めさせる",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.25, "highlight": ["p1", "p3"], "readings": true, "flow": true, "callouts": [{ "x": 5, "y": 7, "text": "約 0.7 V" }] },
+        "body": [
+          "左のコレクタとベースを直結します。左の電流が足りないとベースの電圧が上がり、多すぎると下がるので、8.2 kΩ の電流に**ちょうど合う電圧**で落ち着きます。",
+          "8.2 kΩ の電流は 8.3 V ÷ 8.2 kΩ = 約 1.01 mA。約 0.02 mA は 2 個のベースへ行くので、写るのは約 0.99 mA です。"
+        ]
+      },
+      {
+        "title": "確かめる 1: 負荷が変わると?",
+        "compare": [
+          {
+            "label": "負荷 1 kΩ",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.25, "highlight": ["p2"], "readings": true, "flow": true, "callouts": [{ "x": 10, "y": 7, "text": "約 8 V" }] },
+            "note": "負荷にかかるのは約 1 V。残りの約 8 V は右のトランジスタです。"
+          },
+          {
+            "label": "5.7 kΩ",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.75, "highlight": ["p2"], "readings": true, "flow": true, "callouts": [{ "x": 10, "y": 7, "text": "約 3.3 V" }] },
+            "note": "負荷に約 5.7 V かかり、X は約 3.3 V に下がります。電流は同じです。"
+          }
+        ],
+        "body": [
+          "[[面:126]] と同じく、負荷の電圧が増えた分は、トランジスタにかかる電圧が減って引き受けます。ベースの電圧は左が決めているので、右の負荷が変わっても動きません。"
+        ]
+      },
+      {
+        "title": "確かめる 2: お手本を変える",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["電流"], "yFrom": 0, "yTo": 0.01 },
+            "note": "0.5 秒で負荷が変わっても、約 1 mA のままです。"
+          },
+          {
+            "label": "左なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p1"], "probes": ["電流"], "yFrom": 0, "yTo": 0.01 },
+            "note": "左のトランジスタなし。約 8.8 mA から約 1.5 mA に変わります。"
+          },
+          {
+            "label": "18 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p3": 18000 }, "probes": ["電流"], "yFrom": 0, "yTo": 0.01 },
+            "note": "お手本が減り、右も約 0.45 mA に。負荷が変わっても同じです。"
+          },
+          {
+            "label": "3.9 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p3": 3900 }, "probes": ["電流"], "yFrom": 0, "yTo": 0.01 },
+            "note": "お手本は約 2 mA。でも負荷が増えると約 1.5 mA しか流れません。"
+          }
+        ],
+        "body": [
+          "左がないと、8.2 kΩ の電流が全部右のベースに入って全開になり、電流は負荷で決まります。5.7 kΩ に流せるのは 9 V ÷ 5.7 kΩ = 約 1.6 mA までなので、2 mA は写せません。"
+        ]
+      }
+    ]
+  },
+  {
     "stage": 58,
     "summary": "2 つの段で電圧を約 60 倍にし、最後のプッシュプルが 100 Ω を動かす電流を出しています。",
     "points": [{ "label": "1 段目", "x": 8, "y": 5 }, { "label": "2 段目", "x": 14, "y": 5 }],

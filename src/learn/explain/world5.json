@@ -164,6 +164,63 @@
     ]
   },
   {
+    "stage": 136,
+    "summary": "オペアンプがダイオードの 0.7 V を補い、コンデンサがそれまでの一番高い電圧をためています。",
+    "points": [{ "label": "入力", "x": 1, "y": 6 }],
+    "cards": [
+      {
+        "title": "考え方: 上がるときだけためる",
+        "figure": { "kind": "circuit", "show": "reference", "callouts": [{ "part": "p1", "text": "0.7 V を補う" }, { "part": "p2", "text": "逆もどりを止める" }, { "part": "p3", "text": "ためる" }] },
+        "body": [
+          "一番高い所を覚えるには、入力が上がるときだけコンデンサにため、下がるときは出さなければよいのです。一方通行のダイオードが、その役をします。",
+          "ただし、ダイオードだけでは 0.7 V 低くなります。そこで、[[面:128]] と同じく、ダイオードの**先**から − へ戻します。"
+        ]
+      },
+      {
+        "title": "組み方: ためる時と、保つ時",
+        "compare": [
+          {
+            "label": "ためる時",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.6, "highlight": ["p1", "p2", "p3"], "readings": true, "flow": true, "callouts": [{ "x": 7, "y": 5, "text": "約 3.8 V" }] },
+            "note": "入力が OUT を超えようとする間、同じ高さまで充電します。"
+          },
+          {
+            "label": "保つ時",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.75, "highlight": ["p2", "p3"], "readings": true, "flow": true, "callouts": [{ "x": 7, "y": 5, "text": "−9 V" }] },
+            "note": "入力は 0 V。ダイオードが逆向きになり、電気は戻れません。"
+          }
+        ],
+        "body": [
+          "ためる時の出力は、OUT より 0.7 V 高くなります。− が見ているのは OUT なので、OUT が入力と同じになるまで出力を上げるからです。",
+          "入力が OUT より低くなると、出力は −9 V に振り切れます。"
+        ]
+      },
+      {
+        "title": "確かめる: どれだけ保てる?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["入力", "OUT"], "yFrom": -4, "yTo": 4.5 },
+            "note": "一番高い約 3.6 V から、最後の約 3.3 V までしか下がりません。"
+          },
+          {
+            "label": "1 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p3": 0.000001 }, "probes": ["入力", "OUT"], "yFrom": -4, "yTo": 4.5 },
+            "note": "早くもれて、最後は約 2 V。前の高さを忘れてしまいます。"
+          },
+          {
+            "label": "なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p3"], "probes": ["OUT"], "yFrom": -4, "yTo": 4.5 },
+            "note": "コンデンサなし。ためる所がなく、正の半分がそのまま出ます。"
+          }
+        ],
+        "body": [
+          "保つ間も、1 MΩ の負荷から少しずつもれます。時定数は 10 µF × 1 MΩ = **10 秒**で、2 秒の観測よりずっと長いので、あまり下がりません。1 µF では 1 秒です。"
+        ]
+      }
+    ]
+  },
+  {
     "stage": 28,
     "summary": "オペアンプが − を 0 V に保ち、いつも同じ大きさの電流でコンデンサの電圧をまっすぐ動かしています。",
     "points": [{ "label": "入力", "x": 2, "y": 5 }],
@@ -267,6 +324,78 @@
         "body": [
           "いちばん低い 2.25 V は OUT1 の −、いちばん高い 6.75 V は OUT3 の − につなぎます。出力が −9 V の間は LED が逆向きなので、電流が流れず消えています。"
         ]
+      }
+    ]
+  },
+  {
+    "stage": 137,
+    "summary": "2 個の比較器が 3 V と 6 V を見張り、外れたらダイオードで X を引き下げて LED を消しています。",
+    "points": [{ "label": "入力", "x": 6, "y": 12 }],
+    "cards": [
+      {
+        "title": "考え方: 2 つの質問に分ける",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p4", "p5"], "callouts": [{ "part": "p4", "text": "6 V より低い?" }, { "part": "p5", "text": "3 V より高い?" }] },
+        "body": [
+          "[[面:129]] の比較器 1 個で分かるのは、1 つの高さより上か下かだけです。「範囲の中」は、2 つの質問に分けて 2 個で調べます。",
+          "上は入力を − に、下は入力を + につなぎます。こうすると、どちらも**答えが「はい」のときに 9 V** を出します。"
+        ]
+      },
+      {
+        "title": "組み方 1: 3 V と 6 V を作る",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2", "p3"], "focus": ["b1", "p1", "p2", "p3"], "callouts": [{ "x": 3, "y": 4, "text": "6 V" }, { "x": 3, "y": 7, "text": "3 V" }] },
+        "body": [
+          "[[面:129]] と同じく、9 V を一列の抵抗で分けます。同じ抵抗 3 本なら 9 V ÷ 3 = 3 V ずつなので、下から 3 V と 6 V が取り出せます。",
+          "範囲の幅は、真ん中の抵抗にかかる 3 V です。3 本とも 22 kΩ に替えても、比が同じなので高さは変わりません。"
+        ]
+      },
+      {
+        "title": "組み方 2: 「はい」が 2 つそろう時",
+        "compare": [
+          {
+            "label": "1.8 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.2, "highlight": ["p7"], "readings": true, "flow": true },
+            "note": "低すぎるので下が −9 V。下のダイオードが X を約 −8.1 V に引き下げます。"
+          },
+          {
+            "label": "4.5 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.5, "highlight": ["p6", "p7"], "readings": true, "flow": true },
+            "note": "両方 9 V。ダイオードは 2 個とも逆向きで、X は引かれません。"
+          },
+          {
+            "label": "7.2 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.8, "highlight": ["p6"], "readings": true, "flow": true },
+            "note": "高すぎるので上が −9 V。今度は上のダイオードが引き下げます。"
+          }
+        ],
+        "body": [
+          "引かれない間は、電流が 1 kΩ → LED → 1 kΩ と流れます。LED の約 2 V を引いた 7 V ÷ 2 kΩ = 約 3.5 mA なので、OUT は約 3.5 V です。X が引き下げられると、LED は逆向きになって消えます。"
+        ]
+      },
+      {
+        "title": "確かめる: 見張りを 1 つ外す",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["入力", "OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "上がるときも下がるときも、3〜6 V の間だけ光ります。"
+          },
+          {
+            "label": "上を外す",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p6"], "probes": ["入力", "OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "上のダイオードなし。6 V を超えても消えません。"
+          },
+          {
+            "label": "下を外す",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p7"], "probes": ["入力", "OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "下のダイオードなし。3 V より低くても光ります。"
+          },
+          {
+            "label": "中 22 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 22000 }, "probes": ["入力", "OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "はしごの真ん中が 22 kΩ。範囲が約 2.1〜6.9 V に広がります。"
+          }
+        ],
+        "body": []
       }
     ]
   },

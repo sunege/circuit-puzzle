@@ -459,6 +459,76 @@
     ]
   },
   {
+    "stage": 135,
+    "summary": "2 個のトランジスタが 10 kΩ を通して相手をオフに保ち合い、最後に押した方を覚えています。",
+    "cards": [
+      {
+        "title": "考え方: 時間で戻らない輪",
+        "figure": { "kind": "circuit", "show": "reference", "highlight": ["p1", "p2"], "callouts": [{ "part": "p3", "text": "左から右へ" }, { "part": "p4", "text": "右から左へ" }] },
+        "body": [
+          "[[面:127]] では、コンデンサの効き目が切れると、ひとりでに元へ戻りました。コンデンサをやめて**両方とも抵抗**でつなぐと、効き目はいつまでも切れません。",
+          "片方がオンの間、もう片方はオフ。左がオンでも右がオンでも止まっていられるので、押した方を覚えておけます。"
+        ]
+      },
+      {
+        "title": "組み方: 押してから、はなすまで",
+        "compare": [
+          {
+            "label": "① 右がオン",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.3, "highlight": ["p2", "p3"], "readings": true, "flow": true },
+            "note": "左の 10 kΩ の電流が、右をオンに保ちます。OUT は約 0.2 V です。"
+          },
+          {
+            "label": "② 右を押す",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.52, "highlight": ["p2", "p4"], "readings": true, "flow": true },
+            "note": "B が 0 V になって右がオフ。OUT が上がり、左がオンになります。"
+          },
+          {
+            "label": "③ はなした後",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.7, "highlight": ["p1", "p4"], "readings": true, "flow": true },
+            "note": "左のコレクタは約 0.2 V。右のベースに電流が来ず、右はオフのままです。"
+          },
+          {
+            "label": "④ 左を押す",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 1.22, "highlight": ["p1", "p3"], "readings": true, "flow": true },
+            "note": "A が 0 V になって左がオフ。右がオンになり、①と同じ状態に戻ります。"
+          }
+        ],
+        "body": [
+          "右がオフのとき、OUT から左のベースへ約 0.75 mA が流れます。その分だけ 1 kΩ で下がるので、OUT は 9 V ではなく約 8.2 V です。"
+        ]
+      },
+      {
+        "title": "確かめる: 抵抗の役目",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "0.5 秒に右、1.2 秒に左。0.8 秒にもう一度右を押しても変わりません。"
+          },
+          {
+            "label": "右→左なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p4"], "probes": ["OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "左をオンにする電流がなく、右を押している間しか上がりません。"
+          },
+          {
+            "label": "左→右なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p3"], "probes": ["OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "右をオンにする電流がなく、OUT は約 8.2 V のままです。"
+          },
+          {
+            "label": "100 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p4": 100000 }, "probes": ["OUT"], "yFrom": -1, "yTo": 10 },
+            "note": "右から左への抵抗が 100 kΩ。これも、はなすと戻ります。"
+          }
+        ],
+        "body": [
+          "100 kΩ のベースの電流は約 0.08 mA。コレクタに流せるのは 100 倍の約 8 mA で、全開に要る 8.8 mA に足りません。左が半開きなので、右をオフに保てないのです。"
+        ]
+      }
+    ]
+  },
+  {
     "stage": 25,
     "summary": "2 個のトランジスタが 0.34 秒ごとに交代でオンになり、電池の 9 V から方形波を作り続けています。",
     "points": [{ "label": "右のベース", "x": 8, "y": 8 }],
