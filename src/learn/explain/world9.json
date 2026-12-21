@@ -571,6 +571,71 @@
     ]
   },
   {
+    "stage": 140,
+    "summary": "10 Ω に約 0.7 V かかると、見張りのトランジスタがベースの電流を横取りして、流れすぎを止めています。",
+    "cards": [
+      {
+        "title": "考え方: 流れすぎたら絞る",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.5, "flow": true, "highlight": ["p1", "p2"], "callouts": [{ "part": "p1", "text": "見張る" }, { "part": "p2", "text": "絞らせる" }] },
+        "body": [
+          "[[面:78]] の回路は、OUT がショートしても電圧を保とうとします。そのままでは約 0.43 A 流れ、ショートの 10 Ω が焼けます。",
+          "電源アダプタでは、コードの傷などで出口がショートすることがあります。そこで、電流を見張り、流れすぎたら元のトランジスタを絞る部品を足します。"
+        ]
+      },
+      {
+        "title": "組み方 1: 電流を電圧に変える",
+        "compare": [
+          {
+            "label": "ふだん",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.2, "readings": true, "flow": true, "focus": ["q1", "p1", "p2", "r2", "s1"], "highlight": ["p1", "p2"], "callouts": [{ "part": "p1", "text": "10 Ω に 0.4 V" }] },
+            "note": "約 40 mA では 10 Ω に約 0.4 V。見張りの NPN は閉じています。"
+          },
+          {
+            "label": "ショート",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.5, "readings": true, "flow": true, "focus": ["q1", "p1", "p2", "r2", "s1"], "highlight": ["p1", "p2"], "callouts": [{ "part": "p1", "text": "10 Ω に 0.7 V" }] },
+            "note": "約 70 mA で 10 Ω に約 0.7 V。見張りの NPN が開きます。"
+          }
+        ],
+        "body": [
+          "E と OUT の間に 10 Ω を入れると、電流に比例した電圧が両端に出ます。",
+          "その両端を NPN のベースとエミッタにつなぎます。開くのは約 0.7 V なので、0.7 V ÷ 10 Ω = **約 70 mA** が境目です。"
+        ]
+      },
+      {
+        "title": "組み方 2: ベースの電流を横取り",
+        "figure": { "kind": "circuit", "show": "reference", "atS": 0.5, "flow": true, "focus": ["r1", "d1", "q1", "p1", "p2"], "highlight": ["p2"], "callouts": [{ "part": "r1", "text": "約 6.9 mA" }, { "part": "p2", "text": "約 6.2 mA" }, { "part": "q1", "text": "約 0.7 mA" }] },
+        "body": [
+          "見張りの NPN のコレクタは B へ。1 kΩ から来る約 6.9 mA のうち約 6.2 mA が横へ抜け、元のベースには約 0.7 mA しか残りません。",
+          "流せるのはその約 100 倍の 70 mA まで。横へ抜けた分も OUT に出るので、合わせて**約 76 mA** で頭打ちです。"
+        ]
+      },
+      {
+        "title": "確かめる: 見張りを変えると?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "yFrom": 0, "yTo": 5 },
+            "note": "ショートの間は約 0.7 V。電流を抑えたので、終わると約 4 V に戻ります。"
+          },
+          {
+            "label": "NPN なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p2"], "probes": ["OUT"], "yFrom": 0, "yTo": 5 },
+            "note": "OUT は約 2.1 V。10 Ω だけでは約 230 mA も流れます。"
+          },
+          {
+            "label": "22 Ω",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 22 }, "probes": ["OUT"], "yFrom": 0, "yTo": 5 },
+            "note": "約 32 mA で絞り始めるので、ふだんの OUT も約 3.6 V に下がります。"
+          }
+        ],
+        "body": [
+          "境目は、ふだんの 40 mA より上、部品が焼ける電流より下に置きます。",
+          "ショートの間、元のトランジスタには約 7.6 V がかかります。7.6 V × 70 mA = 約 0.53 W で、ふだんの約 3 倍の熱です。"
+        ]
+      }
+    ]
+  },
+  {
     "stage": 79,
     "summary": "下げる・そろえる・ならす・一定にするの 4 段で、コンセントから揺れない約 5.1 V を作っています。",
     "points": [{"label": "ならした電圧", "x": 10, "y": 3}],

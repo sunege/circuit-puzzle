@@ -157,3 +157,32 @@ describe('id 77〜79(ステージ 86〜88)', () => {
     expect(low.max).toBeLessThan(4.2);
   });
 });
+
+describe('id 140(ステージ 94): 流れすぎを止める', () => {
+  const E_OUT = (t: number, change: ExplainChange = {}) => at(140, 'E', t, change) - at(140, 'OUT', t, change);
+  it('10 Ω の電圧は、ふだん約 0.4 V、ショートで約 0.7 V。OUT は約 4 V → 0.7 V → 4 V', () => {
+    expect(E_OUT(0.2)).toBeCloseTo(0.4, 2);
+    expect(E_OUT(0.5)).toBeCloseTo(0.7, 2);
+    expect([0.2, 0.5, 0.9].map((t) => Number(at(140, 'OUT', t).toFixed(1)))).toEqual([4, 0.7, 4]);
+  });
+  it('ショートの間、1 kΩ の約 6.9 mA のうち約 6.2 mA を見張りが横取りし、OUT へは約 76 mA', () => {
+    const r = ref(140);
+    expect(r.mA('r1', 0.5)).toBeCloseTo(6.9, 1);
+    expect(r.mA('q1', 0.5)).toBeCloseTo(0.69, 1); // 最初の端子 = ベース
+    expect(r.mA('p2', 0.2)).toBeCloseTo(0, 3);
+    expect(r.mA('r1', 0.5) - r.mA('q1', 0.5)).toBeCloseTo(6.2, 1);
+    expect(r.mA('r2', 0.5) + r.mA('r3', 0.5)).toBeCloseTo(76.3, 0);
+    expect(9 - at(140, 'E', 0.5)).toBeCloseTo(7.6, 1);
+  });
+  it('NPN なしは約 2.1 V・約 230 mA、22 Ω はふだんも約 3.6 V。10 Ω なしの直結は約 0.43 A でショートが焼ける', () => {
+    expect(at(140, 'OUT', 0.5, { remove: ['p2'] })).toBeCloseTo(2.09, 1);
+    expect(E_OUT(0.5, { remove: ['p2'] }) / 10).toBeCloseTo(0.229, 2);
+    expect(at(140, 'OUT', 0.2, { set: { p1: 22 } })).toBeCloseTo(3.56, 1);
+    const stage = getStage(140);
+    const direct: Wire = { id: 'x', from: { x: 8, y: 3 }, to: { x: 14, y: 3 } };
+    const board: BoardState = { ...reference(140), parts: reference(140).parts.filter((p) => p.fixed), wires: [...(stage.fixedWires ?? []), direct] };
+    const r = measure(stage, board);
+    expect(r.mA('r2', 0.5) + r.mA('r3', 0.5)).toBeCloseTo(432, -1);
+    expect(evaluateBoard(stage, board).burned.map((b) => b.partId)).toContain('r3');
+  });
+});

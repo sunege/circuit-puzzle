@@ -1,4 +1,4 @@
-// 全 130 面の想定解(T118): 合格し(箱の面は実験が動き)、焼けず、ショートせず、警告がない。
+// 全 142 面の想定解(T118): 合格し(箱の面は実験が動き)、焼けず、ショートせず、警告がない。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import { lessonStages } from '../learn/stages';

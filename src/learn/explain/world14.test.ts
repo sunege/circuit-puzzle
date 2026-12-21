@@ -8,6 +8,7 @@ import { explainTry } from '../explainTry';
 import type { ExplainChange } from '../explainTry';
 import { evalExpr, parseExpr } from '../expr';
 import { figureBoard } from '../figure';
+import { spectrumFigureData } from '../spectrum';
 import { simSeries } from '../wave';
 import { loadAllExplains } from '../explain';
 
@@ -143,5 +144,31 @@ describe('id 109〜111(ステージ 119〜121): 時間をずらして重ねる',
     expect(ref.peak('OUT2', 0.1)).toBeCloseTo(0.08, 1);
     expect(none.amp('OUT2', 2200) / ref.amp('OUT2', 2200)).toBeGreaterThan(4);
     expect(none.amp('OUT2', 2200) / ref.amp('OUT2', 2200)).toBeLessThan(6);
+  });
+});
+
+describe('id 144(ステージ 128): 1 オクターブ上', () => {
+  /** 図と同じ、0〜0.3 秒の 440 Hz の倍音ごとの振幅 */
+  const amps = (probe: string, change: Pick<ExplainChange, 'remove' | 'set'> = {}): number[] =>
+    spectrumFigureData(explainStage(144)!, { kind: 'spectrum', stage: 144, show: 'reference', probe, fundamental: 440, harmonics: 4, fromS: 0, ...change }).amps;
+  it('ローパスの後は 440 Hz が 33%、880 Hz が 17%、1320 Hz が 12% 残る', () => {
+    const [input, tone] = [amps('入力'), amps('丸めた波')];
+    [0.317, 0.116, 0.064].forEach((v, i) => expect(input[i]).toBeCloseTo(v, 2));
+    [0.33, 0.17, 0.12].forEach((v, i) => expect(Math.abs(tone[i]! / input[i]! - v)).toBeLessThan(0.01));
+  });
+  it('折り返すと 880 Hz が 440 Hz の約 5 倍。C なしでは 440 Hz のほうが大きい', () => {
+    const out = amps('OUT');
+    expect(out[1]).toBeCloseTo(0.045, 2);
+    expect(Math.abs(out[1]! / out[0]! - 4.9)).toBeLessThan(0.3);
+    const none = amps('OUT', { remove: ['p8'] });
+    expect(none[0]).toBeCloseTo(0.114, 2);
+    expect(none[1]).toBeCloseTo(0.074, 2);
+  });
+  it('図の時刻: 0.11 V はそのまま、−0.14 V は 0.14 V になる', () => {
+    const r = run(144);
+    for (const [t, v] of [[0.10096, 0.111], [0.10224, -0.142]] as const) {
+      expect(r.at('丸めた波', t)).toBeCloseTo(v, 2);
+      expect(r.at('OUT', t)).toBeCloseTo(Math.abs(v), 2);
+    }
   });
 });

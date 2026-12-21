@@ -165,3 +165,27 @@ describe('id 121・120(ステージ 129・130): 出力を見張る', () => {
     expect(mean(run(120, { set: { p5: 2.2e-6 } }).slice('OUT', 0.28, 0.299))).toBeCloseTo(4.55, 1);
   });
 });
+
+describe('id 145(ステージ 139): コイルなしでマイナスを作る', () => {
+  const out = (change: Pick<ExplainChange, 'remove' | 'set'> = {}): number[] => run(145, change).slice('OUT', 0.095, 0.1);
+  it('10 µF に約 8.3 V ためて −7.8 V まで下げ、OUT は約 −6.9 V・6.9 mA', () => {
+    const r = run(145);
+    expect(r.at('刻み', 0.0954) - r.at('つなぎ目', 0.0954)).toBeCloseTo(8.29, 1);
+    expect(r.at('刻み', 0.0956)).toBeCloseTo(0, 1);
+    expect(r.at('つなぎ目', 0.0956)).toBeCloseTo(-7.83, 1);
+    expect(mean(out())).toBeCloseTo(-6.89, 1);
+    expect(Math.abs(r.mA('r9', 0.0956))).toBeCloseTo(6.9, 1);
+  });
+  it('運ぶ側が 1 µF なら約 −3.3 V、ためる側が 10 µF なら約 −6.5〜−7.0 V', () => {
+    expect(mean(out({ set: { p1: 1e-6 } }))).toBeCloseTo(-3.25, 1);
+    const small = out({ set: { p4: 1e-5 } });
+    expect(Math.min(...small)).toBeCloseTo(-6.97, 1);
+    expect(Math.max(...small)).toBeCloseTo(-6.54, 1);
+  });
+  it('負荷 10 kΩ・100 Ω では約 −7.5 V・−3.7 V', () => {
+    for (const [ohm, v] of [[10000, -7.52], [100, -3.74]] as const) {
+      const r = run(145, {}, (b) => ({ ...b, parts: b.parts.map((p) => (p.id === 'r9' ? { ...p, value: ohm } : p)) }));
+      expect(mean(r.slice('OUT', 0.095, 0.1))).toBeCloseTo(v, 1);
+    }
+  });
+});

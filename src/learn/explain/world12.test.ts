@@ -138,3 +138,30 @@ describe('id 96・97(ステージ 105・106): 持ち上げる・取り出す', (
     expect(big[0]! / big[2]!).toBeGreaterThan(10);
   });
 });
+
+describe('id 143(ステージ 113): 角を丸くする', () => {
+  it('0.6 V はそのまま、2 V は 1.35 V。1 個だけだと下の山は −2 V', () => {
+    const found = line(143, 'OUT', { atS: [0.0123, 0.013] }).at!;
+    expect(found[0]!.value).toBeCloseTo(0.6, 2);
+    expect(found[1]!.value).toBeCloseTo(1.35, 2);
+    expect(line(143, 'OUT').min).toBeCloseTo(-1.35, 2);
+    const one = line(143, 'OUT', { remove: ['p4'] });
+    expect([one.max, one.min].map((v) => Number(v.toFixed(2)))).toEqual([1.35, -2]);
+  });
+  it('枝が 4.7 kΩ なら約 1.12 V、22 kΩ なら約 1.59 V。2 本とも 4.7 kΩ なら同じ形', () => {
+    expect(line(143, 'OUT', { set: { p2: 4700 } }).max).toBeCloseTo(1.12, 2);
+    expect(line(143, 'OUT', { set: { p2: 22000 } }).max).toBeCloseTo(1.59, 2);
+    expect(line(143, 'OUT', { set: { p1: 4700, p2: 4700 } }).max).toBeCloseTo(1.35, 2);
+  });
+  it('3 倍の音は約 0.18 V からほぼ 0 V へ。高さを 1000 Hz にしても山は 1.35 V', () => {
+    expect(amps(143, '入力')[2]).toBeCloseTo(0.18, 2);
+    expect(amps(143, '入力')[4]).toBeCloseTo(0.065, 2);
+    const out = amps(143, 'OUT');
+    expect(out[0]).toBeCloseTo(1.23, 2);
+    expect(out[2]).toBeLessThan(0.005);
+    expect(out[4]).toBeCloseTo(0.045, 2);
+    const stage = getStage(143);
+    const fast: StageDef = { ...stage, fixedParts: stage.fixedParts.map((p) => (p.id === 'v1' ? { ...p, params: { ...p.params!, hz: 1000 } } : p)) };
+    expect(measure(fast, (p) => fast.fixedParts.find((f) => f.id === p.id) ?? p).max).toBeCloseTo(1.35, 2);
+  });
+});

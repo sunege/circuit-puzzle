@@ -351,6 +351,86 @@
     ]
   },
   {
+    "stage": 143,
+    "summary": "OUT が 0.7 V を超えるとダイオードの枝が開き、そこから先の上がり方を半分にしています。",
+    "points": [{ "label": "入力", "x": 1, "y": 3 }],
+    "cards": [
+      {
+        "title": "考え方: 高い所だけゆるくする",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["入力", "OUT"], "fromS": 0.012, "toS": 0.02, "yFrom": -2.5, "yTo": 2.5, "marks": [{ "v": 0.7, "text": "0.7 V" }, { "v": -0.7, "text": "−0.7 V" }] },
+        "body": [
+          "正弦波は 0 V の近くで速く、山の近くでゆっくり動きます。三角波はどこでも同じ速さなので、**高い所だけゆるく**すれば正弦波に近づきます。",
+          "そこで、ある高さを超えたときだけ働く分圧を作ります。"
+        ]
+      },
+      {
+        "title": "組み方: 0.7 V から分圧にする",
+        "compare": [
+          {
+            "label": "0.7 V まで",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.0123, "readings": true, "flow": true, "highlight": ["p2", "p3", "p4"], "callouts": [{ "x": 3, "y": 3, "text": "0.6 V" }] },
+            "note": "ダイオードは閉じ、電流が流れません。OUT は入力と同じ 0.6 V です。"
+          },
+          {
+            "label": "山",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.013, "readings": true, "flow": true, "highlight": ["p1", "p2", "p3"], "callouts": [{ "x": 3, "y": 3, "text": "2 V" }, { "x": 8, "y": 5, "text": "0.7 V" }] },
+            "note": "左のダイオードが開き、0.7 V を超えた分だけが分かれます。"
+          }
+        ],
+        "body": [
+          "超えた分は、10 kΩ 2 本の分圧で半分になります。山は 0.7 + (2 − 0.7) ÷ 2 = **1.35 V** です。",
+          "マイナスの山では、逆向きに並べたもう 1 個のダイオードが同じ働きをします。"
+        ]
+      },
+      {
+        "title": "確かめる 1: 枝を変えると?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT"], "fromS": 0.012, "toS": 0.02, "yFrom": -2.5, "yTo": 2.5 },
+            "note": "上も下も約 1.35 V。折れ線ですが、丸い山に近づきます。"
+          },
+          {
+            "label": "1 個だけ",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p4"], "probes": ["OUT"], "fromS": 0.012, "toS": 0.02, "yFrom": -2.5, "yTo": 2.5 },
+            "note": "右のダイオードなし。下の山は丸くならず、−2 V までとがります。"
+          },
+          {
+            "label": "4.7 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 4700 }, "probes": ["OUT"], "fromS": 0.012, "toS": 0.02, "yFrom": -2.5, "yTo": 2.5 },
+            "note": "枝の抵抗が 4.7 kΩ。山は約 1.12 V で、曲がりすぎて平らに近づきます。"
+          },
+          {
+            "label": "22 kΩ",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p2": 22000 }, "probes": ["OUT"], "fromS": 0.012, "toS": 0.02, "yFrom": -2.5, "yTo": 2.5 },
+            "note": "枝の抵抗が 22 kΩ。山は約 1.59 V で、まだとがっています。"
+          }
+        ],
+        "body": [
+          "上がり方は 2 本の抵抗の**比**で決まります。2 本とも 4.7 kΩ でも、同じ形になります。"
+        ]
+      },
+      {
+        "title": "確かめる 2: 倍音は減った?",
+        "compare": [
+          {
+            "label": "入力",
+            "figure": { "kind": "spectrum", "show": "reference", "probe": "入力", "fundamental": 250, "harmonics": 7, "fromS": 0.012 },
+            "note": "三角波。3 倍の音が約 0.18 V、5 倍が約 0.06 V あります。"
+          },
+          {
+            "label": "OUT",
+            "figure": { "kind": "spectrum", "show": "reference", "probe": "OUT", "fundamental": 250, "harmonics": 7, "fromS": 0.012 },
+            "note": "3 倍がほとんど消え、5 倍は約 0.04 V。1 倍は約 1.2 V 残ります。"
+          }
+        ],
+        "body": [
+          "次の [[面:95]] のフィルタは、音の高さで効き方が変わります。この回路の曲がり方は**電圧だけ**で決まるので、250 Hz を 1000 Hz にしても同じ形です。"
+        ]
+      }
+    ]
+  },
+  {
     "stage": 95,
     "summary": "コンデンサが速い揺れほど小さくして、方形波の倍音を削り、こもった音にしています。",
     "points": [

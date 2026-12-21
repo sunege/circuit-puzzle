@@ -616,6 +616,77 @@
     ]
   },
   {
+    "stage": 144,
+    "summary": "先に高い倍音を減らしてから波を折り返し、山の数を 2 倍にして 1 オクターブ上げています。",
+    "points": [{ "label": "入力", "x": 1, "y": 7 }, { "label": "丸めた波", "x": 5, "y": 7 }],
+    "cards": [
+      {
+        "title": "考え方: 折り返すと山が 2 倍",
+        "figure": { "kind": "wave", "show": "reference", "probes": ["丸めた波", "OUT"], "fromS": 0.1, "toS": 0.107, "yFrom": -0.2, "yTo": 0.2 },
+        "body": [
+          "1 オクターブ上は、1 秒に揺れる回数が 2 倍の音です。",
+          "マイナスの半分をプラスへ折り返すと、1 回の揺れに山が 2 つできます。440 Hz の音が 880 Hz になります。ギターでは**オクターブファズ**という効果です。"
+        ]
+      },
+      {
+        "title": "組み方 1: 先に丸くする",
+        "compare": [
+          {
+            "label": "回路",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "focus": ["v1", "p7", "p8", "p5"], "highlight": ["p7", "p8"], "callouts": [{ "x": 5, "y": 7, "text": "丸めた波" }] },
+            "note": "折り返しの手前に、1 kΩ と 1 µF のローパスを入れます。"
+          },
+          {
+            "label": "残る量",
+            "figure": { "kind": "table", "head": ["高さ", "入力", "丸めた波", "残り"], "rows": [["440 Hz", "0.32 V", "0.11 V", "33%"], ["880 Hz", "0.12 V", "0.02 V", "17%"], ["1320 Hz", "0.064 V", "0.007 V", "12%"]], "inputs": 1, "caption": "0〜0.3 秒の音を、倍音ごとに分けた振幅" },
+            "note": "高い倍音ほど、残る割合が小さくなります。"
+          }
+        ],
+        "body": [
+          "弦の音は倍音が多く、波の上と下の形が違います。折り返しても 2 つの山がそろわず、元の 440 Hz が残ります。",
+          "そこで [[面:108]] のローパスで約 160 Hz から上を減らし、正弦波に近づけておきます。"
+        ]
+      },
+      {
+        "title": "組み方 2: 半分ずつ受け持つ",
+        "compare": [
+          {
+            "label": "プラス",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.10096, "readings": true, "flow": true, "focus": ["p1", "p3", "p5", "r9"], "highlight": ["p1", "p2"], "callouts": [{ "x": 9, "y": 7, "text": "0.11 V" }] },
+            "note": "上のオペアンプが、そのままの 0.11 V を OUT に出します。"
+          },
+          {
+            "label": "マイナス",
+            "figure": { "kind": "circuit", "show": "reference", "hideValue": ["v1"], "atS": 0.10224, "readings": true, "flow": true, "focus": ["p1", "p3", "p5", "r9"], "highlight": ["p3", "p4", "p5", "p6"], "callouts": [{ "x": 9, "y": 7, "text": "−0.14 V" }] },
+            "note": "下のオペアンプが、−1 倍した 0.14 V を OUT に出します。"
+          }
+        ],
+        "body": [
+          "[[面:128]] と同じ折り返しです。オペアンプがダイオードの 0.7 V を補うので、0.1 V ほどの波も折り返せます。−1 倍は、10 kΩ 2 本が同じ値だから決まります。"
+        ]
+      },
+      {
+        "title": "確かめる: 元の高さは残る?",
+        "compare": [
+          {
+            "label": "想定解",
+            "figure": { "kind": "spectrum", "show": "reference", "probe": "OUT", "fundamental": 440, "harmonics": 4, "fromS": 0 },
+            "note": "880 Hz が約 0.045 V、440 Hz は約 0.009 V(縦は 0.05 V まで)。"
+          },
+          {
+            "label": "C なし",
+            "figure": { "kind": "spectrum", "show": "reference", "remove": ["p8"], "probe": "OUT", "fundamental": 440, "harmonics": 4, "fromS": 0 },
+            "note": "880 Hz は約 0.07 V、440 Hz は約 0.11 V(縦は 0.2 V まで)。"
+          }
+        ],
+        "body": [
+          "丸くしておくと、880 Hz が 440 Hz の約 5 倍になり、1 オクターブ上に聞こえます。丸くしないと、元の 440 Hz のほうが大きいままです。",
+          "ローパスを折り返しの**後ろ**に置くと、せっかく作った 880 Hz のほうが多く減ります。"
+        ]
+      }
+    ]
+  },
+  {
     "stage": 112,
     "summary": "FET が交互に開いて、コンデンサの電圧を 1 段ずつ次へ写し、OUT に出るのを遅らせています。",
     "points": [

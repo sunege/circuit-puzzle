@@ -5,6 +5,8 @@ import { partTerminalCurrents } from '../../board/wireFlow';
 import { nearestStepIndex } from '../../judge/judge';
 import { getStage } from '../../stages';
 import { evaluateBoard } from '../../stages/evaluate';
+import type { StageDef } from '../../stages/types';
+import { explainStage } from '../explain';
 import { explainTry } from '../explainTry';
 import type { ExplainChange } from '../explainTry';
 import { figureBoard } from '../figure';
@@ -141,5 +143,75 @@ describe('id 85(ステージ 94)', () => {
     expect(at(85, 'OUT', 0.005, { set: { p3: 10000 } })).toBeCloseTo(-0.454, 2);
     expect(at(85, 'OUT', 0.005, { set: { p3: 10000, p5: 10000 } })).toBeCloseTo(0, 2);
     expect(line(85, 'OUT', { set: { p3: 10000, p5: 10000 } }).max).toBeCloseTo(0.5, 2);
+  });
+});
+
+describe('id 141(ステージ 100): 両側から押す', () => {
+  it('A が ±1.47 V のとき B は逆向き。スピーカーの電流は約 367 mA(8 Ω)で、オペアンプは約 100 分の 1', () => {
+    for (const [t, a] of [[UP, 1.47], [DOWN, -1.47]] as const) {
+      expect(at(141, 'A', t)).toBeCloseTo(a, 2);
+      expect(at(141, 'B', t)).toBeCloseTo(-a, 2);
+    }
+    const stage = getStage(141);
+    const board = reference(141);
+    const { sim } = evaluateBoard(stage, board);
+    const mA = (id: string, t: number): number => Math.max(...partTerminalCurrents(board.parts.find((p) => p.id === id)!, sim!, nearestStepIndex(sim!.times, t)).map(Math.abs)) * 1000;
+    expect(mA('sp1', UP)).toBeCloseTo(367, 0);
+    expect(mA('sp1', UP) / 1000 * 8).toBeCloseTo(2.94, 2);
+    expect(mA('p3', UP)).toBeCloseTo(3.64, 1);
+    expect(mA('p1', UP)).toBeCloseTo(0.147, 2);
+    // 斜めに通る: A が + なら左の NPN と右の PNP、− なら右の NPN と左の PNP
+    expect([mA('q1', UP), mA('p5', UP), mA('p4', DOWN), mA('q2', DOWN)].every((i) => i > 360)).toBe(true);
+    expect([mA('q2', UP), mA('p4', UP), mA('p5', DOWN), mA('q1', DOWN)].every((i) => i < 0.01)).toBe(true);
+  });
+});
+
+describe('id 142(ステージ 102): 刻みで鳴らす', () => {
+  const stage = explainStage(142)!;
+  /** 0.002 秒からの、トランジスタ 2 個とスピーカーの平均の電力 [W]。out はトランジスタのエミッタの点 */
+  function power(s: StageDef, board: BoardState, out: string) {
+    const ev = evaluateBoard(s, board);
+    const { sim } = ev;
+    if (!sim) throw new Error(ev.issues.join());
+    const v = simSeries(s, ev, sim, out).values;
+    const speaker = simSeries(s, ev, sim, 'OUT').values;
+    const amp = (id: string, n: number): number => Math.max(...partTerminalCurrents(board.parts.find((p) => p.id === id)!, sim, n).map(Math.abs));
+    let [heat, sound, count] = [0, 0, 0];
+    for (let n = nearestStepIndex(sim.times, 0.002); n < sim.times.length; n += 5) {
+      heat += amp('p2', n) * (9 - v[n]!) + amp('p3', n) * (v[n]! + 9);
+      sound += speaker[n]! ** 2 / 8;
+      count++;
+    }
+    return { heat: heat / count, sound: sound / count };
+  }
+  it('OUT は約 ±2.6 V。C なしは約 ±3.6 V、10 mH は約 ±0.7 V', () => {
+    const max = (change: ExplainChange = {}) => line(142, 'OUT', { fromS: 0.002, ...change }).max;
+    expect(max()).toBeCloseTo(2.57, 1);
+    expect(max({ remove: ['p5'] })).toBeCloseTo(3.65, 1);
+    expect(max({ set: { p4: 0.01 } })).toBeCloseTo(0.7, 1);
+    const top = line(142, 'OUT', { fromS: 0.0025, toS: 0.0026 });
+    expect((top.max - top.min) / 2).toBeCloseTo(0.19, 1);
+  });
+  it('NPN にかかるのは、刻みが + なら約 0.8 V、− なら約 18.7 V。どちらも NPN が流す', () => {
+    const r = measure(142);
+    expect(9 - at(142, '刻み', 0.002505)).toBeCloseTo(0.75, 1);
+    expect(r.mA('p2', 0.002505)).toBeCloseTo(473, -1);
+    expect(9 - at(142, '刻み', 0.00252)).toBeCloseTo(18.7, 1);
+    expect(r.mA('p2', 0.00252)).toBeCloseTo(347, -1);
+    expect(r.mA('p3', 0.00252)).toBeCloseTo(0, 3);
+  });
+  it('熱は平均約 1.5 W。同じ音量のプッシュプル(出力から − へ戻す)は約 1.3 W', () => {
+    const ref = reference(142);
+    const d = power(stage, ref, '刻み');
+    expect(d.heat).toBeCloseTo(1.46, 1);
+    const louder: StageDef = { ...stage, fixedParts: stage.fixedParts.map((p) => (p.id === 'v1' ? { ...p, params: { ...p.params!, amplitude: Math.sqrt(16 * d.sound) } } : p)) };
+    const board: BoardState = {
+      ...ref,
+      parts: ref.parts.filter((p) => p.id !== 'p4' && p.id !== 'p5').map((p) => louder.fixedParts.find((f) => f.id === p.id) ?? p),
+      wires: [...ref.wires.filter((w) => !['w1', 'w2', 'w8', 'w9'].includes(w.id)), wire('l1', 13, 7, 20, 7), wire('l2', 8, 6, 8, 3), wire('l3', 8, 3, 15, 3), wire('l4', 15, 3, 15, 7)],
+    };
+    const linear = power(louder, board, 'OUT');
+    expect(linear.sound).toBeCloseTo(d.sound, 2);
+    expect(linear.heat).toBeCloseTo(1.29, 1);
   });
 });
