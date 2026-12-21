@@ -1,6 +1,7 @@
 // 全 130 面の想定解(T118): 合格し(箱の面は実験が動き)、焼けず、ショートせず、警告がない。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
+import { lessonStages } from '../learn/stages';
 import { evaluateBoard } from './evaluate';
 import { allStages } from './index';
 import { kitSpacingProblem } from './kit';
@@ -22,6 +23,15 @@ describe('全面の想定解', () => {
       else expect(ev.judge?.passed).toBe(true);
     });
   }
+
+  it('信号源は左、OUT は右(パズルの面と単元の面)', () => {
+    for (const stage of [...allStages(), ...lessonStages()]) {
+      const sources = stage.fixedParts.filter((p) => p.type === 'acSource').map((p) => p.x);
+      const outs = stage.markers.filter((m) => m.label.startsWith('OUT')).map((m) => m.x);
+      if (sources.length === 0 || outs.length === 0) continue;
+      expect(Math.max(...sources), `面 id ${stage.id}`).toBeLessThan(Math.min(...outs));
+    }
+  });
 
   it('部品セットの面は値が 2 倍以上離れている(T258)', () => {
     for (const stage of allStages()) if (stage.kit) expect(kitSpacingProblem(stage.kit), `面 ${stage.id}`).toBeNull();

@@ -92,7 +92,7 @@ describe('面 96 クセを付ける(レゾナンス)', () => {
   it('通らない: 1 つ目のコンデンサを GND へ(0.221)・1 つ目なし(0.204)', () => {
     const pot = st.reference.parts.filter((p) => p.type === 'pot');
     const potWires = st.reference.wires.slice(4);
-    const toGnd = board(st, [{ id: 'p1', type: 'capacitor', x: 10, y: 6, rot: 90, value: 1e-7 }, ...pot], [w('x2', [10, 8], [10, 12]), ...potWires]);
+    const toGnd = board(st, [{ id: 'p1', type: 'capacitor', x: 3, y: 8, rot: 90, value: 1e-7 }, ...pot], [w('x2', [3, 10], [3, 12]), ...potWires]);
     expect(errorOf(st, toGnd)).toBeCloseTo(0.221, 2);
     expect(passes(st, toGnd)).toBe(false);
     const none = board(st, pot, potWires);
