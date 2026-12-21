@@ -46,12 +46,13 @@ const draw = (stage: StageDef, measured: boolean, trace: GraphInput['trace'] = '
 };
 
 describe('renderTimingGraph', () => {
-  it('面 68: 段 3 つ × 行 4 = 数字 12、読む時刻の三角 4、時間軸の左右が枠の端', () => {
+  it('面 68: 段 4 つ × 行 4 = 数字 16、読む時刻の三角 4、時間軸の左右が枠の端', () => {
     const stage = getStage(68);
     const { svg, geometry } = draw(stage, true);
-    expect(withClass(svg, 'g-tm-cell')).toHaveLength(12);
+    expect(withClass(svg, 'g-tm-cell')).toHaveLength(16);
     expect(withClass(svg, 'g-tm-at')).toHaveLength(4);
-    expect(withClass(svg, 'g-tm-label')).toHaveLength(3);
+    expect(withClass(svg, 'g-tm-label')).toHaveLength(4);
+    expect(withClass(svg, 'g-tm-note')).toHaveLength(1);
     expect(geometry.xAt(0)).toBe(geometry.box.x0);
     expect(geometry.xAt(stage.durationS)).toBe(geometry.box.x1);
     expect(geometry.paths).toHaveLength(1);
@@ -63,16 +64,16 @@ describe('renderTimingGraph', () => {
     expect(withClass(svg, 'g-tm-expect').filter((e) => e.tagName === 'polyline')).toHaveLength(1);
   });
 
-  it('面 71: 段 5 つ × 行 8 = 数字 40。段は 22 px 以上で、出力の段の線が paths になる', () => {
+  it('面 71: 段 7 つ × 行 8 = 数字 56。段は 22 px 以上で、出力の段の線が paths になる', () => {
     const stage = getStage(71);
     const { svg, geometry } = draw(stage, true);
-    expect(withClass(svg, 'g-tm-cell')).toHaveLength(40);
+    expect(withClass(svg, 'g-tm-cell')).toHaveLength(56);
     expect(withClass(svg, 'g-tm-at')).toHaveLength(8);
     expect(geometry.paths).toHaveLength(2);
-    expect((geometry.box.y0 - geometry.box.y1) / 5).toBeGreaterThanOrEqual(22);
+    expect((geometry.box.y0 - geometry.box.y1) / 7).toBeGreaterThanOrEqual(22);
   });
 
-  it('ピン 2 本の面 71: 段 7 つで数字 56、段は 22 px 以上。出力の前でも線と数字を薄くせずに出し、演出中は札だけ', () => {
+  it('ピン 2 本の面 71: 段 9 つで数字 72、段は 22 px 以上。出力の前でも線と数字を薄くせずに出し、演出中は札だけ', () => {
     const stage = getStage(71);
     const evaluation = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires));
     const points = [stage.markers[0], stage.markers[1]];
@@ -83,9 +84,9 @@ describe('renderTimingGraph', () => {
       return { svg, geometry };
     };
     const solid = render('solid', true);
-    expect(withClass(solid.svg, 'g-tm-label').map((e) => e.children.join(''))).toEqual(['A', 'B', 'C', 'CH1', 'CH2', 'S', 'Cout']);
-    expect(withClass(solid.svg, 'g-tm-cell')).toHaveLength(56);
-    expect((solid.geometry.box.y0 - solid.geometry.box.y1) / 7).toBeGreaterThanOrEqual(22);
+    expect(withClass(solid.svg, 'g-tm-label').map((e) => e.children.join(''))).toEqual(['A', 'B', 'C', 'CH1', 'CH2', 'S', 'S', 'Cout', 'Cout']);
+    expect(withClass(solid.svg, 'g-tm-cell')).toHaveLength(72);
+    expect((solid.geometry.box.y0 - solid.geometry.box.y1) / 9).toBeGreaterThanOrEqual(22);
     expect(solid.geometry.paths).toHaveLength(2);
 
     const early = render('ghost', false); // 出力の前は trace が ghost
@@ -95,7 +96,7 @@ describe('renderTimingGraph', () => {
     expect(withClass(render('ghost', false, true).svg, 'faded')).toHaveLength(2);
 
     const sweep = render('reserve', true);
-    expect(withClass(sweep.svg, 'g-tm-label')).toHaveLength(7);
+    expect(withClass(sweep.svg, 'g-tm-label')).toHaveLength(9);
     for (const g of withClass(sweep.svg, 'g-tm-pin')) expect(g.children).toHaveLength(0);
   });
 
@@ -111,19 +112,29 @@ describe('renderTimingGraph', () => {
     for (const e of texts.filter((t) => num(t, 'y') === 8)) expect(num(e, 'x') + 30).toBeLessThanOrEqual(375 - 130);
   });
 
-  it('出力の前: 数字は期待(expect)で、出力の線はなく paths は空', () => {
+  it('目標の段は、出力の前・演出中・出力のあと・盤を変えたあとのどれでも、薄くせずに同じ数字と点線を出す', () => {
+    for (const [measured, trace] of [[false, 'ghost'], [true, 'reserve'], [true, 'solid'], [true, 'ghost']] as const) {
+      const { svg } = draw(getStage(68), measured, trace);
+      const [want] = withClass(svg, 'g-tm-want');
+      expect(withClass(want, 'g-tm-num').map((e) => e.children.join(''))).toEqual(['0', '1', '1', '0']);
+      expect(withClass(want, 'g-tm-expect')).toHaveLength(1);
+      for (const g of withClass(svg, 'g-tm-data')) expect(withClass(g, 'g-tm-want')).toHaveLength(0);
+    }
+  });
+
+  it('出力の前: 出力の段は数字も線もなく、paths は空', () => {
     const { svg, geometry } = draw(getStage(68), false);
-    expect(withClass(svg, 'tone-expect')).toHaveLength(4);
+    expect(withClass(svg, 'kind-out')).toHaveLength(0);
     expect(withClass(svg, 'g-out')).toHaveLength(0);
     expect(geometry.paths).toHaveLength(1);
     expect(geometry.paths[0]).toHaveLength(0);
     expect(geometry.valueAt?.(0, 0.5)).toBeNull();
   });
 
-  it('演出中(reserve)は出力の線を描かず、出力の数字は期待のまま。paths はある', () => {
+  it('演出中(reserve)は出力の線も数字も出さない。paths はある', () => {
     const { svg, geometry } = draw(getStage(68), true, 'reserve');
     expect(withClass(svg, 'g-out').filter((e) => e.tagName === 'polyline')).toHaveLength(0);
-    expect(withClass(svg, 'tone-expect')).toHaveLength(4);
+    expect(withClass(svg, 'kind-out')).toHaveLength(0);
     expect(geometry.paths[0].length).toBeGreaterThan(0);
   });
 
@@ -135,7 +146,7 @@ describe('renderTimingGraph', () => {
 
   it('上線の名前(面 69)は文字から合成文字を除き、線を足す', () => {
     const { svg } = draw(getStage(69), false);
-    expect(withClass(svg, 'g-tm-over')).toHaveLength(3); // S̄・R̄・Q̄
+    expect(withClass(svg, 'g-tm-over')).toHaveLength(4); // S̄・R̄・Q̄ の目標・Q̄
     for (const e of withClass(svg, 'g-tm-label')) expect(e.children.join('')).not.toContain('̄');
   });
 

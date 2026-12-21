@@ -49,37 +49,43 @@ describe('入力の札の印', () => {
 describe('timingLanes', () => {
   const stage = getStage(68);
 
-  it('面 68 の想定解: 段は A・B・OUT の順で、OUT は 0・1・1・0 で全部 ok、A は 1・1・0・0', () => {
+  it('面 68 の想定解: 段は A・B・OUT の目標・OUT の順で、OUT は 0・1・1・0 で全部 ok、A は 1・1・0・0', () => {
     const ev = evaluateBoard(stage, solution(stage));
     const lanes = timingLanes(stage, ev);
-    expect(lanes.map((l) => l.name)).toEqual(['A', 'B', 'OUT']);
-    expect(lanes.map((l) => l.kind)).toEqual(['in', 'in', 'out']);
-    const out = lanes[2];
+    expect(lanes.map((l) => l.name)).toEqual(['A', 'B', 'OUT', 'OUT']);
+    expect(lanes.map((l) => l.kind)).toEqual(['in', 'in', 'want', 'out']);
+    const [, , want, out] = lanes;
     expect(texts(out.cells)).toEqual(['0', '1', '1', '0']);
     expect(out.cells.every((c) => c.tone === 'ok')).toBe(true);
     expect(texts(lanes[0].cells)).toEqual(['1', '1', '0', '0']);
     expect(texts(lanes[1].cells)).toEqual(['1', '0', '1', '0']);
     expect(lanes[0].cells.every((c) => c.tone === 'plain')).toBe(true);
-    for (const l of lanes) expect(l.series?.values.length).toBe(TIMING_POINTS);
-    expect(out.want).toEqual([0, 1, 1, 0]);
+    for (const l of [lanes[0], lanes[1], out]) expect(l.series?.values.length).toBe(TIMING_POINTS);
+    expect(want.want).toEqual([0, 1, 1, 0]);
+    expect(want.series).toBeNull();
+    expect(out.want).toBeNull();
   });
 
-  it('想定解の NAND を 1 つ外した盤では OUT に ng か undecided が出る', () => {
+  it('想定解の NAND を 1 つ外した盤では OUT に ng か undecided が出て、目標の段は測る前と同じまま', () => {
     const board = solution(stage);
     const broken: BoardState = { ...board, parts: board.parts.filter((p) => p.id !== 'p1') };
     const ev = evaluateBoard(stage, broken);
     expect(ev.issues).toEqual([]);
-    const out = timingLanes(stage, ev)[2];
+    const [, , want, out] = timingLanes(stage, ev);
     expect(out.cells.some((c) => c.tone === 'ng' || c.tone === 'undecided')).toBe(true);
+    expect(want).toEqual(timingLanes(stage, null)[2]);
+    expect(texts(want.cells)).toEqual(['0', '1', '1', '0']);
   });
 
-  it('評価なしでは入力が rows[].in の段差、出力が期待の数字(expect)で線はない', () => {
+  it('評価なしでは入力が rows[].in の段差、目標の段が期待の数字で、出力の段は線も数字もない', () => {
     const lanes = timingLanes(stage, null);
     expect(texts(lanes[0].cells)).toEqual(['1', '1', '0', '0']);
     expect(texts(lanes[1].cells)).toEqual(['1', '0', '1', '0']);
     expect(texts(lanes[2].cells)).toEqual(['0', '1', '1', '0']);
-    expect(lanes[2].cells.every((c) => c.tone === 'expect')).toBe(true);
-    expect(lanes[2].series).toBeNull();
+    expect(lanes[2].kind).toBe('want');
+    expect(lanes[3].kind).toBe('out');
+    expect(lanes[3].cells).toEqual([]);
+    expect(lanes[3].series).toBeNull();
     // 入力の段差は区間ごとに 5 V か 0 V(最後の点も最後の行の値)
     const a = lanes[0].series?.values ?? [];
     expect(a[0]).toBe(5);
@@ -91,7 +97,7 @@ describe('timingLanes', () => {
     const line = (ch: 0 | 1, point: { x: number; y: number }, hidden = false) => ({ ch, evaluation: ev, point, hidden, toggle: () => {}, faded: false });
     const nand = { x: 9, y: 5 }; // 最初の NAND の出力
     const lanes = timingLanes(stage, ev, pinLanes(stage, [line(0, nand)]));
-    expect(lanes.map((l) => l.name)).toEqual(['A', 'B', 'CH1', 'OUT']);
+    expect(lanes.map((l) => l.name)).toEqual(['A', 'B', 'CH1', 'OUT', 'OUT']);
     expect(lanes[2].kind).toBe('pin');
     expect(lanes[2].color).toBe('ch1');
     expect(texts(lanes[2].cells)).toEqual(['0', '1', '1', '1']);
@@ -102,20 +108,22 @@ describe('timingLanes', () => {
 
   it('extra は入力と出力の間に入る', () => {
     const pin = { name: 'CH1', kind: 'pin' as const, color: 'ch1' as const, series: null, cells: [], want: null };
-    expect(timingLanes(stage, null, [pin]).map((l) => l.name)).toEqual(['A', 'B', 'CH1', 'OUT']);
+    expect(timingLanes(stage, null, [pin]).map((l) => l.name)).toEqual(['A', 'B', 'CH1', 'OUT', 'OUT']);
   });
 
-  it('面 71(入力 3・出力 2)の段の数は 5、面 69 の名前は上線で分かれる', () => {
-    expect(timingLanes(getStage(71), null)).toHaveLength(5);
-    expect(timingLaneCount(getStage(71))).toBe(5);
-    expect(timingLaneCount(getStage(71), 2)).toBe(7);
-    expect(timingMinHeight(7)).toBe(18 + 18 + 22 * 7);
+  it('面 71(入力 3・出力 2)の段の数は 7(目標 2 つを含む)、面 69 の名前は上線で分かれる', () => {
+    expect(timingLanes(getStage(71), null)).toHaveLength(7);
+    expect(timingLaneCount(getStage(71))).toBe(7);
+    expect(timingLaneCount(getStage(71), 2)).toBe(9);
+    expect(timingMinHeight(9)).toBe(18 + 18 + 22 * 9);
     const names = timingLanes(getStage(69), null).map((l) => l.name);
-    expect(names).toEqual(['S̄', 'R̄', 'Q', 'Q̄']);
+    expect(names).toEqual(['S̄', 'R̄', 'Q', 'Q', 'Q̄', 'Q̄']);
     expect(names.map((n) => splitOverline(n))).toEqual([
       { base: 'S', overline: true },
       { base: 'R', overline: true },
       { base: 'Q', overline: false },
+      { base: 'Q', overline: false },
+      { base: 'Q', overline: true },
       { base: 'Q', overline: true },
     ]);
   });

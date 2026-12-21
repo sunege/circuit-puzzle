@@ -51,7 +51,7 @@
 .graph-svg .g-tm-at { stroke: var(--text-dim); }
 .graph-svg .g-tm-at { fill: var(--text-dim); stroke: none; }
 
-/* 期待(白い点線。ライトでは文字色) */
+/* 目標(白い点線。ライトでは文字色) */
 .graph-svg .g-tm-expect { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.85; }
 
 .graph-svg .g-tm-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
@@ -63,6 +63,7 @@
 .graph-svg .g-tm-line.c-ch2 { stroke: var(--scope-2); }
 .graph-svg .g-tm-label,
 .graph-svg .g-tm-over { font-size: 11px; font-weight: 700; }
+.graph-svg .g-tm-note { fill: var(--text); font-size: 9px; }
 .graph-svg .g-tm-label.c-in { fill: var(--out-3); }
 .graph-svg .g-tm-label.c-ch1 { fill: var(--scope-1); }
 .graph-svg .g-tm-label.c-ch2 { fill: var(--scope-2); }
@@ -83,7 +84,6 @@
 .graph-svg .g-tm-chip { fill: var(--surface); fill-opacity: 0.88; stroke: none; }
 .graph-svg .g-tm-num { fill: var(--text); font-size: 12px; font-weight: 700; stroke: none; }
 .graph-svg .g-tm-cell.tone-ok .g-tm-num { fill: var(--accent); }
-.graph-svg .g-tm-cell.tone-expect .g-tm-num { fill: var(--text-dim); font-weight: 400; }
 .graph-svg .g-tm-cell.tone-ng .g-tm-num,
 .graph-svg .g-tm-cell.tone-undecided.kind-out .g-tm-num { fill: var(--danger); }
 .graph-svg .g-tm-cell.tone-ng .g-tm-chip,

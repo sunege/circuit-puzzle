@@ -13,7 +13,7 @@ import { pointKey } from './tester';
 export const TIMING_POINTS = 400;
 
 /** 寸法 [px]。段の高さは 24 が標準で、領域が高ければ 44 まで、低くても 22 未満にはしない。 */
-export const TIMING_LAYOUT = { legend: 18, axis: 18, label: 44, minLane: 22, maxLane: 44, pad: 5 } as const;
+export const TIMING_LAYOUT = { legend: 18, axis: 18, label: 56, minLane: 22, maxLane: 44, pad: 5 } as const;
 
 /** 入力の「1」を描く高さ [V]。測っていないとき(段差)に使う。 */
 export const TIMING_HIGH_V = 5;
@@ -38,14 +38,14 @@ export function timingBands(stage: StageDef): TimingBand[] {
   return spec.rows.map((row, k) => ({ t0: (k * d) / n, t1: ((k + 1) * d) / n, atS: row.atS }));
 }
 
-/** 段の種類。in = 入力、pin = オシロのピン、out = 出力。 */
-export type LaneKind = 'in' | 'pin' | 'out';
+/** 段の種類。in = 入力、pin = オシロのピン、want = 出力の目標(出力の段のすぐ上)、out = 出力。 */
+export type LaneKind = 'in' | 'pin' | 'want' | 'out';
 
 /** 段の色の目印(CSS の `c-…`)。 */
 export type LaneColor = 'in' | 'ch1' | 'ch2' | `probe-${number}`;
 
-/** 数字の見せ方。expect = 測る前の期待(薄い色)。 */
-export type CellTone = 'plain' | 'ok' | 'ng' | 'undecided' | 'expect';
+/** 数字の見せ方。 */
+export type CellTone = 'plain' | 'ok' | 'ng' | 'undecided';
 
 export interface TimingCell {
   text: '0' | '1' | '?';
@@ -57,11 +57,11 @@ export interface TimingLane {
   name: string;
   kind: LaneKind;
   color: LaneColor;
-  /** 電圧の点列(TIMING_POINTS 点、0〜観測時間)。出力の前の出力の段は null。 */
+  /** 電圧の点列(TIMING_POINTS 点、0〜観測時間)。目標の段と、出力の前の出力の段は null。 */
   series: Series | null;
-  /** 行ごとの数字。 */
+  /** 行ごとの数字。出力の前の出力の段は空。 */
   cells: TimingCell[];
-  /** 出力の段の、真理値表の期待(行ごと)。出力以外は null。 */
+  /** 目標の段の、真理値表の期待(行ごと)。目標以外は null。 */
   want: (0 | 1)[] | null;
   /** ピンの段だけ: 盤を変える前の評価の線(薄く描く)。 */
   faded?: boolean;
@@ -73,10 +73,10 @@ export function splitOverline(name: string): { base: string; overline: boolean }
   return { base, overline: base !== name };
 }
 
-/** 段の数(入力 + ピン + 出力)。高さの足りない領域を広げるのに使う。 */
+/** 段の数(入力 + ピン + 出力ごとの目標と出力)。高さの足りない領域を広げるのに使う。 */
 export function timingLaneCount(stage: StageDef, pins = 0): number {
   const spec = logicSpec(stage);
-  return spec ? spec.inputs.length + pins + stage.probes.length : 0;
+  return spec ? spec.inputs.length + pins + stage.probes.length * 2 : 0;
 }
 
 /** 段が `TIMING_LAYOUT.minLane` を割らない領域の高さ [px]。 */
@@ -137,8 +137,8 @@ export function pinLanes(stage: StageDef, lines: readonly ScopeLine[] | undefine
 }
 
 /**
- * タイミングチャートの段(上から 入力 → extra(オシロのピン。pinLanes)→ 出力)。
- * evaluation が null(出力の前)なら、入力は真理値表の in の段差と数字、出力は期待の数字(tone expect)だけ。
+ * タイミングチャートの段(上から 入力 → extra(オシロのピン。pinLanes)→ 出力ごとに 目標・出力)。
+ * evaluation が null(出力の前)なら、入力は真理値表の in の段差と数字、出力の段は空。目標の段は測定によらず同じ。
  * 入力は judge.inputs の名前と同じ札の印(stage.markers)の点の電圧。出力は stage.probes の電圧と judge.logic のマス。
  */
 export function timingLanes(stage: StageDef, evaluation: Evaluation | null, extra: readonly TimingLane[] = []): TimingLane[] {
@@ -154,18 +154,20 @@ export function timingLanes(stage: StageDef, evaluation: Evaluation | null, extr
     return { ...base, series: stepSeries(bands, bits, stage.durationS), cells: bits.map((b) => ({ text: String(b) as '0' | '1', tone: 'plain' })), want: null };
   });
   const logic = ev?.judge?.logic ?? null;
-  const outputs = stage.probes.map((probe, k): TimingLane => {
-    const base = { name: probe.label || `OUT${k + 1}`, kind: 'out' as const, color: `probe-${k}` as const };
+  const outputs = stage.probes.flatMap((probe, k): TimingLane[] => {
+    const base = { name: probe.label || `OUT${k + 1}`, color: `probe-${k}` as const };
     const want = spec.rows.map((r) => r.out[k]);
     const probeRef = ev?.probes[k];
     const series: Series | null = ev?.sim && probeRef ? { t0: 0, t1: stage.durationS, values: sampleWindow(ev.sim.times, readProbe(ev.sim, probeRef), 0, stage.durationS, TIMING_POINTS) } : null;
-    const cells = spec.rows.map((_, r): TimingCell => {
+    const cells = spec.rows.flatMap((_, r): TimingCell[] => {
       const c = logic?.[r]?.[k];
-      if (!c) return { text: String(want[r]) as '0' | '1', tone: 'expect' };
-      if (c.bit === null) return { text: '?', tone: 'undecided' };
-      return { text: String(c.bit) as '0' | '1', tone: c.ok ? 'ok' : 'ng' };
+      if (!c) return [];
+      return [c.bit === null ? { text: '?', tone: 'undecided' } : { text: String(c.bit) as '0' | '1', tone: c.ok ? 'ok' : 'ng' }];
     });
-    return { ...base, series, cells, want };
+    return [
+      { ...base, kind: 'want', series: null, cells: want.map((b) => ({ text: String(b) as '0' | '1', tone: 'plain' })), want },
+      { ...base, kind: 'out', series, cells, want: null },
+    ];
   });
   return [...inputs, ...extra, ...outputs];
 }

@@ -8,7 +8,7 @@ import { appendLegend, legendLine, placeLegend } from './graphLegend';
 import type { LegendItem } from './graphLegend';
 import type { Series } from './graphRange';
 import { splitOverline, TIMING_HIGH_V, TIMING_LAYOUT, pinLanes, timingBands, timingLanes } from './timingModel';
-import type { TimingCell, TimingLane } from './timingModel';
+import type { TimingLane } from './timingModel';
 
 const { legend: LEGEND_H, axis: AXIS_H, label: LABEL_W, minLane: MIN_LANE, maxLane: MAX_LANE, pad: PAD } = TIMING_LAYOUT;
 const RIGHT = 10;
@@ -17,21 +17,24 @@ const V_LO = -0.3;
 const V_HI = 5.5;
 /** 太字 11 px の 1 文字の幅の目安(上線の長さ)。 */
 const CHAR_W = 7;
+/** 目標の段の札で、名前の左に添える文字と、名前との間 [px]。 */
+const WANT_NOTE = '目標';
+const NOTE_GAP = 4;
 
-/** 凡例: 期待(白い点線)と、測ったあとはあなたの出力。 */
+/** 凡例: 目標(白い点線)と、測ったあとはあなたの出力。 */
 function legendItems(measured: boolean): LegendItem[] {
-  const items: LegendItem[] = [{ sample: legendLine('g-tm-expect'), text: '期待', width: 34, short: '期待', shortWidth: 30 }];
+  const items: LegendItem[] = [{ sample: legendLine('g-tm-expect'), text: '目標', width: 34, short: '目標', shortWidth: 30 }];
   if (measured) items.push({ sample: legendLine('g-out'), text: 'あなたの出力', width: 80, short: '出力', shortWidth: 30 });
   return items;
 }
 
 /**
- * 演出の間は結果を先に見せない: 出力の段は期待の数字だけ(線は演出が描く)、
- * ピンの段は札だけ(波形のオシロが演出中に出ないのと同じ。高さは変えない)。
+ * 演出の間は結果を先に見せない: 出力の段は数字を出さず(線は演出が描く)、
+ * ピンの段は札だけ(波形のオシロが演出中に出ないのと同じ。高さは変えない)。目標の段はそのまま。
  */
 const duringSweep = (lane: TimingLane): TimingLane => {
   if (lane.kind === 'pin') return { ...lane, series: null, cells: [] };
-  return lane.kind === 'out' && lane.want ? { ...lane, cells: lane.want.map((b): TimingCell => ({ text: String(b) as '0' | '1', tone: 'expect' })) } : lane;
+  return lane.kind === 'out' ? { ...lane, cells: [] } : lane;
 };
 
 /** タイミングチャートを svg に描く。geometry.paths は出力の段の線(演出の輝点・再生の丸が上を動く)。 */
@@ -72,12 +75,17 @@ export function renderTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphG
   for (let i = 1; i < lanes.length; i++) svg.append(s('line', { class: 'g-tm-lane', x1: x0, x2: x1, y1: top + lh * i, y2: top + lh * i }));
   bands.slice(1).forEach((b) => svg.append(s('line', { class: 'g-tm-sep', x1: XT(b.t0), x2: XT(b.t0), y1: top, y2: bottom })));
 
-  // 線(期待の点線 → 測った電圧)と数字
+  // 線(目標の段は点線、ほかは測った電圧)と数字
+  // 目標は盤によらず正しいので、出力の前・盤を変えたあと(ghost)でも薄くしない
   // ピンの段は薄さを段ごとに持つ(出力の前の ghost に巻き込まない。盤を変えるまで濃いまま)
   const data = s('g', { class: ghost ? 'g-tm-data ghost' : 'g-tm-data' });
-  const layers = lanes.map((l) => (l.kind === 'pin' ? s('g', { class: l.faded ? 'g-tm-pin faded' : 'g-tm-pin' }) : data));
+  const layerOf = (l: TimingLane): SVGElement => {
+    if (l.kind === 'pin') return s('g', { class: l.faded ? 'g-tm-pin faded' : 'g-tm-pin' });
+    return l.kind === 'want' ? s('g', { class: 'g-tm-want' }) : data;
+  };
+  const layers = lanes.map(layerOf);
   lanes.forEach((lane, i) => {
-    if (lane.want) data.append(s('polyline', { class: 'g-tm-expect', points: wantPoints(lane.want, i) }));
+    if (lane.want) layers[i].append(s('polyline', { class: 'g-tm-expect', points: wantPoints(lane.want, i) }));
     if (!lane.series || (reserve && lane.kind === 'out')) return;
     const cls = lane.kind === 'out' ? `g-out g-tm-out ${lane.color}` : `g-tm-line c-${lane.color}`;
     layers[i].append(s('polyline', { class: cls, points: polyline(lane.series, i) }));
@@ -94,11 +102,12 @@ export function renderTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphG
   svg.append(data, ...layers.filter((l) => l !== data));
   svg.append(s('rect', { class: 'g-frame', x: x0, y: top, width: x1 - x0, height: bottom - top }));
 
-  // 左の札(右寄せ・太字。上線の合成文字は文字から除いて線を引く)
+  // 左の札(右寄せ・太字。上線の合成文字は文字から除いて線を引く。目標の段は名前の左に小さく「目標」)
   lanes.forEach((lane, i) => {
     const cy = top + lh * i + lh / 2;
     const { base, overline } = splitOverline(lane.name);
     svg.append(s('text', { class: `g-tm-label c-${lane.color}`, x: LABEL_W - 4, y: cy, 'text-anchor': 'end', 'dominant-baseline': 'central' }, base));
+    if (lane.kind === 'want') svg.append(s('text', { class: 'g-tm-note', x: LABEL_W - 4 - base.length * CHAR_W - NOTE_GAP, y: cy, 'text-anchor': 'end', 'dominant-baseline': 'central' }, WANT_NOTE));
     if (overline) svg.append(s('line', { class: `g-tm-over c-${lane.color}`, x1: LABEL_W - 4 - base.length * CHAR_W, x2: LABEL_W - 4, y1: cy - 8, y2: cy - 8 }));
   });
 
