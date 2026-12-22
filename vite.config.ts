@@ -2,17 +2,20 @@ import { readFileSync } from 'node:fs';
 import { loadEnv, type Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 
+/** 公開ページの GA4 の測定 ID。別の ID にするときは環境変数 VITE_GA_ID。 */
+const GA_ID = 'G-2WHXWKQ6FT';
+
 /**
- * 本番ビルドのときだけ、環境変数 VITE_GA_ID(例 G-XXXXXXXXXX)があれば GA4 のタグを <head> に入れる。
- * 開発中(npm run dev)と ID 未設定のビルドには入れないので、手元の操作が計測に混ざらない。
+ * 本番ビルドのときだけ GA4 のタグを <head> に入れる。手元の操作が計測に混ざらないように、
+ * 開発中(npm run dev)には入れず、ビルドを手元で開いたとき(npm run preview)は送らない。
  */
 function googleAnalytics(): Plugin {
-  let id = '';
+  let id = GA_ID;
   return {
     name: 'inject-google-analytics',
     apply: 'build',
     configResolved(config) {
-      id = loadEnv(config.mode, config.root, 'VITE_').VITE_GA_ID ?? '';
+      id = loadEnv(config.mode, config.root, 'VITE_').VITE_GA_ID || GA_ID;
     },
     transformIndexHtml() {
       if (!/^G-[A-Z0-9]+$/.test(id)) return [];
@@ -20,7 +23,7 @@ function googleAnalytics(): Plugin {
         { tag: 'script', attrs: { async: true, src: `https://www.googletagmanager.com/gtag/js?id=${id}` }, injectTo: 'head' },
         {
           tag: 'script',
-          children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${id}');`,
+          children: `if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))window['ga-disable-${id}']=true;window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${id}');`,
           injectTo: 'head',
         },
       ];
