@@ -2,11 +2,10 @@ import { CATALOG } from '../../board/catalog';
 import { parseItemKey } from '../../board/items';
 import { PART_DEBUT_STAGE } from '../../game/economy';
 import type { PartType } from '../../board/model';
-import { canPlay, isCleared, unlockSources } from '../../game/progress';
+import { canPlay, isCleared, nextPick, unlockSources } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
 import type { StageDef } from '../../stages/types';
-import { practiceTag } from '../practiceTag';
 import { displayNo, groupByWorld, worldOf } from '../../stages/worlds';
 import type { WorldDef } from '../../stages/worlds';
 import { chaptersForWorld } from '../../learn/chapters';
@@ -19,7 +18,7 @@ import { customList } from './customList';
 import { createDesk } from './desk';
 import { homeHeader } from './homeHeader';
 import { homeTabs } from './homeTabs';
-import { starsView, thumbOf } from './stageCardParts';
+import { lockIcon, starsView, thumbOf } from './stageCardParts';
 import { createSectionNav } from './sectionNavView';
 import { totalStars, worldNavItems, worldStars, worldStarsText } from '../worldNav';
 
@@ -47,15 +46,22 @@ function debutEl(stage: StageDef): HTMLElement | null {
   );
 }
 
+/** 鍵のかかったカードの短い文: 「22 か 23 をクリア」。 */
+export function shortLockText(stageId: number): string {
+  return `${unlockSources(stageId).map((id) => displayNo(id)).join(' か ')} をクリア`;
+}
+
 /** 鍵の文: 「面 4 をクリアすると解放」、条件が 2 つなら「面 3 か面 4 をクリアすると解放」。 */
 export function lockText(stageId: number): string {
   return `${unlockSources(stageId).map((id) => `ステージ ${displayNo(id)}`).join(' か ')} をクリアすると解放`;
 }
 
-function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLElement {
+function stageCard(save: SaveData, stage: StageDef, next: boolean, onPick: () => void): HTMLElement {
   const playable = canPlay(save, stage.id);
-  const cleared = isCleared(save, stage.id);
-  const cls = ['stage-card', playable ? '' : 'locked', cleared ? 'cleared' : ''].filter(Boolean).join(' ');
+  const cleared = playable && isCleared(save, stage.id); // 鍵が先(読み込んだセーブで、クリア済みなのに鍵の面がありうる)
+  const cls = ['stage-card', playable ? '' : 'locked', cleared ? 'cleared' : '', next ? 'next' : ''].filter(Boolean).join(' ');
+  // 下の行の右: つぎの面の「つぎはここ」が「練習」より先
+  const tag = next ? h('b', { class: 'stage-next-tag' }, 'つぎはここ') : stage.practice ? h('span', { class: 'stage-card-practice' }, '練習') : null;
   const button = h(
     'button',
     { class: cls, type: 'button', 'data-stage-id': String(stage.id) },
@@ -63,16 +69,18 @@ function stageCard(save: SaveData, stage: StageDef, onPick: () => void): HTMLEle
       'span',
       { class: 'stage-card-head' },
       h('span', { class: 'stage-no' }, String(displayNo(stage.id))),
-      stage.practice ? practiceTag() : null,
       h('span', { class: 'stage-name' }, stage.title),
     ),
+    h('span', { class: 'stage-thumb' }, thumbOf(stage)),
+    playable && !cleared ? debutEl(stage) : null,
     h(
       'span',
-      { class: 'stage-thumb' },
-      thumbOf(stage),
-      playable ? null : h('span', { class: 'stage-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), lockText(stage.id)),
+      { class: 'stage-card-foot' },
+      playable
+        ? starsView(cleared, save.stages[stage.id]?.stars)
+        : h('span', { class: 'stage-lk', role: 'img', 'aria-label': lockText(stage.id) }, lockIcon(), shortLockText(stage.id)),
+      tag,
     ),
-    h('span', { class: 'stage-card-foot' }, playable ? starsView(isCleared(save, stage.id), save.stages[stage.id]?.stars) : null, debutEl(stage)),
   );
   if (playable) button.addEventListener('click', onPick);
   else button.disabled = true;
@@ -94,7 +102,7 @@ function worldLearnButtons(worldId: number, save: SaveData, store: AppStore): HT
 }
 
 /** ワールドの見出しと、その面のカードのグリッド(T55)。 */
-function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: StageDef[], onPick: (stage: StageDef) => void): HTMLElement {
+function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: StageDef[], next: number | null, onPick: (stage: StageDef) => void): HTMLElement {
   const stars = worldStars(save, stages);
   const headId = `world-${world.id}`;
   return h(
@@ -119,7 +127,7 @@ function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: 
         worldStarsText(stars),
       ),
     ),
-    h('ul', { class: 'stage-grid' }, ...stages.map((stage) => stageCard(save, stage, () => onPick(stage)))),
+    h('ul', { class: 'stage-grid' }, ...stages.map((stage) => stageCard(save, stage, stage.id === next, () => onPick(stage)))),
   );
 }
 
@@ -145,7 +153,8 @@ export const mountStageSelect: MountScreen = (root, store) => {
     const save = store.getState().save;
     const pick = (stage: StageDef): void => gotoStage(store, stage.id);
     const groups = groupByWorld(allStages());
-    list.replaceChildren(...customList(store, () => screen), ...groups.map((g) => worldSection(store, save, g.world, g.stages, pick)));
+    const next = nextPick(save);
+    list.replaceChildren(...customList(store, () => screen), ...groups.map((g) => worldSection(store, save, g.world, g.stages, next, pick)));
     const items = worldNavItems(save, groups);
     const sum = totalStars(items);
     nav.render(items, { text: worldStarsText(sum), label: `星の合計 ${sum.got} / ${sum.total}` });
@@ -157,7 +166,7 @@ export const mountStageSelect: MountScreen = (root, store) => {
   const desk = createDesk(store, () => screen);
   const screen = h(
     'div',
-    { class: 'screen stage-select' },
+    { class: 'screen stage-select home-look' },
     header.el,
     homeTabs(store, 'puzzle'),
     desk.el,

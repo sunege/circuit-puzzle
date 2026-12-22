@@ -4,6 +4,7 @@ import { isFavorite, pinnedGroups, toggleFavorite } from '../../game/labExampleP
 import { filterGroups, usedPartTypes } from '../../game/labExamplesFilter';
 import { KIT_GROUP_ID, KIT_PEN_GROUP_ID, KIT_TRACER_GROUP_ID, canOpenExample, labExampleGroups, labExampleParts, labHasWork, openLabExample, partChips } from '../../game/labExamples';
 import type { LabExampleGroup, LabExampleItem } from '../../game/labExamples';
+import { isCleared } from '../../game/progress';
 import type { SaveData } from '../../game/progress';
 import { allStages } from '../../stages';
 import { deskKitIcon } from '../deskIcons';
@@ -17,7 +18,7 @@ import type { SectionNavItem } from '../sectionNav';
 import { sumItems } from '../sectionNav';
 import { createFilterBar } from './labExamplesFilterBar';
 import { createSectionNav } from './sectionNavView';
-import { thumbOf } from './stageCardParts';
+import { lockIcon, thumbOf } from './stageCardParts';
 
 const HEAD_ID = 'lab-ex-world-';
 const PIN_HEAD_ID = 'lab-ex-pin-';
@@ -65,9 +66,9 @@ function partsEl(key: string): HTMLElement | null {
   );
 }
 
-function card(item: LabExampleItem, fav: boolean, onPick: () => void, onStar: () => void): HTMLElement {
+function card(item: LabExampleItem, fav: boolean, cleared: boolean, onPick: () => void, onStar: () => void): HTMLElement {
   const stage = item.stageId === undefined ? undefined : allStages().find((s) => s.id === item.stageId);
-  const cls = ['stage-card', 'lab-ex-card', item.open ? '' : 'locked', item.kind === 'stage' ? '' : 'sample'].filter(Boolean).join(' ');
+  const cls = ['stage-card', 'lab-ex-card', item.open ? '' : 'locked', item.kind === 'stage' ? '' : 'sample', cleared ? 'cleared' : ''].filter(Boolean).join(' ');
   const button = h(
     'button',
     { class: cls, type: 'button', 'data-example-key': item.key, 'data-action': 'lab-example' },
@@ -82,15 +83,19 @@ function card(item: LabExampleItem, fav: boolean, onPick: () => void, onStar: ()
           'span',
           { class: 'lab-ex-body' },
           h('span', { class: 'lab-ex-note' }, item.note ?? ''),
-          item.kind !== 'sample' && !item.open ? h('span', { class: 'lab-ex-kit-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), item.kind === 'kit' ? KIT_LOCK_TEXT : item.kind === 'tracer' ? TRACER_LOCK_TEXT : PEN_LOCK_TEXT) : null,
+          item.kind !== 'sample' && !item.open ? h('span', { class: 'lab-ex-kit-lock' }, lockIcon(), item.kind === 'kit' ? KIT_LOCK_TEXT : item.kind === 'tracer' ? TRACER_LOCK_TEXT : PEN_LOCK_TEXT) : null,
         )
       : h(
           'span',
           { class: 'stage-thumb' },
           stage ? thumbOf(stage) : null,
-          item.open ? null : h('span', { class: 'stage-lock' }, h('span', { class: 'stage-lock-icon' }, '🔒'), `ステージ ${item.no} をクリアすると並びます`),
         ),
-    h('span', { class: 'stage-card-foot' }, item.open ? partsEl(item.key) : null, item.sound ? h('span', { class: 'lab-ex-sound', title: '音のステージ', 'aria-label': '音のステージ' }, '♪') : null),
+    h(
+      'span',
+      { class: 'stage-card-foot' },
+      item.open ? partsEl(item.key) : null,
+      !item.open && item.kind === 'stage' ? h('span', { class: 'stage-lk' }, lockIcon(), `ステージ ${item.no} をクリアすると並びます`) : null, item.sound ? h('span', { class: 'lab-ex-sound', title: '音のステージ', 'aria-label': '音のステージ' }, '♪') : null,
+    ),
   );
   if (item.open) button.addEventListener('click', onPick);
   else button.disabled = true;
@@ -104,7 +109,7 @@ function card(item: LabExampleItem, fav: boolean, onPick: () => void, onStar: ()
   return h('li', { class: 'lab-ex-item' }, button, star);
 }
 
-function section(group: LabExampleGroup, favs: (key: string) => boolean, onPick: (item: LabExampleItem) => void, onStar: (item: LabExampleItem) => void): HTMLElement {
+function section(group: LabExampleGroup, favs: (key: string) => boolean, cleared: (item: LabExampleItem) => boolean, onPick: (item: LabExampleItem) => void, onStar: (item: LabExampleItem) => void): HTMLElement {
   const pinned = group.id < 0;
   const headId = `${pinned ? PIN_HEAD_ID : HEAD_ID}${pinned ? -group.id : group.id}`;
   const nos = group.items.map((i) => i.no).filter((n): n is number => n !== null);
@@ -121,7 +126,7 @@ function section(group: LabExampleGroup, favs: (key: string) => boolean, onPick:
       h('span', { class: 'stage-world-range' }, group.id <= 0 || isNoteGroup(group.id) ? `${group.items.length} 件` : `ステージ ${nos[0]}〜${nos[nos.length - 1]}`),
       pinned ? null : h('span', { class: 'stage-world-stars' }, `開ける ${statText({ got: openCount(group), total: group.items.length })}`),
     ),
-    h('ul', { class: 'stage-grid' }, ...group.items.map((item) => card(item, favs(item.key), () => onPick(item), () => onStar(item)))),
+    h('ul', { class: 'stage-grid' }, ...group.items.map((item) => card(item, favs(item.key), cleared(item), () => onPick(item), () => onStar(item)))),
   );
 }
 
@@ -144,7 +149,7 @@ export const mountLabExamples: MountScreen = (root, store) => {
     label: (it) => `${isNoteGroup(it.id) ? '' : `ワールド ${it.id} `}${it.title} ${it.sub} 開ける ${statText(it)}${it.locked ? '(まだ開けない)' : ''}`,
     statText,
   });
-  const screen = h('div', { class: 'screen stage-select lab-examples' });
+  const screen = h('div', { class: 'screen stage-select lab-examples home-look' });
   const types = usedPartTypes(labExampleGroups(store.getState().save));
   const bar = createFilterBar(types, () => refresh());
   const onStar = (item: LabExampleItem, sectionHead: string): void => {
@@ -161,8 +166,9 @@ export const mountLabExamples: MountScreen = (root, store) => {
     const pinned = filterGroups(pinnedGroups(groups, save), query);
     const favs = (key: string): boolean => isFavorite(save, key);
     const heads = (g: LabExampleGroup): string => (g.id < 0 ? `${PIN_HEAD_ID}${-g.id}` : `${HEAD_ID}${g.id}`);
+    const cleared = (item: LabExampleItem): boolean => item.stageId !== undefined && isCleared(save, item.stageId);
     sections.replaceChildren(
-      ...[...pinned, ...shown].map((g) => section(g, favs, (item) => void pickLabExample(store, screen, item.key), (item) => onStar(item, heads(g)))),
+      ...[...pinned, ...shown].map((g) => section(g, favs, cleared, (item) => void pickLabExample(store, screen, item.key), (item) => onStar(item, heads(g)))),
       ...(pinned.length + shown.length === 0 ? [empty] : []),
     );
     const items = labExampleNavItems(shown);

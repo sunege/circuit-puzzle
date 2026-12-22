@@ -5,16 +5,22 @@
 
 .custom-item {
   position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
+/* 開いたメニューはカードの下に並べる(カードは残りの高さ) */
 .custom-item > .stage-card {
+  flex: 1 0 auto;
   width: 100%;
+  height: auto;
 }
 
+/* カードの右上(波形の上に重ねる) */
 .custom-more {
   position: absolute;
-  top: var(--space-1);
-  right: var(--space-1);
+  top: 12px;
+  right: 12px;
 }
 
 .custom-menu {
@@ -24,8 +30,8 @@
   margin-top: var(--space-1);
   padding: var(--space-2);
   background: var(--surface);
-  border: 1px solid var(--border, currentColor);
-  border-radius: var(--radius, 6px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .custom-menu[hidden] {

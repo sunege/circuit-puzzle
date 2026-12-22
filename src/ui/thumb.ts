@@ -54,6 +54,13 @@ export function thumbBand(hi: ArrayLike<number>, lo: ArrayLike<number>, range: T
   return `${thumbPath(hi, range)} ${down.join(' ')} Z`;
 }
 
+/** 線から 0 までを塗る閉じた path(クリア済みのカードだけ CSS で塗る。spec 3.73)。 */
+export function thumbArea(series: ArrayLike<number>, range: ThumbRange): string {
+  if (series.length === 0) return '';
+  const y0 = thumbY(0, range).toFixed(1);
+  return `${thumbPath(series, range)} L${THUMB_W - PAD},${y0} L${PAD},${y0} Z`;
+}
+
 /** 目標波形の小さな図。軸・目盛りの数字はなく、0 の基準線だけを薄く描く。 */
 export function stageThumb(stage: StageDef): SVGSVGElement {
   const target = getTarget(stage);
@@ -84,6 +91,7 @@ export function stageThumb(stage: StageDef): SVGSVGElement {
     });
     return svg;
   }
+  if (target.samples.length > 0) svg.append(s('path', { class: 'thumb-area', d: thumbArea(target.samples[0], range) }));
   target.samples.forEach((t, p) => {
     svg.append(s('path', { class: `thumb-line probe-${p}`, d: thumbPath(t, range) }));
   });

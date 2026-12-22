@@ -59,14 +59,25 @@ export function thumbOf(stage: StageDef): SVGSVGElement {
   return blank;
 }
 
-/** 星 3 つと「あと: …」(クリア済みで星がそろっていないとき)。 */
+const STAR_PATH = 'M12 3.2 L14.6 8.9 L20.8 9.6 L16.2 13.8 L17.5 19.9 L12 16.8 L6.5 19.9 L7.8 13.8 L3.2 9.6 L9.4 8.9 Z';
+
+/** 錠前の絵(絵文字は OS で見え方が変わるので使わない)。色は文字の色。 */
+export function lockIcon(): SVGSVGElement {
+  return s(
+    'svg',
+    { class: 'stage-lock-svg', viewBox: '0 0 24 24', 'aria-hidden': 'true' },
+    s('path', { d: 'M7.5 11 V8 a4.5 4.5 0 0 1 9 0 V11', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.6 }),
+    s('rect', { x: 5, y: 10.5, width: 14, height: 10.5, rx: 2.5, fill: 'currentColor' }),
+  );
+}
+
+/** 星 3 つ。「クリア済み」と残りの星(「あと: …」)は `aria-label` に入れる。 */
 export function starsView(cleared: boolean, stars: StageStars | undefined): HTMLElement {
   const got = STAR_KEYS.filter((k) => stars?.[k]).length;
-  const star = h(
+  const label = [cleared ? 'クリア済み' : null, `星 ${got} / 3`, remainingStarsText(cleared, stars)].filter(Boolean).join('、');
+  return h(
     'span',
-    { class: 'stage-stars', role: 'img', 'aria-label': `星 ${got} / 3` },
-    ...STAR_KEYS.map((k) => h('span', { class: stars?.[k] ? 'on' : 'off' }, stars?.[k] ? '★' : '☆')),
+    { class: 'stage-stars', role: 'img', 'aria-label': label },
+    ...STAR_KEYS.map((k) => s('svg', { class: stars?.[k] ? 'stage-star on' : 'stage-star', viewBox: '0 0 24 24' }, s('path', { d: STAR_PATH }))),
   );
-  const rest = remainingStarsText(cleared, stars);
-  return h('span', { class: 'stage-progress' }, star, rest ? h('span', { class: 'stage-rest' }, rest) : null);
 }

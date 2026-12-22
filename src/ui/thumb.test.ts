@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getStage } from '../stages';
 import { getTarget } from '../stages/target';
-import { THUMB_H, THUMB_W, thumbBand, thumbPath, thumbRange, thumbY } from './thumb';
+import { THUMB_H, THUMB_W, thumbArea, thumbBand, thumbPath, thumbRange, thumbY } from './thumb';
 
 /** path の文字列から点を取り出す。 */
 function points(d: string): [number, number][] {
@@ -53,6 +53,20 @@ describe('thumbY / thumbPath', () => {
   });
   it('空の点列は空文字', () => {
     expect(thumbPath([], range)).toBe('');
+  });
+});
+
+describe('thumbArea: クリア済みの塗り', () => {
+  it('線のあと 0 の高さを右端から左端へたどって閉じる', () => {
+    const range = { lo: 0, hi: 10 };
+    const d = thumbArea([5, 10], range);
+    expect(d.startsWith(thumbPath([5, 10], range))).toBe(true);
+    const tail = points(d.replace(' Z', '')).slice(2);
+    expect(tail.map((p) => p[0])).toEqual([THUMB_W - 8, 8]);
+    for (const p of tail) expect(p[1]).toBeCloseTo(thumbY(0, range));
+  });
+  it('空の点列は空文字', () => {
+    expect(thumbArea([], { lo: 0, hi: 1 })).toBe('');
   });
 });
 

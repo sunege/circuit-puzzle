@@ -174,8 +174,7 @@ textarea {
 
 /* ---- ボタン ---- */
 .btn,
-.graph-toggle,
-.stage-card {
+.graph-toggle {
   font: inherit;
   color: var(--text);
   background: var(--surface-2);

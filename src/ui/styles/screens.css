@@ -1,32 +1,18 @@
 /* 面の一覧(星・ロック・データ)・ショップ・結果シート・テスターのピン・想定解のシート */
 
-/* ---- 面の一覧(サムネイル・星・新登場・ロック・設定のシート) ---- */
-.stage-thumb {
-  position: relative;
-  display: block;
-  aspect-ratio: 3 / 2;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) - 4px);
-  overflow: hidden;
-}
-
+/* ---- 面の一覧(新登場・設定のシート。カードの見た目は home.css) ---- */
 .thumb {
   display: block;
   width: 100%;
   height: 100%;
 }
 
+/* 部品のカードの小さな波形(partCard.ts)もこの 2 つを使う */
 .thumb-zero {
   stroke: var(--text-dim);
   stroke-opacity: 0.45;
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
-}
-
-.thumb-judge {
-  fill: var(--accent);
-  fill-opacity: 0.1;
 }
 
 .thumb-line {
@@ -36,58 +22,6 @@
   stroke-linejoin: round;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
-}
-
-/* 包絡線の帯(envelope の面。T220) */
-.thumb-band {
-  fill: var(--out);
-  fill-opacity: 0.22;
-  stroke: none;
-}
-
-.thumb-line.probe-0 + .thumb-line.probe-0 {
-  stroke-width: 1.6;
-}
-
-/* 2 本目のプローブは色と線種を変える */
-.thumb-line.probe-1 {
-  stroke: var(--out-2);
-  stroke-dasharray: 5 3;
-}
-
-.stage-card-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-  min-height: 22px;
-}
-
-.stage-stars {
-  flex: none;
-  letter-spacing: 1px;
-  font-size: var(--font-m);
-}
-
-.stage-progress {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.stage-rest {
-  font-size: 10px;
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-
-.stage-stars .on {
-  color: #d99a00;
-}
-
-.stage-stars .off {
-  color: var(--text-dim);
 }
 
 .stage-debut {
@@ -118,52 +52,6 @@
 .stage-debut-item .tray-symbol {
   width: 26px;
   height: 14px;
-}
-
-/* クリア済みは縁を緑に */
-.stage-card.cleared {
-  border-color: var(--ok);
-  box-shadow: inset 0 0 0 1px var(--ok);
-}
-
-.stage-card.cleared .stage-no {
-  background: var(--ok);
-}
-
-/* 鍵のかかった面: 題名とサムネイルは薄く見せ、鍵の印と解放の条件を重ねる */
-.stage-card.locked {
-  cursor: not-allowed;
-  border-style: dashed;
-}
-
-.stage-card.locked .stage-card-head,
-.stage-card.locked .thumb,
-.stage-card.locked .stage-debut {
-  opacity: 0.45;
-}
-
-.stage-card.locked .stage-no {
-  background: var(--text-dim);
-}
-
-.stage-lock {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: var(--space-1);
-  text-align: center;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text);
-  background: color-mix(in srgb, var(--surface) 35%, transparent);
-}
-
-.stage-lock-icon {
-  font-size: var(--font-l);
 }
 
 .data-sheet .data-body {

@@ -95,6 +95,7 @@ shouldShowIntro(save): boolean                        // はじめての案内�
 canPlay(save, stageId, worlds?): boolean              // 7 の解放の規則。並びにない id は false
 unlockSources(stageId, worlds?): number[]             // 解放の条件の面の id(どれかをクリアすると遊べる。並びの順。最初の面は []、id 5 は [3, 4]、id 6 は [5]。opensAfter のワールドの最初の面は [opensAfter])
 nextPlayableId(save, stageId, worlds?): number | null  // 結果シートの「次へ」の行き先。最後の面・次がまだ遊べないときは null(「一覧へ」になる)
+nextPick(save, worlds?): number | null                // 一覧の「つぎの面」(3.73): 一番後ろのクリア済みより後の最初の「遊べて未クリア」。なければ先頭から。全部クリアは null
 enterStage(save, stage): { save; granted }            // 初めて入る面の debut を ★ の末尾に足す(すでにあれば足さない)。granted: Record<ItemKey, number> は UI 表示用(なければ {})
 applyClear(save, stageId, stars, board): { save; coinsEarned }  // 星は論理和、lastBoard も保存
 saveStageBoard(save, stageId, board): SaveData        // 未クリアでも途中の盤面を保存

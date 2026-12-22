@@ -3,7 +3,7 @@ import { createInitialSave } from '../../game/progress';
 import { allStages } from '../../stages';
 import { chaptersForWorld } from '../../learn/chapters';
 import { groupByWorld } from '../../stages/worlds';
-import { lockText, worldStars, worldStarsText } from './stageSelect';
+import { lockText, shortLockText, worldStars, worldStarsText } from './stageSelect';
 
 describe('鍵の文(T50)', () => {
   it('条件が 1 つなら「面 N をクリアすると解放」、2 つなら「面 N か面 M をクリアすると解放」', () => {
@@ -11,6 +11,10 @@ describe('鍵の文(T50)', () => {
     expect(lockText(39)).toBe('ステージ 11 をクリアすると解放');
     expect(lockText(6)).toBe('ステージ 8 か ステージ 9 をクリアすると解放');
     expect(lockText(5)).toBe('ステージ 5 か ステージ 6 をクリアすると解放');
+  });
+  it('shortLockText はカードに出す短い文', () => {
+    expect(shortLockText(32)).toBe('3 をクリア');
+    expect(shortLockText(6)).toBe('8 か 9 をクリア');
   });
 });
 

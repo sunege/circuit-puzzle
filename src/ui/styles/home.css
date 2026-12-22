@@ -1,0 +1,234 @@
+/*
+ * ホームの見た目(フェーズ 3.73)。`.home-look` を持つ画面(パズルの一覧・回路例)だけ配色を「作業マット」に替える。
+ * シートや画面の両脇にも効くように :root の変数を差し替える。色と寸法は docs/spec/3.73-home-look.md と 3.73-mock。
+ */
+:root:has(#app > .home-look) {
+  --bg: #e6eaee;
+  --home-panel: #d7dde3;
+  --surface: #ffffff;
+  --surface-2: #d7dde3;
+  --home-scr: #f1f4f6;
+  --text: #23272e;
+  --text-dim: #59626e;
+  --border: #c3cad2;
+  --home-off: #c3cad2;
+  --accent: #2f6bcb;
+  --accent-text: #ffffff;
+  --out: #d9622b;
+  --out-2: #1f8a80;
+  --home-star: #e0a91f;
+  --home-shelf: #c79a67;
+  --icon-edge: #23272e;
+  --icon-body: #c9d0d8;
+  --icon-accent: #4a86e0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has(#app > .home-look) {
+    --bg: #2b3038;
+    --home-panel: #343a44;
+    --surface: #404753;
+    --surface-2: #343a44;
+    --home-scr: #333944;
+    --text: #f1f3f5;
+    --text-dim: #b4bcc7;
+    --border: #5b6472;
+    --home-off: #5b6472;
+    --accent: #8fb8f5;
+    --accent-text: #171a1f;
+    --out: #ff9a63;
+    --out-2: #6ed3c6;
+    --home-star: #f0bd3c;
+    --home-shelf: #8d6845;
+    --icon-edge: #171a1f;
+  }
+}
+
+/* ---- 面のカード(枠線なしの塗り。上から波形・番号と題・星) ---- */
+.stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: var(--tap);
+  padding: 8px 8px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stage-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 3px;
+  line-height: 1.35;
+}
+
+.stage-no {
+  flex: none;
+  color: var(--text-dim);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+@media (max-width: 520px) {
+  .stage-name {
+    font-size: 14px;
+  }
+}
+
+/* 下の行はカードの下端にそろえる(題が 2 行の面でも星の高さがそろう) */
+.stage-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-top: auto;
+  min-height: 20px;
+  padding: 0 3px;
+}
+
+.stage-stars {
+  display: flex;
+  flex: none;
+  gap: 1px;
+}
+
+.stage-star {
+  width: 20px;
+  height: 20px;
+  fill: var(--home-off);
+  stroke: var(--home-off);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.stage-star.on {
+  fill: var(--home-star);
+  stroke: var(--home-star);
+}
+
+.stage-card-practice {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.stage-next-tag {
+  margin-left: auto;
+  font-size: var(--font-s);
+}
+
+.stage-lk {
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+.stage-lock-svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+
+/* ---- 波形 ---- */
+/* DOM の順(番号と題が先)はそのまま、見た目だけ波形を上にする */
+.stage-thumb {
+  order: -1;
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: var(--home-scr);
+  overflow: hidden;
+}
+
+.stage-thumb .thumb-zero {
+  stroke: var(--home-off);
+  stroke-opacity: 1;
+  stroke-width: 2;
+}
+
+.stage-thumb .thumb-judge {
+  display: none;
+}
+
+.stage-thumb .thumb-line {
+  stroke-width: 3.2;
+}
+
+/* 2 本目のプローブは色と線種を変える */
+.stage-thumb .thumb-line.probe-1 {
+  stroke: var(--out-2);
+  stroke-dasharray: 7 5;
+}
+
+/* 線から 0 までの塗りはクリア済みだけ。2 本あるときは 1 本目だけ(envelope の帯も同じ) */
+.stage-thumb :is(.thumb-area, .thumb-band) {
+  fill: none;
+  stroke: none;
+}
+
+.stage-card.cleared :is(.thumb-area, .thumb-band.probe-0) {
+  fill: color-mix(in srgb, var(--out) 24%, var(--home-scr));
+}
+
+/* ---- 鍵のかかった面 ---- */
+.stage-card.locked {
+  background: var(--home-panel);
+  cursor: not-allowed;
+}
+
+.stage-card.locked .stage-thumb {
+  background: none;
+}
+
+.stage-card.locked .thumb-line {
+  stroke: var(--home-off);
+}
+
+.stage-card.locked .stage-name {
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+/* ---- つぎの面(1 枚だけ) ---- */
+.stage-card.next {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.stage-card.next :is(.stage-no, .stage-debut, .stage-debut-item) {
+  color: inherit;
+}
+
+.stage-card.next .stage-debut-label {
+  background: var(--accent-text);
+  color: var(--accent);
+}
+
+.stage-card.next .stage-star {
+  fill: color-mix(in srgb, var(--accent-text) 35%, var(--accent));
+  stroke: color-mix(in srgb, var(--accent-text) 35%, var(--accent));
+}

@@ -5,10 +5,17 @@
   color: var(--text-dim);
 }
 
+/* 「見本」「キット」の札 */
 .lab-ex-card.sample .stage-no {
-  width: auto;
   padding: 0 var(--space-2);
   border-radius: 13px;
+  background: var(--home-panel);
+  font-size: var(--font-s);
+  line-height: 22px;
+}
+
+.lab-ex-card.sample.locked .stage-no {
+  background: var(--surface);
 }
 
 .lab-ex-body {
@@ -18,18 +25,12 @@
   gap: var(--space-1);
 }
 
-/* 持っていないキットのカード: 見どころは薄く、錠前と条件は薄くしない */
-.stage-card.locked .lab-ex-note {
-  opacity: 0.45;
-}
-
 .lab-ex-kit-lock {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text);
+  font-size: 12.5px;
+  color: var(--text-dim);
   text-align: left;
 }
 
@@ -226,21 +227,29 @@
   flex: 1;
 }
 
-.lab-ex-item:has(.lab-ex-star) .stage-card-head {
+.lab-ex-item:has(.lab-ex-star) > .sample .stage-card-head {
   padding-right: 34px;
 }
 
 .lab-ex-star {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: 10px;
+  right: 10px;
   min-width: 36px;
   min-height: 36px;
   border: 0;
-  background: transparent;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
   color: var(--text-dim);
   font-size: 20px;
   cursor: pointer;
+}
+
+/* 見本・キットのカードは波形がないので、下の説明にかからない高さで下地なし */
+.lab-ex-item > .sample + .lab-ex-star {
+  top: 4px;
+  right: 4px;
+  background: none;
 }
 
 .lab-ex-star[aria-pressed='true'] {

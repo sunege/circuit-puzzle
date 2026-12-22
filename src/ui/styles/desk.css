@@ -223,15 +223,16 @@
   stroke-linejoin: round;
 }
 
+/* --icon-* はホームの配色(home.css)。ほかの画面にはないので今までの色になる */
 .desk-icon .di-edge {
-  stroke: var(--text);
+  stroke: var(--icon-edge, var(--text));
   stroke-width: 1.4;
   stroke-linejoin: round;
 }
 
 .desk-icon .di-none { fill: none; }
-.desk-icon .di-body { fill: var(--surface-2); }
-.desk-icon .di-accent { fill: var(--accent); }
+.desk-icon .di-body { fill: var(--icon-body, var(--surface-2)); }
+.desk-icon .di-accent { fill: var(--icon-accent, var(--accent)); }
 .desk-icon .di-green { fill: #3fa34d; }
 .desk-icon .di-pot { fill: #c0623a; }
 .desk-icon .di-yellow { fill: #f2c230; }

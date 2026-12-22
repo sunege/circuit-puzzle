@@ -174,6 +174,17 @@ export function unlockSources(stageId: number, worlds: readonly WorldDef[] = WOR
   return unlockChain(stageId, worlds) ?? [];
 }
 
+/**
+ * 一覧で目立たせる「つぎの面」(spec 3.73 の 3 節)。並びで一番後ろのクリア済みの面より後の、
+ * 最初の「遊べて未クリア」の面。なければ先頭から見て最初のその面。それもなければ null。
+ */
+export function nextPick(save: SaveData, worlds: readonly WorldDef[] = WORLDS): number | null {
+  const order = stageOrder(worlds);
+  const open = (id: number): boolean => !isCleared(save, id) && canPlay(save, id, worlds);
+  const last = order.reduce((m, id, i) => (isCleared(save, id) ? i : m), -1);
+  return order.slice(last + 1).find(open) ?? order.find(open) ?? null;
+}
+
 /** 結果シートの「次へ」の行き先: 並びで次の面。最後の面・次の面がまだ遊べないときは null(T103)。 */
 export function nextPlayableId(save: SaveData, stageId: number, worlds: readonly WorldDef[] = WORLDS): number | null {
   const next = nextStageId(stageId, worlds);

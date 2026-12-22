@@ -13,6 +13,7 @@ import {
   fitBoardToStock,
   isFavorite,
   isInStock,
+  nextPick,
   placeableItemCount,
   saveStageBoard,
   type SaveData,
@@ -271,5 +272,24 @@ describe('debugUnlockAll(T79)', () => {
   it('クリア・星・コインには触れない', () => {
     expect(on.stages).toEqual({});
     expect(on.coins).toBe(0);
+  });
+});
+
+describe('nextPick: 一覧の「つぎの面」(spec 3.73)', () => {
+  const world: WorldDef[] = [{ id: 1, title: 'テスト', stages: [1, 2, 3, 4] }];
+  const cleared = (...ids: number[]): SaveData =>
+    ids.reduce((s, id) => applyClear(s, id, ONE, EMPTY_BOARD).save, createInitialSave());
+
+  it('新しいセーブは最初の面', () => {
+    expect(nextPick(createInitialSave(), world)).toBe(1);
+  });
+  it('飛ばして先をクリアしたら、飛ばした面でなくその先', () => {
+    expect(nextPick(cleared(1, 3), world)).toBe(4);
+  });
+  it('最後の面までクリアして途中が残るときは途中の面', () => {
+    expect(nextPick(cleared(1, 3, 4), world)).toBe(2);
+  });
+  it('全部クリアは null', () => {
+    expect(nextPick(cleared(1, 2, 3, 4), world)).toBeNull();
   });
 });
