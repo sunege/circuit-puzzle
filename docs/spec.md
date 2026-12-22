@@ -55,6 +55,7 @@
 - 「解説(フェーズ 3.71)」→ [`docs/spec/3.71-explain.md`](spec/3.71-explain.md)
 - 「すでにあるワールドに 12 面を足す・第 2 弾(フェーズ 3.72)」→ [`docs/spec/3.72-more-stages-2.md`](spec/3.72-more-stages-2.md)
 - 「ホームの見た目(フェーズ 3.73)」→ [`docs/spec/3.73-home-look.md`](spec/3.73-home-look.md)
+- 「小さい画面とタッチの操作(フェーズ 3.74)」→ [`docs/spec/3.74-touch-small-screen.md`](spec/3.74-touch-small-screen.md)
 
 ## 素子仕様
 

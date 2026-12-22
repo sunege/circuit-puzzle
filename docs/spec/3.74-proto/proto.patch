@@ -1,0 +1,299 @@
+diff --git a/src/ui/board/interaction.ts b/src/ui/board/interaction.ts
+index 8132c8d..e3a8203 100644
+--- a/src/ui/board/interaction.ts
++++ b/src/ui/board/interaction.ts
+@@ -1,3 +1,7 @@
++import { createLoupe, H as LH, W as LW } from './loupe';
++import { aidTarget } from './touchAid';
++import { CELL } from './geometry';
++import { s } from './svg';
+ import { EMPTY_BOARD } from '../../board/model';
+ import type { BoardState, PartType } from '../../board/model';
+ import type { Evaluation } from '../../stages/evaluate';
+@@ -153,6 +157,25 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
+   const probes = createProbeEdit(ctx, selection.flash);
+   const gestures = createGestures(ctx, selection, pinTool, probes);
+ 
++  // 試作の拡大鏡: 最後に触れた指の位置と種類
++  const loupe = createLoupe(svg);
++  let finger: { x: number; y: number } | null = null;
++  const track = (e: PointerEvent): void => { finger = e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY } : null; };
++  const lift = (): void => { finger = null; loupe.hide(); };
++  window.addEventListener('pointerdown', track, true);
++  window.addEventListener('pointermove', track, true);
++  window.addEventListener('pointerup', lift);
++  window.addEventListener('pointercancel', lift);
++
++  function touchAid(shown: BoardState): void {
++    const at = finger ? aidTarget(ctx, gestures.wiring(), stage, shown) : null;
++    if (!at || !finger) { loupe.hide(); return; }
++    const cols = (stage.board.cols + 1) * CELL, rows = (stage.board.rows + 1) * CELL;
++    for (const x of at.xs) svg.append(s('line', { class: 'touch-guide', x1: x * CELL, x2: x * CELL, y1: -CELL, y2: rows }));
++    for (const y of at.ys) svg.append(s('line', { class: 'touch-guide', y1: y * CELL, y2: y * CELL, x1: -CELL, x2: cols }));
++    loupe.show(finger, { cx: at.box.x + at.box.w / 2, cy: at.box.y + at.box.h / 2, scale: Math.min(1.4, LW / (at.box.w + 2 * CELL), LH / (at.box.h + 1 * CELL)) });
++  }
++
+   function render(): void {
+     const board = ctx.present();
+     probes.prune(board);
+@@ -170,6 +193,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
+       board,
+       shown,
+     );
++    touchAid(shown);
+     scope.draw();
+     tester.draw(shown);
+     gestures.drawHover();
+@@ -267,6 +291,11 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
+       gestures.trayDrag(key, phase, x, y);
+     },
+     destroy() {
++      loupe.destroy();
++      window.removeEventListener('pointerdown', track, true);
++      window.removeEventListener('pointermove', track, true);
++      window.removeEventListener('pointerup', lift);
++      window.removeEventListener('pointercancel', lift);
+       gestures.destroy();
+       window.removeEventListener('keydown', selection.onKey);
+       probes.destroy();
+diff --git a/src/ui/board/loupe.ts b/src/ui/board/loupe.ts
+new file mode 100644
+index 0000000..a2358fc
+--- /dev/null
++++ b/src/ui/board/loupe.ts
+@@ -0,0 +1,38 @@
++// 試作: タッチのドラッグ中に、指の上へ盤の拡大を出す
++import { h } from '../dom';
++import { s } from './svg';
++export interface LoupeView { cx: number; cy: number; scale: number }
++const NEAR = new URLSearchParams(location.search).get('loupe') === 'near'; // 比べる用
++export const W = NEAR ? 148 : 168, H = NEAR ? 112 : 104, GAP = 36;
++export function placeLoupe(x: number, y: number, winW: number): { x: number; y: number } {
++  const clampX = (v: number): number => Math.min(winW - W - 4, Math.max(4, v));
++  if (!NEAR) {
++    // ヘッダーの上に固定。指が近いときは左右の反対側へ
++    if (y - GAP >= 4 + H) return { x: clampX(x - W / 2), y: 4 };
++    return { x: x > winW / 2 ? 4 : winW - W - 4, y: 4 };
++  }
++  if (y - GAP - H >= 4) return { x: clampX(x - W / 2), y: y - GAP - H };
++  return { x: x > winW / 2 ? clampX(x - GAP - W) : clampX(x + GAP), y: Math.max(4, y - GAP - H) };
++}
++export function createLoupe(src: SVGSVGElement) {
++  const svg = s('svg', { class: 'board-svg' });
++  const el = h('div', { class: 'touch-loupe', hidden: '' }, svg);
++  el.style.width = `${W}px`;
++  el.style.height = `${H}px`;
++  document.body.append(el);
++  (window as unknown as { __loupeMs: number[] }).__loupeMs = [];
++  return {
++    show(finger: { x: number; y: number }, v: LoupeView): void {
++      const t0 = performance.now();
++      const w = W / v.scale, hh = H / v.scale;
++      svg.setAttribute('viewBox', `${v.cx - w / 2} ${v.cy - hh / 2} ${w} ${hh}`);
++      svg.replaceChildren(...Array.from(src.childNodes, (n) => n.cloneNode(true)));
++      const p = placeLoupe(finger.x, finger.y, window.innerWidth);
++      el.style.transform = `translate(${p.x}px, ${p.y}px)`;
++      el.hidden = false;
++      (window as unknown as { __loupeMs: number[] }).__loupeMs.push(performance.now() - t0);
++    },
++    hide(): void { if (!el.hidden) { el.hidden = true; svg.replaceChildren(); } },
++    destroy: () => el.remove(),
++  };
++}
+diff --git a/src/ui/board/touchAid.ts b/src/ui/board/touchAid.ts
+new file mode 100644
+index 0000000..250149f
+--- /dev/null
++++ b/src/ui/board/touchAid.ts
+@@ -0,0 +1,33 @@
++// 試作: ドラッグ中に拡大鏡で見せる範囲と、ガイド線の行・列
++import { terminalPositions } from '../../board/model';
++import type { BoardState, PlacedPart } from '../../board/model';
++import { stageMarkers } from '../../stages/types';
++import type { StageDef } from '../../stages/types';
++import type { InteractionCtx } from './context';
++import { CELL, partBox } from './geometry';
++import type { Rect } from './geometry';
++import type { WireGesture } from './gestureTypes';
++import { wirePlan } from './overlay';
++export interface AidTarget { box: Rect; xs: number[]; ys: number[] }
++const uniq = (a: number[]): number[] => [...new Set(a)];
++const point = (x: number, y: number): AidTarget => ({ box: { x: x * CELL, y: y * CELL, w: 0, h: 0 }, xs: [x], ys: [y] });
++const part = (p: Pick<PlacedPart, 'type' | 'x' | 'y' | 'rot'>): AidTarget => {
++  const t = terminalPositions(p as PlacedPart);
++  const xs = t.map((q) => q.x), ys = t.map((q) => q.y);
++  return { box: partBox(p), xs: uniq([Math.min(...xs), Math.max(...xs)]), ys: uniq([Math.min(...ys), Math.max(...ys)]) };
++};
++export function aidTarget(ctx: InteractionCtx, wiring: WireGesture | null, stage: StageDef, shown: BoardState): AidTarget | null {
++  if (wiring) {
++    const { end } = wirePlan(wiring, ctx.present(), stage);
++    return end ? point(end.x, end.y) : null;
++  }
++  if (ctx.ghost) return part(ctx.ghost);
++  if (ctx.markerGhost) return point(ctx.markerGhost.x, ctx.markerGhost.y);
++  if (!ctx.override || ctx.multi) return null;
++  const board = ctx.present();
++  const moved = shown.parts.find((p) => { const q = board.parts.find((r) => r.id === p.id); return q && (q.x !== p.x || q.y !== p.y); });
++  if (moved) return part(moved);
++  const before = stageMarkers(stage, board);
++  const m = stageMarkers(stage, shown).find((a) => { const b = before.find((c) => c.label === a.label); return !a.rail && b && (a.x !== b.x || a.y !== b.y); });
++  return m ? point(m.x, m.y) : null;
++}
+diff --git a/src/ui/screens/compactPlay.ts b/src/ui/screens/compactPlay.ts
+new file mode 100644
+index 0000000..18e0e4f
+--- /dev/null
++++ b/src/ui/screens/compactPlay.ts
+@@ -0,0 +1,30 @@
++// 試作: 狭い画面の配置。道具を見出しの 1 行にまとめ、編集中はグラフを帯にする
++import { h } from '../dom';
++import { isWide, onWideChange } from '../layout';
++export interface CompactOpts { screen: HTMLElement; graphHead: HTMLElement; run: HTMLElement; toggle: HTMLElement; undo: HTMLElement; redo: HTMLElement; erase: HTMLElement; tools: HTMLElement; tray: HTMLElement; board: HTMLElement; activeTool(): string | null; clearTool(): void }
++export function createCompactPlay(o: CompactOpts) {
++  const more = h('button', { class: 'btn board-tool tool-view compact-more', type: 'button', 'aria-expanded': 'false' });
++  const label = h('span', { class: 'board-tool-label' }, '道具');
++  more.append(h('span', { class: 'compact-dots' }, '•••'), label);
++  const bar = h('span', { class: 'compact-bar' });
++  const homes = [o.undo, o.redo, o.erase].map((el) => ({ el, parent: el.parentElement!, next: el.nextSibling }));
++  const on = (): boolean => o.screen.classList.contains('compact');
++  const setOpen = (v: boolean): void => { o.screen.classList.toggle('tools-open', v); more.setAttribute('aria-expanded', String(v)); };
++  const setBig = (v: boolean): void => { if (!on()) return; o.screen.classList.toggle('graph-big', v); o.toggle.textContent = v ? '▾' : '▴'; if (v) setOpen(false); };
++  const sync = (): void => { const t = o.activeTool(); label.textContent = t ? `${t}中` : '道具'; more.classList.toggle('on', t !== null); };
++  const apply = (): void => {
++    const c = !isWide();
++    if (c === on()) return;
++    o.screen.classList.toggle('compact', c);
++    if (c) { bar.append(o.undo, o.redo, o.erase, more); o.run.after(bar); setBig(false); }
++    else { bar.remove(); for (const m of [...homes].reverse()) m.parent.insertBefore(m.el, m.next); o.screen.classList.remove('graph-big', 'tools-open'); }
++  };
++  more.addEventListener('click', () => { if (o.activeTool()) { o.clearTool(); sync(); return; } setOpen(!o.screen.classList.contains('tools-open')); });
++  o.tools.addEventListener('click', (e) => { const b = (e.target as Element).closest('button'); if (b && !b.matches('.board-zoom-in,.board-zoom-out,.board-fit')) setOpen(false); sync(); });
++  o.run.addEventListener('click', () => setBig(true), true);
++  o.toggle.addEventListener('click', (e) => { if (!on()) return; e.stopImmediatePropagation(); setBig(!o.screen.classList.contains('graph-big')); }, true);
++  o.tray.addEventListener('pointerdown', () => setBig(false));
++  apply();
++  const stop = onWideChange(apply);
++  return { setBig, sync, destroy: stop };
++}
+diff --git a/src/ui/screens/play.ts b/src/ui/screens/play.ts
+index 48e0d0f..373143c 100644
+--- a/src/ui/screens/play.ts
++++ b/src/ui/screens/play.ts
+@@ -13,7 +13,7 @@ import { renderBoard } from '../board/render';
+ import { createViewport } from '../board/viewport';
+ import { grantedMessage } from '../granted';
+ import { debutCardType } from '../partCards';
+-import { onWideChange } from '../layout';
++import { isWide, onWideChange } from '../layout';
+ import { createCostLine, showsCost } from '../costLine';
+ import { boardWarningText } from '../measure';
+ import { setMeasureHook } from '../devHooks';
+@@ -66,6 +66,7 @@ import { canScope, canViewPuzzle } from '../puzzleView';
+ import { createScopeTool } from './scopeTool';
+ import { createTargetToggle } from './targetToggle';
+ import { resetVolt } from '../labView';
++import { createCompactPlay } from './compactPlay';
+ 
+ const TOAST_MS = 3000;
+ const ZOOM_STEP = 1.25; // ＋ / − ボタン 1 回の拡大率
+@@ -224,7 +225,7 @@ export const mountPlay: MountScreen = (root, store) => {
+     corner,
+     tools,
+     tester: toolButtons.testerGroup,
+-    history: historyGroup,
++    history: isWide() ? historyGroup : null,
+     getPresent: presentBoard,
+     onChange: () => (coach.update(), csv?.sync(), ampSound?.sync(), answer?.measured(), scopeTool?.sync()),
+     evaluate: (b) => evals.peek(b),
+@@ -281,6 +282,8 @@ export const mountPlay: MountScreen = (root, store) => {
+ 
+   // 編集用のハンドラは viewport より後に登録する(2 本指の操作を先に viewport が受けるため)
+   let tray: ReturnType<typeof mountTray> | null = null;
++  const compactSync = (): void => { if (ready) compact.sync(); };
++  let ready = false;
+   const interaction = createBoardInteraction({
+     svg,
+     host: board,
+@@ -294,7 +297,7 @@ export const mountPlay: MountScreen = (root, store) => {
+     isLocked: measure.busy,
+     // テスターの読み取りは、盤面が変わった直後でも合うように、まだ評価していなければその場で評価する
+     evaluate: (b) => evals.evaluateNow(b),
+-    onToolChange: () => boardTools.sync(),
++    onToolChange: () => (boardTools.sync(), compactSync()),
+     onTesterDiff: (text) => boardTools.setTesterDiff(text),
+     onScopeChange: () => (scopeTool?.changed(), boardTools.sync()),
+     onFixedPartTap: openCard,
+@@ -324,6 +327,12 @@ export const mountPlay: MountScreen = (root, store) => {
+   const debutType = debutCardType(play.granted, stage.id);
+   if (debutType) openCard(debutType);
+ 
++  const compact = createCompactPlay({ screen, graphHead, run: runButton, toggle, undo, redo, erase: toolButtons.erase, tools, tray: trayEl, board,
++    activeTool: () => (interaction.isTester() ? '測定' : interaction.isScope() ? 'オシロ' : interaction.isProbeArmed() ? '測定点' : interaction.getTool() === 'select' ? '範囲' : null),
++    clearTool: () => { interaction.setTester(false); interaction.setScope(false); interaction.setProbeArmed(false); interaction.setTool(null); boardTools.sync(); } });
++  ready = true;
++  corner.addEventListener('click', (e) => { if ((e.target as Element).closest('.transport-close')) compact.setBig(false); });
++
+   // 盤面の保存(500 ms まとめて書く。離れるとき・ページを閉じるときは即座に)
+   const saver = createBoardSaver(store, stage.id);
+ 
+@@ -367,6 +376,7 @@ export const mountPlay: MountScreen = (root, store) => {
+     history.sync();
+     const present = state.play?.history.present;
+     if (!present || present === prev.play?.history.present) return;
++    compact.setBig(false);
+     interaction.render();
+     tray?.update();
+     cost?.update(present);
+@@ -376,6 +386,7 @@ export const mountPlay: MountScreen = (root, store) => {
+ 
+   return () => {
+     stopMaker?.();
++    compact.destroy();
+     detachKeys();
+     stopWide();
+     frame?.destroy();
+diff --git a/src/ui/styles/compact.css b/src/ui/styles/compact.css
+new file mode 100644
+index 0000000..ab91ae4
+--- /dev/null
++++ b/src/ui/styles/compact.css
+@@ -0,0 +1,30 @@
++.screen.compact .graph-head { flex-wrap: nowrap; gap: 4px; padding: 4px 8px; }
++.compact-bar { display: flex; gap: 4px; margin-left: auto; min-width: 0; }
++.screen.compact.graph-big .compact-bar { display: none; }
++.screen.compact:not(.graph-big) :is(.graph-info, .graph-puzzle-buttons, .graph-sound, .graph-lab-buttons, .graph-full-btn, .graph-csv) { display: none; }
++.compact-bar .btn.board-tool { --tool-w: 44px; box-shadow: none; }
++.compact-dots { font-size: 13px; line-height: 22px; letter-spacing: 1px; }
++.compact-more.on { background: var(--accent); color: var(--accent-text); }
++.screen.compact .graph-toggle { margin-left: 0; }
++.screen.compact.graph-big .graph-toggle { margin-left: auto; }
++.screen.compact:not(.graph-big) .graph-area { position: relative; }
++.screen.compact:not(.graph-big) .logic-panel { display: none; }
++.screen.compact:not(.graph-big) .graph-body { height: 64px; margin-top: 0; }
++.screen.compact:not(.graph-big) .graph-body .graph-svg { flex: none; height: 110px; margin-top: -21px; }
++.screen.compact:not(.graph-big) .graph-status { position: absolute; left: 8px; right: 8px; top: 52px; z-index: 2; }
++.screen.compact:not(.graph-big) .graph-status:empty { display: none; }
++.screen.compact:not(.graph-big) .graph-status { background: color-mix(in srgb, var(--home-scr) 88%, transparent); }
++.screen.compact:not(.tools-open) .board-tools:not(.transport) { display: none; }
++.screen.compact .board-tools:not(.transport) { flex-wrap: nowrap; }
++@media (max-height: 620px) {
++  .screen.compact .tray-types { grid-template-rows: var(--tap); }
++  .screen.compact .tray > .tray-body { min-height: var(--tap); }
++}
++.touch-loupe { position: fixed; z-index: 50; left: 0; top: 0; box-sizing: content-box; border-radius: 16px; overflow: hidden; pointer-events: none; background: var(--home-scr, var(--bg)); border: 2px solid var(--accent); box-shadow: 0 4px 16px rgb(0 0 0 / .45); }
++.touch-loupe[hidden] { display: none; }
++.touch-loupe svg.board-svg { position: static; display: block; width: 100%; height: 100%; }
++.touch-guide { stroke: var(--accent); stroke-width: 1.5; opacity: .55; stroke-dasharray: 5 5; vector-effect: non-scaling-stroke; pointer-events: none; }
++
++.screen.compact:not(.graph-big) .graph-area:has(.logic-panel) .graph-body { display: none; }
++.screen.compact .tray:has(.tray-fault), .screen.compact .tray:has(.tray-fault) .tray-body { min-height: 0; }
++.screen.compact .tray-body:has(.tray-fault) .types-scroller { display: none; }
+diff --git a/src/ui/styles/index.css b/src/ui/styles/index.css
+index bce0766..a9596b6 100644
+--- a/src/ui/styles/index.css
++++ b/src/ui/styles/index.css
+@@ -64,3 +64,4 @@
+ @import './explain.css';
+ @import './home.css';
+ @import './homeWorlds.css';
++@import './compact.css';
