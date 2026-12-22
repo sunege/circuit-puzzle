@@ -48,6 +48,7 @@
   --space-3: 12px;
   --space-4: 16px;
   --radius: 10px;
+  --font-body: 'Segoe UI', system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
   --font-s: 13px;
   --font-m: 15px;
   --font-l: 18px;
@@ -112,7 +113,7 @@ body {
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'Segoe UI', system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  font-family: var(--font-body);
   font-size: var(--font-m);
   overflow-x: hidden;
 }

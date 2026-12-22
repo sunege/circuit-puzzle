@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "check": "tsc --noEmit && vitest run",
-    "stages": "node scripts/stage-numbers.ts"
+    "stages": "node scripts/stage-numbers.ts",
+    "font:chars": "node scripts/font-chars.ts"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

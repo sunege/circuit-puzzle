@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { loadEnv, type Plugin } from 'vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 
@@ -27,9 +28,20 @@ function googleAnalytics(): Plugin {
   };
 }
 
+/** 同梱した字体(T373)の使用条件を、配る物(dist)にも入れる。 */
+function fontLicense(): Plugin {
+  return {
+    name: 'emit-font-license',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'assets/OFL.txt', source: readFileSync(new URL('./src/ui/fonts/OFL.txt', import.meta.url)) });
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [googleAnalytics()],
+  plugins: [googleAnalytics(), fontLicense()],
   test: {
     environment: 'node',
     passWithNoTests: true,

@@ -37,7 +37,7 @@
 | T370 | [行き先のボタンを 4 つ並べる](T370-home-nav.md) | T369 | 完了 |
 | T371 | [ワールドの絵・目次・見出しと飾りの棚](T371-home-worlds-shelf.md) | T370 | 完了 |
 | T372 | [学ぶの一覧・ショップを同じ見た目にする](T372-learn-shop-look.md) | T371 | 完了 |
-| T373 | [題と見出しを丸ゴシックにする](T373-rounded-font.md) | T372 | 未着手 |
+| T373 | [題と見出しを丸ゴシックにする](T373-rounded-font.md) | T372 | 完了 |
 
 表の順に 1 枚ずつ進める(どれも `home.css` と `stageSelect.ts`・`learn.ts` を触るので、同時に進めない)。
 

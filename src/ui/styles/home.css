@@ -45,6 +45,52 @@
   }
 }
 
+/* ---- 丸ゴシック(T373)。太字の役(題・見出し・ボタン・面の名前・数字)だけに当て、説明の文と小さな注には当てない ---- */
+@font-face {
+  font-family: 'Home Rounded';
+  src: url('../fonts/rounded-bold.woff2') format('woff2');
+  font-weight: 400 900; /* 持っているのは Bold だけ。重ねて太らせない */
+  font-display: swap;
+}
+
+.home-look {
+  --font-round: 'Home Rounded', var(--font-body);
+}
+
+.home-look
+  :is(
+    .header-title,
+    .coins,
+    .btn,
+    .lab-chip,
+    .home-nav-item,
+    .section-nav,
+    .stage-world-head,
+    .stage-world-learn,
+    .stage-no,
+    .stage-name,
+    .stage-next-tag,
+    .stage-debut-label,
+    .learn-part-head,
+    .learn-chapter-head,
+    .learn-no,
+    .learn-lesson-title,
+    .goods-title,
+    .good-name,
+    .good-reset,
+    .good-sell,
+    .sheet-title,
+    .popover-title,
+    .data-label
+  ) {
+  font-family: var(--font-round);
+}
+
+/* 見出しの中の小さな注と、利用者が付けた名前(どんな文字が来るか分からない)は今までの字体 */
+.home-look :is(.stage-world-opens, .stage-world-range, .learn-chapter-count, .custom-section .stage-name) {
+  font-family: var(--font-body);
+}
+
 /* ---- ヘッダーと行き先のボタン(T370)。幅 760 px 以上はヘッダーの 1 行、未満は画面の下のバー ---- */
 .home-header {
   gap: 12px;

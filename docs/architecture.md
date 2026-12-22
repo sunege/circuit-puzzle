@@ -34,6 +34,7 @@ src/
     board/    盤面の描画と操作。interaction.ts(入口)・render.ts・gesture.ts・selection.ts・toolbar.ts
     screens/  画面ごとの組み立て。play.ts・stageSelect.ts・shop.ts・result.ts・learn.ts
     styles/   CSS。index.css が @import の順を決める(入れ替えない)
+    fonts/    ホームの丸ゴシック(抜き出した woff2・OFL.txt・入れた文字の一覧。作り直し方は 9 節)
   main.ts     styles/index.css を読み込んでアプリを起動
 ```
 
@@ -70,6 +71,16 @@ src/
 | `npm test` | Vitest を 1 回実行 |
 | `npm run check` | 型チェック + テスト。**各チケットの完了条件** |
 | `npm run stages` | 面の id と画面の「ステージ N」の対応表。`-- 120`(id)・`-- s117`(画面の番号)・`-- w15`(ワールド)で絞る |
+| `npm run font:chars` | 丸ゴシックに入れる文字の一覧 `src/ui/fonts/rounded-chars.txt` を作る(下の手順の 1 つ目) |
+
+**丸ゴシックの作り直し**(`roundedChars.test.ts` が文字の欠けを知らせたとき。一覧と woff2 は必ず両方作り直す。テストが見るのは一覧だけ)
+
+1. `npm run font:chars`
+2. [MPLUSRounded1c-Bold.ttf](https://github.com/google/fonts/raw/main/ofl/mplusrounded1c/MPLUSRounded1c-Bold.ttf)(3.5 MB)を、リポジトリの外に取る
+3. 同じくリポジトリの外の Python 環境に道具を入れる: `python3 -m venv <場所> && <場所>/bin/pip install fonttools brotli`
+4. `<場所>/bin/pyftsubset <ttf の場所> --text-file=src/ui/fonts/rounded-chars.txt --flavor=woff2 --name-IDs='0,1,2,3,4,5,6,13,14' --output-file=src/ui/fonts/rounded-bold.woff2`
+
+使用条件は `src/ui/fonts/OFL.txt`(ビルドで `dist/assets/OFL.txt` に入る。`vite.config.ts`)。
 
 ## 10. いま守る決まり
 
@@ -114,6 +125,7 @@ src/
 - 作業マットの配色は `.screen` に `home-look` を付けた画面だけ(面の一覧・回路例・学ぶの一覧・ショップと、その上のシート)。遊ぶ画面・実験室・単元のカードには付けない。
 - 色は `styles/home.css` の変数で替え、部品の CSS に色を直に書かない。一覧のまとまりは枠線でなく塗りで分ける(残す細い線はシートの中だけ)。
 - 済んだ面・単元は静かに(緑の枠や丸を付けない)。ダークで絵の輪郭を白くしない(`--icon-edge`)。
+- 丸ゴシック(`--font-round`)は太字の役(題・見出し・ボタン・面の名前・数字)だけ。新しい太字の要素は `home.css` のセレクタの列に足す。説明の文・小さな注・利用者が付けた名前は `--font-body`。ボタンや見出しの文字を新しいファイルに書いたら、`ui/fonts/roundedChars.ts` の `UI_SOURCES` に足す。
 
 **規約の例外**
 - `stage*.json`・`stages.test.ts`・CSS の 400 行超えは以前からで、規約の対象外として扱う。
