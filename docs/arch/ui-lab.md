@@ -6,7 +6,8 @@
 
 #### 入口・状態・play 画面
 
-- 入口: パズル・学ぶの一覧のヘッダー(`homeHeader`)の `button[data-action="open-lab"]`「実験室」(電池と抵抗の回路の絵 `deskIcons.ts` の `labIcon()` + 文字。`aria-label="実験室"`。幅 559 px 以下は絵だけ。隣の `[data-action="open-shop"]`「ショップ」も店先の絵 `shopIcon()` で同じ作り(`.home-link`))。いつでも開ける。押すと `gotoStage(store, LAB_STAGE_ID)`。
+- 入口: パズル・学ぶの一覧の行き先のボタン(T370。`screens/homeNav.ts` の `homeNav(store, active: 'puzzle' | 'learn')` → `nav.home-nav`)の `button[data-nav="lab"][data-action="open-lab"]`「実験室」(LED の絵 `deskIcons.ts` の `navIcon('lab')` + 文字)。いつでも開ける。押すと `gotoStage(store, LAB_STAGE_ID)`。
+  - 行き先は同じ形の 4 つ(`button.home-nav-item[data-nav=puzzle|learn|lab|shop]`。ショップには `data-action="open-shop"` も。今いる所は `aria-current="page"`。絵は `navIcon(name: NavIconName)`)。`homeHeader(store, host, active)` がヘッダーの中と画面の下(`HomeHeader.bottomNav`。画面が `.screen` の最後に足す)に 1 つずつ作り、幅 760 px で片方だけを `styles/home.css` が見せる(隠す側は `display: none`)。下のバーの高さは `--home-nav-h`(安全域は別に足し、`.screen` の下の余白は 0)。はじめての案内のシートはバーの上に出す。
   - 実験室の「←」は `gotoHome`(開いたときのホームのタブへ)。設定・回路のファイル・問題にする・試しから戻るの入り直しは `reenterStage(store, id)`(`home` を変えない)。
 - `state.ts`: `gotoStage` は実験室のとき `save.lab.board` を `migrateLabBoard(board, save.lab.source)` と `fitLabBoard` に通して復元し(手持ちには合わせない)、保存がなければ `labInitialBoard()` で始める。`saveBoardNow` は `stageId === LAB_STAGE_ID` なら `saveLabBoard`。`replaceBoard(store, board)` は履歴に積まず今の盤面を差し替える。
 - `play.ts` は `stage.lab` で分ける: ヘッダーは「実験室」・「ヒント」・コストの目安なし。

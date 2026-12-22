@@ -13,18 +13,18 @@ export const INTRO_CARDS: readonly { title: string; text: string; targets: reado
   },
   {
     title: 'パズル',
-    targets: ['.home-tabs .home-tab:first-child'],
+    targets: ['[data-nav="puzzle"]'],
     text: 'ステージをクリアすると次が開きます。困ったら「ヒント」。',
   },
   {
     title: '学ぶ',
-    targets: ['.home-tabs .home-tab:last-child'],
+    targets: ['[data-nav="learn"]'],
     text: '電気の基本から、図と動く回路で少しずつ学べます。パズルのヒントからも開けます。',
   },
   {
     title: '実験室',
-    targets: ['[data-action="open-lab"]', 'button[aria-label="設定"]'],
-    text: '部品を自由に置いて、波形・FFT・音で確かめる場所です(右上の回路の絵のボタン)。クリアしたステージの回路例も開けます。',
+    targets: ['[data-nav="lab"]', 'button[aria-label="設定"]'],
+    text: '部品を自由に置いて、波形・FFT・音で確かめる場所です(「実験室」のボタン)。クリアしたステージの回路例も開けます。',
   },
 ];
 

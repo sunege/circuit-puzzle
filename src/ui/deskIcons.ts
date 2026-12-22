@@ -191,23 +191,44 @@ function pen(): Shape[] {
   ];
 }
 
-/** 電池と抵抗の回路: 角の丸い配線の輪の上にギザギザの抵抗、下に電池(長い極板と短い極板)。机の品ではなく、ヘッダーの実験室のボタンの絵。 */
-function simpleCircuit(): Shape[] {
+/*
+ * ホームの行き先の 4 つの絵(T370。塗りの絵。机の品ではない)。形は docs/spec/3.73-mock の NAV。
+ */
+const fill = (d: string, cls: string): Shape => s('path', { class: `${cls} di-edge`, d });
+
+/** パズル: 緑のジグソーの 1 片。 */
+function jigsaw(): Shape[] {
+  return [fill('M5 12 H14 C12 5 22 5 20 12 H28 V20 C36 18 36 28 28 26 V35 H5 V27 C12 29 12 19 5 21 Z', 'di-green')];
+}
+
+/** 学ぶ: 開いた本。左右のページに字の線。 */
+function openBook(): Shape[] {
   return [
-    line('M16.5 31 H7 Q3 31 3 27 V15 Q3 11 7 11 H9 M31 11 H33 Q37 11 37 15 V27 Q37 31 33 31 H23.5', 'di-line di-thick'),
-    line('M9 11 L11 6.5 L14.6 15.5 L18.2 6.5 L21.8 15.5 L25.4 6.5 L29 15.5 L31 11', 'di-line di-thick'),
-    line('M16.5 23 V39 M23.5 27 V35', 'di-line di-thick'),
+    fill('M3 10 H17 L20 12 L23 10 H37 V34 H23 L20 36 L17 34 H3 Z', 'di-accent'),
+    fill('M6 7 Q13 5 20 10 V32 Q13 28 6 30 Z', 'di-board'),
+    fill('M34 7 Q27 5 20 10 V32 Q27 28 34 30 Z', 'di-board'),
+    line('M10 13 L16 14.5 M10 18 L16 19.5 M10 23 L16 24.5 M30 13 L24 14.5 M30 18 L24 19.5', 'di-line di-ink'),
   ];
 }
 
-/** 店先: 波形の裾のひさしの下に、戸口と窓のある建物。机の品ではなく、ヘッダーのショップのボタンの絵。 */
-function storefront(): Shape[] {
+/** 実験室: LED と、そこから下へ出る配線。 */
+function ledLamp(): Shape[] {
   return [
-    line('M8 5 H32 L37 15 H3 Z', 'di-line di-thick'),
-    line('M3 15 a4.25 4.25 0 0 0 8.5 0 a4.25 4.25 0 0 0 8.5 0 a4.25 4.25 0 0 0 8.5 0 a4.25 4.25 0 0 0 8.5 0', 'di-line di-thick'),
-    line('M7 21 V35 H33 V21', 'di-line di-thick'),
-    line('M11.5 35 V26 H19 V35', 'di-line di-thick'),
-    rect(23, 25.5, 6, 5, 'di-none di-edge'),
+    line('M20 27 V31 H29 V27 M11 27 V34 H33 V24', 'di-line di-wire-red'),
+    fill('M12 22 V14 a8 8 0 0 1 16 0 V22 Z', 'di-yellow'),
+    rect(10, 22, 20, 5, 'di-metal di-edge', 1.5),
+    line('M16 14 a4 4 0 0 1 4 -4', 'di-line di-shine'),
+  ];
+}
+
+/** ショップ: 赤と白の縞のひさしの店。 */
+function awningShop(): Shape[] {
+  return [
+    rect(6, 17, 28, 19, 'di-board di-edge', 1),
+    rect(10, 23, 8, 13, 'di-wood di-edge', 1),
+    rect(22, 23, 9, 7, 'di-accent di-edge', 1),
+    fill('M7 5 H33 L37 15 a4.25 4.25 0 0 1 -8.5 0 a4.25 4.25 0 0 1 -8.5 0 a4.25 4.25 0 0 1 -8.5 0 a4.25 4.25 0 0 1 -8.5 0 Z', 'di-board'),
+    fill('M13.5 5 H20 V15 a4.25 4.25 0 0 1 -8.5 0 Z M26.5 5 H33 L37 15 a4.25 4.25 0 0 1 -8.5 0 Z', 'di-red'),
   ];
 }
 
@@ -306,14 +327,19 @@ export function deskKitIcon(id: string): SVGSVGElement {
   return svgOf(id, draw);
 }
 
-/** 実験室のボタンの回路の絵。 */
-export function labIcon(): SVGSVGElement {
-  return svgOf('lab-circuit', simpleCircuit);
-}
+/** ホームの行き先。 */
+export type NavIconName = 'puzzle' | 'learn' | 'lab' | 'shop';
 
-/** ショップのボタンの店先の絵。 */
-export function shopIcon(): SVGSVGElement {
-  return svgOf('shop-front', storefront);
+const NAV_ICONS: Readonly<Record<NavIconName, () => Shape[]>> = {
+  puzzle: jigsaw,
+  learn: openBook,
+  lab: ledLamp,
+  shop: awningShop,
+};
+
+/** ホームの行き先のボタンの絵。 */
+export function navIcon(name: NavIconName): SVGSVGElement {
+  return svgOf(`nav-${name}`, NAV_ICONS[name]);
 }
 
 /** ヘッダーの電卓・回路例・回路・設定のボタンの絵。 */

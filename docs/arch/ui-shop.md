@@ -65,7 +65,7 @@
 
 - 純粋な `ui/deskModel.ts`: `DESK_GOODS`、`deskItems(save): GoodDef[]`(全開放は 8 つ)。
 - 絵は `ui/deskIcons.ts` の `deskIcon(id): SVGSVGElement`(`svg.desk-icon[data-desk]`。知らない id は Error。色は `styles/desk.css` の `.di-*`)。
-- ホームの「パズル」のタブだけ、`screens/desk.ts` の `createDesk(store, host): { el; render(save); close(); destroy() }`(`section.desk`、1 段の帯。収まらない分は `.desk-items` の横スクロールで、続きがある端は `ui/trayScroll.ts` の `watchOverflow` が付ける `.more-left` / `.more-right` でぼかす)を `homeTabs` の下に置く。
+- ホームの「パズル」の一覧だけ、`screens/desk.ts` の `createDesk(store, host): { el; render(save); close(); destroy() }`(`section.desk`、1 段の帯。収まらない分は `.desk-items` の横スクロールで、続きがある端は `ui/trayScroll.ts` の `watchOverflow` が付ける `.more-left` / `.more-right` でぼかす)をヘッダー(行き先のボタンは `screens/homeNav.ts`。入口の節は ui-lab.md)の下に置く。
   - 飾りは `button.desk-item`(`aria-label` は名前)で、`.desk-items` の `.desk-shelf.left` / `.right` に分ける。
   - 1 つもなければ `button.desk-empty` の案内で、押すと `gotoShop`。
   - 一覧の両脇が空く PC 幅(`layout.ts` の `DESK_SIDE_QUERY`、`isDeskSide()`・`onDeskSideChange(listener) → unsubscribe`。CSS は `styles/desk.css` の同じ @media)では、`.desk` が `position: fixed` の全画面の格子(`pointer-events: none`)になり、左右の棚を #app の外の両脇に縦に置く。

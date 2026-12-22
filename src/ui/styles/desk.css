@@ -250,6 +250,7 @@
 .desk-icon .di-thick { stroke-width: 2.6; }
 .desk-icon .di-dim { stroke: var(--text-dim); }
 .desk-icon .di-light { stroke: rgb(255 255 255 / 0.6); stroke-width: 1.2; }
+.desk-icon .di-ink { stroke: #23272e; }
 .desk-icon .di-stem { stroke: #2f7d3a; stroke-width: 2; }
 .desk-icon .di-lcd-digit { stroke: #1c2a1c; stroke-width: 1.2; }
 .desk-icon .di-plate { stroke: var(--text-dim); stroke-width: 1.4; }

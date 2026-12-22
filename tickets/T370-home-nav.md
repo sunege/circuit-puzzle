@@ -28,3 +28,7 @@
 - 実験室・ショップ・遊ぶ画面のヘッダー、学ぶの一覧の中身(T372)
 
 ## 実装メモ
+- 学ぶの一覧はまだ `.home-look` でないので、`--home-star`・`--home-panel` は控え(`#d99a00`・`--surface-2`)付き。T372 で `home-look` を付けたら控えは外してよい。
+- 375 px で案内の強調ボタン(z-index 21)がシートの「とばす」に重なったので、760 px 未満では案内のシートを下のバーの上に出す(`--home-nav-h` 75 px)。
+- 学ぶの本・店の絵の字の線に `.di-ink` を desk.css に足した。`.home-link`・`.home-tab` の CSS は消した(learnList.css)。
+- iPhone 実機は未確認(バーは `env(safe-area-inset-bottom)` を高さと余白に足す書き方)。

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DESK_GOODS, DESK_KITS } from './deskModel';
-import { DESK_ICON_IDS, deskIcon, deskKitIcon, deskPlantIcon, headerIcon, labIcon, shopIcon, speakerIcon } from './deskIcons';
+import { DESK_ICON_IDS, deskIcon, deskKitIcon, deskPlantIcon, headerIcon, navIcon, speakerIcon } from './deskIcons';
 
 // テストは DOM なし(node)なので、createElementNS だけの小さな偽物で絵を組み立てる
 interface FakeEl {
@@ -86,22 +86,16 @@ describe('動かす部分の目印(T301)', () => {
   });
 });
 
-describe('labIcon', () => {
-  it('実験室の回路の絵は飾りの id には入らず、別に作れる', () => {
-    const svg = labIcon() as unknown as FakeEl;
-    expect(svg.tagName).toBe('svg');
-    expect(svg.getAttribute('viewBox')).toBe('0 0 40 40');
-    expect(svg.children.length).toBeGreaterThan(2);
-    expect(DESK_ICON_IDS).not.toContain(svg.getAttribute('data-desk'));
-  });
-});
-
-describe('shopIcon', () => {
-  it('店先の絵は飾りの id には入らず、別に作れる', () => {
-    const svg = shopIcon() as unknown as FakeEl;
-    expect(svg.getAttribute('viewBox')).toBe('0 0 40 40');
-    expect(svg.children.length).toBeGreaterThan(2);
-    expect(DESK_ICON_IDS).not.toContain(svg.getAttribute('data-desk'));
+describe('navIcon', () => {
+  it('行き先の 4 つは別々の塗りの絵で、飾りの id には入らない', () => {
+    const svgs = (['puzzle', 'learn', 'lab', 'shop'] as const).map((n) => navIcon(n) as unknown as FakeEl);
+    const ids = svgs.map((svg) => svg.getAttribute('data-desk'));
+    expect(ids).toEqual(['nav-puzzle', 'nav-learn', 'nav-lab', 'nav-shop']);
+    for (const svg of svgs) {
+      expect(svg.getAttribute('viewBox')).toBe('0 0 40 40');
+      expect(svg.children.some((c) => (c.getAttribute('class') ?? '').includes('di-edge'))).toBe(true);
+    }
+    for (const id of ids) expect(DESK_ICON_IDS).not.toContain(id);
   });
 });
 

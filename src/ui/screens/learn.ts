@@ -7,7 +7,6 @@ import { sumItems } from '../sectionNav';
 import { clearLearnFocus, gotoLearn } from '../state';
 import type { AppStore, MountScreen } from '../state';
 import { homeHeader } from './homeHeader';
-import { homeTabs } from './homeTabs';
 import { chapterCountText } from './learnModel';
 import { mountLesson } from './learnLesson';
 import { createSectionNav } from './sectionNavView';
@@ -85,18 +84,18 @@ function mountList(root: HTMLElement, store: AppStore): () => void {
   };
   renderList();
 
-  const header = homeHeader(store, () => screen);
+  const header = homeHeader(store, () => screen, 'learn');
   const screen = h(
     'div',
     { class: 'screen learn-screen learn-list-screen' },
     header.el,
-    homeTabs(store, 'learn'),
     // 目次と一覧(幅 900 px 以上は左右に、未満は目次のバーが上。T236)
     h('div', { class: 'stage-body' }, nav.el, list),
+    header.bottomNav,
   );
   root.append(screen);
 
-  // パズルの「学ぶ」からはその章の見出しを上に、単元から戻ったときはその単元の行を中ほどに(T236)。ホームのタブからは一番上
+  // パズルの「学ぶ」からはその章の見出しを上に、単元から戻ったときはその単元の行を中ほどに(T236)。ホームの行き先のボタンからは一番上
   const focus = store.getState().learn?.focus;
   if (focus) {
     clearLearnFocus(store);

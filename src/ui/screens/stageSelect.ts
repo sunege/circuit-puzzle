@@ -17,7 +17,6 @@ import { symbolIcon } from '../tray';
 import { customList } from './customList';
 import { createDesk } from './desk';
 import { homeHeader } from './homeHeader';
-import { homeTabs } from './homeTabs';
 import { lockIcon, starsView, thumbOf } from './stageCardParts';
 import { createSectionNav } from './sectionNavView';
 import { totalStars, worldNavItems, worldStars, worldStarsText } from '../worldNav';
@@ -162,22 +161,22 @@ export const mountStageSelect: MountScreen = (root, store) => {
   };
   renderList();
 
-  const header = homeHeader(store, () => screen);
+  const header = homeHeader(store, () => screen, 'puzzle');
   const desk = createDesk(store, () => screen);
   const screen = h(
     'div',
     { class: 'screen stage-select home-look' },
     header.el,
-    homeTabs(store, 'puzzle'),
     desk.el,
     banner,
     // 目次と一覧(幅 900 px 以上は左右に、未満は目次のバーが上。T235)
     h('div', { class: 'stage-body' }, nav.el, list),
+    header.bottomNav,
   );
   root.append(screen);
   header.showIntroIfNew(); // 新しいセーブだけ、はじめての案内(T279)
 
-  // 面から戻ったときは、その面のカードを画面の中ほどに出す(T205)。ホームのタブから来たときは合わせない
+  // 面から戻ったときは、その面のカードを画面の中ほどに出す(T205)。ホームの行き先のボタンから来たときは合わせない
   const focusId = store.getState().selectFocus;
   if (focusId !== undefined) {
     clearSelectFocus(store);
