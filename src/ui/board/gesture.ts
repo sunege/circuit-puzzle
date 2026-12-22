@@ -15,6 +15,7 @@ import { endMarkerDrag, startMarkerDrag, updateMarkerDrag } from './markerDrag';
 import { isEmptySelection, rectFromPoints, selectInRect } from './multiSelect';
 import { attachRightClickErase, commitErase, moveErase, startErase } from './eraseGesture';
 import { wirePlan } from './overlay';
+import type { AidDrag } from './touchAid';
 import type { Gesture, WireGesture } from './gestureTypes';
 import type { Selection } from './selection';
 import type { PinTool } from './testerMode';
@@ -35,6 +36,8 @@ export interface Gestures {
   trayDrag: TraySink['trayDrag'];
   /** 部品の移動中・パン中(選んだ部品のツールバーを隠す)。 */
   moving(): boolean;
+  /** 拡大鏡とガイド線を出すドラッグ(T375)。それ以外は null。 */
+  dragging(): AidDrag | null;
   /** マウスのホバーの印を付け直す(描き直しのあとに呼ぶ)。 */
   drawHover(): void;
   destroy(): void;
@@ -52,6 +55,7 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
   const placing = (): boolean => ctx.armed !== null || ctx.probeArmed; // 品物か測定点を「置く」状態(T90)
 
   let gesture: Gesture | null = null;
+  let trayMoving = false; // トレイからのドラッグ中(Gesture には入らない)
   const tap = createTapHandler(ctx, selection, tester, probes); // 動かさずに離したときの処理
   const hover = createHover(ctx);
   // 指が端に近い間の自動パン(部品・OUT の移動中・配線中だけ)
@@ -317,12 +321,24 @@ export function createGestures(ctx: InteractionCtx, selection: Selection, tester
   svg.addEventListener('pointercancel', onCancel);
   svg.addEventListener('pointerleave', hover.clear);
   const detachRightClick = attachRightClickErase(ctx, locked, (m) => selection.flash(m), toWorld, (at) => void selection.pasteAt(at));
+  const trayDrag = createTrayDrag(ctx, selection, { toWorld, insideSvg, fingers: () => touches.size });
+
+  const dragging = (): AidDrag | null => {
+    if (gesture?.kind === 'wire') return { kind: 'wire', wire: gesture };
+    if (gesture?.kind === 'drag') return { kind: 'part', partId: gesture.part.id };
+    if (gesture?.kind === 'marker') return { kind: 'marker', label: gesture.label };
+    return trayMoving ? { kind: 'tray' } : null;
+  };
 
   return {
     wiring: () => (gesture?.kind === 'wire' ? gesture : null),
     moving: () => gesture !== null && gesture.kind !== 'press' && gesture.kind !== 'wire',
+    dragging,
     drawHover: hover.draw,
-    trayDrag: createTrayDrag(ctx, selection, { toWorld, insideSvg, fingers: () => touches.size }),
+    trayDrag(key, phase, x, y) {
+      trayMoving = phase === 'move';
+      trayDrag(key, phase, x, y);
+    },
     destroy() {
       autoPan.stop();
       detachRightClick();

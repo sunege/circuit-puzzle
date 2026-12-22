@@ -15,6 +15,7 @@ import { createSelection } from './selection';
 import { selectableForRepair } from './repair';
 import { createTesterMode } from './testerMode';
 import type { PinTool } from './testerMode';
+import { createTouchAid } from './touchAidLayer';
 import { createScopeMode } from './scopeMode';
 import type { ScopePins } from '../scopeModel';
 import { lastClip } from '../lastClip';
@@ -152,6 +153,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
   };
   const probes = createProbeEdit(ctx, selection.flash);
   const gestures = createGestures(ctx, selection, pinTool, probes);
+  const touchAid = createTouchAid(svg); // 指のドラッグの拡大鏡とガイド線(T375)
 
   function render(): void {
     const board = ctx.present();
@@ -170,6 +172,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       board,
       shown,
     );
+    touchAid.draw(gestures.dragging(), { stage, board, shown, ghost: ctx.ghost, markerGhost: ctx.markerGhost });
     scope.draw();
     tester.draw(shown);
     gestures.drawHover();
@@ -267,6 +270,7 @@ export function createBoardInteraction(opts: InteractionOptions): BoardInteracti
       gestures.trayDrag(key, phase, x, y);
     },
     destroy() {
+      touchAid.destroy();
       gestures.destroy();
       window.removeEventListener('keydown', selection.onKey);
       probes.destroy();

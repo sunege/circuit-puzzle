@@ -1,0 +1,25 @@
+/* 指のドラッグの拡大鏡とガイド線(T375)。拡大鏡の大きさと左右の位置は board/loupe.ts が決める */
+
+.board-svg .touch-guide {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-opacity: 0.65;
+  stroke-dasharray: 6 5;
+  pointer-events: none;
+}
+
+.touch-loupe {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  left: 0;
+  z-index: 15; /* ヘッダー・全画面のグラフより上、シートとダイアログ(20)より下 */
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 0 0 2px var(--accent), 0 4px 12px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+.touch-loupe[hidden] {
+  display: none;
+}

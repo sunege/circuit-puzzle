@@ -56,6 +56,15 @@ function wiringShapes(g: WireGesture, board: BoardState, stage: StageDef): SVGEl
   return out;
 }
 
+/** 指のドラッグの間のガイド線(T375)。置き先の列と行を通って、盤の端(bounds)まで引く。 */
+export function guideShapes(cols: readonly number[], rows: readonly number[], bounds: Rect): SVGElement[] {
+  const line = (x1: number, y1: number, x2: number, y2: number): SVGElement => s('line', { x1, y1, x2, y2, class: 'touch-guide' });
+  return [
+    ...cols.map((x) => line(x * CELL, bounds.y, x * CELL, bounds.y + bounds.h)),
+    ...rows.map((y) => line(bounds.x, y * CELL, bounds.x + bounds.w, y * CELL)),
+  ];
+}
+
 export interface OverlayState {
   selected: string | null;
   selectedWire: string | null;
