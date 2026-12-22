@@ -96,14 +96,14 @@ export interface BoardTools {
  * ボタンのクリックを interaction につなぐ。テスターを切ってもピンは残り、
  * 「2 点の差」は刺したままの間も状態の行に出す(T123)。
  * setTesterRow(show, diff): 状態の行のテスターの文字。onTesterOn: 道具の行でピンを立てる状態(テスター・オシロ)にしたとき。
- * onScopeSync: ボタンの見た目を直すたびに(オシロの状態の行の案内を直す。T257)。
+ * onSync: ボタンの見た目を直したあとに毎回(オシロの状態の行の案内 T257・「道具」の字 T374)。
  */
 export function attachBoardTools(
   buttons: BoardToolButtons,
   interaction: BoardInteraction,
   setTesterRow: (show: boolean, diff: string | null) => void,
   onTesterOn?: () => void,
-  onScopeSync?: () => void,
+  onSync?: () => void,
 ): BoardTools {
   let testerDiff: string | null = null;
   // ピンを立てる間は案内か差を、刺したままの間は差だけを出す
@@ -133,7 +133,6 @@ export function attachBoardTools(
       button.setAttribute('aria-pressed', String(on));
     }
     buttons.paste.disabled = !interaction.canPaste();
-    onScopeSync?.();
     if (buttons.probe) {
       const on = interaction.isProbeArmed();
       buttons.probe.classList.toggle('on', on);
@@ -141,6 +140,7 @@ export function attachBoardTools(
       buttons.probe.disabled = !on && !interaction.canAddProbe();
       buttons.probe.title = buttons.probe.disabled ? '測定点は 3 つまでです' : '測定点を足す(3 つまで)';
     }
+    onSync?.();
   };
   const setTester = (on: boolean): void => {
     if (on) interaction.setTool(null);

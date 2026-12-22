@@ -13,7 +13,6 @@ import { renderBoard } from '../board/render';
 import { createViewport } from '../board/viewport';
 import { grantedMessage } from '../granted';
 import { debutCardType } from '../partCards';
-import { onWideChange } from '../layout';
 import { createCostLine, showsCost } from '../costLine';
 import { boardWarningText } from '../measure';
 import { setMeasureHook } from '../devHooks';
@@ -24,6 +23,7 @@ import type { MountScreen } from '../state';
 import { mountTray } from '../tray';
 import { s } from '../board/svg';
 import { createGraphToggle } from './graphToggle';
+import { createCompactPlay } from './compactPlay';
 import { createBoardTop } from './playBoardTop';
 import { currentDraft } from '../customDraftStore';
 import { mountCustomMaker } from './customMaker';
@@ -130,6 +130,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const side = h('div', { class: 'play-side sheet-dock' }, graph, trayEl);
   const screen: HTMLElement = h('div', { class: stage.lesson ? 'screen play lesson' : 'screen play' }, header, main, side);
   root.append(screen);
+  const compact = createCompactPlay({ enabled: !stage.lesson, screen, graph, graphSvg, runButton, toggle, gtoggle, undo, redo, tools, toolButtons, tray: trayEl }); // 狭い画面の配置(T374)
   // 実験室だけ: 境界のつまみと全画面(T212)
   const frame = stage.lab ? createLabGraphFrame({ screen, side, graph, graphBody, ensureOpen: () => gtoggle.set(true) }) : null;
   if (frame) graphHead.insertBefore(frame.fullButton, toggle);
@@ -172,10 +173,6 @@ export const mountPlay: MountScreen = (root, store) => {
   /** 部品カード(初登場の面・トレイの「? 説明」・固定部品のタップ。T62)。 */
   const openCard = (type: PartType): void => openOverlay(() => openPartCard(screen, type));
   helpButton.addEventListener('click', () => openInfo('操作', shortcutHelpBody(), 'help'));
-  // 広い画面ではグラフを畳まない(開閉ボタンは CSS で隠す)
-  const stopWide = onWideChange((wide) => {
-    if (wide && !gtoggle.isOpen()) toggle.click();
-  });
 
   // 再計算: 盤面が変わるたびに評価し直す(検証エラー・ショートの警告・試しの線のため)。連続操作中は 1 フレーム 1 回にまとめる(evalScheduler)。
   // 出力の線とクリアは「出力」で測定したときだけ(measureController)
@@ -228,9 +225,8 @@ export const mountPlay: MountScreen = (root, store) => {
     getPresent: presentBoard,
     onChange: () => (coach.update(), csv?.sync(), ampSound?.sync(), answer?.measured(), scopeTool?.sync()),
     evaluate: (b) => evals.peek(b),
-    ensureGraphOpen: () => {
-      if (!gtoggle.isOpen()) toggle.click();
-    },
+    ensureGraphOpen: () => gtoggle.set(true),
+    onPlaybackClose: () => compact.notify('close'),
     onPass: clears.pass,
   });
   // はじめの案内(面 1 でまだクリアしていないときだけ。T63)
@@ -273,7 +269,7 @@ export const mountPlay: MountScreen = (root, store) => {
     svg,
     boardBounds(view.cols, view.rows),
     () => contentBounds(store.getState().play?.history.present ?? EMPTY_BOARD, stageMarkers(stage, store.getState().play?.history.present), view.cols, view.rows),
-    { fitInsets: () => ({ bottom: Math.max(0, board.getBoundingClientRect().bottom - corner.getBoundingClientRect().top) }) },
+    { fitInsets: () => ({ bottom: compact.toolsOpen() ? 0 : Math.max(0, board.getBoundingClientRect().bottom - corner.getBoundingClientRect().top) }) },
   );
   fit.addEventListener('click', () => viewport.fit());
   zoomIn.addEventListener('click', () => viewport.zoomBy(ZOOM_STEP));
@@ -310,7 +306,7 @@ export const mountPlay: MountScreen = (root, store) => {
   coach.update();
   scopeTool?.attach(interaction);
   // テスターの「2 点の差」と案内は状態の行に出す
-  const boardTools = attachBoardTools(toolButtons, interaction, status.setTester, () => { if (!measure.playback()) measure.stopFlow(); }, () => scopeTool?.sync()); // 再生の行のテスターは流れを止めない
+  const boardTools = attachBoardTools(toolButtons, interaction, status.setTester, () => { if (!measure.playback()) measure.stopFlow(); }, () => (scopeTool?.sync(), compact.sync())); // 再生の行のテスターは流れを止めない
   tray = mountTray(trayBody, stage, () => store.getState().play?.history.present ?? EMPTY_BOARD, interaction, {
     getSave: () => store.getState().save,
     openCard,
@@ -367,6 +363,7 @@ export const mountPlay: MountScreen = (root, store) => {
     history.sync();
     const present = state.play?.history.present;
     if (!present || present === prev.play?.history.present) return;
+    compact.notify('edit');
     interaction.render();
     tray?.update();
     cost?.update(present);
@@ -377,7 +374,7 @@ export const mountPlay: MountScreen = (root, store) => {
   return () => {
     stopMaker?.();
     detachKeys();
-    stopWide();
+    compact.destroy();
     frame?.destroy();
     banner.destroy(), livePanel?.destroy(), csv?.destroy(), voice?.destroy(), puzzleHead?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
     status.destroy(), goalBar.destroy();

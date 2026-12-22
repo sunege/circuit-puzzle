@@ -111,6 +111,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
       opts.onSwitchTime?.(stage.durationS);
       opts.onPlayback?.(null);
       follow.request(stage.durationS);
+      opts.onPlaybackClose?.();
     },
   });
   // スペクトルの区間が時刻のまわりのとき、時刻に合わせて描き直す(T278。1 回目の掃引の間も)
@@ -301,6 +302,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
     const present = opts.getPresent();
     const ev = opts.evaluate(present);
     if (!canMeasure(ev)) return;
+    opts.ensureGraphOpen();
     const next: Measurement = { board: present, evaluation: ev };
     trend = measureTrend(stage, measurement, next);
     measurement = next;
@@ -324,13 +326,11 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
         conclude();
         return;
       }
-      opts.ensureGraphOpen();
       lock(true);
       refresh(undefined, true);
       holdPass(PASS_HOLD_REDUCED_MS);
       return;
     }
-    opts.ensureGraphOpen();
     lock(true);
     setHead('測定中…', 'fresh');
     playback.begin(draw('reserve', 'fresh'));

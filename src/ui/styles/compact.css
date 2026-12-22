@@ -1,0 +1,163 @@
+/* 狭い画面のプレイ画面(T374): 道具を見出しの 1 行にまとめ、編集中のグラフを帯に縮めて盤を広くする。
+   .compact・.graph-big・.tools-open は screens/compactPlay.ts が付ける(広い画面と単元の面では付かない)。
+   帯のセレクタは、鍵盤のパネルの .graph-body の高さ(livePanel.css)に勝つ強さにしてある */
+
+/* ---- 見出し行(高さ 52 px) ---- */
+.screen.compact .graph-head {
+  padding: 4px var(--space-2);
+}
+
+.screen.compact:not(.graph-big) .graph-head {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.compact-bar {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+
+.compact-bar .btn.board-tool {
+  --tool-w: 44px;
+}
+
+.compact-dots {
+  font-size: 13px;
+  line-height: 22px;
+  letter-spacing: 1px;
+}
+
+.btn.compact-more.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.screen.compact.graph-big .compact-bar,
+.screen.compact:not(.graph-big) .graph-head > :not(.graph-run, .compact-bar, .graph-toggle) {
+  display: none;
+}
+
+.screen.compact.graph-big .graph-toggle {
+  margin-left: auto;
+}
+
+/* 再生の行が出ている間は、道具の行を開けない(テスターは再生の行にある) */
+.screen.compact:has(.board-corner.playback) .compact-more {
+  visibility: hidden;
+}
+
+/* ---- 編集中のグラフの帯: 枠の中(波形と縦軸の数字)だけを見せる ---- */
+.screen.play.compact:not(.graph-big) .graph-area > .graph-body {
+  --band-h: 64px; /* compactPlay.ts の BAND_PX と同じ */
+  height: var(--band-h);
+  margin-top: 0;
+}
+
+.screen.compact:not(.graph-big) .graph-body > .graph-svg {
+  flex: none;
+  height: var(--band-svg-h, 110px);
+  margin-top: var(--band-shift, -21px);
+}
+
+.screen.play.compact:not(.graph-big) .graph-body > :not(.graph-svg, .graph-status-full) {
+  display: none;
+}
+
+/* 状態の行は帯の上端に重ねる(中身が出ても盤の高さを変えない) */
+.screen.compact:not(.graph-big) .graph-status {
+  position: relative;
+  z-index: 3;
+  margin: 0 var(--space-2) -22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: color-mix(in srgb, var(--home-scr) 88%, transparent);
+}
+
+.screen.compact:not(.graph-big) .graph-status:empty {
+  visibility: hidden;
+}
+
+/* 手がかりの全文は帯の中で縦にスクロールする */
+.screen.compact:not(.graph-big) .graph-status-full {
+  max-height: 100%;
+  overflow-y: auto;
+  z-index: 4;
+}
+
+/* 論理の面: タイミングチャートは段が多く帯に入らないので、編集中は帯も真理値表も出さない。
+   状態の行はトレイの上端(コストの目安)に、手がかりの全文はトレイに重ねる */
+.screen.compact:not(.graph-big) .logic-panel,
+.screen.compact:not(.graph-big) .graph-area:has(> .logic-panel) .graph-svg {
+  display: none;
+}
+
+.screen.play.compact:not(.graph-big) .graph-area:has(> .logic-panel) > .graph-body {
+  height: 0;
+  min-height: 0 !important; /* timingToggle.ts が段の数で書く高さより優先する */
+  margin-bottom: 0;
+  overflow: visible;
+}
+
+.screen.compact:not(.graph-big) .graph-area:has(> .logic-panel) .graph-status {
+  background: var(--home-panel);
+}
+
+.screen.compact:not(.graph-big) .graph-area:has(> .logic-panel) .graph-status-full {
+  max-height: none;
+}
+
+/* ---- 盤の道具の行: 「道具」を押したときだけ、盤の下端に 1 行で ---- */
+.screen.compact:not(.tools-open) .board-tools:not(.transport) {
+  display: none;
+}
+
+.screen.compact .board-tools:not(.transport) {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+/* 戻す・やり直すは見出し行にあるので、再生の間に下端の行へ移る残り(全消去)は出さない(空の行の高さも取らない) */
+.screen.compact .board-corner.playback .board-bar {
+  display: none;
+}
+
+/* 隠れている「外す」のぶんの高さを取らない */
+.screen.compact:not(.tools-open) .board-corner:not(.playback) {
+  padding-top: 0;
+}
+
+.screen.compact:not(.tools-open) .board-corner:not(.playback) .short-warning {
+  margin-bottom: 0;
+}
+
+/* ---- トレイ ---- */
+/* 故障の面は部品のボタンがないので、空の 2 段を出さない */
+.screen.compact .tray:has(.tray-fault),
+.screen.compact .tray:has(.tray-fault) > .tray-body {
+  min-height: 0;
+}
+
+.screen.compact .tray-body:has(.tray-fault) .types-scroller {
+  display: none;
+}
+
+/* 背の低い画面は部品のボタンを 1 段にして横にスクロールする */
+@media (max-height: 620px) {
+  .screen.compact .tray-types {
+    grid-template-rows: var(--tap);
+  }
+
+  .screen.compact .tray > .tray-body {
+    min-height: var(--tap);
+  }
+
+  /* 段の多い論理の面で盤の高さが 0 になり、再生の行が目標の文に重なるのを防ぐ(表は中でスクロールする) */
+  .screen.compact .logic-body {
+    max-height: 34px;
+  }
+}

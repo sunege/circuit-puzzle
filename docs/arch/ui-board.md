@@ -23,7 +23,7 @@
 - `dom.ts`: `h(tag, attrs, ...children)`。要素を作る小さなヘルパ。
 - `screens/play.ts` のクラス名:
   - `.header`、`.goal`(目標の帯。`screens/goalBar.ts` の `createGoalBar(stage, onDetail): { el; destroy() }`。`.goal-text` に短い目標 `goalLine(stage)`(brief ?? goal)を 2 行まで、右端の「詳細」`.goal-more` で目標の全文 goal を下端のシートに(部品セットの面は目標文の下に「この面の部品」の一覧 `kitLines`)。「詳細」は `hasGoalDetail(stage)`(brief が goal と違う)なら常に、そうでなければ文がはみ出すときだけ(ResizeObserver)出す。文のタップも「詳細」と同じ)、`.board-area`(残りの高さを使う。上端中央に知らせのバナー `.board-banner`)。
-  - `.graph-area`: 見出し行 `.graph-head`(左に「▶ 出力」`.graph-run`・測定結果 `.graph-info`・右端に開閉 `.graph-toggle`)/ 状態の行 `.graph-status` / `.graph-body`。`.collapsed` で状態の行と本体を畳む。開閉状態は play 画面のローカル変数。
+  - `.graph-area`: 見出し行 `.graph-head`(左に「▶ 出力」`.graph-run`・測定結果 `.graph-info`・右端に開閉 `.graph-toggle`)/ 状態の行 `.graph-status` / `.graph-body`。`.collapsed` で状態の行と本体を畳む(狭い画面の単元の面だけ。ほかの狭い画面は下の「狭い画面のプレイ画面」)。開閉状態は play 画面のローカル変数。
   - `.tray`: 1 行目にコストの目安 `.tray-cost`、2 行目に部品トレイ `.tray-body`。部品を選んでいる間も出したまま。選んだ部品の操作は盤の上のツールバー `.part-toolbar`。
 - 盤の下端の元に戻す/やり直す/全消去は 8.4。道具の行 `.board-tools` の並びは 表示・測定・履歴(`.history-group`)・編集。幅が足りないと 2 段になり、下の段が履歴と編集(`.history-edit`)。実験室の「測定点」(アイコン付きの `.board-probe`)はテスターグループ(`.tester-group`)の中、テスター・オシロの横に並ぶ。再生の行に変わる間は履歴を `.board-bar` の左へ移して押せるままにする(`playbackController.ts`。「測定点」は隠す)。
 - `styles/`: 入口は `styles/index.css`(`main.ts` が読み込む)。**`@import` の順を入れ替えない**(後勝ちの上書きがある)。順序は `index.css` を見る。主題がまたがる規則もあるので、セレクタは grep で探す。新しい規則は、上書きしたい規則より後のファイルに足す。
@@ -42,6 +42,16 @@
 - テスター中、ピンを立てられない所(空き地。ブラックボックスの中は除く)を動かさずに離すと、`tapGesture.ts` がテスターをオフにして `onToolChange()` で知らせる(ピンは残す・トーストなし。ドラッグ=パンでは切れない)。
 - キー操作は `screens/playKeys.ts` の `attachPlayKeys(actions) → detach`(元に戻す・やり直す・`T` テスター・`+`/`=`/`;` 拡大・`-` 縮小・`F` 回路に合わせる・`Enter` 出力)。入力欄にフォーカスがあるとき、`isBlocked()`(シート・ダイアログが開いている・全消去の確認中・測定の演出中)のときは効かない。`Enter` はボタン・`role=button` にフォーカスがあるときはそちらに任せる。`SHORTCUTS`(ボタンの `title` の表記)と `shortcutHelpBody()`(「? 操作」のシートの本文)。
 - マウスのホバー(`board/hover.ts` の `createHover(ctx)`、gesture が使う): ボタンを押していないマウスの移動で `pickTarget` し、接続点・配線は `.hover-pointer`、部品の本体は `.hover-grab`(テスター中は pointer)を svg に付け、接続点には輪 `.hover-point` を重ねる。描き直しのたびに `drawHover()` で付け直す。トレイで品物を選んでいる間と、押したとき・盤の外に出たときは消す。
+
+#### 狭い画面のプレイ画面(T374)
+
+- 広い画面でなく、単元の面でもないとき、`.screen.play` に `.compact` が付く。配置と状態は `screens/compactPlay.ts` の `createCompactPlay({ enabled, screen, graph, graphSvg, runButton, toggle, gtoggle, undo, redo, tools, toolButtons, tray }): { notify(event); sync(); toolsOpen(); destroy() }`、見た目は `styles/compact.css`(`index.css` の最後)。
+- **見出し行**(52 px): 戻す・やり直す・消すを `.compact-bar` へ移し、「道具」`.compact-more` を足す。幅の条件が変わったら(`onWideChange`)元の場所へ戻す。グラフの広い画面での開き直しもここが受け持つ。
+- **「道具」**: `.tools-open` の間だけ `.board-tools` を盤の下端に 1 行で出す。オンの道具(テスター・オシロ・測定点・範囲の `aria-pressed`)があれば字が「測定中」などになり、押すとその道具のボタンを押す。`sync()` は `attachBoardTools` の `onSync` から呼ぶ。「全体」はこの行の高さを除かずに合わせる(`toolsOpen()`)。
+- **グラフの大小**: 大きい間だけ `.graph-big`。`notify('open' | 'toggle' | 'close' | 'edit' | 'tray')` → `screens/compactModel.ts` の `nextGraphBig(big, event, full)`(純粋。全画面の間は帯に戻さない)。`graphToggle.ts` の `delegate({ isOpen, set } | null)` で開閉を大小に置き換えるので、`gtoggle.set(true)`(`ensureGraphOpen`・全画面の `ensureOpen`)はどの配置でも「見えるようにする」。
+- **帯**(64 px): svg を描くたびに(`MutationObserver`)`.g-frame` の位置から `bandGraphSize(bandH, svgH, frameTop, frameBottom)` で svg の高さとずらす量を求め、`--band-svg-h`・`--band-shift` に書く。枠を `.g-frame` で描かないグラフを足すと合わない。
+- 論理の面は帯も真理値表も出さず、状態の行はトレイの上端に重ねる。故障の面は空のトレイの 2 段を出さない。高さ 620 px 以下はトレイを 1 段、真理値表を 34 px にする。
+- 再生の行へ移る履歴の入れ物は `.compact` では CSS で隠す(中は全消去だけ。`playbackController.ts` は配置を知らない)。
 
 ### 8.2 盤面の描画とズーム
 

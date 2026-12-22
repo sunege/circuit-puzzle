@@ -34,8 +34,10 @@ export interface MeasureControllerOptions {
   getPresent(): BoardState;
   /** 盤面の評価(同じ盤面ならキャッシュを返してよい)。 */
   evaluate(board: BoardState): Evaluation;
-  /** グラフを畳んでいたら開く。 */
+  /** 「出力」・「▶ 発音」で測れたとき、グラフを畳んで(帯に縮めて)いたら開く。 */
   ensureGraphOpen(): void;
+  /** 再生の行を ✕ か Esc で閉じた(盤の編集で閉じたときは呼ばない。T374)。 */
+  onPlaybackClose?(): void;
   /** 合格した(帯の光と「一致!」を見せたあと)。クリアの記録と結果シートを出す。 */
   onPass(measurement: Measurement): void;
   /** グラフの見せ方(全体 / 判定区間の拡大)。 */
