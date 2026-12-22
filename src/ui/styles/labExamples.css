@@ -18,6 +18,18 @@
   background: var(--surface);
 }
 
+/* 札は名前の上に置き、名前にカードの幅を全部使う(横に並べると狭い画面で「いちばん小…」に切れる)。
+   間の 10px は、右上の ★(下端がカードの上から 40px)に名前がかからないぶん */
+.lab-ex-card.sample .stage-card-head {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lab-ex-card.sample .stage-name {
+  flex: none;
+  align-self: stretch;
+}
+
 .lab-ex-body {
   flex: 1;
   display: flex;
@@ -217,10 +229,6 @@
 
 .lab-ex-item > .stage-card {
   flex: 1;
-}
-
-.lab-ex-item:has(.lab-ex-star) > .sample .stage-card-head {
-  padding-right: 34px;
 }
 
 .lab-ex-star {
