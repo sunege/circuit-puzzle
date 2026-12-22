@@ -19,7 +19,7 @@ export const mountShop: MountScreen = (root, store) => {
 
   const screen = h(
     'div',
-    { class: 'screen shop' },
+    { class: 'screen shop home-look' },
     h('header', { class: 'header' }, back, h('h1', { class: 'header-title' }, 'ショップ'), coins.el),
     h(
       'div',

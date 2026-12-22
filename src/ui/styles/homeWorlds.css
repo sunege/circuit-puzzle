@@ -1,31 +1,29 @@
 /*
- * ワールドの目次と見出し(T371)。`.home-look` の画面(パズルの一覧・回路例)だけ。寸法は docs/spec/3.73-mock。
+ * ワールドの目次と見出し(T371)。目次は学ぶの一覧の章にも使う(絵がないので番号だけ)。寸法は docs/spec/3.73-mock。
  * 目次の置き方(900 px で縦横が入れ替わる)は sectionNav.css。ここでは線をなくして塗りで見せる。
  */
 
 /* ---- 目次(狭い画面: 絵の下に番号のチップを横に並べる) ---- */
-.home-look .section-nav {
+.section-nav {
   gap: 4px;
   padding: 0 12px 8px;
-  border: 0;
-  background: transparent;
 }
 
-.home-look .section-nav-total {
+.section-nav-total {
   color: var(--text-dim);
   font-weight: 500;
 }
 
-.home-look .section-nav-total .stage-star {
+.section-nav-total .stage-star {
   vertical-align: -4px;
 }
 
 /* 絵のある目次は、狭い画面では合計を出さない(チップを広く使う) */
-.home-look .section-nav:has(.section-nav-icon) .section-nav-total {
+.section-nav:has(.section-nav-icon) .section-nav-total {
   display: none;
 }
 
-.home-look .section-nav-item {
+.section-nav-item {
   min-width: 44px;
   height: 44px;
   padding: 0 4px;
@@ -34,97 +32,90 @@
   background: transparent;
 }
 
-.home-look .section-nav-item:has(.section-nav-icon) {
+.section-nav-item:has(.section-nav-icon) {
   height: 52px;
 }
 
-.home-look .section-nav-line {
+.section-nav-line {
   flex-direction: column;
   align-items: center;
   gap: 0;
 }
 
-.home-look .section-nav-icon {
+.section-nav-icon {
   order: -1;
   display: flex;
 }
 
-.home-look .section-nav-icon .desk-icon {
+.section-nav-icon .desk-icon {
   width: 28px;
   height: 28px;
 }
 
-.home-look .section-nav-item .section-nav-no {
+.section-nav-item .section-nav-no {
   color: var(--text-dim);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-.home-look .section-nav-icon + .section-nav-title,
-.home-look .section-nav-icon ~ .section-nav-mark {
+.section-nav-icon + .section-nav-title,
+.section-nav-icon ~ .section-nav-mark {
   font-size: var(--font-s);
 }
 
-.home-look .section-nav-item:has(.section-nav-icon) .section-nav-no {
+.section-nav-item:has(.section-nav-icon) .section-nav-no {
   font-size: 11px;
   line-height: 1.2;
 }
 
-.home-look .section-nav-item:hover:not(.active) {
+.section-nav-item:hover:not(.active) {
   background: var(--home-panel);
 }
 
-.home-look .section-nav-item.active {
+.section-nav-item.active {
   background: var(--surface);
   color: var(--text);
 }
 
-.home-look .section-nav-item.active .section-nav-no {
+.section-nav-item.active .section-nav-no {
   color: var(--text);
   font-weight: 700;
 }
 
-.home-look .section-nav-item:focus-visible {
+.section-nav-item:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
 /* まだ開いていない項目: 全体を薄くせず、絵を灰色・字を控えめにする */
-.home-look .section-nav-item.locked {
-  opacity: 1;
-}
-
-.home-look .section-nav-item.locked .desk-icon {
+.section-nav-item.locked .desk-icon {
   filter: grayscale(1);
   opacity: 0.45;
 }
 
-.home-look .section-nav-bar {
-  display: none;
-}
-
 /* ---- 目次(広い画面: 1 行に番号・絵・題・数) ---- */
 @media (min-width: 900px) {
-  .home-look .section-nav {
+  .section-nav {
     width: 264px;
     gap: 2px;
     padding: 0 8px 16px 16px;
     scrollbar-width: none;
   }
 
-  .home-look .section-nav .section-nav-total,
-  .home-look .section-nav:has(.section-nav-icon) .section-nav-total {
+  .section-nav .section-nav-total,
+  .section-nav:has(.section-nav-icon) .section-nav-total {
     display: block;
     padding: 4px 8px 8px;
+    font-size: var(--font-m);
   }
 
-  .home-look .section-nav-total b {
+  .section-nav-total b {
     color: var(--text);
     font-size: 18px;
   }
 
-  .home-look .section-nav-item,
-  .home-look .section-nav-item:has(.section-nav-icon) {
+  .section-nav-item,
+  .section-nav-item:has(.section-nav-icon) {
     flex-direction: row;
     align-items: center;
     gap: 9px;
@@ -133,58 +124,60 @@
     padding: 4px 10px 4px 8px;
   }
 
-  .home-look .section-nav-line {
+  .section-nav-line {
     flex: 1;
     flex-direction: row;
+    justify-content: flex-start;
     gap: 9px;
+    font-size: var(--font-s);
   }
 
-  .home-look .section-nav-icon {
+  .section-nav-icon {
     order: 0;
   }
 
-  .home-look .section-nav-item .section-nav-no,
-  .home-look .section-nav-item:has(.section-nav-icon) .section-nav-no {
+  .section-nav-item .section-nav-no,
+  .section-nav-item:has(.section-nav-icon) .section-nav-no {
     flex: none;
     width: 17px;
     font-size: 13px;
     text-align: right;
   }
 
-  .home-look .section-nav-title {
+  .section-nav-title {
     font-size: 14px;
     font-weight: 700;
   }
 
-  .home-look .section-nav-item.locked .section-nav-title {
+  .section-nav-item.locked .section-nav-title {
     color: var(--text-dim);
     font-weight: 500;
   }
 
-  .home-look .section-nav-sub {
+  .section-nav-sub {
     font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
 
-  .home-look .section-nav-item .section-nav-stat {
+  .section-nav-item .section-nav-stat {
     color: var(--text-dim);
   }
 
-  .home-look .section-nav-item.complete .section-nav-stat {
+  .section-nav-item.complete .section-nav-stat {
     color: var(--text);
+    font-weight: 600;
   }
 
-  /* 印は錠前だけ(数の代わり) */
-  .home-look .section-nav-item:not(.locked) .section-nav-mark,
-  .home-look .section-nav-item.locked .section-nav-sub {
+  /* 鍵の項目は数の代わりに錠前 */
+  .section-nav-item.locked .section-nav-sub {
     display: none;
   }
 
-  .home-look .section-nav-item .section-nav-mark {
+  .section-nav-item .section-nav-mark {
     color: var(--text-dim);
   }
 
-  .home-look .section-nav-mark .stage-lock-svg {
+  .section-nav-mark .stage-lock-svg {
     display: block;
     margin: 0;
   }

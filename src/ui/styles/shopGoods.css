@@ -1,9 +1,4 @@
 /* ---- ショップの「道具・飾り」の棚(T185) ---- */
-.shop-goods-icon {
-  font-size: 20px;
-  line-height: 24px;
-}
-
 .goods-shelf {
   display: flex;
   flex-direction: column;
@@ -56,15 +51,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.good-card.using {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  padding: var(--space-3);
+  background: var(--surface);
+  border-radius: 16px;
 }
 
 .good-swatch {
@@ -167,14 +156,18 @@
   min-width: 96px;
 }
 
+.good-main {
+  border: 0;
+}
+
 .good-main:disabled {
   opacity: 0.55;
   cursor: default;
 }
 
+/* 使っている見た目は、ボタンの塗りと文字で示す(カードに枠は付けない) */
 .good-main[aria-pressed='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
   font-weight: 700;
 }
 
@@ -182,7 +175,7 @@
   align-self: center;
   font-size: 11px;
   color: var(--text-dim);
-  border: 1px solid var(--border);
+  background: var(--home-panel);
   border-radius: 999px;
   padding: 0 var(--space-2);
 }

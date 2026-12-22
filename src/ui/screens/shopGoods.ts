@@ -105,7 +105,6 @@ export function createGoodsShelf(store: AppStore): GoodsShelf {
       tag.hidden = st.tag === null;
       sellBtn.textContent = st.sell === null ? '' : `売る(+${st.sell})`;
       sellBtn.hidden = st.sell === null;
-      el.classList.toggle('using', st.action === 'using');
     };
     return { good, el, render };
   });

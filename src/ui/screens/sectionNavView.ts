@@ -51,14 +51,13 @@ function itemButton(it: SectionNavItem, opts: SectionNavOptions, onPick: (id: nu
       h('span', { class: 'section-nav-no' }, it.no ?? String(it.id)),
       opts.icon ? h('span', { class: 'section-nav-icon' }, opts.icon(it)) : null,
       h('span', { class: 'section-nav-title' }, it.title),
-      it.locked ? h('span', { class: 'section-nav-mark' }, lockIcon()) : it.complete ? h('span', { class: 'section-nav-mark' }, '✓') : null,
+      it.locked ? h('span', { class: 'section-nav-mark' }, lockIcon()) : null,
     ),
     h(
       'span',
       { class: 'section-nav-sub' },
       h('span', { class: 'section-nav-stat' }, opts.statText(it)),
     ),
-    h('span', { class: 'section-nav-bar' }, h('span', { class: 'section-nav-fill', style: `width: ${it.total > 0 ? (100 * it.got) / it.total : 0}%` })),
   );
   b.addEventListener('click', () => onPick(it.id));
   return b;

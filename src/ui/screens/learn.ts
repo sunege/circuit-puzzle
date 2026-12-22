@@ -73,7 +73,7 @@ function mountList(root: HTMLElement, store: AppStore): () => void {
     headSelector: '.learn-chapter-head[id^="learn-chapter-"]',
     idOfHead: (head) => Number(head.id.slice('learn-chapter-'.length)),
     label: (it) => `第 ${it.id} 章 ${it.title} ${it.sub} ${learnedText(it)}${it.complete ? '(全部修了)' : ''}`,
-    statText: learnedText,
+    statText: (it) => `${it.got} / ${it.total}`, // 上の合計が「修了」なので、行は数だけ(題の幅を残す)
   });
   const renderList = (): void => {
     const save = store.getState().save;
@@ -87,7 +87,7 @@ function mountList(root: HTMLElement, store: AppStore): () => void {
   const header = homeHeader(store, () => screen, 'learn');
   const screen = h(
     'div',
-    { class: 'screen learn-screen learn-list-screen' },
+    { class: 'screen learn-screen learn-list-screen home-look' },
     header.el,
     // 目次と一覧(幅 900 px 以上は左右に、未満は目次のバーが上。T236)
     h('div', { class: 'stage-body' }, nav.el, list),

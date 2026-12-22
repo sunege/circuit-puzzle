@@ -3,14 +3,14 @@
 /* ---- 一覧の「応用編」の見出し(章の見出しより一段目立つ区切り) ---- */
 .learn-part {
   margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 3px solid var(--accent);
+  padding: var(--space-4);
+  background: var(--home-panel);
+  border-radius: 16px;
 }
 
 .learn-part-head {
   margin: 0 0 var(--space-1);
   font-size: 22px;
-  color: var(--accent);
 }
 
 .learn-part-lead {

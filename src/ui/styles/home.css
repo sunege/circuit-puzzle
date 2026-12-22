@@ -1,5 +1,5 @@
 /*
- * ホームの見た目(フェーズ 3.73)。`.home-look` を持つ画面(パズルの一覧・回路例)だけ配色を「作業マット」に替える。
+ * ホームの見た目(フェーズ 3.73)。`.home-look` を持つ画面(パズルの一覧・回路例・学ぶの一覧・ショップ)だけ配色を「作業マット」に替える。
  * シートや画面の両脇にも効くように :root の変数を差し替える。色と寸法は docs/spec/3.73-home-look.md と 3.73-mock。
  */
 :root:has(#app > .home-look) {
@@ -41,6 +41,7 @@
     --home-star: #f0bd3c;
     --home-shelf: #8d6845;
     --icon-edge: #171a1f;
+    --danger: #ff9d9a; /* 明るくしたカードの上で、注意書きが読めるように */
   }
 }
 
@@ -65,9 +66,8 @@
   font-size: var(--font-m);
 }
 
-/* 学ぶの一覧はまだ配色を替えていないので、--home-* には控えの色を付ける */
 .home-header .coin-mark {
-  color: var(--home-star, #d99a00);
+  color: var(--home-star);
 }
 
 .home-header .home-gear {
@@ -148,7 +148,7 @@
     gap: 4px;
     height: calc(var(--home-nav-h) + env(safe-area-inset-bottom));
     padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
-    background: var(--home-panel, var(--surface-2));
+    background: var(--home-panel);
   }
 
   .screen:has(> .home-nav) {

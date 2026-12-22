@@ -1,5 +1,5 @@
-/* ---- 一覧の目次(面の一覧のワールド T235・学ぶの一覧の章 T236) ----
-   狭い画面(900 px 未満)は一覧の上の横のバー(番号のチップ)、広い画面は一覧の左の縦の目次 */
+/* ---- 一覧の目次の置き方(面の一覧のワールド T235・学ぶの一覧の章 T236・回路例) ----
+   狭い画面(900 px 未満)は一覧の上の横のバー、広い画面は一覧の左の縦の目次。色と形は homeWorlds.css */
 .stage-body {
   flex: 1;
   min-height: 0;
@@ -18,22 +18,16 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
 }
 
 .section-nav-total {
   flex: none;
   padding: 0 var(--space-1);
   font-size: var(--font-s);
-  font-weight: 600;
-  color: var(--text-dim);
   white-space: nowrap;
 }
 
@@ -42,62 +36,24 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 var(--space-2);
   justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-  color: var(--text);
   font: inherit;
+  color: var(--text);
   text-align: left;
   cursor: pointer;
 }
 
 .section-nav-line {
   display: flex;
-  align-items: baseline;
   justify-content: center;
-  gap: var(--space-1);
   min-width: 0;
 }
 
-.section-nav-no {
-  font-weight: 700;
-  color: var(--accent);
-}
-
-/* 狭い画面のチップは番号だけ */
+/* 狭い画面のチップは番号(と絵)だけ */
 .section-nav-title,
 .section-nav-mark,
-.section-nav-sub,
-.section-nav-bar {
+.section-nav-sub {
   display: none;
-}
-
-.section-nav-item.complete {
-  border-color: var(--ok);
-}
-
-.section-nav-item.complete .section-nav-no {
-  color: var(--ok);
-}
-
-.section-nav-item.locked {
-  opacity: 0.5;
-}
-
-.section-nav-item.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-}
-
-.section-nav-item.active .section-nav-no,
-.section-nav-item.active .section-nav-stat,
-.section-nav-item.active .section-nav-mark {
-  color: var(--accent-text);
 }
 
 /* ---- 広い画面: 一覧の左に縦の目次(一覧と別に、目次の中だけスクロールする) ---- */
@@ -112,108 +68,28 @@
   }
 
   .section-nav {
-    width: 200px;
     flex-direction: column;
     align-items: stretch;
-    gap: 2px;
-    padding: var(--space-2);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
-    border-bottom: none;
-    border-right: 1px solid var(--border);
-  }
-
-  .section-nav-total {
-    padding: var(--space-1) var(--space-2) var(--space-2);
-    font-size: var(--font-m);
-  }
-
-  .section-nav-item {
-    height: auto;
-    gap: 2px;
-    padding: var(--space-1) var(--space-2);
-    border-color: transparent;
-    border-radius: 8px;
-    background: none;
-  }
-
-  .section-nav-item:hover:not(.active) {
-    background: var(--surface-2);
-  }
-
-  .section-nav-item.complete {
-    border-color: transparent;
-  }
-
-  .section-nav-line {
-    justify-content: flex-start;
-    font-size: var(--font-s);
   }
 
   .section-nav-title {
     display: block;
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 600;
+    line-break: strict; /* 長い題(学ぶの章)は折り返す */
   }
 
   .section-nav-mark {
-    display: inline;
+    display: block;
     flex: none;
-    font-size: 12px;
-  }
-
-  .section-nav-item.complete .section-nav-mark {
-    color: var(--ok);
   }
 
   .section-nav-sub {
     display: flex;
     justify-content: flex-end;
-    gap: var(--space-1);
-    font-size: 12px;
-    color: var(--text-dim);
     white-space: nowrap;
-  }
-
-  .section-nav-item.complete .section-nav-stat {
-    color: var(--ok);
-    font-weight: 600;
-  }
-
-  .section-nav-item.active.complete .section-nav-stat {
-    color: var(--accent-text);
-  }
-
-  /* 細い進み具合の棒 */
-  .section-nav-bar {
-    display: block;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--surface-2);
-    overflow: hidden;
-  }
-
-  .section-nav-fill {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-  }
-
-  .section-nav-item.complete .section-nav-fill {
-    background: var(--ok);
-  }
-
-  .section-nav-item.active .section-nav-bar {
-    background: rgb(255 255 255 / 0.3);
-  }
-
-  .section-nav-item.active .section-nav-fill {
-    background: var(--accent-text);
   }
 }
