@@ -64,11 +64,11 @@
 #### 作業机の飾り
 
 - 純粋な `ui/deskModel.ts`: `DESK_GOODS`、`deskItems(save): GoodDef[]`(全開放は 8 つ)。
-- 絵は `ui/deskIcons.ts` の `deskIcon(id): SVGSVGElement`(`svg.desk-icon[data-desk]`。知らない id は Error。色は `styles/desk.css` の `.di-*`)。
-- ホームの「パズル」の一覧だけ、`screens/desk.ts` の `createDesk(store, host): { el; render(save); close(); destroy() }`(`section.desk`、1 段の帯。収まらない分は `.desk-items` の横スクロールで、続きがある端は `ui/trayScroll.ts` の `watchOverflow` が付ける `.more-left` / `.more-right` でぼかす)をヘッダー(行き先のボタンは `screens/homeNav.ts`。入口の節は ui-lab.md)の下に置く。
+- 絵の部品(`line`・`rect`・`circle`・`fill`・`svgOf`)は `ui/iconShapes.ts`。絵は `ui/deskIcons.ts` の `deskIcon(id): SVGSVGElement`(`svg.desk-icon[data-desk]`。知らない id は Error。色は `styles/desk.css` の `.di-*`)。
+- ホームの「パズル」の一覧だけ、`screens/desk.ts` の `createDesk(store, host, scroller): { el; render(save); close(); destroy() }`(`section.desk`、1 段の帯。収まらない分は `.desk-items` の横スクロールで、続きがある端は `ui/trayScroll.ts` の `watchOverflow` が付ける `.more-left` / `.more-right` でぼかす)を一覧のスクロールの箱 `.stage-worlds`(= `scroller`)の先頭に置く。帯は一覧と一緒に流れ、下の縁が棚板(`--home-shelf`)。開いている一言は流れに付いていき、帯が見えなくなると閉じる。
   - 飾りは `button.desk-item`(`aria-label` は名前)で、`.desk-items` の `.desk-shelf.left` / `.right` に分ける。
   - 1 つもなければ `button.desk-empty` の案内で、押すと `gotoShop`。
-  - 一覧の両脇が空く PC 幅(`layout.ts` の `DESK_SIDE_QUERY`、`isDeskSide()`・`onDeskSideChange(listener) → unsubscribe`。CSS は `styles/desk.css` の同じ @media)では、`.desk` が `position: fixed` の全画面の格子(`pointer-events: none`)になり、左右の棚を #app の外の両脇に縦に置く。
+  - 一覧の両脇が空く PC 幅(`layout.ts` の `DESK_SIDE_QUERY`、`isDeskSide()`・`onDeskSideChange(listener) → unsubscribe`。CSS は `styles/desk.css` の同じ @media)では、`.desk` が `position: fixed` の全画面の格子(`pointer-events: none`)になり、左右の棚を #app の外の両脇に縦に置く(枠なし。`.desk-item` の下の縁が 1 つずつの棚板)。DOM は一覧の箱の中のまま動かさないので、箱に `transform`・`filter`・`contain` を付けないこと(`fixed` の基準が変わって棚がずれる)。
   - **机のキット**(飾りの品物ではなく、回路を含むオマケの入口): 持っているキット(全開放を含む)が、飾りのあとに `button.desk-item.desk-kit[data-action=desk-synth|desk-tracer|desk-pen]` で並ぶ(絵は `deskKitIcon(id)`)。純粋な `DESK_KITS: DeskKit[]`(`{ id; goodId; groupId; label }`)・`deskKits(save)`。押すと `gotoLabExamples(store, groupId)` で回路例のそのキットの欄へ(実験室の盤には触らない)。回路例のキットの欄の見出しにも同じ絵を付ける。
   - 飾りを押すと `openPopover`(`.desk-popover`、題は名前・本文は `fact`)。動く飾り(下)は同じ飾りを続けて押しても閉じず、本文の下の様子の行 `p.desk-state` を書き換える。動かない飾りは今までどおり、もう一度押すと閉じる。ショップの棚のカードの見本は `deskIcon`(`.good-desk-icon`。動かない元の絵)。
 - **動く机の飾り**(T301・T302。仕様は `spec/3.62-desk-play.md`):

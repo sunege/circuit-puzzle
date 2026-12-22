@@ -71,6 +71,11 @@ export function lockIcon(): SVGSVGElement {
   );
 }
 
+/** 星 1 つの絵(取った星は `.on`)。 */
+export function starIcon(on: boolean): SVGSVGElement {
+  return s('svg', { class: on ? 'stage-star on' : 'stage-star', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: STAR_PATH }));
+}
+
 /** 星 3 つ。「クリア済み」と残りの星(「あと: …」)は `aria-label` に入れる。 */
 export function starsView(cleared: boolean, stars: StageStars | undefined): HTMLElement {
   const got = STAR_KEYS.filter((k) => stars?.[k]).length;
@@ -78,6 +83,6 @@ export function starsView(cleared: boolean, stars: StageStars | undefined): HTML
   return h(
     'span',
     { class: 'stage-stars', role: 'img', 'aria-label': label },
-    ...STAR_KEYS.map((k) => s('svg', { class: stars?.[k] ? 'stage-star on' : 'stage-star', viewBox: '0 0 24 24' }, s('path', { d: STAR_PATH }))),
+    ...STAR_KEYS.map((k) => starIcon(stars?.[k] === true)),
   );
 }

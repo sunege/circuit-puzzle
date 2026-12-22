@@ -4,16 +4,19 @@
 }
 
 .desk {
-  /* 背景と同じ色にして、机だけ浮かないようにする(線だけで区切る) */
-  --desk-bg: var(--bg);
-  --desk-edge: var(--border);
+  /* 一覧の先頭の帯。下の縁が棚板 */
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 0 var(--space-2);
-  background: var(--desk-bg);
-  border-bottom: 1px solid var(--desk-edge);
+  margin-top: 2px;
+  border-bottom: 6px solid var(--home-shelf);
+  border-radius: 0 0 3px 3px;
+}
+
+/* 一覧の gap から、最初の見出しとの間を詰める */
+.desk + .stage-cards > :first-child {
+  margin-top: -12px;
 }
 
 .desk-items {
@@ -21,13 +24,12 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   /* 1 段のまま、収まらない分は横にスクロールする(帯を厚くしない) */
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  padding: var(--space-1) 0;
 }
 
 .desk-items::-webkit-scrollbar {
@@ -56,8 +58,8 @@
 
 .desk-item {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -79,8 +81,8 @@
 
 .desk-item .desk-icon {
   width: 100%;
-  max-width: 40px;
-  height: 40px;
+  max-width: 42px;
+  height: 42px;
   filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.25));
 }
 
@@ -118,7 +120,7 @@
 }
 
 /* ---- PC 幅: 一覧(最大 1100 px)の両脇に、左右の縦の棚として置く ----
-   条件は src/ui/layout.ts の DESK_SIDE_QUERY と同じ文字列にそろえる */
+   DOM は一覧の箱の中のまま、position: fixed で外へ出す。条件は src/ui/layout.ts の DESK_SIDE_QUERY と同じ文字列にそろえる */
 @media (min-width: 1320px) and (min-height: 560px) {
   .desk {
     position: fixed;
@@ -129,11 +131,13 @@
     grid-template-columns: minmax(0, 1fr) 1102px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
     gap: 0;
-    height: auto;
-    padding: 0;
-    background: none;
-    border: none;
+    margin: 0;
+    border: 0;
     pointer-events: none; /* 棚の外は一覧の操作を邪魔しない */
+  }
+
+  .desk + .stage-cards > :first-child {
+    margin-top: 0;
   }
 
   .desk-items {
@@ -146,12 +150,8 @@
     align-self: start;
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-    width: 96px;
-    padding: var(--space-2) var(--space-2) 0;
-    background: var(--desk-bg);
-    border: 1px solid var(--desk-edge);
-    border-radius: var(--radius);
+    gap: 10px;
+    width: 84px;
     pointer-events: auto;
   }
 
@@ -167,22 +167,17 @@
     display: none;
   }
 
-  /* 1 段に 1 つ。下の線が棚板 */
+  /* 1 段に 1 つ。飾りの下の縁が木の棚板 */
   .desk-item {
-    flex: none;
     width: auto;
-    height: 72px;
-    border-bottom: 1px solid var(--desk-edge);
-    border-radius: 8px 8px 0 0;
-  }
-
-  .desk-item:last-child {
-    border-bottom: none;
+    height: 63px;
+    border-bottom: 7px solid var(--home-shelf);
+    border-radius: 0 0 4px 4px;
   }
 
   .desk-item .desk-icon {
-    max-width: 52px;
-    height: 52px;
+    max-width: 54px;
+    height: 54px;
   }
 
   .desk-meta {
@@ -194,12 +189,7 @@
   }
 
   .desk.empty .desk-shelf.left {
-    width: 160px;
-    padding-bottom: var(--space-2);
-  }
-
-  .desk-empty {
-    width: 100%;
+    width: min(160px, 100% - 16px);
   }
 
   .desk-popover {
@@ -260,5 +250,9 @@
 .desk-icon .di-wire-red { stroke: #d63a2f; stroke-width: 1.6; }
 .desk-icon .di-wire-blue { stroke: #1f6feb; stroke-width: 1.6; }
 .desk-icon .di-gold-line { stroke: #d4a72c; stroke-width: 2.6; }
+.desk-icon .di-white { stroke: #ffffff; }
+.desk-icon .di-coil { stroke: #c0623a; stroke-width: 3.4; }
+.desk-icon .di-handle { stroke: #7a5534; stroke-width: 6; }
+.desk-icon .di-metalline { stroke: #9aa3ae; stroke-width: 3; }
 .desk-icon .di-shine { stroke: rgb(255 255 255 / 0.7); stroke-width: 1.4; }
 .desk-icon .di-cross { stroke: #d63a2f; stroke-width: 3.2; }

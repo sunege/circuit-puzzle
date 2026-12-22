@@ -1,0 +1,348 @@
+/*
+ * ワールドの目次と見出し(T371)。`.home-look` の画面(パズルの一覧・回路例)だけ。寸法は docs/spec/3.73-mock。
+ * 目次の置き方(900 px で縦横が入れ替わる)は sectionNav.css。ここでは線をなくして塗りで見せる。
+ */
+
+/* ---- 目次(狭い画面: 絵の下に番号のチップを横に並べる) ---- */
+.home-look .section-nav {
+  gap: 4px;
+  padding: 0 12px 8px;
+  border: 0;
+  background: transparent;
+}
+
+.home-look .section-nav-total {
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.home-look .section-nav-total .stage-star {
+  vertical-align: -4px;
+}
+
+/* 絵のある目次は、狭い画面では合計を出さない(チップを広く使う) */
+.home-look .section-nav:has(.section-nav-icon) .section-nav-total {
+  display: none;
+}
+
+.home-look .section-nav-item {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+
+.home-look .section-nav-item:has(.section-nav-icon) {
+  height: 52px;
+}
+
+.home-look .section-nav-line {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.home-look .section-nav-icon {
+  order: -1;
+  display: flex;
+}
+
+.home-look .section-nav-icon .desk-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.home-look .section-nav-item .section-nav-no {
+  color: var(--text-dim);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-look .section-nav-icon + .section-nav-title,
+.home-look .section-nav-icon ~ .section-nav-mark {
+  font-size: var(--font-s);
+}
+
+.home-look .section-nav-item:has(.section-nav-icon) .section-nav-no {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.home-look .section-nav-item:hover:not(.active) {
+  background: var(--home-panel);
+}
+
+.home-look .section-nav-item.active {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.home-look .section-nav-item.active .section-nav-no {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.home-look .section-nav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* まだ開いていない項目: 全体を薄くせず、絵を灰色・字を控えめにする */
+.home-look .section-nav-item.locked {
+  opacity: 1;
+}
+
+.home-look .section-nav-item.locked .desk-icon {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.home-look .section-nav-bar {
+  display: none;
+}
+
+/* ---- 目次(広い画面: 1 行に番号・絵・題・数) ---- */
+@media (min-width: 900px) {
+  .home-look .section-nav {
+    width: 264px;
+    gap: 2px;
+    padding: 0 8px 16px 16px;
+    scrollbar-width: none;
+  }
+
+  .home-look .section-nav .section-nav-total,
+  .home-look .section-nav:has(.section-nav-icon) .section-nav-total {
+    display: block;
+    padding: 4px 8px 8px;
+  }
+
+  .home-look .section-nav-total b {
+    color: var(--text);
+    font-size: 18px;
+  }
+
+  .home-look .section-nav-item,
+  .home-look .section-nav-item:has(.section-nav-icon) {
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    height: auto;
+    min-height: 44px;
+    padding: 4px 10px 4px 8px;
+  }
+
+  .home-look .section-nav-line {
+    flex: 1;
+    flex-direction: row;
+    gap: 9px;
+  }
+
+  .home-look .section-nav-icon {
+    order: 0;
+  }
+
+  .home-look .section-nav-item .section-nav-no,
+  .home-look .section-nav-item:has(.section-nav-icon) .section-nav-no {
+    flex: none;
+    width: 17px;
+    font-size: 13px;
+    text-align: right;
+  }
+
+  .home-look .section-nav-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .home-look .section-nav-item.locked .section-nav-title {
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  .home-look .section-nav-sub {
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .home-look .section-nav-item .section-nav-stat {
+    color: var(--text-dim);
+  }
+
+  .home-look .section-nav-item.complete .section-nav-stat {
+    color: var(--text);
+  }
+
+  /* 印は錠前だけ(数の代わり) */
+  .home-look .section-nav-item:not(.locked) .section-nav-mark,
+  .home-look .section-nav-item.locked .section-nav-sub {
+    display: none;
+  }
+
+  .home-look .section-nav-item .section-nav-mark {
+    color: var(--text-dim);
+  }
+
+  .home-look .section-nav-mark .stage-lock-svg {
+    display: block;
+    margin: 0;
+  }
+}
+
+/* ---- 一覧の箱 ---- */
+.stage-worlds {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* 作業机を残して描き直す入れ物(並びは .stage-worlds と同じ) */
+.stage-cards {
+  display: contents;
+}
+
+.stage-world {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- 見出し: 絵・番号・題・星の数・「学ぶ」 ---- */
+.stage-world-head {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0 12px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.stage-world-head > .desk-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+
+.stage-world-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage-world-no {
+  margin-right: 8px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 回路例の「ステージ 1〜17」「3 件」 */
+.stage-world-range,
+.stage-world-opens {
+  font-size: var(--font-s);
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
+.stage-world-opens {
+  display: block;
+}
+
+.stage-world-stars {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stage-world-stars.complete {
+  color: var(--text);
+}
+
+.stage-world-learn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--home-panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stage-world-learn:hover {
+  background: var(--surface);
+}
+
+.stage-world-learn .desk-icon {
+  width: 26px;
+  height: 26px;
+}
+
+@media (max-width: 759px) {
+  .stage-worlds {
+    padding: 0 12px 24px;
+    gap: 24px;
+  }
+
+  .stage-world-head {
+    gap: 8px;
+    font-size: 18px;
+  }
+
+  .stage-world-learn {
+    padding: 0 12px 0 6px;
+  }
+}
+
+/* スマホの幅: 星の数は題の下に置き、長い題に幅を回す(学ぶのボタンの高さに収まる) */
+@media (max-width: 520px) {
+  .stage-world-head:has(> .stage-world-learn) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 8px;
+    row-gap: 0;
+    align-content: center;
+    line-break: strict;
+  }
+
+  .stage-world-head > .desk-icon,
+  .stage-world-head > .stage-world-learn {
+    grid-row: 1 / span 2;
+  }
+
+  .stage-world-head > .stage-world-learn {
+    grid-column: 3;
+  }
+
+  .stage-world-head:has(> .stage-world-learn) > .stage-world-stars {
+    grid-area: 2 / 2;
+    font-size: var(--font-s);
+  }
+
+  .stage-world-stars > .stage-star {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* 画面の左右の枠線も見せない(幅は棚の格子と合わせてあるので残す) */
+#app:has(> .home-look) {
+  border-color: transparent;
+}

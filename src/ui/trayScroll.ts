@@ -1,11 +1,13 @@
 import { h } from './dom';
 
-/** マウスのホイール(縦)でも横にスクロールする。 */
+/** マウスのホイール(縦)でも横にスクロールする。その向きの端まで来ていれば、外側の箱のスクロールに任せる。 */
 export function wheelToHorizontal(el: HTMLElement): void {
   el.addEventListener(
     'wheel',
     (e) => {
       if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || el.scrollWidth <= el.clientWidth) return;
+      const max = el.scrollWidth - el.clientWidth;
+      if (e.deltaY < 0 ? el.scrollLeft < 1 : el.scrollLeft > max - 1) return;
       el.scrollLeft += e.deltaY;
       e.preventDefault();
     },

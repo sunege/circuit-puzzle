@@ -1,12 +1,7 @@
 // 作業机の飾りの小さな絵(T186)。`dp-*` の class は机の動き(deskAnim)の目印。viewBox 40×40 の線と面の絵。色は styles/desk.css の .di-* が CSS の変数と飾りの色で当てる。
 import { s } from './board/svg';
-
-type Shape = SVGElement;
-
-const line = (d: string, cls = 'di-line'): Shape => s('path', { class: cls, d });
-const rect = (x: number, y: number, w: number, hh: number, cls: string, rx = 0): Shape =>
-  s('rect', { class: cls, x, y, width: w, height: hh, rx });
-const circle = (cx: number, cy: number, r: number, cls: string): Shape => s('circle', { class: cls, cx, cy, r });
+import { circle, fill, line, rect, svgOf } from './iconShapes';
+import type { Shape } from './iconShapes';
 
 function mug(): Shape[] {
   return [
@@ -194,8 +189,6 @@ function pen(): Shape[] {
 /*
  * ホームの行き先の 4 つの絵(T370。塗りの絵。机の品ではない)。形は docs/spec/3.73-mock の NAV。
  */
-const fill = (d: string, cls: string): Shape => s('path', { class: `${cls} di-edge`, d });
-
 /** パズル: 緑のジグソーの 1 片。 */
 function jigsaw(): Shape[] {
   return [fill('M5 12 H14 C12 5 22 5 20 12 H28 V20 C36 18 36 28 28 26 V35 H5 V27 C12 29 12 19 5 21 Z', 'di-green')];
@@ -304,9 +297,6 @@ const ICONS: Record<string, () => Shape[]> = {
   'desk-scope': scope,
   'desk-trophy': trophy,
 };
-
-const svgOf = (id: string, draw: () => Shape[]): SVGSVGElement =>
-  s('svg', { class: 'desk-icon', 'data-desk': id, viewBox: '0 0 40 40', 'aria-hidden': 'true' }, ...draw());
 
 /** 飾りの id の絵。知らない id は例外。 */
 export function deskIcon(id: string): SVGSVGElement {

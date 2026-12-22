@@ -5,7 +5,7 @@
 
 /* 湯気・煙・しずくのようにはみ出す効果を置く重ねる層。絵と同じ大きさ(--di)で、絵の真上に重なる */
 .desk-fx {
-  --di: 40px;
+  --di: 42px;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -59,7 +59,7 @@
 
 @media (min-width: 1320px) and (min-height: 560px) {
   .desk-fx {
-    --di: 52px;
+    --di: 54px;
   }
 }
 

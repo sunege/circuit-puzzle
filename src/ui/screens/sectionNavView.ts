@@ -3,6 +3,7 @@
 import { h } from '../dom';
 import { activeSectionId } from '../sectionNav';
 import type { SectionNavItem } from '../sectionNav';
+import { lockIcon } from './stageCardParts';
 
 export interface SectionNavOptions {
   /** `nav` の `aria-label`(「ワールドの目次」)。 */
@@ -15,12 +16,20 @@ export interface SectionNavOptions {
   label: (it: SectionNavItem) => string;
   /** 項目の数の文(「★ 12 / 15」「修了 3 / 9」)。 */
   statText: (it: SectionNavItem) => string;
+  /** 項目の絵(省くと番号だけ。ワールドの目次だけが渡す)。 */
+  icon?: (it: SectionNavItem) => SVGSVGElement;
+}
+
+/** 先頭の合計。`label` は `aria-label`。 */
+export interface SectionNavTotal {
+  text: string | HTMLElement;
+  label: string;
 }
 
 export interface SectionNav {
   el: HTMLElement;
   /** 項目と、先頭の合計を描き直す(光る項目とバーの位置は保つ)。 */
-  render(items: readonly SectionNavItem[], total: { text: string; label: string }): void;
+  render(items: readonly SectionNavItem[], total: SectionNavTotal): void;
   /** 一覧の箱の位置から、光る項目を合わせ直す。 */
   sync(): void;
   /** 一覧を動かしたあと、利用者がスクロールするまでこの項目を光らせる(短い最後の項目が上まで来ないときのため)。 */
@@ -40,8 +49,9 @@ function itemButton(it: SectionNavItem, opts: SectionNavOptions, onPick: (id: nu
       'span',
       { class: 'section-nav-line' },
       h('span', { class: 'section-nav-no' }, it.no ?? String(it.id)),
+      opts.icon ? h('span', { class: 'section-nav-icon' }, opts.icon(it)) : null,
       h('span', { class: 'section-nav-title' }, it.title),
-      it.locked ? h('span', { class: 'section-nav-mark' }, '🔒') : it.complete ? h('span', { class: 'section-nav-mark' }, '✓') : null,
+      it.locked ? h('span', { class: 'section-nav-mark' }, lockIcon()) : it.complete ? h('span', { class: 'section-nav-mark' }, '✓') : null,
     ),
     h(
       'span',
@@ -130,7 +140,7 @@ export function createSectionNav(list: HTMLElement, opts: SectionNavOptions): Se
     pin(id);
   };
 
-  const render = (items: readonly SectionNavItem[], total: { text: string; label: string }): void => {
+  const render = (items: readonly SectionNavItem[], total: SectionNavTotal): void => {
     el.replaceChildren(h('span', { class: 'section-nav-total', 'aria-label': total.label }, total.text), ...items.map((it) => itemButton(it, opts, jump)));
     const keep = active;
     active = undefined;

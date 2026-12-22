@@ -1,5 +1,5 @@
 // ホームの作業机(T186・T301・T302)。買った飾りを GOODS の順に並べ、押すと動いて鳴り、名前と一言をポップオーバーで出す。
-// 狭い画面ではタブの下の横長の帯。一覧の両脇が空く PC 幅(DESK_SIDE_QUERY)では、左右の縦の棚に分けて置く。
+// 狭い画面では一覧の先頭の横長の帯(一覧と一緒に流れる)。一覧の両脇が空く PC 幅(DESK_SIDE_QUERY)では、左右の縦の棚に分けて置く。
 // 飾りの状態は純粋な `deskPlay.ts`、絵の動きは `deskAnim.ts`、音は `deskSound.ts`。
 // テスターで測る隠し要素(T303)は `deskTester.ts`(純粋)と `deskTesterPop.ts`(液晶と置き場所)。
 // オシロのポップオーバーの「テニスで遊ぶ」(T304)は `tennis.ts`(画面)と `tennisModel.ts`(純粋な模型)。
@@ -39,8 +39,8 @@ export interface Desk {
   destroy(): void;
 }
 
-/** host はポップオーバーを置く箱(position: relative の画面)。 */
-export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
+/** host はポップオーバーを置く箱(position: relative の画面)。scroller は机を入れるスクロールの箱(面の一覧)。 */
+export function createDesk(store: AppStore, host: () => HTMLElement, scroller: HTMLElement): Desk {
   // 帯では 2 つの棚は display: contents で 1 列に並び、両脇では左右の棚になる
   const left = h('div', { class: 'desk-shelf left' });
   const right = h('div', { class: 'desk-shelf right' });
@@ -62,6 +62,14 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
   wheelToHorizontal(items);
   const overflow = watchOverflow(items);
   items.addEventListener('scroll', () => pop?.reposition(), { passive: true });
+
+  // 帯は一覧と一緒に流れるので、一言も付いていく。帯が見えなくなったら閉じる
+  const onListScroll = (): void => {
+    if (!pop || isDeskSide()) return;
+    if (items.getBoundingClientRect().bottom <= scroller.getBoundingClientRect().top) close();
+    else pop.reposition();
+  };
+  scroller.addEventListener('scroll', onListScroll, { passive: true });
 
   let pop: Popover | null = null;
   let popId: string | null = null;
@@ -305,6 +313,7 @@ export function createDesk(store: AppStore, host: () => HTMLElement): Desk {
     destroy: () => {
       close();
       stopSide();
+      scroller.removeEventListener('scroll', onListScroll);
       overflow.destroy();
       window.clearTimeout(timer);
       stopChain();

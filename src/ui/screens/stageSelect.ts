@@ -10,6 +10,7 @@ import { displayNo, groupByWorld, worldOf } from '../../stages/worlds';
 import type { WorldDef } from '../../stages/worlds';
 import { chaptersForWorld } from '../../learn/chapters';
 import { worldLearnTarget } from '../../learn/progress';
+import { navIcon } from '../deskIcons';
 import { h } from '../dom';
 import { clearSelectFocus, gotoLearn, gotoStage, setNotice } from '../state';
 import type { AppStore, MountScreen } from '../state';
@@ -17,9 +18,10 @@ import { symbolIcon } from '../tray';
 import { customList } from './customList';
 import { createDesk } from './desk';
 import { homeHeader } from './homeHeader';
-import { lockIcon, starsView, thumbOf } from './stageCardParts';
+import { lockIcon, starIcon, starsView, thumbOf } from './stageCardParts';
 import { createSectionNav } from './sectionNavView';
 import { totalStars, worldNavItems, worldStars, worldStarsText } from '../worldNav';
+import { worldIcon } from '../worldIcons';
 
 export { worldStars, worldStarsText };
 
@@ -88,7 +90,7 @@ function stageCard(save: SaveData, stage: StageDef, next: boolean, onPick: () =>
 
 /** 見出しの「学ぶ」。学ぶの一覧のその章の見出しへ送る(T145・T153・T236)。 */
 export function learnButton(chapterId: number, title: string, store: AppStore): HTMLElement {
-  const b = h('button', { class: 'stage-world-learn', type: 'button', 'aria-label': `第 ${chapterId} 章 ${title} を学ぶ` }, '学ぶ');
+  const b = h('button', { class: 'stage-world-learn', type: 'button', 'aria-label': `第 ${chapterId} 章 ${title} を学ぶ` }, navIcon('learn'), h('span', {}, '学ぶ'));
   b.addEventListener('click', () => gotoLearn(store, null, chapterId));
   return b;
 }
@@ -110,21 +112,27 @@ function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: 
     h(
       'h2',
       { class: 'stage-world-head', id: headId },
-      h('span', { class: 'stage-world-no' }, String(world.id)),
-      h('span', { class: 'stage-world-title' }, world.title),
-      h('span', { class: 'stage-world-range' }, `ステージ ${displayNo(world.stages[0])}〜${displayNo(world.stages[world.stages.length - 1])}`),
-      ...(world.opensAfter !== undefined && !canPlay(save, world.stages[0])
-        ? [h('span', { class: 'stage-world-opens' }, `ステージ ${displayNo(world.opensAfter)} をクリアで開く`)]
-        : []),
-      ...worldLearnButtons(world.id, save, store),
+      worldIcon(world.id),
+      h(
+        'span',
+        { class: 'stage-world-title' },
+        h('span', { class: 'stage-world-no' }, String(world.id)),
+        world.title,
+        world.opensAfter !== undefined && !canPlay(save, world.stages[0])
+          ? h('span', { class: 'stage-world-opens' }, `ステージ ${displayNo(world.opensAfter)} をクリアで開く`)
+          : null,
+      ),
       h(
         'span',
         {
           class: stars.got === stars.total ? 'stage-world-stars complete' : 'stage-world-stars',
+          role: 'img',
           'aria-label': `星 ${stars.got} / ${stars.total}`,
         },
-        worldStarsText(stars),
+        starIcon(true),
+        `${stars.got} / ${stars.total}`,
       ),
+      ...worldLearnButtons(world.id, save, store),
     ),
     h('ul', { class: 'stage-grid' }, ...stages.map((stage) => stageCard(save, stage, stage.id === next, () => onPick(stage)))),
   );
@@ -132,13 +140,19 @@ function worldSection(store: AppStore, save: SaveData, world: WorldDef, stages: 
 
 export const mountStageSelect: MountScreen = (root, store) => {
   // スクロールするのはワールドをまとめた箱(描き直しても位置を保つ)
+  // 作業机は一覧の先頭に置き、一覧と一緒に流す(PC 幅では CSS の position: fixed で両脇へ出る)。
+  // 描き直すのは cards の中だけにして、棚のスクロールの位置と飾りの動きを途切れさせない(T371)
+  const cards = h('div', { class: 'stage-cards' });
   const list = h('div', { class: 'stage-worlds' });
+  const desk = createDesk(store, () => screen, list);
+  list.append(desk.el, cards);
   const nav = createSectionNav(list, {
     ariaLabel: 'ワールドの目次',
     headSelector: '.stage-world-head[id^="world-"]',
     idOfHead: (head) => Number(head.id.slice('world-'.length)),
     label: (it) => `ワールド ${it.id} ${it.title} ${it.sub} ${worldStarsText(it)}${it.locked ? '(鍵)' : it.complete ? '(全部取った)' : ''}`,
-    statText: worldStarsText,
+    statText: (it) => `${it.got}/${it.total}`,
+    icon: (it) => worldIcon(it.id),
   });
   const banner = h('p', { class: 'lab-error stage-notice', role: 'alert' });
   const paintNotice = (): void => {
@@ -153,21 +167,19 @@ export const mountStageSelect: MountScreen = (root, store) => {
     const pick = (stage: StageDef): void => gotoStage(store, stage.id);
     const groups = groupByWorld(allStages());
     const next = nextPick(save);
-    list.replaceChildren(...customList(store, () => screen), ...groups.map((g) => worldSection(store, save, g.world, g.stages, next, pick)));
+    cards.replaceChildren(...customList(store, () => screen), ...groups.map((g) => worldSection(store, save, g.world, g.stages, next, pick)));
     const items = worldNavItems(save, groups);
     const sum = totalStars(items);
-    nav.render(items, { text: worldStarsText(sum), label: `星の合計 ${sum.got} / ${sum.total}` });
+    nav.render(items, { text: h('span', {}, starIcon(true), h('b', {}, String(sum.got)), ` / ${sum.total}`), label: `星の合計 ${sum.got} / ${sum.total}` });
     if (import.meta.env.DEV) console.debug(`一覧の描画 ${(performance.now() - t0).toFixed(1)} ms`);
   };
   renderList();
 
   const header = homeHeader(store, () => screen, 'puzzle');
-  const desk = createDesk(store, () => screen);
   const screen = h(
     'div',
     { class: 'screen stage-select home-look' },
     header.el,
-    desk.el,
     banner,
     // 目次と一覧(幅 900 px 以上は左右に、未満は目次のバーが上。T235)
     h('div', { class: 'stage-body' }, nav.el, list),
