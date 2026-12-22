@@ -6,10 +6,15 @@ import type { Shape } from './iconShapes';
 const ICONS: Readonly<Record<number, () => Shape[]>> = {
   // 1 直流と時間: 電池
   1: () => [rect(8, 9, 24, 28, 'di-yellow di-edge', 3), rect(15, 4, 10, 5, 'di-metal di-edge', 1), line('M20 15 V23 M16 19 H24 M16 30 H24', 'di-line di-ink di-thick')],
-  // 2 波の形を変える: コンデンサ
-  2: () => [line('M15 30 V38 M25 30 V35', 'di-line di-dim'), rect(10, 5, 20, 26, 'di-accent di-edge', 4), rect(23, 5, 4, 26, 'di-board')],
-  // 3 コイル
-  3: () => [line('M2 24 H8 M32 24 H38', 'di-line di-dim'), rect(6, 17, 28, 14, 'di-metal di-edge', 3), ...[10, 16, 22, 28].map((x) => line(`M${x} 14 V34`, 'di-line di-coil'))],
+  // 2 波の形を変える: コンデンサ(白い帯のあとに輪郭を重ねて、帯がはみ出して見えないようにする)
+  2: () => [
+    line('M15 30 V38 M25 30 V38', 'di-line di-dim'),
+    rect(10, 5, 20, 26, 'di-accent', 4),
+    rect(23, 5, 4, 26, 'di-board'),
+    rect(10, 5, 20, 26, 'di-none di-edge', 4),
+  ],
+  // 3 コイル(巻線は少し斜め)
+  3: () => [line('M2 24 H8 M32 24 H38', 'di-line di-dim'), rect(6, 17, 28, 14, 'di-metal di-edge', 3), ...[11, 17, 23, 29].map((x) => line(`M${x + 2} 14 L${x - 2} 34`, 'di-line di-coil'))],
   // 4 半導体: トランジスタ
   4: () => [line('M13 26 V38 M20 26 V38 M27 26 V38', 'di-line di-dim'), fill('M9 27 V16 a11 11 0 0 1 22 0 V27 Z', 'di-hole'), line('M14 20 H26', 'di-line di-light')],
   // 5 オペアンプ
