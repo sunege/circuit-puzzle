@@ -54,6 +54,7 @@
 - 「基本と論理のワールドに 12 面を足す(フェーズ 3.70)」→ [`docs/spec/3.70-more-stages.md`](spec/3.70-more-stages.md)
 - 「解説(フェーズ 3.71)」→ [`docs/spec/3.71-explain.md`](spec/3.71-explain.md)
 - 「すでにあるワールドに 12 面を足す・第 2 弾(フェーズ 3.72)」→ [`docs/spec/3.72-more-stages-2.md`](spec/3.72-more-stages-2.md)
+- 「ホームの見た目(フェーズ 3.73)」→ [`docs/spec/3.73-home-look.md`](spec/3.73-home-look.md)
 
 ## 素子仕様
 
