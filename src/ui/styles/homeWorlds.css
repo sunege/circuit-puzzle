@@ -334,8 +334,3 @@
     height: 16px;
   }
 }
-
-/* 画面の左右の枠線も見せない(幅は棚の格子と合わせてあるので残す) */
-#app:has(> .home-look) {
-  border-color: transparent;
-}

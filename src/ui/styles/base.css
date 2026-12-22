@@ -2,38 +2,50 @@
 
 :root {
   color-scheme: light dark;
-  --bg: #f4f5f7;
+  --bg: #e6eaee;
   --surface: #ffffff;
-  --surface-2: #e9ebef;
-  --text: #1c2330;
-  --text-dim: #5a6475;
-  --border: #cfd4dc;
-  --accent: #1f6feb;
+  --surface-2: #d7dde3; /* --surface の上に置くボタン・欄 */
+  --btn-fill: var(--surface); /* ボタンの塗り。--surface の箱の中では --surface-2 に替える(home.css) */
+  --home-panel: #d7dde3; /* 下のバー・トレイ・鍵のカード */
+  --home-scr: #f1f4f6; /* 波形・グラフの下地 */
+  --home-off: #c3cad2;
+  --home-star: #e0a91f;
+  --home-shelf: #c79a67;
+  --icon-edge: #23272e;
+  --icon-body: #c9d0d8;
+  --icon-accent: #4a86e0;
+  --text: #23272e;
+  --text-dim: #59626e;
+  --border: #c3cad2;
+  --accent: #2f6bcb;
   --accent-text: #ffffff;
-  --part: #1c2330;
+  --part: #23272e;
   --part-fixed: #8a93a3;
   --wire: #1f6feb;
-  --grid-dot: #b9c0cc;
-  --board-fill: #fbfbfd;
-  --board-edge: #cfd5df;
-  --out: #d9480f;
-  --out-text: #ffffff;
-  --out-2: #0b7a75;
+  --grid-dot: #b4bcc6;
+  --board-fill: #fbfcfd;
+  --board-edge: #c3cad2;
+  --out: #d9622b;
+  --out-text: #1a1008;
+  --out-2: #1f8a80;
   --out-3: #6741d9;
-  --out-4: #1c7ed6;
+  --out-4: #1971c2;
   --out-5: #c2255c; /* 5 本目(実験室の電流計 2 つ目。T184) */
-  --ok: #1a7f37;
-  --danger: #c62828;
+  --ok: #17702f;
+  --danger: #c62828; /* 注意の文字 */
+  --danger-line: #c62828; /* ピン・線・塗り(文字は --danger-on) */
+  --danger-on: #ffffff;
+  --coin-text: #8a6100;
   --warn: #e3a008; /* つながっていない端子の輪 */
   --hot: #ff8a00; /* 熱い部品の印(T135) */
   --led-glow: #ff3b30;
   --led-core: #fff3c4;
-  --ghost: #1f6feb;
+  --ghost: #2f6bcb;
   --tool-measure: #0b7a75; /* 道具の行の色分け: 測定・編集(boardTools.css) */
   --tool-edit: #6741d9;
-  --prev: #8a93a3; /* グラフの「直前の出力」(T226) */
-  --scope-1: #1c7ed6; /* オシロの CH1・CH2(T257。出力の橙・測定点の緑青・入力の紫・目標と見分ける) */
-  --scope-2: #5c940d;
+  --prev: #7a8393; /* グラフの「直前の出力」(T226) */
+  --scope-1: #1971c2; /* オシロの CH1・CH2(T257。出力の橙・測定点の緑青・入力の紫・目標と見分ける) */
+  --scope-2: #4f7f0b;
   --flow: #fff; /* 電流の流れの破線(配線の上) */
   --pot-high: #e5322d; /* 電位の色(T85): 高い = 赤、低い = 青、不定 = 灰色 */
   --pot-low: #1f5fe0;
@@ -41,7 +53,7 @@
   --il-water: #a9d4f5; /* 挿し絵(T148): 水・電流・焼けた抵抗 */
   --il-flow: #1f5fe0;
   --il-burnt: #2a2622;
-  --flow-mark: #1c2330; /* 電流の札の矢印・引き出し線(背景の上。ダークは白) */
+  --flow-mark: #23272e; /* 電流の札の矢印・引き出し線(背景の上。ダークは白) */
 
   --space-1: 4px;
   --space-2: 8px;
@@ -58,44 +70,53 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1218;
-    --surface: #1a1f29;
-    --surface-2: #262c38;
-    --text: #e8ebf1;
-    --text-dim: #9aa4b5;
-    --border: #3a4252;
-    --accent: #5b9bff;
-    --accent-text: #0b1220;
-    --part: #e8ebf1;
+    --bg: #2b3038;
+    --surface: #404753;
+    --surface-2: #343a44;
+    --home-panel: #343a44;
+    --home-scr: #333944;
+    --home-off: #5b6472;
+    --home-star: #f0bd3c;
+    --home-shelf: #8d6845;
+    --icon-edge: #171a1f;
+    --text: #f1f3f5;
+    --text-dim: #b4bcc7;
+    --border: #5b6472;
+    --accent: #8fb8f5;
+    --accent-text: #171a1f;
+    --part: #f1f3f5;
     --led-glow: #ff6b5e;
     --led-core: #fffbe8;
-    --ghost: #5b9bff;
-    --tool-measure: #4fd1c5;
-    --tool-edit: #b197fc;
-    --prev: #8b95a7;
-    --scope-1: #4dabf7;
+    --ghost: #8fb8f5;
+    --tool-measure: #6ed3c6;
+    --tool-edit: #c0abff;
+    --prev: #a3acba;
+    --scope-1: #74c0fc;
     --scope-2: #a9e34b;
-    --part-fixed: #7d8798;
-    --wire: #5b9bff;
-    --grid-dot: #4a5365;
-    --board-fill: #151a23;
-    --board-edge: #353d4d;
-    --out: #ff8a4c;
+    --part-fixed: #98a2b2;
+    --wire: #6fa5ff;
+    --grid-dot: #5b6472;
+    --board-fill: #333944;
+    --board-edge: #4a5260;
+    --out: #ff9a63;
     --out-text: #1a1008;
-    --out-2: #4fd1c5;
-    --out-3: #b197fc;
+    --out-2: #6ed3c6;
+    --out-3: #c0abff;
     --out-4: #74c0fc;
-    --out-5: #f783ac;
-    --ok: #56d364;
-    --danger: #ef5350;
+    --out-5: #f99bbd;
+    --ok: #7be086;
+    --danger: #ff9d9a;
+    --danger-line: #ff6b66;
+    --danger-on: #171a1f;
+    --coin-text: #f0bd3c;
     --warn: #f5c542;
     --hot: #ffa640;
-    --pot-high: #ff5a52;
-    --pot-low: #4a8dff;
-    --pot-none: #7b8494;
+    --pot-high: #ff7a72;
+    --pot-low: #6fa5ff;
+    --pot-none: #98a1b0;
     --il-water: #2c5f86;
     --il-flow: #9cc7ff;
-    --il-burnt: #07080a;
+    --il-burnt: #171a1f;
     --flow-mark: #ffffff;
   }
 }
@@ -137,8 +158,9 @@ textarea {
 
 @media (min-width: 521px) {
   #app {
-    border-left: 1px solid var(--border);
-    border-right: 1px solid var(--border);
+    /* 線は見せない。幅は棚の格子と合わせてあるので残す */
+    border-left: 1px solid transparent;
+    border-right: 1px solid transparent;
   }
 }
 
@@ -157,8 +179,7 @@ textarea {
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1) var(--space-2);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: var(--bg);
   flex: none;
 }
 
@@ -178,8 +199,8 @@ textarea {
 .graph-toggle {
   font: inherit;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--btn-fill);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   min-height: var(--tap);
   cursor: pointer;

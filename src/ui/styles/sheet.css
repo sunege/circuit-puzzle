@@ -133,7 +133,7 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
+  background: var(--surface-2);
   border-radius: var(--radius);
 }
 
@@ -152,18 +152,12 @@
   font-weight: 700;
 }
 
-.star.earned {
-  border-color: var(--ok);
-}
-
-.star.earned .star-mark,
-.star.earned .star-state {
-  color: var(--ok);
+.star.earned .star-mark {
+  color: var(--home-star);
 }
 
 .star.missed {
   color: var(--text-dim);
-  border-style: dashed;
 }
 
 .result-name {
@@ -220,7 +214,7 @@
 }
 
 .coin-mark {
-  color: #d99a00;
+  color: var(--home-star);
 }
 
 /* 押せるコイン(T80): 面のヘッダーからショップへ */
@@ -235,7 +229,7 @@ button.coin-chip {
 }
 
 button.coin-chip:hover {
-  background: var(--surface-2);
+  background: var(--surface);
 }
 
 button.coin-chip:active {

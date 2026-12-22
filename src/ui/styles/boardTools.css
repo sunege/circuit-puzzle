@@ -63,8 +63,7 @@
 
 .btn.tool-measure,
 .btn.tool-edit {
-  background: color-mix(in srgb, var(--tool-color) 20%, var(--surface-2));
-  border-color: color-mix(in srgb, var(--tool-color) 65%, var(--border));
+  background: color-mix(in srgb, var(--tool-color) 20%, var(--btn-fill));
 }
 
 /* 範囲・消すがオンの間も強調する */
@@ -87,16 +86,16 @@
 
 /* テスター・オシロがオンの間は、盤のピン・グラフの線の色で塗る */
 .btn.board-tester.on {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
+  background: var(--danger-line);
+  border-color: var(--danger-line);
+  color: var(--danger-on);
   font-weight: 700;
 }
 
 .btn.board-scope.on {
   background: var(--scope-1);
   border-color: var(--scope-1);
-  color: #fff;
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -107,7 +106,7 @@
 
 .btn.board-tester.has-pins {
   position: relative;
-  border: 2px solid var(--danger);
+  border: 2px solid var(--danger-line);
 }
 
 .board-tester.has-pins::after {
@@ -118,8 +117,8 @@
   min-width: 16px;
   height: 16px;
   border-radius: 8px;
-  background: var(--danger);
-  color: #fff;
+  background: var(--danger-line);
+  color: var(--danger-on);
   font-size: 11px;
   font-weight: 700;
   line-height: 16px;

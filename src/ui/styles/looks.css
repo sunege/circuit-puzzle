@@ -43,23 +43,23 @@
 @media (prefers-color-scheme: dark) {
   :root[data-board-look='board-green'] .board-svg,
   .good-swatch[data-look='board-green'] {
-    --board-fill: #0f2417;
-    --board-edge: #2e5a3b;
-    --grid-dot: #3d6b4a;
+    --board-fill: #2b3f34;
+    --board-edge: #466452;
+    --grid-dot: #557862;
   }
 
   :root[data-board-look='board-paper'] .board-svg,
   .good-swatch[data-look='board-paper'] {
-    --board-fill: #1d1b16;
-    --board-edge: #4a4538;
-    --grid-dot: #5a5444;
+    --board-fill: #3b3831;
+    --board-edge: #565144;
+    --grid-dot: #6b6553;
   }
 
   :root[data-board-look='board-navy'] .board-svg,
   .good-swatch[data-look='board-navy'] {
-    --board-fill: #0e1630;
-    --board-edge: #2c3a66;
-    --grid-dot: #3b4a7a;
+    --board-fill: #2a3450;
+    --board-edge: #445280;
+    --grid-dot: #566596;
   }
 
   :root[data-wire-look='wire-red'] .board-svg,

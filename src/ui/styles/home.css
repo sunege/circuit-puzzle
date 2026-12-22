@@ -1,48 +1,17 @@
 /*
- * ホームの見た目(フェーズ 3.73)。`.home-look` を持つ画面(パズルの一覧・回路例・学ぶの一覧・ショップ)だけ配色を「作業マット」に替える。
- * シートや画面の両脇にも効くように :root の変数を差し替える。色と寸法は docs/spec/3.73-home-look.md と 3.73-mock。
+ * ホームの見た目(フェーズ 3.73): 丸ゴシック・ヘッダー・行き先のボタン・面のカード。
+ * 配色(作業マット)は全部の画面で同じ。色の変数は base.css、決まりは docs/spec/3.73-home-look.md。
  */
-:root:has(#app > .home-look) {
-  --bg: #e6eaee;
-  --home-panel: #d7dde3;
-  --surface: #ffffff;
-  --surface-2: #d7dde3;
-  --home-scr: #f1f4f6;
-  --text: #23272e;
-  --text-dim: #59626e;
-  --border: #c3cad2;
-  --home-off: #c3cad2;
-  --accent: #2f6bcb;
-  --accent-text: #ffffff;
-  --out: #d9622b;
-  --out-2: #1f8a80;
-  --home-star: #e0a91f;
-  --home-shelf: #c79a67;
-  --icon-edge: #23272e;
-  --icon-body: #c9d0d8;
-  --icon-accent: #4a86e0;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root:has(#app > .home-look) {
-    --bg: #2b3038;
-    --home-panel: #343a44;
-    --surface: #404753;
-    --surface-2: #343a44;
-    --home-scr: #333944;
-    --text: #f1f3f5;
-    --text-dim: #b4bcc7;
-    --border: #5b6472;
-    --home-off: #5b6472;
-    --accent: #8fb8f5;
-    --accent-text: #171a1f;
-    --out: #ff9a63;
-    --out-2: #6ed3c6;
-    --home-star: #f0bd3c;
-    --home-shelf: #8d6845;
-    --icon-edge: #171a1f;
-    --danger: #ff9d9a; /* 明るくしたカードの上で、注意書きが読めるように */
-  }
+/* --surface の箱の中のボタンは、箱に溶けないように 1 段沈んだ色にする */
+.sheet,
+.dialog,
+.popover,
+.part-toolbar,
+.custom-menu,
+.good-card,
+.learn-figure {
+  --btn-fill: var(--surface-2);
 }
 
 /* ---- 丸ゴシック(T373)。太字の役(題・見出し・ボタン・面の名前・数字)だけに当て、説明の文と小さな注には当てない ---- */

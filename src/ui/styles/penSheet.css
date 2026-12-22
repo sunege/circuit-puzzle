@@ -48,7 +48,7 @@
 }
 
 .pen-last {
-  fill: var(--danger);
+  fill: var(--danger-line);
   stroke: var(--surface-2);
   stroke-width: 2;
 }

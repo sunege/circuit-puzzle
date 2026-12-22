@@ -11,7 +11,7 @@
 .learn-progress {
   flex: none;
   height: 4px;
-  background: var(--surface-2);
+  background: var(--home-panel);
 }
 
 .learn-progress-bar {
@@ -79,8 +79,7 @@
   align-items: center;
   padding: 12px var(--space-3);
   text-align: center;
-  background: color-mix(in oklch, var(--accent) 10%, var(--surface));
-  border: 1px solid var(--accent);
+  background: color-mix(in oklch, var(--accent) 14%, var(--surface));
   border-radius: var(--radius);
 }
 
@@ -199,7 +198,7 @@ math.learn-math {
   color: var(--text);
   text-align: left;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -298,12 +297,18 @@ math.learn-math {
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
-  background: var(--surface);
-  border-top: 1px solid var(--border);
+  background: var(--home-panel);
 }
 
 .learn-nav .btn {
   min-width: 112px;
+}
+
+/* 広い画面では帯が列の幅だけの箱に見えるので、塗らない */
+@media (min-width: 760px) {
+  .learn-nav {
+    background: var(--bg);
+  }
 }
 
 .learn-nav .learn-next {

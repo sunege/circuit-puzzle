@@ -122,7 +122,7 @@
 .result-coins {
   margin: 0 0 var(--space-2);
   font-weight: 700;
-  color: #b07800;
+  color: var(--coin-text);
 }
 
 .result-coins.none {
@@ -237,22 +237,22 @@
 
 .board-svg .tester-ring {
   fill: none;
-  stroke: var(--danger);
+  stroke: var(--danger-line);
   stroke-width: 2.5;
 }
 
 .board-svg .tester-dot {
-  fill: var(--danger);
+  fill: var(--danger-line);
 }
 
 .board-svg .tester-leader {
-  stroke: var(--danger);
+  stroke: var(--danger-line);
   stroke-width: 1.5;
 }
 
 .board-svg .tester-callout {
   fill: var(--surface);
-  stroke: var(--danger);
+  stroke: var(--danger-line);
   stroke-width: 1.5;
 }
 

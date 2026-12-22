@@ -95,12 +95,7 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    background: var(--surface);
-    border-left: 1px solid var(--border);
-  }
-
-  .play-side > .graph-area {
-    border-top: 0;
+    background: var(--bg);
   }
 
   /* グラフは常に開く(開閉ボタンは出さない)。高さは画面の高さだけで決まり、プレイ中は変わらない */
@@ -155,7 +150,7 @@
     display: block;
     flex: none;
     touch-action: none;
-    background: var(--border);
+    background: var(--home-panel);
     transition: background 0.1s;
   }
 
@@ -186,7 +181,9 @@
     min-height: 0;
     grid-template-rows: auto minmax(0, 1fr);
     align-items: stretch;
-    padding: var(--space-2) var(--space-3);
+    margin: 0 var(--space-2) var(--space-2);
+    padding: var(--space-2);
+    border-radius: 16px;
   }
 
   .tray > .tray-body {

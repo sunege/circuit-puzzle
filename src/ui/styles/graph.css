@@ -4,8 +4,7 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
+  background: var(--bg);
 }
 
 /* 見出し行: 左に「出力」ボタン、測定の結果、右端に開閉ボタン */
@@ -124,7 +123,7 @@
   height: 9px;
   border-radius: 50%;
   background: #f5b301;
-  border: 1.5px solid var(--surface);
+  border: 1.5px solid var(--accent);
 }
 
 .run-dot[hidden] {
@@ -144,6 +143,10 @@
 
 .graph-body {
   position: relative;
+  margin: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--home-scr);
+  overflow: hidden;
   touch-action: pan-y; /* 縦はスクロール、横のなぞりは再生の時刻(T84) */
   user-select: none;
   height: clamp(110px, 22dvh, 190px);
@@ -266,7 +269,7 @@
   font-size: 11px;
   font-weight: 600;
   paint-order: stroke;
-  stroke: var(--surface);
+  stroke: var(--home-scr);
   stroke-width: 3px;
 }
 
@@ -587,8 +590,8 @@
 .short-warning {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius);
-  background: var(--danger);
-  color: #fff;
+  background: var(--danger-line);
+  color: var(--danger-on);
   font-weight: 700;
   font-size: var(--font-m);
   pointer-events: none;

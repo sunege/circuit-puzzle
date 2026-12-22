@@ -58,14 +58,14 @@
   font-weight: 700;
   color: var(--text-dim);
   background: none;
-  border: 1px dashed var(--border);
+  border: 1px dashed var(--text-dim);
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .tray-help.open {
   color: var(--accent);
-  background: var(--surface-2);
+  background: var(--surface);
   border-style: solid;
   border-color: var(--accent);
 }
@@ -217,13 +217,13 @@
 }
 
 .card-curve-svg .curve-limit {
-  stroke: var(--danger, #e03131);
+  stroke: var(--danger-line);
   stroke-width: 1.2;
   stroke-dasharray: 4 3;
 }
 
 .card-curve-svg .curve-limit-label {
-  fill: var(--danger, #e03131);
+  fill: var(--danger-line);
 }
 
 .card-real {

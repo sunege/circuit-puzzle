@@ -9,8 +9,7 @@
   align-items: center;
   row-gap: 2px;
   padding: var(--space-1) var(--space-3) var(--space-2);
-  background: var(--surface);
-  border-top: 1px solid var(--border);
+  background: var(--home-panel);
 }
 
 .tray > .tray-cost {
@@ -98,7 +97,7 @@
   line-height: 1;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   opacity: 0.92;
   cursor: pointer;
@@ -128,8 +127,8 @@
   font: inherit;
   font-size: 11px;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: grab;
   /* 縦の指の動きは盤面へのドラッグ、横の指の動きはトレイのスクロール */
@@ -270,7 +269,7 @@
 .tray-tab[aria-selected='true'] {
   color: var(--text);
   font-weight: 700;
-  background: var(--surface-2);
+  background: var(--surface);
   border-color: var(--accent);
 }
 
@@ -342,7 +341,7 @@
 }
 
 .tray-buy.open {
-  background: var(--surface-2);
+  background: var(--surface);
   border-style: solid;
 }
 
@@ -363,8 +362,8 @@
   font: inherit;
   font-size: 11px;
   color: var(--text);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: grab;
   /* 縦の指の動きは盤面へのドラッグ、横の指の動きはトレイのスクロール */
@@ -450,11 +449,11 @@
 }
 
 .board-svg .ghost.invalid {
-  stroke: var(--danger);
+  stroke: var(--danger-line);
 }
 
 .board-svg .ghost.invalid .fill {
-  fill: var(--danger);
+  fill: var(--danger-line);
 }
 
 /* ---- 配線 ---- */
@@ -498,7 +497,7 @@
 }
 
 .board-svg .wire-preview.invalid {
-  stroke: var(--danger);
+  stroke: var(--danger-line);
 }
 
 .board-svg .conn-point {
@@ -510,8 +509,8 @@
 }
 
 .board-svg .conn-target.invalid {
-  fill: var(--danger);
-  stroke: var(--danger);
+  fill: var(--danger-line);
+  stroke: var(--danger-line);
 }
 
 .board-svg .conn-target {

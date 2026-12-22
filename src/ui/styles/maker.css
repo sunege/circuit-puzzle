@@ -22,7 +22,7 @@
 }
 
 .board-svg .part .maker-x {
-  stroke: var(--danger);
+  stroke: var(--danger-line);
   stroke-width: 4;
   opacity: 1;
 }
