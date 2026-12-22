@@ -40,7 +40,7 @@
   padding: var(--space-2) var(--space-3);
   font: inherit;
   color: var(--text);
-  background: var(--surface);
+  background: var(--btn-fill); /* ほかのボタンと同じ塗り。シートの中では箱に溶けない色になる */
   border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: pointer;
