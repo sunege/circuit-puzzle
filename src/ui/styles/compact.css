@@ -111,6 +111,17 @@
   max-height: none;
 }
 
+/* 実験室で鍵盤のパネルを開いている間は、パネルに小さな波形があるので帯を出さず、そのぶん盤を広げる(畳むと帯が出る)。
+   トレイの上端は部品のボタンなので、状態の行(テスターの差)は見出し行の上 = パネルの下端に重ねる */
+.screen.play.compact:not(.graph-big):has(.live-panel:not([hidden]) > .live-body:not([hidden])) .graph-area > .graph-body {
+  display: none;
+}
+
+.screen.compact:not(.graph-big):has(.live-panel:not([hidden]) > .live-body:not([hidden])) .graph-status {
+  transform: translateY(calc(-52px - 100%)); /* 52px = 見出し行の高さ */
+  pointer-events: none;
+}
+
 /* ---- 盤の道具の行: 「道具」を押したときだけ、盤の下端に 1 行で ---- */
 .screen.compact:not(.tools-open) .board-tools:not(.transport) {
   display: none;

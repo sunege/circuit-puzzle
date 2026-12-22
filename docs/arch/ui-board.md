@@ -50,7 +50,7 @@
 - **「道具」**: `.tools-open` の間だけ `.board-tools` を盤の下端に 1 行で出す。オンの道具(テスター・オシロ・測定点・範囲の `aria-pressed`)があれば字が「測定中」などになり、押すとその道具のボタンを押す。`sync()` は `attachBoardTools` の `onSync` から呼ぶ。「全体」はこの行の高さを除かずに合わせる(`toolsOpen()`)。
 - **グラフの大小**: 大きい間だけ `.graph-big`。`notify('open' | 'toggle' | 'close' | 'edit' | 'tray')` → `screens/compactModel.ts` の `nextGraphBig(big, event, full)`(純粋。全画面の間は帯に戻さない)。`graphToggle.ts` の `delegate({ isOpen, set } | null)` で開閉を大小に置き換えるので、`gtoggle.set(true)`(`ensureGraphOpen`・全画面の `ensureOpen`)はどの配置でも「見えるようにする」。
 - **帯**(64 px): svg を描くたびに(`MutationObserver`)`.g-frame` の位置から `bandGraphSize(bandH, svgH, frameTop, frameBottom)` で svg の高さとずらす量を求め、`--band-svg-h`・`--band-shift` に書く。枠を `.g-frame` で描かないグラフを足すと合わない。
-- 論理の面は帯も真理値表も出さず、状態の行はトレイの上端に重ねる。故障の面は空のトレイの 2 段を出さない。高さ 620 px 以下はトレイを 1 段、真理値表を 34 px にする。
+- 論理の面は帯も真理値表も出さず、状態の行はトレイの上端に重ねる。実験室で鍵盤のパネルを開いている間も帯を出さず(畳むと出る)、状態の行は見出し行の上に重ねる。故障の面は空のトレイの 2 段を出さない。高さ 620 px 以下はトレイを 1 段、真理値表を 34 px にする。
 - 再生の行へ移る履歴の入れ物は `.compact` では CSS で隠す(中は全消去だけ。`playbackController.ts` は配置を知らない)。
 
 ### 8.2 盤面の描画とズーム
