@@ -1,0 +1,491 @@
+diff --git a/src/board/catalog.ts b/src/board/catalog.ts
+index deddcc3..e1df1e5 100644
+--- a/src/board/catalog.ts
++++ b/src/board/catalog.ts
+@@ -67,6 +67,9 @@ export const PART_TYPES: readonly PartType[] = [
+   'gateNand',
+   'gateNor',
+   'gateXor',
++  'srLatch',
++  'dLatch',
++  'dFlipFlop',
+   'transformer',
+   'multiplier',
+   'delay',
+@@ -81,6 +84,19 @@ export const PART_TYPES: readonly PartType[] = [
+ /** 実験室のトレイだけに出る種類(T89 信号源・T183 電流計・T194 スピーカー・T283 鍵盤・T292 カーブトレーサー)。`placeable` は false のまま。 */
+ export const LAB_ONLY_TYPES: readonly PartType[] = ['acSource', 'ammeter', 'speaker', 'keyboard', 'tracer', 'pen'];
+ 
++/** ラッチの IC: 入力 2 本が左、Q が右上・Q̄(qb)が右下。形はトランスと同じ。 */
++function latch(type: PartType, label: string, [a, b]: [string, string]): PartDef {
++  return {
++    type,
++    label,
++    terminals: [{ name: a, dx: 0, dy: -1 }, { name: b, dx: 0, dy: 1 }, { name: 'q', dx: 3, dy: -1 }, { name: 'qb', dx: 3, dy: 1 }],
++    body: [-1, 0, 1].flatMap((dy) => [{ dx: 1, dy }, { dx: 2, dy }]),
++    valueKind: null,
++    placeable: true,
++    adjustable: false,
++  };
++}
++
+ export const CATALOG: Record<PartType, PartDef> = {
+   battery: {
+     type: 'battery',
+@@ -303,6 +319,9 @@ export const CATALOG: Record<PartType, PartDef> = {
+   gateNand: gate('gateNand', 'NAND'),
+   gateNor: gate('gateNor', 'NOR'),
+   gateXor: gate('gateXor', 'XOR'),
++  srLatch: latch('srLatch', 'SR ラッチ', ['sb', 'rb']),
++  dLatch: latch('dLatch', 'D ラッチ', ['d', 'g']),
++  dFlipFlop: latch('dFlipFlop', 'D フリップフロップ', ['d', 'ck']),
+   // 乗算器(T231): 論理ゲートと同じ形。X が上・Y が下の入力、OUT が右。OUT = X × Y ÷ 10 V。値なし
+   multiplier: gate('multiplier', '乗算器', ['x', 'y', 'out']),
+   // 遅延の IC(T247): NOT ゲートと同じ形。IN が左・OUT が右。OUT = τ 秒前の IN。値は遅れの長さ [s]
+@@ -365,17 +384,19 @@ export const CATALOG: Record<PartType, PartDef> = {
+  * 部品のまとまり(T120): トレイの 1 つのボタンにまとめ、置いたあとに種類だけを替えられる組。
+  * 同じまとまりの種類は端子の位置と本体の形が同じ(種類を替えても位置・向き・配線はそのまま)。'gate' は NOT だけ端子の数が違う(本体は同じ)。
+  */
+-export type PartFamily = 'transistor' | 'gate';
++export type PartFamily = 'transistor' | 'gate' | 'latch';
+ 
+ export const PART_FAMILIES: Record<PartFamily, readonly PartType[]> = {
+   transistor: ['npn', 'pnp', 'nmos', 'pmos'],
+   gate: ['gateAnd', 'gateOr', 'gateNot', 'gateNand', 'gateNor', 'gateXor'],
++  latch: ['srLatch', 'dLatch', 'dFlipFlop'],
+ };
+ 
+ /** まとまりのボタンの名前。 */
+ export const PART_FAMILY_LABELS: Record<PartFamily, string> = {
+   transistor: 'トランジスタ',
+   gate: '論理ゲート',
++  latch: 'ラッチ',
+ };
+ 
+ /** 仲間の種類の短い名前(種類のチップに出す)。カード・ショップは `CATALOG[type].label` のまま。 */
+@@ -390,6 +411,9 @@ export const FAMILY_MEMBER_LABELS: Partial<Record<PartType, string>> = {
+   gateNand: 'NAND',
+   gateNor: 'NOR',
+   gateXor: 'XOR',
++  srLatch: 'SR',
++  dLatch: 'D',
++  dFlipFlop: 'D-FF',
+ };
+ 
+ const FAMILY_KEYS = Object.keys(PART_FAMILIES) as PartFamily[];
+diff --git a/src/board/latches.ts b/src/board/latches.ts
+new file mode 100644
+index 0000000..19bb35a
+--- /dev/null
++++ b/src/board/latches.ts
+@@ -0,0 +1,35 @@
++import type { ElementSpec, NodeId } from '../sim/types';
++import type { PartType } from './model';
++
++/** ラッチの IC。中身は NAND(と NOT)で、ネットリストでゲートに展開する。シミュレータには新しい素子を足さない。 */
++export type LatchPartType = 'srLatch' | 'dLatch' | 'dFlipFlop';
++
++export function isLatchType(type: PartType): type is LatchPartType {
++  return type === 'srLatch' || type === 'dLatch' || type === 'dFlipFlop';
++}
++
++const nand = (id: string, a: NodeId, b: NodeId, out: NodeId): ElementSpec => ({ kind: 'gate', id, op: 'nand', inputs: [a, b], out });
++
++/** たすき掛けの 2 個。qb を先に置くので、入力が 1・1 のまま電源が入ると Q = 0 から始まる。 */
++const sr = (id: string, s: NodeId, r: NodeId, q: NodeId, qb: NodeId): ElementSpec[] => [nand(`${id}:qb`, r, q, qb), nand(`${id}:q`, s, qb, q)];
++
++/** g が 1 の間は d を通し、0 の間は覚える(D ラッチ、NAND 4 個)。 */
++const dl = (id: string, d: NodeId, g: NodeId, q: NodeId, qb: NodeId, inner: () => NodeId): ElementSpec[] => {
++  const s = inner();
++  const r = inner();
++  return [nand(`${id}:s`, d, g, s), nand(`${id}:r`, s, g, r), ...sr(id, s, r, q, qb)];
++};
++
++/** 部品をゲートに展開する。inner は、部品の中だけの新しい節点を作る。 */
++export function latchElements(type: LatchPartType, id: string, node: (name: string) => NodeId, inner: () => NodeId): ElementSpec[] {
++  const q = node('q');
++  const qb = node('qb');
++  if (type === 'srLatch') return sr(id, node('sb'), node('rb'), q, qb);
++  if (type === 'dLatch') return dl(id, node('d'), node('g'), q, qb, inner);
++  // CK が 1 → 0 になる瞬間の D を覚える(前の段は CK が 1 の間、後ろの段は 0 の間に開く)
++  const ck = node('ck');
++  const nck = inner();
++  const m = inner();
++  const mb = inner();
++  return [{ kind: 'gate', id: `${id}:n`, op: 'not', inputs: [ck], out: nck }, ...dl(`${id}:m`, node('d'), ck, m, mb, inner), ...dl(id, m, nck, q, qb, inner)];
++}
+diff --git a/src/board/layout.ts b/src/board/layout.ts
+index e7b9435..1e03929 100644
+--- a/src/board/layout.ts
++++ b/src/board/layout.ts
+@@ -1,3 +1,4 @@
++import { isLatchType } from './latches';
+ import { bodyPositions, terminalPositions } from './model';
+ import type { BoardState, GridPoint, Marker, PlacedPart, Wire } from './model';
+ 
+@@ -149,7 +150,10 @@ export function openTerminals(board: BoardState, markers: readonly Marker[]): {
+   const info = pointInfo(board, markers);
+   const out: { partId: string; point: GridPoint }[] = [];
+   for (const part of board.parts) {
++    const used = (name: string): boolean => terminalPositions(part).some((q) => q.name === name && (info.get(key(q))?.degree ?? 0) > 1);
+     for (const t of terminalPositions(part)) {
++      // ラッチの出力は、片方(Q か Q̄)だけ使えばよい
++      if (isLatchType(part.type) && ((t.name === 'q' && used('qb')) || (t.name === 'qb' && used('q')))) continue;
+       if (info.get(key(t))?.degree === 1) out.push({ partId: part.id, point: { x: t.x, y: t.y } });
+     }
+   }
+diff --git a/src/board/model.ts b/src/board/model.ts
+index cc8fc94..f3d8263 100644
+--- a/src/board/model.ts
++++ b/src/board/model.ts
+@@ -38,6 +38,9 @@ export type PartType =
+   | 'gateNor'
+   | 'gateXor'
+   | 'transformer'
++  | 'srLatch'
++  | 'dLatch'
++  | 'dFlipFlop'
+   | 'multiplier'
+   | 'delay'
+   | 'keyboard'
+diff --git a/src/board/netlist.ts b/src/board/netlist.ts
+index 31a61ec..25ceb56 100644
+--- a/src/board/netlist.ts
++++ b/src/board/netlist.ts
+@@ -5,6 +5,7 @@ import { DEFAULT_TRACER_PARAMS } from './tracer';
+ import type { Probe } from '../sim/probe';
+ import { potResistances, varcapFarads } from './adjustable';
+ import { GATE_OPS } from './gates';
++import { latchElements } from './latches';
+ import { SPEAKER_OHMS } from './speaker';
+ import { wireGridPoints } from './layout';
+ import { terminalPositions } from './model';
+@@ -105,7 +106,7 @@ class UnionFind {
+ }
+ 
+ /** 部品をシミュレータの要素にする。ふつうは 1 つ。可変抵抗は a–w・w–b の抵抗 2 本(id は `<部品 id>:aw`・`<部品 id>:wb`)。 */
+-function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec[] {
++function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: NetlistContext, inner: () => NodeId): ElementSpec[] {
+   const id = part.id;
+   const need = (v: number | undefined, what: string): number => {
+     if (v === undefined) throw new Error(`boardToNetlist: ${id} に ${what} がありません`);
+@@ -188,6 +189,10 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
+     case 'gateNor':
+     case 'gateXor':
+       return [{ kind: 'gate', id, op: GATE_OPS[part.type], inputs: [node('a'), node('b')], out: node('y') }];
++    case 'srLatch':
++    case 'dLatch':
++    case 'dFlipFlop':
++      return latchElements(part.type, id, node, inner);
+     case 'multiplier':
+       return [{ kind: 'multiplier', id, x: node('x'), y: node('y'), out: node('out') }];
+     case 'delay':
+@@ -207,8 +212,8 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
+  * 壊れた部品(T104): open・short は同じ 2 端子の間の抵抗(1 GΩ・1 mΩ)、value は値を変えた同じ部品。
+  * id は部品の id のまま(電流の記録の向きは、1 つ目の端子から 2 つ目の端子へ。抵抗・ダイオードなどと同じ)。
+  */
+-function faultElements(part: PlacedPart, fault: FaultDef, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec[] {
+-  if (fault.mode === 'value') return toElements({ ...part, value: fault.value }, node, ctx);
++function faultElements(part: PlacedPart, fault: FaultDef, node: (name: string) => NodeId, ctx: NetlistContext, inner: () => NodeId): ElementSpec[] {
++  if (fault.mode === 'value') return toElements({ ...part, value: fault.value }, node, ctx, inner);
+   const [t1, t2] = terminalPositions(part);
+   if (!t1 || !t2) throw new Error(`boardToNetlist: 故障の部品 ${part.id} に端子が 2 つありません`);
+   const ohms = fault.mode === 'open' ? FAULT_OPEN_OHMS : FAULT_SHORT_OHMS;
+@@ -259,6 +264,7 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
+     return n;
+   };
+ 
++  const inner = (): NodeId => next++; // ラッチの IC の中だけの節点
+   const elements: ElementSpec[] = board.parts.flatMap((part) => {
+     const terms = terminalPositions(part);
+     const node = (name: string): NodeId => {
+@@ -266,7 +272,7 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
+       if (!t) throw new Error(`boardToNetlist: ${part.type} に端子 ${name} がありません`);
+       return assign(t.x, t.y);
+     };
+-    return ctx.fault?.partId === part.id ? faultElements(part, ctx.fault, node, ctx) : toElements(part, node, ctx);
++    return ctx.fault?.partId === part.id ? faultElements(part, ctx.fault, node, ctx, inner) : toElements(part, node, ctx, inner);
+   });
+ 
+   const markerNodes: Record<string, NodeId> = {};
+diff --git a/src/board/partLeads.ts b/src/board/partLeads.ts
+index 47c07ad..5b3f932 100644
+--- a/src/board/partLeads.ts
++++ b/src/board/partLeads.ts
+@@ -50,6 +50,9 @@ export const PART_LEADS: Record<PartType, Record<string, Lead>> = {
+   gateXor: gate2(25, 108),
+   gateNor: gate2(25, 110),
+   gateNot: { a: line(0, 0, 24, 0), y: line(120, 0, 106, 0) },
++  srLatch: { sb: line(0, -40, 24, -40), rb: line(0, 40, 24, 40), q: line(120, -40, 96, -40), qb: line(120, 40, 96, 40) },
++  dLatch: { d: line(0, -40, 24, -40), g: line(0, 40, 24, 40), q: line(120, -40, 96, -40), qb: line(120, 40, 96, 40) },
++  dFlipFlop: { d: line(0, -40, 24, -40), ck: line(0, 40, 24, 40), q: line(120, -40, 96, -40), qb: line(120, 40, 96, 40) },
+   multiplier: { x: line(0, -40, 20, -40), y: line(0, 40, 20, 40), out: line(120, 0, 106, 0) },
+   keyboard: { com: line(0, 0, 20, 0), out: line(120, -40, 100, -40), gate: line(120, 40, 100, 40) },
+   tracer: { com: line(0, 0, 20, 0), plus: line(120, -40, 100, -40), step: line(120, 40, 100, 40) },
+diff --git a/src/board/wireFlow.ts b/src/board/wireFlow.ts
+index 12f7f48..465b4cd 100644
+--- a/src/board/wireFlow.ts
++++ b/src/board/wireFlow.ts
+@@ -1,6 +1,7 @@
+ import { solveLinear } from '../sim/linalg';
+ import type { NodeId, SimResult } from '../sim/types';
+ import { isGateType } from './gates';
++import { isLatchType } from './latches';
+ import { wireGridPoints } from './layout';
+ import { terminalPositions } from './model';
+ import type { BoardState, GridPoint, Marker, PlacedPart } from './model';
+@@ -92,6 +93,10 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
+     case 'gateNor':
+     case 'gateXor':
+       return into({ a: 0, b: 0, y: -at(`${id}:out`) }); // T116。入力には流れない
++    case 'srLatch':
++    case 'dLatch':
++    case 'dFlipFlop':
++      return into({ q: -at(`${id}:q:out`), qb: -at(`${id}:qb:out`) }); // 入力には流れない
+     case 'multiplier':
+       return into({ x: 0, y: 0, out: -at(`${id}:out`) }); // T231。入力には流れない
+     case 'delay':
+@@ -122,6 +127,13 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
+   }
+ }
+ 
++/** GND に対して電圧を出す端子と、その電流の記録の名前。 */
++function groundedOutputs(part: PlacedPart): [terminal: string, current: string][] {
++  if (isLatchType(part.type)) return [['q', `${part.id}:q:out`], ['qb', `${part.id}:qb:out`]];
++  if (isGateType(part.type)) return [['y', `${part.id}:out`]];
++  return part.type === 'opamp' || part.type === 'multiplier' || part.type === 'delay' ? [['out', `${part.id}:out`]] : [];
++}
++
+ /**
+  * オペアンプと論理ゲート(T116。出力の端子は y)の出力は GND に対して出る(3.3)。out へ流れ出た電流 `<id>:out` は、GND の側から同じ量が引き込まれる。
+  * その分を、out の端子にいちばん近い GND マーカーの点(同じ近さなら先に出てきた方)から配線へ入る電流として返す
+@@ -138,20 +150,20 @@ export function opampGroundReturns(
+   if (grounds.length === 0) return out;
+   for (const part of board.parts) {
+     // 論理ゲート(T116)の出力 y も GND に対して出る
+-    const outName = part.type === 'opamp' || part.type === 'multiplier' || part.type === 'delay' ? 'out' : isGateType(part.type) ? 'y' : null;
+-    if (outName === null) continue;
+-    const term = terminalPositions(part).find((t) => t.name === outName);
+-    if (!term) continue;
+-    let best = grounds[0];
+-    let bestD = Infinity;
+-    for (const g of grounds) {
+-      const d = (g.x - term.x) ** 2 + (g.y - term.y) ** 2;
+-      if (d < bestD) {
+-        best = g;
+-        bestD = d;
++    for (const [name, key] of groundedOutputs(part)) {
++      const term = terminalPositions(part).find((t) => t.name === name);
++      if (!term) continue;
++      let best = grounds[0];
++      let bestD = Infinity;
++      for (const g of grounds) {
++        const d = (g.x - term.x) ** 2 + (g.y - term.y) ** 2;
++        if (d < bestD) {
++          best = g;
++          bestD = d;
++        }
+       }
++      out.push({ x: best.x, y: best.y, amps: -(sim.currents[key]?.[n] ?? 0) });
+     }
+-    out.push({ x: best.x, y: best.y, amps: -(sim.currents[`${part.id}:out`]?.[n] ?? 0) });
+   }
+   return out;
+ }
+diff --git a/src/game/economy.ts b/src/game/economy.ts
+index 3b497b0..a425760 100644
+--- a/src/game/economy.ts
++++ b/src/game/economy.ts
+@@ -26,6 +26,9 @@ export const PRICES = {
+   gateNand: 30, // T116
+   gateNor: 30,
+   gateXor: 40,
++  srLatch: 60,
++  dLatch: 80,
++  dFlipFlop: 100,
+   transformer: 60, // T189
+   multiplier: 80, // T231
+   delay: 80, // T247
+@@ -61,6 +64,11 @@ export const PART_DEBUT_STAGE = {
+   opamp: 26,
+   nmos: 65, // 面 65(電圧で開け閉め。T115)
+   pmos: 66,
++  gateAnd: 149,
++  gateOr: 149,
++  gateNot: 149,
++  srLatch: 132,
++  dLatch: 133,
+   gateNand: 68, // 面 68(ゲートを組み合わせる。T117)
+   gateXor: 70,
+   transformer: 72, // 面 72(電圧を下げる。T190)
+@@ -69,7 +77,7 @@ export const PART_DEBUT_STAGE = {
+ } as const;
+ 
+ /** 初登場ではないが、この面をクリアすると在庫に入り、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
+-export const PART_UNLOCK_STAGE = { gateAnd: 68, gateOr: 68, gateNot: 68, gateNor: 68 } as const;
++export const PART_UNLOCK_STAGE = { gateNor: 149, dFlipFlop: 133 } as const;
+ 
+ /** ショップの品物の種類(T185): 盤の色・配線の色・道具・作業机の飾り(T186)・キット(T286)。 */
+ export type GoodKind = 'board' | 'wire' | 'tool' | 'desk' | 'kit';
+diff --git a/src/ui/board/bodyShape.ts b/src/ui/board/bodyShape.ts
+index bac1728..3b9ffbc 100644
+--- a/src/ui/board/bodyShape.ts
++++ b/src/ui/board/bodyShape.ts
+@@ -28,6 +28,10 @@ function bodyOf(type: PlacedPart['type']): Body | null {
+       return { kind: 'tri', pts: [[20, -56], [20, 56], [106, 0]] };
+     case 'transformer':
+       return rect(38, -40, 82, 40);
++    case 'srLatch':
++    case 'dLatch':
++    case 'dFlipFlop':
++      return rect(24, -56, 96, 56);
+     case 'multiplier':
+     case 'keyboard':
+     case 'tracer':
+diff --git a/src/ui/board/geometry.ts b/src/ui/board/geometry.ts
+index 12137ec..ebaaf8d 100644
+--- a/src/ui/board/geometry.ts
++++ b/src/ui/board/geometry.ts
+@@ -125,7 +125,7 @@ export function isTriangleShaped(type: PlacedPart['type']): boolean {
+ 
+ /** トランス(T189)。4 端子 (0,±1)・(3,±1) で、オペアンプと同じ大きさの枠・アイコン。 */
+ export function isTransformer(type: PlacedPart['type']): boolean {
+-  return type === 'transformer';
++  return type === 'transformer' || type === 'srLatch' || type === 'dLatch' || type === 'dFlipFlop';
+ }
+ 
+ /** オペアンプと同じ大きさの枠(幅 3 マス・高さ 2 マス)の部品(オペアンプ・論理ゲート・トランス)。 */
+diff --git a/src/ui/board/symbols.ts b/src/ui/board/symbols.ts
+index 8b9f116..1b5fb4d 100644
+--- a/src/ui/board/symbols.ts
++++ b/src/ui/board/symbols.ts
+@@ -240,6 +240,16 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
+         s('path', { d: 'M11 -44 Q29 0 11 44' }),
+         line(108, 0, 120, 0),
+       ];
++    case 'srLatch':
++    case 'dLatch':
++    case 'dFlipFlop':
++      return [
++        line(0, -40, 24, -40),
++        ...(type === 'dFlipFlop' ? [line(0, 40, 14, 40), s('circle', { cx: 19, cy: 40, r: 5 }), s('path', { d: 'M24 32 L36 40 L24 48' })] : [line(0, 40, 24, 40)]),
++        s('rect', { x: 24, y: -56, width: 72, height: 112 }),
++        line(96, -40, 120, -40),
++        line(96, 40, 120, 40),
++      ];
+     case 'multiplier':
+       // 乗算器(T231): 四角い箱の中に丸と ×。入力は X が上・Y が下(印は回しても読める向きに回し戻す)。出力は右の端から
+       return [
+diff --git a/src/ui/board/terminalMarks.ts b/src/ui/board/terminalMarks.ts
+index de5a924..f884ec5 100644
+--- a/src/ui/board/terminalMarks.ts
++++ b/src/ui/board/terminalMarks.ts
+@@ -12,6 +12,9 @@ export const TERMINAL_MARKS: Partial<Record<PartType, readonly { x: number; y: n
+     { x: 86, y: -35, text: '+' },
+     { x: 86, y: 35, text: 'B' },
+   ],
++  srLatch: [{ x: 34, y: -35, text: 'S̄' }, { x: 34, y: 45, text: 'R̄' }, { x: 86, y: -35, text: 'Q' }, { x: 86, y: 45, text: 'Q̄' }],
++  dLatch: [{ x: 34, y: -35, text: 'D' }, { x: 34, y: 45, text: 'G' }, { x: 86, y: -35, text: 'Q' }, { x: 86, y: 45, text: 'Q̄' }],
++  dFlipFlop: [{ x: 34, y: -35, text: 'D' }, { x: 48, y: 45, text: 'CK' }, { x: 86, y: -35, text: 'Q' }, { x: 86, y: 45, text: 'Q̄' }],
+   pen: [
+     { x: 10, y: -8, text: '−' },
+     { x: 86, y: -35, text: 'X' },
+diff --git a/src/ui/graphLanes.ts b/src/ui/graphLanes.ts
+new file mode 100644
+index 0000000..afcee39
+--- /dev/null
++++ b/src/ui/graphLanes.ts
+@@ -0,0 +1,35 @@
++import { s } from './board/svg';
++import type { GraphInput } from './graph';
++import { bandHalfWidth } from './graphAxis';
++import { evaluationSeries } from './protoSeries';
++const L = 56, R = 10, TOP = 18, AX = 18, GAP = 6;
++export function renderLaneGraph(svg: SVGSVGElement, input: GraphInput): void {
++  const { stage, target, measured } = input;
++  const W = svg.clientWidth || 360, H = svg.clientHeight || 200;
++  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.replaceChildren();
++  const n = target.samples.length, x0 = L + 2, x1 = W - R, d = stage.durationS;
++  const lh = (H - TOP - AX - GAP * (n - 1)) / n;
++  const tol = stage.judge.type === 'waveform' ? stage.judge.tolerance : 0;
++  const halves = target.samples.map((t) => bandHalfWidth(t, tol));
++  let lo = 0, hi = 0; target.samples.forEach((t, p) => t.forEach((v) => { lo = Math.min(lo, v - halves[p]); hi = Math.max(hi, v + halves[p]); }));
++  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
++  const X = (i: number, m: number): number => x0 + ((x1 - x0) * i) / (m - 1);
++  for (let k = 0; k < n; k++) {
++    const p = n - 1 - k; // 盤の並び(OUT3 が上)と同じ
++    const top = TOP + k * (lh + GAP), bot = top + lh;
++    const Y = (v: number): number => bot - ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * lh;
++    const t = target.samples[p], half = halves[p];
++    const pts = (a: ArrayLike<number>, o = 0): string[] => Array.from({ length: a.length }, (_, i) => `${X(i, a.length).toFixed(1)},${Y(a[i] + o).toFixed(1)}`);
++    for (let q = 1; q < 4; q++) svg.append(s('line', { class: 'g-line', x1: x0 + ((x1 - x0) * q) / 4, x2: x0 + ((x1 - x0) * q) / 4, y1: top, y2: bot }));
++    svg.append(s('line', { class: 'g-zero', x1: x0, x2: x1, y1: Y(0), y2: Y(0) }));
++    svg.append(s('polygon', { class: `g-band probe-${p}`, points: [...pts(t, half), ...pts(t, -half).reverse()].join(' ') }));
++    svg.append(s('polyline', { class: `g-target probe-${p}`, points: pts(t).join(' ') }));
++    const o = measured ? evaluationSeries(measured, p) : null;
++    if (o) svg.append(s('polyline', { class: `g-out probe-${p}`, points: pts(o).join(' ') }));
++    svg.append(s('rect', { class: 'g-frame', x: x0, y: top, width: x1 - x0, height: lh }));
++    const c = stage.probes[p].label;
++    svg.append(s('text', { class: `g-tm-label c-probe-${p}`, x: 4, y: (top + bot) / 2, 'text-anchor': 'start', 'dominant-baseline': 'central' }, c));
++    for (const v of [9, -9]) svg.append(s('text', { class: 'g-tick', x: x0 - 3, y: Y(v), 'text-anchor': 'end', 'dominant-baseline': 'central' }, String(v).replace('-', '−')));
++  }
++  for (let q = 0; q <= 4; q++) svg.append(s('text', { class: 'g-tick', x: x0 + ((x1 - x0) * q) / 4, y: H - 4, 'text-anchor': q === 4 ? 'end' : 'middle' }, `${(d * q) / 4} s`));
++}
+diff --git a/src/ui/partCards.ts b/src/ui/partCards.ts
+index 4cae4d9..074facb 100644
+--- a/src/ui/partCards.ts
++++ b/src/ui/partCards.ts
+@@ -266,6 +266,9 @@ export const PART_CARDS: Record<PartType, PartCard> = {
+     ],
+     demo: gateDemo('nand', 'A・B が両方 5 V の間だけ、出力が 0 V'),
+   },
++  srLatch: { lead: 'x', points: ['x'] },
++  dLatch: { lead: 'x', points: ['x'] },
++  dFlipFlop: { lead: 'x', points: ['x'] },
+   gateXor: {
+     lead: 'A と B が違うときだけ 5 V、同じなら 0 V を出す部品(XOR)。',
+     points: [GATE_INSIDE, '入力は 2.5 V より高いと 1。入力に電流は流れない。', '足し算の 1 の位(1 + 1 = 10 の 0)と同じ。'],
+diff --git a/src/ui/protoSeries.ts b/src/ui/protoSeries.ts
+new file mode 100644
+index 0000000..c92488a
+--- /dev/null
++++ b/src/ui/protoSeries.ts
+@@ -0,0 +1,3 @@
++import type { Evaluation } from '../stages/evaluate';
++import { readProbe } from '../sim/probe';
++export const evaluationSeries = (e: Evaluation, p: number): number[] | null => { if (!e.sim) return null; const v = readProbe(e.sim, e.probes[p]); return Array.from({ length: 300 }, (_, i) => v[Math.round((i * (v.length - 1)) / 299)]); };
+diff --git a/src/ui/timingModel.ts b/src/ui/timingModel.ts
+index 5b0b3e7..5ea479f 100644
+--- a/src/ui/timingModel.ts
++++ b/src/ui/timingModel.ts
+@@ -29,12 +29,30 @@ type LogicSpec = Extract<StageDef['judge'], { type: 'logic' }>;
+ 
+ const logicSpec = (stage: StageDef): LogicSpec | null => (stage.judge.type === 'logic' ? stage.judge : null);
+ 
++/** 固定の信号源(方形波)・スイッチが切り替わる時刻(0 と観測の終わりは除く。小さい順)。 */
++export function inputEdges(stage: StageDef): number[] {
++  const out: number[] = [];
++  for (const p of stage.fixedParts) {
++    if (p.type === 'acSource' && p.params?.wave === 'square') {
++      const half = 1 / (2 * p.params.hz);
++      const phase = (p.params.phase ?? 0) / p.params.hz;
++      for (let k = Math.ceil(phase / half); k * half - phase < stage.durationS; k++) out.push(k * half - phase);
++    }
++    out.push(...(p.timing?.flips ?? []));
++  }
++  const inside = out.filter((t) => t > 1e-6 && t < stage.durationS - 1e-6).sort((a, b) => a - b);
++  return inside.filter((t, i) => i === 0 || t - inside[i - 1] > 1e-6);
++}
++
+ /** 行ごとの区間(観測時間を行の数で等分)。論理の面でなければ空。 */
+ export function timingBands(stage: StageDef): TimingBand[] {
+   const spec = logicSpec(stage);
+   if (!spec) return [];
+   const n = spec.rows.length;
+   const d = stage.durationS;
++  const edges = [0, ...inputEdges(stage), d];
++  const fits = edges.length === n + 1 && spec.rows.every((row, k) => edges[k] <= row.atS && row.atS <= edges[k + 1]);
++  if (fits) return spec.rows.map((row, k) => ({ t0: edges[k], t1: edges[k + 1], atS: row.atS }));
+   return spec.rows.map((row, k) => ({ t0: (k * d) / n, t1: ((k + 1) * d) / n, atS: row.atS }));
+ }
+ 

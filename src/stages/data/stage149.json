@@ -1,0 +1,305 @@
+{
+  "id": 149,
+  "title": "A だけ 1",
+  "goal": "A が 1 で B が 0 のときだけ OUT を 1 にする。ここからは、これまで組んできた AND・OR・NOT が 1 つの部品になる",
+  "brief": "A が 1 で B が 0 のときだけ OUT を 1 にする",
+  "durationS": 2,
+  "board": {
+    "cols": 18,
+    "rows": 13
+  },
+  "judge": {
+    "type": "logic",
+    "inputs": [
+      "A",
+      "B"
+    ],
+    "rows": [
+      {
+        "atS": 0.25,
+        "in": [
+          1,
+          1
+        ],
+        "out": [
+          0
+        ]
+      },
+      {
+        "atS": 0.75,
+        "in": [
+          1,
+          0
+        ],
+        "out": [
+          1
+        ]
+      },
+      {
+        "atS": 1.25,
+        "in": [
+          0,
+          1
+        ],
+        "out": [
+          0
+        ]
+      },
+      {
+        "atS": 1.75,
+        "in": [
+          0,
+          0
+        ],
+        "out": [
+          0
+        ]
+      }
+    ]
+  },
+  "markers": [
+    {
+      "label": "OUT",
+      "x": 15,
+      "y": 5
+    },
+    {
+      "label": "A",
+      "x": 2,
+      "y": 10
+    },
+    {
+      "label": "B",
+      "x": 4,
+      "y": 10
+    }
+  ],
+  "ground": {
+    "y": 12
+  },
+  "fixedParts": [
+    {
+      "id": "a1",
+      "type": "acSource",
+      "x": 2,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 2.5,
+        "hz": 0.5,
+        "wave": "square",
+        "offset": 2.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "b1",
+      "type": "acSource",
+      "x": 4,
+      "y": 10,
+      "rot": 90,
+      "params": {
+        "amplitude": 2.5,
+        "hz": 1,
+        "wave": "square",
+        "offset": 2.5
+      },
+      "fixed": true
+    },
+    {
+      "id": "r9",
+      "type": "resistor",
+      "x": 15,
+      "y": 7,
+      "rot": 90,
+      "value": 100000,
+      "fixed": true
+    }
+  ],
+  "fixedWires": [
+    {
+      "id": "fw1",
+      "from": {
+        "x": 2,
+        "y": 10
+      },
+      "to": {
+        "x": 2,
+        "y": 9
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw2",
+      "from": {
+        "x": 4,
+        "y": 10
+      },
+      "to": {
+        "x": 4,
+        "y": 9
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw3",
+      "from": {
+        "x": 15,
+        "y": 5
+      },
+      "to": {
+        "x": 15,
+        "y": 7
+      },
+      "fixed": true
+    },
+    {
+      "id": "fw4",
+      "from": {
+        "x": 15,
+        "y": 9
+      },
+      "to": {
+        "x": 15,
+        "y": 12
+      },
+      "fixed": true
+    }
+  ],
+  "probes": [
+    {
+      "kind": "voltage",
+      "marker": "OUT",
+      "label": "OUT"
+    }
+  ],
+  "kit": {
+    "gate": {
+      "count": 4,
+      "types": [
+        "gateAnd",
+        "gateOr",
+        "gateNot"
+      ]
+    }
+  },
+  "debut": {
+    "gateAnd": 1,
+    "gateOr": 1,
+    "gateNot": 1
+  },
+  "hints": [
+    "論理ゲートは、左の足に 0 か 1 を入れると、決まりどおりの 0 か 1 を右の足から出す部品です。電源は中に入っています。",
+    "「A が 1」と「B が 0」の両方がそろったときだけ 1 にします。「両方」は AND の仕事です。",
+    "B を NOT で逆にすると、「B が 0」のとき 1 になります。それと A を AND に入れます。"
+  ],
+  "circuitName": "NOT と AND の組み合わせ",
+  "reference": {
+    "parts": [
+      {
+        "id": "p1",
+        "type": "gateNot",
+        "x": 5,
+        "y": 7,
+        "rot": 0
+      },
+      {
+        "id": "p2",
+        "type": "gateAnd",
+        "x": 10,
+        "y": 5,
+        "rot": 0
+      }
+    ],
+    "wires": [
+      {
+        "id": "w1",
+        "from": {
+          "x": 2,
+          "y": 9
+        },
+        "to": {
+          "x": 2,
+          "y": 4
+        }
+      },
+      {
+        "id": "w2",
+        "from": {
+          "x": 2,
+          "y": 4
+        },
+        "to": {
+          "x": 10,
+          "y": 4
+        }
+      },
+      {
+        "id": "w3",
+        "from": {
+          "x": 4,
+          "y": 9
+        },
+        "to": {
+          "x": 4,
+          "y": 7
+        }
+      },
+      {
+        "id": "w4",
+        "from": {
+          "x": 4,
+          "y": 7
+        },
+        "to": {
+          "x": 5,
+          "y": 7
+        }
+      },
+      {
+        "id": "w5",
+        "from": {
+          "x": 8,
+          "y": 7
+        },
+        "to": {
+          "x": 9,
+          "y": 7
+        }
+      },
+      {
+        "id": "w6",
+        "from": {
+          "x": 9,
+          "y": 7
+        },
+        "to": {
+          "x": 9,
+          "y": 6
+        }
+      },
+      {
+        "id": "w7",
+        "from": {
+          "x": 9,
+          "y": 6
+        },
+        "to": {
+          "x": 10,
+          "y": 6
+        }
+      },
+      {
+        "id": "w8",
+        "from": {
+          "x": 13,
+          "y": 5
+        },
+        "to": {
+          "x": 15,
+          "y": 5
+        }
+      }
+    ]
+  }
+}
