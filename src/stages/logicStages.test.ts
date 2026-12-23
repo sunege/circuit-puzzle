@@ -24,11 +24,11 @@ const withValues = (board: BoardState, values: Record<string, number>): BoardSta
 const WANT: Record<number, number[]> = {
   60: [4.3, 4.3, 4.3, 0],
   61: [4.545, 0.704, 0.704, 0.702],
-  62: [0.205, 0.205, 4.95, 4.95],
+  62: [0.205, 4.95],
   63: [0.205, 0.205, 0.205, 4.95],
   64: [0.41, 4.95, 4.95, 4.95],
 };
-const BITS: Record<number, number[]> = { 60: [1, 1, 1, 0], 61: [1, 0, 0, 0], 62: [0, 0, 1, 1], 63: [0, 0, 0, 1], 64: [0, 1, 1, 1] };
+const BITS: Record<number, number[]> = { 60: [1, 1, 1, 0], 61: [1, 0, 0, 0], 62: [0, 1], 63: [0, 0, 0, 1], 64: [0, 1, 1, 1] };
 
 const check = (stage: StageDef, board: BoardState) => {
   const ev = evaluateBoard(stage, board);

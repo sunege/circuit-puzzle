@@ -42,8 +42,8 @@ describe('論理の面 65〜67 の想定解', () => {
     fails(s, without(solution(s), 'p1'), 'FET なし');
   });
 
-  const WANT: Record<number, number[]> = { 66: [0, 0, 5, 5], 67: [0, 5, 5, 5] };
-  const BITS: Record<number, number[]> = { 66: [0, 0, 1, 1], 67: [0, 1, 1, 1] };
+  const WANT: Record<number, number[]> = { 66: [0, 5], 67: [0, 5, 5, 5] };
+  const BITS: Record<number, number[]> = { 66: [0, 1], 67: [0, 1, 1, 1] };
   for (const id of [66, 67]) {
     it(`面 ${id}: 想定解は合格・星 3 つ・焼けなし・OUT が試作と一致し、想定の出力が rows と合う`, () => {
       const stage = getStage(id);
@@ -104,23 +104,23 @@ describe('通ってはいけない盤面(面 66・67)', () => {
     want.forEach((e, i) => expect(v[i], `${label} 行 ${i + 1}`).toBeCloseTo(e, 2));
   };
 
-  it('面 66: 想定解の OUT は 0.002・0.002・4.997・4.997 V', () => {
+  it('面 66: 想定解の OUT は 0.002・4.997 V', () => {
     const s = getStage(66);
-    expectOuts(s, solution(s), [0.002, 0.002, 4.997, 4.997], '想定解');
+    expectOuts(s, solution(s), [0.002, 4.997], '想定解');
     expect(evaluateBoard(s, solution(s)).judge?.stars).toEqual({ clear: true, precision: true, cost: true });
   });
 
   it('面 66: FET(N)を抜くと OUT が 2.5 V に落ちて不合格', () => {
     const s = getStage(66);
     const b = without(solution(s), 'p2');
-    expectOuts(s, b, [2.5, 2.5, 4.997, 4.997], 'N なし');
+    expectOuts(s, b, [2.5, 4.997], 'N なし');
     fails(s, b, 'N なし');
   });
 
   it('面 66: FET(P)を抜くと OUT が 2.5 V までしか上がらず不合格', () => {
     const s = getStage(66);
     const b = without(solution(s), 'p1');
-    expectOuts(s, b, [0.002, 0.002, 2.5, 2.5], 'P なし');
+    expectOuts(s, b, [0.002, 2.5], 'P なし');
     fails(s, b, 'P なし');
   });
 

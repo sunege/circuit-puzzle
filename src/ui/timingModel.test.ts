@@ -11,24 +11,54 @@ const logicStages = (): StageDef[] => allStages().filter((s) => s.judge.type ===
 const texts = (cells: { text: string }[]): string[] => cells.map((c) => c.text);
 
 describe('timingBands', () => {
-  it('論理の面の全部で、各行の atS が自分の区間に入り、区間は観測時間を等分する', () => {
+  it('論理の面の全部で、各行の atS が自分の区間に入り、区間は観測時間をすき間なく分ける。id 132 のほかは等分', () => {
     const stages = logicStages();
     expect(stages.length).toBeGreaterThanOrEqual(11);
     for (const stage of stages) {
       const bands = timingBands(stage);
-      expect(bands.length, `面 ${stage.id}`).toBe(stage.judge.type === 'logic' ? stage.judge.rows.length : -1);
+      const n = bands.length;
+      expect(n, `面 ${stage.id}`).toBe(stage.judge.type === 'logic' ? stage.judge.rows.length : -1);
+      expect(bands[0].t0).toBeCloseTo(0, 9);
+      expect(bands[n - 1].t1).toBeCloseTo(stage.durationS, 9);
       bands.forEach((b, k) => {
         expect(b.atS, `面 ${stage.id} 行 ${k}`).toBeGreaterThanOrEqual(b.t0);
         expect(b.atS, `面 ${stage.id} 行 ${k}`).toBeLessThanOrEqual(b.t1);
-        expect(b.t0).toBeCloseTo((k * stage.durationS) / bands.length, 9);
-        expect(b.t1).toBeCloseTo(((k + 1) * stage.durationS) / bands.length, 9);
+        if (k > 0) expect(b.t0).toBe(bands[k - 1].t1);
+        if (stage.id !== 132) expect(b.t1, `面 ${stage.id} 行 ${k}`).toBeCloseTo(((k + 1) * stage.durationS) / n, 9);
       });
     }
+  });
+
+  it('面 132 は入力の変わる時刻で区切る', () => {
+    const b = timingBands(getStage(132));
+    const edges = [0, 0.4, 0.8, 1, 1.2, 1.6, 2, 2.4, 2.8, 3, 3.2, 3.6];
+    expect(b).toHaveLength(edges.length);
+    b.forEach((band, k) => expect(band.t0, `行 ${k}`).toBeCloseTo(edges[k], 9));
+    expect(b[b.length - 1].t1).toBeCloseTo(getStage(132).durationS, 9);
   });
 
   it('面 69 の区間は 0〜0.5・0.5〜1・1〜1.5・1.5〜2', () => {
     const b = timingBands(getStage(69));
     expect(b.map((x) => [x.t0, x.t1])).toEqual([[0, 0.5], [0.5, 1], [1, 1.5], [1.5, 2]]);
+  });
+
+  it('入力の変わる時刻の数が行の数と合わない面は等分する', () => {
+    // 面 69 の S̄ のスイッチに切り替えを 1 つ足して、時刻を 4 つにする(行は 4 つ)
+    const stage = getStage(69);
+    const extra: StageDef = {
+      ...stage,
+      fixedParts: stage.fixedParts.map((p) => (p.id === 's1' ? { ...p, timing: { start: 1, flips: [0.3, 0.5] } } : p)),
+    };
+    expect(timingBands(extra).map((x) => x.t0)).toEqual([0, 0.5, 1, 1.5]);
+  });
+
+  it('時刻の数が合っても、atS が区間に入らなければ等分する', () => {
+    const stage = getStage(69);
+    const skewed: StageDef = {
+      ...stage,
+      fixedParts: stage.fixedParts.map((p) => (p.id === 's1' ? { ...p, timing: { start: 1, flips: [0.9] } } : p)),
+    };
+    expect(timingBands(skewed).map((x) => x.t0)).toEqual([0, 0.5, 1, 1.5]);
   });
 
   it('論理の面でなければ空', () => {

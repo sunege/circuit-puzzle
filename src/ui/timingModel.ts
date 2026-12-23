@@ -18,6 +18,9 @@ export const TIMING_LAYOUT = { legend: 18, axis: 18, label: 56, minLane: 22, max
 /** 入力の「1」を描く高さ [V]。測っていないとき(段差)に使う。 */
 export const TIMING_HIGH_V = 5;
 
+/** 同じ時刻とみなす差 [s]。 */
+const EDGE_EPS_S = 1e-6;
+
 /** 真理値表の 1 行に当たる時間の区間と、読む時刻。 */
 export interface TimingBand {
   t0: number;
@@ -29,13 +32,35 @@ type LogicSpec = Extract<StageDef['judge'], { type: 'logic' }>;
 
 const logicSpec = (stage: StageDef): LogicSpec | null => (stage.judge.type === 'logic' ? stage.judge : null);
 
-/** 行ごとの区間(観測時間を行の数で等分)。論理の面でなければ空。 */
+/** 固定の方形波の信号源とスイッチが切り替わる時刻(0 と観測の終わりは除く。同じ時刻は 1 つ。小さい順)。 */
+function inputEdges(stage: StageDef): number[] {
+  const d = stage.durationS;
+  const out: number[] = [];
+  for (const part of stage.fixedParts) {
+    if (part.type === 'acSource' && part.params?.wave === 'square') {
+      // 方形波は hz·t + phase が半整数になるたびに切り替わる
+      const { hz, phase = 0 } = part.params;
+      for (let k = Math.ceil(2 * phase); (k / 2 - phase) / hz < d; k++) out.push((k / 2 - phase) / hz);
+    }
+    out.push(...(part.timing?.flips ?? []));
+  }
+  const inside = out.filter((t) => t > EDGE_EPS_S && t < d - EDGE_EPS_S).sort((a, b) => a - b);
+  return inside.filter((t, i) => i === 0 || t - inside[i - 1] > EDGE_EPS_S);
+}
+
+/**
+ * 行ごとの区間。論理の面でなければ空。入力の変わる時刻の数 + 1 が行の数と同じで、各行の atS が順に 1 つずつの区間に
+ * 入るなら、その時刻で区切る。そうでなければ観測時間を行の数で等分する。
+ */
 export function timingBands(stage: StageDef): TimingBand[] {
   const spec = logicSpec(stage);
   if (!spec) return [];
   const n = spec.rows.length;
   const d = stage.durationS;
-  return spec.rows.map((row, k) => ({ t0: (k * d) / n, t1: ((k + 1) * d) / n, atS: row.atS }));
+  const edges = [0, ...inputEdges(stage), d];
+  const fits = edges.length === n + 1 && spec.rows.every((row, k) => edges[k] <= row.atS && row.atS <= edges[k + 1]);
+  const at = (k: number): number => (fits ? edges[k] : (k * d) / n);
+  return spec.rows.map((row, k) => ({ t0: at(k), t1: at(k + 1), atS: row.atS }));
 }
 
 /** 段の種類。in = 入力、pin = オシロのピン、want = 出力の目標(出力の段のすぐ上)、out = 出力。 */

@@ -63,8 +63,8 @@ describe('論理の面 68〜71 の想定解', () => {
     const stage = getStage(69);
     const rows = stage.judge.type === 'logic' ? stage.judge.rows : [];
     expect(rows.filter((r) => r.in[0] === 1 && r.in[1] === 1).map((r) => r.out[0])).toEqual([1, 0]);
-    expect(partOf(solution(stage), 's1').timing).toEqual({ start: 0, flips: [0.3, 0.6] });
-    expect(partOf(solution(stage), 's2').timing).toEqual({ start: 0, flips: [1.3, 1.6] });
+    expect(partOf(solution(stage), 's1').timing).toEqual({ start: 1, flips: [0.5] });
+    expect(partOf(solution(stage), 's2').timing).toEqual({ start: 0, flips: [1, 1.5] });
   });
 });
 
