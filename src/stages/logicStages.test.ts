@@ -57,8 +57,8 @@ describe('論理の面 60〜64 の想定解', () => {
     });
   }
 
-  it('ワールド 8 は面 23 のクリアで開き、並びでは表示 71〜75 番目', () => {
-    expect([60, 61, 62, 63, 64].map((id) => displayNo(id))).toEqual([71, 72, 73, 74, 75]);
+  it('ワールド 8 は面 23 のクリアで開き、並びでは表示 74〜78 番目', () => {
+    expect([60, 61, 62, 63, 64].map((id) => displayNo(id))).toEqual([74, 75, 76, 77, 78]);
     expect(getStage(62).judge).toMatchObject({ inputs: ['A'] });
   });
 });

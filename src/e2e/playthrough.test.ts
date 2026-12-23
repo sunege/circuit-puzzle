@@ -1,4 +1,4 @@
-// ゲート 3・7: 初期データから、142 面を想定解でクリアできる(DOM なし)。素子は売り買いせず、各面に入った時点で想定解の品物が在庫にある。
+// ゲート 3・7: 初期データから、145 面を想定解でクリアできる(DOM なし)。素子は売り買いせず、各面に入った時点で想定解の品物が在庫にある。
 // 「先に遊べる解放」で 1 面飛ばしたとき(T55)と、練習の面をすべて飛ばしたとき(T78)も詰まらないことを確かめる。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
@@ -97,23 +97,23 @@ const ALL_STARS: StarPolicy = (earned) => earned;
 const PRACTICE_IDS = new Set(allStages().filter((s) => s.practice).map((s) => s.id));
 const CLEAR_ONLY: StarPolicy = () => ({ clear: true, precision: false, cost: false });
 
-describe('ゲート 3: 面 1〜47・50〜58・60〜145 を通しでクリアする', () => {
+describe('ゲート 3: 面 1〜47・50〜58・60〜148 を通しでクリアする', () => {
   it.each([
     ['星を全部取る', ALL_STARS],
     ['クリアの星だけ', CLEAR_ONLY],
   ] as const)('%s進行: 全面クリアし、各面に入った時点で想定解の品物がすべて在庫にある', (_name, policy) => {
     const { save } = playAll(policy);
-    expect(allStages()).toHaveLength(142);
+    expect(allStages()).toHaveLength(145);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
   }, 30000);
 });
 
-describe('ゲート 7: 142 面の経済(売買なし)', () => {
-  it('星を全部取る進行は 4970 コイン、クリアの星だけは 3550 コイン(残りのコイン = 報酬)', () => {
+describe('ゲート 7: 145 面の経済(売買なし)', () => {
+  it('星を全部取る進行は 5075 コイン、クリアの星だけは 3625 コイン(残りのコイン = 報酬)', () => {
     const all = playAll(ALL_STARS);
-    expect([all.earned, all.save.coins]).toEqual([4970, 4970]);
+    expect([all.earned, all.save.coins]).toEqual([5075, 5075]);
     const clearOnly = playAll(CLEAR_ONLY);
-    expect([clearOnly.earned, clearOnly.save.coins]).toEqual([3550, 3550]);
+    expect([clearOnly.earned, clearOnly.save.coins]).toEqual([3625, 3625]);
   }, 30000);
 });
 
@@ -128,7 +128,7 @@ describe('ゲート 7: 先に遊べる解放で 1 面飛ばしても詰まない
     expect(skippable).not.toContain(32); // 面 2(id)は抵抗の初登場で、その次の練習の面 32 は飛ばせない
     expect(skippable).toContain(3); // 練習の面 32 は初登場でないので、面 2 から面 32 を飛ばして 3 に入れる
     expect(skippable).toContain(2); // 練習の面 31 を飛ばして 2 に入れる
-    expect(skippable).not.toContain(27); // 面 26 はオペアンプの初登場
+    expect(skippable).not.toContain(147); // 面 26 はオペアンプの初登場で、並びで次の 147 は飛ばせない
   });
 
   it.each(skippable)('面 id %i: 2 つ前から飛んで入っても、想定解の品物が在庫にありクリアできる', (id) => {
@@ -146,9 +146,9 @@ describe('ゲート 7: 練習の面をすべて飛ばしても詰まない(T78)'
   });
 
   it.each([
-    ['星を全部取る', ALL_STARS, 4725],
-    ['クリアの星だけ', CLEAR_ONLY, 3375],
-  ] as const)('%s進行: 本番の 135 面がすべて遊べてクリアでき、練習の面は未クリアのまま。報酬 %i', (_name, policy, reward) => {
+    ['星を全部取る', ALL_STARS, 4830],
+    ['クリアの星だけ', CLEAR_ONLY, 3450],
+  ] as const)('%s進行: 本番の 138 面がすべて遊べてクリアでき、練習の面は未クリアのまま。報酬 %i', (_name, policy, reward) => {
     const { save, earned } = playAll(policy, PRACTICE_IDS);
     for (const stage of allStages()) expect(isCleared(save, stage.id), `面 ${stage.id}`).toBe(!stage.practice);
     expect([earned, save.coins]).toEqual([reward, reward]);

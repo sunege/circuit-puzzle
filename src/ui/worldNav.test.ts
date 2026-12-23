@@ -13,17 +13,17 @@ describe('worldNavItems(T235)', () => {
     const items = worldNavItems(createInitialSave(), groups);
     expect(items).toHaveLength(groups.length);
     expect(items[0]).toEqual({ id: 1, title: '直流と時間', sub: 'ステージ 1〜17', got: 0, total: 51, complete: false, locked: false });
-    expect(items[1]).toMatchObject({ id: 2, sub: 'ステージ 18〜24', total: 21, locked: true });
+    expect(items[1]).toMatchObject({ id: 2, sub: 'ステージ 18〜25', total: 24, locked: true });
     expect(items.filter((it) => !it.locked).map((it) => it.id)).toEqual([1]);
   });
 
   it('星を全部取ると complete、前の面をクリアすると鍵が外れる', () => {
     const save = createInitialSave();
-    for (const id of [11, 12, 13, 124, 14, 15, 125]) save.stages[id] = { cleared: true, stars: all };
+    for (const id of [11, 12, 13, 146, 124, 14, 15, 125]) save.stages[id] = { cleared: true, stars: all };
     save.stages[10] = { cleared: true, stars: { clear: true, precision: false, cost: false } };
     const items = worldNavItems(save, groups);
     const w2 = items.find((it) => it.id === 2);
-    expect(w2).toMatchObject({ got: 21, total: 21, complete: true, locked: false });
+    expect(w2).toMatchObject({ got: 24, total: 24, complete: true, locked: false });
     // ワールド 6 は面 id 10 のクリアで開く
     expect(items.find((it) => it.id === 6)?.locked).toBe(false);
     expect(items.find((it) => it.id === 1)).toMatchObject({ got: 1, complete: false });

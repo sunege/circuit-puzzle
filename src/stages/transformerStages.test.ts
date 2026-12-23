@@ -83,7 +83,7 @@ describe('トランスの面 72〜74 の想定解', () => {
     near(v.OUT2[42], -6.868);
   });
 
-  it('設定: 面 72・73・74 の支給と上限、表示は 87〜89 番目でワールド 9', () => {
+  it('設定: 面 72・73・74 の支給と上限、表示は 90〜92 番目でワールド 9', () => {
     expect(getStage(72).debut).toEqual({ 'transformer:10': 1 });
     expect(getStage(73).debut).toEqual({ 'transformer:1': 1 });
     expect(getStage(74).debut).toEqual({ 'transformer:20': 1 });
@@ -92,7 +92,7 @@ describe('トランスの面 72〜74 の想定解', () => {
       { transformer: { count: 2, values: [1, 10] } },
       { transformer: { count: 3, values: [5, 10, 20] }, diode: { count: 1 } },
     ]);
-    expect([72, 73, 74].map((id) => displayNo(id))).toEqual([87, 88, 89]);
+    expect([72, 73, 74].map((id) => displayNo(id))).toEqual([90, 91, 92]);
     expect(worldOf(72)?.title).toBe('電源アダプタ');
     for (const id of [72, 74]) expect(getStage(id).goal).toContain('実物のコンセントには、さわらない・つながない');
   });

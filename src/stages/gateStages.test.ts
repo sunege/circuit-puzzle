@@ -53,10 +53,10 @@ describe('論理の面 68〜71 の想定解', () => {
     });
   }
 
-  it('面 68・70 は NAND・XOR の初登場で、表示は 79・81 番目。', () => {
+  it('面 68・70 は NAND・XOR の初登場で、表示は 82・84 番目。', () => {
     expect(getStage(68).debut).toEqual({ gateNand: 4 });
     expect(getStage(70).debut).toEqual({ gateXor: 1 });
-    expect([68, 69, 70, 71].map((id) => displayNo(id))).toEqual([79, 83, 81, 82]);
+    expect([68, 69, 70, 71].map((id) => displayNo(id))).toEqual([82, 86, 84, 85]);
   });
 
   it('面 69: 同じ入力 1・1 でも Q が 1 のときと 0 のときがあり(覚えている)、固定のスイッチはタイミングを持つ', () => {

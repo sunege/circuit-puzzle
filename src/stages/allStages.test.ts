@@ -1,4 +1,4 @@
-// 全 142 面の想定解(T118): 合格し(箱の面は実験が動き)、焼けず、ショートせず、警告がない。
+// 全 145 面の想定解(T118): 合格し(箱の面は実験が動き)、焼けず、ショートせず、警告がない。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import { lessonStages } from '../learn/stages';
@@ -7,8 +7,8 @@ import { allStages } from './index';
 import { kitSpacingProblem } from './kit';
 
 describe('全面の想定解', () => {
-  it('142 面ある', () => {
-    expect(allStages()).toHaveLength(142);
+  it('145 面ある', () => {
+    expect(allStages()).toHaveLength(145);
   });
 
   for (const stage of allStages()) {

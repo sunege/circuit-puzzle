@@ -1,4 +1,4 @@
-// 面 id 112(画面の面 106)「遅延を組む」(バケツリレー): 想定解の誤差 0 と、通らない・通る盤面の誤差(管理者が本物のシミュレータと判定で確かめた値)。
+// 面 id 112(ステージ 132)「遅延を組む」(バケツリレー): 想定解の誤差 0 と、通らない・通る盤面の誤差(管理者が本物のシミュレータと判定で確かめた値)。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import type { BoardState, Wire } from '../board/model';
@@ -35,7 +35,7 @@ const gateWire = (id: string, gx: number, clockY: number, gy: number): Wire => w
 const rows2Wires = ids(5, 6, 7, 8, 9, 10, 11, 12, 16, 17, 18, 19, 20, 21, 22);
 const outWire = (id: string, from: [number, number]): Edit['wires'] => [w(`${id}a`, from, [24, from[1]]), w(`${id}b`, [24, from[1]], [24, 12])];
 
-describe('面 id 112(画面の面 106)遅延を組む(バケツリレー)', () => {
+describe('面 id 112(ステージ 132)遅延を組む(バケツリレー)', () => {
   it('定義: 固定の信号源 3 つ・1 段目・制限・題・盤', () => {
     expect(validateStage(JSON.parse(JSON.stringify(st)))).toBeTruthy();
     expect([st.title, st.circuitName]).toEqual(['遅延を組む', 'バケツリレー遅延(BBD のしくみ)']);
@@ -91,9 +91,9 @@ describe('面 id 112(画面の面 106)遅延を組む(バケツリレー)', () =
     check({ value: { c2: 1e-5, c3: 1e-5, c4: 1e-5 } }, 0.0045, true);
   });
 
-  it('ワールド 14 の並び: 108 と 109 の間に入り、画面の番号は 129(112)・130(109)・132(111)。間に 144 が入る', () => {
+  it('ワールド 14 の並び: 108 と 109 の間に入り、画面の番号は 132(112)・133(109)・135(111)。間に 144 が入る', () => {
     expect(WORLDS[13].stages).toEqual([105, 106, 107, 108, 144, 112, 109, 110, 111]);
-    expect([105, 106, 107, 108, 144, 112, 109, 110, 111].map((id) => displayNo(id))).toEqual([124, 125, 126, 127, 128, 129, 130, 131, 132]);
+    expect([105, 106, 107, 108, 144, 112, 109, 110, 111].map((id) => displayNo(id))).toEqual([127, 128, 129, 130, 131, 132, 133, 134, 135]);
     expect([nextStageId(108), nextStageId(144), nextStageId(112), nextStageId(111)]).toEqual([144, 112, 109, 113]);
   });
 
