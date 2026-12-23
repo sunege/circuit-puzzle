@@ -25,6 +25,11 @@ import type { ElementSpec, NodeId } from './types';
 
 /** 1 ステップの中で、状態を持つ素子を切り替えて解き直す回数の上限 */
 export const MAX_DEVICE_ITERATIONS = 40;
+/**
+ * 論理ゲートは 1 回の反復で 1 個しか切り替わらないので、上限をゲート 1 個あたりこの回数まで広げる(少なくとも MAX_DEVICE_ITERATIONS。T382)。
+ * 実測で要るのは多くてゲートの数の 1.72 倍(4 けたの足し算器の電源投入)。
+ */
+export const ITERATIONS_PER_GATE = 3;
 
 /** 線形の解を「あり得ない」とみなす、±OPAMP_VSAT からの超え幅 [V](T309)。境目のわずかな超えでは動かさない。 */
 const OPAMP_SETTLE_MARGIN = 1;
@@ -289,6 +294,8 @@ interface Change {
 /** ネットリストの中の、状態を持つ素子の集まり。状態はステップをまたいで引き継ぐ。 */
 export class DeviceBank {
   private readonly entries: DeviceEntry[];
+  /** 1 ステップの反復の上限(ゲートが多いほど広い) */
+  readonly maxIterations: number;
 
   /** models はテストで差し替えるためのもの(書いていない kind は MODELS のまま)。ふだんは省く。 */
   constructor(elements: readonly ElementSpec[], models: Partial<ModelTable> = MODELS) {
@@ -296,6 +303,8 @@ export class DeviceBank {
       const model = (models[el.kind] ?? MODELS[el.kind]) as StatefulModel<DeviceSpec, string>;
       return { el, model, state: model.initial, history: [model.initial], waiting: 0 };
     });
+    const gates = this.entries.filter((e) => e.el.kind === 'gate').length;
+    this.maxIterations = Math.max(MAX_DEVICE_ITERATIONS, gates * ITERATIONS_PER_GATE);
   }
 
   get size(): number {

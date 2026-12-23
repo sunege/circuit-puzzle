@@ -59,7 +59,7 @@
 
 #### 状態を持つ素子の反復(`src/sim/devices.ts`)
 
-ダイオードなど「状態ごとに線形な素子」は `StatefulModel` で表す。`DeviceBank` が 1 ステップの中で「今の状態でスタンプ → 解く → `next` で矛盾を調べて切り替える」を収束するまで繰り返す(前ステップの状態から始める)。上限は `MAX_DEVICE_ITERATIONS` = 40 回。収束しなければ最後の状態で進め、`warnings` に 1 件(`devices did not converge at t=…`)記録する。
+ダイオードなど「状態ごとに線形な素子」は `StatefulModel` で表す。`DeviceBank` が 1 ステップの中で「今の状態でスタンプ → 解く → `next` で矛盾を調べて切り替える」を収束するまで繰り返す(前ステップの状態から始める)。上限は `DeviceBank.maxIterations` = `MAX_DEVICE_ITERATIONS`(40)と `ITERATIONS_PER_GATE`(3)× 論理ゲートの数の大きいほう(ゲートは 1 回に 1 個しか切り替わらないため。実測で要るのは多くてゲート数の 1.72 倍)。一度収束しなかったら、以後のステップは 40 回に戻す(決まらない輪で計算が重くならないように)。収束しなければ最後の状態で進め、`warnings` に 1 件(`devices did not converge at t=…`)記録する。
 
 ```ts
 interface StatefulModel<E extends ElementSpec, S extends string> {

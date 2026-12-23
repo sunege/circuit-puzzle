@@ -186,7 +186,9 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
       if (el.kind === 'keyboard') lastKey.set(el.id, advanceKeyboard(el, kbState.get(el.id) as KeyboardState, n, dt, forcedKey.get(el.id)));
     }
     for (const th of thermal) thermalAmps[th.index] = th.sigma * noiseGauss(th.stream, n);
-    for (let iter = 0; iter < MAX_DEVICE_ITERATIONS; iter++) {
+    // 一度収束しなかった回路(決まらない輪)は、毎ステップ長く回らないように元の上限へ戻す
+    const maxIterations = deviceWarned ? MAX_DEVICE_ITERATIONS : devices.maxIterations;
+    for (let iter = 0; iter < maxIterations; iter++) {
       const sys = createSystem(nodeCount);
       stampGmin(sys);
       for (let j = 0; j < elements.length; j++) {
@@ -252,7 +254,7 @@ export function createStepper(netlist: Netlist, options: StepperOptions): Steppe
       // 状態を切り替える。変化がなければ収束
       const changes = devices.size > 0 ? devices.propose(v) : [];
       if (changes.length === 0) break;
-      if (iter === MAX_DEVICE_ITERATIONS - 1) {
+      if (iter === maxIterations - 1) {
         // 収束しなかった: 最後に解いた状態のまま進む
         if (!deviceWarned) warnings.push(`devices did not converge at t=${t}`);
         deviceWarned = true;

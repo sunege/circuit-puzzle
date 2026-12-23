@@ -74,7 +74,7 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - **ラッチの集積回路**(`board/latches.ts`、純粋。T382): `LatchPartType`(`srLatch`・`dLatch`・`dFlipFlop`)、`isLatchType(type)`、`latchElements(type, id, node, inner)`(NAND と NOT への展開。`node(端子の名前)` は端子の節点、`inner()` は部品の中だけの新しい節点)。シミュレータに新しい素子はない。出力のゲートの id はどの種類も `<id>:q`・`<id>:qb`。
   - `boardToNetlist` は、盤とマーカーの節点を全部振ったあとでラッチを展開する(中だけの節点は盤の節点の後ろの番号。`pointNodes` には入らない)。要素の並びは部品の並びのまま。
   - SR は qb を先に置く(1・1 のまま電源が入ると Q = 0)。D-FF は CK が 1 → 0 の瞬間の D を覚える。
-  - ゲートの切り替えは 1 回の反復で 1 個、上限は 1 ステップ 40 回(`MAX_DEVICE_ITERATIONS`)なので、D-FF を 8 個ほど置くと電源を入れた瞬間(t = 0)だけ打ち切られ、`GATE_RING_WARNING` が出る(次のステップで追いつき、値は正しい。6 個までは出ない)。
+  - 反復の上限はゲートの数に応じて広がる(`DeviceBank.maxIterations`。sim.md)ので、D-FF を何個並べても、決まる回路に `GATE_RING_WARNING` は出ない。
 - **まとまり**(`board/families.ts`。`catalog.ts` から再エクスポート): `PartFamily` = `'transistor' | 'gate' | 'latch'`、`PART_FAMILIES`・`PART_FAMILY_LABELS`・`FAMILY_MEMBER_LABELS`・`familyOf(type)`。
 - **トランスの部品**: ネットリストは `{ kind: 'transformer', id, p1, p2, s1, s2, ratio: value }`。記号は左に一次・右に二次のコイルと間の鉄心(端子からコイルの端への横線は `partLeads.ts` も同じ)。タップの当たり(`ui/placement.ts` の `hitPart`)は記号の中央のまわり。面の `allowedValues` で絞れる(`ValuedType`)。トランスを使う面(72〜79)の配置・想定解はチケット T190〜T193 を見る。
 - ElementSpec の id は PlacedPart の id をそのまま使う。ただし可変抵抗は抵抗 2 本 `<id>:aw`(a–w)・`<id>:wb`(w–b)になる。可変コンデンサは今の容量(`varcapFarads`)のコンデンサ。

@@ -145,6 +145,32 @@ describe('D-FF 3 個のカウンタ', () => {
   });
 });
 
+describe('ラッチがたくさんある盤', () => {
+  /** D-FF を m 個つないだカウンタ(節点 1 = CK、Q は 2・4・…) */
+  const chain = (m: number): { elements: ElementSpec[]; nodeCount: number } => {
+    let next = 2 + 2 * m;
+    const node = (k: number) => (name: string): number => (name === 'ck' ? (k === 0 ? 1 : 2 * k) : name === 'q' ? 2 + 2 * k : 3 + 2 * k);
+    const ffs = Array.from({ length: m }, (_, k) => latchElements('dFlipFlop', `F${k}`, node(k), () => next++)).flat();
+    const ck: ElementSpec = { kind: 'acSource', id: 'CK', pos: 1, neg: 0, amplitude: 2.5, offset: 2.5, hz: 1, wave: 'square' };
+    return { elements: [ck, ...ffs], nodeCount: next };
+  };
+
+  it.each([8, 16])('D-FF %i 個でも「決まらない」の警告は出ず、正しく数える', (m) => {
+    const { elements, nodeCount } = chain(m);
+    const r = simulate({ nodeCount, elements }, { duration: 20, dt: 0.05 });
+    expect(r.warnings).toEqual([]);
+    const count = (t: number): number => Array.from({ length: m }, (_, k) => bit(r, 2 + 2 * k, t) << k).reduce((a, b) => a + b, 0);
+    for (const k of [0, 1, 7, 8, 15, 16, 19]) expect(count(k + 0.25)).toBe(k);
+  });
+
+  it('本当に決まらない輪(NOT 3 個)が混ざっていれば、警告は出る', () => {
+    const { elements, nodeCount: n } = chain(8);
+    const not = (id: string, a: number, out: number): ElementSpec => ({ kind: 'gate', id, op: 'not', inputs: [a], out });
+    const r = simulate({ nodeCount: n + 3, elements: [...elements, not('a', n, n + 1), not('b', n + 1, n + 2), not('c', n + 2, n)] }, { duration: 1, dt: 0.05 });
+    expect(r.warnings.filter((w) => w.startsWith('devices did not converge'))).toHaveLength(1);
+  });
+});
+
 const ctx = { markers: [{ x: 0, y: 0, label: 'GND' }], probes: [] };
 const one = (type: LatchPartType): BoardState => ({ parts: [{ id: 'L', type, x: 3, y: 5, rot: 0 }], wires: [] });
 

@@ -86,6 +86,13 @@ describe('DeviceBank', () => {
     expect(seen).toEqual([['a'], ['a', 'b'], ['a', 'b', 'a'], ['a']]);
   });
 
+  it('反復の上限: ふつうは 40、ゲートが多ければ 1 個あたり 3 回', () => {
+    const gates = (n: number): ElementSpec[] => Array.from({ length: n }, (_, i) => ({ kind: 'gate', id: `g${i}`, op: 'not', inputs: [1], out: i + 2 }));
+    expect(new DeviceBank([]).maxIterations).toBe(40);
+    expect(new DeviceBank(gates(13)).maxIterations).toBe(40);
+    expect(new DeviceBank(gates(72)).maxIterations).toBe(216);
+  });
+
   it('MAX_DEVICE_ITERATIONS は 40', () => {
     expect(MAX_DEVICE_ITERATIONS).toBe(40);
   });
