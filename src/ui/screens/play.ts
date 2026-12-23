@@ -269,7 +269,7 @@ export const mountPlay: MountScreen = (root, store) => {
     svg,
     boardBounds(view.cols, view.rows),
     () => contentBounds(store.getState().play?.history.present ?? EMPTY_BOARD, stageMarkers(stage, store.getState().play?.history.present), view.cols, view.rows),
-    { fitInsets: () => ({ bottom: compact.toolsOpen() ? 0 : Math.max(0, board.getBoundingClientRect().bottom - corner.getBoundingClientRect().top) }) },
+    { fitInsets: () => ({ bottom: compact.coversLightly() ? 0 : Math.max(0, board.getBoundingClientRect().bottom - corner.getBoundingClientRect().top) }) },
   );
   fit.addEventListener('click', () => viewport.fit());
   zoomIn.addEventListener('click', () => viewport.zoomBy(ZOOM_STEP));

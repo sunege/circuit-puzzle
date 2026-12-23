@@ -117,7 +117,8 @@
   display: none;
 }
 
-.screen.compact:not(.graph-big):has(.live-panel:not([hidden]) > .live-body:not([hidden])) .graph-status {
+.screen.play.compact:not(.graph-big):has(.live-panel:not([hidden]) > .live-body:not([hidden])) .graph-area > .graph-status {
+  margin-bottom: -22px;
   transform: translateY(calc(-52px - 100%)); /* 52px = 見出し行の高さ */
   pointer-events: none;
 }
@@ -148,6 +149,19 @@
 
 .screen.play.compact.playback-on:not(.graph-big) .graph-area > .graph-body {
   --band-h: var(--play-h, 64px);
+}
+
+/* 状態の行(手がかり・案内)は、中身があるときだけグラフを 1 行ぶん低くして上に置く(線に重ねない。盤の高さは変えない) */
+.screen.compact.playback-on:not(.graph-big) .graph-area:not(:has(> .logic-panel)) > .graph-status:not(:empty) {
+  margin-bottom: 0;
+}
+
+.screen.play.compact.playback-on:not(.graph-big) .graph-area:not(:has(> .logic-panel)) > .graph-status:not(:empty) ~ .graph-body {
+  height: calc(var(--band-h) - 22px);
+}
+
+.screen.compact.playback-on:not(.graph-big) .graph-area:not(:has(> .logic-panel)) > .graph-status:not(:empty) ~ .graph-body > .graph-svg {
+  height: calc(var(--band-svg-h, 110px) - 22px);
 }
 
 /* 見出し行は「出力・誤差・音・▴」。グラフの表示やカーソルのボタンは ▴ で大きくしたときに */

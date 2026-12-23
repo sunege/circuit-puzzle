@@ -26,7 +26,7 @@ import type { AutoRange, AxisSide } from './graphAxes';
 import type { LabGraphView } from './labView';
 import type { BodeInput } from './graphBode';
 import { inputOutlines, type InputLine } from './graphInput';
-import { appendScopeLines, scopeLegendItems, scopeRangeSeries, scopeTraces, type ScopeLine } from './graphScope';
+import { appendScopeLines, scopePaths, scopeLegendItems, scopeRangeSeries, scopeTraces, type ScopeLine } from './graphScope';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
@@ -178,7 +178,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const hideTarget = tv?.targetHidden === true;
   const hideBand = tv?.bandHidden === true;
   const inputShown = inp && !inp.hidden ? [inp.band.hi, inp.band.lo] : [];
-  const scopes = scopeTraces(input.trace === 'reserve' ? [] : input.scopeLines, win, judgeZoom ? JUDGE_POINTS : N, stage.fastWave ? ENVELOPE_BINS : null); // オシロ(T257)
+  const scopes = scopeTraces(input.scopeLines, win, judgeZoom ? JUDGE_POINTS : N, stage.fastWave ? ENVELOPE_BINS : null); // オシロ(T257)
   inputShown.push(...scopeRangeSeries(scopes));
   const shownOn = (side: AxisSide): ArrayLike<number>[] => [...onSide(outputs, side, pr.out), ...onSide(prevs, side, pr.out), ...onSide(lives, side, pr.live), ...(side === 'left' ? inputShown : [])].flatMap(rangeValues);
   const rangeOf = (side: AxisSide, scale: number): AutoRange =>
@@ -308,7 +308,10 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       data.append((labBands ? outputBandPolygon(o, p, XS, ycOf(p)) : null) ?? s('polyline', { class: `g-out probe-${p}${input.trace === 'ghost' ? ' ghost' : ''}`, points: pts(o, 0, ycOf(p)).join(' ') }));
     });
   }
-  appendScopeLines(data, scopes, (series) => pts(series, 0, (v) => Math.min(y0, Math.max(y1, Y(v))))); // オシロの線(出力の上)
+  // オシロの線(出力の上)。演出の間は出力と同じく座標だけを返し、scope.ts が左から描く
+  const scopeY = (v: number): number => Math.min(y0, Math.max(y1, Y(v)));
+  const reserve = input.trace === 'reserve';
+  if (!reserve) appendScopeLines(data, scopes, (series) => pts(series, 0, scopeY));
   if (inp && !inp.hidden) data.append(...inputOutlines(inp.band, (series) => pts(series, 0))); // 入力の包絡線の輪郭(出力の上。塗りなし)
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {
@@ -379,5 +382,5 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     return v === null ? null : { value: v * u.scale, unit: u.label };
   };
   const paths = tracePaths({ outputs, hidden: hide, xs: XS, yc: (p) => ycOf(p), envelope: banded });
-  return { n: (banded || labBands) && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
+  return { n: (banded || labBands) && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, scopePaths: reserve ? scopePaths(scopes, XS, scopeY) : undefined, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
 }

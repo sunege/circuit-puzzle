@@ -2,8 +2,10 @@
 import type { GridPoint } from '../board/model';
 import type { Evaluation } from '../stages/evaluate';
 import { s } from './board/svg';
+import type { ScopePath } from './graphGeometry';
 import { legendLine } from './graphLegend';
 import type { LegendItem } from './graphLegend';
+import { tracePaths } from './graphPaths';
 import type { Series, TimeWindow } from './graphRange';
 import { scopeSeries } from './scopeModel';
 import type { ScopeChannel } from './scopeModel';
@@ -57,6 +59,13 @@ export function scopeLegendItems(traces: readonly ScopeTrace[]): LegendItem[] {
     shortWidth: 36,
     own: { key: `scope${t.ch + 1}`, hidden: t.hidden, toggle: t.toggle },
   }));
+}
+
+/** 出している線の画面座標(「出力」の演出が、出力と一緒に左から描く)。 */
+export function scopePaths(traces: readonly ScopeTrace[], xs: (series: Series, i: number) => number, y: (v: number) => number): ScopePath[] {
+  const shown = shownScopeTraces(traces);
+  const xy = tracePaths({ outputs: shown.map((t) => t.series), hidden: () => false, xs, yc: () => y, envelope: true });
+  return shown.map((t, i) => ({ ch: t.ch === 0 ? 1 : 2, cls: `g-scope ch-${t.ch + 1}`, xy: xy[i] }));
 }
 
 /** 出している線を描く(出力の線の上)。pts は点列 → 座標の文字列。 */

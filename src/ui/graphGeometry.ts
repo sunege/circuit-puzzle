@@ -6,6 +6,13 @@ export interface GraphReading {
   unit: string;
 }
 
+/** オシロの 1 チャンネルの線(画面座標)。cls は描き終えたグラフの線と同じ class、ch は 1 か 2。 */
+export interface ScopePath {
+  ch: 1 | 2;
+  cls: string;
+  xy: Float64Array;
+}
+
 /** 描いたグラフの座標。演出(scope.ts)が輝点を走らせるのに使う。 */
 export interface GraphGeometry {
   /** 横方向の点数(目標・出力とも)。 */
@@ -18,6 +25,8 @@ export interface GraphGeometry {
   kind?: 'wave' | 'xy' | 'iv' | 'spectrum' | 'bode';
   /** 演出(scope.ts)の跡の線に足す class(paths と同じ順。I-V のトランジスタの段 `g-iv step-k`)。省略は足さない。 */
   pathClasses?: string[];
+  /** 演出(scope.ts)の間、出力と一緒に左から描くオシロの線(trace が 'reserve' のときだけ。隠したチャンネルは入れない)。 */
+  scopePaths?: ScopePath[];
   /** 描画の枠(画面座標。y0 が下端、y1 が上端)。 */
   box: { x0: number; x1: number; y0: number; y1: number };
   /** 横軸の範囲 [s](実験室の拡大中は窓。T126)。グラフをなぞる操作はこの中の時刻を選ぶ。 */

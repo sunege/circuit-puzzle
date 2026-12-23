@@ -10,7 +10,7 @@ import type { ScopePins } from '../scopeModel';
 export interface ScopeToolOptions {
   /** グラフを描き直す(measure.refresh)。 */
   refresh(): void;
-  /** 状態の行のオシロの案内(on = ピンを立てる状態)。 */
+  /** 状態の行のオシロの案内(on = ピンを立てる状態で、まだ 1 本もない)。 */
   setStatus(on: boolean): void;
   /** 出力と同じ評価(同じ窓・同じ点の数)。ピンを立てたとき、いまの盤の評価を済ませておく(済んでいれば何もしない)。 */
   evaluate(board: BoardState): Evaluation;
@@ -63,6 +63,6 @@ export function createScopeTool(opts: ScopeToolOptions): ScopeTool {
       if (p && p.order.length > 0) opts.evaluate(opts.present()); // 評価が済むと measure.refresh(ev) が呼ばれる
       opts.refresh();
     },
-    sync: () => opts.setStatus(interaction?.isScope() ?? false),
+    sync: () => opts.setStatus((interaction?.isScope() ?? false) && (pins()?.order.length ?? 0) === 0), // 1 本立てたら案内は消す(グラフの線に重なるため)
   };
 }

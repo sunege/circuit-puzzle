@@ -36,8 +36,8 @@ export interface CompactPlay {
   playEnded(): void;
   /** 道具の入り切りが変わった(「道具」の字と強調を合わせる)。 */
   sync(): void;
-  /** 「道具」で開いた行が盤に重なっているか。すぐ閉じる行なので、「全体」はこの行の高さを除かずに合わせる。 */
-  toolsOpen(): boolean;
+  /** 盤の下端に重なっているのが「道具」の行か、再生の行の「外す」だけか。どちらも一部だけなので、表示を合わせるときに高さを除かない(除くと回路が縮む)。 */
+  coversLightly(): boolean;
   destroy(): void;
 }
 
@@ -189,7 +189,7 @@ export function createCompactPlay(o: CompactPlayOptions): CompactPlay {
     },
     playEnded,
     sync,
-    toolsOpen: () => screen.classList.contains('tools-open'),
+    coversLightly: () => screen.classList.contains('tools-open') || playing,
     destroy() {
       stopWide();
       window.removeEventListener('pointerup', onRelease, true);

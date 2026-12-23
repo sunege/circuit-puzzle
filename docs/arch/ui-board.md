@@ -45,11 +45,11 @@
 
 #### 狭い画面のプレイ画面(T374)
 
-- 広い画面でなく、単元の面でもないとき、`.screen.play` に `.compact` が付く。配置と状態は `screens/compactPlay.ts` の `createCompactPlay({ enabled, screen, graph, graphSvg, runButton, toggle, gtoggle, undo, redo, tools, toolButtons, tray, corner }): { notify(event); play(); playEnded(); sync(); toolsOpen(); destroy() }`、見た目は `styles/compact.css`(`index.css` の最後)。
+- 広い画面でなく、単元の面でもないとき、`.screen.play` に `.compact` が付く。配置と状態は `screens/compactPlay.ts` の `createCompactPlay({ enabled, screen, graph, graphSvg, runButton, toggle, gtoggle, undo, redo, tools, toolButtons, tray, corner }): { notify(event); play(); playEnded(); sync(); coversLightly(); destroy() }`、見た目は `styles/compact.css`(`index.css` の最後)。
 - **見出し行**(52 px): 戻す・やり直す・消すを `.compact-bar` へ移し、「道具」`.compact-more` を足す。幅の条件が変わったら(`onWideChange`)元の場所へ戻す。グラフの広い画面での開き直しもここが受け持つ。
-- **「道具」**: `.tools-open` の間だけ `.board-tools` を盤の下端に 1 行で出す。オンの道具(テスター・オシロ・測定点・範囲の `aria-pressed`)があれば字が「測定中」などになり、押すとその道具のボタンを押す。`sync()` は `attachBoardTools` の `onSync` から呼ぶ。「全体」はこの行の高さを除かずに合わせる(`toolsOpen()`)。
+- **「道具」**: `.tools-open` の間だけ `.board-tools` を盤の下端に 1 行で出す。オンの道具(テスター・オシロ・測定点・範囲の `aria-pressed`)があれば字が「測定中」などになり、押すとその道具のボタンを押す。`sync()` は `attachBoardTools` の `onSync` から呼ぶ。「全体」はこの行の高さを除かずに合わせる(`coversLightly()`。再生の間の「外す」も同じ)。
 - **グラフの大小**: 大きい間だけ `.graph-big`。`notify('open' | 'toggle' | 'close' | 'edit' | 'tray')` → `screens/compactModel.ts` の `nextGraphBig(big, event, full)`(純粋。全画面の間は帯に戻さない)。`graphToggle.ts` の `delegate({ isOpen, set } | null)` で開閉を大小に置き換えるので、`gtoggle.set(true)`(全画面の `ensureOpen`)はどの配置でも「見えるようにする」。`open` は全画面だけで、「出力」では大きくしない(下の `play()`)。
-- **再生の間は盤の大きさを変えない**: `.playback-on`。`ensureGraphOpen` → `play()`(広い画面・単元の面では false を返すので `gtoggle.set(true)`)で付き、`onPlayback(null)` → `playEnded()` で外れる(指が触れている間は、離すまで待つ)。トレイを `visibility: hidden` で隠し(高さは測る)、再生の行を盤の下(`--row-h` = 48 px。盤に重ねない)、帯を `--play-h` = `playGraphPx(trayH, logic)` = 64 + トレイ − 48 px にする。論理の面は 20 px 高くし、タイミングチャートを中で縦にスクロールする(真理値表は ▴ で)。
+- **再生の間は盤の大きさを変えない**: `.playback-on`。`ensureGraphOpen` → `play()`(広い画面・単元の面では false を返すので `gtoggle.set(true)`)で付き、`onPlayback(null)` → `playEnded()` で外れる(指が触れている間は、離すまで待つ)。トレイを `visibility: hidden` で隠し(高さは測る)、再生の行を盤の下(`--row-h` = 48 px。盤に重ねない)、帯を `--play-h` = `playGraphPx(trayH, logic)` = 64 + トレイ − 48 px にする。論理の面は 20 px 高くし、タイミングチャートを中で縦にスクロールする(真理値表は ▴ で)。状態の行に中身があるときは、論理の面を除いて帯を 22 px 低くして上に置く(線に重ねない。CSS だけ)。
 - **帯**(64 px): svg を描くたびに(`MutationObserver`)`.g-frame` の位置から `bandGraphSize(bandH, svgH, frameTop, frameBottom)` で svg の高さとずらす量を求め、`--band-svg-h`・`--band-shift` に書く。枠を `.g-frame` で描かないグラフを足すと合わない。
 - 論理の面は帯も真理値表も出さず、状態の行はトレイの上端に重ねる。実験室で鍵盤のパネルを開いている間も帯を出さず(畳むと出る)、状態の行は見出し行の上に重ねる。故障の面は空のトレイの 2 段を出さない。高さ 620 px 以下はトレイを 1 段、真理値表を 34 px にする。
 - 再生の行へ移る履歴の入れ物は `.compact` では CSS で隠す(中は全消去だけ。`playbackController.ts` は配置を知らない)。

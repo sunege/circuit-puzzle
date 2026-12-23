@@ -3,6 +3,7 @@
 import { s } from './board/svg';
 import type { GraphGeometry, GraphInput } from './graph';
 import { seriesValueAt } from './graphGeometry';
+import type { ScopePath } from './graphGeometry';
 import { niceTicks } from './graphAxis';
 import { appendLegend, legendLine, placeLegend } from './graphLegend';
 import type { LegendItem } from './graphLegend';
@@ -29,13 +30,12 @@ function legendItems(measured: boolean): LegendItem[] {
 }
 
 /**
- * 演出の間は結果を先に見せない: 出力の段は数字を出さず(線は演出が描く)、
- * ピンの段は札だけ(波形のオシロが演出中に出ないのと同じ。高さは変えない)。目標の段はそのまま。
+ * 演出の間は結果を先に見せない: 出力とオシロのピンの段は数字を出さず、線は演出が左から描く。目標の段はそのまま。
  */
-const duringSweep = (lane: TimingLane): TimingLane => {
-  if (lane.kind === 'pin') return { ...lane, series: null, cells: [] };
-  return lane.kind === 'out' ? { ...lane, cells: [] } : lane;
-};
+const isSwept = (lane: TimingLane): boolean => lane.kind === 'pin' || lane.kind === 'out';
+const duringSweep = (lane: TimingLane): TimingLane => (isSwept(lane) ? { ...lane, cells: [] } : lane);
+
+const lineClass = (lane: TimingLane): string => `g-tm-line c-${lane.color}`;
 
 /** タイミングチャートを svg に描く。geometry.paths は出力の段の線(演出の輝点・再生の丸が上を動く)。 */
 export function renderTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometry {
@@ -86,8 +86,8 @@ export function renderTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphG
   const layers = lanes.map(layerOf);
   lanes.forEach((lane, i) => {
     if (lane.want) layers[i].append(s('polyline', { class: 'g-tm-expect', points: wantPoints(lane.want, i) }));
-    if (!lane.series || (reserve && lane.kind === 'out')) return;
-    const cls = lane.kind === 'out' ? `g-out g-tm-out ${lane.color}` : `g-tm-line c-${lane.color}`;
+    if (!lane.series || (reserve && isSwept(lane))) return;
+    const cls = lane.kind === 'out' ? `g-out g-tm-out ${lane.color}` : lineClass(lane);
     layers[i].append(s('polyline', { class: cls, points: polyline(lane.series, i) }));
   });
   lanes.forEach((lane, i) => {
@@ -129,15 +129,16 @@ export function renderTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphG
 
   // 出力の段の線(画面座標)。演出の輝点・再生の丸が使う。盤を変えたあと(ghost)は動かさないので空
   const outs = lanes.map((l, i) => ({ l, i })).filter((e) => e.l.kind === 'out');
-  const paths = outs.map(({ l, i }) => {
-    if (ghost || !l.series) return new Float64Array(0);
-    const xy = new Float64Array(l.series.values.length * 2);
-    for (let k = 0; k < l.series.values.length; k++) {
-      xy[k * 2] = XS(l.series, k);
-      xy[k * 2 + 1] = yIn(i, l.series.values[k]);
+  const pathOf = (series: Series, i: number): Float64Array => {
+    const xy = new Float64Array(series.values.length * 2);
+    for (let k = 0; k < series.values.length; k++) {
+      xy[k * 2] = XS(series, k);
+      xy[k * 2 + 1] = yIn(i, series.values[k]);
     }
     return xy;
-  });
+  };
+  const paths = outs.map(({ l, i }) => (ghost || !l.series ? new Float64Array(0) : pathOf(l.series, i)));
+  const scopePaths = reserve ? lanes.flatMap((l, i): ScopePath[] => (l.kind === 'pin' && l.series ? [{ ch: l.color === 'ch2' ? 2 : 1, cls: lineClass(l), xy: pathOf(l.series, i) }] : [])) : undefined;
   const first = outs[0]?.i ?? 0;
   const valueAt = (p: number, t: number): { value: number; unit: string } | null => {
     const series = ghost || reserve ? null : outs[p]?.l.series;
@@ -147,6 +148,7 @@ export function renderTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphG
   return {
     n: outs[0]?.l.series?.values.length ?? 0,
     paths,
+    scopePaths,
     xAt: XT,
     box: { x0, x1, y0: bottom, y1: top },
     win: { t0: 0, t1: d },

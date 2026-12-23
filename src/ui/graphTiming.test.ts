@@ -97,7 +97,35 @@ describe('renderTimingGraph', () => {
 
     const sweep = render('reserve', true);
     expect(withClass(sweep.svg, 'g-tm-label')).toHaveLength(9);
-    for (const g of withClass(sweep.svg, 'g-tm-pin')) expect(g.children).toHaveLength(0);
+    for (const g of withClass(sweep.svg, 'g-tm-pin')) expect(g.children).toHaveLength(0); // 線は演出(scope.ts)が左から描く
+    expect(sweep.geometry.scopePaths?.map((p) => [p.ch, p.cls, p.xy.length])).toEqual([[1, 'g-tm-line c-ch1', 800], [2, 'g-tm-line c-ch2', 800]]);
+    expect(solid.geometry.scopePaths).toBeUndefined();
+  });
+
+  it('「波形」の演出中(reserve)は、オシロの線を描かずに座標を返し、軸と凡例は描き終えたグラフと同じ', () => {
+    const stage = getStage(68);
+    const evaluation = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires));
+    const render = (trace: 'reserve' | 'solid', hidden = false) => {
+      const scopeLines = ([0, 1] as const).map((ch) => ({ ch, evaluation, point: stage.markers[ch + 1], hidden: hidden && ch === 0, toggle: () => {}, faded: false }));
+      const svg = fakeEl('svg');
+      const geometry = renderGraph(svg as unknown as SVGSVGElement, { stage, target: getTarget(stage), issues: [], measured: evaluation, trace, scopeLines });
+      return { svg, geometry, legend: all(withClass(svg, 'g-legend')[0]).filter((e) => e.tagName === 'text').map((e) => e.children.join('')) };
+    };
+    const sweep = render('reserve');
+    const solid = render('solid');
+    const lines = (svg: typeof solid.svg) => withClass(svg, 'g-scope').filter((e) => e.tagName === 'polyline'); // 凡例の見本は line
+    expect(lines(sweep.svg)).toHaveLength(0);
+    expect(lines(solid.svg)).toHaveLength(2);
+    expect(sweep.legend).toEqual(solid.legend);
+    expect(sweep.geometry.yRange).toEqual(solid.geometry.yRange);
+    expect(sweep.geometry.scopePaths?.map((p) => p.cls)).toEqual(['g-scope ch-1', 'g-scope ch-2']);
+    // 演出が最後まで描いた線は、描き終えたグラフの線と同じ点の列
+    const last = lines(solid.svg)[1].getAttribute('points')?.split(' ') ?? [];
+    const xy = sweep.geometry.scopePaths?.[1].xy ?? new Float64Array(0);
+    expect(xy).toHaveLength(last.length * 2);
+    expect(`${xy[0].toFixed(1)},${xy[1].toFixed(1)}`).toBe(last[0]);
+    // 凡例で隠したチャンネルは演出でも描かない
+    expect(render('reserve', true).geometry.scopePaths?.map((p) => p.ch)).toEqual([2]);
   });
 
   it('「波形」にピン 2 本を重ねた凡例は、切り替えボタンの幅を空けて折り返す', () => {

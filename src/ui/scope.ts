@@ -69,6 +69,13 @@ export function createScope(svg: SVGSVGElement, geometry: GraphGeometry): Scope 
     spots.push({ halo, core });
     layer.append(trail, hot, halo, core);
   });
+  // オシロの線は光らせず、細い線と小さな点だけ(主役は出力)。点の数が出力と違ってもよい
+  const scopes = (geometry.scopePaths ?? []).map(({ ch, cls, xy }) => {
+    const trail = s('polyline', { class: cls });
+    const spot = s('circle', { class: `g-scope-spot ch-${ch}`, r: 2.5 });
+    layer.append(trail, spot);
+    return { xy, trail, spot };
+  });
   svg.append(layer);
 
   const draw = (raw: number): void => {
@@ -85,6 +92,12 @@ export function createScope(svg: SVGSVGElement, geometry: GraphGeometry): Scope 
         c.setAttribute('cy', String(y));
       }
     });
+    for (const { xy, trail, spot } of scopes) {
+      trail.setAttribute('points', sliceSweep(xy, 0, f * (Math.floor(xy.length / 2) - 1)));
+      const { x, y } = spotAt(xy, f);
+      spot.setAttribute('cx', String(x));
+      spot.setAttribute('cy', String(y));
+    }
   };
   draw(0);
   return { draw, clear: () => layer.remove() };
