@@ -22,6 +22,7 @@ import type { Rect as BoxRect } from './board/geometry';
 import { boardRect } from './board/labels';
 import { createPotentialLayer } from './board/potentialLayer';
 import type { SwitchAt } from './board/render';
+import { scalePins } from './board/terminalMarks';
 import { s } from './board/svg';
 import { h } from './dom';
 import { figCaption } from './learnInline';
@@ -219,6 +220,7 @@ function applyFont(svg: SVGSVGElement, font: number, board: BoardState, minFont 
     const y = Number(c?.getAttribute('cy'));
     g.setAttribute('transform', `translate(${x} ${y}) scale(${Math.max(1, k * 0.8).toFixed(3)}) translate(${-x} ${-y})`);
   }
+  scalePins(svg, font); // ラッチの端子の名前(T384)
   for (const g of Array.from(svg.querySelectorAll('g.marker.out'))) {
     const ring = g.querySelector('.marker-ring');
     const x = Number(ring?.getAttribute('cx'));

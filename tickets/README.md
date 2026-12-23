@@ -41,7 +41,7 @@
 | T381 | [解説 — id 149・68・131・70・71](T381-explain-gates.md) | T380 | 完了 |
 | T382 | [ラッチの集積回路の部品](T382-latch-parts.md) | T381・ゲート 90 | 完了 |
 | T383 | [ラッチの部品で組む 2 面(id 132・133)](T383-latch-stages.md) | T382 | 完了 |
-| T384 | [解説 — id 132・133 と仕上げ](T384-explain-latches.md) | T383 | 未着手 |
+| T384 | [解説 — id 132・133 と仕上げ](T384-explain-latches.md) | T383 | 完了 |
 
 表の順に 1 枚ずつ進める(番号・件数の期待値、`explain.test.ts` の一覧、`world8.json` を続けて触るので、同時に進めない)。
 

@@ -1427,7 +1427,268 @@
         },
         "body": [
           "S̄ と R̄ が 1 の間、NAND はどちらも開いた門で、相手の出力を逆にするだけです。",
-          "Q が 1 なら Q̄ は 0、その 0 が Q を 1 に保ちます。Q が 0 でも同じように回ります。**どちらでもつじつまが合う**ので、先に決まったほうが残ります。"
+          "Q が 1 なら Q̄ は 0、その 0 が Q を 1 に保ちます。Q が 0 でも同じように回ります。**どちらでもつじつまが合う**ので、先に決まったほうが残ります。",
+          "この 2 個の組が次の面から **SR ラッチ**という部品になります。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 132,
+    "summary": "2 つの NAND が、G が 1 の間だけ D を SR ラッチへ伝え、0 の間は 1・1 を出して覚えさせています。",
+    "cards": [
+      {
+        "title": "考え方: ラッチの前に門を付ける",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3", "p4"],
+          "callouts": [{"part": "p2", "text": "S̄ を作る"}, {"part": "p3", "text": "R̄ を作る"}, {"part": "p4", "text": "覚える"}],
+          "hideValue": ["a1", "g1", "r9"],
+          "tagOut": ["G"]
+        },
+        "body": [
+          "覚えるのは SR ラッチです。中身は [[面:69]] の NAND 2 個なので、S̄ と R̄ が 1・1 なら前の値を保ちます。",
+          "その前に、G で開け閉めする**門**を 2 つ置きます。G が 0 なら両方とも 1 を出し、G が 1 なら D に合わせて片方だけ 0 を出します。"
+        ]
+      },
+      {
+        "title": "組み方: 上は D、下は D の逆",
+        "compare": [
+          {
+            "label": "G 1・D 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.9,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "g1", "r9"],
+              "tagOut": ["G"]
+            },
+            "note": "上の門だけが 0 を出します。S̄ が 0 なので、Q は 1 です。"
+          },
+          {
+            "label": "G 1・D 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.6,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "g1", "r9"],
+              "tagOut": ["G"]
+            },
+            "note": "D の逆は 1。下の門だけが 0 を出し、R̄ が 0 なので、Q は 0 です。"
+          },
+          {
+            "label": "G 0・D 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.4,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "g1", "r9"],
+              "tagOut": ["G"]
+            },
+            "note": "門が閉じ、2 つとも 1 です。D は 0 ですが、Q は覚えた 1 のままです。"
+          },
+          {
+            "label": "G 0・D 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 3.4,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "g1", "r9"],
+              "tagOut": ["G"]
+            },
+            "note": "やはり 2 つとも 1 です。D は 1 ですが、Q は覚えた 0 のままです。"
+          }
+        ],
+        "body": ["NAND の門は、G が 1 なら値を逆にして通し、0 なら 1 を出します。上の門に D、下の門に NOT で逆にした D を入れると、開いている間に 0 を出すのは**片方だけ**です。"]
+      },
+      {
+        "title": "確かめる: D と Q を並べる",
+        "figure": {
+          "kind": "pair",
+          "figures": [
+            {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["D"],
+              "yFrom": -1,
+              "yTo": 6,
+              "caption": "D",
+              "marks": [{"t": 1, "text": "G が 0 に"}, {"t": 2, "text": "G が 1 に"}, {"t": 3, "text": "G が 0 に"}]
+            },
+            {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["Q"],
+              "yFrom": -1,
+              "yTo": 6,
+              "caption": "Q",
+              "marks": [{"t": 1, "text": "G が 0 に"}, {"t": 2, "text": "G が 1 に"}, {"t": 3, "text": "G が 0 に"}]
+            }
+          ]
+        },
+        "body": [
+          "G が 1 の間、Q は D と同じ形です。1 秒で G が 0 になったとき、D は 1 でした。3 秒のときは 0 でした。Q はその値のまま、D が変わっても動きません。",
+          "この回路を **D ラッチ**といい、次の面から 1 つの部品になります。"
+        ]
+      },
+      {
+        "title": "別の組み方: NOT を省く",
+        "figure": {
+          "kind": "table",
+          "head": ["D", "D の逆", "上の門 S̄"],
+          "rows": [["1", "0", "0"], ["0", "1", "1"]],
+          "inputs": 1,
+          "caption": "G が 1 のとき"
+        },
+        "body": [
+          "門が開いている間、上の門の出力 S̄ は、ちょうど **D の逆**です。NOT の代わりに S̄ を下の門へ入れても、同じ答えになります。",
+          "G が 0 の間は、S̄ が何でも下の門は閉じていて、R̄ は 1 のままです。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 133,
+    "summary": "2 つの D ラッチが交代で開き、CK が 0 になるたびに、Q の反対の値を 1 回だけ Q へ渡しています。",
+    "cards": [
+      {
+        "title": "考え方: 交代で開く 2 つのラッチ",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3"],
+          "callouts": [{"part": "p1", "text": "左のラッチ"}, {"part": "p2", "text": "右のラッチ"}, {"part": "p3", "text": "CK を逆に"}],
+          "hideValue": ["a1", "r9"]
+        },
+        "body": [
+          "Q を入れかえるには、Q の反対(Q̄)を D へ戻し、次に覚える値にします。でもラッチが 1 つだと、開いている間に何周もして止まりません。",
+          "そこでラッチを 2 つ続け、**交代で**開けます。値は、CK が変わるたびに 1 つずつしか進めません。"
+        ]
+      },
+      {
+        "title": "組み方 1: 左は CK、右はその逆",
+        "compare": [
+          {
+            "label": "CK 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.125,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "r9"]
+            },
+            "note": "左が開き、D の 1 が左の Q まで進みます。右は閉じていて、右の Q は 0 のままです。"
+          },
+          {
+            "label": "CK 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.375,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "r9"]
+            },
+            "note": "左は閉じて 1 を覚えます。右が開き、待っていた 1 が右の Q へ出ます。"
+          },
+          {
+            "label": "次の CK 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.625,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "r9"]
+            },
+            "note": "左が開き、今度は D の 0 が進みます。右は閉じていて、右の Q は 1 のままです。"
+          },
+          {
+            "label": "次の CK 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.875,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "r9"]
+            },
+            "note": "左は閉じて 0 を覚えます。右が開き、その 0 が右の Q へ出ます。"
+          }
+        ],
+        "body": [
+          "[[面:132]] のとおり、D ラッチは G が 1 の間は通し、0 になると覚えます。左の G に CK、右の G に NOT で逆にした CK を入れるので、**片方が開けば、もう片方は閉じます**。"
+        ]
+      },
+      {
+        "title": "組み方 2: Q の反対を左へ戻す",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "atS": 1.375,
+          "highlight": ["p1", "p2"],
+          "potential": true,
+          "hideValue": ["a1", "r9"],
+          "callouts": [{"x": 11, "y": 1, "text": "右の Q̄ を左の D へ"}]
+        },
+        "body": [
+          "上を回る配線が、右の Q̄ を左の D へ運びます。Q が変わると D も変わりますが、そのとき左はもう閉じています。だから Q が変わるのは、**CK が 0 になるとき**の 1 回だけです。",
+          {
+            "kind": "table",
+            "head": ["CK", "左の D", "左の Q", "右の Q"],
+            "rows": [["1", "1", "1", "0"], ["0", "0", "1", "1"], ["1", "0", "0", "1"], ["0", "1", "0", "0"]],
+            "inputs": 1
+          }
+        ]
+      },
+      {
+        "title": "確かめる: 2 回で 1 回",
+        "figure": {
+          "kind": "pair",
+          "figures": [
+            {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["CK"],
+              "yFrom": -1,
+              "yTo": 6,
+              "caption": "CK(2 Hz)",
+              "marks": [
+                {"t": 0.25, "text": "CK 0"},
+                {"t": 0.75, "text": "CK 0"},
+                {"t": 1.25, "text": "CK 0"},
+                {"t": 1.75, "text": "CK 0"}
+              ]
+            },
+            {
+              "kind": "wave",
+              "show": "reference",
+              "probes": ["Q"],
+              "yFrom": -1,
+              "yTo": 6,
+              "caption": "Q(1 Hz)",
+              "marks": [
+                {"t": 0.25, "text": "CK 0"},
+                {"t": 0.75, "text": "CK 0"},
+                {"t": 1.25, "text": "CK 0"},
+                {"t": 1.75, "text": "CK 0"}
+              ]
+            }
+          ]
+        },
+        "body": [
+          "CK が 2 回くり返す間に、Q は 1 回です。周波数を整数分の 1 にするので、**分周回路**といいます。",
+          "交代で開くラッチ 2 つの組が **D フリップフロップ**です。CK が 0 になる瞬間の D だけを覚えます。クリアすると、1 つの部品として使えます。"
         ]
       }
     ]

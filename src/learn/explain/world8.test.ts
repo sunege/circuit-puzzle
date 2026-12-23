@@ -26,8 +26,8 @@ function expectRows(actual: readonly number[], expected: readonly number[]): voi
 
 const wire = (id: string, x1: number, y1: number, x2: number, y2: number): Wire => ({ id, from: { x: x1, y: y1 }, to: { x: x2, y: y2 } });
 
-/** 想定解から部品・配線を外し、別の部品・配線を足した盤の OUT(読む時刻は atS) */
-function rebuilt(stageId: number, gone: string[], parts: PlacedPart[], wires: Wire[], atS: readonly number[] = ROWS): number[] {
+/** 想定解から部品・配線を外し、別の部品・配線を足した盤の計算と判定 */
+function evaluated(stageId: number, gone: string[], wires: Wire[], parts: PlacedPart[] = []): ReturnType<typeof evaluateBoard> {
   const s = getStage(stageId);
   const ref = figureBoard(s, { kind: 'circuit', stage: stageId, show: 'reference' });
   const board: BoardState = {
@@ -35,7 +35,13 @@ function rebuilt(stageId: number, gone: string[], parts: PlacedPart[], wires: Wi
     parts: [...ref.parts.filter((p) => !gone.includes(p.id)), ...parts],
     wires: [...ref.wires.filter((w) => !gone.includes(w.id)), ...wires],
   };
-  const ev = evaluateBoard(s, board);
+  return evaluateBoard(s, board);
+}
+
+/** 同じく、組みかえた盤の OUT(読む時刻は atS) */
+function rebuilt(stageId: number, gone: string[], parts: PlacedPart[], wires: Wire[], atS: readonly number[] = ROWS): number[] {
+  const s = getStage(stageId);
+  const ev = evaluated(stageId, gone, wires, parts);
   if (!ev.sim) throw new Error(ev.issues.join());
   const { times } = ev.sim;
   const { values } = simSeries(s, ev, ev.sim, 'OUT');
@@ -181,6 +187,30 @@ describe('id 149・68・131・70・71(ステージ 82〜86)', () => {
 describe('id 69(ステージ 87)', () => {
   it('id 69: 押す・戻すの 4 つの時刻', () => {
     expect(bits(69, [0.45, 0.95, 1.45, 1.95])).toEqual({ 'S̄': '0111', 'R̄': '1101', Q: '1100', 'Q̄': '0011' });
+  });
+});
+
+describe('id 132・133(ステージ 88・89)', () => {
+  it('id 132: G が 1 なら片方だけ 0、G が 0 なら 1・1。1 秒の D(1)と 3 秒の D(0)を覚える', () => {
+    const points = [{ label: 'D の逆', x: 6, y: 8 }, { label: 'S̄', x: 11, y: 3 }, { label: 'R̄', x: 11, y: 9 }];
+    expect(bits(132, [0.9, 0.6, 1.4, 3.4], points)).toEqual({ D: '1001', G: '1100', 'D の逆': '0110', 'S̄': '0111', 'R̄': '1011', Q: '1010' });
+    expect(bits(132, [0.95, 1.05, 1.5, 2.95, 3.05, 3.4])).toMatchObject({ D: '110001', Q: '111000' });
+  });
+  it('id 132: NOT を外し、上の門の出力 S̄ を下の門へ入れても合格', () => {
+    expect(evaluated(132, ['p1', 'w3', 'w4'], [wire('x1', 8, 8, 8, 6), wire('x2', 8, 6, 11, 6), wire('x3', 11, 6, 11, 3)]).judge?.passed).toBe(true);
+  });
+  it('id 133: CK が 0 になるときだけ Q が変わり、4 つの状態でひと回り', () => {
+    const points = [{ label: '左の D', x: 7, y: 3 }, { label: '左の Q', x: 10, y: 3 }, { label: '右の G', x: 13, y: 5 }];
+    expect(bits(133, [1.125, 1.375, 1.625, 1.875], points)).toEqual({ CK: '1010', '右の G': '0101', '左の D': '1001', '左の Q': '1100', Q: '0110' });
+  });
+  it('id 133: 2 つを同時に開けても、ラッチを 1 つにしても、値が回り続けて決まらない', () => {
+    const both = evaluated(133, ['p3'], [wire('x1', 7, 8, 10, 8)]);
+    // 左のラッチを外し、CK を右の G へ、右の Q̄ を右の D へ
+    const single = evaluated(133, ['p1', 'p3', 'w3', 'w4', 'w8', 'w11', 'w12', 'w13'], [wire('x1', 7, 8, 10, 8), wire('x2', 17, 1, 13, 1), wire('x3', 13, 1, 13, 3)]);
+    for (const ev of [both, single]) {
+      expect(ev.judge?.passed).toBe(false);
+      expect(ev.sim?.warnings.length).toBeGreaterThan(0);
+    }
   });
 });
 

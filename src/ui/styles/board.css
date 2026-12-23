@@ -174,9 +174,11 @@
   fill: var(--part-fixed);
 }
 
-.board-svg .label.terminal-mark.pin {
-  font-size: 14px;
+.board-svg .terminal-pin-text {
   fill: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  dominant-baseline: central;
 }
 
 .board-svg .terminal-bar {
