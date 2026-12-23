@@ -75,7 +75,7 @@ export const mountPlay: MountScreen = (root, store) => {
   if (!play) return () => {};
   const stage = getStage(play.stageId);
 
-  const { header, hintButton, explainButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins } = createPlayHeader(stage, store);
+  const { header, hintButton, explainButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins, nextStage } = createPlayHeader(stage, store);
 
   // 目標の帯: 短い目標を常に出し、「詳細」で全文をシートに(openGoal は下で決める)
   const goalBar = createGoalBar(stage, () => openGoal());
@@ -357,6 +357,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const unsubscribe = store.subscribe((state, prev) => {
     if (state.save !== prev.save) {
       coins?.set(state.save.coins);
+      nextStage.sync();
       tray?.update();
     }
     if (state.play?.history === prev.play?.history) return;

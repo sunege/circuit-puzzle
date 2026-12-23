@@ -9,6 +9,8 @@ import { CUSTOM_PREVIEW_ID } from '../../stages/customDraft';
 import { gotoHome, gotoShop, gotoStageSelect, returnToLesson } from '../state';
 import { reenterLab } from './customMaker';
 import type { AppStore } from '../state';
+import { createNextStageButton } from './nextStageButton';
+import type { NextStageButton } from './nextStageButton';
 import { ownsGood } from '../../game/goods';
 
 export interface PlayHeader {
@@ -28,6 +30,8 @@ export interface PlayHeader {
   calcButton: HTMLButtonElement | null;
   /** 単元の面などコインを出さない面は null(T179)。 */
   coins: ReturnType<typeof createCoinChip> | null;
+  /** クリアした面だけに出す「次へ ›」。セーブが変わったら sync を呼ぶ。 */
+  nextStage: NextStageButton;
 }
 
 /** ヘッダーの題。単元の面は「練習: 〜」(T144)、実験室・自作は題だけ、ほかは面の番号つき。 */
@@ -59,6 +63,7 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     ? h('button', { class: 'btn calc-button', type: 'button', 'aria-label': '回路の電卓', title: '回路の電卓' }, headerIcon('calc'), h('span', { class: 'calc-button-label' }, ' 電卓'))
     : null; // 道具「回路の電卓」(T187)。狭い画面ではアイコンだけ
   const coins = lesson ? null : createCoinChip(store.getState().save.coins, () => gotoShop(store, stage.id));
+  const nextStage = createNextStageButton(stage, store);
   const header = h(
     'header',
     { class: 'header' },
@@ -73,6 +78,7 @@ export function createPlayHeader(stage: StageDef, store: AppStore): PlayHeader {
     examplesButton,
     filesButton,
     settingsButton,
+    nextStage.el,
   );
-  return { header, hintButton, explainButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins };
+  return { header, hintButton, explainButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins, nextStage };
 }
