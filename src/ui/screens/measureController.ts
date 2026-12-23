@@ -4,17 +4,13 @@ import { createEventMarks } from '../board/eventMarks';
 import { createFlowLayer } from '../board/flowLayer';
 import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
-import { renderGraph } from '../graph';
+import { RENDERERS } from '../graphRenderers';
 import type { GraphGeometry } from '../graph';
 import { showBurnMarksAt } from '../graphMarks';
 import { keepLegendFocus, labGraphNote, labViewKey, reducedMotion, switchMarkKey } from './measureViewKey';
 import { canViewPuzzle } from '../puzzleView';
 import { createGraphHCursor } from '../graphHCursor';
-import { renderBodeGraph } from '../graphBode';
-import { renderSpectrumGraph } from '../graphSpectrum';
-import { renderIvGraph } from '../graphIv';
-import { renderXyGraph } from '../graphXy';
-import { renderTimingGraph } from '../graphTiming';
+import { canLanes, laneMinHeight } from '../laneModel';
 import { feedBoardCounts } from './graphModeButton';
 import type { LabRefine } from './labRefine';
 import { canMeasure, headParts, measureHints, measureOutcome, measureStatus, measureTrend } from '../measure';
@@ -37,8 +33,6 @@ export const PASS_HOLD_MS = 1200;
 export const PASS_HOLD_REDUCED_MS = 600;
 
 export type { MeasureController, MeasureControllerOptions } from './measureTypes';
-
-const RENDERERS = { wave: renderGraph, xy: renderXyGraph, iv: renderIvGraph, spectrum: renderSpectrumGraph, bode: renderBodeGraph, timing: renderTimingGraph } as const;
 
 /** 「出力」で測定し、結果を見せる流れ(測定前のグラフ・演出・合格の光・前回の線)を受け持つ。 */
 export function createMeasureController(opts: MeasureControllerOptions): MeasureController {
@@ -77,6 +71,10 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const stamp = h('div', { class: 'g-stamp', role: 'status' }, '一致!');
   const timing = createTimingToggle(stage, () => refresh()); // 論理の面の「タイミング | 波形」(T305)
   if (timing) opts.graphBody.append(timing.el);
+  if (canLanes(stage)) {
+    opts.graphBody.classList.add('lane-body'); // OUT ごとの段(T377)。狭い画面の帯では compact.css が高さを外す
+    opts.graphBody.style.minHeight = `${laneMinHeight(stage.probes.length)}px`;
+  }
 
   /** 合格か(実験室は判定しない。T72。answer の面は judge が合格にしない。T106)。 */
   const passed = (ev: Evaluation): boolean => !stage.lab && measureOutcome(ev) === 'pass';

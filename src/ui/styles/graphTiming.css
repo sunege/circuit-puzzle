@@ -69,6 +69,7 @@
 .graph-svg .g-tm-label.c-ch2 { fill: var(--scope-2); }
 .graph-svg .g-tm-label.c-probe-0 { fill: var(--out); }
 .graph-svg .g-tm-label.c-probe-1 { fill: var(--out-2); }
+.graph-svg .g-tm-label.c-probe-2 { fill: var(--out-3); }
 .graph-svg .g-tm-over { stroke-width: 1.5; }
 .graph-svg .g-tm-over.c-in { stroke: var(--out-3); }
 .graph-svg .g-tm-over.c-ch1 { stroke: var(--scope-1); }
@@ -89,3 +90,12 @@
 .graph-svg .g-tm-cell.tone-ng .g-tm-chip,
 .graph-svg .g-tm-cell.tone-undecided.kind-out .g-tm-chip { fill: color-mix(in srgb, var(--danger) 22%, var(--surface)); fill-opacity: 1; }
 .graph-svg .g-tm-cell.tone-undecided:not(.kind-out) .g-tm-num { fill: var(--warn); }
+
+/* ---- OUT ごとの段に分けた波形のグラフ(T377。graphLanes.ts)。札は上の .g-tm-label ---- */
+/* 全段に重ねるオシロ・入力の線 */
+.graph-svg .g-lane-shared,
+.graph-svg .g-scope.in-lane { opacity: 0.7; }
+/* 時刻の線の値(段の名前の下) */
+.graph-svg .g-lane-read { fill: var(--out); font-size: 9.5px; font-variant-numeric: tabular-nums; }
+.graph-svg .g-lane-read.probe-1 { fill: var(--out-2); }
+.graph-svg .g-lane-read.probe-2 { fill: var(--out-3); }

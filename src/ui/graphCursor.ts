@@ -60,6 +60,7 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
   const layer = s('g', { class: 'g-cursor-layer', 'aria-hidden': 'true' }, line, labelBg, label);
   let dots: SVGCircleElement[] = [];
   let hits: SVGCircleElement[] = [];
+  let reads: SVGTextElement[] = [];
   const tipBg = s('rect', { class: 'g-cursor-tip-bg', height: TIP_H, rx: 3 });
   const tipText = s('text', { class: 'g-cursor-tip', 'dominant-baseline': 'central' });
   const tip = s('g', { class: 'g-cursor-tip-layer' }, tipBg, tipText);
@@ -110,6 +111,24 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
       el.setAttribute('cx', x.toFixed(1));
       el.setAttribute('cy', y.toFixed(1));
     }
+  };
+
+  /** 段に分けたグラフ(readouts あり)なら、段ごとに今の値を書く。 */
+  const placeReads = (geometry: GraphGeometry, t: number): void => {
+    const places = geometry.readouts ?? [];
+    while (reads.length < places.length) {
+      const el = s('text', { class: `g-lane-read probe-${reads.length}`, 'dominant-baseline': 'central' });
+      reads.push(el);
+      layer.append(el);
+    }
+    reads.forEach((el, p) => {
+      const at = places[p];
+      const r = at ? (geometry.valueAt?.(p, t) ?? null) : null;
+      el.textContent = r ? formatReading(r) : '';
+      if (!at) return;
+      el.setAttribute('x', String(at.x));
+      el.setAttribute('y', at.y.toFixed(1));
+    });
   };
 
   return {
@@ -165,13 +184,15 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
       // プローブごとの点
       while (dots.length < geometry.paths.length) addDot();
       dots.forEach((_, p) => putDot(p, x, p < geometry.paths.length ? pathYAt(geometry.paths[p], x) : null));
+      placeReads(geometry, t);
       placeTip();
     },
     hide() {
       layer.remove();
-      for (const d of [...dots, ...hits]) d.remove();
+      for (const d of [...dots, ...hits, ...reads]) d.remove();
       dots = [];
       hits = [];
+      reads = [];
       hover = null;
       last = null;
       tip.style.display = 'none';

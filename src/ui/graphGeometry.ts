@@ -38,6 +38,8 @@ export interface GraphGeometry {
   vAt(y: number): number;
   /** プローブ p の出力の線の、時刻 t [s] での値(時刻の線の点に重ねる読み)。線がない・範囲の外・キャリアの面は null。 */
   valueAt?(p: number, t: number): GraphReading | null;
+  /** 段に分けたグラフ(T377)で、時刻の線の値(valueAt)を書く場所。測定点の順。text の左端と縦の中央。省略は書かない。 */
+  readouts?: { x: number; y: number }[];
 }
 
 /** 等間隔の点列の、時刻 t での値(隣の点の間は直線で補う)。範囲の外・空は null。 */

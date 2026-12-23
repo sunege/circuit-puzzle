@@ -55,6 +55,7 @@
 .screen.play.compact:not(.graph-big) .graph-area > .graph-body {
   --band-h: 64px; /* compactPlay.ts の BAND_PX と同じ */
   height: var(--band-h);
+  min-height: 0 !important; /* 段の数で本体に書く高さ(measureController.ts・timingToggle.ts)より優先する */
   margin-top: 0;
 }
 
@@ -80,6 +81,19 @@
 
 .screen.compact:not(.graph-big) .graph-status:empty {
   visibility: hidden;
+}
+
+/* OUT ごとの段に分けた面(T377): 帯の上端に重ねると一番上の段が隠れるので、状態の行は帯の下 = トレイの上端(コストの目安)に重ねる */
+.screen.compact:not(.graph-big, .playback-on) .graph-area:has(> .lane-body) > .graph-status {
+  transform: translateY(calc(64px + var(--space-1))); /* 64px = 帯の高さ --band-h */
+  border-radius: 0;
+  background: var(--home-panel);
+}
+
+/* 盤を変えたあとは、行ごと透かすとコストの文字が透けるので、字だけを薄くする */
+.screen.compact:not(.graph-big, .playback-on) .graph-area:has(> .lane-body) > .graph-status.hint.dim {
+  color: color-mix(in srgb, currentColor 50%, transparent);
+  opacity: 1;
 }
 
 /* 手がかりの全文は帯の中で縦にスクロールする */
