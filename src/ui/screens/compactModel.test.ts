@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bandGraphSize, nextGraphBig } from './compactModel';
+import { BAND_PX, PLAY_ROW_PX, bandGraphSize, nextGraphBig, playGraphPx } from './compactModel';
 import type { GraphSizeEvent } from './compactModel';
 
 const run = (events: GraphSizeEvent[], start = false): boolean => events.reduce((big, e) => nextGraphBig(big, e), start);
 
 describe('nextGraphBig', () => {
-  it('「出力」で大きくなり、✕ で帯に戻る', () => {
+  it('全画面で大きくなり、✕ で帯に戻る', () => {
     expect(run(['open'])).toBe(true);
     expect(run(['open', 'open'])).toBe(true);
     expect(run(['open', 'close'])).toBe(false);
@@ -26,6 +26,21 @@ describe('nextGraphBig', () => {
 
   it('全画面の間は帯に戻さない', () => {
     for (const e of ['toggle', 'close', 'edit', 'tray', 'open'] as const) expect(nextGraphBig(true, e, true)).toBe(true);
+  });
+});
+
+describe('playGraphPx', () => {
+  it('再生の行とグラフの高さの和が、編集中の帯とトレイの和と同じ(盤の大きさが変わらない)', () => {
+    for (const tray of [74, 86, 122]) expect(playGraphPx(tray, false) + PLAY_ROW_PX).toBe(BAND_PX + tray);
+  });
+
+  it('トレイがなくても帯より低くしない', () => {
+    expect(playGraphPx(0, false)).toBe(BAND_PX);
+    expect(playGraphPx(0, true)).toBe(BAND_PX);
+  });
+
+  it('論理の面はチャートのぶん高い', () => {
+    expect(playGraphPx(74, true)).toBe(110);
   });
 });
 

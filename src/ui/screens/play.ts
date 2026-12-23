@@ -130,7 +130,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const side = h('div', { class: 'play-side sheet-dock' }, graph, trayEl);
   const screen: HTMLElement = h('div', { class: stage.lesson ? 'screen play lesson' : 'screen play' }, header, main, side);
   root.append(screen);
-  const compact = createCompactPlay({ enabled: !stage.lesson, screen, graph, graphSvg, runButton, toggle, gtoggle, undo, redo, tools, toolButtons, tray: trayEl }); // 狭い画面の配置(T374)
+  const compact = createCompactPlay({ enabled: !stage.lesson, screen, graph, graphSvg, runButton, toggle, gtoggle, undo, redo, tools, toolButtons, tray: trayEl, corner }); // 狭い画面の配置(T374)
   // 実験室だけ: 境界のつまみと全画面(T212)
   const frame = stage.lab ? createLabGraphFrame({ screen, side, graph, graphBody, ensureOpen: () => gtoggle.set(true) }) : null;
   if (frame) graphHead.insertBefore(frame.fullButton, toggle);
@@ -217,7 +217,7 @@ export const mountPlay: MountScreen = (root, store) => {
     mode: csv?.mode, // 実験室のグラフの種類(T98・T130)
     getShown: () => drawnBoard ?? presentBoard(),
     onSwitchTime: (t) => boardTime.setSwitchTime(t),
-    onPlayback: (v) => (boardTime.setPlayback(v), announcePlayback(v, banner), interaction.setPlayback(v), v && v.phase !== 'first' && v.phase !== 'ended' && labScope?.follow(v.t)), // 拡大の窓のページ送り(T126)
+    onPlayback: (v) => (v ?? compact.playEnded(), boardTime.setPlayback(v), announcePlayback(v, banner), interaction.setPlayback(v), v && v.phase !== 'first' && v.phase !== 'ended' && labScope?.follow(v.t)), // 拡大の窓のページ送り(T126)
     corner,
     tools,
     tester: toolButtons.testerGroup,
@@ -225,7 +225,7 @@ export const mountPlay: MountScreen = (root, store) => {
     getPresent: presentBoard,
     onChange: () => (coach.update(), csv?.sync(), ampSound?.sync(), answer?.measured(), scopeTool?.sync()),
     evaluate: (b) => evals.peek(b),
-    ensureGraphOpen: () => gtoggle.set(true),
+    ensureGraphOpen: () => void (compact.play() || gtoggle.set(true)), // 狭い画面は盤の大きさを変えない再生の配置
     onPlaybackClose: () => compact.notify('close'),
     onPass: clears.pass,
   });

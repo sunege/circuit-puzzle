@@ -1,5 +1,5 @@
 /* 狭い画面のプレイ画面(T374): 道具を見出しの 1 行にまとめ、編集中のグラフを帯に縮めて盤を広くする。
-   .compact・.graph-big・.tools-open は screens/compactPlay.ts が付ける(広い画面と単元の面では付かない)。
+   .compact・.graph-big・.playback-on・.tools-open は screens/compactPlay.ts が付ける(広い画面と単元の面では付かない)。
    帯のセレクタは、鍵盤のパネルの .graph-body の高さ(livePanel.css)に勝つ強さにしてある */
 
 /* ---- 見出し行(高さ 52 px) ---- */
@@ -120,6 +120,62 @@
 .screen.compact:not(.graph-big):has(.live-panel:not([hidden]) > .live-body:not([hidden])) .graph-status {
   transform: translateY(calc(-52px - 100%)); /* 52px = 見出し行の高さ */
   pointer-events: none;
+}
+
+/* ---- 再生の間(.playback-on): 盤の大きさを変えない。編集に使わないトレイを隠し、その場所に
+   再生の行(盤の下。盤に重ねない)と、高くした帯(--play-h。compactPlay.ts が書く)を入れる ---- */
+.screen.compact.playback-on {
+  --row-h: 48px; /* compactModel.ts の PLAY_ROW_PX と同じ(44 px の行 + すき間) */
+  position: relative;
+}
+
+.screen.compact.playback-on .board-area {
+  margin-bottom: var(--row-h);
+}
+
+.screen.compact.playback-on .board-corner.playback {
+  bottom: calc(-1 * var(--row-h) + 2px);
+}
+
+/* 見えなくするだけで、高さは測れるようにしておく */
+.screen.compact.playback-on .tray {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  visibility: hidden;
+}
+
+.screen.play.compact.playback-on:not(.graph-big) .graph-area > .graph-body {
+  --band-h: var(--play-h, 64px);
+}
+
+/* 見出し行は「出力・誤差・音・▴」。グラフの表示やカーソルのボタンは ▴ で大きくしたときに */
+.screen.compact.playback-on:not(.graph-big) .graph-head > .compact-bar {
+  display: none;
+}
+
+.screen.compact.playback-on:not(.graph-big) .graph-head > :is(.graph-info, .graph-amp-sounds) {
+  display: flex;
+}
+
+.screen.compact.playback-on:not(.graph-big) .graph-toggle {
+  margin-left: auto;
+}
+
+/* 論理の面: タイミングチャートを出し、中で縦にスクロールする(真理値表は ▴ で) */
+.screen.compact.playback-on:not(.graph-big) .graph-area:has(> .logic-panel) .graph-svg {
+  display: block;
+}
+
+.screen.play.compact.playback-on:not(.graph-big) .graph-area:has(> .logic-panel) > .graph-body {
+  height: var(--band-h);
+  margin-bottom: var(--space-1);
+  overflow: hidden auto;
+}
+
+.screen.compact.playback-on:not(.graph-big) .graph-area:has(> .logic-panel) .graph-status-full {
+  max-height: 100%;
 }
 
 /* ---- 盤の道具の行: 「道具」を押したときだけ、盤の下端に 1 行で ---- */
