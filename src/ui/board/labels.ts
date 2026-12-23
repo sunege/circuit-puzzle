@@ -7,7 +7,7 @@ import { DEFAULT_PEN_PARAMS } from '../../board/pen';
 import { DEFAULT_TRACER_PARAMS } from '../../board/tracer';
 import { formatKeyboard, formatPen, formatSource, formatTracer, formatValue } from '../format';
 import { labelCands, labelSize, LINE_H } from './labelCands';
-import { CELL, boardBounds, isForkShaped, isTransformer, isTriangleShaped, partBox, rotatePx } from './geometry';
+import { CELL, boardBounds, isForkShaped, isFourCorner, isTriangleShaped, partBox, rotatePx } from './geometry';
 
 export { labelSize, LINE_H };
 
@@ -118,8 +118,8 @@ function obstaclesOf(board: BoardState, markers: Marker[], withBoxes = false): O
     }
     const t = terminalPositions(p);
     for (const q of t) out.push({ owner: p.id, kind: 'point', x: px(q.x), y: px(q.y) });
-    if (isTransformer(p.type)) {
-      // トランス(T189)は 4 端子を結ぶ長方形の範囲に記号がある(p1・p2・s1・s2)
+    if (isFourCorner(p.type)) {
+      // トランス(T189)・ラッチ(T382)は 4 端子を結ぶ長方形の範囲に記号がある(p1・p2・s1・s2)
       for (const [i, j] of [[0, 1], [2, 3], [0, 2], [1, 3]]) {
         out.push({ owner: p.id, kind: 'seg', x0: px(t[i].x), y0: px(t[i].y), x1: px(t[j].x), y1: px(t[j].y) });
       }
@@ -197,7 +197,7 @@ export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?:
     const ann: Annotation = {};
     const ox = px(part.x);
     const oy = px(part.y);
-    const [mx, my] = rotatePx(isTransformer(part.type) ? 60 : 40, 0, part.rot); // 記号の中央(局所 (40, 0)。トランスは (60, 0))
+    const [mx, my] = rotatePx(isFourCorner(part.type) ? 60 : 40, 0, part.rot); // 記号の中央(局所 (40, 0)。トランス・ラッチは (60, 0))
     const mid = { x: ox + mx, y: oy + my };
     let labelSign = -1; // 局所 y の符号。-1 が「上」
 
@@ -214,8 +214,8 @@ export function layoutAnnotations(board: BoardState, markers: Marker[], bounds?:
       const lockCands: [number, number][] =
         isForkShaped(part.type)
           ? [-labelSign, labelSign].map((sg) => [8, 14 * sg] as [number, number])
-          : isTransformer(part.type)
-            ? [[104, 0], [16, 0]] // 一次・二次の端子の線の間(コイルの外側)
+          : isFourCorner(part.type)
+            ? [[104, 0], [16, 0]] // 一次・二次の端子の線の間(コイル・箱の外側)
             : isTriangleShaped(part.type)
             ? [-labelSign, labelSign].map((sg) => [84, 28 * sg] as [number, number]) // 三角形の斜辺の外側
             : [

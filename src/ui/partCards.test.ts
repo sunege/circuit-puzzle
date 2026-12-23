@@ -52,6 +52,13 @@ describe('PART_CARDS', () => {
     expect(max).toBeGreaterThanOrEqual(5.1);
     expect(max).toBeLessThanOrEqual(5.3);
   });
+
+  it('ラッチ(T382): SR は 0.5 秒で 1・2 秒で 0、D は 1 秒の値を覚える、D-FF は CK が下がるたびに入れかわる', () => {
+    const bits = (type: 'srLatch' | 'dLatch' | 'dFlipFlop', ts: number[]): number[] => ts.map((t) => (valueAt(demoOf(type), t) > 2.5 ? 1 : 0));
+    expect(bits('srLatch', [0.25, 0.65, 1.5, 2.15, 2.8])).toEqual([0, 1, 1, 0, 0]);
+    expect(bits('dLatch', [0.2, 0.6, 0.9, 1.4, 1.9])).toEqual([1, 0, 1, 1, 1]);
+    expect(bits('dFlipFlop', [0.25, 0.75, 1.25, 1.75, 2.75, 3.75])).toEqual([0, 1, 1, 0, 1, 0]);
+  });
 });
 
 describe('debutCardTypes / nextPreview', () => {

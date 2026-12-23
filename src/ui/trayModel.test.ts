@@ -158,7 +158,7 @@ describe('実験室のトレイの並び', () => {
       'switch', 'spdt',
       'diode', 'led', 'zener',
       'transistor', 'opamp',
-      'gate', 'multiplier', 'delay',
+      'gate', 'latch', 'multiplier', 'delay',
       'keyboard', 'pen', 'speaker', 'ammeter', 'tracer',
     ]);
   });

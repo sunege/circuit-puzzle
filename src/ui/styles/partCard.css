@@ -17,6 +17,12 @@
   line-height: 1.5;
 }
 
+/* 上線つきの端子の名前(ラッチの S・R・Q の反対。T382) */
+.overbar {
+  text-decoration: overline;
+  text-decoration-thickness: 1.5px;
+}
+
 .card-points {
   margin: 0 0 var(--space-3);
   padding-left: 1.2em;

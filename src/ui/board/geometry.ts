@@ -1,3 +1,4 @@
+import { isLatchType } from '../../board/latches';
 import { terminalPositions } from '../../board/model';
 import type { BoardState, GridPoint, Marker, PlacedPart } from '../../board/model';
 import { LOCK_H, LOCK_W, boardRect, labelSize, layoutAnnotations, markerTagRect, railSymbolAt } from './labels';
@@ -123,14 +124,14 @@ export function isTriangleShaped(type: PlacedPart['type']): boolean {
   return type === 'opamp' || type === 'multiplier' || type === 'delay' || type === 'keyboard' || type === 'tracer' || type === 'pen' || type.startsWith('gate');
 }
 
-/** トランス(T189)。4 端子 (0,±1)・(3,±1) で、オペアンプと同じ大きさの枠・アイコン。 */
-export function isTransformer(type: PlacedPart['type']): boolean {
-  return type === 'transformer';
+/** 4 端子 (0,±1)・(3,±1) の部品(トランス T189・ラッチ T382)。オペアンプと同じ大きさの枠・アイコン。 */
+export function isFourCorner(type: PlacedPart['type']): boolean {
+  return type === 'transformer' || isLatchType(type);
 }
 
-/** オペアンプと同じ大きさの枠(幅 3 マス・高さ 2 マス)の部品(オペアンプ・論理ゲート・トランス)。 */
+/** オペアンプと同じ大きさの枠(幅 3 マス・高さ 2 マス)の部品(オペアンプ・論理ゲート・トランス・ラッチ)。 */
 export function isWideShaped(type: PlacedPart['type']): boolean {
-  return isTriangleShaped(type) || isTransformer(type);
+  return isTriangleShaped(type) || isFourCorner(type);
 }
 
 /**
@@ -139,6 +140,7 @@ export function isWideShaped(type: PlacedPart['type']): boolean {
  */
 export function selectionFrame(type: PlacedPart['type']): Rect {
   if (isForkShaped(type)) return { x: -12, y: -52, w: 104, h: 104 };
+  if (isLatchType(type)) return { x: -12, y: -62, w: 144, h: 124 }; // 箱が ±56 まである(T382)
   if (isWideShaped(type)) return { x: -12, y: -52, w: 144, h: 104 }; // − (0,-40)・+ (0,40)・out (120,0)。トランスは (0,±40)・(120,±40)
   if (type === 'pot') return { x: -12, y: -52, w: 104, h: 78 }; // 中点 w (40, -40) まで
   return { x: -12, y: -26, w: 104, h: 52 };

@@ -87,6 +87,10 @@ export function symbolBox(item: SymbolItem): Box {
       return { x0: 0, y0: -50, x1: 120, y1: 50 }; // T283・T292。端子は (0,0)・(120,±40)
     case 'opamp':
       return { x0: 0, y0: -58, x1: 120, y1: 58 };
+    case 'srLatch':
+    case 'dLatch':
+    case 'dFlipFlop':
+      return { x0: 0, y0: -58, x1: 120, y1: 58 }; // T382。箱は ±56
     case 'transformer':
       return { x0: 0, y0: -42, x1: 120, y1: 42 }; // T189。端子は (0,±40)・(120,±40)
     case 'npn':

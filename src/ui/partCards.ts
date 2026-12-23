@@ -6,11 +6,12 @@ import { SPEAKER_OHMS } from '../board/speaker';
 import { readProbe, sampleUniform } from '../sim/probe';
 import type { Probe } from '../sim/probe';
 import { simulate } from '../sim/transient';
-import type { GateOp, Netlist } from '../sim/types';
+import type { Netlist } from '../sim/types';
 import { getStage } from '../stages';
 import { displayNo, nextStageId } from '../stages/worlds';
 import { DELAY_CARD } from './partCardDelay';
 import { KEYBOARD_CARD } from './partCardKeyboard';
+import { LOGIC_CARDS } from './partCardLogic';
 import { PEN_CARD } from './partCardPen';
 
 /** 部品カードの中の小さな波形。シミュレータでその場で解く。 */
@@ -28,32 +29,6 @@ export interface PartCard {
   lead: string;
   points: string[];
   demo?: DemoSpec;
-}
-
-/** 論理ゲートのカードの共通の一文(面の番号は表示の番号。id 64・67 が NAND を組んだ面) */
-const GATE_INSIDE = `中はステージ ${displayNo(64)}・${displayNo(67)} で作った回路。電源は中に入っている。`;
-
-/** 論理ゲートのデモ: A = 0/5 V・0.5 Hz、B = 1 Hz の方形波を入れた出力 */
-function gateDemo(op: GateOp, caption: string): DemoSpec {
-  const square = (id: string, pos: number, hz: number): Netlist['elements'][number] => ({
-    kind: 'acSource',
-    id,
-    pos,
-    neg: 0,
-    amplitude: 2.5,
-    offset: 2.5,
-    hz,
-    wave: 'square',
-  });
-  return {
-    netlist: {
-      nodeCount: 4,
-      elements: [square('A', 1, 0.5), square('B', 2, 1), { kind: 'gate', id: 'G', op, inputs: op === 'not' ? [1] : [1, 2], out: 3 }],
-    },
-    durationS: 2,
-    probe: { kind: 'voltage', node: 3 },
-    caption,
-  };
 }
 
 export const PART_CARDS: Record<PartType, PartCard> = {
@@ -237,40 +212,7 @@ export const PART_CARDS: Record<PartType, PartCard> = {
     lead: '+ と − の電圧の差を、とても大きくして出す部品(オペアンプ)。',
     points: ['出力は ±9 V まで。', '出力を抵抗で − に戻すと、+ と − が等しくなるように出力が動く(倍率を決められる)。'],
   },
-  gateAnd: {
-    lead: 'A と B が両方 1(高い電圧)のときだけ 5 V、それ以外は 0 V を出す部品(AND)。',
-    points: ['両方 1 のときだけ 1。', '入力は 2.5 V より高いと 1。入力に電流は流れない。'],
-    demo: gateDemo('and', 'A・B が両方 5 V の間だけ、出力が 5 V'),
-  },
-  gateOr: {
-    lead: 'A と B のどちらかが 1(高い電圧)なら 5 V、両方 0 なら 0 V を出す部品(OR)。',
-    points: ['どちらかが 1 なら 1。', '入力は 2.5 V より高いと 1。入力に電流は流れない。'],
-    demo: gateDemo('or', 'A・B の少なくとも一方が 5 V の間、出力が 5 V'),
-  },
-  gateNot: {
-    lead: '入力が 0 なら 5 V、1(高い電圧)なら 0 V を出す部品(NOT)。入力は 1 本。',
-    points: ['入力と逆の値を出す。', '入力は 2.5 V より高いと 1。入力に電流は流れない。'],
-    demo: gateDemo('not', 'A が 0 V の間だけ、出力が 5 V'),
-  },
-  gateNor: {
-    lead: 'A と B が両方 0 のときだけ 5 V、どちらかが 1 なら 0 V を出す部品(NOR)。',
-    points: ['両方 0 のときだけ 1。', '入力は 2.5 V より高いと 1。入力に電流は流れない。'],
-    demo: gateDemo('nor', 'A・B が両方 0 V の間だけ、出力が 5 V'),
-  },
-  gateNand: {
-    lead: 'A と B が両方 1(高い電圧)のときだけ 0 V、それ以外は 5 V を出す部品(NAND)。',
-    points: [
-      GATE_INSIDE,
-      '入力は 2.5 V より高いと 1。入力に電流は流れず、つないでいない入力は 0。',
-      'NAND をいくつか組み合わせると、どんな論理でも作れる。',
-    ],
-    demo: gateDemo('nand', 'A・B が両方 5 V の間だけ、出力が 0 V'),
-  },
-  gateXor: {
-    lead: 'A と B が違うときだけ 5 V、同じなら 0 V を出す部品(XOR)。',
-    points: [GATE_INSIDE, '入力は 2.5 V より高いと 1。入力に電流は流れない。', '足し算の 1 の位(1 + 1 = 10 の 0)と同じ。'],
-    demo: gateDemo('xor', 'A と B が違う間だけ、出力が 5 V'),
-  },
+  ...LOGIC_CARDS,
   acSource: {
     lead: '時間とともに電圧が変わる電源(信号源)。',
     points: ['波の形・大きさ・速さは、部品の横の文字に書いてある。'],

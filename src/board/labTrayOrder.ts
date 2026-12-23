@@ -16,7 +16,8 @@ export const LAB_TRAY_ORDER: readonly PartType[] = [
   // 増幅
   'npn', 'pnp', 'nmos', 'pmos', 'opamp',
   // 論理・信号の加工
-  'gateAnd', 'gateOr', 'gateNot', 'gateNand', 'gateNor', 'gateXor', 'multiplier', 'delay',
+  'gateAnd', 'gateOr', 'gateNot', 'gateNand', 'gateNor', 'gateXor',
+  'srLatch', 'dLatch', 'dFlipFlop', 'multiplier', 'delay',
   // 入力・出力・測定
   'keyboard', 'pen', 'speaker', 'ammeter', 'tracer',
 ];

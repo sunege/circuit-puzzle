@@ -240,6 +240,20 @@ export function symbolShapes(type: PartType, params?: SourceParams, rot: Rot = 0
         s('path', { d: 'M11 -44 Q29 0 11 44' }),
         line(108, 0, 120, 0),
       ];
+    case 'srLatch':
+    case 'dLatch':
+    case 'dFlipFlop':
+      // ラッチの集積回路(T382): 四角い箱。入力 2 本が左、Q が右上・Q̄ が右下。CK は外側に ○(立ち下がり)、内側に ▷(箱と一緒に回す)。
+      // 端子の名前と上線は `terminalMarks.ts` が回さずに描く
+      return [
+        line(0, -40, 24, -40),
+        ...(type === 'dFlipFlop'
+          ? [line(0, 40, 14, 40), s('circle', { cx: 19, cy: 40, r: 5 }), s('path', { d: 'M24 33 L35 40 L24 47' })]
+          : [line(0, 40, 24, 40)]),
+        s('rect', { x: 24, y: -56, width: 72, height: 112 }),
+        line(96, -40, 120, -40),
+        line(96, 40, 120, 40),
+      ];
     case 'multiplier':
       // 乗算器(T231): 四角い箱の中に丸と ×。入力は X が上・Y が下(印は回しても読める向きに回し戻す)。出力は右の端から
       return [

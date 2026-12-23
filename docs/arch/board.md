@@ -34,6 +34,7 @@
 | `opamp` | minus (0,−1)、plus (0,1)、out (3,0) | なし(基準点は端子でない。回転の中心は (1,0)) |
 | `gateAnd` / `gateOr` / `gateNand` / `gateNor` / `gateXor` | a (0,−1)、b (0,1)、y (3,0) | なし(オペアンプと同じ形。ネットリストは kind `gate`、op は `GATE_OPS`) |
 | `gateNot` | a (0,0)、y (3,0)(本体は他のゲートと同じ 4 点) | なし(ネットリストの inputs は [a]) |
+| `srLatch` / `dLatch` / `dFlipFlop` | 入力 (0,−1)・(0,1)、q (3,−1)、qb (3,1)。入力の名前は sb・rb / d・g / d・ck | なし(トランスと同じ形。本体は (1,−1)〜(2,1) の 6 点。ネットリストは kind `gate` に展開。値段 60・80・100、在庫に入る面は id 132・133・133。まとまり `latch`) |
 | `delay` | inp (0,0)、out (3,0) | 遅れの長さ [s](`DELAY_VALUES` = 0.002・0.005・0.01・0.02・0.03・0.04・0.05・0.1・0.2・0.3・0.5、既定 0.3。`ValueKind` は `'seconds'`、表示は ms、品物のキーは `delay:0.3`。まとまりには入れない)(NOT ゲートと同じ本体の点。ネットリストは `{ kind: 'delay', id, inp, out, seconds }`。電流は inp が 0、out が `<id>:out`。出力は GND に対して決まる。記号は四角い箱に時計(針は回し戻す)と、入力・出力の線に信号の向きの矢印(部品と一緒に回す)。`isTriangleShaped` に含む。50 mA 超で焼ける。値段 80・初登場 109) |
 | `keyboard` | com (0,0)、out (3,−1)、gate (3,1) | なし。`params`(`SourceParams`: `wave` は `square`・`triangle`・`saw`・`sine`、`amplitude` は 5 固定、`hz` は「測定で押す音」。既定 `DEFAULT_KEYBOARD_PARAMS` = のこぎり波・5 V・440 Hz。`board/keyboard.ts`)。乗算器を左右に反転した形・同じ本体の点(ネットリストは `{ kind: 'keyboard', id, out, gate, com, wave, amplitude, hz, notes }`。`notes` は `[{ t: 0, hz }, { t: 0.6 · durationS, hz: null }]`、`ctx.durationS` がなければ押しっぱなし)。電流は out が `<id>:out`、gate が `<id>:gate`、com が 2 つの和の逆向き。out・gate は com に対して決まる。記号は箱に白鍵 3 本・黒鍵 2 本(部品と一緒に回す)と、端子の印「音」「ゲート」(文字。`ui/board/terminalMarks.ts` が回さずに描く)。`isTriangleShaped` に含む。焼けない。名前札は「鍵盤 のこぎり波」(`formatKeyboard`)。`LAB_ONLY_TYPES`(実験室だけ・1 個まで)。`PRICES`・`PART_DEBUT_STAGE` には入れない |
 | `tracer` | com (0,0)、plus (3,−1)、step (3,1) | なし。`tracer?: TracerParams`(`{ mode: 'two' \| 'npn'; ohms: 100 \| 1000 }`。既定 `DEFAULT_TRACER_PARAMS` = 2 端子・1 kΩ。`board/tracer.ts`。`readTracerParams` が読み込みで壊れた欄を既定に直す。セーブ・回路のファイル・共有の URL・貼り付けで残る。`setPartTracer(board, id, tracer)`(`board/tracer.ts`)が変える)。鍵盤と同じ形・同じ本体の点。ネットリストは `{ kind: 'tracer', id, plus, step, mode, ohms, durationS }`(`durationS` は `ctx.durationS`、なければ 2)で、**com の端子の格子点は GND マーカーと同じ節点 0**(`boardToNetlist` が union する。つながなくてよい)。電流は plus が `<id>:i` の逆向き、com が同じ量(step は 0)。記号は箱に小さな画面と曲線(部品と一緒に回す)、端子の印「−」「+」「B」(`terminalMarks.ts`)。`isTriangleShaped` に含む。焼けない。名前札は「トレーサー 2 端子」「トレーサー トランジスタ」(`formatTracer`)。`LAB_ONLY_TYPES`(実験室だけ・1 個まで)。`PRICES`・`PART_DEBUT_STAGE` には入れない |
@@ -75,13 +76,13 @@ export interface SegmentFlow { wireId: string; from: GridPoint; to: GridPoint; a
 export function sampleIndex(sim: Pick<SimResult, 'times'>, t: number): number;   // 時刻 t に最も近いステップ
 export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number): number[]; // 端子ごとの、配線から部品へ入る電流。並びは terminalPositions(part)
 export function wireFlows(board, markers, sim, pointNodes, n): SegmentFlow[];
-export function opampGroundReturns(board, markers, sim, n): { x: number; y: number; amps: number }[]; // 論理ゲートの y も含む
+export function opampGroundReturns(board, markers, sim, n): { x: number; y: number; amps: number }[]; // 論理ゲートの y、ラッチの q・qb も含む
 ```
 
 - 配線を、5.1 の規則でつながりが起きる点で区間に分け、GND レールの隣り合う格子点も区間にする(`rail`)。区間を 1 Ω とみなした網に、端子から配線へ入る電流を流し込み、つながった成分ごとにラプラシアン L·φ = s を解く。区間の電流 = φ_from − φ_to。`pointNodes` に点が 1 つもない成分は 0。
-- オペアンプの out と論理ゲートの y は GND に対して出る(3.3)ので、`<id>:out` と同じ量が GND から引き込まれる。`opampGroundReturns` は、その分を out にいちばん近い GND マーカーの点から配線へ入る電流として返す(`wireFlows` が足す)。
+- オペアンプの out・論理ゲートの y・ラッチの q と qb は GND に対して出る(3.3)ので、`<id>:out`(ラッチは `<id>:q:out`・`<id>:qb:out`)と同じ量が GND から引き込まれる(出力の端子ごとに 1 件)。`opampGroundReturns` は、その分を out にいちばん近い GND マーカーの点から配線へ入る電流として返す(`wireFlows` が足す)。
 - **ひと続きの道**(`src/board/currentPaths.ts`、純粋): `currentPaths(flows: SegmentFlow[], board, markers): CurrentPath[]`、`CurrentPath { segments: SegmentFlow[]; amps: number }`。ちょうど 2 つの区間だけが集まり、端子・マーカーがない点でつながる区間を 1 本の道にまとめる(そこでは電流が分かれない)。`segments` は道をたどる向き(最初の区間の from → to)にそろえ、各区間の `amps` は道の `amps` と同じ。GND レール(`wireId = 'rail'`)と長さ 0 の区間は道にしない。
-- `partTerminalCurrents` の約束: 電池・信号源は + から出る向きが記録の正。ダイオード類は anode → cathode。トランジスタ(NPN・PNP)は c・b が入る向きで e = −(c + b)。FET は gate 0、drain は `<id>:d`、source は −`<id>:d`。オペアンプの − と + は 0、out は −`<id>:out`。論理ゲートは a・b が 0、y が −`<id>:out`。トランスは p1 = `<id>:p`・p2 = −`<id>:p`・s1 = `<id>:s`・s2 = −`<id>:s`。可変抵抗の w は `<id>:wb` − `<id>:aw`。
+- `partTerminalCurrents` の約束: 電池・信号源は + から出る向きが記録の正。ダイオード類は anode → cathode。トランジスタ(NPN・PNP)は c・b が入る向きで e = −(c + b)。FET は gate 0、drain は `<id>:d`、source は −`<id>:d`。オペアンプの − と + は 0、out は −`<id>:out`。論理ゲートは a・b が 0、y が −`<id>:out`。ラッチは入力が 0、q・qb が −`<id>:q:out`・−`<id>:qb:out`。トランスは p1 = `<id>:p`・p2 = −`<id>:p`・s1 = `<id>:s`・s2 = −`<id>:s`。可変抵抗の w は `<id>:wb` − `<id>:aw`。
 
 ### 5.6 電位の色の計算
 

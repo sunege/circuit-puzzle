@@ -26,6 +26,8 @@ const gate2 = (a: number, y: number): Record<string, Lead> => ({
   b: line(0, 40, a, 40),
   y: line(120, 0, y, 0),
 });
+/** ラッチの出力 2 本(T382) */
+const latchOut = { q: line(120, -40, 96, -40), qb: line(120, 40, 96, 40) };
 
 export const PART_LEADS: Record<PartType, Record<string, Lead>> = {
   battery: hor(34, 46, 'pos', 'neg'),
@@ -50,6 +52,9 @@ export const PART_LEADS: Record<PartType, Record<string, Lead>> = {
   gateXor: gate2(25, 108),
   gateNor: gate2(25, 110),
   gateNot: { a: line(0, 0, 24, 0), y: line(120, 0, 106, 0) },
+  srLatch: { sb: line(0, -40, 24, -40), rb: line(0, 40, 24, 40), ...latchOut },
+  dLatch: { d: line(0, -40, 24, -40), g: line(0, 40, 24, 40), ...latchOut },
+  dFlipFlop: { d: line(0, -40, 24, -40), ck: line(0, 40, 14, 40), ...latchOut }, // CK は ○ の手前まで
   multiplier: { x: line(0, -40, 20, -40), y: line(0, 40, 20, 40), out: line(120, 0, 106, 0) },
   keyboard: { com: line(0, 0, 20, 0), out: line(120, -40, 100, -40), gate: line(120, 40, 100, 40) },
   tracer: { com: line(0, 0, 20, 0), plus: line(120, -40, 100, -40), step: line(120, 40, 100, 40) },

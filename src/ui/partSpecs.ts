@@ -98,6 +98,11 @@ const gateSpec: PartSpec = {
   },
   real: GATE_REAL,
 };
+/** ラッチの集積回路(T382)。中がゲートなので、電気的な性能は論理ゲートと同じ。 */
+const latchSpec = (...holds: SpecRow[]): PartSpec => ({
+  rows: [...holds, ...gateSpec.rows],
+  real: '実物の IC には電源と GND の端子が別にあり、1 つの IC に同じ回路がいくつか入っています。入力が変わってから出力が変わるまでに、わずかな遅れがあります。',
+});
 
 /** 電流 [mA] が上限に届く電圧まで(降下 vf・抵抗 ohms)の導通の線。 */
 function conduction(vf: number, ohms: number, maxMa: number): [number, number][] {
@@ -327,6 +332,9 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
   gateNand: gateSpec,
   gateNor: gateSpec,
   gateXor: gateSpec,
+  srLatch: latchSpec({ label: '覚える間', value: 'S̄ も R̄ も 1', note: '電源を入れたときは Q = 0' }, { label: 'S̄ も R̄ も 0', value: 'Q も Q̄ も 1', note: 'ふつうは使わない' }),
+  dLatch: latchSpec({ label: '覚える間', value: 'G が 0', note: 'G が 1 の間は Q = D' }),
+  dFlipFlop: latchSpec({ label: '覚える時', value: 'CK が 1 → 0', note: 'ほかの間は Q が変わらない' }),
   multiplier: {
     rows: [
       { label: '式', value: `X × Y ÷ ${MULTIPLIER_SCALE_V} V`, note: 'OUT = X × Y ÷ 10(X・Y は GND に対する電圧 [V])' },

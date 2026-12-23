@@ -1,5 +1,6 @@
 // 部品の値の文字の置き場所の候補(labels.ts から切り出し。T183)。純粋。
-import { rotatePx } from './geometry';
+import { isLatchType } from '../../board/latches';
+import { isFourCorner, rotatePx } from './geometry';
 import type { LabelPlacement, Rect } from './labels';
 import type { PlacedPart } from '../../board/model';
 
@@ -52,8 +53,9 @@ export interface LabelCand {
 export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy: number; mid: { x: number; y: number }; round: boolean; tag?: string }): LabelCand[] {
   const { ox, oy, mid, round, tag } = at;
   const tall = part.type === 'keyboard' || part.type === 'tracer' || part.type === 'pen'; // 鍵盤(T283)・トレーサー(T292)は高さ 96 の箱
-  const xf = part.type === 'transformer'; // トランス(T189)は高さ 2 マスの記号の上下(縦向きなら左右)に置く
-  const gap = xf ? 48 : tall ? 58 : round ? 24 : 20; // 鍵盤(T283)は高さ 96 の箱なので、縦向きの横置きも箱の外に出す
+  const xf = isFourCorner(part.type); // トランス(T189)・ラッチ(T382)は高さ 2 マスの記号の上下(縦向きなら左右)に置く
+  const latch = isLatchType(part.type); // 箱が ±56 まであるので、トランスより離す
+  const gap = latch ? 62 : xf ? 48 : tall ? 58 : round ? 24 : 20; // 鍵盤(T283)は高さ 96 の箱なので、縦向きの横置きも箱の外に出す
   const texts = part.type === 'speaker' ? [`スピーカー ${text}`, text] : [text]; // スピーカーは広ければ名前つき、狭ければ「8 Ω」だけ(T194)
   const split = splitText(part, text);
   if (split) texts.push(split);
@@ -63,7 +65,7 @@ export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy:
   // 1・2. 記号の両側(1 行の版、続いて分けた版)
   for (const t of texts) {
     const size = labelSize(t);
-    const dist = (xf ? 54 : tall ? 58 : part.type === 'delay' ? 46 : round ? 28 : part.type === 'varcap' ? 27 : 22) + (size.h - LABEL_H) / 2; // 可変コンデンサは斜めの矢印を避ける
+    const dist = (latch ? 68 : xf ? 54 : tall ? 58 : part.type === 'delay' ? 46 : round ? 28 : part.type === 'varcap' ? 27 : 22) + (size.h - LABEL_H) / 2; // 可変コンデンサは斜めの矢印を避ける
     // 可変抵抗は中点 w(局所 y = −40)の側に文字を置かない
     const sides = part.type === 'pot' ? [dist] : [-dist, dist];
     for (const ly of sides) {
@@ -98,7 +100,7 @@ export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy:
   const far = labelSize(texts[texts.length - 1]);
   for (let k = 1; k <= 6; k++) {
     for (const sg of part.type === 'pot' ? [1] : [-1, 1]) {
-      const ly = sg * ((xf ? 54 : tall ? 58 : part.type === 'delay' ? 46 : round ? 28 : 22) + (far.h - LABEL_H) / 2 + k * 20);
+      const ly = sg * ((latch ? 68 : xf ? 54 : tall ? 58 : part.type === 'delay' ? 46 : round ? 28 : 22) + (far.h - LABEL_H) / 2 + k * 20);
       const off = rotatePx(0, ly, part.rot);
       const rect = labelRect(mid, off, far, gap);
       const [dx, dy] = off;

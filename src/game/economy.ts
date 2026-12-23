@@ -26,6 +26,9 @@ export const PRICES = {
   gateNand: 30, // T116
   gateNor: 30,
   gateXor: 40,
+  srLatch: 60, // T382
+  dLatch: 80,
+  dFlipFlop: 100,
   transformer: 60, // T189
   multiplier: 80, // T231
   delay: 80, // T247
@@ -66,13 +69,15 @@ export const PART_DEBUT_STAGE = {
   gateNot: 149,
   gateNand: 68, // 面 68(ゲートを組み合わせる。T117)
   gateXor: 70,
+  srLatch: 132, // 面 id 132・133(前の面で組んだラッチを部品 1 つで使う。T382)
+  dLatch: 133,
   transformer: 72, // 面 72(電圧を下げる。T190)
   multiplier: 100, // 面 100(ポーンと鳴らす。T233。99 の乗算器は固定部品)
   delay: 109, // 面 109(エコー。T249 で面ができるまでは実験室・全開放でだけ出る)
 } as const;
 
 /** 初登場ではないが、この面をクリアすると在庫に入り、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
-export const PART_UNLOCK_STAGE = { gateNor: 149 } as const;
+export const PART_UNLOCK_STAGE = { gateNor: 149, dFlipFlop: 133 } as const;
 
 /** ショップの品物の種類(T185): 盤の色・配線の色・道具・作業机の飾り(T186)・キット(T286)。 */
 export type GoodKind = 'board' | 'wire' | 'tool' | 'desk' | 'kit';

@@ -5,6 +5,7 @@ import { DEFAULT_TRACER_PARAMS } from './tracer';
 import type { Probe } from '../sim/probe';
 import { potResistances, varcapFarads } from './adjustable';
 import { GATE_OPS } from './gates';
+import { latchElements } from './latches';
 import { SPEAKER_OHMS } from './speaker';
 import { wireGridPoints } from './layout';
 import { terminalPositions } from './model';
@@ -104,8 +105,11 @@ class UnionFind {
   }
 }
 
+/** 部品の中だけの節点が要る要素(ラッチの集積回路。T382)。盤の節点を全部振ったあとで、inner(次の番号)を渡して作る。 */
+type LateElements = (inner: () => NodeId) => ElementSpec[];
+
 /** 部品をシミュレータの要素にする。ふつうは 1 つ。可変抵抗は a–w・w–b の抵抗 2 本(id は `<部品 id>:aw`・`<部品 id>:wb`)。 */
-function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec[] {
+function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec[] | LateElements {
   const id = part.id;
   const need = (v: number | undefined, what: string): number => {
     if (v === undefined) throw new Error(`boardToNetlist: ${id} に ${what} がありません`);
@@ -188,6 +192,13 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
     case 'gateNor':
     case 'gateXor':
       return [{ kind: 'gate', id, op: GATE_OPS[part.type], inputs: [node('a'), node('b')], out: node('y') }];
+    case 'srLatch':
+    case 'dLatch':
+    case 'dFlipFlop': {
+      const type = part.type;
+      const pins = new Map(terminalPositions(part).map((t) => [t.name, node(t.name)]));
+      return (inner) => latchElements(type, id, (name) => pins.get(name) as NodeId, inner);
+    }
     case 'multiplier':
       return [{ kind: 'multiplier', id, x: node('x'), y: node('y'), out: node('out') }];
     case 'delay':
@@ -207,7 +218,7 @@ function toElements(part: PlacedPart, node: (name: string) => NodeId, ctx: Netli
  * 壊れた部品(T104): open・short は同じ 2 端子の間の抵抗(1 GΩ・1 mΩ)、value は値を変えた同じ部品。
  * id は部品の id のまま(電流の記録の向きは、1 つ目の端子から 2 つ目の端子へ。抵抗・ダイオードなどと同じ)。
  */
-function faultElements(part: PlacedPart, fault: FaultDef, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec[] {
+function faultElements(part: PlacedPart, fault: FaultDef, node: (name: string) => NodeId, ctx: NetlistContext): ElementSpec[] | LateElements {
   if (fault.mode === 'value') return toElements({ ...part, value: fault.value }, node, ctx);
   const [t1, t2] = terminalPositions(part);
   if (!t1 || !t2) throw new Error(`boardToNetlist: 故障の部品 ${part.id} に端子が 2 つありません`);
@@ -259,7 +270,7 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
     return n;
   };
 
-  const elements: ElementSpec[] = board.parts.flatMap((part) => {
+  const built = board.parts.map((part) => {
     const terms = terminalPositions(part);
     const node = (name: string): NodeId => {
       const t = terms.find((q) => q.name === name);
@@ -271,6 +282,10 @@ export function boardToNetlist(board: BoardState, ctx: NetlistContext): NetlistR
 
   const markerNodes: Record<string, NodeId> = {};
   for (const m of ctx.markers) markerNodes[m.label] = assign(m.x, m.y);
+
+  // 盤の節点はここまで。ラッチの中だけの節点は、その後ろの番号を使う
+  const inner = (): NodeId => next++;
+  const elements = built.flatMap((b) => (typeof b === 'function' ? b(inner) : b));
 
   const probes: Probe[] = ctx.probes.map((p) => {
     if (p.kind === 'voltage') {

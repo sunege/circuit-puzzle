@@ -1,3 +1,4 @@
+import { isLatchType } from './latches';
 import { bodyPositions, terminalPositions } from './model';
 import type { BoardState, GridPoint, Marker, PlacedPart, Wire } from './model';
 
@@ -144,13 +145,19 @@ export function floatingEnds(board: BoardState, markers: readonly Marker[]): Gri
 /**
  * どこにもつながっていない部品の端子(固定部品も含む)。
  * 次数が 1 = その点に、その端子のほかに端子・配線(端点も途中も)・マーカーが何もない。
+ * ラッチの出力(T382)は、Q・Q̄ の片方だけを使えばよい(もう片方は数えない。両方とも空いていれば両方を数える)。
  */
 export function openTerminals(board: BoardState, markers: readonly Marker[]): { partId: string; point: GridPoint }[] {
   const info = pointInfo(board, markers);
   const out: { partId: string; point: GridPoint }[] = [];
   for (const part of board.parts) {
-    for (const t of terminalPositions(part)) {
-      if (info.get(key(t))?.degree === 1) out.push({ partId: part.id, point: { x: t.x, y: t.y } });
+    const terms = terminalPositions(part);
+    const isOpen = (p: GridPoint): boolean => info.get(key(p))?.degree === 1;
+    const outputs = isLatchType(part.type) ? terms.filter((t) => t.name === 'q' || t.name === 'qb') : [];
+    const outputUsed = outputs.some((t) => !isOpen(t));
+    for (const t of terms) {
+      if (outputUsed && outputs.includes(t)) continue;
+      if (isOpen(t)) out.push({ partId: part.id, point: { x: t.x, y: t.y } });
     }
   }
   return out;

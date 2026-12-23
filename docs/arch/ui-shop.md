@@ -94,7 +94,7 @@
 
 ### 8.12 部品カードと次の面の予告
 
-- `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`)。
+- `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`)。論理ゲートとラッチのカードは `partCardLogic.ts` の `LOGIC_CARDS`。カードの中の上線つきの文字(S̄ など。U+0304)は、`ui/overbar.ts` の `drawOverbars(root)` が `span.overbar`(CSS の上線)に置き換える(合成文字のままだと上線が右へずれて見える)。
   - `DemoSpec = { netlist, durationS, dt?, probe, ref?, caption }`(`ref` は同じ目盛りで薄い線 `.card-demo-ref` で重ねる 2 本目)。波形は `demoSeries(demo, n?, probe?)` が `simulate` でその場で解く。
   - `debutCardTypes(granted, stageId)` は支給のうち `PART_DEBUT_STAGE` がこの面の種類(支給の順)。2 種類以上の面(id 149)は、カードを閉じるたびに次を開く(`openPartCard` の `onClose` は利用者が閉じたときだけ呼ぶ)。`nextPreview(stageId)` は `{ id, no, title, newPart }`(`no` は表示の番号。最後の面は null)。
 - `screens/partCard.ts`: `openPartCard(host, type, onClose?): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`、その下にデータ)。

@@ -9,8 +9,10 @@ import {
   VARCAP_VALUES,
   ZENER_VALUES,
 } from './eseries';
-import { gate } from './catalogGate';
+import { gate, latch } from './catalogGate';
 import type { PartType } from './model';
+
+export * from './families';
 
 export type ValueKind = 'volts' | 'ohms' | 'farads' | 'henries' | 'ratio' | 'seconds';
 
@@ -67,6 +69,9 @@ export const PART_TYPES: readonly PartType[] = [
   'gateNand',
   'gateNor',
   'gateXor',
+  'srLatch',
+  'dLatch',
+  'dFlipFlop',
   'transformer',
   'multiplier',
   'delay',
@@ -303,6 +308,9 @@ export const CATALOG: Record<PartType, PartDef> = {
   gateNand: gate('gateNand', 'NAND'),
   gateNor: gate('gateNor', 'NOR'),
   gateXor: gate('gateXor', 'XOR'),
+  srLatch: latch('srLatch', 'SR ラッチ', ['sb', 'rb']),
+  dLatch: latch('dLatch', 'D ラッチ', ['d', 'g']),
+  dFlipFlop: latch('dFlipFlop', 'D フリップフロップ', ['d', 'ck']),
   // 乗算器(T231): 論理ゲートと同じ形。X が上・Y が下の入力、OUT が右。OUT = X × Y ÷ 10 V。値なし
   multiplier: gate('multiplier', '乗算器', ['x', 'y', 'out']),
   // 遅延の IC(T247): NOT ゲートと同じ形。IN が左・OUT が右。OUT = τ 秒前の IN。値は遅れの長さ [s]
@@ -360,41 +368,3 @@ export const CATALOG: Record<PartType, PartDef> = {
   },
   speaker: { type: 'speaker', label: 'スピーカー', terminals: two('a', 'b'), body: TWO_BODY, valueKind: null, placeable: false, adjustable: false },
 };
-
-/**
- * 部品のまとまり(T120): トレイの 1 つのボタンにまとめ、置いたあとに種類だけを替えられる組。
- * 同じまとまりの種類は端子の位置と本体の形が同じ(種類を替えても位置・向き・配線はそのまま)。'gate' は NOT だけ端子の数が違う(本体は同じ)。
- */
-export type PartFamily = 'transistor' | 'gate';
-
-export const PART_FAMILIES: Record<PartFamily, readonly PartType[]> = {
-  transistor: ['npn', 'pnp', 'nmos', 'pmos'],
-  gate: ['gateAnd', 'gateOr', 'gateNot', 'gateNand', 'gateNor', 'gateXor'],
-};
-
-/** まとまりのボタンの名前。 */
-export const PART_FAMILY_LABELS: Record<PartFamily, string> = {
-  transistor: 'トランジスタ',
-  gate: '論理ゲート',
-};
-
-/** 仲間の種類の短い名前(種類のチップに出す)。カード・ショップは `CATALOG[type].label` のまま。 */
-export const FAMILY_MEMBER_LABELS: Partial<Record<PartType, string>> = {
-  npn: 'NPN',
-  pnp: 'PNP',
-  nmos: 'FET(N)',
-  pmos: 'FET(P)',
-  gateAnd: 'AND',
-  gateOr: 'OR',
-  gateNot: 'NOT',
-  gateNand: 'NAND',
-  gateNor: 'NOR',
-  gateXor: 'XOR',
-};
-
-const FAMILY_KEYS = Object.keys(PART_FAMILIES) as PartFamily[];
-
-/** その種類が属するまとまり。なければ null。 */
-export function familyOf(type: PartType): PartFamily | null {
-  return FAMILY_KEYS.find((f) => PART_FAMILIES[f].includes(type)) ?? null;
-}

@@ -37,6 +37,7 @@ export type PartType =
   | 'gateNand'
   | 'gateNor'
   | 'gateXor'
+  | 'srLatch' | 'dLatch' | 'dFlipFlop'
   | 'transformer'
   | 'multiplier'
   | 'delay'

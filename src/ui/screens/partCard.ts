@@ -5,6 +5,7 @@ import { h } from '../dom';
 import { demoSeries, PART_CARDS } from '../partCards';
 import type { DemoSpec } from '../partCards';
 import { PART_SPECS } from '../partSpecs';
+import { drawOverbars } from '../overbar';
 import { openSheet } from '../sheet';
 import type { Sheet } from '../sheet';
 import { thumbPath, thumbRange, thumbY } from '../thumb';
@@ -47,5 +48,6 @@ export function openPartCard(host: HTMLElement, type: PartType, onClose?: () => 
     onDismiss: onClose,
   });
   sheet.el.querySelector('.sheet-title')?.prepend(symbolIcon(type));
+  drawOverbars(sheet.el); // ラッチの S̄・R̄・Q̄(T382)
   return sheet;
 }

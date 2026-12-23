@@ -5,7 +5,7 @@
 ### 5.2 型
 
 ```ts
-export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor' | 'transformer' | 'multiplier' | 'delay' | 'keyboard' | 'tracer' | 'pen' | 'acSource' | 'ammeter' | 'speaker';
+export type PartType = 'battery' | 'resistor' | 'capacitor' | 'inductor' | 'pot' | 'varcap' | 'switch' | 'spdt' | 'diode' | 'led' | 'zener' | 'npn' | 'pnp' | 'nmos' | 'pmos' | 'opamp' | 'gateAnd' | 'gateOr' | 'gateNot' | 'gateNand' | 'gateNor' | 'gateXor' | 'srLatch' | 'dLatch' | 'dFlipFlop' | 'transformer' | 'multiplier' | 'delay' | 'keyboard' | 'tracer' | 'pen' | 'acSource' | 'ammeter' | 'speaker';
 export type Rot = 0 | 90 | 180 | 270;
 export interface GridPoint { x: number; y: number }
 
@@ -61,16 +61,21 @@ export interface Marker { label: string; x: number; y: number; rail?: boolean } 
 - `layout.ts`:
   - `placementConflict(board, part, ignoreId?, groundY?)`: 重なりの理由の日本語、なければ null。本体×(本体・端子・配線の線分上の全格子点)が対象で、端子×端子は許す。固定部品も相手。`groundY` を渡すと本体の点がその行にあれば `CONFLICT_RAIL`(端子をレールに置くのは許す)。UI の `placeCheck` / `moveCheck` / `rotateCheck` は `stage.ground.y` を渡す。
   - **配線の間に入れる**(`board/wireInsert.ts`、純粋。T277): `insertOnWire(board, part, ignoreId?, blocked?)` は、まっすぐな 2 端子の部品(端子 2 つで本体がその間の直線上。カタログから判定)の端子 A〜B の区間が、プレイヤーの配線で隙間なく覆われているとき、その配線を A・B で切って間を取り除いた盤を返す(part は足さない。入れられなければ null)。覆う配線は同じ直線上の何本でもよく、固定の配線が 1 本でも入れば null。A・B の間の点に、ほかの部品の端子・本体、`blocked`(測定点の点)、覆っていない配線の端点・途中の点があれば null。外側の部分は向きを保って残し、長さ 0 は消し、最後に `normalizeWires`。UI の `placeCheck`・`moveCheck` が `CONFLICT_WIRE` のときだけ試す(`rotateCheck` は使わない)。
-  - `wireGridPoints`、`wireInteriorPoints`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`terminalJunctions(board)`(2 つ以上の端子が集まる点)、`openTerminals(board, markers)`(その点に他の端子・配線・マーカーがない部品の端子。固定部品も含む)、`floatingEnds(board, markers)`(degree 1 の配線の端点)。
+  - `wireGridPoints`、`wireInteriorPoints`(両端を除く途中の格子点)、`wireBlocked(board, from, to)`(線分が部品の本体の点を通る・終わるなら true)、`terminalJunctions(board)`(2 つ以上の端子が集まる点)、`openTerminals(board, markers)`(その点に他の端子・配線・マーカーがない部品の端子。固定部品も含む。ラッチの出力は Q・Q̄ の片方が使われていれば、もう片方を数えない)、`floatingEnds(board, markers)`(degree 1 の配線の端点)。
   - `pointInfo(board, markers)`: 格子点ごとの `{degree, attached}`。degree = 端点とする配線の数 + 途中を通る配線の数×2 + 端子の数 + マーカーの数、attached = 端点・端子・マーカーの数。
   - `junctionPoints(board, markers)`: ●を描く点 = degree ≥ 3 かつ attached ≥ 1 の点 + `terminalJunctions`。途中どうしの十字の交差は●にしない。`rail` のマーカーの点には描かない。
 - 信号源の見た目: `symbolShapes(type, params?, rot?)`(`ui/board/symbols.ts`)は丸の中に波の印を描き、向きによらず横向きに見えるよう -rot だけ回し戻す。部品の文字は `partLabelText(part)`(信号源は `formatSource(params)`)。`LabelPlacement.text` は `\n` で複数行になり、`labelSize(text)` が全角を広く数えた大きさを返す。 mod(AM)があれば(足す波の mod も)波の印は包絡線のある波 `amPath()`、`formatSource` は 1 行目を「AM ±6 V・5 kHz」・次の行に「声 100 Hz」・足す波は「＋ AM ±6 V・8 kHz・声 150 Hz」(T218)。
 - `boardToNetlist(board, stage)`(board は固定部品込み): 格子点を Union-Find でまとめ(配線は、線分上の格子点のうち端子・マーカー・配線の端点がある点とすべてつなぐ)、GND マーカーの点を節点 0 にする(GND が複数あればすべて 1 つの節点にまとめる。GND レールはこれで扱う)。端子かマーカーを含む成分だけに節点番号を振る。スイッチ類のイベントは、時刻が決まっている面は `stage.switchEvents` から、決められる面は部品の `timing` から付ける(5.4)。
   - 戻り値は `{ netlist, markerNodes: Record<string, NodeId>, probes: Probe[], pointNodes: Record<string, NodeId> }`(`probes` は `stage.probes` を節点・要素 id に解決したもの)。
   - `pointNodes` はテスター用の「格子点 `"x,y"` → 節点」で、端子・マーカー・配線の線分上の格子点のうち、回路につながる点だけが入る。孤立した配線の点や、2 本の配線が途中で交わるだけの点は入らない。
-- 見た目の共通の扱い(`ui/board/geometry.ts`): トランジスタ・FET は切替スイッチと同じ形で `isForkShaped(type)` でまとめて判定する。オペアンプと全ゲートは `isTriangleShaped(type)`、トランスを足したものは `isWideShaped(type)`(トランスは `isTransformer(type)`)。トレイのアイコン・`selectionFrame`・文字の障害物・鍵の位置は、この判定ごとに同じ扱い。
+- 見た目の共通の扱い(`ui/board/geometry.ts`): トランジスタ・FET は切替スイッチと同じ形で `isForkShaped(type)` でまとめて判定する。オペアンプと全ゲートは `isTriangleShaped(type)`、4 端子の箱(トランス・ラッチ)を足したものは `isWideShaped(type)`(4 端子の箱は `isFourCorner(type)`)。トレイのアイコン・`selectionFrame`・文字の障害物・鍵の位置は、この判定ごとに同じ扱い。
   - オペアンプ・ゲートの − と + の印は、部品を回しても横向きに見えるよう -rot だけ回し戻す(`symbolShapes` の rot。ドラッグ中の影も rot を渡す)。空の盤(13×13・GND レールあり)では、置けるどの位置・向きからでも回せる(`placement.test.ts`)。
-- **論理ゲートの部品**(`board/gates.ts`、純粋): `GatePartType`、`GATE_OPS`(種類 → `GateOp`)、`isGateType(type)`、`GATE_RING_WARNING`「ゲートが輪になって決まりません(反転が奇数個の輪は揺れ続けます)」、`gateRingWarning(board, sim)`(sim の warnings に `devices did not converge` があり、盤にゲートがあれば `GATE_RING_WARNING`、それ以外は null。play が評価のたびに `.board-banner` の `setAlert` へ渡す)。
+- **論理ゲートの部品**(`board/gates.ts`、純粋): `GatePartType`、`GATE_OPS`(種類 → `GateOp`)、`isGateType(type)`、`GATE_RING_WARNING`「ゲートが輪になって決まりません(反転が奇数個の輪は揺れ続けます)」、`gateRingWarning(board, sim)`(sim の warnings に `devices did not converge` があり、盤にゲートかラッチがあれば `GATE_RING_WARNING`、それ以外は null。play が評価のたびに `.board-banner` の `setAlert` へ渡す)。
+- **ラッチの集積回路**(`board/latches.ts`、純粋。T382): `LatchPartType`(`srLatch`・`dLatch`・`dFlipFlop`)、`isLatchType(type)`、`latchElements(type, id, node, inner)`(NAND と NOT への展開。`node(端子の名前)` は端子の節点、`inner()` は部品の中だけの新しい節点)。シミュレータに新しい素子はない。出力のゲートの id はどの種類も `<id>:q`・`<id>:qb`。
+  - `boardToNetlist` は、盤とマーカーの節点を全部振ったあとでラッチを展開する(中だけの節点は盤の節点の後ろの番号。`pointNodes` には入らない)。要素の並びは部品の並びのまま。
+  - SR は qb を先に置く(1・1 のまま電源が入ると Q = 0)。D-FF は CK が 1 → 0 の瞬間の D を覚える。
+  - ゲートの切り替えは 1 回の反復で 1 個、上限は 1 ステップ 40 回(`MAX_DEVICE_ITERATIONS`)なので、D-FF を 8 個ほど置くと電源を入れた瞬間(t = 0)だけ打ち切られ、`GATE_RING_WARNING` が出る(次のステップで追いつき、値は正しい。6 個までは出ない)。
+- **まとまり**(`board/families.ts`。`catalog.ts` から再エクスポート): `PartFamily` = `'transistor' | 'gate' | 'latch'`、`PART_FAMILIES`・`PART_FAMILY_LABELS`・`FAMILY_MEMBER_LABELS`・`familyOf(type)`。
 - **トランスの部品**: ネットリストは `{ kind: 'transformer', id, p1, p2, s1, s2, ratio: value }`。記号は左に一次・右に二次のコイルと間の鉄心(端子からコイルの端への横線は `partLeads.ts` も同じ)。タップの当たり(`ui/placement.ts` の `hitPart`)は記号の中央のまわり。面の `allowedValues` で絞れる(`ValuedType`)。トランスを使う面(72〜79)の配置・想定解はチケット T190〜T193 を見る。
 - ElementSpec の id は PlacedPart の id をそのまま使う。ただし可変抵抗は抵抗 2 本 `<id>:aw`(a–w)・`<id>:wb`(w–b)になる。可変コンデンサは今の容量(`varcapFarads`)のコンデンサ。
 

@@ -28,6 +28,10 @@ function bodyOf(type: PlacedPart['type']): Body | null {
       return { kind: 'tri', pts: [[20, -56], [20, 56], [106, 0]] };
     case 'transformer':
       return rect(38, -40, 82, 40);
+    case 'srLatch':
+    case 'dLatch':
+    case 'dFlipFlop':
+      return rect(24, -56, 96, 56);
     case 'multiplier':
     case 'keyboard':
     case 'tracer':

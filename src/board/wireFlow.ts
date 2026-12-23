@@ -1,6 +1,7 @@
 import { solveLinear } from '../sim/linalg';
 import type { NodeId, SimResult } from '../sim/types';
 import { isGateType } from './gates';
+import { isLatchType } from './latches';
 import { wireGridPoints } from './layout';
 import { terminalPositions } from './model';
 import type { BoardState, GridPoint, Marker, PlacedPart } from './model';
@@ -92,6 +93,10 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
     case 'gateNor':
     case 'gateXor':
       return into({ a: 0, b: 0, y: -at(`${id}:out`) }); // T116。入力には流れない
+    case 'srLatch':
+    case 'dLatch':
+    case 'dFlipFlop':
+      return into({ q: -at(`${id}:q:out`), qb: -at(`${id}:qb:out`) }); // T382。入力には流れない
     case 'multiplier':
       return into({ x: 0, y: 0, out: -at(`${id}:out`) }); // T231。入力には流れない
     case 'delay':
@@ -122,8 +127,15 @@ export function partTerminalCurrents(part: PlacedPart, sim: SimResult, n: number
   }
 }
 
+/** GND に対して電圧を出す端子と、そこから流れ出る電流の記録の名前。ラッチ(T382)は出力が 2 つある。 */
+function groundedOutputs(part: PlacedPart): { terminal: string; current: string }[] {
+  if (isLatchType(part.type)) return ['q', 'qb'].map((terminal) => ({ terminal, current: `${part.id}:${terminal}:out` }));
+  if (isGateType(part.type)) return [{ terminal: 'y', current: `${part.id}:out` }];
+  return part.type === 'opamp' || part.type === 'multiplier' || part.type === 'delay' ? [{ terminal: 'out', current: `${part.id}:out` }] : [];
+}
+
 /**
- * オペアンプと論理ゲート(T116。出力の端子は y)の出力は GND に対して出る(3.3)。out へ流れ出た電流 `<id>:out` は、GND の側から同じ量が引き込まれる。
+ * オペアンプ・論理ゲート(T116。出力の端子は y)・ラッチ(T382。q と qb)などの出力は GND に対して出る(3.3)。out へ流れ出た電流 `<id>:out` は、GND の側から同じ量が引き込まれる。
  * その分を、out の端子にいちばん近い GND マーカーの点(同じ近さなら先に出てきた方)から配線へ入る電流として返す
  * (`amps` が配線へ入る向き。= −`<id>:out`)。GND マーカーがなければ返さない。
  */
@@ -137,21 +149,20 @@ export function opampGroundReturns(
   const out: { x: number; y: number; amps: number }[] = [];
   if (grounds.length === 0) return out;
   for (const part of board.parts) {
-    // 論理ゲート(T116)の出力 y も GND に対して出る
-    const outName = part.type === 'opamp' || part.type === 'multiplier' || part.type === 'delay' ? 'out' : isGateType(part.type) ? 'y' : null;
-    if (outName === null) continue;
-    const term = terminalPositions(part).find((t) => t.name === outName);
-    if (!term) continue;
-    let best = grounds[0];
-    let bestD = Infinity;
-    for (const g of grounds) {
-      const d = (g.x - term.x) ** 2 + (g.y - term.y) ** 2;
-      if (d < bestD) {
-        best = g;
-        bestD = d;
+    for (const { terminal, current } of groundedOutputs(part)) {
+      const term = terminalPositions(part).find((t) => t.name === terminal);
+      if (!term) continue;
+      let best = grounds[0];
+      let bestD = Infinity;
+      for (const g of grounds) {
+        const d = (g.x - term.x) ** 2 + (g.y - term.y) ** 2;
+        if (d < bestD) {
+          best = g;
+          bestD = d;
+        }
       }
+      out.push({ x: best.x, y: best.y, amps: -(sim.currents[current]?.[n] ?? 0) });
     }
-    out.push({ x: best.x, y: best.y, amps: -(sim.currents[`${part.id}:out`]?.[n] ?? 0) });
   }
   return out;
 }
