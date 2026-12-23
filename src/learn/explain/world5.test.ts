@@ -51,6 +51,37 @@ describe('id 26・27(ステージ 40・41)', () => {
   });
 });
 
+describe('id 147(ステージ 44)', () => {
+  const points: Marker[] = [{ label: '−', x: 8, y: 4 }];
+  it('− は 0 V のまま。入力 1 V で −3 V、−1 V で 3 V', () => {
+    expect(line(147, '−', { points }).max).toBeCloseTo(0, 3);
+    expect(at(147, 'OUT', 0.05)).toBeCloseTo(-3, 2);
+    expect(at(147, 'OUT', 0.15)).toBeCloseTo(3, 2);
+  });
+  it('入力側 4.7 kΩ で約 6.4 倍、出力側 4.7 kΩ で 0.47 倍、出力側なしで ±9 V', () => {
+    expect(line(147, 'OUT', { set: { p2: 4700 } }).max).toBeCloseTo(6.38, 2);
+    expect(line(147, 'OUT', { set: { p3: 4700 } }).max).toBeCloseTo(0.47, 2);
+    expect(line(147, 'OUT', { remove: ['p3'] }).max).toBeCloseTo(9, 2);
+    expect(line(147, '−', { points, remove: ['p3'] }).max).toBeCloseTo(1, 2);
+  });
+});
+
+describe('id 148(ステージ 49)', () => {
+  const points: Marker[] = [{ label: '境目', x: 3, y: 5 }];
+  it('境目は 4.5 V(2 本とも 4.7 kΩ でも同じ)。上 22 kΩ で約 2.8 V、下 22 kΩ で約 6.2 V', () => {
+    expect(line(148, '境目', { points }).last).toBeCloseTo(4.5, 2);
+    expect(line(148, '境目', { points, set: { p1: 4700, p2: 4700 } }).last).toBeCloseTo(4.5, 2);
+    expect(line(148, '境目', { points, set: { p1: 22000 } }).last).toBeCloseTo(2.81, 2);
+    expect(line(148, '境目', { points, set: { p2: 22000 } }).last).toBeCloseTo(6.19, 2);
+  });
+  it('入力 3.6 V で −9 V、5.4 V で 9 V', () => {
+    [[0.4, 3.6, -9], [0.6, 5.4, 9]].forEach(([t, input, out]) => {
+      expect(at(148, '入力', t!)).toBeCloseTo(input!, 2);
+      expect(at(148, 'OUT', t!)).toBeCloseTo(out!, 1);
+    });
+  });
+});
+
 describe('id 128・28・129(ステージ 42〜44)', () => {
   it('id 128: オペアンプは約 1.7 V を出し、OUT は 1 V。使わない側は −9 V', () => {
     const points: Marker[] = [{ label: '上', x: 9, y: 3 }, { label: '下', x: 11, y: 8 }];

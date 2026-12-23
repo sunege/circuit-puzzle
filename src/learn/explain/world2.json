@@ -149,6 +149,73 @@
     ]
   },
   {
+    "stage": 146,
+    "summary": "コンデンサが変わらない 3 V を引き受け、揺れだけを OUT へ渡しています。",
+    "points": [{ "label": "入力", "x": 3, "y": 7 }],
+    "cards": [
+      {
+        "title": "考え方: 3 V を引き受けさせる",
+        "figure": { "kind": "circuit", "show": "reference", "callouts": [{ "part": "p1", "text": "3 V をためる" }, { "part": "p2", "text": "0 V に戻す" }] },
+        "body": [
+          "揺れの大きさは変えずに、中心だけを 3 V 下げます。入力からいつも 3 V を引けばよいので、**その 3 V をコンデンサにためておきます**。",
+          "回路は [[面:13]] と同じ形です。抵抗が OUT を 0 V へ戻そうとするので、変わらない 3 V は OUT に残らず、全部コンデンサにかかるようになります。"
+        ]
+      },
+      {
+        "title": "組み方: 3 V がたまるまで",
+        "compare": [
+          {
+            "label": "はじめ",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.001, "highlight": ["p1", "p2"], "readings": true, "flow": true, "hideValue": ["p1"] },
+            "note": "コンデンサはまだ空。入力の約 3 V が、そのまま OUT に出ます。"
+          },
+          {
+            "label": "山 4 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.525, "highlight": ["p1", "p2"], "readings": true, "flow": true, "hideValue": ["p1"] },
+            "note": "0.5 秒を過ぎると約 3 V たまっています。4 − 3 = 約 1 V です。"
+          },
+          {
+            "label": "谷 2 V",
+            "figure": { "kind": "circuit", "show": "reference", "atS": 0.575, "highlight": ["p1", "p2"], "readings": true, "flow": true, "hideValue": ["p1"] },
+            "note": "たまった 3 V は残ったまま。2 − 3 = 約 −1 V です。"
+          }
+        ],
+        "body": [
+          "時定数は 10 µF × 10 kΩ = **0.1 秒**。その 5 倍の 0.5 秒で、ほぼ 3 V たまります。",
+          "揺れは 0.05 秒ごとに上がり下がりが入れかわります。たまる向きもすぐ逆になるので、コンデンサの電圧は 3 V からあまり動きません。"
+        ]
+      },
+      {
+        "title": "確かめる: 時定数と揺れの速さ",
+        "compare": [
+          {
+            "label": "10 µF",
+            "figure": { "kind": "wave", "show": "reference", "probes": ["OUT", "入力"], "yFrom": -2, "yTo": 5 },
+            "note": "想定解。0.5 秒までに中心が 0 V へ下がり、揺れは約 ±1 V のままです。"
+          },
+          {
+            "label": "1 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 0.000001 }, "probes": ["OUT", "入力"], "yFrom": -2, "yTo": 5 },
+            "note": "時定数は 0.01 秒。コンデンサの電圧が揺れにもついていき、OUT は約 ±0.5 V に減ります。"
+          },
+          {
+            "label": "100 µF",
+            "figure": { "kind": "wave", "show": "reference", "set": { "p1": 0.0001 }, "probes": ["OUT", "入力"], "yFrom": -2, "yTo": 5 },
+            "note": "時定数は 1 秒。揺れは減りませんが、1 秒たっても 3 V がたまりきらず、中心が 0 V より上です。"
+          },
+          {
+            "label": "抵抗なし",
+            "figure": { "kind": "wave", "show": "reference", "remove": ["p2"], "probes": ["OUT", "入力"], "yFrom": -2, "yTo": 5 },
+            "note": "電流の道がなく、コンデンサは空のまま。OUT は入力と同じです。"
+          }
+        ],
+        "body": [
+          "[[面:13]] も時定数は 0.1 秒ですが、次の切り替わりまで 0.5 秒あるので 0 V に戻り、とげになりました。同じ回路でも、**波の速さで働きが変わります**。"
+        ]
+      }
+    ]
+  },
+  {
     "stage": 124,
     "summary": "谷のときに充電したコンデンサが電池の役をして、波全体を約 3 V 持ち上げています。",
     "points": [{ "label": "入力", "x": 2, "y": 8 }],

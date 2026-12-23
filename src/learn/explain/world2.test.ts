@@ -56,6 +56,22 @@ describe('id 12・13(ステージ 19・20)', () => {
   });
 });
 
+describe('id 146(ステージ 21)', () => {
+  it('はじめは約 3 V、0.5 秒を過ぎると 山 約 1 V・谷 約 −1 V', () => {
+    about(at(146, 0.001), 3.03);
+    about(at(146, 0.525), 1);
+    about(at(146, 0.575), -1);
+  });
+  it('1 µF で約 ±0.5 V。100 µF では 1 秒たっても中心が 0 V より 1 V ほど上。抵抗なしは入力と同じ 2〜4 V', () => {
+    const late = (change: ExplainChange) => explainTry(146, { ...change, fromS: 0.9 }).series.find((s) => s.label === 'OUT')!;
+    about(late({ set: { p1: 0.000001 } }).max, 0.53);
+    about(late({ set: { p1: 0.000001 } }).min, -0.53);
+    expect(late({ set: { p1: 0.0001 } }).mean).toBeGreaterThan(1);
+    about(late({ remove: ['p2'] }).max, 4);
+    about(late({ remove: ['p2'] }).min, 2);
+  });
+});
+
 describe('id 124(ステージ 21)', () => {
   it('想定解: 谷 約 −0.7 V・山 約 6.6 V', () => {
     const r = outRange(124, '想定解');
