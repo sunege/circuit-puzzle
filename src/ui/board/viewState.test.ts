@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardBounds } from './geometry';
-import { AUTO_PAN_EDGE_PX, AUTO_PAN_STEP_PX, FIT_MIN_SCALE, MAX_SCALE, MIN_SCALE, autoPanDelta, clampScale, clampView, fitView, panBy, revealRect, zoomAt } from './viewState';
+import { AUTO_PAN_EDGE_PX, AUTO_PAN_STEP_PX, FIT_MIN_SCALE, MAX_SCALE, MIN_SCALE, autoPanDelta, clampScale, clampView, fitView, panBy, panWithin, revealRect, zoomAt } from './viewState';
 
 const bounds = boardBounds(7, 9);
 
@@ -109,11 +109,41 @@ describe('autoPanDelta', () => {
     expect(next.x).toBeCloseTo(AUTO_PAN_STEP_PX);
   });
 
-  it('左・上・下、領域の外でも同じ向き', () => {
+  it('左・上・下も同じ', () => {
     expect(autoPanDelta({ x: 10, y: 170 }, size).dx).toBe(AUTO_PAN_STEP_PX);
     expect(autoPanDelta({ x: 187, y: 5 }, size).dy).toBe(AUTO_PAN_STEP_PX);
-    expect(autoPanDelta({ x: 187, y: 400 }, size).dy).toBe(-AUTO_PAN_STEP_PX);
-    expect(autoPanDelta({ x: 500, y: -50 }, size)).toEqual({ dx: -AUTO_PAN_STEP_PX, dy: AUTO_PAN_STEP_PX });
+    expect(autoPanDelta({ x: 187, y: 335 }, size).dy).toBe(-AUTO_PAN_STEP_PX);
+  });
+
+  it('指が領域の外へ出ている間は動かさない', () => {
+    for (const p of [{ x: 187, y: 341 }, { x: 187, y: -1 }, { x: -1, y: 170 }, { x: 376, y: 170 }, { x: 10, y: 400 }]) {
+      expect(autoPanDelta(p, size)).toEqual({ dx: 0, dy: 0 });
+    }
+  });
+});
+
+describe('panWithin', () => {
+  const size = { w: 200, h: 100 };
+  const board = { x: -30, y: -30, w: 660, h: 460 };
+
+  it('盤の中なら panBy と同じだけ動く', () => {
+    const v = { scale: 2, x: 100, y: 100 };
+    expect(panWithin(v, -6, 6, board, size)).toEqual(panBy(v, -6, 6));
+  });
+
+  it('盤の縁が見えたところで止まる', () => {
+    // 表示は 100 × 50。右下の縁は x = 630・y = 430
+    expect(panWithin({ scale: 2, x: 529, y: 379 }, -6, -6, board, size)).toEqual({ scale: 2, x: 530, y: 380 });
+    expect(panWithin({ scale: 2, x: -29, y: -29 }, 6, 6, board, size)).toEqual({ scale: 2, x: -30, y: -30 });
+  });
+
+  it('もう縁の外まで見えていれば、その向きには動かず、引き戻しもしない', () => {
+    const v = { scale: 2, x: 560, y: 400 };
+    expect(panWithin(v, -6, -6, board, size)).toBe(v);
+    expect(panWithin(v, 6, 0, board, size).x).toBeCloseTo(557);
+    const all = { scale: 0.2, x: -200, y: -20 }; // 盤が丸ごと入る表示
+    expect(panWithin(all, -6, 0, board, size)).toBe(all);
+    expect(panWithin(all, 6, 0, board, size)).toBe(all);
   });
 });
 

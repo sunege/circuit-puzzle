@@ -96,12 +96,29 @@ export const AUTO_PAN_STEP_PX = 6;
 /**
  * ドラッグ中の指(表示領域の左上からの px)が端に近いときの、自動パンの量(画面 px。panBy に渡す向き)。
  * 右の端に近ければ表示が右へ動く = 内容は左へ動くので dx は負。端から離れていれば 0。
+ * 指が表示領域の外へ出ている間も 0(勢いで外まで滑った指で、表示が流れ続けないように)。
  */
 export function autoPanDelta(pointer: { x: number; y: number }, size: Size): { dx: number; dy: number } {
+  if (pointer.x < 0 || pointer.y < 0 || pointer.x > size.w || pointer.y > size.h) return { dx: 0, dy: 0 };
   const axis = (p: number, len: number): number => {
     if (p < AUTO_PAN_EDGE_PX) return AUTO_PAN_STEP_PX;
     if (p > len - AUTO_PAN_EDGE_PX) return -AUTO_PAN_STEP_PX;
     return 0;
   };
   return { dx: axis(pointer.x, size.w), dy: axis(pointer.y, size.h) };
+}
+
+/**
+ * 自動パン: panBy と同じ向きに動かすが、盤(bounds)の縁が見えたらそこで止める(盤の外は見せない)。
+ * もう縁の外まで見えている向きには動かさない(引き戻しもしない)。動かなければ同じ view を返す。
+ */
+export function panWithin(view: ViewState, dxPx: number, dyPx: number, bounds: Rect, size: Size): ViewState {
+  const axis = (from: number, move: number, lo: number, len: number, span: number): number => {
+    if (move > 0) return Math.max(from, Math.min(from + move, lo + len - span));
+    if (move < 0) return Math.min(from, Math.max(from + move, lo));
+    return from;
+  };
+  const x = axis(view.x, -dxPx / view.scale, bounds.x, bounds.w, size.w / view.scale);
+  const y = axis(view.y, -dyPx / view.scale, bounds.y, bounds.h, size.h / view.scale);
+  return x === view.x && y === view.y ? view : { ...view, x, y };
 }

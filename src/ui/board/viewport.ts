@@ -1,4 +1,4 @@
-import { clampView, fitView, panBy, revealRect, zoomAt } from './viewState';
+import { clampView, fitView, panBy, panWithin, revealRect, zoomAt } from './viewState';
 import type { FitInsets, ViewState } from './viewState';
 import type { Rect } from './geometry';
 
@@ -7,6 +7,8 @@ export interface Viewport {
   fit(): void;
   /** 画面 px の分だけ内容を動かす(ドラッグした向きに内容がついてくる)。 */
   panBy(dxPx: number, dyPx: number): void;
+  /** panBy と同じ向きに動かすが、盤の縁で止める(ドラッグ中の自動パン)。動いたら true。 */
+  autoPanBy(dxPx: number, dyPx: number): boolean;
   /** 表示領域の中央を基準に factor 倍に拡大縮小する。 */
   zoomBy(factor: number): void;
   /** rect(ワールド座標)に margin(ワールド単位)を足した範囲が見えるよう、拡大率はそのままで最小だけ動かす(T275)。 */
@@ -183,6 +185,12 @@ export function createViewport(
     fit,
     panBy(dxPx, dyPx) {
       touch(panBy(view, dxPx, dyPx));
+    },
+    autoPanBy(dxPx, dyPx) {
+      const next = panWithin(view, dxPx, dyPx, bounds, size);
+      if (next === view) return false;
+      touch(next);
+      return true;
     },
     zoomBy(factor) {
       if (size.w > 0 && size.h > 0) touch(zoomAt(view, factor, { x: size.w / 2, y: size.h / 2 }));
