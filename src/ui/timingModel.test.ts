@@ -96,7 +96,7 @@ describe('timingLanes', () => {
     expect(out.want).toBeNull();
   });
 
-  it('想定解の NAND を 1 つ外した盤では OUT に ng か undecided が出て、目標の段は測る前と同じまま', () => {
+  it('想定解のゲートを 1 つ外した盤では OUT に ng か undecided が出て、目標の段は測る前と同じまま', () => {
     const board = solution(stage);
     const broken: BoardState = { ...board, parts: board.parts.filter((p) => p.id !== 'p1') };
     const ev = evaluateBoard(stage, broken);
@@ -125,7 +125,7 @@ describe('timingLanes', () => {
   it('オシロのピンの段は入力と出力の間に入り、点の電圧を読む。隠したチャンネル・節点のない点は段にしない', () => {
     const ev = evaluateBoard(stage, withFixedParts(stage.fixedParts, stage.reference, stage.fixedWires));
     const line = (ch: 0 | 1, point: { x: number; y: number }, hidden = false) => ({ ch, evaluation: ev, point, hidden, toggle: () => {}, faded: false });
-    const nand = { x: 9, y: 5 }; // 最初の NAND の出力
+    const nand = { x: 10, y: 8 }; // 想定解の NAND の出力
     const lanes = timingLanes(stage, ev, pinLanes(stage, [line(0, nand)]));
     expect(lanes.map((l) => l.name)).toEqual(['A', 'B', 'CH1', 'OUT', 'OUT']);
     expect(lanes[2].kind).toBe('pin');

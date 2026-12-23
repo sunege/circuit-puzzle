@@ -369,16 +369,17 @@ export function demoSeries(demo: DemoSpec, n = 120, probe: Probe = demo.probe): 
 }
 
 /**
- * 面に入ったときの支給(`granted`)に、この面が初登場の種類が含まれていれば、その種類
- * (2 種類以上なら最初の 1 つ)。なければ null。
+ * 面に入ったときの支給(`granted`)のうち、この面が初登場の種類(支給の順)。
+ * 2 種類以上ある面(id 149 の AND・OR・NOT)は、カードを閉じるたびに次を開く。
  */
-export function debutCardType(granted: Record<ItemKey, number>, stageId: number): PartType | null {
+export function debutCardTypes(granted: Record<ItemKey, number>, stageId: number): PartType[] {
+  const types = new Set<PartType>();
   for (const [key, n] of Object.entries(granted)) {
     if (n <= 0) continue;
     const type = parseItemKey(key)?.type;
-    if (type && (PART_DEBUT_STAGE as Partial<Record<PartType, number>>)[type] === stageId) return type;
+    if (type && (PART_DEBUT_STAGE as Partial<Record<PartType, number>>)[type] === stageId) types.add(type);
   }
-  return null;
+  return [...types];
 }
 
 export interface NextPreview {

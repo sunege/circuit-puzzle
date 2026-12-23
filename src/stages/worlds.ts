@@ -19,7 +19,7 @@ export const WORLDS: readonly WorldDef[] = [
   { id: 5, title: 'オペアンプ', stages: [26, 147, 27, 128, 136, 28, 148, 129, 137, 29, 130, 37, 30] },
   { id: 6, title: '調べる', stages: [40, 44, 41, 45, 42, 46, 43, 47], opensAfter: 10 },
   { id: 7, title: '増幅', stages: [50, 51, 52, 53, 54, 55, 56, 57, 138, 58], opensAfter: 25 },
-  { id: 8, title: '論理', stages: [60, 61, 62, 63, 64, 65, 66, 67, 68, 131, 70, 71, 69, 132, 133, 139], opensAfter: 23 },
+  { id: 8, title: '論理', stages: [60, 61, 62, 63, 64, 65, 66, 67, 149, 68, 131, 70, 71, 69, 132, 133, 139], opensAfter: 23 },
   { id: 9, title: '電源アダプタ', stages: [72, 73, 74, 75, 76, 77, 78, 140, 79], opensAfter: 25 },
   { id: 10, title: 'オーディオアンプ', stages: [80, 81, 82, 83, 141, 84, 142, 85], opensAfter: 56 },
   { id: 11, title: 'AM ラジオ', stages: [86, 87, 88, 89, 90, 91], opensAfter: 56 },

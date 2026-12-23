@@ -11,10 +11,14 @@ import { waveFigureData } from './wave';
 
 await loadAllExplains();
 
+/** 解説をまだ書いていない面(T381 が書く)。解説ができたら、ここから外さないと落ちる。 */
+const EXPLAIN_PENDING: readonly number[] = [149, 68, 131, 70, 71];
+const byId = (a: number, b: number): number => a - b;
+
 describe('登録した解説', () => {
-  it('全部の面に解説がある', () => {
-    expect(allStages().map((s) => s.id).filter((id) => !explainOf(id))).toEqual([]);
-    expect(allExplains()).toHaveLength(allStages().length);
+  it('全部の面に解説がある(これから書く面を除く)', () => {
+    expect(allStages().map((s) => s.id).filter((id) => !explainOf(id)).sort(byId)).toEqual([...EXPLAIN_PENDING].sort(byId));
+    expect(allExplains()).toHaveLength(allStages().length - EXPLAIN_PENDING.length);
   });
 
   it.each(allExplains().map((d) => [d.stage, d] as const))('id %i の図は全部計算できる', (_id, def) => {

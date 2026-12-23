@@ -77,11 +77,11 @@ describe('論理ゲートのまとまり', () => {
 });
 
 describe('開放', () => {
-  it('面 68 のクリアで在庫に入り、トレイに出る。面 68 の limits では使えない', () => {
+  it('面 id 149 のクリアで在庫に入り、トレイに出る。面 68 の limits では使えない', () => {
     const s0 = createInitialSave();
     expect(isInStock(s0, 'gateAnd')).toBe(false);
-        const s1 = applyClear(s0, 68, { clear: true, precision: false, cost: false }, { parts: [], wires: [] }).save;
-    expect(debutStageOf('gateNor')).toBe(68);
+    const s1 = applyClear(s0, 149, { clear: true, precision: false, cost: false }, { parts: [], wires: [] }).save;
+    expect(debutStageOf('gateNor')).toBe(149);
     for (const t of ['gateAnd', 'gateOr', 'gateNot', 'gateNor'] as const) {
       expect(isInStock(s1, t)).toBe(true);
       expect(labUnlockedTypes()).toContain(t);

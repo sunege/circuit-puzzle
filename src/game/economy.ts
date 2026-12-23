@@ -61,6 +61,9 @@ export const PART_DEBUT_STAGE = {
   opamp: 26,
   nmos: 65, // 面 65(電圧で開け閉め。T115)
   pmos: 66,
+  gateAnd: 149, // 面 id 149(AND・OR・NOT を部品として使い始める。T380)
+  gateOr: 149,
+  gateNot: 149,
   gateNand: 68, // 面 68(ゲートを組み合わせる。T117)
   gateXor: 70,
   transformer: 72, // 面 72(電圧を下げる。T190)
@@ -69,7 +72,7 @@ export const PART_DEBUT_STAGE = {
 } as const;
 
 /** 初登場ではないが、この面をクリアすると在庫に入り、実験室のトレイに出る素子(T121。次の面の予告・「新しい部品」には出さない)。 */
-export const PART_UNLOCK_STAGE = { gateAnd: 68, gateOr: 68, gateNot: 68, gateNor: 68 } as const;
+export const PART_UNLOCK_STAGE = { gateNor: 149 } as const;
 
 /** ショップの品物の種類(T185): 盤の色・配線の色・道具・作業机の飾り(T186)・キット(T286)。 */
 export type GoodKind = 'board' | 'wire' | 'tool' | 'desk' | 'kit';

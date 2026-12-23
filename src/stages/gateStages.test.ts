@@ -1,4 +1,4 @@
-// 論理の面 68〜71(T117): NAND で XOR・SR ラッチ・半加算器・全加算器。
+// 論理の面 68〜71(T117): XOR・SR ラッチ・半加算器・全加算器。68・70・71 の通らない組み方は basicGates.test.ts(T380)。
 import { describe, expect, it } from 'vitest';
 import { withFixedParts } from '../board/model';
 import type { BoardState, PlacedPart, Wire } from '../board/model';
@@ -16,11 +16,6 @@ const fails = (stage: StageDef, board: BoardState, label: string): void => {
   const ev = evaluateBoard(stage, board);
   expect(ev.issues, label).toEqual([]);
   expect(ev.judge?.passed, label).toBe(false);
-};
-const volts = (stage: StageDef, board: BoardState): number[][] => {
-  const ev = evaluateBoard(stage, board);
-  expect(ev.issues).toEqual([]);
-  return (ev.judge?.logic ?? []).map((r) => r.map((c) => c.v));
 };
 const partOf = (b: BoardState, id: string): PlacedPart => {
   const p = b.parts.find((x) => x.id === id);
@@ -53,10 +48,10 @@ describe('論理の面 68〜71 の想定解', () => {
     });
   }
 
-  it('面 68・70 は NAND・XOR の初登場で、表示は 82・84 番目。', () => {
-    expect(getStage(68).debut).toEqual({ gateNand: 4 });
+  it('面 68・70 は NAND・XOR の初登場で、表示は 83・85 番目。', () => {
+    expect(getStage(68).debut).toEqual({ gateNand: 1 });
     expect(getStage(70).debut).toEqual({ gateXor: 1 });
-    expect([68, 69, 70, 71].map((id) => displayNo(id))).toEqual([82, 86, 84, 85]);
+    expect([68, 69, 70, 71].map((id) => displayNo(id))).toEqual([83, 87, 85, 86]);
   });
 
   it('面 69: 同じ入力 1・1 でも Q が 1 のときと 0 のときがあり(覚えている)、固定のスイッチはタイミングを持つ', () => {
@@ -68,22 +63,7 @@ describe('論理の面 68〜71 の想定解', () => {
   });
 });
 
-describe('通ってはいけない盤面(面 68〜71)', () => {
-  it('面 68: NAND 2 個の AND は不合格(5・0・0・0 V)', () => {
-    const s = getStage(68);
-    const b = solution(s);
-    const and: BoardState = {
-      parts: [partOf(b, 'p1'), { id: 'p4', type: 'gateNand', x: 11, y: 5, rot: 0 }],
-      wires: [
-        w('x1', [2, 9], [2, 4]), w('x2', [2, 4], [5, 4]), w('x3', [4, 9], [4, 6]), w('x4', [4, 6], [5, 6]),
-        w('x5', [8, 5], [9, 5]), w('x6', [9, 5], [9, 4]), w('x7', [9, 4], [11, 4]), w('x8', [9, 5], [9, 6]), w('x9', [9, 6], [11, 6]),
-        w('x10', [14, 5], [19, 5]),
-      ],
-    };
-    fails(s, and, 'AND');
-    volts(s, and).forEach((r, i) => expect(r[0]).toBeCloseTo([5, 0, 0, 0][i], 1));
-  });
-
+describe('通ってはいけない盤面(面 69)', () => {
   it('面 69: 交差しない(Q = NAND(S̄, R̄))と、2 行目と 4 行目が外れて不合格', () => {
     const s = getStage(69);
     const b = solution(s);
@@ -93,26 +73,5 @@ describe('通ってはいけない盤面(面 68〜71)', () => {
         w('y1', [5, 7], [5, 4]), w('y2', [5, 4], [9, 4])],
     };
     fails(s, noCross, '交差なし');
-  });
-
-  it('面 70: C を NAND(A, B) のままにすると逆になって不合格', () => {
-    const s = getStage(70);
-    const b = solution(s);
-    const direct: BoardState = {
-      parts: b.parts.filter((p) => p.id !== 'p3'),
-      wires: [...b.wires.filter((x) => x.from.x !== 14 && x.from.x !== 10 && x.from.x !== 11), w('y1', [9, 7], [15, 7])],
-    };
-    fails(s, direct, 'C が NAND');
-  });
-
-  it('面 71: Cout を半加算器のまま(AND(A, B))にすると不合格', () => {
-    const s = getStage(71);
-    const b = solution(s);
-    const half: BoardState = {
-      parts: b.parts.filter((p) => p.id !== 'p4' && p.id !== 'p5'),
-      wires: [...b.wires.filter((x) => x.from.x < 13 || x.from.x === 18).filter((x) => !(x.from.x === 18 && x.from.y !== 2))],
-    };
-    expect(volts(s, half).length).toBe(8);
-    fails(s, half, '半加算器のまま');
   });
 });

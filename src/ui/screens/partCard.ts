@@ -31,7 +31,8 @@ function demoView(demo: DemoSpec): HTMLElement {
 }
 
 /** 部品の説明カード(T62)。記号と名前・lead・箇条書き・あれば小さな波形。 */
-export function openPartCard(host: HTMLElement, type: PartType): Sheet {
+/** `onClose` は利用者が閉じたときだけ呼ぶ(ほかのシートに置き換わったときは呼ばない)。 */
+export function openPartCard(host: HTMLElement, type: PartType, onClose?: () => void): Sheet {
   const card = PART_CARDS[type];
   const sheet = openSheet(host, {
     title: CATALOG[type].label,
@@ -42,7 +43,8 @@ export function openPartCard(host: HTMLElement, type: PartType): Sheet {
       card.demo ? demoView(card.demo) : null,
       ...(PART_SPECS[type] ? specView(PART_SPECS[type]) : []),
     ].filter((n): n is HTMLElement => n !== null),
-    actions: [{ label: '閉じる', primary: true, onClick: () => {} }],
+    actions: [{ label: '閉じる', primary: true, onClick: () => onClose?.() }],
+    onDismiss: onClose,
   });
   sheet.el.querySelector('.sheet-title')?.prepend(symbolIcon(type));
   return sheet;

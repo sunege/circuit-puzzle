@@ -144,38 +144,6 @@ function bits(stageId: number, atS: readonly number[], points: Point[] = []): Re
   return out;
 }
 
-describe('id 68・131(ステージ 74・75)', () => {
-  it('id 68: 左は両方 1 だけ 0。左がいつも 1 と同じ形(上・下が NOT)なら「どちらかが 1」になる', () => {
-    const points = [{ label: '左', x: 8, y: 5 }, { label: '上', x: 14, y: 2 }, { label: '下', x: 14, y: 8 }];
-    expect(bits(68, ROWS, points)).toMatchObject({ A: '1100', B: '1010', 左: '0111', 上: '1011', 下: '1101', OUT: '0110' });
-    // 左の NAND の代わりに、上は A、下は B を 2 つの入力へ入れる(左が 1 のときの上下と同じ働き)
-    const or = rebuilt(68, ['p1', 'w2', 'w4', 'w8', 'w9', 'w10', 'w11', 'w12'], [], [wire('x1', 11, 1, 11, 3), wire('x2', 11, 7, 11, 9)]);
-    expectRows(or, [5, 5, 5, 0]);
-  });
-  it('id 131: 閉じた門は 1、開いた門は逆。S を逆にしないと、S が 1 の間は混ざり、0 の間は 0 のまま', () => {
-    const points = [{ label: 'A の門', x: 15, y: 3 }, { label: 'B の門', x: 17, y: 8 }];
-    expect(bits(131, ROWS8, points)).toMatchObject({ S: '10101010', 'A の門': '01011111', 'B の門': '10111011', OUT: '11100100' });
-    const same = rebuilt(131, ['p2', 'w7', 'w8'], [], [wire('x1', 9, 7, 12, 7)], ROWS8);
-    expectRows(same, [5, 0, 5, 0, 5, 0, 0, 0]);
-  });
-});
-
-describe('id 70・71(ステージ 76・77)', () => {
-  it('id 70: C × 2 + S が A + B と同じ', () => {
-    expect(bits(70, ROWS, [{ label: 'NAND', x: 9, y: 7 }])).toMatchObject({ NAND: '0111', C: '1000', S: '0110' });
-  });
-  it('id 71: Cout × 2 + S が 1 の個数。1 回目に上がる行では途中の和が 0', () => {
-    const points = [{ label: '和', x: 12, y: 2 }, { label: '左', x: 12, y: 8 }, { label: '右', x: 18, y: 6 }];
-    const b = bits(71, ROWS8, points);
-    expect(b).toMatchObject({ 和: '00111100', 左: '00111111', 右: '11010111', S: '10010110', Cout: '11101000' });
-    for (let i = 0; i < 8; i++) {
-      const n = (k: string): number => Number(b[k]![i]);
-      expect(n('Cout') * 2 + n('S')).toBe(n('A') + n('B') + n('C'));
-      expect(n('左') + n('右')).toBeGreaterThan(0);
-    }
-  });
-});
-
 describe('id 69・132・133(ステージ 78・79・80)', () => {
   it('id 69: 押す・戻すの 4 つの時刻', () => {
     expect(bits(69, [0.45, 0.95, 1.45, 1.95])).toEqual({ 'S̄': '0111', 'R̄': '1101', Q: '1100', 'Q̄': '0011' });

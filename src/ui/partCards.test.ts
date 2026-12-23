@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PART_TYPES } from '../board/catalog';
 import { simulate } from '../sim/transient';
 import { readProbe } from '../sim/probe';
-import { debutCardType, demoSeries, nextPreview, PART_CARDS } from './partCards';
+import { debutCardTypes, demoSeries, nextPreview, PART_CARDS } from './partCards';
 import type { DemoSpec } from './partCards';
 
 const demoOf = (type: keyof typeof PART_CARDS): DemoSpec => {
@@ -54,11 +54,13 @@ describe('PART_CARDS', () => {
   });
 });
 
-describe('debutCardType / nextPreview', () => {
+describe('debutCardTypes / nextPreview', () => {
   it('初登場の面の支給だけカードを開く', () => {
-    expect(debutCardType({ 'capacitor:0.0001': 1 }, 6)).toBe('capacitor');
-    expect(debutCardType({ 'capacitor:0.0001': 1 }, 7)).toBeNull();
-    expect(debutCardType({}, 6)).toBeNull();
+    expect(debutCardTypes({ 'capacitor:0.0001': 1 }, 6)).toEqual(['capacitor']);
+    expect(debutCardTypes({ 'capacitor:0.0001': 1 }, 7)).toEqual([]);
+    expect(debutCardTypes({}, 6)).toEqual([]);
+    // id 149 は 3 種類。支給の順に 1 枚ずつ開く
+    expect(debutCardTypes({ gateAnd: 1, gateOr: 1, gateNot: 1 }, 149)).toEqual(['gateAnd', 'gateOr', 'gateNot']);
   });
 
   it('面 5 の次は面 38、その次は面 122(どちらも新しい部品なし)、その次は面 6 とコンデンサ。最後の面は出さない', () => {
@@ -75,8 +77,10 @@ describe('debutCardType / nextPreview', () => {
     expect(nextPreview(64)?.id).toBe(65);
     expect(nextPreview(64)?.newPart).toBe('nmos');
     expect(nextPreview(66)?.id).toBe(67);
-    expect(nextPreview(67)?.id).toBe(68);
-    expect(nextPreview(67)?.newPart).toBe('gateNand');
+    expect(nextPreview(67)?.id).toBe(149);
+    expect(nextPreview(67)?.newPart).toBe('gateAnd');
+    expect(nextPreview(149)?.id).toBe(68);
+    expect(nextPreview(149)?.newPart).toBe('gateNand');
     expect(nextPreview(133)?.id).toBe(139);
     expect(nextPreview(133)?.newPart).toBeNull();
     expect(nextPreview(139)?.id).toBe(72);

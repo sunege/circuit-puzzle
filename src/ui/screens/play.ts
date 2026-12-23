@@ -12,7 +12,7 @@ import { createBoardInteraction } from '../board/interaction';
 import { renderBoard } from '../board/render';
 import { createViewport } from '../board/viewport';
 import { grantedMessage } from '../granted';
-import { debutCardType } from '../partCards';
+import { debutCardTypes } from '../partCards';
 import { createCostLine, showsCost } from '../costLine';
 import { boardWarningText } from '../measure';
 import { setMeasureHook } from '../devHooks';
@@ -316,9 +316,11 @@ export const mountPlay: MountScreen = (root, store) => {
   const draft = stage.lab ? currentDraft() : null;
   const stopMaker = draft ? mountCustomMaker({ store, draft, screen, boardArea: board, svg, banner }) : null;
 
-  // 初登場の素子をもらった面では、その部品のカードを 1 枚開く(T62)
-  const debutType = debutCardType(play.granted, stage.id);
-  if (debutType) openCard(debutType);
+  // 初登場の素子をもらった面では、その部品のカードを開く(T62)。2 種類以上なら、閉じるたびに次の 1 枚
+  const openDebutCards = ([type, ...rest]: PartType[]): void => {
+    if (type) openOverlay(() => openPartCard(screen, type, () => openDebutCards(rest)));
+  };
+  openDebutCards(debutCardTypes(play.granted, stage.id));
 
   // 盤面の保存(500 ms まとめて書く。離れるとき・ページを閉じるときは即座に)
   const saver = createBoardSaver(store, stage.id);

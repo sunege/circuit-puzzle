@@ -96,8 +96,8 @@
 
 - `partCards.ts`(純粋): `PART_CARDS: Record<PartType, PartCard>`(`{ lead, points[], demo? }`)。
   - `DemoSpec = { netlist, durationS, dt?, probe, ref?, caption }`(`ref` は同じ目盛りで薄い線 `.card-demo-ref` で重ねる 2 本目)。波形は `demoSeries(demo, n?, probe?)` が `simulate` でその場で解く。
-  - `debutCardType(granted, stageId)` は支給に `PART_DEBUT_STAGE` がこの面の種類があれば最初の 1 つ。`nextPreview(stageId)` は `{ id, no, title, newPart }`(`no` は表示の番号。最後の面は null)。
-- `screens/partCard.ts`: `openPartCard(host, type): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`、その下にデータ)。
+  - `debutCardTypes(granted, stageId)` は支給のうち `PART_DEBUT_STAGE` がこの面の種類(支給の順)。2 種類以上の面(id 149)は、カードを閉じるたびに次を開く(`openPartCard` の `onClose` は利用者が閉じたときだけ呼ぶ)。`nextPreview(stageId)` は `{ id, no, title, newPart }`(`no` は表示の番号。最後の面は null)。
+- `screens/partCard.ts`: `openPartCard(host, type, onClose?): Sheet`(`.sheet.part-card`。見出しは記号 + 部品名、lead・箇条書き・デモの波形 `.card-demo`、その下にデータ)。
 - **簡易データシート**(T122): `partSpecs.ts`(純粋)の `PART_SPECS: Partial<Record<PartType, PartSpec>>`(`{ rows: SpecRow[], curve?: SpecCurve, real? }`。値の文字は `sim/stamps.ts` と `BURN_LIMITS` の定数から作る)・`ohmsText(ohms)`。`screens/specView.ts` の `specView(spec): HTMLElement[]`(`.card-spec` の表・`.card-curve`・`.card-real`)。
 - 開く場所: 初登場の面に入ったとき(`play.ts`)、トレイの「? 説明」(`TrayContext.openCard(type)`)、動かせない固定部品の本体のタップ(`InteractionOptions.onFixedPartTap`。`board/fixedTap.ts` の `tapFixedPart`)、動かせる固定部品のツールバーの「? 説明」(`InteractionOptions.onPartCard`)。
 - `ResultOptions.next`(`NextPreview | null`)があると、結果シートの「実は…」の下に「次は: 面 N『題名』」と、新しい部品があれば「新しい部品: 名前」(`.result-next`)。

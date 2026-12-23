@@ -15,9 +15,9 @@ export const INITIAL_INVENTORY: Readonly<Record<ItemKey, number>> = {   // 初�
 export const SELL_RATE = 1.0;              // 品物(goods)を買った値段で売り戻す割合
 priceOf(type): number | undefined          // PRICES の値段(コストの星・故障の面・部品代の表示に使う。progress.ts からも export)
 debutStageOf(type): number | undefined     // 在庫に入る面 = PART_DEBUT_STAGE[t] ?? PART_UNLOCK_STAGE[t](progress.ts からも export)
-export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14, led: 21, zener: 22, npn: 23, pnp: 55, opamp: 26, nmos: 65, pmos: 66, gateNand: 68, gateXor: 70, transformer: 72, multiplier: 99, delay: 109 } as const; // この面をクリアすると、その種類のすべての値が在庫に入る
-/** 初登場ではないが、この面(id 68)のクリアで在庫に入り、実験室に出る(「新しい部品」には出さない)。`progress.ts` の `debutStageOf(type)`(export)は `PART_DEBUT_STAGE[t] ?? PART_UNLOCK_STAGE[t]` */
-export const PART_UNLOCK_STAGE = { gateAnd: 68, gateOr: 68, gateNot: 68, gateNor: 68 } as const;
+export const PART_DEBUT_STAGE = { battery: 1, resistor: 2, switch: 5, capacitor: 6, spdt: 7, diode: 8, inductor: 16, pot: 11, varcap: 14, led: 21, zener: 22, npn: 23, pnp: 55, opamp: 26, nmos: 65, pmos: 66, gateAnd: 149, gateOr: 149, gateNot: 149, gateNand: 68, gateXor: 70, transformer: 72, multiplier: 99, delay: 109 } as const; // この面をクリアすると、その種類のすべての値が在庫に入る
+/** 初登場ではないが、この面(id 149)のクリアで在庫に入り、実験室に出る(「新しい部品」には出さない)。`progress.ts` の `debutStageOf(type)`(export)は `PART_DEBUT_STAGE[t] ?? PART_UNLOCK_STAGE[t]` */
+export const PART_UNLOCK_STAGE = { gateNor: 149 } as const;
 export type GoodKind = 'board' | 'wire' | 'tool' | 'desk';
 export interface GoodDef { id: string; kind: GoodKind; name: string; price: number; note: string; fact?: string /* 飾りの一言 */ }
 export const GOODS: readonly GoodDef[]; // 盤の色(board-*)・配線の色(wire-*)・calc(回路の電卓)・作業机の飾り(desk-*)

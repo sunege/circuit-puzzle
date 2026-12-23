@@ -1,20 +1,11 @@
-// 面 id 131〜133(ステージ 75・79・80)(T342): 想定解と、通らない組み方。
+// 面 id 132・133(ステージ 88・89)(T342): 想定解と、通らない組み方。
 // 誤差は管理者が本物の evaluateBoard で確かめた値(docs/spec/3.70-more-stages.md の「誤差」)。
 import { describe, expect, it } from 'vitest';
 import { evaluateBoard } from './evaluate';
 import { getStage } from './index';
 import { check, expectReference, risingCrossings, variant, wave } from './moreStagesFixture';
 
-describe('面 id 131(ステージ 75)どちらを通す?', () => {
-  const st = getStage(131);
-  it('想定解', () => expectReference(st));
-  it('通らない組み方', () => {
-    check(st, { drop: ['p2'], w: ['9,7 12,7'] }, 0.375, false); // S を逆にしない
-    check(st, { set: { p1: {} }, dw: ['5,7 5,4', '5,4 12,4', '12,7 14,7'], w: ['12,7 12,4', '5,7 5,5 13,5 13,7 14,7'] }, 0.5, false); // A と B を入れかえ
-  });
-});
-
-describe('面 id 132(ステージ 79)今の値を覚える', () => {
+describe('面 id 132(ステージ 88)今の値を覚える', () => {
   const st = getStage(132);
   it('想定解', () => expectReference(st));
   it('通らない組み方', () => {
@@ -25,7 +16,7 @@ describe('面 id 132(ステージ 79)今の値を覚える', () => {
   });
 });
 
-describe('面 id 133(ステージ 80)2 回で 1 回', () => {
+describe('面 id 133(ステージ 89)2 回で 1 回', () => {
   const st = getStage(133);
   // ゲートは固定のものが先、置いたものが後になる(T338 の切り替えの順がないと動かない)。
   const loop = ['13,5 16,5', '24,7 24,1 3,1 3,5 6,5'];

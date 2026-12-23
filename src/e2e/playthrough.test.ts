@@ -1,4 +1,4 @@
-// ゲート 3・7: 初期データから、145 面を想定解でクリアできる(DOM なし)。素子は売り買いせず、各面に入った時点で想定解の品物が在庫にある。
+// ゲート 3・7: 初期データから、146 面を想定解でクリアできる(DOM なし)。素子は売り買いせず、各面に入った時点で想定解の品物が在庫にある。
 // 「先に遊べる解放」で 1 面飛ばしたとき(T55)と、練習の面をすべて飛ばしたとき(T78)も詰まらないことを確かめる。
 import { describe, expect, it } from 'vitest';
 import { partItemKey } from '../board/items';
@@ -97,23 +97,23 @@ const ALL_STARS: StarPolicy = (earned) => earned;
 const PRACTICE_IDS = new Set(allStages().filter((s) => s.practice).map((s) => s.id));
 const CLEAR_ONLY: StarPolicy = () => ({ clear: true, precision: false, cost: false });
 
-describe('ゲート 3: 面 1〜47・50〜58・60〜148 を通しでクリアする', () => {
+describe('ゲート 3: 面 1〜47・50〜58・60〜149 を通しでクリアする', () => {
   it.each([
     ['星を全部取る', ALL_STARS],
     ['クリアの星だけ', CLEAR_ONLY],
   ] as const)('%s進行: 全面クリアし、各面に入った時点で想定解の品物がすべて在庫にある', (_name, policy) => {
     const { save } = playAll(policy);
-    expect(allStages()).toHaveLength(145);
+    expect(allStages()).toHaveLength(146);
     for (const stage of allStages()) expect(isCleared(save, stage.id)).toBe(true);
   }, 30000);
 });
 
-describe('ゲート 7: 145 面の経済(売買なし)', () => {
-  it('星を全部取る進行は 5075 コイン、クリアの星だけは 3625 コイン(残りのコイン = 報酬)', () => {
+describe('ゲート 7: 146 面の経済(売買なし)', () => {
+  it('星を全部取る進行は 5110 コイン、クリアの星だけは 3650 コイン(残りのコイン = 報酬)', () => {
     const all = playAll(ALL_STARS);
-    expect([all.earned, all.save.coins]).toEqual([5075, 5075]);
+    expect([all.earned, all.save.coins]).toEqual([5110, 5110]);
     const clearOnly = playAll(CLEAR_ONLY);
-    expect([clearOnly.earned, clearOnly.save.coins]).toEqual([3625, 3625]);
+    expect([clearOnly.earned, clearOnly.save.coins]).toEqual([3650, 3650]);
   }, 30000);
 });
 
@@ -146,9 +146,9 @@ describe('ゲート 7: 練習の面をすべて飛ばしても詰まない(T78)'
   });
 
   it.each([
-    ['星を全部取る', ALL_STARS, 4830],
-    ['クリアの星だけ', CLEAR_ONLY, 3450],
-  ] as const)('%s進行: 本番の 138 面がすべて遊べてクリアでき、練習の面は未クリアのまま。報酬 %i', (_name, policy, reward) => {
+    ['星を全部取る', ALL_STARS, 4865],
+    ['クリアの星だけ', CLEAR_ONLY, 3475],
+  ] as const)('%s進行: 本番の 139 面がすべて遊べてクリアでき、練習の面は未クリアのまま。報酬 %i', (_name, policy, reward) => {
     const { save, earned } = playAll(policy, PRACTICE_IDS);
     for (const stage of allStages()) expect(isCleared(save, stage.id), `面 ${stage.id}`).toBe(!stage.practice);
     expect([earned, save.coins]).toEqual([reward, reward]);
