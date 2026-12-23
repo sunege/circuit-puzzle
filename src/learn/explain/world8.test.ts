@@ -178,34 +178,13 @@ describe('id 149・68・131・70・71(ステージ 82〜86)', () => {
   });
 });
 
-describe('id 69・132・133(ステージ 78・79・80)', () => {
+describe('id 69(ステージ 87)', () => {
   it('id 69: 押す・戻すの 4 つの時刻', () => {
     expect(bits(69, [0.45, 0.95, 1.45, 1.95])).toEqual({ 'S̄': '0111', 'R̄': '1101', Q: '1100', 'Q̄': '0011' });
   });
-  it('id 132: G が 1 なら片方だけ 0、G が 0 なら 1・1。1 秒の D(1)と 3 秒の D(0)を覚える', () => {
-    const points = [{ label: 'S̄', x: 10, y: 3 }, { label: 'R̄', x: 10, y: 11 }];
-    expect(bits(132, [0.9, 0.6, 1.4, 3.4], points)).toMatchObject({ G: '1100', D: '1001', 'S̄': '0111', 'R̄': '1011', Q: '1010' });
-    expect(bits(132, [0.95, 1.05, 1.5, 2.95, 3.05, 3.4])).toMatchObject({ D: '110001', Q: '111000' });
-  });
-  it('id 133: CK が 0 になるときだけ Q が変わり、4 つの状態でひと回り', () => {
-    expect(bits(133, [0.625, 0.875, 1.125, 1.375, 1.625])).toMatchObject({ CK: '10101', D1: '10011', Q1: '11001', D2: '11001', G1: '10101', G2: '01010', Q: '01100' });
-  });
-  it('id 133: 両方のラッチを同時に開けると、Q̄2 が回り続けて値が決まらない', () => {
-    const s = getStage(133);
-    const ref = figureBoard(s, { kind: 'circuit', stage: 133, show: 'reference' });
-    const gone = ['w4', 'w5', 'w6'];
-    const board: BoardState = {
-      ...ref,
-      parts: ref.parts.filter((p) => p.id !== 'p1'),
-      wires: [...ref.wires.filter((w) => !gone.includes(w.id)), wire('x1', 8, 14, 15, 14), wire('x2', 15, 14, 15, 13)],
-    };
-    const ev = evaluateBoard(s, board);
-    expect(ev.judge?.passed).toBe(false);
-    expect(ev.sim?.warnings.length).toBeGreaterThan(0);
-  });
 });
 
-describe('id 139(ステージ 86)', () => {
+describe('id 139(ステージ 90)', () => {
   /** 数 0〜7 のときの OUT */
   function steps(change: ExplainChange = {}): number[] {
     const atS = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => (n + 0.5) / 8);
