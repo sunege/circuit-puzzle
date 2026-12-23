@@ -144,6 +144,40 @@ function bits(stageId: number, atS: readonly number[], points: Point[] = []): Re
   return out;
 }
 
+describe('id 149・68・131・70・71(ステージ 82〜86)', () => {
+  it('id 149: B の逆と A がそろう行だけ 1。NOT をただの配線にすると「両方 1」の行になる', () => {
+    expect(bits(149, ROWS, [{ label: 'B の逆', x: 8, y: 7 }])).toEqual({ A: '1100', B: '1010', 'B の逆': '0101', OUT: '0100' });
+    expectRows(rebuilt(149, ['p1'], [], [wire('x1', 5, 7, 8, 7)]), [5, 0, 0, 0]);
+  });
+  it('id 68: OR は両方 0 の行、NAND は両方 1 の行を 0 にする', () => {
+    const points = [{ label: 'OR', x: 10, y: 3 }, { label: 'NAND', x: 10, y: 8 }];
+    expect(bits(68, ROWS, points)).toEqual({ A: '1100', B: '1010', OR: '1110', NAND: '0111', OUT: '0110' });
+  });
+  it('id 131: 開いた門はそのまま通し、閉じた門は 0', () => {
+    const points = [{ label: 'A の門', x: 15, y: 3 }, { label: 'B の門', x: 15, y: 8 }];
+    // S1・A1・B0、S1・A0・B1、S0・A1・B0、S0・A0・B1
+    expect(bits(131, [0.625, 1.125, 0.875, 1.375], points)).toEqual({ A: '1010', S: '1100', B: '0101', 'A の門': '1000', 'B の門': '0001', OUT: '1001' });
+  });
+  it('id 131: NOT がないと、S が 1 の間は A と B が混ざり、0 の間は OUT が 0 のまま', () => {
+    // A = 11110000、B = 11001100、S = 10101010
+    expectRows(rebuilt(131, ['p1'], [], [wire('x1', 7, 7, 10, 7)], ROWS8), [5, 0, 5, 0, 5, 0, 0, 0]);
+  });
+  it('id 131: 門も合わせる役も NAND に替えると、閉じた門は 1、開いた門は逆。OUT は同じ', () => {
+    const nand = (id: string, x: number, y: number): PlacedPart => ({ id, type: 'gateNand', x, y, rot: 0 });
+    expectRows(rebuilt(131, ['p2', 'p3', 'p4'], [nand('p2', 12, 3), nand('p3', 12, 8), nand('p4', 18, 5)], [], ROWS8), [5, 5, 5, 0, 0, 5, 0, 0]);
+  });
+  it('id 70: C・S を並べると 10・01・01・00', () => {
+    expect(bits(70, ROWS)).toEqual({ A: '1100', B: '1010', C: '1000', S: '0110' });
+  });
+  it('id 71: けた上がりは 1 回目か 2 回目のどちらかで、重ならない', () => {
+    const points = [{ label: '和', x: 11, y: 2 }, { label: '1 回目', x: 11, y: 10 }, { label: '2 回目', x: 15, y: 6 }];
+    expect(bits(71, ROWS8, points)).toEqual({
+      A: '11110000', B: '11001100', C: '10101010',
+      和: '00111100', '1 回目': '11000000', '2 回目': '00101000', S: '10010110', Cout: '11101000',
+    });
+  });
+});
+
 describe('id 69・132・133(ステージ 78・79・80)', () => {
   it('id 69: 押す・戻すの 4 つの時刻', () => {
     expect(bits(69, [0.45, 0.95, 1.45, 1.95])).toEqual({ 'S̄': '0111', 'R̄': '1101', Q: '1100', 'Q̄': '0011' });

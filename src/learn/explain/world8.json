@@ -800,6 +800,546 @@
     ]
   },
   {
+    "stage": 149,
+    "summary": "NOT が「B が 0」を 1 に直し、AND が「A が 1」とそろったときだけ OUT を 1 にしています。",
+    "cards": [
+      {
+        "title": "考え方: 文をそのまま部品に",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2"],
+          "callouts": [{"part": "p1", "text": "B が 0 なら 1"}, {"part": "p2", "text": "両方 1 なら 1"}],
+          "hideValue": ["a1", "b1", "r9"],
+          "tagOut": ["A"]
+        },
+        "body": [
+          "目標は「A が 1」と「B が 0」の**両方**がそろうことです。「両方」は AND の仕事なので、この 2 つを AND に入れます。",
+          "ただ、AND が 1 を出すのは、入力が 1 と 1 のときです。「B が 0」は、NOT で B を逆にして、1 に直してから入れます。"
+        ]
+      },
+      {
+        "title": "組み方: B だけ NOT を通す",
+        "compare": [
+          {
+            "label": "A 1・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A"]
+            },
+            "note": "NOT が B の 1 を 0 にします。A は 1 ですが、そろわないので OUT は 0 です。"
+          },
+          {
+            "label": "A 1・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A"]
+            },
+            "note": "NOT が B の 0 を 1 にします。A の 1 とそろって、OUT は 1 です。"
+          },
+          {
+            "label": "A 0・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A"]
+            },
+            "note": "AND に入るのは 0 と 0 です。OUT は 0 です。"
+          },
+          {
+            "label": "A 0・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A"]
+            },
+            "note": "NOT の出力は 1 ですが、A が 0 なので、OUT は 0 です。"
+          }
+        ],
+        "body": [
+          "図では、赤い配線が 1、青い配線が 0 です。",
+          "AND は [[面:61]]、NOT は [[面:62]] で組んだ働きが 1 つの部品になったものです。電源は中に入っています。"
+        ]
+      },
+      {
+        "title": "確かめる: NOT がないと?",
+        "figure": {
+          "kind": "table",
+          "head": ["A", "B", "B の逆", "OUT", "NOT なし"],
+          "rows": [
+            ["1", "1", "0", "0", "1"],
+            ["1", "0", "1", "1", "0"],
+            ["0", "1", "0", "0", "0"],
+            ["0", "0", "1", "0", "0"]
+          ],
+          "inputs": 2,
+          "hl": [1]
+        },
+        "body": [
+          "NOT なしで A と B をそのまま AND に入れると、1 になるのは「両方 1」の行です。",
+          "0 であってほしい入力にだけ NOT を付ければ、AND は**選んだ 1 行だけ**で 1 を出します。どの行を選ぶときも同じやり方です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 68,
+    "summary": "OR が「どちらかが 1」を見つけ、NAND が「両方 1」の行だけを取り除いています。",
+    "cards": [
+      {
+        "title": "考え方: OR から 1 行を除く",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3"],
+          "callouts": [{"part": "p1", "text": "どちらかが 1"}, {"part": "p2", "text": "両方 1 ではない"}, {"part": "p3", "text": "両方そろう"}],
+          "hideValue": ["a1", "b1", "r9"],
+          "tagOut": ["A", "B"]
+        },
+        "body": [
+          "「ちがうときだけ 1」は、OR の「どちらかが 1」から、両方 1 の行を除いたものです。",
+          "言い直すと、「どちらかが 1」と「両方 1 ではない」の**両方**です。2 つめは NAND の働きそのものなので、[[面:149]] と同じように AND でまとめます。"
+        ]
+      },
+      {
+        "title": "組み方: OR と NAND を AND へ",
+        "compare": [
+          {
+            "label": "A 1・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A", "B"]
+            },
+            "note": "OR は 1 ですが、NAND が 0 を出します。そろわないので、OUT は 0 です。"
+          },
+          {
+            "label": "A 1・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A", "B"]
+            },
+            "note": "OR も NAND も 1 です。AND でそろって、OUT は 1 です。"
+          },
+          {
+            "label": "A 0・B 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A", "B"]
+            },
+            "note": "A と B が入れかわっても同じです。OR も NAND も 1 で、OUT は 1 です。"
+          },
+          {
+            "label": "A 0・B 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r9"],
+              "tagOut": ["A", "B"]
+            },
+            "note": "NAND は 1 ですが、今度は OR が 0 です。OUT は 0 です。"
+          }
+        ],
+        "body": [
+          "A と B を、OR と NAND の両方に入れます。同じ値の 2 行では、OR と NAND の**どちらか片方**が 0 を出して、OUT を止めます。"
+        ]
+      },
+      {
+        "title": "確かめる: 1 個ずつ比べる",
+        "figure": {
+          "kind": "table",
+          "head": ["A", "B", "OR", "NAND", "OUT"],
+          "rows": [
+            ["1", "1", "1", "0", "0"],
+            ["1", "0", "1", "1", "1"],
+            ["0", "1", "1", "1", "1"],
+            ["0", "0", "0", "1", "0"]
+          ],
+          "inputs": 2,
+          "hl": [0, 3]
+        },
+        "body": [
+          "OR だけでは両方 1 の行が、NAND だけでは両方 0 の行が、目標と違います。違う行が別々なので、AND でまとめると両方とも直ります。",
+          "この「ちがうときだけ 1」の働きを **XOR** といいます。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 131,
+    "summary": "S が A の門と B の門を交代で開け、開いた門の値だけが OR を通って OUT に届いています。",
+    "cards": [
+      {
+        "title": "考え方: AND を門に使う",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3", "p4"],
+          "callouts": [{"part": "p2", "text": "A の門"}, {"part": "p3", "text": "B の門"}, {"part": "p1", "text": "S を逆に"}],
+          "hideValue": ["a1", "s1", "b1", "r9"],
+          "tagOut": ["A", "S"]
+        },
+        "body": [
+          "AND の片方に 0 を入れると、もう片方が何でも出力は 0 です。1 を入れると、もう片方がそのまま出ます。つまり AND は、**0 で閉じ、1 で開く門**です。",
+          "A と B に門を 1 つずつ付け、S でどちらか片方だけを開けます。"
+        ]
+      },
+      {
+        "title": "組み方 1: S と、S の逆で開ける",
+        "compare": [
+          {
+            "label": "S1・A1・B0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "s1", "b1", "r9"],
+              "tagOut": ["A", "S"]
+            },
+            "note": "A の門が開き、A の 1 が通ります。B の門は閉じています。OUT は 1 です。"
+          },
+          {
+            "label": "S1・A0・B1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.125,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "s1", "b1", "r9"],
+              "tagOut": ["A", "S"]
+            },
+            "note": "A の門を A の 0 が通り、OUT は 0 です。B は 1 でも、門が閉じていて届きません。"
+          },
+          {
+            "label": "S0・A1・B0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.875,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "s1", "b1", "r9"],
+              "tagOut": ["A", "S"]
+            },
+            "note": "今度は B の門が開き、OUT は B と同じ 0 です。A は 1 でも届きません。"
+          },
+          {
+            "label": "S0・A0・B1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.375,
+              "highlight": ["p1", "p2", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "s1", "b1", "r9"],
+              "tagOut": ["A", "S"]
+            },
+            "note": "B の門を B の 1 が通り、OUT は 1 です。"
+          }
+        ],
+        "body": [
+          "A の門には S をそのまま、B の門には NOT で逆にした S を入れます。S が 1 でも 0 でも、開く門はいつも**片方だけ**です。"
+        ]
+      },
+      {
+        "title": "組み方 2: OR で合わせる",
+        "figure": {
+          "kind": "table",
+          "head": ["S", "A の門", "B の門", "OUT"],
+          "rows": [
+            ["1", "A のまま", "0", "A"],
+            ["0", "0", "B のまま", "B"]
+          ],
+          "inputs": 1
+        },
+        "body": [
+          "閉じた門が出すのは必ず 0 です。OR に 0 を入れても、もう片方の値は変わらないので、開いた門の値だけが OUT に出ます。",
+          "NOT がないと、S が 1 の間は両方の門が開いて A と B が混ざり、0 の間は両方閉じて OUT は 0 のままです。"
+        ]
+      },
+      {
+        "title": "別の組み方: 門を NAND で",
+        "figure": {
+          "kind": "table",
+          "head": ["門", "閉じたとき", "開いたとき", "合わせる役"],
+          "rows": [
+            ["AND", "0", "そのまま", "OR"],
+            ["NAND", "1", "逆にして通す", "NAND"]
+          ],
+          "inputs": 1
+        },
+        "body": [
+          "NAND も門になります。ただ、閉じると 1 を出し、開くと値を**逆にして**通します。",
+          "合わせる役も NAND にすると、もう一度逆になって元の値に戻ります。AND 2 個と OR を 3 個とも NAND に替えても、同じ答えです。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 70,
+    "summary": "XOR が 1 の位を、AND がけた上がりを、同じ A と B から別々に作っています。",
+    "cards": [
+      {
+        "title": "考え方: 位ごとに別の回路",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2"],
+          "callouts": [{"part": "p1", "text": "1 の位"}, {"part": "p2", "text": "2 の位"}],
+          "hideValue": ["a1", "b1", "r8", "r9"],
+          "tagOut": ["A", "C"]
+        },
+        "body": [
+          "1 + 1 は、2 進数では 10 です。1 の位 S と 2 の位 C を、別々の回路で作ります。",
+          "S は「ちがうとき」に 1 なので XOR、C は「両方 1」のときに 1 なので AND です。XOR は、[[面:68]] で 3 個で組んだ回路が 1 つの部品になったものです。"
+        ]
+      },
+      {
+        "title": "組み方: 同じ A と B を両方へ",
+        "compare": [
+          {
+            "label": "1 + 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.25,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r8", "r9"],
+              "tagOut": ["A", "C"]
+            },
+            "note": "同じなので XOR は 0、両方 1 なので AND は 1。答えは 10 です。"
+          },
+          {
+            "label": "1 + 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.75,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r8", "r9"],
+              "tagOut": ["A", "C"]
+            },
+            "note": "XOR は 1、AND は 0。答えは 01 です。"
+          },
+          {
+            "label": "0 + 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.25,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r8", "r9"],
+              "tagOut": ["A", "C"]
+            },
+            "note": "1 + 0 と同じで、XOR は 1、AND は 0。答えは 01 です。"
+          },
+          {
+            "label": "0 + 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 1.75,
+              "highlight": ["p1", "p2"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "r8", "r9"],
+              "tagOut": ["A", "C"]
+            },
+            "note": "XOR も AND も 0。答えは 00 です。"
+          }
+        ],
+        "body": [
+          "A と B の線を枝分かれさせて、XOR と AND の両方に入れます。答えは C、S の順に並べて読みます。"
+        ]
+      },
+      {
+        "title": "確かめる: 数として読む",
+        "figure": {
+          "kind": "table",
+          "head": ["A", "B", "C", "S", "A + B"],
+          "rows": [
+            ["1", "1", "1", "0", "2"],
+            ["1", "0", "0", "1", "1"],
+            ["0", "1", "0", "1", "1"],
+            ["0", "0", "0", "0", "0"]
+          ],
+          "inputs": 2,
+          "hl": [0]
+        },
+        "body": [
+          "どの行も、C × 2 + S が A + B と同じです。S を OR で作ると、1 + 1 の答えが 11、つまり 3 になってしまいます。",
+          "下のけたから上がってきた 1 は、まだ受け取れません。だから**半**加算器といいます。受け取れる形が [[面:71]] です。"
+        ]
+      }
+    ]
+  },
+  {
+    "stage": 71,
+    "summary": "足し算を 2 回に分け、どちらかの回でけたが上がれば、OR が Cout を 1 にしています。",
+    "cards": [
+      {
+        "title": "考え方: 2 回に分けて足す",
+        "figure": {
+          "kind": "circuit",
+          "show": "reference",
+          "highlight": ["p1", "p2", "p3", "p4", "p5"],
+          "callouts": [{"part": "p1", "text": "1 回目の和"}, {"part": "p2", "text": "2 回目の和"}, {"part": "p5", "text": "けた上がり"}],
+          "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+          "tagOut": ["A", "B", "C", "Cout"]
+        },
+        "body": [
+          "[[面:70]] の半加算器が足せるのは 2 つまでです。3 つなら 2 回に分けます。1 回目は A + B、2 回目はその和 + C です。",
+          "XOR と AND の 1 組が、1 回の足し算です。それを 2 組使い、けた上がりは最後に OR でまとめます。"
+        ]
+      },
+      {
+        "title": "組み方 1: 1 + 0 + 1 を追う",
+        "compare": [
+          {
+            "label": "1 回目",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["p1", "p3"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B", "C", "Cout"]
+            },
+            "note": "A + B = 1 + 0。XOR の和は 1 です。AND は 0 で、けたは上がりません。"
+          },
+          {
+            "label": "2 回目",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["p2", "p4"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B", "C", "Cout"]
+            },
+            "note": "その和 1 と C の 1 を足します。XOR の S は 0、AND は 1 で、けたが上がります。"
+          }
+        ],
+        "body": [
+          "1 回目の XOR の出力を、2 回目の XOR と AND の両方へ送ります。2 回目の相手は、どちらも C です。"
+        ]
+      },
+      {
+        "title": "組み方 2: けた上がりをまとめる",
+        "compare": [
+          {
+            "label": "1 + 1 + 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.375,
+              "highlight": ["p3", "p4", "p5"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B", "C", "Cout"]
+            },
+            "note": "1 回目で上がり、A と B の AND が 1 を出します。Cout は 1 です。"
+          },
+          {
+            "label": "1 + 0 + 1",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.625,
+              "highlight": ["p3", "p4", "p5"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B", "C", "Cout"]
+            },
+            "note": "2 回目で上がり、和と C の AND が 1 を出します。Cout は 1 です。"
+          },
+          {
+            "label": "1 + 0 + 0",
+            "figure": {
+              "kind": "circuit",
+              "show": "reference",
+              "atS": 0.875,
+              "highlight": ["p3", "p4", "p5"],
+              "potential": true,
+              "hideValue": ["a1", "b1", "c1", "r8", "r9"],
+              "tagOut": ["A", "B", "C", "Cout"]
+            },
+            "note": "どちらの回でも上がりません。AND は 2 個とも 0 で、Cout は 0 です。"
+          }
+        ],
+        "body": [
+          "Cout を 1 にするのは、1 回目か 2 回目の**どちらか**でけたが上がったときです。「どちらか」なので、2 個の AND を OR でまとめます。"
+        ]
+      },
+      {
+        "title": "確かめる: 2 回とも上がる?",
+        "figure": {
+          "kind": "table",
+          "head": ["A", "B", "C", "1 回目", "2 回目", "Cout"],
+          "rows": [
+            ["1", "1", "1", "1", "0", "1"],
+            ["1", "1", "0", "1", "0", "1"],
+            ["1", "0", "1", "0", "1", "1"],
+            ["1", "0", "0", "0", "0", "0"],
+            ["0", "1", "1", "0", "1", "1"],
+            ["0", "1", "0", "0", "0", "0"],
+            ["0", "0", "1", "0", "0", "0"],
+            ["0", "0", "0", "0", "0", "0"]
+          ],
+          "inputs": 3,
+          "hl": [0, 1],
+          "caption": "1 回目・2 回目は、その回のけた上がり"
+        },
+        "body": [
+          "1 回目で上がると、和は 0 です。0 に C を足しても上がらないので、2 回重なることはありません。",
+          "Cout を次のけたの C へ送れば、この回路を並べるだけで、何けたの数でも足せます。"
+        ]
+      }
+    ]
+  },
+  {
     "stage": 69,
     "summary": "2 つの NAND が互いの出力を受け取り合い、入力が 1・1 に戻っても値を支え合っています。",
     "cards": [

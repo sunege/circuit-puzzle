@@ -46,7 +46,7 @@ export interface CircuitFigure {
   highlight?: string[]; // 目立たせる部品の id
   callouts?: FigureCallout[]; // 1〜3 個
   focus?: string[]; // この部品(id)のまわりだけを拡大して描く(端子を囲む範囲 + 1 マス。T344)。計算は回路全体
-  tagOut?: string[]; // 印(OUT など)の名前。その印のタグを点から外して、引き出し線つきの札に出す(点のまわりに空きがないとき)。1〜2 個
+  tagOut?: string[]; // 印(OUT など)の名前。その印のタグを点から外して、引き出し線つきの札に出す(点のまわりに空きがないとき)。1〜4 個
   caption?: string;
 }
 /** 高さの図の、段と段の間の素子(T182) */

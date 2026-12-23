@@ -81,7 +81,7 @@ export function circuitFigure(o: Obj, path: string, stageOf: StageOf): CircuitFi
   }
   if (o.tagOut !== undefined) {
     const list = arr(o.tagOut, `${path}.tagOut`);
-    if (list.length < 1 || list.length > 2) fail(`${path}.tagOut`, 'は 1〜2 個でなければなりません');
+    if (list.length < 1 || list.length > 4) fail(`${path}.tagOut`, 'は 1〜4 個でなければなりません');
     out.tagOut = list.map((v, i) => {
       const label = str(v, `${path}.tagOut[${i}]`);
       if (!stage.markers.some((m) => m.label === label)) fail(`${path}.tagOut[${i}]`, `の印「${label}」がステージ ${stage.id} にありません`);
