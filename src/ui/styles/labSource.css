@@ -237,6 +237,38 @@
   padding: var(--space-2) 0;
 }
 
+/* ビット列(T391): マスは 8 列。押すと 0・1 が入れ替わる。−・＋でマスの数を変える */
+.src-bits {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.src-bit {
+  min-height: var(--tap);
+  font: inherit;
+  font-weight: 700;
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.src-bit[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.src-len {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.src-len .src-step {
+  min-height: 36px;
+}
+
 /* 320 px 前後: 「−141.4」が切れないよう −・＋ を 32 px にし、ボタンの文字は折らずに小さくする */
 @media (max-width: 359px) {
   .src-pair .src-step {

@@ -19,6 +19,7 @@
 - スイッチの状態は、時刻 tₙ + 1e-9 以下のイベントをすべて適用した状態。
 - 信号源(`acSource`)の起電力は `offset + amplitude·w(hz·tₙ + phase)·(1 + mod.depth·sin(2π·mod.hz·tₙ)) + extra.amplitude·(1 + extra.mod.depth·sin(2π·extra.mod.hz·tₙ))·sin(2π·extra.hz·tₙ)`(mod・extra.mod がなければ括弧は 1。AM は T218。雑音には mod を付けない)(`src/sim/source.ts` の `sourceEmf`)。`w` は周期 1・振れ幅 ±1 の波(`waveShape`): sine = sin(2πx)、square = (x + 1e-9) の小数部が `duty`(省略は 0.5。T389)未満なら +1・それ以外 −1、triangle = 0 から上がり 1/4 周期で +1・3/4 周期で −1、saw(T282)= 2·frac(x + 0.5) − 1(x = 0 で 0、周期の半ばで +1 から −1 へ落ちる)。wave 省略は sine、offset・phase 省略は 0(phase は周期単位。三角波を 0 s で谷から始めるなら −0.25。id 129)。
 - 雑音(T138): `wave: 'noise'` のとき主な波は `bandNoise(seed ?? 1, amplitude, hz, t)`(`src/sim/noise.ts`。`mix32`・`noiseGauss(stream, k)`・`NOISE_POINTS_PER_HZ` = 4 も export。t と seed だけで決まる)。offset・extra は足す。
+- ビット列(`wave: 'bits'`、T391): 主な波は `amplitude·bitAt(bits, hz·t)`(`bits` の x マス目が `'1'` なら +1、`'0'` なら −1。端まで来たらくり返す。マスの境目は方形波と同じ `SQUARE_EPS` のずらし。`hz` は 1 秒に進むマスの数)。offset・extra は足す。phase・duty は使わない。mod は付けない。`PeriodicWave` には入れない(`waveShape` は呼ばない)。
 - はじいた音(`wave: 'pluck'`): 主な波は `amplitude·Σ_{k=1..6} (1/k)·e^(−t·√k/0.1)·sin(2π·k·hz·t)`(`pluckShape(hz, t)`、`PLUCK_HARMONICS` = 6・`PLUCK_DECAY_S` = 0.1。t < 0 は 0。t = 0 に 1 回はじくだけ)。offset・extra は足す。mod は付けない。
 - 鍵盤(T282、`keyboard`)の鍵の状態は、時刻 tₙ + 1e-9 以下の `notes`(`{ t, hz: 高さ | null(離した) }`)をすべて当てた状態(スイッチと同じ約束)。初めは「押していない・高さ `hz`」。位相 φ は φ₀ = 0、φₙ = φₙ₋₁ + fₙ₋₁·Δt(fₙ₋₁ は直前のステップで効いていた高さ。押していない間も進み、高さを変えても飛ばない。周期ごとに 0〜1 へ畳む)。音の起電力 = `amplitude·waveShape(wave, φₙ)`。
 - 熱雑音(T139): `SimOptions.thermalNoise` があると、各抵抗に電流源(標準偏差 √(2kT/(R·dt)))を並列に足す。
@@ -101,8 +102,8 @@ class DeviceBank {                   // constructor(elements, models: Partial<Mo
 export type NodeId = number; // 0 = 接地
 export type SwitchEvent = { t: number; closed: boolean };
 export type SpdtEvent = { t: number; to: 'a' | 'b' };
-export type Wave = 'sine' | 'square' | 'triangle' | 'noise' | 'pluck';
-export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck'>;   // waveShape の引数
+export type Wave = 'sine' | 'square' | 'triangle' | 'saw' | 'noise' | 'pluck' | 'bits';
+export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck' | 'bits'>;   // waveShape の引数
 export interface AmMod { depth: number; hz: number } // 振れ幅 × (1 + depth·sin(2π·hz·t))
 export interface SourceParams {
   amplitude: number;                  // V
@@ -112,7 +113,8 @@ export interface SourceParams {
   offset?: number;                    // V。省略は 0
   phase?: number;                     // 主の波の位相のずれ(周期単位)。省略は 0
   duty?: number;                      // 方形波が上にいる割合(0 より大きく 1 より小さい)。省略は 0.5。方形波のほかでは使わない(T389)。`readSourceParams` が検証、`sameParams`(board/model.ts)も比べる
-  mod?: AmMod;                        // 主の波の振れ幅の変調(AM)。{ depth: 0〜1, hz: 声 }。noise・pluck には付けない
+  bits?: string;                      // ビット列(wave: 'bits')の 0・1 の並び(2〜16 文字。1 は上、0 は下の電圧)。wave: 'bits' には必要。`readSourceParams` が検証、`sameParams` も比べる(T391)
+  mod?: AmMod;                        // 主の波の振れ幅の変調(AM)。{ depth: 0〜1, hz: 声 }。noise・pluck・bits には付けない
   extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す。mod は足す波の AM
 }
 export type ElementSpec = /* kind ごとの union。kind と端子名は 3.3 の表のとおり(型の全文は types.ts)。各要素に id: string */;
@@ -144,7 +146,7 @@ export const WAVES: readonly Wave[];
 export function waveShape(wave: PeriodicWave, x: number, duty?: number): number;  // x は周期を単位にした位相。duty は square だけ(省略 0.5)
 export function sourceEmf(p: SourceParams, t: number): number;
 export function readSourceParams(v: unknown, path: string, fail: (path: string, msg: string) => never): SourceParams;
-// 有限の数・hz > 0・wave は WAVES のどれか・seed・extra・mod(depth は 0 以上 1 以下、hz は正、noise・pluck に mod は不可)も調べる。不正なら fail(場所, 理由)。validateStage とセーブの読み込みが使う
+// 有限の数・hz > 0・wave は WAVES のどれか・seed・extra・mod(depth は 0 以上 1 以下、hz は正、noise・pluck・bits に mod は不可、bits は 0・1 の 2〜16 文字で wave: 'bits' なら必須)も調べる。不正なら fail(場所, 理由)。validateStage とセーブの読み込みが使う
 ```
 
 ```ts

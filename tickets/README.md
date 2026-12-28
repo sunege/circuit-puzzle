@@ -35,7 +35,7 @@
 | --- | --- | --- | --- |
 | T389 | [信号源のデューティ比(計算とデータ)](T389-source-duty.md) | なし | 完了 |
 | T390 | [信号源の設定シートの作り直し](T390-source-sheet.md) | T389 | 完了 |
-| T391 | [信号源のビット列](T391-source-bits.md) | T390 | 未着手 |
+| T391 | [信号源のビット列](T391-source-bits.md) | T390 | 完了 |
 
 表の順に 1 枚ずつ進める(T389 と T391 は `sim/source.ts`・`ui/format.ts` を、T390 と T391 は `labSourceSheet.ts` を触るので、同時に進めない)。
 

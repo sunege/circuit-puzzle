@@ -14,6 +14,9 @@ function wavePath(wave: Wave, cy: number, a: number, duty = 0.5): string {
       return `M28 ${cy} l6 ${-a} l12 ${2 * a} l6 ${-a}`;
     case 'saw':
       return `M28 ${cy} l12 ${-a} v${2 * a} l12 ${-a}`;
+    case 'bits':
+      // 0 1 1 0 1 のような階段(専用の印。T391)
+      return `M28 ${cy + a} h5 v${-2 * a} h10 v${2 * a} h5 v${-2 * a} h4`;
     case 'pluck':
       return `M28 ${cy} l2 ${-a} l4 ${1.8 * a} l4 ${-1.5 * a} l4 ${1.2 * a} l4 ${-0.9 * a} l4 ${0.6 * a} l6 ${-0.3 * a}`;
     case 'noise':

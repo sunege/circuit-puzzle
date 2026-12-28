@@ -19,6 +19,7 @@ const MORE: Readonly<Record<Wave, string>> = {
   ...PATHS,
   noise: 'M2 8L5 4L7 12L10 5L12 10L15 3L18 13L20 6L23 11L26 7',
   pluck: 'M2 8L4 2L8 14L12 4L16 11L20 6L26 8',
+  bits: 'M2 13H7V3H15V13H20V3H26',
 };
 
 /** 信号源のシートの波の形のボタンの絵(鍵盤の 4 つに雑音とはじいた音を足したもの。T390)。 */

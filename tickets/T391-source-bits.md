@@ -35,3 +35,8 @@
 - 1 回だけ出して止まる並び、17 マス以上、1 つの部品で 2 本以上の信号、鍵盤・面での使用
 
 ## 実装メモ
+- `Wave` に `'bits'`・`SourceParams.bits`。`bitAt`(`sim/source.ts`)は方形波と同じ `SQUARE_EPS` で境目を決める。`readSourceParams` は bits 必須・mod 不可、`sameParams` も比べる。
+- シートは 8 列のマス・−/＋(2〜16)。波を選ぶと phase・mod・duty を外し、下が負なら 0〜5 V。見本は全部のマスに 0・1 の数字。`.src-bits`・`.src-bit`・`.src-len` は `labSource.css`。
+- `formatSource` は周波数の代わりに「1 マス 500 ms」(100 kHz でも読めるよう µs まで)。丸の中の印は階段、部品カードに 1 文。テストは `stages/labBits.test.ts`。
+- 画面で確かめた: 375・320 px で 16 マスがはみ出さない、「戻す」1 回で元の方形波、読み込み直しても残る、自動測定・スペクトル・周波数特性は止まらない。**ゲートにつないだ 2 信号源(0011・0101)の AND は、論理の回路例が未解放のため画面では組んでいない**(計算は `labBits.test.ts` の単独の信号源で確認)。ゲート 95 で見る。
+

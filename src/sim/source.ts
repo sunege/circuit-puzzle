@@ -1,7 +1,7 @@
 import { bandNoise } from './noise';
 import type { AmMod, PeriodicWave, SourceParams, Wave } from './types';
 
-export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'saw', 'noise', 'pluck'];
+export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'saw', 'noise', 'pluck', 'bits'];
 
 /** 雑音の種の最大(2^31 − 1) */
 export const SEED_MAX = 2147483647;
@@ -43,6 +43,13 @@ export function pluckShape(hz: number, t: number): number {
   return sum;
 }
 
+/** ビット列の x マス目(1 なら +1、0 なら −1)。端まで来たらくり返す。境目は方形波と同じずらしで決める。 */
+function bitAt(bits: string, x: number): number {
+  const n = bits.length;
+  const i = Math.floor(x + SQUARE_EPS) % n;
+  return bits[i < 0 ? i + n : i] === '1' ? 1 : -1;
+}
+
 /** 信号源の時刻 t [s] の起電力 [V]。 */
 export function sourceEmf(p: SourceParams, t: number): number {
   const wave = p.wave ?? 'sine';
@@ -51,7 +58,9 @@ export function sourceEmf(p: SourceParams, t: number): number {
       ? bandNoise(p.seed ?? 1, p.amplitude, p.hz, t)
       : wave === 'pluck'
         ? p.amplitude * pluckShape(p.hz, t)
-        : p.amplitude * waveShape(wave, p.hz * t + (p.phase ?? 0), p.duty) * envelope(p.mod, t);
+        : wave === 'bits'
+          ? p.amplitude * bitAt(p.bits ?? '01', p.hz * t)
+          : p.amplitude * waveShape(wave, p.hz * t + (p.phase ?? 0), p.duty) * envelope(p.mod, t);
   let v = (p.offset ?? 0) + main;
   if (p.extra) v += p.extra.amplitude * envelope(p.extra.mod, t) * Math.sin(2 * Math.PI * p.extra.hz * t);
   return v;
@@ -65,7 +74,7 @@ function envelope(mod: AmMod | undefined, t: number): number {
 type Fail = (path: string, msg: string) => never;
 
 /**
- * 信号源の params を読む(数が有限、hz > 0、wave は 4 つのどれか、extra も同じ)。
+ * 信号源の params を読む(数が有限、hz > 0、wave は WAVES のどれか、extra も同じ)。
  * 不正なら fail(場所, 理由) を呼ぶ。省略された wave・offset・extra は結果にも入れない。
  */
 export function readSourceParams(v: unknown, path: string, fail: Fail): SourceParams {
@@ -106,6 +115,11 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
     if (d <= 0 || d >= 1) fail(`${path}.duty`, 'は 0 より大きく 1 より小さい数でなければなりません');
     p.duty = d;
   }
+  if (o.bits !== undefined) {
+    if (typeof o.bits !== 'string' || !/^[01]{2,16}$/.test(o.bits)) fail(`${path}.bits`, 'は 0 と 1 の 2〜16 文字でなければなりません');
+    p.bits = o.bits as string;
+  }
+  if (p.wave === 'bits' && p.bits === undefined) fail(`${path}.bits`, 'はビット列に必要です');
   if (o.extra !== undefined) {
     const e = obj(o.extra, `${path}.extra`);
     p.extra = { amplitude: finite(e.amplitude, `${path}.extra.amplitude`), hz: positive(e.hz, `${path}.extra.hz`) };
@@ -113,6 +127,7 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
   }
   if (o.mod !== undefined) {
     if (p.wave === 'noise') fail(`${path}.mod`, 'は雑音には付けられません');
+    if (p.wave === 'bits') fail(`${path}.mod`, 'はビット列には付けられません');
     if (p.wave === 'pluck') fail(`${path}.mod`, 'ははじいた音には付けられません');
     p.mod = readMod(o.mod, `${path}.mod`);
   }

@@ -77,6 +77,7 @@ export function previewSpan(p: SourceParams): number {
   const wave = p.wave ?? 'sine';
   if (wave === 'pluck') return 0.4;
   if (wave === 'noise') return 20 / p.hz;
+  if (wave === 'bits') return (p.bits ?? '01').length / p.hz; // 全部のマス
   const slow = Math.min(p.hz, p.mod?.hz ?? Infinity, p.extra?.hz ?? Infinity, p.extra?.mod?.hz ?? Infinity);
   return 2 / slow;
 }
@@ -84,5 +85,5 @@ export function previewSpan(p: SourceParams): number {
 /** 開いたときの電圧の見せ方。中心が 0 でなく、下が 0 V か方形波なら「下と上」、それ以外は「中心と大きさ」。 */
 export function startsByRange(p: SourceParams): boolean {
   const offset = p.offset ?? 0;
-  return offset !== 0 && (nearly(lowOf(p), 0) || (p.wave ?? 'sine') === 'square');
+  return offset !== 0 && (nearly(lowOf(p), 0) || (p.wave ?? 'sine') === 'square' || (p.wave ?? 'sine') === 'bits');
 }

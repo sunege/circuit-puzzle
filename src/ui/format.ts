@@ -6,7 +6,7 @@ import type { PenParams } from '../board/pen';
 
 export { formatValue } from '../board/items';
 
-const WAVE_NAMES: Record<Wave, string> = { sine: '交流', square: '方形波', triangle: '三角波', saw: 'のこぎり波', noise: '雑音', pluck: 'はじいた音' };
+const WAVE_NAMES: Record<Wave, string> = { sine: '交流', square: '方形波', triangle: '三角波', saw: 'のこぎり波', noise: '雑音', pluck: 'はじいた音', bits: 'ビット列' };
 
 const short = (x: number): string => String(Number(x.toPrecision(3)));
 const volts = (amplitude: number, offset: number): string => {
@@ -20,6 +20,8 @@ const KEYBOARD_WAVE_NAMES: Record<Wave, string> = { ...WAVE_NAMES, sine: '正弦
 export const formatTracer = (p: TracerParams): string => `トレーサー ${TRACER_MODE_LABELS[p.mode]}`;
 /** お絵かきペンの名前札(T297)。「ペン 4 周」 */
 export const formatPen = (p: PenParams): string => `ペン ${p.loops} 周`;
+/** 1 マスの長さ: 「500 ms」「1 s」「250 µs」 */
+const formatMs = (t: number): string => (t >= 1 ? `${short(t)} s` : t >= 1e-3 ? `${short(t * 1e3)} ms` : `${short(t * 1e6)} µs`);
 export const formatHertz = (hz: number): string => (hz >= 1000 ? `${short(hz / 1000)} kHz` : `${short(hz)} Hz`);
 
 /**
@@ -31,8 +33,10 @@ export function formatSource(p: SourceParams): string {
   const wave = p.wave ?? 'sine';
   const name = p.mod ? (wave === 'sine' ? 'AM' : `${WAVE_NAMES[wave]} AM`) : p.extra && wave === 'sine' ? '混ざった波' : WAVE_NAMES[wave];
   const swing = wave === 'pluck' ? `${short(Math.abs(p.amplitude))} V` : volts(p.amplitude, p.offset ?? 0); // はじいた音は片側の大きさだけ(T247)
+  const bits = p.bits ?? '01';
   const tail = wave === 'square' && (p.duty ?? 0.5) !== 0.5 ? `・${short((p.duty ?? 0.5) * 100)}%` : '';
-  const first = `${name} ${swing}・${formatHertz(p.hz)}${tail}`;
+  // ビット列は並び(9 マス以上は「16 マス」)と 1 マスの長さ。周波数は書かない
+  const first = wave === 'bits' ? `${name} ${swing}・${bits.length <= 8 ? bits : `${bits.length} マス`}・1 マス ${formatMs(1 / p.hz)}` : `${name} ${swing}・${formatHertz(p.hz)}${tail}`;
   const lines = [first];
   if (p.mod) lines.push(`声 ${formatHertz(p.mod.hz)}`);
   if (p.extra) {

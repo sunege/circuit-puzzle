@@ -3,10 +3,10 @@ export type NodeId = number; // 0 = 接地
 export type SwitchEvent = { t: number; closed: boolean };
 export type SpdtEvent = { t: number; to: 'a' | 'b' };
 
-export type Wave = 'sine' | 'square' | 'triangle' | 'saw' | 'noise' | 'pluck';
+export type Wave = 'sine' | 'square' | 'triangle' | 'saw' | 'noise' | 'pluck' | 'bits';
 
 /** 周期のある波(waveShape の引数)。 */
-export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck'>;
+export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck' | 'bits'>;
 
 /** 振れ幅の変調(AM)。振れ幅 × (1 + depth·sin(2π·hz·t))。depth は 0〜1、hz は声の周波数。 */
 export interface AmMod {
@@ -26,6 +26,7 @@ export interface SourceParams {
   offset?: number; // V。省略は 0
   phase?: number; // 主の波の位相のずれ(周期を単位に。−0.25 なら三角波は t = 0 で谷から始まる)。省略は 0
   duty?: number; // 方形波が上にいる割合(0 より大きく 1 より小さい)。省略は 0.5。方形波のほかでは使わない
+  bits?: string; // ビット列(wave: 'bits')の 0・1 の並び(2〜16 文字)。1 は上、0 は下の電圧。hz は 1 秒に進むマスの数。phase・duty・mod は使わない(T391)
   mod?: AmMod; // 主の波の振れ幅を変調する(AM。T218)
   extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す(混ざった波)。mod は足す波の変調
 }
