@@ -160,7 +160,7 @@ export const PART_SPECS: Partial<Record<PartType, PartSpec>> = {
   acSource: {
     rows: [
       { label: '内部抵抗', value: ohmsText(SOURCE_RESISTANCE) },
-      { label: '周波数', value: '0.5〜5000 Hz', note: '実験室' },
+      { label: '周波数', value: '0.01 Hz〜100 kHz', note: '実験室' },
     ],
   },
   resistor: resistorSpec,

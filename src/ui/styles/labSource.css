@@ -1,0 +1,251 @@
+/*
+ * 実験室の信号源のシート(T390。docs/spec/3.77-lab-source.md)。波の見本・波の形・数の欄(− 数 ＋)・よく使う値のボタン。
+ * 色は変数だけ(docs/architecture.md 10 節「ホームの見た目」)。幅 320〜1100 px で横にはみ出さない(欄の列は minmax(0, 1fr))。
+ */
+.src-body {
+  gap: var(--space-2);
+}
+
+/* display を持つ要素にも hidden を効かせる */
+.src-body [hidden] {
+  display: none !important;
+}
+
+/* 波の見本は、スクロールしても上に残す(狭い画面ではシートがボードとグラフを隠すため) */
+.src-top {
+  position: sticky;
+  top: calc(-1 * var(--space-4));
+  z-index: 1;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  background: var(--surface);
+}
+
+.src-preview {
+  display: block;
+  width: 100%;
+  height: 92px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.src-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.src-zero {
+  stroke: var(--text-dim);
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+
+.src-t {
+  font-size: 11px;
+  fill: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.src-strong {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+/* 波の形: 絵 + 名前。4 列 */
+.src-waves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.src-body .src-wave {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: var(--tap);
+  padding: 2px;
+  font-size: 0.75rem;
+}
+
+.src-wave span {
+  white-space: nowrap;
+}
+
+.src-wave .wave-icon {
+  width: 28px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.src-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 24px;
+}
+
+.src-side {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 「下と上 / 中心と大きさ」の切り替え */
+.src-seg {
+  display: flex;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.src-seg button {
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.src-seg button[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent);
+  font-weight: 700;
+}
+
+/* 数の欄 [−] 数 単位 [＋]。2 つ並べても 320 px に収まるよう、−・＋ は 36 px、数は縮められる */
+.src-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.src-pair.src-one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.src-field-name {
+  display: none;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.src-pair .src-field-name {
+  display: block;
+}
+
+.src-pair.src-one .src-field-name {
+  display: none;
+}
+
+.src-field-box {
+  display: flex;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.src-step {
+  flex: none;
+  width: var(--tap);
+  min-height: var(--tap);
+  font: inherit;
+  font-size: 1.1rem;
+  color: var(--text);
+  background: none;
+  border: 0;
+}
+
+.src-pair .src-step {
+  width: 36px;
+}
+
+.src-step:disabled {
+  opacity: 0.35;
+}
+
+.src-value {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.src-num {
+  width: 4.2em;
+  min-width: 0;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 16px; /* 16 px 未満だとスマホで欄に触れたときに画面が拡大される */
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--text-dim);
+}
+
+.src-pair .src-num {
+  flex: 0 1 4.2em;
+}
+
+.src-unit {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+}
+
+/* よく使う値のボタン(列の数は行ごとに --lab-cols) */
+.src-body .lab-chip {
+  min-height: 36px;
+  font-size: 0.8125rem;
+}
+
+.src-body .src-wave {
+  min-height: var(--tap);
+}
+
+.src-more {
+  margin-top: var(--space-1);
+}
+
+.src-more summary {
+  min-height: 36px;
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.src-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 閉じるボタンは下に残す。シートの下の余白ぶんだけ詰める */
+.src-sheet .sheet-actions {
+  bottom: calc(-1 * var(--space-4));
+  padding: var(--space-2) 0;
+}
+
+/* 320 px 前後: 「−141.4」が切れないよう −・＋ を 32 px にし、ボタンの文字は折らずに小さくする */
+@media (max-width: 359px) {
+  .src-pair .src-step {
+    width: 32px;
+  }
+
+  .src-body .lab-chips .lab-chip {
+    padding: 0 2px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+}

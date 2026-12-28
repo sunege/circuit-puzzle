@@ -213,7 +213,7 @@ export function labStageFor(settings: LabSettings): StageDef {
       { kind: 'voltage', marker: 'OUT2', label: 'OUT2' },
       { kind: 'voltage', marker: 'OUT3', label: 'OUT3' },
     ],
-    hints: ['部品を置いて線でつなぎ、測定点につないで「出力」を押します。電池と信号源もトレイから置けます。信号源を選んで「設定」で、波の形・大きさ・速さを変えられます。'],
+    hints: ['部品を置いて線でつなぎ、測定点につないで「出力」を押します。電池と信号源もトレイから置けます。信号源を選んで「設定」で、波の形・電圧・速さを変えられます。'],
     circuitName: '実験室',
     reference: { parts: [], wires: [] },
   });

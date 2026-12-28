@@ -5,7 +5,7 @@ import type { Sheet } from '../sheet';
 import { pushBoard, replaceBoard } from '../state';
 import type { AppStore } from '../state';
 import { openKeyboardSheet } from './keyboardSheet';
-import { openLabSource } from './labMode';
+import { openLabSource } from './labSourceSheet';
 import { openPenSheet } from './penSheet';
 import { openTracerSheet } from './tracerSheet';
 

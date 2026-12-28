@@ -14,3 +14,14 @@ const PATHS: Readonly<Record<KeyboardWave, string>> = {
 export function waveIcon(wave: KeyboardWave): SVGSVGElement {
   return s('svg', { class: 'wave-icon', viewBox: '0 0 28 16', 'aria-hidden': 'true', 'data-icon': wave }, s('path', { d: PATHS[wave] }));
 }
+
+const MORE: Readonly<Record<Wave, string>> = {
+  ...PATHS,
+  noise: 'M2 8L5 4L7 12L10 5L12 10L15 3L18 13L20 6L23 11L26 7',
+  pluck: 'M2 8L4 2L8 14L12 4L16 11L20 6L26 8',
+};
+
+/** 信号源のシートの波の形のボタンの絵(鍵盤の 4 つに雑音とはじいた音を足したもの。T390)。 */
+export function waveGlyph(wave: Wave): SVGSVGElement {
+  return s('svg', { class: 'wave-icon', viewBox: '0 0 28 16', 'aria-hidden': 'true', 'data-icon': wave }, s('path', { d: MORE[wave] }));
+}
