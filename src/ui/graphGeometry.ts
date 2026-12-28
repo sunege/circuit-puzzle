@@ -1,4 +1,5 @@
 import type { Series, TimeWindow } from './graphRange';
+import type { ChScale } from './scopeScale';
 
 /** グラフの線の上の 1 点の値(表示の単位。V か mA)。 */
 export interface GraphReading {
@@ -27,6 +28,8 @@ export interface GraphGeometry {
   pathClasses?: string[];
   /** 演出(scope.ts)の間、出力と一緒に左から描くオシロの線(trace が 'reserve' のときだけ。隠したチャンネルは入れない)。 */
   scopePaths?: ScopePath[];
+  /** オシロの CH の線がちょうど収まる目盛りと位置(実験室の波形だけ。線がないチャンネルは null)。「表示」の CH の行が使う(T386)。 */
+  scopeFit?(ch: 0 | 1): ChScale | null;
   /** 描画の枠(画面座標。y0 が下端、y1 が上端)。 */
   box: { x0: number; x1: number; y0: number; y1: number };
   /** 横軸の範囲 [s](実験室の拡大中は窓。T126)。グラフをなぞる操作はこの中の時刻を選ぶ。 */

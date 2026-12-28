@@ -3,6 +3,7 @@ import { niceTicks } from './graphAxis';
 import { JUDGE_TICKS, judgeYRange } from './graphRange';
 import type { JudgeYRangeInput } from './graphRange';
 import { VOLT_GRID, voltRange } from './labView';
+import { gridRange } from './scopeScale';
 import type { LabGraphView } from './labView';
 import type { AutoRange } from './graphAxes';
 
@@ -19,6 +20,19 @@ export interface LeftRangeInput {
   clipMarks: boolean;
   /** 自動の範囲(目標・帯・出力が収まり、0 を含む。出力が大きく外れるときは軸を切る)。 */
   auto(): AutoRange;
+  /** オシロの「CH ごと」の線がある(T386): 自動の範囲を 8 目盛りの格子にする。right は右の mA の軸(0 をそろえる相手)。 */
+  grid?: { right: AutoRange | null } | null;
+}
+
+/** 自動の範囲 a を 8 目盛り(1-2-5)に広げる。右の軸の 0 をそろえられるように、要るときは 0 V を枠の端に置かない。 */
+function eightGrid(a: AutoRange, right: AutoRange | null): AutoRange {
+  let g = gridRange(a.lo, a.hi);
+  if (right && right.lo < 0 && g.lo > -g.div / 2) g = gridRange(a.lo - g.div, a.hi);
+  else if (right && right.hi > 0 && g.hi < g.div / 2) g = gridRange(a.lo, a.hi + g.div);
+  const ticks = Array.from({ length: VOLT_GRID + 1 }, (_, i) => g.lo + i * g.div);
+  const over = a.clip.over !== null && a.clip.over > g.hi ? a.clip.over : null;
+  const under = a.clip.under !== null && a.clip.under < g.lo ? a.clip.under : null;
+  return { lo: g.lo, hi: g.hi, ticks, clip: { over, under } };
 }
 
 export function leftRange(o: LeftRangeInput): AutoRange {
@@ -40,5 +54,5 @@ export function leftRange(o: LeftRangeInput): AutoRange {
     const vmin = Math.min(...ext) * k;
     return { lo, hi, ticks, clip: { over: ext.length > 0 && vmax > hi ? vmax : null, under: ext.length > 0 && vmin < lo ? vmin : null } };
   }
-  return o.auto();
+  return o.grid ? eightGrid(o.auto(), o.grid.right) : o.auto();
 }

@@ -26,7 +26,8 @@ import type { AutoRange, AxisSide } from './graphAxes';
 import type { LabGraphView } from './labView';
 import type { BodeInput } from './graphBode';
 import { inputOutlines, type InputLine } from './graphInput';
-import { appendScopeLines, scopePaths, scopeLegendItems, scopeRangeSeries, scopeTraces, type ScopeLine } from './graphScope';
+import { appendScopeLines, appendZeroMarks, channelScales, channelY, scopePaths, scopeLegendItems, scopeRangeSeries, scopeTraces, type ScopeLine } from './graphScope';
+import type { ScopeChannel } from './scopeModel';
 export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
 export type { RippleSummary } from './graphSummary';
 export { switchMarks } from './graphMarks';
@@ -179,7 +180,8 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   const hideBand = tv?.bandHidden === true;
   const inputShown = inp && !inp.hidden ? [inp.band.hi, inp.band.lo] : [];
   const scopes = scopeTraces(input.scopeLines, win, judgeZoom ? JUDGE_POINTS : N, stage.lab === true ? trace.envCols : stage.fastWave ? ENVELOPE_BINS : null); // オシロ(T257)。実験室は出力と同じ列ごとの最小・最大(T385)
-  inputShown.push(...scopeRangeSeries(scopes));
+  const own = channelScales(scopes, view, stage.lab === true); // CH ごとの縦軸(T386)
+  inputShown.push(...scopeRangeSeries(scopes.filter((t) => !own.of(t.ch))));
   const shownOn = (side: AxisSide): ArrayLike<number>[] => [...onSide(outputs, side, pr.out), ...onSide(prevs, side, pr.out), ...onSide(lives, side, pr.live), ...(side === 'left' ? inputShown : [])].flatMap(rangeValues);
   const rangeOf = (side: AxisSide, scale: number): AutoRange =>
     autoRange({
@@ -192,6 +194,9 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
       outputs: shownOn(side),
     });
 
+  // 右の mA の軸(混ぜた面だけ)。範囲と目盛りは電流の値だけから(0 を含む)
+  // 右の軸のプローブを全部隠したら、右の軸は出さない
+  let right = rightShown ? rangeOf('right', rightUnit.scale) : null;
   // 縦軸の範囲: 判定区間の拡大 > 電圧の拡大(実験室・パズル) > 自動
   let { lo, hi, ticks: yTicks, clip } = leftRange({
     judge: judgeZoom && ripple && avg !== undefined ? { average: avg, rippleMaxV: ripple.rippleMaxV, tolerance: ripple.tolerance, ripple: measured?.judge?.ripple ?? null, values: [...targets.flatMap(rangeValues), ...shownOn('left')] } : null,
@@ -200,17 +205,15 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     k,
     clipMarks: stage.lab === true,
     auto: () => rangeOf('left', k),
+    grid: own.gridded ? { right } : null,
   });
-  // 右の mA の軸(混ぜた面だけ)。範囲と目盛りは電流の値だけから(0 を含む)
-  // 右の軸のプローブを全部隠したら、右の軸は出さない
-  let right = rightShown ? rangeOf('right', rightUnit.scale) : null;
   if (yTicks.length > 1 && voltDiv === null) {
     // 目盛りの端まで軸を伸ばして、一番上・下の目盛りが枠内に収まるようにする
     hi = Math.max(hi, yTicks[yTicks.length - 1]);
     lo = Math.min(lo, yTicks[0]);
   }
   // 右の軸の 0 mA を左の 0 V の高さにそろえる
-  if (right) ({ left: { lo, hi, ticks: yTicks, clip }, right } = alignZeroAxes({ lo, hi, ticks: yTicks, clip }, right, voltDiv !== null || judgeZoom));
+  if (right) ({ left: { lo, hi, ticks: yTicks, clip }, right } = alignZeroAxes({ lo, hi, ticks: yTicks, clip }, right, voltDiv !== null || judgeZoom || own.gridded));
 
   const x0 = MARGIN.left;
   const x1 = W - marginRight;
@@ -222,7 +225,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   };
   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
-  const items = lessonLayout ? [] : standardLegendItems({ lab, labBand: labBands, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle }, targetToggle: tv && { hidden: tv.targetHidden, toggle: tv.toggleTarget }, bandToggle: tv && { hidden: tv.bandHidden, toggle: tv.toggleBand } }).concat(scopeLegendItems(scopes, stage.lab === true, labBands));
+  const items = lessonLayout ? [] : standardLegendItems({ lab, labBand: labBands, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle }, targetToggle: tv && { hidden: tv.targetHidden, toggle: tv.toggleTarget }, bandToggle: tv && { hidden: tv.bandHidden, toggle: tv.toggleBand } }).concat(scopeLegendItems(scopes, stage.lab === true, labBands, (c) => own.of(c)?.div ?? null));
   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true || stage.judge.type === 'logic'); // 論理はオシロ 2 本で切り替えボタンに届くので折り返す(T306)
   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
@@ -243,7 +246,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
 
   // 目盛り・格子(観測時間が 1 s 未満なら時間軸は ms。T92)
   const inMs = stage.lab === true && stage.durationS < 1;
-  appendGrid(svg, { x0, x1, y0, y1, H, lo, hi, yTicks, yFixed: voltDiv !== null, win, xAt: XT, inMs, unitLabel: unit.label, timeDiv: labZoom ? (view?.time?.div ?? null) : null });
+  appendGrid(svg, { x0, x1, y0, y1, H, lo, hi, yTicks, yFixed: voltDiv !== null || own.gridded, win, xAt: XT, inMs, unitLabel: unit.label, timeDiv: labZoom ? (view?.time?.div ?? null) : null });
   // 右の軸の色は、出している右の測定点の 1 本目
   const firstRight = (ps: ProbeSet): number => ps.desc.findIndex((_, p) => ps.side(p) === 'right' && !ps.hidden(p));
   if (right) appendRightAxis(svg, { x1, y0, y1, lo: right.lo, hi: right.hi, ticks: right.ticks, unitLabel: rightUnit.label, probe: Math.max(0, firstRight(pr.out) >= 0 ? firstRight(pr.out) : firstRight(pr.live)) });
@@ -311,7 +314,9 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
   // オシロの線(出力の上)。演出の間は出力と同じく座標だけを返し、scope.ts が左から描く
   const scopeY = (v: number): number => Math.min(y0, Math.max(y1, Y(v)));
   const reserve = input.trace === 'reserve';
-  if (!reserve) appendScopeLines(data, scopes, (series) => pts(series, 0, scopeY), labBands ? (series, cls) => bandPolygon(series, cls, XS, scopeY) : undefined);
+  const chY = (c: ScopeChannel): ((v: number) => number) => { const sc = own.of(c); return sc ? channelY(sc, y0, y1) : scopeY; };
+  if (!reserve) for (const t of scopes) appendScopeLines(data, [t], (series) => pts(series, 0, chY(t.ch)), labBands ? (series, cls) => bandPolygon(series, cls, XS, chY(t.ch)) : undefined);
+  appendZeroMarks(svg, scopes, own, { x0, y0, y1 });
   if (inp && !inp.hidden) data.append(...inputOutlines(inp.band, (series) => pts(series, 0))); // 入力の包絡線の輪郭(出力の上。塗りなし)
   // 試しの線(点線)。測定の線の上に重ねる
   lives.forEach((o, p) => {
@@ -382,5 +387,5 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
     return v === null ? null : { value: v * u.scale, unit: u.label };
   };
   const paths = tracePaths({ outputs, hidden: hide, xs: XS, yc: (p) => ycOf(p), envelope: banded });
-  return { n: (banded || labBands) && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, scopePaths: reserve ? scopePaths(scopes, XS, scopeY) : undefined, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
+  return { n: (banded || labBands) && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, scopePaths: reserve ? scopes.flatMap((t) => scopePaths([t], XS, chY(t.ch))) : undefined, scopeFit: own.fit, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
 }

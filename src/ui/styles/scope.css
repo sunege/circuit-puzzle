@@ -42,3 +42,8 @@
 .graph-svg .g-scope.faded {
   opacity: 0.55;
 }
+
+/* CH ごとの縦軸の 0 V の印(T386) */
+.graph-svg .g-ch-zero.ch-1 path { fill: var(--scope-1); }
+.graph-svg .g-ch-zero.ch-2 path { fill: var(--scope-2); }
+.graph-svg .g-ch-zero text { fill: var(--surface); font-size: 9px; font-weight: 700; }

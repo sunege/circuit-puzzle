@@ -11,6 +11,7 @@ import { xToTime } from '../playback';
 import type { LabRefine } from './labRefine';
 import type { LabScope } from './labScope';
 import { createBodeControls } from './labBodeControls';
+import { createLabChControls } from './labChControls';
 import type { LabSweep } from './labSweep';
 
 export interface LabViewControlsOptions {
@@ -86,7 +87,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   holdRepeat(vUp, () => set(shiftVolt(view(), 1)));
   holdRepeat(vDown, () => set(shiftVolt(view(), -1)));
   const reset = h('button', { class: 'btn lab-view-reset', type: 'button' }, '全体に戻す');
-  reset.addEventListener('click', () => set({ ...view(), time: null, volt: null, xyHalf: XY_HALF_DEFAULT }));
+  reset.addEventListener('click', () => set({ ...view(), time: null, volt: null, ch: [null, null], xyHalf: XY_HALF_DEFAULT }));
   const squareBtn = h('button', { class: 'btn lab-view-square', type: 'button', 'data-action': 'xy-square', 'aria-pressed': 'false' }, '縦横をそろえる');
   squareBtn.hidden = true;
   squareBtn.addEventListener('click', () => set({ ...view(), xySquare: !view().xySquare }));
@@ -111,12 +112,14 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   const spanKey = (v: number | null): string => (v === null ? 'all' : String(Math.round(v * 1000)));
   const [spanRow, spanBtns] = choice('区間', FFT_SPANS.map((v) => [spanKey(v), v === null ? '全体' : `${spanKey(v)} ms`] as const), (k) => set({ ...view(), fftSpan: k === 'all' ? null : Number(k) / 1000 })); // T278
   const bodeRows = o.sweep ? createBodeControls(o.scope, o.sweep) : null;
+  const chControls = createLabChControls(o.scope, o.mode, o.geometry); // オシロの縦軸(T386)
   const body = h(
     'div',
     { class: 'lab-view-body' },
     ...(bodeRows ? [bodeRows.el] : []),
     ...(o.puzzle ? [] : [row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight))]),
     row('電圧', vMinus, vText, vPlus, h('span', { class: 'lab-view-pan' }, vUp, vDown)),
+    ...chControls.rows,
     squareBtn,
     ...(o.puzzle ? [] : [freqRow, vAxisRow, spanRow]),
     reset,
@@ -132,6 +135,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     if (!pop) return;
     const v = view();
     const mode = o.mode();
+    if (chControls.sync()) pop.reposition();
     const xy = mode !== 'wave'; // 時間の拡大・電圧はスペクトルでは波形の区間・使わない
     const spec = mode === 'spectrum';
     const bode = mode === 'bode';
@@ -166,7 +170,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     vUp.disabled = xy || v.volt === null;
     vDown.disabled = xy || v.volt === null;
     vPlus.disabled = square ? half <= XY_HALVES[0] : xy || (v.volt !== null && v.volt.div <= VOLT_DIVS[0] * (1 + 1e-9));
-    reset.disabled = v.time === null && v.volt === null && (!square || half === XY_HALF_DEFAULT);
+    reset.disabled = v.time === null && v.volt === null && v.ch.every((c) => c === null) && (!square || half === XY_HALF_DEFAULT);
     const running = o.refine?.running() ?? false;
     const showRefine = running || (o.refine?.canRefine() ?? false);
     if (refineBtn.hidden === showRefine) {

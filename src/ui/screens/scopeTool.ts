@@ -5,7 +5,7 @@ import type { BoardInteraction } from '../board/interaction';
 import type { ScopeLine } from '../graphScope';
 import { canMeasure } from '../measure';
 import { SCOPE_CHANNELS, scopePinsKey } from '../scopeModel';
-import type { ScopePins } from '../scopeModel';
+import type { ScopeChannel, ScopePins } from '../scopeModel';
 
 export interface ScopeToolOptions {
   /** グラフを描き直す(measure.refresh)。 */
@@ -18,6 +18,8 @@ export interface ScopeToolOptions {
   present(): BoardState;
   /** 線を選び直した(実験室の自動測定の表を合わせる。T385)。 */
   onLines?(): void;
+  /** ピンを外した(移したときは呼ばない。実験室は CH の縦軸を自動に戻す。T386)。 */
+  onUnpin?(ch: ScopeChannel): void;
 }
 
 export interface ScopeTool {
@@ -53,6 +55,7 @@ export function createScopeTool(opts: ScopeToolOptions): ScopeTool {
   const pins = () => interaction?.scopePins() ?? null;
   const flip = (ch: 0 | 1): void => void (hidden[ch] = !hidden[ch]);
   let current: readonly ScopeLine[] = [];
+  let pinned: readonly ScopeChannel[] = [];
   const pick = (now: Evaluation | null, last: Evaluation | null): ScopeLine[] => {
     if (canMeasure(now) && now) return buildScopeLines(pins(), hidden, now, false, opts.refresh, flip);
     return last ? buildScopeLines(pins(), hidden, last, true, opts.refresh, flip) : [];
@@ -72,6 +75,9 @@ export function createScopeTool(opts: ScopeToolOptions): ScopeTool {
     },
     changed() {
       const p = pins();
+      const now = SCOPE_CHANNELS.filter((c) => p?.ch[c]);
+      for (const c of pinned) if (!now.includes(c)) opts.onUnpin?.(c);
+      pinned = now;
       if (p && p.order.length > 0) opts.evaluate(opts.present()); // 評価が済むと measure.refresh(ev) が呼ばれる
       opts.refresh();
     },

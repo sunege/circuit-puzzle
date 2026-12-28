@@ -1,5 +1,7 @@
 // 実験室のグラフの表示の状態(T125〜T127)。純粋。実験室を開いている間だけ覚える(セーブしない)。
 
+import type { ChScale } from './scopeScale';
+
 export interface LabGraphView {
   /** 測定点の並び(probeLabels)ごと。足りなければ false とみなす。T125。電流計の電流には使わない */
   hidden: readonly boolean[];
@@ -28,6 +30,10 @@ export interface LabGraphView {
   xySquare: boolean;
   /** T299。縦横をそろえたときの半分の範囲 [V]。XY_HALVES の 5 段 */
   xyHalf: number;
+  /** T386。オシロの縦軸。out = OUT と同じ軸、own = CH ごと */
+  chAxis: 'out' | 'own';
+  /** T386。CH ごとの目盛りと位置。null = 自動(線に合わせる)。chAxis が 'out' の間も覚えておく */
+  ch: readonly [ChScale | null, ChScale | null];
 }
 
 /** グラフの種類。波形・XY(測定点が 2 つ以上)・I-V(トレーサーがあるとき。T293)・スペクトル・周波数特性(信号源が 1 つ以上)。 */
@@ -36,7 +42,15 @@ export type GraphMode = 'wave' | 'xy' | 'iv' | 'spectrum' | 'bode';
 export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', iv: 'I-V', spectrum: 'スペクトル', bode: '周波数特性' };
 
 
-export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true, xySquare: false, xyHalf: 6 };
+export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true, xySquare: false, xyHalf: 6, chAxis: 'out', ch: [null, null] };
+
+/** CH c の目盛りと位置を変える(null = 自動に戻す。T386)。変わらなければ同じ参照。 */
+export function setChScale(view: LabGraphView, c: 0 | 1, scale: ChScale | null): LabGraphView {
+  if (view.ch[c] === scale) return view;
+  const ch: [ChScale | null, ChScale | null] = [view.ch[0], view.ch[1]];
+  ch[c] = scale;
+  return { ...view, ch };
+}
 
 /** XY を選べるか(T294): 電圧の測定点が 2 つ以上、または 電圧が 1 つ以上で電流計が 1 つ以上。 */
 export const xyAvailable = (probeCount: number, currentCount = 0): boolean => probeCount >= 2 || (probeCount >= 1 && currentCount >= 1);

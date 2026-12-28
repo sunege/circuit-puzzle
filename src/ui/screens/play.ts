@@ -65,7 +65,7 @@ import { createPuzzleHeadButtons } from './puzzleHeadButtons';
 import { canScope, canViewPuzzle } from '../puzzleView';
 import { createScopeTool } from './scopeTool';
 import { createTargetToggle } from './targetToggle';
-import { resetVolt } from '../labView';
+import { resetVolt, setChScale } from '../labView';
 
 const TOAST_MS = 3000;
 const ZOOM_STEP = 1.25; // ＋ / − ボタン 1 回の拡大率
@@ -194,7 +194,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const zoom = createZoomToggle(stage, () => (measure.refresh(), puzzleHead?.sync())); // ripple の面だけ「判定区間を拡大」(T35)
   if (zoom.el) graphBody.append(zoom.el);
   const targetToggle = stage.lab || stage.lesson ? undefined : createTargetToggle(() => measure.refresh()); // 目標・許容幅の出し隠し(パズルの面だけ)
-  const scopeTool = canScope(stage) ? createScopeTool({ refresh: () => measure.refresh(), setStatus: status.setScope, evaluate: (b) => evals.evaluateNow(b), present: presentBoard, onLines: () => lab?.csv.syncMeasure() }) : null; // オシロ(T257)
+  const scopeTool = canScope(stage) ? createScopeTool({ refresh: () => measure.refresh(), setStatus: status.setScope, evaluate: (b) => evals.evaluateNow(b), present: presentBoard, onLines: () => lab?.csv.syncMeasure(), onUnpin: (c) => lab?.scope.set(setChScale(lab.scope.get(), c, null)) }) : null; // オシロ(T257)
   const measure = createMeasureController({
     stage,
     labView: viewScope?.get,
