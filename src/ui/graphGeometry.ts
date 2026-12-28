@@ -22,8 +22,8 @@ export interface GraphGeometry {
   paths: Float64Array[];
   /** 時刻 [s] → 画面の x(T83。時刻の線を重ねるのに使う)。 */
   xAt(t: number): number;
-  /** グラフの種類(T130。省略は 'wave')。'xy' のとき paths[0] は時刻順の点の列(時刻の線は出さず、丸だけ)。'iv'(T293。paths は線ごとの点の列で、時刻は 0→最後の点に当てる)は時刻の線・水平カーソルなし、演出の輝点と再生の丸だけ。'spectrum'・'bode' は時刻の線・水平カーソルなし(paths は空)。 */
-  kind?: 'wave' | 'xy' | 'iv' | 'spectrum' | 'bode';
+  /** グラフの種類(T130。省略は 'wave')。'xy' のとき paths[0] は時刻順の点の列(時刻の線は出さず、丸だけ)。'iv'(T293。paths は線ごとの点の列で、時刻は 0→最後の点に当てる)は時刻の線・水平カーソルなし、演出の輝点と再生の丸だけ。'spectrum'・'bode' は時刻の線・水平カーソルなし(paths は空)。'timing'(T387。実験室の段分け)は波形と同じで、水平カーソルだけなし。 */
+  kind?: 'wave' | 'timing' | 'xy' | 'iv' | 'spectrum' | 'bode';
   /** 演出(scope.ts)の跡の線に足す class(paths と同じ順。I-V のトランジスタの段 `g-iv step-k`)。省略は足さない。 */
   pathClasses?: string[];
   /** 演出(scope.ts)の間、出力と一緒に左から描くオシロの線(trace が 'reserve' のときだけ。隠したチャンネルは入れない)。 */
@@ -39,10 +39,10 @@ export interface GraphGeometry {
   /** 電圧(表示の単位)→ 画面の y と、その逆(T127。水平カーソル)。XY のときは枠の中の目安だけ。 */
   yAt(v: number): number;
   vAt(y: number): number;
-  /** プローブ p の出力の線の、時刻 t [s] での値(時刻の線の点に重ねる読み)。線がない・範囲の外・キャリアの面は null。 */
+  /** プローブ p の出力の線の、時刻 t [s] での値(時刻の線の点に重ねる読み)。線がない・範囲の外・キャリアの面は null。実験室のタイミングでは、測定点の数 + 0・1 が CH1・CH2。 */
   valueAt?(p: number, t: number): GraphReading | null;
-  /** 段に分けたグラフ(T377)で、時刻の線の値(valueAt)を書く場所。測定点の順。text の左端と縦の中央。省略は書かない。 */
-  readouts?: { x: number; y: number }[];
+  /** 段に分けたグラフ(T377)で、時刻の線の値(valueAt)を書く場所。text の左端と縦の中央。p は valueAt の番号(省略は並びの順)、cls は色の class(省略は `probe-p`)。省略は書かない。 */
+  readouts?: { x: number; y: number; p?: number; cls?: string }[];
 }
 
 /** 等間隔の点列の、時刻 t での値(隣の点の間は直線で補う)。範囲の外・空は null。 */

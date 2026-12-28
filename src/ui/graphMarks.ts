@@ -55,11 +55,11 @@ function labelSpan(x: number, label: string, x1: number): [number, number] {
   return x > x1 - 60 ? [x - 3 - w, x - 3] : [x + 3, x + 3 + w];
 }
 
-/** 焼けた印の縦線とラベル(スイッチの印と同じ描き方)。スイッチのラベルと重なるときは 1 段上げる。見えている区間の外なら描かない。 */
+/** 焼けた印の縦線とラベル(スイッチの印と同じ描き方)。スイッチのラベルと重なるときは 1 段上げる。見えている区間の外なら描かない。textUp はラベルを枠の下端から上げる量(省略は自動)。 */
 export function appendBurnMark(
   svg: SVGSVGElement,
   mark: BurnMark,
-  g: { xAt: (t: number) => number; x0: number; x1: number; y0: number; y1: number; switches: readonly SwitchMark[] },
+  g: { xAt: (t: number) => number; x0: number; x1: number; y0: number; y1: number; switches: readonly SwitchMark[]; textUp?: number },
 ): void {
   const x = g.xAt(mark.t);
   if (x < g.x0 || x > g.x1) return;
@@ -74,7 +74,7 @@ export function appendBurnMark(
   const attrs = { 'data-t': mark.t };
   svg.append(
     s('line', { class: 'g-burn-mark', ...attrs, x1: x, x2: x, y1: g.y1, y2: g.y0 }),
-    s('text', { class: 'g-burn-mark g-burn-text', ...attrs, x: nearRight ? x - 3 : x + 3, y: g.y0 - (overlaps ? 16 : 4), 'text-anchor': nearRight ? 'end' : 'start' }, mark.label),
+    s('text', { class: 'g-burn-mark g-burn-text', ...attrs, x: nearRight ? x - 3 : x + 3, y: g.y0 - (g.textUp ?? (overlaps ? 16 : 4)), 'text-anchor': nearRight ? 'end' : 'start' }, mark.label),
   );
 }
 

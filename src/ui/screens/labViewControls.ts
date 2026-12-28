@@ -112,13 +112,14 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   const spanKey = (v: number | null): string => (v === null ? 'all' : String(Math.round(v * 1000)));
   const [spanRow, spanBtns] = choice('区間', FFT_SPANS.map((v) => [spanKey(v), v === null ? '全体' : `${spanKey(v)} ms`] as const), (k) => set({ ...view(), fftSpan: k === 'all' ? null : Number(k) / 1000 })); // T278
   const bodeRows = o.sweep ? createBodeControls(o.scope, o.sweep) : null;
+  const voltRow = row('電圧', vMinus, vText, vPlus, h('span', { class: 'lab-view-pan' }, vUp, vDown));
   const chControls = createLabChControls(o.scope, o.mode, o.geometry); // オシロの縦軸(T386)
   const body = h(
     'div',
     { class: 'lab-view-body' },
     ...(bodeRows ? [bodeRows.el] : []),
     ...(o.puzzle ? [] : [row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight))]),
-    row('電圧', vMinus, vText, vPlus, h('span', { class: 'lab-view-pan' }, vUp, vDown)),
+    voltRow,
     ...chControls.rows,
     squareBtn,
     ...(o.puzzle ? [] : [freqRow, vAxisRow, spanRow]),
@@ -135,7 +136,9 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     if (!pop) return;
     const v = view();
     const mode = o.mode();
-    if (chControls.sync()) pop.reposition();
+    const wasVoltHidden = voltRow.hidden;
+    voltRow.hidden = mode === 'timing'; // 縦軸は段ごとに自動(T387)
+    if (chControls.sync() || wasVoltHidden !== voltRow.hidden) pop.reposition();
     const xy = mode !== 'wave'; // 時間の拡大・電圧はスペクトルでは波形の区間・使わない
     const spec = mode === 'spectrum';
     const bode = mode === 'bode';

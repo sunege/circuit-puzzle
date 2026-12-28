@@ -117,15 +117,17 @@ export function createGraphCursor(svg: SVGSVGElement): GraphCursor {
   const placeReads = (geometry: GraphGeometry, t: number): void => {
     const places = geometry.readouts ?? [];
     while (reads.length < places.length) {
-      const el = s('text', { class: `g-lane-read probe-${reads.length}`, 'dominant-baseline': 'central' });
+      const el = s('text', { class: 'g-lane-read', 'dominant-baseline': 'central' });
       reads.push(el);
       layer.append(el);
     }
-    reads.forEach((el, p) => {
-      const at = places[p];
+    reads.forEach((el, i) => {
+      const at = places[i];
+      const p = at?.p ?? i;
       const r = at ? (geometry.valueAt?.(p, t) ?? null) : null;
       el.textContent = r ? formatReading(r) : '';
       if (!at) return;
+      el.setAttribute('class', `g-lane-read ${at.cls ?? `probe-${p}`}`);
       el.setAttribute('x', String(at.x));
       el.setAttribute('y', at.y.toFixed(1));
     });

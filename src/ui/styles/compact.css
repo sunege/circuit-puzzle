@@ -206,6 +206,17 @@
   max-height: 100%;
 }
 
+/* 実験室のタイミング(T387): 凡例を隠して段だけを見せ、帯の中で縦にスクロールする(横のなぞりは時刻。touch-action は .graph-body の pan-y) */
+.screen.play.compact:not(.graph-big) .graph-area > .graph-body.timing-body {
+  display: block;
+  overflow: hidden auto;
+}
+
+/* 状態の行のぶん帯が低くなっても、段の下限は割らない */
+.screen.play.compact.playback-on:not(.graph-big) .graph-area:not(:has(> .logic-panel)) > .graph-status:not(:empty) ~ .graph-body.timing-body > .graph-svg {
+  height: max(var(--band-chart-h, 0px), calc(var(--band-svg-h, 110px) - 22px));
+}
+
 /* ---- 盤の道具の行: 「道具」を押したときだけ、盤の下端に 1 行で ---- */
 .screen.compact:not(.tools-open) .board-tools:not(.transport) {
   display: none;

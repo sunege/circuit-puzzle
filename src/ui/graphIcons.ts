@@ -9,6 +9,7 @@ const path = (d: string, cls = ''): SVGElement => s('path', { d, class: cls });
 const ICONS: Readonly<Record<GraphIconName, () => SVGElement[]>> = {
   // グラフの種類(今の種類の絵をボタンに出す)
   wave: () => [path('M2 12C4.5 3.5 9.5 3.5 12 12S19.5 20.5 22 12')],
+  timing: () => [path('M2 8H7V3H14V8H22M2 20H11V15H18V20H22')],
   xy: () => [path('M12 2V22M2 12H22', 'gi-thin'), s('ellipse', { cx: 12, cy: 12, rx: 8.5, ry: 4.5, transform: 'rotate(-45 12 12)' })],
   iv: () => [path('M4 3V20H21', 'gi-thin'), path('M5 18.5H11C15.5 18.5 17 13 18 5')],
   spectrum: () => [path('M3 20H21', 'gi-thin'), path('M6 20V10M10 20V4M14 20V13M18 20V16', 'gi-bold')],

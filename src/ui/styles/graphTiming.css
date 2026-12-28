@@ -70,6 +70,8 @@
 .graph-svg .g-tm-label.c-probe-0 { fill: var(--out); }
 .graph-svg .g-tm-label.c-probe-1 { fill: var(--out-2); }
 .graph-svg .g-tm-label.c-probe-2 { fill: var(--out-3); }
+.graph-svg .g-tm-label.c-probe-3 { fill: var(--out-4); }
+.graph-svg .g-tm-label.c-probe-4 { fill: var(--out-5); }
 .graph-svg .g-tm-over { stroke-width: 1.5; }
 .graph-svg .g-tm-over.c-in { stroke: var(--out-3); }
 .graph-svg .g-tm-over.c-ch1 { stroke: var(--scope-1); }
@@ -99,3 +101,10 @@
 .graph-svg .g-lane-read { fill: var(--out); font-size: 9.5px; font-variant-numeric: tabular-nums; }
 .graph-svg .g-lane-read.probe-1 { fill: var(--out-2); }
 .graph-svg .g-lane-read.probe-2 { fill: var(--out-3); }
+.graph-svg .g-lane-read.probe-3 { fill: var(--out-4); }
+.graph-svg .g-lane-read.probe-4 { fill: var(--out-5); }
+.graph-svg .g-lane-read.ch-1 { fill: var(--scope-1); }
+.graph-svg .g-lane-read.ch-2 { fill: var(--scope-2); }
+
+/* 実験室のタイミング(T387。graphLabTiming.ts)の縦軸の数字。段の名前の右に「700 mV」まで入るように小さく */
+.graph-svg .g-tick.g-tm-axis { font-size: 9px; }

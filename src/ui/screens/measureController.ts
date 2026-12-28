@@ -4,7 +4,7 @@ import { createEventMarks } from '../board/eventMarks';
 import { createFlowLayer } from '../board/flowLayer';
 import { flowSource } from '../board/flowModel';
 import { h } from '../dom';
-import { RENDERERS } from '../graphRenderers';
+import { drawGraphIn } from './graphDraw';
 import type { GraphGeometry } from '../graph';
 import { showBurnMarksAt } from '../graphMarks';
 import { keepLegendFocus, labGraphNote, labViewKey, reducedMotion, switchMarkKey } from './measureViewKey';
@@ -180,7 +180,7 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
   const drawGraph = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
     const scopeLines = opts.scope?.lines(status === 'fresh' && !liveAvailable() ? (measurement?.evaluation ?? null) : live, measurement?.evaluation ?? null); // オシロ(T257): いまの回路の評価から(盤を変えるとすぐ変わる)
     timing?.fit(opts.graphBody, scopeLines);
-    geometry = (RENDERERS[timing?.active() ? 'timing' : (opts.mode?.get() ?? 'wave')])(graphSvg, {
+    geometry = drawGraphIn(opts.graphBody, graphSvg, timing?.active() ? 'timing' : (opts.mode?.get() ?? 'wave'), {
       stage,
       target,
       issues: live?.issues ?? [],

@@ -59,6 +59,7 @@ src/
 | 8 節 UI: ショップ・部品カード・はじめの案内(8.7・8.12・8.13) | [`docs/arch/ui-shop.md`](arch/ui-shop.md) |
 | 8 節 UI: 実験室の入口・play 画面・設定・回路例・問題を作る(8.14 の前半) | [`docs/arch/ui-lab.md`](arch/ui-lab.md) |
 | 8 節 UI: 実験室のグラフの測定点・表示・音・鍵盤のパネル(8.14 の後半) | [`docs/arch/ui-lab-sound.md`](arch/ui-lab-sound.md) |
+| 8 節 UI: 実験室のタイミングチャート(8.14c) | [`docs/arch/ui-lab-timing.md`](arch/ui-lab-timing.md) |
 | 8 節 UI: 学ぶ(8.15) | [`docs/arch/ui-learn.md`](arch/ui-learn.md) |
 
 ## 9. 開発コマンド

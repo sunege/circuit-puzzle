@@ -36,7 +36,7 @@ export function feedBoardCounts(btn: GraphModeButton, board: BoardState): void {
   btn.setPens(board.parts.filter((p) => p.type === 'pen').length);
 }
 
-const MODES: readonly GraphMode[] = ['wave', 'xy', 'iv', 'spectrum', 'bode'];
+const MODES: readonly GraphMode[] = ['wave', 'timing', 'xy', 'iv', 'spectrum', 'bode'];
 
 export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButton {
   let count = 0;

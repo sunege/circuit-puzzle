@@ -99,10 +99,14 @@ export function createCompactPlay(o: CompactPlayOptions): CompactPlay {
   const fitBand = (): void => {
     const bandH = playing ? playGraphPx(o.tray.getBoundingClientRect().height, logic) : BAND_PX;
     graph.style.setProperty('--play-h', `${bandH}px`);
-    // タイミングチャートは切り抜かず、段の数で決まる高さ(timingToggle.ts が本体に書く)のまま中でスクロールする
-    const chartH = logic ? parseFloat(graphSvg.parentElement?.style.minHeight ?? '') : NaN;
-    if (chartH > 0) return void setSvg(Math.max(chartH, bandH), 0);
+    // タイミングチャートは切り抜かず、段の数で決まる高さ(timingToggle.ts が本体に書く)のまま中でスクロールする。
+    // 実験室のタイミング(T387。graphDraw.ts が高さを書く)も同じで、凡例は上へ隠す
+    const body = graphSvg.parentElement;
+    const labTiming = body?.classList.contains('timing-body') === true;
+    const chartH = parseFloat((labTiming ? body.style.getPropertyValue('--band-chart-h') : logic ? body?.style.minHeight : '') ?? '');
     const frames = graphSvg.querySelectorAll('.g-frame');
+    const chartTop = labTiming && frames.length > 0 ? bandGraphSize(bandH, 0, Number(frames[0].getAttribute('y')), 0).shift : 0;
+    if (chartH > 0) return void setSvg(Math.max(chartH, bandH + chartTop), chartTop);
     const svgH = graphSvg.viewBox.baseVal?.height ?? 0; // 枠の位置を求めたときの高さ(大きさを変えた直後は、いまの高さと違う)
     if (!on || big || frames.length === 0 || svgH === 0) return;
     const num = (el: Element, name: string): number => Number(el.getAttribute(name));

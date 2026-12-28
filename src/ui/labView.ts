@@ -36,10 +36,10 @@ export interface LabGraphView {
   ch: readonly [ChScale | null, ChScale | null];
 }
 
-/** グラフの種類。波形・XY(測定点が 2 つ以上)・I-V(トレーサーがあるとき。T293)・スペクトル・周波数特性(信号源が 1 つ以上)。 */
-export type GraphMode = 'wave' | 'xy' | 'iv' | 'spectrum' | 'bode';
+/** グラフの種類。波形・タイミング(信号ごとの段。T387)・XY(測定点が 2 つ以上)・I-V(トレーサーがあるとき。T293)・スペクトル・周波数特性(信号源が 1 つ以上)。 */
+export type GraphMode = 'wave' | 'timing' | 'xy' | 'iv' | 'spectrum' | 'bode';
 
-export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', iv: 'I-V', spectrum: 'スペクトル', bode: '周波数特性' };
+export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', timing: 'タイミング', xy: 'XY', iv: 'I-V', spectrum: 'スペクトル', bode: '周波数特性' };
 
 
 export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true, xySquare: false, xyHalf: 6, chAxis: 'out', ch: [null, null] };
