@@ -77,9 +77,8 @@ export const mountPlay: MountScreen = (root, store) => {
 
   const { header, hintButton, explainButton, settingsButton, filesButton, examplesButton, answerButton, measureCount, calcButton, coins, nextStage } = createPlayHeader(stage, store);
 
-  // 目標の帯: 短い目標を常に出し、「詳細」で全文をシートに(openGoal は下で決める)
-  const goalBar = createGoalBar(stage, () => openGoal());
-  const goal = goalBar.el;
+  // 目標の帯: 短い目標を常に出し、「詳細」で全文をシートに(openGoal は下で決める)。実験室は出さない
+  const goalBar = stage.lab ? null : createGoalBar(stage, () => openGoal());
   const { svg, fit, zoomOut, zoomIn, historyGroup, undo, redo, clear, toolButtons, helpButton, tools, corner, banner, ghost, board, setWarning } = createBoardTop(stage);
 
   // グラフ(折りたたみ可)。見出し行に「出力」ボタン(左)・測定の結果・開閉ボタン(右端)、その下にグラフ本体の svg
@@ -126,7 +125,7 @@ export const mountPlay: MountScreen = (root, store) => {
   const applyHold = (): void => evals.hold(knobHeld || moveHeld);
   const livePanel = stage.lab ? createLivePanel({ store, stage, svg, toast: (t) => banner.toast(t, 8000), onKnobDrag: (on) => ((knobHeld = on), applyHold()) }) : null; // 鍵盤のパネル(盤に鍵盤があるときだけ出る。T285)
   // 鍵盤のパネルは盤の後ろ。広い画面では左の列の盤の下に横長で入り(T290)、狭い画面は盤 → パネル → グラフ → トレイの 1 列
-  const main = h('div', { class: 'play-main' }, ...(exampleBar ? [exampleBar.el] : []), goal, board, ...(livePanel ? [livePanel.el] : []));
+  const main = h('div', { class: 'play-main' }, ...(exampleBar ? [exampleBar.el] : []), ...(goalBar ? [goalBar.el] : []), board, ...(livePanel ? [livePanel.el] : []));
   const side = h('div', { class: 'play-side sheet-dock' }, graph, trayEl);
   const screen: HTMLElement = h('div', { class: stage.lesson ? 'screen play lesson' : 'screen play' }, header, main, side);
   root.append(screen);
@@ -380,7 +379,7 @@ export const mountPlay: MountScreen = (root, store) => {
     compact.destroy();
     frame?.destroy();
     banner.destroy(), livePanel?.destroy(), csv?.destroy(), voice?.destroy(), puzzleHead?.destroy(), ampSound?.stop(), lab?.sweep.destroy(), answer?.destroy();
-    status.destroy(), goalBar.destroy();
+    status.destroy(), goalBar?.destroy();
     unsubscribe();
     exampleBar?.destroy();
     saver.destroy();

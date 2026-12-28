@@ -181,7 +181,7 @@ export function labStageFor(settings: LabSettings): StageDef {
     lab: true,
     ...(settings.noise ? { thermalNoise: true } : {}),
     title: '実験室',
-    goal: '部品を自由につないで、測定点の波形を見よう(判定はありません)。電池と信号源もトレイから置けます',
+    goal: '自由に回路を組んで波形を見る', // 目標の帯は出さない(盤を広くする)
     durationS,
     dtS: settings.dtS ?? labDtOf(durationS),
     judge: { type: 'waveform', tolerance: 0.05 },
