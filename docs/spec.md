@@ -57,6 +57,7 @@
 - 「ホームの見た目(フェーズ 3.73)」→ [`docs/spec/3.73-home-look.md`](spec/3.73-home-look.md)
 - 「小さい画面とタッチの操作(フェーズ 3.74)」→ [`docs/spec/3.74-touch-small-screen.md`](spec/3.74-touch-small-screen.md)
 - 「基本の面・基本ゲート・ラッチの集積回路(フェーズ 3.75)」→ [`docs/spec/3.75-basics-and-ics.md`](spec/3.75-basics-and-ics.md)
+- 「実験室のオシロスコープとタイミングチャート(フェーズ 3.76)」→ [`docs/spec/3.76-lab-scope-timing.md`](spec/3.76-lab-scope-timing.md)
 
 ## 素子仕様
 

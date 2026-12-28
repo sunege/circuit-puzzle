@@ -1,0 +1,804 @@
+diff --git a/src/ui/graph.ts b/src/ui/graph.ts
+index e27de56..df3f4c3 100644
+--- a/src/ui/graph.ts
++++ b/src/ui/graph.ts
+@@ -18,6 +18,8 @@ import { formatQuantity } from './format';
+ import { appendLegend, placeLegend, standardLegendItems } from './graphLegend';
+ import { appendLessonLegend, legendTop, lessonLegendLayout, styleSamples, TOP_BASE } from './graphLessonLegend';
+ import { timeWindow as labTimeWindow, voltToY, yToVolt } from './labView';
++import { chFraction, fitScale, gridRange } from './scopeScale';
++import type { ChScale } from './scopeScale';
+ import { appendGrid, appendRightAxis } from './graphGrid';
+ import { alignZeroAxes, autoRange } from './graphAxes';
+ import { graphProbes } from './graphProbes';
+@@ -26,7 +28,7 @@ import type { AutoRange, AxisSide } from './graphAxes';
+ import type { LabGraphView } from './labView';
+ import type { BodeInput } from './graphBode';
+ import { inputOutlines, type InputLine } from './graphInput';
+-import { appendScopeLines, scopePaths, scopeLegendItems, scopeRangeSeries, scopeTraces, type ScopeLine } from './graphScope';
++import { appendScopeLines, appendZeroMark, scopePaths, scopeLegendItems, scopeRangeSeries, scopeTraces, type ScopeLine } from './graphScope';
+ export { formatRippleSummary, rippleParts, rippleSummary } from './graphSummary';
+ export type { RippleSummary } from './graphSummary';
+ export { switchMarks } from './graphMarks';
+@@ -178,8 +180,18 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
+   const hideTarget = tv?.targetHidden === true;
+   const hideBand = tv?.bandHidden === true;
+   const inputShown = inp && !inp.hidden ? [inp.band.hi, inp.band.lo] : [];
+-  const scopes = scopeTraces(input.scopeLines, win, judgeZoom ? JUDGE_POINTS : N, stage.fastWave ? ENVELOPE_BINS : null); // オシロ(T257)
+-  inputShown.push(...scopeRangeSeries(scopes));
++  const scopes = scopeTraces(input.scopeLines, win, judgeZoom ? JUDGE_POINTS : N, stage.lab === true ? trace.envCols : stage.fastWave ? ENVELOPE_BINS : null); // オシロ(T257)
++const fitOf = (c: number): ChScale | null => {
++    const t = scopes.find((x) => x.ch === c);
++    if (!t) return null;
++    let a = Infinity;
++    let b = -Infinity;
++    for (const vs of rangeValues(t.series)) for (let i = 0; i < vs.length; i++) { a = Math.min(a, vs[i]); b = Math.max(b, vs[i]); }
++    return fitScale(a, b);
++  };
++  const chOf = (c: number): ChScale | null => (stage.lab === true && view?.chAxis === 'own' ? (view.ch[c] ?? fitOf(c)) : null);
++  inputShown.push(...scopeRangeSeries(scopes.filter((t) => !chOf(t.ch))));
++  const gridded = stage.lab === true && scopes.some((t) => !t.hidden && chOf(t.ch));
+   const shownOn = (side: AxisSide): ArrayLike<number>[] => [...onSide(outputs, side, pr.out), ...onSide(prevs, side, pr.out), ...onSide(lives, side, pr.live), ...(side === 'left' ? inputShown : [])].flatMap(rangeValues);
+   const rangeOf = (side: AxisSide, scale: number): AutoRange =>
+     autoRange({
+@@ -204,13 +216,17 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
+   // 右の mA の軸(混ぜた面だけ)。範囲と目盛りは電流の値だけから(0 を含む)
+   // 右の軸のプローブを全部隠したら、右の軸は出さない
+   let right = rightShown ? rangeOf('right', rightUnit.scale) : null;
+-  if (yTicks.length > 1 && voltDiv === null) {
++  if (gridded && voltDiv === null && unit.label === 'V') {
++    const g = gridRange(lo, hi);
++    ({ lo, hi } = g);
++    yTicks = Array.from({ length: 9 }, (_, i) => g.lo + i * g.div);
++  } else if (yTicks.length > 1 && voltDiv === null) {
+     // 目盛りの端まで軸を伸ばして、一番上・下の目盛りが枠内に収まるようにする
+     hi = Math.max(hi, yTicks[yTicks.length - 1]);
+     lo = Math.min(lo, yTicks[0]);
+   }
+   // 右の軸の 0 mA を左の 0 V の高さにそろえる
+-  if (right) ({ left: { lo, hi, ticks: yTicks, clip }, right } = alignZeroAxes({ lo, hi, ticks: yTicks, clip }, right, voltDiv !== null || judgeZoom));
++  if (right) ({ left: { lo, hi, ticks: yTicks, clip }, right } = alignZeroAxes({ lo, hi, ticks: yTicks, clip }, right, voltDiv !== null || judgeZoom || gridded));
+ 
+   const x0 = MARGIN.left;
+   const x1 = W - marginRight;
+@@ -222,7 +238,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
+   };
+   const lessonLayout = lessonLegend ? lessonLegendLayout(lessonInput, { x0, right: mixed ? x1 : W, firstLeft: input.legendLeft ?? 0, reserve: input.legendReserve ?? 0 }) : null;
+   // 標準の凡例(実験室は測定点ごと。5 項目が入らなければ折り返す。T184)。右の軸があれば枠の右端まで(単位「mA」に重ねない)
+-  const items = lessonLayout ? [] : standardLegendItems({ lab, labBand: labBands, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle }, targetToggle: tv && { hidden: tv.targetHidden, toggle: tv.toggleTarget }, bandToggle: tv && { hidden: tv.bandHidden, toggle: tv.toggleBand } }).concat(scopeLegendItems(scopes));
++  const items = lessonLayout ? [] : standardLegendItems({ lab, labBand: labBands, envelope: envBands !== null, band: tolerance !== null || ripple !== null, ripple: ripple !== null, measured: main !== null, previous: prev !== null, live: liveOk, probeLabels: outputs.map((_, p) => labelOf(p)), togglePrev: input.onTogglePrevious !== undefined, liveToggle, inputToggle: inp && { hidden: inp.hidden, toggle: inp.toggle }, targetToggle: tv && { hidden: tv.targetHidden, toggle: tv.toggleTarget }, bandToggle: tv && { hidden: tv.bandHidden, toggle: tv.toggleBand } }).concat(scopeLegendItems(scopes, (c) => chOf(c)?.div ?? null));
+   const legendRight = right || stage.lab === true ? x1 : W; // 実験室は出し隠しで凡例の折り返しが変わらないように
+   const stdLayout = lessonLayout ? null : placeLegend(items, x0, legendRight, input.legendLeft ?? 0, input.legendReserve ?? 0, stage.lab === true || stage.judge.type === 'logic'); // 論理はオシロ 2 本で切り替えボタンに届くので折り返す(T306)
+   const y1 = legendTop(lessonLayout?.rows ?? stdLayout?.rows ?? 1); // 上端
+@@ -243,7 +259,7 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
+ 
+   // 目盛り・格子(観測時間が 1 s 未満なら時間軸は ms。T92)
+   const inMs = stage.lab === true && stage.durationS < 1;
+-  appendGrid(svg, { x0, x1, y0, y1, H, lo, hi, yTicks, yFixed: voltDiv !== null, win, xAt: XT, inMs, unitLabel: unit.label, timeDiv: labZoom ? (view?.time?.div ?? null) : null });
++  appendGrid(svg, { x0, x1, y0, y1, H, lo, hi, yTicks, yFixed: voltDiv !== null || gridded, win, xAt: XT, inMs, unitLabel: unit.label, timeDiv: labZoom ? (view?.time?.div ?? null) : null });
+   // 右の軸の色は、出している右の測定点の 1 本目
+   const firstRight = (ps: ProbeSet): number => ps.desc.findIndex((_, p) => ps.side(p) === 'right' && !ps.hidden(p));
+   if (right) appendRightAxis(svg, { x1, y0, y1, lo: right.lo, hi: right.hi, ticks: right.ticks, unitLabel: rightUnit.label, probe: Math.max(0, firstRight(pr.out) >= 0 ? firstRight(pr.out) : firstRight(pr.live)) });
+@@ -311,7 +327,9 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
+   // オシロの線(出力の上)。演出の間は出力と同じく座標だけを返し、scope.ts が左から描く
+   const scopeY = (v: number): number => Math.min(y0, Math.max(y1, Y(v)));
+   const reserve = input.trace === 'reserve';
+-  if (!reserve) appendScopeLines(data, scopes, (series) => pts(series, 0, scopeY));
++  const chY = (c: number): ((v: number) => number) => { const sc = chOf(c); return sc ? (v) => Math.min(y0 + 4, Math.max(y1 - 4, y0 - (y0 - y1) * chFraction(sc, v))) : scopeY; };
++  if (!reserve) scopes.forEach((t) => appendScopeLines(data, [t], (series) => pts(series, 0, chY(t.ch))));
++  scopes.forEach((t) => { const sc = t.hidden ? null : chOf(t.ch); if (sc) appendZeroMark(svg, t.ch, x0, y0 - (y0 - y1) * chFraction(sc, 0), y0, y1); });
+   if (inp && !inp.hidden) data.append(...inputOutlines(inp.band, (series) => pts(series, 0))); // 入力の包絡線の輪郭(出力の上。塗りなし)
+   // 試しの線(点線)。測定の線の上に重ねる
+   lives.forEach((o, p) => {
+@@ -382,5 +400,5 @@ export function renderGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometr
+     return v === null ? null : { value: v * u.scale, unit: u.label };
+   };
+   const paths = tracePaths({ outputs, hidden: hide, xs: XS, yc: (p) => ycOf(p), envelope: banded });
+-  return { n: (banded || labBands) && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, scopePaths: reserve ? scopePaths(scopes, XS, scopeY) : undefined, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
++  return { n: (banded || labBands) && outputs[0] ? outputs[0].values.length * 2 : (outputs[0]?.values.length ?? N), paths, scopePaths: reserve ? scopes.flatMap((t) => scopePaths([t], XS, chY(t.ch))) : undefined, scopeFit: fitOf, xAt: XT, box: { x0, x1, y0, y1 }, win, yRange: { lo, hi }, yAt: (v) => voltToY(v, y0, y1, lo, hi), vAt: (y) => yToVolt(y, y0, y1, lo, hi), valueAt };
+ }
+diff --git a/src/ui/graphGeometry.ts b/src/ui/graphGeometry.ts
+index c7c88b8..7c14ef3 100644
+--- a/src/ui/graphGeometry.ts
++++ b/src/ui/graphGeometry.ts
+@@ -1,3 +1,4 @@
++import type { ChScale } from './scopeScale';
+ import type { Series, TimeWindow } from './graphRange';
+ 
+ /** グラフの線の上の 1 点の値(表示の単位。V か mA)。 */
+@@ -38,6 +39,7 @@ export interface GraphGeometry {
+   vAt(y: number): number;
+   /** プローブ p の出力の線の、時刻 t [s] での値(時刻の線の点に重ねる読み)。線がない・範囲の外・キャリアの面は null。 */
+   valueAt?(p: number, t: number): GraphReading | null;
++  scopeFit?(ch: 0 | 1): ChScale | null;
+   /** 段に分けたグラフ(T377)で、時刻の線の値(valueAt)を書く場所。測定点の順。text の左端と縦の中央。省略は書かない。 */
+   readouts?: { x: number; y: number }[];
+ }
+diff --git a/src/ui/graphIcons.ts b/src/ui/graphIcons.ts
+index be845c7..ebb9761 100644
+--- a/src/ui/graphIcons.ts
++++ b/src/ui/graphIcons.ts
+@@ -9,6 +9,7 @@ const path = (d: string, cls = ''): SVGElement => s('path', { d, class: cls });
+ const ICONS: Readonly<Record<GraphIconName, () => SVGElement[]>> = {
+   // グラフの種類(今の種類の絵をボタンに出す)
+   wave: () => [path('M2 12C4.5 3.5 9.5 3.5 12 12S19.5 20.5 22 12')],
++  timing: () => [path('M2 8H7V3H14V8H22M2 20H11V15H18V20H22')],
+   xy: () => [path('M12 2V22M2 12H22', 'gi-thin'), s('ellipse', { cx: 12, cy: 12, rx: 8.5, ry: 4.5, transform: 'rotate(-45 12 12)' })],
+   iv: () => [path('M4 3V20H21', 'gi-thin'), path('M5 18.5H11C15.5 18.5 17 13 18 5')],
+   spectrum: () => [path('M3 20H21', 'gi-thin'), path('M6 20V10M10 20V4M14 20V13M18 20V16', 'gi-bold')],
+diff --git a/src/ui/graphLabTiming.ts b/src/ui/graphLabTiming.ts
+new file mode 100644
+index 0000000..b8fad90
+--- /dev/null
++++ b/src/ui/graphLabTiming.ts
+@@ -0,0 +1,148 @@
++// 実験室のタイミングチャート(試作)。信号ごとに段を並べ、時間軸は共有、縦軸は段ごとに自動。
++import { readProbe } from '../sim/probe';
++import type { Evaluation } from '../stages/evaluate';
++import { s } from './board/svg';
++import type { GraphGeometry, GraphInput } from './graph';
++import { seriesValueAt } from './graphGeometry';
++import { fmtTick } from './graphGrid';
++import { niceTicks } from './graphAxis';
++import { envelopePoints, envSeries, rangeValues } from './graphLab';
++import { appendLegend, placeLegend, standardLegendItems } from './graphLegend';
++import { legendTop } from './graphLessonLegend';
++import { switchMarks } from './graphMarks';
++import { tracePaths } from './graphPaths';
++import { graphProbes } from './graphProbes';
++import type { Series } from './graphRange';
++import { scopeLegendItems, scopePaths, scopeTraces } from './graphScope';
++import { appendDataLayer } from './graphClip';
++import { bitCells, bitRuns, laneRange } from './labTimingModel';
++import { showBits, timeWindow } from './labView';
++import { pointKey } from './tester';
++
++export const LAB_LANE = { label: 72, right: 10, axis: 18, min: 24, pad: 4, cell: 16 } as const;
++const MIN_SPAN_V = 0.02;
++const MIN_SPAN_A = 0.02e-3;
++
++interface Lane { name: string; cls: string; label: string; probe: number | null; ch: 0 | 1 | null; volt: boolean; solid: Series | null; live: Series | null; ghost: boolean; raw: { times: ArrayLike<number>; values: ArrayLike<number> } | null }
++
++export function labLaneCount(input: GraphInput): number {
++  const pr = graphProbes({ stage: input.stage, measured: input.measured, live: input.live, view: input.labView, toggles: true });
++  const ps = input.measured ? pr.out : pr.live;
++  return ps.desc.filter((_, p) => !ps.hidden(p)).length + scopeTraces(input.scopeLines, { t0: 0, t1: 1 }, 2).filter((t) => !t.hidden).length;
++}
++export const labTimingMinHeight = (lanes: number, rows = 2): number => legendTop(rows) + LAB_LANE.axis + LAB_LANE.min * Math.max(1, lanes);
++
++export function renderLabTimingGraph(svg: SVGSVGElement, input: GraphInput): GraphGeometry {
++  const { stage, measured, issues } = input;
++  const d = stage.durationS;
++  const view = input.labView!;
++  const W = svg.clientWidth || 360;
++  const H = svg.clientHeight || 200;
++  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
++  svg.replaceChildren();
++  const reserve = input.trace === 'reserve';
++  const ghost = input.trace === 'ghost';
++  const win = reserve ? { t0: 0, t1: d } : timeWindow(view, d);
++  const x0 = LAB_LANE.label + 2;
++  const x1 = W - LAB_LANE.right;
++  const cols = Math.max(2, Math.round(x1 - x0));
++  const pr = graphProbes({ stage, measured, live: input.live, view, toggles: true });
++  const lv = input.live;
++  const liveOk = lv != null && lv.sim != null && issues.length === 0 && lv.judge?.short !== true;
++  const liveOn = liveOk && input.hideLive !== true;
++  const seriesOf = (ev: Evaluation | null | undefined, p: number): Series | null => (ev?.sim && ev.probes[p] ? envSeries(ev.sim.times, readProbe(ev.sim, ev.probes[p]), win, cols) : null);
++  const rawOf = (ev: Evaluation | null | undefined, p: number) => (ev?.sim && ev.probes[p] ? { times: ev.sim.times, values: readProbe(ev.sim, ev.probes[p]) } : null);
++  const set = measured ? pr.out : pr.live;
++  const lanes: Lane[] = set.desc.flatMap((desc, p): Lane[] => {
++    if (set.hidden(p)) return [];
++    const lp = liveOn ? pr.live.desc.findIndex((l) => l.label === desc.label) : -1;
++    return [{ name: desc.label, cls: `probe-${p}`, label: `c-probe-${p}`, probe: p, ch: null, volt: desc.kind === 'voltage', solid: seriesOf(measured, p), live: lp >= 0 ? seriesOf(lv, lp) : null, ghost, raw: lp >= 0 ? rawOf(lv, lp) : rawOf(measured, p) }];
++  });
++  const traces = scopeTraces(input.scopeLines, win, cols, cols);
++  for (const t of traces) {
++    if (t.hidden) continue;
++    const line = input.scopeLines!.find((l) => l.ch === t.ch)!;
++    const node = line.evaluation.pointNodes?.[pointKey(line.point)];
++    const sim = line.evaluation.sim;
++    lanes.push({ name: `CH${t.ch + 1}`, cls: `ch-${t.ch + 1}`, label: `c-ch${t.ch + 1}`, probe: null, ch: t.ch, volt: true, solid: t.series, live: null, ghost: t.faded, raw: sim && node !== undefined ? { times: sim.times, values: sim.voltages[node] } : null });
++  }
++  const items = standardLegendItems({ lab: true, band: false, ripple: false, measured: measured !== null, live: liveOk, probeLabels: pr.out.desc.map((x) => x.label), liveToggle: input.onToggleLive && { hidden: input.hideLive === true, toggle: input.onToggleLive } }).concat(scopeLegendItems(traces));
++  const layout = placeLegend(items, 4, W, 0, 0, true);
++  const top = legendTop(layout.rows);
++  const lh = Math.max(LAB_LANE.min, (H - top - LAB_LANE.axis) / Math.max(1, lanes.length));
++  const bottom = top + lh * lanes.length;
++  const span = Math.max(1e-12, win.t1 - win.t0);
++  const XT = (t: number): number => x0 + ((x1 - x0) * (t - win.t0)) / span;
++  const XS = (se: Series, i: number): number => XT(se.t0 + ((se.t1 - se.t0) * i) / Math.max(1, se.values.length - 1));
++  const bits = showBits(view, input.board);
++  const ranges = lanes.map((l) => laneRange([l.solid, l.live].flatMap((x) => (x ? rangeValues(x) : [])), l.volt ? MIN_SPAN_V : MIN_SPAN_A, bits && l.volt));
++  const yIn = (i: number) => (v: number): number => {
++    const r = ranges[i];
++    const b = top + lh * (i + 1) - LAB_LANE.pad;
++    return b - ((lh - 2 * LAB_LANE.pad) * (v - r.lo)) / (r.hi - r.lo);
++  };
++  // 0・1 の区間
++  const volts = lanes.map((l, i) => ({ l, i })).filter((e) => e.l.volt && e.l.raw);
++  const t00 = performance.now();
++  svg.setAttribute('data-t0', String(t00));
++  const bc = bits && !reserve ? bitCells(volts.map((e) => bitRuns(e.l.raw!.times, e.l.raw!.values, win)), win, (LAB_LANE.cell / (x1 - x0)) * span) : null;
++  (window as unknown as { __bitMs: number }).__bitMs = performance.now() - t00;
++  bc?.spans.forEach((sp, k) => { if (k % 2 === 1) svg.append(s('rect', { class: 'g-tm-band', x: XT(sp.t0), y: top, width: XT(sp.t1) - XT(sp.t0), height: bottom - top })); });
++  const inMs = d < 1;
++  const ticks = niceTicks(win.t0 * (inMs ? 1e3 : 1), win.t1 * (inMs ? 1e3 : 1), 5).filter((v) => v >= win.t0 * (inMs ? 1e3 : 1) - 1e-9 && v <= win.t1 * (inMs ? 1e3 : 1) + 1e-9);
++  const grid = s('g', { class: 'g-grid' });
++  ticks.forEach((v) => grid.append(s('line', { class: 'g-line v', x1: XT(v / (inMs ? 1e3 : 1)), x2: XT(v / (inMs ? 1e3 : 1)), y1: top, y2: bottom })));
++  svg.append(grid);
++  for (let i = 1; i < lanes.length; i++) svg.append(s('line', { class: 'g-tm-lane', x1: x0, x2: x1, y1: top + lh * i, y2: top + lh * i }));
++  const data = appendDataLayer(svg, { x0, x1, y0: bottom, y1: top });
++  const pts = (se: Series, y: (v: number) => number): string => (envelopePoints(se, (i) => XS(se, i), y) ?? []).join(' ');
++  lanes.forEach((l, i) => {
++    if (l.solid && !reserve) data.append(s('polyline', { class: l.ch === null ? `g-out ${l.cls}${l.ghost ? ' ghost' : ''}` : `g-scope ${l.cls}${l.ghost ? ' faded' : ''}`, points: pts(l.solid, yIn(i)) }));
++    if (l.live) data.append(s('polyline', { class: `g-live ${l.cls}`, points: pts(l.live, yIn(i)) }));
++  });
++  bc?.cells.forEach((cells, k) => {
++    const { i } = volts[k];
++    const cy = top + lh * i + lh / 2;
++    for (const c of cells) svg.append(s('g', { class: `g-tm-cell tone-${c.text === '?' ? 'undecided' : 'plain'} kind-in` }, s('rect', { class: 'g-tm-chip', x: XT(c.t) - 7, y: cy - 8, width: 14, height: 16, rx: 4 }), s('text', { class: 'g-tm-num', x: XT(c.t), y: cy, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, c.text)));
++  });
++  for (const m of switchMarks(stage, input.board)) {
++    const x = XT(m.t);
++    if (x >= x0 && x <= x1) svg.append(s('line', { class: 'g-switch', x1: x, x2: x, y1: top, y2: bottom }));
++  }
++  svg.append(s('rect', { class: 'g-frame', x: x0, y: top, width: x1 - x0, height: bottom - top }));
++  const tall = lh >= 34;
++  lanes.forEach((l, i) => {
++    const cy = top + lh * i + lh / 2;
++    svg.append(s('text', { class: `g-tm-label ${l.label}`, x: 4, y: tall ? cy - 6 : cy, 'text-anchor': 'start', 'dominant-baseline': 'central' }, l.name));
++    const small = l.volt && Math.max(Math.abs(ranges[i].hi), Math.abs(ranges[i].lo)) < 1;
++    const k = l.volt && !small ? 1 : 1e3;
++    const unit = l.volt ? (small ? 'mV' : 'V') : 'mA';
++    const f = (v: number): string => String(Number((v * k).toPrecision(2)));
++    svg.append(s('text', { class: 'g-tick', x: x0 - 3, y: top + lh * i + 8, 'text-anchor': 'end', 'dominant-baseline': 'central' }, `${f(ranges[i].hi)} ${unit}`), s('text', { class: 'g-tick', x: x0 - 3, y: top + lh * (i + 1) - 6, 'text-anchor': 'end', 'dominant-baseline': 'central' }, f(ranges[i].lo)));
++  });
++  ticks.forEach((v, k) => { const x = XT(v / (inMs ? 1e3 : 1)); svg.append(s('text', { class: 'g-tick', x, y: bottom + 12, 'text-anchor': k === ticks.length - 1 && x > x1 - 12 ? 'end' : 'middle' }, `${fmtTick(v)}${k === ticks.length - 1 ? (inMs ? ' ms' : ' s') : ''}`)); });
++  if (issues.length > 0) svg.append(s('text', { class: 'g-issue', x: (x0 + x1) / 2, y: (top + bottom) / 2, 'text-anchor': 'middle' }, issues[0]));
++  const onToggle = input.onToggleProbe;
++  appendLegend(svg, items, 4, W, 0, 0, { hidden: pr.out.hidden, toggle: onToggle && ((p) => onToggle(p, pr.out.current(p))) }, layout);
++
++  const laneOf = (p: number): number => lanes.findIndex((l) => l.probe === p);
++  const outs = set.desc.map((_, p) => lanes[laneOf(p)]?.solid ?? null);
++  const paths = tracePaths({ outputs: outs.map((o) => o ?? { t0: 0, t1: 0, values: new Float64Array(0) }), hidden: (p) => laneOf(p) < 0, xs: XS, yc: (p) => yIn(laneOf(p)), envelope: false });
++  const chLane = (ch: number): number => lanes.findIndex((l) => l.ch === ch);
++  return {
++    n: cols,
++    paths: ghost ? paths.map(() => new Float64Array(0)) : paths,
++    scopePaths: reserve ? traces.filter((t) => !t.hidden).flatMap((t) => scopePaths([t], XS, yIn(chLane(t.ch)))) : undefined,
++    xAt: XT,
++    box: { x0, x1, y0: bottom, y1: top },
++    win,
++    yAt: () => top,
++    vAt: () => 0,
++    valueAt: (p, t) => {
++      const l = p < set.desc.length ? lanes[laneOf(p)] : lanes[chLane(p - set.desc.length)];
++      const v = l?.solid && !reserve ? seriesValueAt(l.solid, Math.min(l.solid.t1, Math.max(l.solid.t0, t))) : null;
++      return v === null || !l ? null : l.volt ? { value: v, unit: 'V' } : { value: v * 1e3, unit: 'mA' };
++    },
++    readouts: tall ? [...set.desc.map((_, p) => laneOf(p)), chLane(0), chLane(1)].map((i) => (i < 0 ? { x: -99, y: -99 } : { x: 4, y: top + lh * i + lh / 2 + 7 })) : undefined,
++  };
++}
+diff --git a/src/ui/graphRenderers.ts b/src/ui/graphRenderers.ts
+index 279e4cd..365be14 100644
+--- a/src/ui/graphRenderers.ts
++++ b/src/ui/graphRenderers.ts
+@@ -5,6 +5,7 @@ import { renderBodeGraph } from './graphBode';
+ import { renderIvGraph } from './graphIv';
+ import { renderLaneGraph } from './graphLanes';
+ import { renderSpectrumGraph } from './graphSpectrum';
++import { renderLabTimingGraph } from './graphLabTiming';
+ import { renderTimingGraph } from './graphTiming';
+ import { renderXyGraph } from './graphXy';
+ import { canLanes } from './laneModel';
+@@ -12,4 +13,4 @@ import { canLanes } from './laneModel';
+ /** 波形のグラフ。測定点が 3 つ以上の波形の面は OUT ごとの段に分ける(T377)。 */
+ export const renderWaveGraph = (svg: SVGSVGElement, input: GraphInput): GraphGeometry => (canLanes(input.stage) ? renderLaneGraph : renderGraph)(svg, input);
+ 
+-export const RENDERERS = { wave: renderWaveGraph, xy: renderXyGraph, iv: renderIvGraph, spectrum: renderSpectrumGraph, bode: renderBodeGraph, timing: renderTimingGraph } as const;
++export const RENDERERS = { wave: renderWaveGraph, xy: renderXyGraph, iv: renderIvGraph, spectrum: renderSpectrumGraph, bode: renderBodeGraph, timing: renderTimingGraph, labTiming: renderLabTimingGraph } as const;
+diff --git a/src/ui/graphScope.ts b/src/ui/graphScope.ts
+index 6b9ac5d..f2a0f68 100644
+--- a/src/ui/graphScope.ts
++++ b/src/ui/graphScope.ts
+@@ -3,7 +3,8 @@ import type { GridPoint } from '../board/model';
+ import type { Evaluation } from '../stages/evaluate';
+ import { s } from './board/svg';
+ import type { ScopePath } from './graphGeometry';
+-import { legendLine } from './graphLegend';
++import { legendLine, textWidth } from './graphLegend';
++import { formatDiv } from './labView';
+ import type { LegendItem } from './graphLegend';
+ import { tracePaths } from './graphPaths';
+ import type { Series, TimeWindow } from './graphRange';
+@@ -50,8 +51,8 @@ export const scopeRangeSeries = (traces: readonly ScopeTrace[]): Series[] => sho
+ export const scopeLabel = (ch: ScopeChannel): string => `オシロ${ch + 1}`;
+ 
+ /** 凡例の「オシロ1」「オシロ2」(線があるチャンネルだけ。押して出し隠し)。 */
+-export function scopeLegendItems(traces: readonly ScopeTrace[]): LegendItem[] {
+-  return traces.map((t) => ({
++export function scopeLegendItems(traces: readonly ScopeTrace[], divOf: (ch: number) => number | null = () => null): LegendItem[] {
++  return traces.map((t) => withDiv(divOf(t.ch), {
+     sample: legendLine(`g-scope ch-${t.ch + 1}`),
+     text: scopeLabel(t.ch),
+     width: 46,
+@@ -74,3 +75,19 @@ export function appendScopeLines(svg: SVGElement, traces: readonly ScopeTrace[],
+     svg.append(s('polyline', { class: `g-scope ch-${t.ch + 1}${t.faded ? ' faded' : ''}`, points: pts(t.series).join(' ') }));
+   }
+ }
++
++/** 縦軸を分けたチャンネルは、凡例に目盛りの大きさを足す。 */
++function withDiv(div: number | null, it: LegendItem): LegendItem {
++  if (div === null) return it;
++  const text = `${it.text} ${formatDiv(div, 'V')}`;
++  const short = `${it.short} ${formatDiv(div, 'V').replace('/div', '')}`;
++  return { ...it, text, width: textWidth(text) + 4, short, shortWidth: textWidth(short) + 4 };
++}
++
++/** 縦軸を分けたチャンネルの 0 V の高さの印(枠の左端の番号つきの三角)。枠の外なら端に寄せて矢印。 */
++export function appendZeroMark(svg: SVGElement, ch: ScopeChannel, x0: number, y: number, y0: number, y1: number): void {
++  const at = Math.min(y0 - 6, Math.max(y1 + 6, y));
++  const x = x0 + ch * 16;
++  const out = y < y1 ? '↑' : y > y0 ? '↓' : '';
++  svg.append(s('g', { class: `g-ch-zero ch-${ch + 1}` }, s('path', { d: `M${x} ${at - 6}h9l5 6l-5 6h-9z` }), s('text', { x: x + 5, y: at, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, out || String(ch + 1))));
++}
+diff --git a/src/ui/labTimingModel.test.ts b/src/ui/labTimingModel.test.ts
+new file mode 100644
+index 0000000..27ccd8b
+--- /dev/null
++++ b/src/ui/labTimingModel.test.ts
+@@ -0,0 +1,22 @@
++import { describe, expect, it } from 'vitest';
++import { bitCells, bitRuns, laneRange } from './labTimingModel';
++import { gridRange } from './scopeScale';
++const N = 4001; const t = Float64Array.from({ length: N }, (_, i) => (i * 4) / (N - 1));
++const sq = (hz: number, tau = 0) => { let v = 0; return Float64Array.from(t, (x) => { const w = (x * hz) % 1 < 0.5 ? 5 : 0; v = tau ? v + (w - v) * (0.001 / tau) : w; return v; }); };
++const win = { t0: 0, t1: 4 };
++const min = (16 / 300) * 4;
++const show = (vs: Float64Array[]) => bitCells(vs.map((v) => bitRuns(t, v, win)), win, min).cells.map((c) => c.map((x) => `${x.text}@${x.t.toFixed(2)}`).join(' '));
++describe('proto', () => {
++  it('cells', () => {
++    const out = {
++      ab: show([sq(0.25), sq(0.5), sq(0.5, 0.02)]),
++      fast: show([sq(20), sq(0.5)]),
++      sine: show([Float64Array.from(t, (x) => 4.5 + 4.5 * Math.sin(2 * Math.PI * 0.5 * x))]),
++      flat: show([Float64Array.from(t, () => 0)]),
++      ranges: [laneRange([[0, 1e-7]], 0.02, false), laneRange([[8.9, 9.1]], 0.02, false), laneRange([[0, 0]], 0.02, true), laneRange([[-0.01, 0.01]], 0.02, false)],
++      grid: [[0, 9.9], [-5.2, 10], [0, 5.5], [-0.011, 0.011], [-12, 12], [0, 60], [0.05, 0.95]].map(([a, b]) => ({ a, b, ...gridRange(a, b) })),
++    };
++    console.log(JSON.stringify(out, null, 1));
++    for (const g of out.grid) { expect(g.lo).toBeLessThanOrEqual(g.a + 1e-9); expect(g.hi).toBeGreaterThanOrEqual(g.b - 1e-9); }
++  });
++});
+diff --git a/src/ui/labTimingModel.ts b/src/ui/labTimingModel.ts
+new file mode 100644
+index 0000000..5e0af84
+--- /dev/null
++++ b/src/ui/labTimingModel.ts
+@@ -0,0 +1,74 @@
++// 実験室のタイミングチャート(試作)の模型。純粋。段ごとの縦の範囲と、0・1 の数字を置く区間を決める。
++import { logicBit } from '../judge/judge';
++import type { TimeWindow } from './graphRange';
++
++export type BitText = '0' | '1' | '?';
++/** 0・1 の状態が続く区間。 */
++export interface BitRun { t0: number; t1: number; text: BitText }
++export interface BitCell { t: number; text: BitText }
++
++const textOf = (v: number): BitText => {
++  const b = logicBit(v);
++  return b === null ? '?' : (String(b) as BitText);
++};
++
++/** 窓の中の電圧の列を、状態が続く区間に分ける。 */
++export function bitRuns(times: ArrayLike<number>, values: ArrayLike<number>, win: TimeWindow): BitRun[] {
++  const out: BitRun[] = [];
++  const n = Math.min(times.length, values.length);
++  for (let i = 0; i < n; i++) {
++    if (times[i] < win.t0 || times[i] > win.t1) continue;
++    const text = textOf(values[i]);
++    const last = out[out.length - 1];
++    if (last && last.text === text) last.t1 = times[i];
++    else {
++      if (last) last.t1 = times[i];
++      out.push({ t0: last ? times[i] : win.t0, t1: times[i], text });
++    }
++  }
++  if (out.length > 0) out[out.length - 1].t1 = win.t1;
++  return out;
++}
++
++/** 全部の段の状態が変わらない区間のうち、幅が minS 以上のもの。 */
++export function commonSpans(runs: readonly BitRun[][], win: TimeWindow, minS: number): TimeWindow[] {
++  const edges = [win.t0, ...runs.flatMap((r) => r.slice(1).map((x) => x.t0)), win.t1].sort((a, b) => a - b);
++  const out: TimeWindow[] = [];
++  for (let i = 1; i < edges.length; i++) if (edges[i] - edges[i - 1] >= minS) out.push({ t0: edges[i - 1], t1: edges[i] });
++  return out;
++}
++
++/** 段ごとの数字の置き場所。そろう区間の中央に置き、そこに入らなかった長い区間は、その区間の中央に置く。 */
++export function bitCells(runs: readonly BitRun[][], win: TimeWindow, minS: number): { spans: TimeWindow[]; cells: BitCell[][] } {
++  const spans = commonSpans(runs, win, minS);
++  const cells = runs.map((lane) => {
++    const got: BitCell[] = [];
++    let s = 0;
++    for (const run of lane) {
++      const before = got.length;
++      while (s < spans.length && spans[s].t1 <= run.t1 + 1e-12) {
++        if (spans[s].t0 >= run.t0 - 1e-12) got.push({ t: (spans[s].t0 + spans[s].t1) / 2, text: run.text });
++        s++;
++      }
++      if (got.length === before && run.t1 - run.t0 >= minS) got.push({ t: (run.t0 + run.t1) / 2, text: run.text });
++    }
++    return got;
++  });
++  return { spans, cells };
++}
++
++/** 段の縦の範囲(内部値)。0 を含め、狭すぎれば minSpan まで広げる。logic なら 0〜5 V を含める。 */
++export function laneRange(values: readonly ArrayLike<number>[], minSpan: number, logic: boolean): { lo: number; hi: number } {
++  let lo = 0;
++  let hi = logic ? 5 : 0;
++  for (const s of values) for (let i = 0; i < s.length; i++) {
++    if (s[i] < lo) lo = s[i];
++    if (s[i] > hi) hi = s[i];
++  }
++  if (hi - lo < minSpan) {
++    if (lo === 0) hi = minSpan;
++    else if (hi === 0) lo = -minSpan;
++    else { const c = (lo + hi) / 2; lo = c - minSpan / 2; hi = c + minSpan / 2; }
++  }
++  return { lo, hi };
++}
+diff --git a/src/ui/labView.ts b/src/ui/labView.ts
+index 503ae3d..d7de262 100644
+--- a/src/ui/labView.ts
++++ b/src/ui/labView.ts
+@@ -1,5 +1,13 @@
+ // 実験室のグラフの表示の状態(T125〜T127)。純粋。実験室を開いている間だけ覚える(セーブしない)。
+ 
++import type { BoardState } from '../board/model';
++import { isGateType } from '../board/gates';
++import { isLatchType } from '../board/latches';
++import type { ChScale } from './scopeScale';
++
++/** 0・1 の数字を出すか。 */
++export const showBits = (view: LabGraphView, board: BoardState | undefined): boolean => view.bits ?? (board?.parts.some((p) => isGateType(p.type) || isLatchType(p.type)) ?? false);
++
+ export interface LabGraphView {
+   /** 測定点の並び(probeLabels)ごと。足りなければ false とみなす。T125。電流計の電流には使わない */
+   hidden: readonly boolean[];
+@@ -28,15 +36,21 @@ export interface LabGraphView {
+   xySquare: boolean;
+   /** T299。縦横をそろえたときの半分の範囲 [V]。XY_HALVES の 5 段 */
+   xyHalf: number;
++  /** 0・1 の数字。null = 自動(盤に論理の部品があれば出す) */
++  bits: boolean | null;
++  /** オシロの縦軸。out = OUT と同じ軸、own = CH ごと */
++  chAxis: 'out' | 'own';
++  /** CH ごとの目盛りと位置。null = 自動(線に合わせる)。chAxis が out の間も覚えておく */
++  ch: readonly [ChScale | null, ChScale | null];
+ }
+ 
+ /** グラフの種類。波形・XY(測定点が 2 つ以上)・I-V(トレーサーがあるとき。T293)・スペクトル・周波数特性(信号源が 1 つ以上)。 */
+-export type GraphMode = 'wave' | 'xy' | 'iv' | 'spectrum' | 'bode';
++export type GraphMode = 'timing' | 'wave' | 'xy' | 'iv' | 'spectrum' | 'bode';
+ 
+-export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', xy: 'XY', iv: 'I-V', spectrum: 'スペクトル', bode: '周波数特性' };
++export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', timing: 'タイミング', xy: 'XY', iv: 'I-V', spectrum: 'スペクトル', bode: '周波数特性' };
+ 
+ 
+-export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true, xySquare: false, xyHalf: 6 };
++export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true, xySquare: false, xyHalf: 6, bits: null, chAxis: 'out', ch: [null, null] };
+ 
+ /** XY を選べるか(T294): 電圧の測定点が 2 つ以上、または 電圧が 1 つ以上で電流計が 1 つ以上。 */
+ export const xyAvailable = (probeCount: number, currentCount = 0): boolean => probeCount >= 2 || (probeCount >= 1 && currentCount >= 1);
+diff --git a/src/ui/puzzleView.ts b/src/ui/puzzleView.ts
+index 83c4caf..038cd9d 100644
+--- a/src/ui/puzzleView.ts
++++ b/src/ui/puzzleView.ts
+@@ -17,5 +17,5 @@ export function canViewPuzzle(stage: StageDef): boolean {
+ 
+ /** 「オシロ」を出す面(T257): canViewPuzzle の面と、ブラックボックス(T257)・論理の判定(T306)のパズルの面(左の軸が電圧なら)。 */
+ export function canScope(stage: StageDef): boolean {
+-  return canViewPuzzle(stage) || (puzzleVoltAxis(stage) && (isBlackBoxStage(stage) || stage.judge.type === 'logic'));
++  return stage.lab === true || canViewPuzzle(stage) || (puzzleVoltAxis(stage) && (isBlackBoxStage(stage) || stage.judge.type === 'logic'));
+ }
+diff --git a/src/ui/scopeScale.ts b/src/ui/scopeScale.ts
+new file mode 100644
+index 0000000..ae2a93d
+--- /dev/null
++++ b/src/ui/scopeScale.ts
+@@ -0,0 +1,36 @@
++// オシロのチャンネルごとの縦軸(試作)。純粋。
++import { VOLT_DIVS, VOLT_GRID } from './labView';
++
++/** チャンネルの縦軸。div = 1 目盛りの電圧、pos = 0 V の位置(画面の中央から何目盛り上か)。 */
++export interface ChScale { div: number; pos: number }
++
++const HALF = VOLT_GRID / 2;
++const DIVS: readonly number[] = [...VOLT_DIVS, 10, 20, 50, 100, 200, 500, 1000];
++
++/** lo〜hi が収まる 8 目盛りの範囲(1 目盛りは 1-2-5。中央は目盛りの倍数)。 */
++export function gridRange(lo: number, hi: number): { lo: number; hi: number; div: number } {
++  const top = DIVS[DIVS.length - 1];
++  for (const div of DIVS) {
++    const c = Math.round((lo + hi) / 2 / div) * div;
++    const eps = div * 1e-6;
++    if (lo >= c - HALF * div - eps && hi <= c + HALF * div + eps) return { lo: c - HALF * div, hi: c + HALF * div, div };
++  }
++  return { lo: -HALF * top, hi: HALF * top, div: top };
++}
++
++/** 線が収まるチャンネルの縦軸(CH の [＋] を最初に押したとき)。 */
++export function fitScale(lo: number, hi: number): ChScale {
++  const r = gridRange(lo, hi);
++  return { div: Math.min(r.div, VOLT_DIVS[VOLT_DIVS.length - 1]), pos: -Math.round((r.lo + r.hi) / 2 / r.div) + 0 };
++}
++
++/** 電圧 v の、枠の下端を 0・上端を 1 とした高さ。 */
++export const chFraction = (c: ChScale, v: number): number => (v / c.div + c.pos + HALF) / VOLT_GRID;
++
++/** 目盛りを 1 段細かく(+1)・粗く(−1)。画面の中央の電圧を保つ。端では同じ参照。 */
++export function zoomScale(c: ChScale, dir: 1 | -1): ChScale {
++  const div = VOLT_DIVS[VOLT_DIVS.findIndex((d) => Math.abs(d - c.div) < d * 1e-6) - dir];
++  return div === undefined ? c : { div, pos: Math.round((c.pos * c.div) / div) + 0 };
++}
++export const POS_MAX = 20;
++export const moveScale = (c: ChScale, dir: 1 | -1): ChScale => ({ ...c, pos: Math.max(-POS_MAX, Math.min(POS_MAX, c.pos + dir)) });
+diff --git a/src/ui/screens/compactPlay.ts b/src/ui/screens/compactPlay.ts
+index 917116f..c14a43c 100644
+--- a/src/ui/screens/compactPlay.ts
++++ b/src/ui/screens/compactPlay.ts
+@@ -100,8 +100,10 @@ export function createCompactPlay(o: CompactPlayOptions): CompactPlay {
+     const bandH = playing ? playGraphPx(o.tray.getBoundingClientRect().height, logic) : BAND_PX;
+     graph.style.setProperty('--play-h', `${bandH}px`);
+     // タイミングチャートは切り抜かず、段の数で決まる高さ(timingToggle.ts が本体に書く)のまま中でスクロールする
+-    const chartH = logic ? parseFloat(graphSvg.parentElement?.style.minHeight ?? '') : NaN;
+-    if (chartH > 0) return void setSvg(Math.max(chartH, bandH), 0);
++    const chartH = logic || graphSvg.parentElement?.classList.contains('timing-body') ? parseFloat(graphSvg.parentElement?.style.minHeight ?? '') : NaN;
++    // 実験室のタイミングは凡例を上へ隠し、段だけを中でスクロールする
++    const chartTop = logic ? 0 : Number(graphSvg.querySelector('.g-frame')?.getAttribute('y') ?? 3) - 3;
++    if (chartH > 0) return void setSvg(Math.max(chartH, bandH + chartTop), chartTop);
+     const frames = graphSvg.querySelectorAll('.g-frame');
+     const svgH = graphSvg.viewBox.baseVal?.height ?? 0; // 枠の位置を求めたときの高さ(大きさを変えた直後は、いまの高さと違う)
+     if (!on || big || frames.length === 0 || svgH === 0) return;
+diff --git a/src/ui/screens/graphModeButton.ts b/src/ui/screens/graphModeButton.ts
+index 35d6ed5..bc3843a 100644
+--- a/src/ui/screens/graphModeButton.ts
++++ b/src/ui/screens/graphModeButton.ts
+@@ -36,7 +36,7 @@ export function feedBoardCounts(btn: GraphModeButton, board: BoardState): void {
+   btn.setPens(board.parts.filter((p) => p.type === 'pen').length);
+ }
+ 
+-const MODES: readonly GraphMode[] = ['wave', 'xy', 'iv', 'spectrum', 'bode'];
++const MODES: readonly GraphMode[] = ['wave', 'timing', 'xy', 'iv', 'spectrum', 'bode'];
+ 
+ export function createGraphModeButton(o: LabViewControlsOptions): GraphModeButton {
+   let count = 0;
+diff --git a/src/ui/screens/labGraphTools.ts b/src/ui/screens/labGraphTools.ts
+index d19beee..b89a14a 100644
+--- a/src/ui/screens/labGraphTools.ts
++++ b/src/ui/screens/labGraphTools.ts
+@@ -1,5 +1,6 @@
+ // 実験室のグラフまわり(表示の状態・拡大の再計算・周波数特性・見出しのボタン)を組む(play.ts の行数のため分けた)。
+ import type { StageDef } from '../../stages/types';
++import type { ChScale } from '../scopeScale';
+ import type { GraphMode } from '../labView';
+ import type { BoardState } from '../../board/model';
+ import { createLabHeadButtons } from './labHeadButtons';
+@@ -24,6 +25,7 @@ export interface LabGraphToolsOptions {
+   initialMode?: GraphMode;
+   /** 開くとき XY の「縦横をそろえる」をオンにするか(お絵かきのキットの回路例。T300)。 */
+   initialSquare?: boolean;
++  scopeFit?(ch: 0 | 1): ChScale | null;
+   host(): HTMLElement;
+   anchor(): HTMLElement;
+   keepOpen(target: Node): boolean;
+@@ -52,7 +54,7 @@ export function createLabGraphTools(o: LabGraphToolsOptions): LabGraphTools {
+   csv = createLabHeadButtons(() => o.measure().last(), o.getName, o.toast, {
+     scope, durationS: stage.durationS, host: o.host, anchor: o.anchor, keepOpen: o.keepOpen,
+     graphBody: o.graphBody, graphSvg: o.graphSvg, mode: () => csv?.mode.get() ?? 'wave',
+-    playTime: () => o.measure().playback()?.t ?? null, geometry: () => o.measure().geometry(), refine, sweep,
++    playTime: () => o.measure().playback()?.t ?? null, geometry: () => o.measure().geometry(), refine, sweep, board: o.getPresent, fit: (c) => o.scopeFit?.(c) ?? null,
+   }, o.outSound, stage.labAudio === true); // T95・T99・T126
+   return { scope, refine, sweep, csv };
+ }
+diff --git a/src/ui/screens/labViewControls.ts b/src/ui/screens/labViewControls.ts
+index f76c5f2..9d0c04d 100644
+--- a/src/ui/screens/labViewControls.ts
++++ b/src/ui/screens/labViewControls.ts
+@@ -2,8 +2,11 @@
+ import { h } from '../dom';
+ import { setGraphIcon } from '../graphIcons';
+ import type { GraphGeometry } from '../graph';
++import type { BoardState } from '../../board/model';
++import { moveScale, zoomScale } from '../scopeScale';
++import type { ChScale } from '../scopeScale';
+ import { holdRepeat } from '../holdRepeat';
+-import { FFT_SPANS, formatDiv, panTime, selectableTimeDivs, shiftVolt, timeWindow, VOLT_DIVS, XY_HALF_DEFAULT, XY_HALVES, zoomTime, zoomVolt, zoomXyHalf } from '../labView';
++import { FFT_SPANS, formatDiv, panTime, selectableTimeDivs, showBits, shiftVolt, timeWindow, VOLT_DIVS, XY_HALF_DEFAULT, XY_HALVES, zoomTime, zoomVolt, zoomXyHalf } from '../labView';
+ import type { GraphMode, LabGraphView } from '../labView';
+ import { openPopover } from '../popover';
+ import type { Popover } from '../popover';
+@@ -35,6 +38,8 @@ export interface LabViewControlsOptions {
+   refine?: LabRefine;
+   /** 周波数特性(T131)。 */
+   sweep?: LabSweep;
++  board?(): BoardState;
++  fit?(ch: 0 | 1): ChScale | null;
+   /** パズルの面(T256): 「時間」の行・スペクトル・細かく計算は出さず、ホイールの時間の拡大も使わない。 */
+   puzzle?: boolean;
+   /** 電圧の拡大を今は使えない(判定区間を拡大している間。T256)。「表示」が押せなくなる。 */
+@@ -86,13 +91,10 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
+   holdRepeat(vUp, () => set(shiftVolt(view(), 1)));
+   holdRepeat(vDown, () => set(shiftVolt(view(), -1)));
+   const reset = h('button', { class: 'btn lab-view-reset', type: 'button' }, '全体に戻す');
+-  reset.addEventListener('click', () => set({ ...view(), time: null, volt: null, xyHalf: XY_HALF_DEFAULT }));
++  reset.addEventListener('click', () => set({ ...view(), time: null, volt: null, ch: [null, null], xyHalf: XY_HALF_DEFAULT }));
+   const squareBtn = h('button', { class: 'btn lab-view-square', type: 'button', 'data-action': 'xy-square', 'aria-pressed': 'false' }, '縦横をそろえる');
+   squareBtn.hidden = true;
+   squareBtn.addEventListener('click', () => set({ ...view(), xySquare: !view().xySquare }));
+-  const refineBtn = h('button', { class: 'btn lab-view-refine', type: 'button', 'data-action': 'lab-refine' }, 'この区間を細かく計算');
+-  refineBtn.hidden = true;
+-  refineBtn.addEventListener('click', () => o.refine?.run());
+   const row = (name: string, ...children: HTMLElement[]): HTMLElement =>
+     h('div', { class: 'lab-view-row' }, h('span', { class: 'lab-view-name' }, name), ...children);
+   // スペクトルのときだけ出す設定(T130)
+@@ -106,6 +108,33 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
+     r.hidden = true;
+     return [r, btns];
+   };
++  const voltRow = row('電圧', vMinus, vText, vPlus, h('span', { class: 'lab-view-pan' }, vUp, vDown));
++  const bitsBtn = h('button', { class: 'btn lab-view-square', type: 'button', 'data-action': 'bits', 'aria-pressed': 'false' }, '論理値(0・1)');
++  bitsBtn.hidden = true;
++  bitsBtn.addEventListener('click', () => set({ ...view(), bits: !showBits(view(), o.board?.()) }));
++  const [axisRow, axisBtns] = choice('オシロ', [['out', 'OUT と同じ'], ['own', 'CH ごと']] as const, (k) => set({ ...view(), chAxis: k }));
++  const chRows = ([0, 1] as const).map((c) => {
++    const cur = (): ChScale => view().ch[c] ?? o.fit?.(c) ?? { div: 1, pos: 0 };
++    const upd = (n: ChScale): void => { const ch: [ChScale | null, ChScale | null] = [...view().ch]; ch[c] = n; set({ ...view(), ch }); };
++    const minus = btn('−', `CH${c + 1} の電圧を粗く`, () => upd(zoomScale(cur(), -1)));
++    const plus = btn('＋', `CH${c + 1} の電圧を細かく`, () => upd(zoomScale(cur(), 1)));
++    const text = h('span', { class: 'lab-view-value' });
++    const up = btn('↑', `CH${c + 1} の線を上へ`, () => undefined);
++    const down = btn('↓', `CH${c + 1} の線を下へ`, () => undefined);
++    holdRepeat(up, () => upd(moveScale(cur(), 1)));
++    holdRepeat(down, () => upd(moveScale(cur(), -1)));
++    const el = row(`CH${c + 1}`, minus, text, plus, h('span', { class: 'lab-view-pan' }, up, down));
++    return { el, sync: (): void => {
++      el.hidden = o.mode() !== 'wave' || view().chAxis !== 'own' || !o.fit?.(c);
++      const s = cur();
++      text.textContent = formatDiv(s.div, 'V');
++      minus.disabled = s.div >= VOLT_DIVS[VOLT_DIVS.length - 1] * (1 - 1e-9);
++      plus.disabled = s.div <= VOLT_DIVS[0] * (1 + 1e-9);
++    } };
++  });
++  const refineBtn = h('button', { class: 'btn lab-view-refine', type: 'button', 'data-action': 'lab-refine' }, 'この区間を細かく計算');
++  refineBtn.hidden = true;
++  refineBtn.addEventListener('click', () => o.refine?.run());
+   const [freqRow, fAxisBtns] = choice('周波数', [['lin', '線形'], ['log', '対数']] as const, (k) => set({ ...view(), freqAxis: k }));
+   const [vAxisRow, vAxisBtns] = choice('縦軸', [['v', 'V'], ['db', 'dB']] as const, (k) => set({ ...view(), vAxis: k }));
+   const spanKey = (v: number | null): string => (v === null ? 'all' : String(Math.round(v * 1000)));
+@@ -116,8 +145,11 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
+     { class: 'lab-view-body' },
+     ...(bodeRows ? [bodeRows.el] : []),
+     ...(o.puzzle ? [] : [row('時間', tMinus, tText, tPlus, h('span', { class: 'lab-view-pan' }, tLeft, tRight))]),
+-    row('電圧', vMinus, vText, vPlus, h('span', { class: 'lab-view-pan' }, vUp, vDown)),
++    voltRow,
++    axisRow,
++    ...chRows.map((r) => r.el),
+     squareBtn,
++    bitsBtn,
+     ...(o.puzzle ? [] : [freqRow, vAxisRow, spanRow]),
+     reset,
+     ...(o.puzzle ? [] : [refineBtn]),
+@@ -132,6 +164,15 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
+     if (!pop) return;
+     const v = view();
+     const mode = o.mode();
++    voltRow.hidden = mode === 'timing';
++    bitsBtn.hidden = mode !== 'timing';
++    bitsBtn.setAttribute('aria-pressed', String(showBits(v, o.board?.())));
++    bitsBtn.classList.toggle('on', showBits(v, o.board?.()));
++    const wasRows = [axisRow, ...chRows.map((r) => r.el)].map((r) => r.hidden).join();
++    axisRow.hidden = mode !== 'wave' || !(o.fit?.(0) || o.fit?.(1));
++    axisBtns.forEach(([k, b]) => b.setAttribute('aria-pressed', String(v.chAxis === k)));
++    chRows.forEach((r) => r.sync());
++    if (wasRows !== [axisRow, ...chRows.map((r) => r.el)].map((r) => r.hidden).join()) pop.reposition();
+     const xy = mode !== 'wave'; // 時間の拡大・電圧はスペクトルでは波形の区間・使わない
+     const spec = mode === 'spectrum';
+     const bode = mode === 'bode';
+@@ -166,7 +207,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
+     vUp.disabled = xy || v.volt === null;
+     vDown.disabled = xy || v.volt === null;
+     vPlus.disabled = square ? half <= XY_HALVES[0] : xy || (v.volt !== null && v.volt.div <= VOLT_DIVS[0] * (1 + 1e-9));
+-    reset.disabled = v.time === null && v.volt === null && (!square || half === XY_HALF_DEFAULT);
++    reset.disabled = v.ch.every((c) => c === null) && v.time === null && v.volt === null && (!square || half === XY_HALF_DEFAULT);
+     const running = o.refine?.running() ?? false;
+     const showRefine = running || (o.refine?.canRefine() ?? false);
+     if (refineBtn.hidden === showRefine) {
+diff --git a/src/ui/screens/measureController.ts b/src/ui/screens/measureController.ts
+index 3b32581..b15f14c 100644
+--- a/src/ui/screens/measureController.ts
++++ b/src/ui/screens/measureController.ts
+@@ -5,6 +5,7 @@ import { createFlowLayer } from '../board/flowLayer';
+ import { flowSource } from '../board/flowModel';
+ import { h } from '../dom';
+ import { RENDERERS } from '../graphRenderers';
++import { labLaneCount, labTimingMinHeight } from '../graphLabTiming';
+ import type { GraphGeometry } from '../graph';
+ import { showBurnMarksAt } from '../graphMarks';
+ import { keepLegendFocus, labGraphNote, labViewKey, reducedMotion, switchMarkKey } from './measureViewKey';
+@@ -180,7 +181,8 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
+   const drawGraph = (trace: 'solid' | 'ghost' | 'reserve', status: MeasureStatus): GraphGeometry => {
+     const scopeLines = opts.scope?.lines(status === 'fresh' && !liveAvailable() ? (measurement?.evaluation ?? null) : live, measurement?.evaluation ?? null); // オシロ(T257): いまの回路の評価から(盤を変えるとすぐ変わる)
+     timing?.fit(opts.graphBody, scopeLines);
+-    geometry = (RENDERERS[timing?.active() ? 'timing' : (opts.mode?.get() ?? 'wave')])(graphSvg, {
++    const m0 = opts.mode?.get() ?? 'wave';
++    const input = {
+       stage,
+       target,
+       issues: live?.issues ?? [],
+@@ -203,7 +205,9 @@ export function createMeasureController(opts: MeasureControllerOptions): Measure
+       hidePrevious: previousHidden,
+       onTogglePrevious: stage.lab ? undefined : togglePrevious,
+       legendReserve: Math.max(opts.zoomButton?.offsetWidth ?? 0, timing?.el.offsetWidth ?? 0),
+-    });
++    };
++    if (stage.lab) opts.graphBody.classList.toggle('timing-body', m0 === 'timing'), (opts.graphBody.style.minHeight = m0 === 'timing' ? `${labTimingMinHeight(labLaneCount(input))}px` : '');
++    geometry = RENDERERS[timing?.active() ? 'timing' : m0 === 'timing' ? 'labTiming' : m0](graphSvg, input);
+     showBurnMarksAt(graphSvg, burnT);
+     if (stage.lab || canViewPuzzle(stage)) hcursor.show(geometry, opts.labView?.().cursors ?? []);
+     return geometry;
+diff --git a/src/ui/screens/measureViewKey.ts b/src/ui/screens/measureViewKey.ts
+index 50fd357..7715b7e 100644
+--- a/src/ui/screens/measureViewKey.ts
++++ b/src/ui/screens/measureViewKey.ts
+@@ -7,7 +7,7 @@ import type { LabGraphView } from '../labView';
+ import type { LabRefine } from './labRefine';
+ 
+ /** 描き直しの判定に使う、表示の状態(実験室・単元の面・パズルの電圧の拡大とカーソル)の文字列(T125・T126・T256)。 */
+-export const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.mode}${v.freqAxis}${v.vAxis}${v.fftSpan ?? ''}:${v.sweepInput}${v.sweepRange}${v.bodeAxis}${v.bodePhase}${v.xySquare ? `sq${v.xyHalf}` : ''}/${v.hidden.join('')}/${v.hiddenCurrents.join(',')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt ? `${v.volt.div},${v.volt.shift}` : ''}/${v.cursors.length}` : '');
++export const labViewKey = (v: LabGraphView | undefined): string => (v ? `${v.mode}${v.freqAxis}${v.vAxis}${v.fftSpan ?? ''}:${v.sweepInput}${v.sweepRange}${v.bodeAxis}${v.bodePhase}${v.bits ?? 'a'}${v.chAxis}${JSON.stringify(v.ch)}${v.xySquare ? `sq${v.xyHalf}` : ''}/${v.hidden.join('')}/${v.hiddenCurrents.join(',')}/${v.time ? `${v.time.center},${v.time.div}` : ''}/${v.volt ? `${v.volt.div},${v.volt.shift}` : ''}/${v.cursors.length}` : '');
+ 
+ /** 実験室のグラフの左下の注意(細かく計算した区間 > 粗い計算の注意。T124・T129)。fresh は測定が今の盤面と合っているか。 */
+ export function labGraphNote(stage: StageDef, board: BoardState, fresh: boolean, refine: LabRefine | undefined): string | undefined {
+diff --git a/src/ui/screens/play.ts b/src/ui/screens/play.ts
+index a274cae..7a08549 100644
+--- a/src/ui/screens/play.ts
++++ b/src/ui/screens/play.ts
+@@ -90,7 +90,7 @@ export const mountPlay: MountScreen = (root, store) => {
+   const graphBody = h('div', { class: 'graph-body' }, graphSvg);
+   const lab = stage.lab
+     ? createLabGraphTools({
+-        stage, measure: () => measure, getPresent: () => presentBoard(), getName: () => store.getState().save.lab?.currentName ?? '名前なし',
++        scopeFit: (c) => measure.geometry()?.scopeFit?.(c) ?? null, stage, measure: () => measure, getPresent: () => presentBoard(), getName: () => store.getState().save.lab?.currentName ?? '名前なし',
+         toast: (t) => banner.toast(t, 8000), outSound: () => labExampleIsSound(store.getState().save.lab?.example), host: () => screen, anchor: () => graph, keepOpen: (t) => graph.contains(t) || corner.contains(t), graphBody, graphSvg, initialMode: labExampleGraphMode(store.getState().save.lab?.example), initialSquare: labExampleXySquare(store.getState().save.lab?.example),
+       })
+     : null; // 実験室のグラフの表示・拡大・周波数特性・見出しのボタン(T95〜T131)
+diff --git a/src/ui/styles/compact.css b/src/ui/styles/compact.css
+index c80e73a..33b376e 100644
+--- a/src/ui/styles/compact.css
++++ b/src/ui/styles/compact.css
+@@ -256,3 +256,6 @@
+     max-height: 34px;
+   }
+ }
++
++/* 実験室のタイミング: 段は帯の中で縦にスクロールする */
++.screen.play.compact:not(.graph-big) .graph-area > .graph-body.timing-body { display: block; overflow: hidden auto; touch-action: pan-y; }
+diff --git a/src/ui/styles/scope.css b/src/ui/styles/scope.css
+index c73c34a..ce0188d 100644
+--- a/src/ui/styles/scope.css
++++ b/src/ui/styles/scope.css
+@@ -42,3 +42,9 @@
+ .graph-svg .g-scope.faded {
+   opacity: 0.55;
+ }
++
++.graph-svg .g-ch-zero.ch-1 path { fill: var(--scope-1); }
++.graph-svg .g-ch-zero.ch-2 path { fill: var(--scope-2); }
++.graph-svg .g-ch-zero text { fill: var(--surface); font-size: 9px; font-weight: 700; }
++.graph-svg .g-tm-label.c-probe-3 { fill: var(--out-4); }
++.graph-svg .g-tm-label.c-probe-4 { fill: var(--out-5); }
