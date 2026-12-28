@@ -10,6 +10,7 @@ import { createLabScope } from './labScope';
 import type { LabScope } from './labScope';
 import { createLabSweep } from './labSweep';
 import type { LabSweep } from './labSweep';
+import type { ScopeLine } from '../graphScope';
 import type { MeasureController } from './measureTypes';
 
 export interface LabGraphToolsOptions {
@@ -29,6 +30,8 @@ export interface LabGraphToolsOptions {
   keepOpen(target: Node): boolean;
   graphBody: HTMLElement;
   graphSvg: SVGSVGElement;
+  /** いまグラフに出ているオシロの線(自動測定の CH の列。T385)。 */
+  scopeLines(): readonly ScopeLine[];
 }
 
 export interface LabGraphTools {
@@ -53,6 +56,6 @@ export function createLabGraphTools(o: LabGraphToolsOptions): LabGraphTools {
     scope, durationS: stage.durationS, host: o.host, anchor: o.anchor, keepOpen: o.keepOpen,
     graphBody: o.graphBody, graphSvg: o.graphSvg, mode: () => csv?.mode.get() ?? 'wave',
     playTime: () => o.measure().playback()?.t ?? null, geometry: () => o.measure().geometry(), refine, sweep,
-  }, o.outSound, stage.labAudio === true); // T95・T99・T126
+  }, o.outSound, stage.labAudio === true, o.scopeLines); // T95・T99・T126
   return { scope, refine, sweep, csv };
 }

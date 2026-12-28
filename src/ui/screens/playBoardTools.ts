@@ -180,6 +180,7 @@ export function attachBoardTools(
   });
   buttons.probe?.addEventListener('click', () => {
     if (interaction.isTester()) setTester(false);
+    if (interaction.isScope()) setScope(false);
     interaction.setProbeArmed(!interaction.isProbeArmed());
     sync();
   });

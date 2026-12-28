@@ -15,7 +15,7 @@ export function canViewPuzzle(stage: StageDef): boolean {
   return puzzleVoltAxis(stage) && (type === 'waveform' || type === 'ripple' || type === 'oscillation');
 }
 
-/** 「オシロ」を出す面(T257): canViewPuzzle の面と、ブラックボックス(T257)・論理の判定(T306)のパズルの面(左の軸が電圧なら)。 */
+/** 「オシロ」を出す面(T257): 実験室(T385)、canViewPuzzle の面と、ブラックボックス(T257)・論理の判定(T306)のパズルの面(左の軸が電圧なら)。 */
 export function canScope(stage: StageDef): boolean {
-  return canViewPuzzle(stage) || (puzzleVoltAxis(stage) && (isBlackBoxStage(stage) || stage.judge.type === 'logic'));
+  return stage.lab === true || canViewPuzzle(stage) || (puzzleVoltAxis(stage) && (isBlackBoxStage(stage) || stage.judge.type === 'logic'));
 }

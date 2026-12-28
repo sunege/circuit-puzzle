@@ -28,4 +28,11 @@ describe('オシロの線(graphScope)', () => {
     expect(scopeRangeSeries(traces)).toHaveLength(1);
     expect(scopeRangeSeries(scopeTraces([line(0, out, true)], win, 200))).toEqual([]);
   });
+
+  it('実験室の凡例は CH1・CH2。帯のときは見本を塗りにする(T385)', () => {
+    const traces = scopeTraces([line(0, out), line(1, out)], win, 200, 100);
+    expect(scopeLegendItems(traces, true).map((it) => it.text)).toEqual(['CH1', 'CH2']);
+    expect(scopeLegendItems(traces, true, true).map((it) => it.own?.key)).toEqual(['scope1', 'scope2']);
+    expect((traces[0].series as { min?: Float64Array }).min).toHaveLength(100);
+  });
 });

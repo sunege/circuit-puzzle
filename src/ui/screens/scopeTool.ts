@@ -16,6 +16,8 @@ export interface ScopeToolOptions {
   evaluate(board: BoardState): Evaluation;
   /** いまの盤。 */
   present(): BoardState;
+  /** 線を選び直した(実験室の自動測定の表を合わせる。T385)。 */
+  onLines?(): void;
 }
 
 export interface ScopeTool {
@@ -23,6 +25,8 @@ export interface ScopeTool {
   attach(interaction: BoardInteraction): void;
   /** いまの回路の評価 now からピンのあるチャンネルの線。now が解けない(null・検証エラー)ときは最後の出力の評価 last を薄く。どちらもなければ線なし。 */
   lines(now: Evaluation | null, last: Evaluation | null): ScopeLine[];
+  /** 直前に lines が返した線(グラフに出ているもの。実験室の自動測定が同じ評価で測る。T385)。 */
+  current(): readonly ScopeLine[];
   /** グラフを描き直すかどうかの判定の文字。 */
   key(): string;
   /** ピンが変わった(いまの盤を評価して、線をすぐ描き直す)。 */
@@ -48,12 +52,20 @@ export function createScopeTool(opts: ScopeToolOptions): ScopeTool {
   let interaction: BoardInteraction | null = null;
   const pins = () => interaction?.scopePins() ?? null;
   const flip = (ch: 0 | 1): void => void (hidden[ch] = !hidden[ch]);
+  let current: readonly ScopeLine[] = [];
+  const pick = (now: Evaluation | null, last: Evaluation | null): ScopeLine[] => {
+    if (canMeasure(now) && now) return buildScopeLines(pins(), hidden, now, false, opts.refresh, flip);
+    return last ? buildScopeLines(pins(), hidden, last, true, opts.refresh, flip) : [];
+  };
   return {
     attach: (i) => void (interaction = i),
     lines(now, last) {
-      if (canMeasure(now) && now) return buildScopeLines(pins(), hidden, now, false, opts.refresh, flip);
-      return last ? buildScopeLines(pins(), hidden, last, true, opts.refresh, flip) : [];
+      const picked = pick(now, last);
+      current = picked;
+      opts.onLines?.();
+      return picked;
     },
+    current: () => current,
     key: () => {
       const p = pins();
       return p ? `${scopePinsKey(p)}|${hidden.join(',')}` : '';

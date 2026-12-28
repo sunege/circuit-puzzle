@@ -90,6 +90,7 @@
 .lab-measure-table td {
   padding: 2px var(--space-2);
   text-align: right;
+  white-space: nowrap; /* 列が多い(OUT と CH で最大 6 列)ときは折らずに横へ送る */
 }
 
 .lab-measure-table th[scope='row'] {

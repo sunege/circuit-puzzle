@@ -1,12 +1,15 @@
-// 実験室のグラフの「測定」ボタンとポップアップ(T128)。見えている区間・見えている測定点の自動測定の表。
+// 実験室のグラフの「測定」ボタンとポップアップ(T128)。見えている区間・見えている測定点とオシロの CH(T385)の自動測定の表。
 import { readProbe } from '../../sim/probe';
 import { formatStats, measureWave } from '../autoMeasure';
 import { h } from '../dom';
 import { setGraphIcon } from '../graphIcons';
+import { scopeLabel } from '../graphScope';
+import type { ScopeLine } from '../graphScope';
 import { isHidden, timeWindow } from '../labView';
 import type { Measurement } from '../measure';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
+import { scopeValues } from '../scopeModel';
 import type { LabViewControlsOptions } from './labViewControls';
 
 export interface LabMeasureButton {
@@ -16,7 +19,7 @@ export interface LabMeasureButton {
   destroy(): void;
 }
 
-export function createLabMeasureButton(getMeasurement: () => Measurement | null, o: LabViewControlsOptions): LabMeasureButton {
+export function createLabMeasureButton(getMeasurement: () => Measurement | null, o: LabViewControlsOptions, scopeLines: () => readonly ScopeLine[]): LabMeasureButton {
   const el = h('button', { class: 'btn graph-icon-btn graph-measure-btn', type: 'button', 'data-action': 'lab-measure', 'aria-expanded': 'false', 'aria-haspopup': 'dialog', 'aria-label': '自動測定', title: '自動測定' });
   setGraphIcon(el, 'measure');
   const body = h('div', { class: 'lab-measure-body' });
@@ -42,6 +45,12 @@ export function createLabMeasureButton(getMeasurement: () => Measurement | null,
         if (isHidden(view, i)) return;
         cols.push({ label: ev.probeLabels[i] ?? `OUT${i + 1}`, unit: p.kind === 'current' ? 'A' : 'V', stats: measureWave(sim.times, readProbe(sim, p), win.t0, win.t1) });
       });
+    }
+    // オシロの CH は、グラフの線と同じ評価から(出力の前でも測れる)
+    for (const l of scopeLines()) {
+      const v = l.hidden ? null : scopeValues(l.evaluation, l.point);
+      const times = l.evaluation.sim?.times;
+      if (v && times) cols.push({ label: scopeLabel(l.ch, true), unit: 'V', stats: measureWave(times, v, win.t0, win.t1) });
     }
     body.replaceChildren();
     if (cols.length === 0) {

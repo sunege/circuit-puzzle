@@ -19,3 +19,16 @@
 .graph-svg .g-out-band.probe-2 { fill: var(--out-3); stroke: var(--out-3); }
 .graph-svg .g-out-band.probe-3 { fill: var(--out-4); stroke: var(--out-4); }
 .graph-svg .g-out-band.probe-4 { fill: var(--out-5); stroke: var(--out-5); }
+
+/* 音響モードの実験室のオシロ(T385): OUT の帯と同じ濃さ。色は CH の色 */
+.graph-svg .g-scope-band {
+  fill: var(--scope-1);
+  fill-opacity: 0.35;
+  stroke: var(--scope-1);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.graph-svg .g-scope-band.ch-2 { fill: var(--scope-2); stroke: var(--scope-2); }
+.graph-svg .g-scope-band.faded { opacity: 0.55; }

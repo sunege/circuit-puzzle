@@ -21,10 +21,10 @@ describe('canViewPuzzle・canScope', () => {
     expect(canScope({ ...getStage(68), lesson: true })).toBe(false);
   });
 
-  it('オシロはブラックボックスの面(44)に出し、実験室・単元の面には出さない', () => {
+  it('オシロはブラックボックスの面(44)と実験室に出し、単元の面には出さない', () => {
     expect(canViewPuzzle(getStage(44))).toBe(false);
     expect(canScope(getStage(44))).toBe(true);
-    expect(canScope(LAB_STAGE)).toBe(false);
+    expect(canScope(LAB_STAGE)).toBe(true);
     expect(canScope({ ...getStage(24), lesson: true })).toBe(false);
   });
 });
