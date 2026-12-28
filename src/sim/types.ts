@@ -25,6 +25,7 @@ export interface SourceParams {
   seed?: number; // 雑音(wave: 'noise')の種。0〜2147483647 の整数、省略は 1(T138)
   offset?: number; // V。省略は 0
   phase?: number; // 主の波の位相のずれ(周期を単位に。−0.25 なら三角波は t = 0 で谷から始まる)。省略は 0
+  duty?: number; // 方形波が上にいる割合(0 より大きく 1 より小さい)。省略は 0.5。方形波のほかでは使わない
   mod?: AmMod; // 主の波の振れ幅を変調する(AM。T218)
   extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す(混ざった波)。mod は足す波の変調
 }

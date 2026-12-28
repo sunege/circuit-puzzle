@@ -12,12 +12,12 @@ const SQUARE_EPS = 1e-9;
 const frac = (x: number): number => x - Math.floor(x);
 
 /** 周期 1 の波形。x は周期を単位にした位相。振れ幅は ±1、x = 0 で sine と triangle は 0・square は +1。 */
-export function waveShape(wave: PeriodicWave, x: number): number {
+export function waveShape(wave: PeriodicWave, x: number, duty = 0.5): number {
   switch (wave) {
     case 'sine':
       return Math.sin(2 * Math.PI * x);
     case 'square':
-      return frac(x + SQUARE_EPS) < 0.5 ? 1 : -1;
+      return frac(x + SQUARE_EPS) < duty ? 1 : -1;
     case 'triangle': {
       // 0 から上がり、1/4 周期で +1、3/4 周期で −1
       const f = frac(x);
@@ -51,7 +51,7 @@ export function sourceEmf(p: SourceParams, t: number): number {
       ? bandNoise(p.seed ?? 1, p.amplitude, p.hz, t)
       : wave === 'pluck'
         ? p.amplitude * pluckShape(p.hz, t)
-        : p.amplitude * waveShape(wave, p.hz * t + (p.phase ?? 0)) * envelope(p.mod, t);
+        : p.amplitude * waveShape(wave, p.hz * t + (p.phase ?? 0), p.duty) * envelope(p.mod, t);
   let v = (p.offset ?? 0) + main;
   if (p.extra) v += p.extra.amplitude * envelope(p.extra.mod, t) * Math.sin(2 * Math.PI * p.extra.hz * t);
   return v;
@@ -101,6 +101,11 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
   }
   if (o.offset !== undefined) p.offset = finite(o.offset, `${path}.offset`);
   if (o.phase !== undefined) p.phase = finite(o.phase, `${path}.phase`);
+  if (o.duty !== undefined) {
+    const d = finite(o.duty, `${path}.duty`);
+    if (d <= 0 || d >= 1) fail(`${path}.duty`, 'は 0 より大きく 1 より小さい数でなければなりません');
+    p.duty = d;
+  }
   if (o.extra !== undefined) {
     const e = obj(o.extra, `${path}.extra`);
     p.extra = { amplitude: finite(e.amplitude, `${path}.extra.amplitude`), hz: positive(e.hz, `${path}.extra.hz`) };

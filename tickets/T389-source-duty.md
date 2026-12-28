@@ -44,3 +44,7 @@
 - 「問題にする」で作った問題の刻み(観測時間 / 10000 のまま)、パズルのタイミングチャートの区切り(`timingModel.ts`。面でデューティ比を使わない)
 
 ## 実装メモ
+- 試作の差分(`docs/spec/3.77-proto/proto.patch`)のうち `duty` の分だけを入れた。`bits` の行は T391。
+- テストは `src/stages/labDuty.test.ts` に集めた(起電力・検証・保存・ファイル・`setPartParams`・名札・刻み・注意・OUT1 の平均から測ったデューティ比の 9 行)。表の値はすべて試作どおり。
+- `readSourceParams` は方形波以外の `duty` も通す(使わないだけ)。設定のシートがないので、画面では `duty` を選べない(T390)。名札(`formatSource`)はテストで確かめた。丸の中の印(`symbols.ts`)は型検査だけで、画面では見ていない(T390 で `duty` を選べるようになったときに見る)。
+- `npm run check` 通過(4084 テスト、既存テストは直していない)。`docs/arch/sim.md`・`docs/arch/stages.md` を更新。

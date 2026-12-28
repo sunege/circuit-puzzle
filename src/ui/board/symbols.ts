@@ -4,12 +4,12 @@ import type { SourceParams, Wave } from '../../sim/types';
 import { s } from './svg';
 
 /** 信号源の丸の中の波の印(局所 x 28〜52、中心の高さ cy、振れ幅 a)。 */
-function wavePath(wave: Wave, cy: number, a: number): string {
+function wavePath(wave: Wave, cy: number, a: number, duty = 0.5): string {
   switch (wave) {
     case 'sine':
       return `M28 ${cy} q6 ${-2 * a} 12 0 t12 0`;
     case 'square':
-      return `M28 ${cy} v${-a} h12 v${2 * a} h12 v${-a}`;
+      return `M28 ${cy} v${-a} h${24 * duty} v${2 * a} h${24 * (1 - duty)} v${-a}`;
     case 'triangle':
       return `M28 ${cy} l6 ${-a} l12 ${2 * a} l6 ${-a}`;
     case 'saw':
@@ -43,7 +43,7 @@ function waveGlyph(params: SourceParams | undefined, rot: Rot): SVGElement {
     ? [amPath()]
     : params?.extra
       ? [wavePath(wave, -5, 4), wavePath('sine', 6, 3)]
-      : [wavePath(wave, 0, 6)];
+      : [wavePath(wave, 0, 6, params?.duty)];
   const attrs: Record<string, string> = rot === 0 ? {} : { transform: `rotate(${-rot} 40 0)` };
   return s('g', attrs, ...paths.map((d) => s('path', { d, class: 'thin' })));
 }

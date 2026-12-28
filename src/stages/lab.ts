@@ -117,17 +117,31 @@ export function labSourceHzMax(board: BoardState): number {
   return max;
 }
 
-/** 実験室の計算の刻み [s](T124)。信号源の 1 周期を 40 点で取る。上限 LAB_MAX_STEPS ステップ、細かくても durationS / 10000 まで。 */
+/** デューティ比が 50% でない方形波の信号源の、周波数と幅の狭いほうの時間 [s](T389)。 */
+function pulses(board: BoardState): { hz: number; narrowS: number }[] {
+  return board.parts.flatMap(({ type, params }) => {
+    const duty = params?.duty ?? 0.5;
+    if (type !== 'acSource' || params?.wave !== 'square' || duty === 0.5) return [];
+    return [{ hz: params.hz, narrowS: Math.min(duty, 1 - duty) / params.hz }];
+  });
+}
+
+/** 実験室の計算の刻み [s](T124)。信号源の 1 周期を 40 点で取る(デューティ比が 50% でない方形波は 1 周期 200 点・狭いほうを 20 点、T389)。上限 LAB_MAX_STEPS ステップ、細かくても durationS / 10000 まで。 */
 export function labDtFor(durationS: number, board: BoardState): number {
   const hz = labSourceHzMax(board);
-  return Math.max(durationS / LAB_MAX_STEPS, Math.min(durationS / 10000, hz > 0 ? 1 / (40 * hz) : Infinity));
+  const fine = Math.min(hz > 0 ? 1 / (40 * hz) : Infinity, ...pulses(board).map((p) => Math.min(1 / (200 * p.hz), p.narrowS / 20)));
+  return Math.max(durationS / LAB_MAX_STEPS, Math.min(durationS / 10000, fine));
 }
 
 /** 1 周期の点が 10 未満で、細かく計算しきれないときの注意。それ以外は null。 */
 export function labCoarseNote(durationS: number, board: BoardState, fixedDtS?: number): string | null {
   const hz = labSourceHzMax(board);
   if (hz <= 0) return null;
-  const points = 1 / (hz * (fixedDtS ?? labDtFor(durationS, board)));
+  const dt = fixedDtS ?? labDtFor(durationS, board);
+  const points = 1 / (hz * dt);
+  const thin = pulses(board).reduce<{ hz: number; narrowS: number } | null>((a, p) => (!a || p.narrowS < a.narrowS ? p : a), null);
+  if (points >= 10 - 1e-9 && thin && thin.narrowS / dt < 10 - 1e-9)
+    return `観測時間 ${formatDuration(durationS)} では ${formatHertz(thin.hz)} の方形波の幅を細かく計算しきれません(狭いほうが ${(thin.narrowS / dt).toFixed(1)} 点)。観測時間を短くしてください`;
   if (points >= 10 - 1e-9) return null;
   return `観測時間 ${formatDuration(durationS)} では ${formatHertz(hz)} の波を細かく計算しきれません(1 周期 ${points.toFixed(1)} 点)。観測時間を短くしてください`;
 }

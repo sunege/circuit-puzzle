@@ -31,7 +31,8 @@ export function formatSource(p: SourceParams): string {
   const wave = p.wave ?? 'sine';
   const name = p.mod ? (wave === 'sine' ? 'AM' : `${WAVE_NAMES[wave]} AM`) : p.extra && wave === 'sine' ? '混ざった波' : WAVE_NAMES[wave];
   const swing = wave === 'pluck' ? `${short(Math.abs(p.amplitude))} V` : volts(p.amplitude, p.offset ?? 0); // はじいた音は片側の大きさだけ(T247)
-  const first = `${name} ${swing}・${formatHertz(p.hz)}`;
+  const tail = wave === 'square' && (p.duty ?? 0.5) !== 0.5 ? `・${short((p.duty ?? 0.5) * 100)}%` : '';
+  const first = `${name} ${swing}・${formatHertz(p.hz)}${tail}`;
   const lines = [first];
   if (p.mod) lines.push(`声 ${formatHertz(p.mod.hz)}`);
   if (p.extra) {
