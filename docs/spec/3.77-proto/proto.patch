@@ -1,0 +1,606 @@
+diff --git a/src/board/model.ts b/src/board/model.ts
+index 78ddadd..9ae4d1f 100644
+--- a/src/board/model.ts
++++ b/src/board/model.ts
+@@ -273,7 +273,7 @@ export function setPartSetting(board: BoardState, id: string, setting: number):
+ }
+ 
+ const sameParams = (a: SourceParams | undefined, b: SourceParams): boolean =>
+-  a !== undefined && a.wave === b.wave && a.amplitude === b.amplitude && a.hz === b.hz && a.seed === b.seed && a.offset === b.offset && a.phase === b.phase && JSON.stringify(a.extra) === JSON.stringify(b.extra) && JSON.stringify(a.mod) === JSON.stringify(b.mod);
++  a !== undefined && a.wave === b.wave && a.amplitude === b.amplitude && a.hz === b.hz && a.seed === b.seed && a.offset === b.offset && a.phase === b.phase && a.duty === b.duty && a.bits === b.bits && JSON.stringify(a.extra) === JSON.stringify(b.extra) && JSON.stringify(a.mod) === JSON.stringify(b.mod);
+ 
+ /** 信号源・鍵盤の設定(波の形・大きさ・速さ)を変える(T89・T283)。どちらでもない・固定部品・同じ値なら元の盤面。 */
+ export function setPartParams(board: BoardState, id: string, params: SourceParams): BoardState {
+diff --git a/src/sim/source.ts b/src/sim/source.ts
+index b27b615..1ca0bdd 100644
+--- a/src/sim/source.ts
++++ b/src/sim/source.ts
+@@ -1,7 +1,7 @@
+ import { bandNoise } from './noise';
+ import type { AmMod, PeriodicWave, SourceParams, Wave } from './types';
+ 
+-export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'saw', 'noise', 'pluck'];
++export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'saw', 'noise', 'pluck', 'bits'];
+ 
+ /** 雑音の種の最大(2^31 − 1) */
+ export const SEED_MAX = 2147483647;
+@@ -12,12 +12,12 @@ const SQUARE_EPS = 1e-9;
+ const frac = (x: number): number => x - Math.floor(x);
+ 
+ /** 周期 1 の波形。x は周期を単位にした位相。振れ幅は ±1、x = 0 で sine と triangle は 0・square は +1。 */
+-export function waveShape(wave: PeriodicWave, x: number): number {
++export function waveShape(wave: PeriodicWave, x: number, duty = 0.5): number {
+   switch (wave) {
+     case 'sine':
+       return Math.sin(2 * Math.PI * x);
+     case 'square':
+-      return frac(x + SQUARE_EPS) < 0.5 ? 1 : -1;
++      return frac(x + SQUARE_EPS) < duty ? 1 : -1;
+     case 'triangle': {
+       // 0 から上がり、1/4 周期で +1、3/4 周期で −1
+       const f = frac(x);
+@@ -43,6 +43,13 @@ export function pluckShape(hz: number, t: number): number {
+   return sum;
+ }
+ 
++/** ビット列の x マス目(1 なら +1、0 なら −1)。端まで来たらくり返す。 */
++function bitAt(bits: string, x: number): number {
++  const n = bits.length;
++  const i = Math.floor(x + SQUARE_EPS) % n;
++  return bits[i < 0 ? i + n : i] === '1' ? 1 : -1;
++}
++
+ /** 信号源の時刻 t [s] の起電力 [V]。 */
+ export function sourceEmf(p: SourceParams, t: number): number {
+   const wave = p.wave ?? 'sine';
+@@ -51,7 +58,9 @@ export function sourceEmf(p: SourceParams, t: number): number {
+       ? bandNoise(p.seed ?? 1, p.amplitude, p.hz, t)
+       : wave === 'pluck'
+         ? p.amplitude * pluckShape(p.hz, t)
+-        : p.amplitude * waveShape(wave, p.hz * t + (p.phase ?? 0)) * envelope(p.mod, t);
++        : wave === 'bits'
++          ? p.amplitude * bitAt(p.bits ?? '01', p.hz * t)
++        : p.amplitude * waveShape(wave, p.hz * t + (p.phase ?? 0), p.duty) * envelope(p.mod, t);
+   let v = (p.offset ?? 0) + main;
+   if (p.extra) v += p.extra.amplitude * envelope(p.extra.mod, t) * Math.sin(2 * Math.PI * p.extra.hz * t);
+   return v;
+@@ -101,6 +110,16 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
+   }
+   if (o.offset !== undefined) p.offset = finite(o.offset, `${path}.offset`);
+   if (o.phase !== undefined) p.phase = finite(o.phase, `${path}.phase`);
++  if (o.duty !== undefined) {
++    const d = finite(o.duty, `${path}.duty`);
++    if (d <= 0 || d >= 1) fail(`${path}.duty`, 'は 0 より大きく 1 より小さい数でなければなりません');
++    p.duty = d;
++  }
++  if (o.bits !== undefined) {
++    if (typeof o.bits !== 'string' || !/^[01]{2,16}$/.test(o.bits)) fail(`${path}.bits`, 'は 0 と 1 の 2〜16 文字でなければなりません');
++    p.bits = o.bits as string;
++  }
++  if (p.wave === 'bits' && p.bits === undefined) fail(`${path}.bits`, 'はビット列に必要です');
+   if (o.extra !== undefined) {
+     const e = obj(o.extra, `${path}.extra`);
+     p.extra = { amplitude: finite(e.amplitude, `${path}.extra.amplitude`), hz: positive(e.hz, `${path}.extra.hz`) };
+@@ -108,6 +127,7 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
+   }
+   if (o.mod !== undefined) {
+     if (p.wave === 'noise') fail(`${path}.mod`, 'は雑音には付けられません');
++    if (p.wave === 'bits') fail(`${path}.mod`, 'はビット列には付けられません');
+     if (p.wave === 'pluck') fail(`${path}.mod`, 'ははじいた音には付けられません');
+     p.mod = readMod(o.mod, `${path}.mod`);
+   }
+diff --git a/src/sim/types.ts b/src/sim/types.ts
+index 41f9169..bfc8747 100644
+--- a/src/sim/types.ts
++++ b/src/sim/types.ts
+@@ -3,10 +3,10 @@ export type NodeId = number; // 0 = 接地
+ export type SwitchEvent = { t: number; closed: boolean };
+ export type SpdtEvent = { t: number; to: 'a' | 'b' };
+ 
+-export type Wave = 'sine' | 'square' | 'triangle' | 'saw' | 'noise' | 'pluck';
++export type Wave = 'sine' | 'square' | 'triangle' | 'saw' | 'noise' | 'pluck' | 'bits';
+ 
+ /** 周期のある波(waveShape の引数)。 */
+-export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck'>;
++export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck' | 'bits'>;
+ 
+ /** 振れ幅の変調(AM)。振れ幅 × (1 + depth·sin(2π·hz·t))。depth は 0〜1、hz は声の周波数。 */
+ export interface AmMod {
+@@ -25,6 +25,8 @@ export interface SourceParams {
+   seed?: number; // 雑音(wave: 'noise')の種。0〜2147483647 の整数、省略は 1(T138)
+   offset?: number; // V。省略は 0
+   phase?: number; // 主の波の位相のずれ(周期を単位に。−0.25 なら三角波は t = 0 で谷から始まる)。省略は 0
++  duty?: number; // 方形波が上にいる割合(0〜1)。省略は 0.5
++  bits?: string; // ビット列(wave: 'bits')の 0・1 の並び。hz は 1 秒に進むマスの数
+   mod?: AmMod; // 主の波の振れ幅を変調する(AM。T218)
+   extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す(混ざった波)。mod は足す波の変調
+ }
+diff --git a/src/stages/lab.ts b/src/stages/lab.ts
+index 0b32de8..3aaf74d 100644
+--- a/src/stages/lab.ts
++++ b/src/stages/lab.ts
+@@ -117,17 +117,31 @@ export function labSourceHzMax(board: BoardState): number {
+   return max;
+ }
+ 
++/** デューティ比が 50% でない方形波の信号源の、周波数と幅の狭いほうの時間 [s]。 */
++function pulses(board: BoardState): { hz: number; narrowS: number }[] {
++  return board.parts.flatMap(({ type, params }) => {
++    const duty = params?.duty ?? 0.5;
++    if (type !== 'acSource' || params?.wave !== 'square' || duty === 0.5) return [];
++    return [{ hz: params.hz, narrowS: Math.min(duty, 1 - duty) / params.hz }];
++  });
++}
++
+ /** 実験室の計算の刻み [s](T124)。信号源の 1 周期を 40 点で取る。上限 LAB_MAX_STEPS ステップ、細かくても durationS / 10000 まで。 */
+ export function labDtFor(durationS: number, board: BoardState): number {
+   const hz = labSourceHzMax(board);
+-  return Math.max(durationS / LAB_MAX_STEPS, Math.min(durationS / 10000, hz > 0 ? 1 / (40 * hz) : Infinity));
++  const fine = Math.min(hz > 0 ? 1 / (40 * hz) : Infinity, ...pulses(board).map((p) => Math.min(1 / (200 * p.hz), p.narrowS / 20)));
++  return Math.max(durationS / LAB_MAX_STEPS, Math.min(durationS / 10000, fine));
+ }
+ 
+ /** 1 周期の点が 10 未満で、細かく計算しきれないときの注意。それ以外は null。 */
+ export function labCoarseNote(durationS: number, board: BoardState, fixedDtS?: number): string | null {
+   const hz = labSourceHzMax(board);
+   if (hz <= 0) return null;
+-  const points = 1 / (hz * (fixedDtS ?? labDtFor(durationS, board)));
++  const dt = fixedDtS ?? labDtFor(durationS, board);
++  const points = 1 / (hz * dt);
++  const thin = pulses(board).reduce<{ hz: number; narrowS: number } | null>((a, p) => (!a || p.narrowS < a.narrowS ? p : a), null);
++  if (points >= 10 - 1e-9 && thin && thin.narrowS / dt < 10 - 1e-9)
++    return `観測時間 ${formatDuration(durationS)} では ${formatHertz(thin.hz)} の方形波の幅を細かく計算しきれません(狭いほうが ${(thin.narrowS / dt).toFixed(1)} 点)。観測時間を短くしてください`;
+   if (points >= 10 - 1e-9) return null;
+   return `観測時間 ${formatDuration(durationS)} では ${formatHertz(hz)} の波を細かく計算しきれません(1 周期 ${points.toFixed(1)} 点)。観測時間を短くしてください`;
+ }
+diff --git a/src/ui/board/symbols.ts b/src/ui/board/symbols.ts
+index 9faadfe..cfec771 100644
+--- a/src/ui/board/symbols.ts
++++ b/src/ui/board/symbols.ts
+@@ -4,12 +4,14 @@ import type { SourceParams, Wave } from '../../sim/types';
+ import { s } from './svg';
+ 
+ /** 信号源の丸の中の波の印(局所 x 28〜52、中心の高さ cy、振れ幅 a)。 */
+-function wavePath(wave: Wave, cy: number, a: number): string {
++function wavePath(wave: Wave, cy: number, a: number, duty = 0.5): string {
+   switch (wave) {
+     case 'sine':
+       return `M28 ${cy} q6 ${-2 * a} 12 0 t12 0`;
+     case 'square':
+-      return `M28 ${cy} v${-a} h12 v${2 * a} h12 v${-a}`;
++      return `M28 ${cy} v${-a} h${24 * duty} v${2 * a} h${24 * (1 - duty)} v${-a}`;
++    case 'bits':
++      return `M28 ${cy + a} h5 v${-2 * a} h9 v${2 * a} h5 v${-2 * a} h5`;
+     case 'triangle':
+       return `M28 ${cy} l6 ${-a} l12 ${2 * a} l6 ${-a}`;
+     case 'saw':
+@@ -43,7 +45,7 @@ function waveGlyph(params: SourceParams | undefined, rot: Rot): SVGElement {
+     ? [amPath()]
+     : params?.extra
+       ? [wavePath(wave, -5, 4), wavePath('sine', 6, 3)]
+-      : [wavePath(wave, 0, 6)];
++      : [wavePath(wave, 0, 6, params?.duty)];
+   const attrs: Record<string, string> = rot === 0 ? {} : { transform: `rotate(${-rot} 40 0)` };
+   return s('g', attrs, ...paths.map((d) => s('path', { d, class: 'thin' })));
+ }
+diff --git a/src/ui/format.ts b/src/ui/format.ts
+index 9217c25..f96c981 100644
+--- a/src/ui/format.ts
++++ b/src/ui/format.ts
+@@ -6,7 +6,7 @@ import type { PenParams } from '../board/pen';
+ 
+ export { formatValue } from '../board/items';
+ 
+-const WAVE_NAMES: Record<Wave, string> = { sine: '交流', square: '方形波', triangle: '三角波', saw: 'のこぎり波', noise: '雑音', pluck: 'はじいた音' };
++const WAVE_NAMES: Record<Wave, string> = { sine: '交流', square: '方形波', triangle: '三角波', saw: 'のこぎり波', noise: '雑音', pluck: 'はじいた音', bits: 'ビット列' };
+ 
+ const short = (x: number): string => String(Number(x.toPrecision(3)));
+ const volts = (amplitude: number, offset: number): string => {
+@@ -31,7 +31,8 @@ export function formatSource(p: SourceParams): string {
+   const wave = p.wave ?? 'sine';
+   const name = p.mod ? (wave === 'sine' ? 'AM' : `${WAVE_NAMES[wave]} AM`) : p.extra && wave === 'sine' ? '混ざった波' : WAVE_NAMES[wave];
+   const swing = wave === 'pluck' ? `${short(Math.abs(p.amplitude))} V` : volts(p.amplitude, p.offset ?? 0); // はじいた音は片側の大きさだけ(T247)
+-  const first = `${name} ${swing}・${formatHertz(p.hz)}`;
++  const tail = wave === 'bits' ? `・${(p.bits ?? '01').length <= 8 ? (p.bits ?? '01') : `${p.bits?.length} マス`}・1 マス ${formatDuration(1 / p.hz)}` : wave === 'square' && (p.duty ?? 0.5) !== 0.5 ? `・${short((p.duty ?? 0.5) * 100)}%` : '';
++  const first = wave === 'bits' ? `${name} ${swing}${tail}` : `${name} ${swing}・${formatHertz(p.hz)}${tail}`;
+   const lines = [first];
+   if (p.mod) lines.push(`声 ${formatHertz(p.mod.hz)}`);
+   if (p.extra) {
+diff --git a/src/ui/screens/labSourceSheet.ts b/src/ui/screens/labSourceSheet.ts
+new file mode 100644
+index 0000000..8ffa826
+--- /dev/null
++++ b/src/ui/screens/labSourceSheet.ts
+@@ -0,0 +1,248 @@
++import { sourceEmf } from '../../sim/source';
++import type { SourceParams, Wave } from '../../sim/types';
++import { LAB_AMPLITUDES, LAB_MOD_HZS, withCurrentValue, withExtraAmplitude, withExtraHz, withExtraMod, withMod } from '../../stages/lab';
++import { s } from '../board/svg';
++import { h } from '../dom';
++import { formatHertz } from '../format';
++import { holdRepeat } from '../holdRepeat';
++import { openSheet } from '../sheet';
++import type { Sheet } from '../sheet';
++import { HZ_MAX, HZ_MIN, VOLT_MAX, highOf, lowOf, parseNumber, previewSpan, showNumber, step125, stepLinear, withCenter, withRange } from '../sourceModel';
++import { waveGlyph } from '../waveIcons';
++import { choiceRow } from './labMode';
++
++const WAVES: readonly { value: Wave; name: string }[] = [
++  { value: 'sine', name: '正弦' },
++  { value: 'square', name: '方形' },
++  { value: 'triangle', name: '三角' },
++  { value: 'saw', name: 'のこぎり' },
++  { value: 'bits', name: 'ビット列' },
++  { value: 'noise', name: '雑音' },
++  { value: 'pluck', name: 'はじいた音' },
++];
++const time = (t: number): string => (t >= 1 ? `${showNumber(t)} s` : t >= 1e-3 ? `${showNumber(t * 1e3)} ms` : `${showNumber(t * 1e6)} µs`);
++const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
++
++interface FieldSpec {
++  label: string;
++  unit: string;
++  /** 1000 以上を k で見せる(入力中は元の単位) */
++  kilo?: boolean;
++  signed?: boolean;
++  get(): number;
++  set(v: number): void;
++  step(v: number, dir: 1 | -1): number;
++  min(): number;
++  max(): number;
++}
++
++export function openLabSource(host: HTMLElement, current: SourceParams, onPick: (next: SourceParams) => void): Sheet {
++  let cur: SourceParams = { ...current };
++  const syncs: (() => void)[] = [];
++  const sync = (): void => syncs.forEach((f) => f());
++  const put = (next: SourceParams): void => {
++    cur = next;
++    onPick(cur);
++    sync();
++  };
++  const wave = (): Wave => cur.wave ?? 'sine';
++
++  const field = (f: FieldSpec): HTMLElement => {
++    const input = h('input', { class: 'src-num', type: 'text', inputmode: f.signed ? 'text' : 'decimal', autocomplete: 'off', 'aria-label': f.label, enterkeyhint: 'done' });
++    const minus = h('button', { class: 'src-step', type: 'button', 'aria-label': `${f.label}を下げる` }, '−');
++    const plus = h('button', { class: 'src-step', type: 'button', 'aria-label': `${f.label}を上げる` }, '＋');
++    const go = (d: 1 | -1): void => f.set(Math.min(f.max(), Math.max(f.min(), f.step(f.get(), d))));
++    holdRepeat(minus, () => go(-1));
++    holdRepeat(plus, () => go(1));
++    const unit = h('span', { class: 'src-unit' }, f.unit);
++    const show = (): void => {
++      const k = f.kilo === true && f.get() >= 1000 && document.activeElement !== input;
++      input.value = showNumber(k ? f.get() / 1000 : f.get());
++      unit.textContent = k ? `k${f.unit}` : f.unit;
++    };
++    const commit = (): void => {
++      const v = parseNumber(input.value);
++      if (v !== null && v >= f.min() - 1e-9 && v <= f.max() + 1e-9) {
++        note.textContent = '';
++        if (!near(v, f.get())) return f.set(v);
++      } else note.textContent = v === null ? `「${input.value}」は数として読めません` : `${f.label}は ${showNumber(f.min())}〜${showNumber(f.max())} ${f.unit} で入れてください`;
++      show();
++    };
++    input.addEventListener('focus', () => {
++      show();
++      input.select();
++    });
++    input.addEventListener('blur', show);
++    input.addEventListener('change', commit);
++    input.addEventListener('keydown', (e) => {
++      if (e.key === 'Enter') input.blur();
++    });
++    syncs.push(() => {
++      show();
++      minus.disabled = f.get() <= f.min() + 1e-9;
++      plus.disabled = f.get() >= f.max() - 1e-9;
++    });
++    return h('div', { class: 'src-field' }, h('span', { class: 'src-field-name' }, f.label), h('div', { class: 'src-field-box' }, minus, h('label', { class: 'src-value' }, input, unit), plus));
++  };
++  const note = h('p', { class: 'lab-error', role: 'status' });
++  const chips = <T,>(values: readonly T[], label: (v: T) => string, on: (v: T) => boolean, pick: (v: T) => void): HTMLElement => {
++    const bs = values.map((v) => {
++      const b = h('button', { class: 'lab-chip', type: 'button' }, label(v));
++      b.addEventListener('click', () => pick(v));
++      syncs.push(() => b.setAttribute('aria-pressed', String(on(v))));
++      return b;
++    });
++    return h('div', { class: 'src-chips' }, ...bs);
++  };
++  const row = (title: string, side: HTMLElement | null, ...kids: HTMLElement[]): HTMLElement =>
++    h('div', { class: 'lab-row' }, h('div', { class: 'src-head' }, h('span', { class: 'lab-row-title' }, title), side), ...kids);
++
++  // 見本
++  const W = 343;
++  const H = 92;
++  const preview = s('svg', { class: 'src-preview', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': '波の見本' });
++  syncs.push(() => {
++    const span = previewSpan(cur);
++    const x0 = 46;
++    const x1 = W - 8;
++    const n = 600;
++    const v = Array.from({ length: n + 1 }, (_, i) => sourceEmf(cur, (span * i) / n));
++    const peak = Math.max(...v.map(Math.abs), 1e-3);
++    const hi = Math.max(0, ...v);
++    const lo = Math.min(0, ...v);
++    const y = (u: number): number => 10 + ((hi - u) / (hi - lo || peak)) * (H - 34);
++    const step = wave() === 'square' || wave() === 'bits';
++    const d = v.map((u, i) => {
++      const x = (x0 + ((x1 - x0) * i) / n).toFixed(1);
++      return i === 0 ? `M${x} ${y(u).toFixed(1)}` : step && !near(u, v[i - 1]) ? `H${x} V${y(u).toFixed(1)}` : `L${x} ${y(u).toFixed(1)}`;
++    });
++    const text = (x: number, yy: number, t: string, cls = '', anchor = 'end'): SVGElement => {
++      const el = s('text', { x: String(x), y: yy.toFixed(1), class: `src-t ${cls}`, 'text-anchor': anchor });
++      el.textContent = t;
++      return el;
++    };
++    const top = Math.max(...v);
++    const bot = Math.min(...v);
++    const labels = [top, bot].filter((u, i, a) => i === 0 || Math.abs(y(u) - y(a[0])) > 12);
++    const zeroFree = labels.every((u) => Math.abs(y(u) - y(0)) > 12);
++    preview.replaceChildren(
++      s('line', { x1: String(x0), x2: String(x1), y1: y(0).toFixed(1), y2: y(0).toFixed(1), class: 'src-zero' }),
++      ...(wave() === 'bits' ? [...(cur.bits ?? '01')].map((b, i, a) => text(x0 + ((x1 - x0) * (i + 0.5)) / a.length, H - 6, b, '', 'middle')) : [text(x0, H - 6, '0', '', 'middle'), text(x1, H - 6, time(span))]),
++      s('path', { d: d.join(''), class: 'src-line' }),
++      ...labels.map((u) => text(x0 - 6, y(u) + 4, `${showNumber(Number(u.toPrecision(3)))} V`, 'src-strong')),
++      ...(zeroFree ? [text(x0 - 6, y(0) + 4, '0 V')] : []),
++    );
++  });
++
++  let byRange = (cur.offset ?? 0) !== 0 && (near(lowOf(cur), 0) || wave() === 'square' || wave() === 'bits');
++  // 波の形
++  const pickWave = (w: Wave): void => {
++    const { seed, duty: _d, bits, ...rest } = cur;
++    let next: SourceParams = { ...rest, wave: w };
++    if (w === 'noise') next = { ...next, seed: seed ?? Math.floor(Math.random() * 2147483647) };
++    if (w === 'bits') {
++      next = { ...next, bits: bits ?? '0101' };
++      if (lowOf(next) < 0) next = withRange(next, 0, 5); // 負に振れる 0・1 は使わない
++      byRange = true;
++    }
++    if (w === 'noise' || w === 'pluck' || w === 'bits') next = withMod(next, null);
++    put(next);
++  };
++  const waveBtns = WAVES.map(({ value, name }) => {
++    const b = h('button', { class: 'lab-chip src-wave', type: 'button' }, waveGlyph(value), h('span', {}, name));
++    b.addEventListener('click', () => pickWave(value));
++    syncs.push(() => b.setAttribute('aria-pressed', String(wave() === value)));
++    return b;
++  });
++
++  // 電圧
++  const seg = h('div', { class: 'src-seg' }, ...([[true, '下と上'], [false, '中心と大きさ']] as const).map(([v, t]) => {
++    const b = h('button', { type: 'button' }, t);
++    b.addEventListener('click', () => {
++      byRange = v;
++      sync();
++    });
++    syncs.push(() => b.setAttribute('aria-pressed', String(byRange === v)));
++    return b;
++  }));
++  const volt = (v: number, d: 1 | -1): number => stepLinear(v, d, 1);
++  const rangeFields = h('div', { class: 'src-pair' },
++    field({ label: '下', unit: 'V', signed: true, get: () => lowOf(cur), set: (v) => put(withRange(cur, v, highOf(cur))), step: volt, min: () => -VOLT_MAX, max: () => highOf(cur) }),
++    field({ label: '上', unit: 'V', signed: true, get: () => highOf(cur), set: (v) => put(withRange(cur, lowOf(cur), v)), step: volt, min: () => lowOf(cur), max: () => VOLT_MAX }));
++  const centerFields = h('div', { class: 'src-pair' },
++    field({ label: '中心', unit: 'V', signed: true, get: () => cur.offset ?? 0, set: (v) => put(withCenter(cur, v)), step: (v, d) => stepLinear(v, d, 0.5), min: () => -VOLT_MAX, max: () => VOLT_MAX }),
++    field({ label: '大きさ(±)', unit: 'V', get: () => Math.abs(cur.amplitude), set: (v) => put({ ...cur, amplitude: cur.amplitude < 0 ? -v : v }), step: step125, min: () => 0.001, max: () => VOLT_MAX }));
++  syncs.push(() => {
++    rangeFields.hidden = !byRange;
++    centerFields.hidden = byRange;
++  });
++  const ranges = [[-1, 1], [-5, 5], [-9, 9], [0, 5], [0, 9]] as const;
++  const voltRow = row('電圧', seg, rangeFields, centerFields,
++    chips(ranges, ([a, b]) => (a < 0 ? `±${b} V` : `0〜${b} V`), ([a, b]) => near(lowOf(cur), a) && near(highOf(cur), b), ([a, b]) => put(withRange(cur, a, b))));
++
++  // 速さ・デューティ比
++  const period = h('span', { class: 'src-side' });
++  syncs.push(() => (period.textContent = wave() === 'bits' ? `1 マス ${time(1 / cur.hz)}` : wave() === 'noise' ? '' : `1 周期 ${time(1 / cur.hz)}${wave() === 'square' ? `・上は ${time((cur.duty ?? 0.5) / cur.hz)}` : ''}`));
++  const setDuty = (pct: number): void => {
++    const { duty: _d, ...rest } = cur;
++    put(near(pct, 50) ? rest : { ...rest, duty: pct / 100 });
++  };
++  const hzField = field({ label: '周波数', unit: 'Hz', kilo: true, get: () => cur.hz, set: (hz) => put({ ...cur, hz }), step: step125, min: () => HZ_MIN, max: () => HZ_MAX });
++  const dutyField = field({ label: 'デューティ比', unit: '%', get: () => (cur.duty ?? 0.5) * 100, set: setDuty, step: (v, d) => stepLinear(v, d, 5), min: () => 1, max: () => 99 });
++  const hzPair = h('div', { class: 'src-pair' }, hzField, dutyField);
++  const hzRow = row('速さ', period, hzPair, chips([1, 10, 100, 1000, 10000], formatHertz, (v) => near(cur.hz, v), (hz) => put({ ...cur, hz })));
++
++  // ビット列
++  const cells = h('div', { class: 'src-bits' });
++  const bits = (): string => cur.bits ?? '01';
++  const len = h('div', { class: 'src-len' });
++  syncs.push(() => {
++    cells.replaceChildren(...[...bits()].map((b, i) => {
++      const el = h('button', { class: 'src-bit', type: 'button', 'aria-pressed': String(b === '1'), 'aria-label': `${i + 1} マス目` }, b);
++      el.addEventListener('click', () => put({ ...cur, bits: bits().slice(0, i) + (b === '1' ? '0' : '1') + bits().slice(i + 1) }));
++      return el;
++    }));
++  });
++  const count = h('span', { class: 'src-side' });
++  syncs.push(() => (count.textContent = `${bits().length} マス`));
++  for (const [t, d] of [['−', -1], ['＋', 1]] as const) {
++    const b = h('button', { class: 'src-step', type: 'button', 'aria-label': d > 0 ? 'マスを足す' : 'マスを減らす' }, t);
++    b.addEventListener('click', () => put({ ...cur, bits: d > 0 ? `${bits()}0` : bits().slice(0, -1) }));
++    syncs.push(() => (b.disabled = d > 0 ? bits().length >= 16 : bits().length <= 2));
++    len.append(b);
++    if (d < 0) len.append(count);
++  }
++  const bitRow = row('ビット列(押すと入れ替わる)', len, cells);
++
++  // くわしい設定
++  const phaseRow = row('始まり(位相)', null, chips([0, 90, 180, 270], (v) => `${v}°`, (v) => near((((cur.phase ?? 0) % 1) + 1) % 1 * 360, v), (v) => {
++    const { phase: _p, ...rest } = cur;
++    put(v === 0 ? rest : { ...rest, phase: v / 360 });
++  }));
++  const modChoices = (now: number | undefined): { value: number | null; label: string }[] => [{ value: null, label: 'なし' }, ...withCurrentValue(LAB_MOD_HZS, now).map((f) => ({ value: f as number | null, label: `声 ${formatHertz(f)}` }))];
++  const modRow = choiceRow<number | null>('AM', modChoices(current.mod?.hz), (f) => (cur.mod?.hz ?? null) === f, (f) => put(withMod(cur, f)));
++  const amps = withCurrentValue(LAB_AMPLITUDES, current.extra?.amplitude);
++  const extraRow = choiceRow<number | null>('足す波', [{ value: null, label: 'なし' }, ...amps.map((a) => ({ value: a as number | null, label: `${a} V` }))], (a) => (cur.extra?.amplitude ?? null) === a, (a) => put(withExtraAmplitude(cur, a)));
++  const extraHz = row('足す波の速さ', null, field({ label: '足す波の速さ', unit: 'Hz', get: () => cur.extra?.hz ?? 1, set: (hz) => put(withExtraHz(cur, hz)), step: step125, min: () => HZ_MIN, max: () => HZ_MAX }));
++  const extraMod = choiceRow<number | null>('足す波の AM', modChoices(current.extra?.mod?.hz), (f) => (cur.extra?.mod?.hz ?? null) === f, (f) => put(withExtraMod(cur, f)));
++  const more = h('details', { class: 'src-more' }, h('summary', {}, 'くわしい設定(位相・AM・足す波)'), h('div', { class: 'lab-source lab-grid', style: '--lab-cols: 4' }, phaseRow, modRow, extraRow, extraHz, extraMod));
++  if (cur.phase || cur.mod || cur.extra) more.open = true;
++
++  const seedBtn = h('button', { class: 'lab-chip', type: 'button' }, '別の雑音にする');
++  seedBtn.addEventListener('click', () => put({ ...cur, seed: Math.floor(Math.random() * 2147483647) }));
++  const waveNote = h('p', { class: 'lab-note' });
++  syncs.push(() => {
++    const w = wave();
++    dutyField.hidden = w !== 'square';
++    hzPair.classList.toggle('src-one', w !== 'square');
++    bitRow.hidden = w !== 'bits';
++    seedBtn.hidden = w !== 'noise';
++    waveNote.hidden = w !== 'noise' && w !== 'pluck';
++    waveNote.textContent = w === 'noise' ? '雑音はほとんどが ±大きさ に入ります(実効値はその 1/3)。速さは含まれる成分の上限の目安です' : 't = 0 に 1 回はじくと、音が鳴って小さくなって消えます(くり返しません。速さは音の高さです)';
++    phaseRow.hidden = modRow.hidden = w === 'noise' || w === 'pluck' || w === 'bits';
++    extraHz.hidden = extraMod.hidden = cur.extra === undefined;
++  });
++  const body = h('div', { class: 'lab-source src-body' }, h('div', { class: 'src-top' }, preview), h('div', { class: 'src-waves' }, ...waveBtns), waveNote, seedBtn, bitRow, voltRow, hzRow, note, more);
++  sync();
++  return openSheet(host, { title: '信号源', className: 'lab-sheet src-sheet', body: [body], actions: [{ label: '閉じる', primary: true, onClick: () => {} }] });
++}
+diff --git a/src/ui/screens/sourceSheet.ts b/src/ui/screens/sourceSheet.ts
+index 14f1ebb..c822513 100644
+--- a/src/ui/screens/sourceSheet.ts
++++ b/src/ui/screens/sourceSheet.ts
+@@ -5,7 +5,7 @@ import type { Sheet } from '../sheet';
+ import { pushBoard, replaceBoard } from '../state';
+ import type { AppStore } from '../state';
+ import { openKeyboardSheet } from './keyboardSheet';
+-import { openLabSource } from './labMode';
++import { openLabSource } from './labSourceSheet';
+ import { openPenSheet } from './penSheet';
+ import { openTracerSheet } from './tracerSheet';
+ 
+diff --git a/src/ui/sourceModel.ts b/src/ui/sourceModel.ts
+new file mode 100644
+index 0000000..121b64a
+--- /dev/null
++++ b/src/ui/sourceModel.ts
+@@ -0,0 +1,54 @@
++// 信号源のシートの計算(DOM に触れない)。
++import type { SourceParams } from '../sim/types';
++
++export const HZ_MIN = 0.01;
++export const HZ_MAX = 100000;
++export const VOLT_MAX = 200;
++
++const tidy = (x: number): number => Number(x.toPrecision(9));
++
++export const lowOf = (p: SourceParams): number => tidy((p.offset ?? 0) - Math.abs(p.amplitude));
++export const highOf = (p: SourceParams): number => tidy((p.offset ?? 0) + Math.abs(p.amplitude));
++
++/** 下と上の電圧から。振れ幅の符号(逆向きの波)は保つ。 */
++export function withRange(p: SourceParams, low: number, high: number): SourceParams {
++  const sign = p.amplitude < 0 ? -1 : 1;
++  return withCenter({ ...p, amplitude: tidy((sign * (high - low)) / 2) }, tidy((high + low) / 2));
++}
++export function withCenter(p: SourceParams, center: number): SourceParams {
++  const { offset: _o, ...rest } = p;
++  return center === 0 ? rest : { ...rest, offset: center };
++}
++
++/** 1-2-5 の並びの次(dir = 1)・前(−1)の値。 */
++export function step125(v: number, dir: 1 | -1): number {
++  const e = Math.floor(Math.log10(v) + 1e-9);
++  const all = [e - 1, e, e + 1].flatMap((k) => [1, 2, 5].map((m) => tidy(m * 10 ** k)));
++  const eps = v * 1e-6;
++  return dir === 1 ? (all.find((x) => x > v + eps) ?? v) : ([...all].reverse().find((x) => x < v - eps) ?? v);
++}
++/** step の倍数の次・前の値。 */
++export function stepLinear(v: number, dir: 1 | -1, step: number): number {
++  const k = v / step;
++  return tidy((dir === 1 ? Math.floor(k + 1e-6) + 1 : Math.ceil(k - 1e-6) - 1) * step);
++}
++
++/** 「1.5k」「２０」「−3.3」「100 mV」を読む。読めなければ null。 */
++export function parseNumber(text: string): number | null {
++  const s = text.normalize('NFKC').replace(/[−ー–]/g, '-').replace(/\s/g, '');
++  const m = /^([+-]?(?:\d+\.?\d*|\.\d+))([kKmM]?)(?:Hz|hz|V|v|%|°)?$/.exec(s);
++  if (!m) return null;
++  const scale = m[2] === '' ? 1 : m[2] === 'm' ? 1e-3 : 1e3;
++  return tidy(Number(m[1]) * scale);
++}
++export const showNumber = (v: number): string => String(Number(v.toPrecision(4))).replace('-', '−');
++
++/** 見本に描く時間 [s]。 */
++export function previewSpan(p: SourceParams): number {
++  const wave = p.wave ?? 'sine';
++  if (wave === 'pluck') return 0.4;
++  if (wave === 'noise') return 20 / p.hz;
++  if (wave === 'bits') return (p.bits ?? '01').length / p.hz;
++  const slow = Math.min(p.hz, p.mod?.hz ?? Infinity, p.extra?.hz ?? Infinity, p.extra?.mod?.hz ?? Infinity);
++  return 2 / slow;
++}
+diff --git a/src/ui/styles/labCursor.css b/src/ui/styles/labCursor.css
+index 9731bf4..50eb39e 100644
+--- a/src/ui/styles/labCursor.css
++++ b/src/ui/styles/labCursor.css
+@@ -230,3 +230,48 @@
+   font-size: var(--font-s);
+   color: var(--text-dim);
+ }
++.src-body [hidden] { display: none !important; }
++.src-top { position: sticky; top: calc(-1 * var(--space-4)); z-index: 1; background: var(--surface); margin: 0 calc(-1 * var(--space-1)); padding: var(--space-1); }
++.src-preview { display: block; width: 100%; height: 92px; background: var(--surface-2); border-radius: var(--radius); }
++.src-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
++.src-zero { stroke: var(--text-dim); stroke-dasharray: 3 3; opacity: 0.7; }
++.src-t { font-size: 11px; fill: var(--text-dim); font-variant-numeric: tabular-nums; }
++.src-strong { fill: var(--text); font-weight: 700; }
++.src-waves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
++.src-wave { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px; font-size: 0.75rem; }
++.src-wave .wave-icon { width: 28px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
++.src-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-height: 24px; }
++.src-side { font-size: var(--font-s); color: var(--text-dim); font-variant-numeric: tabular-nums; }
++.src-seg { display: flex; background: var(--surface-2); border-radius: var(--radius); }
++.src-seg button { font: inherit; font-size: var(--font-s); min-height: 32px; padding: 0 var(--space-2); background: none; border: 0; color: var(--text-dim); border-radius: var(--radius); }
++.src-seg button[aria-pressed='true'] { background: var(--accent); color: var(--accent-text); font-weight: 700; }
++.src-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
++.src-field-name { display: none; font-size: 0.75rem; color: var(--text-dim); }
++.src-pair .src-field-name { display: block; }
++.src-field-box { display: flex; background: var(--surface-2); border-radius: var(--radius); }
++.src-step { flex: none; width: var(--tap); min-height: var(--tap); font: inherit; font-size: 1.1rem; border: 0; background: none; color: var(--text); }
++.src-step:disabled { opacity: 0.35; }
++.src-value { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 3px; }
++.src-num { width: 3.4em; min-width: 0; font: inherit; font-size: 16px; font-weight: 700; text-align: right; color: var(--text); background: none; border: 0; border-bottom: 1px solid var(--text-dim); padding: 2px 0; font-variant-numeric: tabular-nums; }
++.src-unit { font-size: var(--font-s); color: var(--text-dim); }
++.src-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); margin-top: var(--space-2); }
++.src-chips .lab-chip { min-height: 36px; padding: 0 2px; font-size: var(--font-s); }
++.src-bits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--space-1); }
++.src-bit { min-height: var(--tap); font: inherit; font-weight: 700; border: 0; border-radius: var(--radius); background: var(--surface-2); color: var(--text-dim); }
++.src-bit[aria-pressed='true'] { background: var(--accent); color: var(--accent-text); }
++.src-len { display: flex; justify-content: flex-end; }
++.src-more summary { cursor: pointer; min-height: 36px; font-size: var(--font-s); color: var(--text-dim); }
++.src-body .src-wave { font-size: 0.75rem; min-height: 44px; }
++.src-wave span { white-space: nowrap; }
++.src-body { gap: var(--space-2); }
++.src-sheet .src-body .src-chips .lab-chip { font-size: 0.8125rem; }
++.src-more { margin-top: var(--space-1); }
++.src-pair.src-one { grid-template-columns: 1fr; }
++.src-pair.src-one .src-field-name { display: none; }
++.src-sheet .sheet-actions { bottom: calc(-1 * var(--space-4)); padding: var(--space-2) 0; }
++.src-len { align-items: center; }
++.src-len .src-step { min-height: 36px; }
++.src-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++.src-pair.src-one { grid-template-columns: minmax(0, 1fr); }
++.src-pair .src-step { width: 36px; }
++.src-pair .src-num { flex: 0 1 3.4em; }
+diff --git a/src/ui/waveIcons.ts b/src/ui/waveIcons.ts
+index a733506..236883f 100644
+--- a/src/ui/waveIcons.ts
++++ b/src/ui/waveIcons.ts
+@@ -14,3 +14,13 @@ const PATHS: Readonly<Record<KeyboardWave, string>> = {
+ export function waveIcon(wave: KeyboardWave): SVGSVGElement {
+   return s('svg', { class: 'wave-icon', viewBox: '0 0 28 16', 'aria-hidden': 'true', 'data-icon': wave }, s('path', { d: PATHS[wave] }));
+ }
++
++const MORE: Readonly<Record<Wave, string>> = {
++  ...PATHS,
++  noise: 'M2 8L5 4L7 12L10 5L12 10L15 3L18 13L20 6L23 11L26 7',
++  pluck: 'M2 8L4 2L8 14L12 4L16 11L20 6L26 8',
++  bits: 'M2 13H7V3H15V13H20V3H26',
++};
++export function waveGlyph(wave: Wave): SVGSVGElement {
++  return s('svg', { class: 'wave-icon', viewBox: '0 0 28 16', 'aria-hidden': 'true', 'data-icon': wave }, s('path', { d: MORE[wave] }));
++}
