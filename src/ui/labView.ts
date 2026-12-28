@@ -1,5 +1,8 @@
 // 実験室のグラフの表示の状態(T125〜T127)。純粋。実験室を開いている間だけ覚える(セーブしない)。
 
+import { isGateType } from '../board/gates';
+import { isLatchType } from '../board/latches';
+import type { BoardState } from '../board/model';
 import type { ChScale } from './scopeScale';
 
 export interface LabGraphView {
@@ -30,6 +33,8 @@ export interface LabGraphView {
   xySquare: boolean;
   /** T299。縦横をそろえたときの半分の範囲 [V]。XY_HALVES の 5 段 */
   xyHalf: number;
+  /** T388。タイミングチャートの 0・1 の数字。null = 自動(盤に論理ゲートかラッチがあれば出す) */
+  bits: boolean | null;
   /** T386。オシロの縦軸。out = OUT と同じ軸、own = CH ごと */
   chAxis: 'out' | 'own';
   /** T386。CH ごとの目盛りと位置。null = 自動(線に合わせる)。chAxis が 'out' の間も覚えておく */
@@ -42,7 +47,11 @@ export type GraphMode = 'wave' | 'timing' | 'xy' | 'iv' | 'spectrum' | 'bode';
 export const GRAPH_MODE_LABELS: Readonly<Record<GraphMode, string>> = { wave: '波形', timing: 'タイミング', xy: 'XY', iv: 'I-V', spectrum: 'スペクトル', bode: '周波数特性' };
 
 
-export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true, xySquare: false, xyHalf: 6, chAxis: 'out', ch: [null, null] };
+export const DEFAULT_LAB_VIEW: LabGraphView = { hidden: [], hiddenCurrents: [], time: null, volt: null, cursors: [], mode: 'wave', freqAxis: 'log', vAxis: 'db', fftSpan: 0.05, sweepInput: 0, sweepRange: 1, bodeAxis: 'log', bodePhase: true, xySquare: false, xyHalf: 6, bits: null, chAxis: 'out', ch: [null, null] };
+
+/** タイミングチャートに 0・1 の数字を出すか(T388)。 */
+export const showBits = (view: LabGraphView, board: BoardState | undefined): boolean =>
+  view.bits ?? (board?.parts.some((p) => isGateType(p.type) || isLatchType(p.type)) ?? false);
 
 /** CH c の目盛りと位置を変える(null = 自動に戻す。T386)。変わらなければ同じ参照。 */
 export function setChScale(view: LabGraphView, c: 0 | 1, scale: ChScale | null): LabGraphView {

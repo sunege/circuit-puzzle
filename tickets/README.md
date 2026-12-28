@@ -70,7 +70,7 @@
 | T385 | [実験室にオシロのピンを出す](T385-lab-scope-pins.md) | なし | 完了 |
 | T386 | [オシロの CH ごとの縦軸](T386-channel-scale.md) | T385 | 完了 |
 | T387 | [実験室のタイミングチャート](T387-lab-timing-chart.md) | T386 | 完了 |
-| T388 | [タイミングチャートの論理値と仕上げ](T388-lab-timing-bits.md) | T387 | 未着手 |
+| T388 | [タイミングチャートの論理値と仕上げ](T388-lab-timing-bits.md) | T387 | 完了 |
 
 表の順に 1 枚ずつ進める(どれも `labView.ts`・`labViewControls.ts`・`graphScope.ts` を触るので、同時に進めない)。
 

@@ -1,9 +1,10 @@
 // 実験室のグラフの「表示」ボタンとポップアップ(時間・電圧の拡大。T126)、グラフの上のマウスホイール。
+import type { BoardState } from '../../board/model';
 import { h } from '../dom';
 import { setGraphIcon } from '../graphIcons';
 import type { GraphGeometry } from '../graph';
 import { holdRepeat } from '../holdRepeat';
-import { FFT_SPANS, formatDiv, panTime, selectableTimeDivs, shiftVolt, timeWindow, VOLT_DIVS, XY_HALF_DEFAULT, XY_HALVES, zoomTime, zoomVolt, zoomXyHalf } from '../labView';
+import { FFT_SPANS, formatDiv, panTime, selectableTimeDivs, shiftVolt, showBits, timeWindow, VOLT_DIVS, XY_HALF_DEFAULT, XY_HALVES, zoomTime, zoomVolt, zoomXyHalf } from '../labView';
 import type { GraphMode, LabGraphView } from '../labView';
 import { openPopover } from '../popover';
 import type { Popover } from '../popover';
@@ -36,6 +37,8 @@ export interface LabViewControlsOptions {
   refine?: LabRefine;
   /** 周波数特性(T131)。 */
   sweep?: LabSweep;
+  /** いまの盤(「論理値」の自動の判定。実験室だけ。T388)。 */
+  board?(): BoardState;
   /** パズルの面(T256): 「時間」の行・スペクトル・細かく計算は出さず、ホイールの時間の拡大も使わない。 */
   puzzle?: boolean;
   /** 電圧の拡大を今は使えない(判定区間を拡大している間。T256)。「表示」が押せなくなる。 */
@@ -91,6 +94,9 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
   const squareBtn = h('button', { class: 'btn lab-view-square', type: 'button', 'data-action': 'xy-square', 'aria-pressed': 'false' }, '縦横をそろえる');
   squareBtn.hidden = true;
   squareBtn.addEventListener('click', () => set({ ...view(), xySquare: !view().xySquare }));
+  const bitsBtn = h('button', { class: 'btn lab-view-square', type: 'button', 'data-action': 'lab-bits', 'aria-pressed': 'false' }, '論理値(0・1)');
+  bitsBtn.hidden = true;
+  bitsBtn.addEventListener('click', () => set({ ...view(), bits: !showBits(view(), o.board?.()) }));
   const refineBtn = h('button', { class: 'btn lab-view-refine', type: 'button', 'data-action': 'lab-refine' }, 'この区間を細かく計算');
   refineBtn.hidden = true;
   refineBtn.addEventListener('click', () => o.refine?.run());
@@ -122,6 +128,7 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     voltRow,
     ...chControls.rows,
     squareBtn,
+    bitsBtn,
     ...(o.puzzle ? [] : [freqRow, vAxisRow, spanRow]),
     reset,
     ...(o.puzzle ? [] : [refineBtn]),
@@ -138,6 +145,9 @@ export function createLabViewControls(o: LabViewControlsOptions): LabViewControl
     const mode = o.mode();
     const wasVoltHidden = voltRow.hidden;
     voltRow.hidden = mode === 'timing'; // 縦軸は段ごとに自動(T387)
+    bitsBtn.hidden = mode !== 'timing'; // 出し隠しは電圧の行と入れ替わるので、置き直しは下の voltRow の判定で足りる
+    bitsBtn.setAttribute('aria-pressed', String(showBits(v, o.board?.())));
+    bitsBtn.classList.toggle('on', showBits(v, o.board?.()));
     if (chControls.sync() || wasVoltHidden !== voltRow.hidden) pop.reposition();
     const xy = mode !== 'wave'; // 時間の拡大・電圧はスペクトルでは波形の区間・使わない
     const spec = mode === 'spectrum';

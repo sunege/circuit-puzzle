@@ -1,5 +1,5 @@
 // 実験室のタイミングチャート(T387)。信号ごとに段を並べ、時間軸は共有、縦軸は段ごとに自動。
-// 段の並び・縦の範囲・数字は labTimingModel.ts。論理のパズルの面のタイミングチャートは graphTiming.ts(別物)。
+// 段の並び・縦の範囲・数字・0・1 の区間は labTimingModel.ts。論理のパズルの面のタイミングチャートは graphTiming.ts(別物)。
 import { readProbe } from '../sim/probe';
 import type { Evaluation } from '../stages/evaluate';
 import { s } from './board/svg';
@@ -21,14 +21,25 @@ import type { GraphProbes } from './graphProbes';
 import type { Series, TimeWindow } from './graphRange';
 import { appendScopeLines, scopeLegendItems, scopePaths, scopeTraces } from './graphScope';
 import type { ScopeTrace } from './graphScope';
-import { DEFAULT_LAB_VIEW, TIME_GRID, timeWindow } from './labView';
-import { fitAxisLabels, LAB_LANE, labLanes, labTimingMinHeight, laneAxisText, laneRange, laneReading } from './labTimingModel';
-import type { AxisLabel, LabLane } from './labTimingModel';
+import { DEFAULT_LAB_VIEW, showBits, TIME_GRID, timeWindow } from './labView';
+import { bitCells, bitRuns, fitAxisLabels, LAB_LANE, labLanes, labTimingMinHeight, laneAxisText, laneRange, laneReading } from './labTimingModel';
+import type { AxisLabel, BitText, LabLane } from './labTimingModel';
+import { scopeValues } from './scopeModel';
 
 const LABEL_X = 4;
 /** 段の名前と、その下の値の、段の中央からのずれ [px]。 */
 const NAME_DY = -6;
 const READ_DY = 7;
+/** 0・1 の数字の下地の大きさ [px](区間の幅の下限 LAB_LANE.cell より小さく)。 */
+const CHIP = { w: 14, h: 16 } as const;
+
+interface Raw {
+  times: ArrayLike<number>;
+  values: ArrayLike<number>;
+}
+
+const bitChip = (x: number, y: number, text: BitText): SVGElement =>
+  s('g', { class: `g-tm-cell tone-${text === '?' ? 'undecided' : 'plain'} kind-in` }, s('rect', { class: 'g-tm-chip', x: x - CHIP.w / 2, y: y - CHIP.h / 2, width: CHIP.w, height: CHIP.h, rx: 4 }), s('text', { class: 'g-tm-num', x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, text));
 
 /** いまの回路の線を取れるか(graph.ts と同じ条件)。 */
 const liveUsable = (input: GraphInput): boolean => input.live != null && input.live.sim != null && input.issues.length === 0 && input.live.judge?.short !== true;
@@ -127,20 +138,38 @@ export function renderLabTimingGraph(svg: SVGSVGElement, input: GraphInput): Gra
   const XS = (series: Series, i: number): number => XT(series.t0 + ((series.t1 - series.t0) * i) / Math.max(1, series.values.length - 1));
 
   // 段ごとの線と縦の範囲
-  const seriesOf = (ev: Evaluation | null | undefined, p: number | null): Series | null => {
+  const rawOf = (ev: Evaluation | null | undefined, p: number | null): Raw | null => {
     const probe = p === null ? undefined : ev?.probes[p];
-    return ev?.sim && probe ? envSeries(ev.sim.times, readProbe(ev.sim, probe), win, cols) : null;
+    return ev?.sim && probe ? { times: ev.sim.times, values: readProbe(ev.sim, probe) } : null;
   };
+  const rawScope = (l: LabLane): Raw | null => {
+    const line = input.scopeLines?.find((x) => x.ch === l.ch);
+    const values = line ? scopeValues(line.evaluation, line.point) : null;
+    return line?.evaluation.sim && values ? { times: line.evaluation.sim.times, values } : null;
+  };
+  const seriesOf = (raw: Raw | null): Series | null => (raw ? envSeries(raw.times, raw.values, win, cols) : null);
   const traceOf = (l: LabLane): ScopeTrace | null => traces.find((t) => t.ch === l.ch) ?? null;
-  const drawn = lanes.map((l) => ({
-    solid: l.ch === null ? seriesOf(measured, l.out) : (traceOf(l)?.series ?? null),
-    live: liveUsable(input) && input.hideLive !== true ? seriesOf(input.live, l.live) : null,
-  }));
-  const ranges = drawn.map((d, i) => laneRange([d.solid, d.live].flatMap((x) => (x ? rangeValues(x) : [])), lanes[i].kind));
+  const drawn = lanes.map((l) => {
+    const out = l.ch === null ? rawOf(measured, l.out) : null;
+    const now = liveUsable(input) && input.hideLive !== true ? rawOf(input.live, l.live) : null;
+    return {
+      solid: l.ch === null ? seriesOf(out) : (traceOf(l)?.series ?? null),
+      live: seriesOf(now),
+      // 0・1 は強く見えている線から読む(出力のままなら出力、盤を変えたあとは「いまの回路」、隠していれば直前の出力)
+      raw: l.ch !== null ? rawScope(l) : ghost ? (now ?? out) : (out ?? now),
+    };
+  });
+  const bits = showBits(view, input.board);
+  const ranges = drawn.map((d, i) => laneRange([d.solid, d.live].flatMap((x) => (x ? rangeValues(x) : [])), lanes[i].kind, bits));
   const yIn = (i: number) => (v: number): number => {
     const { lo, hi } = ranges[i];
     return topOf(i + 1) - LAB_LANE.pad - ((laneH - 2 * LAB_LANE.pad) * (v - lo)) / (hi - lo);
   };
+
+  // 0・1 の区間(電圧の段だけ。演出中は出さない)
+  const logic = bits && !reserve ? drawn.flatMap((d, i) => (lanes[i].kind === 'voltage' && d.raw ? [{ i, raw: d.raw }] : [])) : [];
+  const cells = bitCells(logic.map((e) => bitRuns(e.raw.times, e.raw.values, win)), win, (LAB_LANE.cell * (win.t1 - win.t0)) / Math.max(1, x1 - x0));
+  if (logic.length > 0) cells.spans.forEach((sp, k) => { if (k % 2 === 1) svg.append(s('rect', { class: 'g-tm-band', x: XT(sp.t0), y: top, width: XT(sp.t1) - XT(sp.t0), height: bottom - top })); });
 
   // 縦の格子と、段の境の線
   const axis = timeAxis(win, zoomed ? (view.time?.div ?? null) : null, stage.durationS < 1, XT, x1);
@@ -168,6 +197,10 @@ export function renderLabTimingGraph(svg: SVGSVGElement, input: GraphInput): Gra
   const burn = measured && !ghost ? burnMark(measured.burned) : null;
   if (burn) appendBurnMark(svg, burn, { xAt: XT, x0, x1, y0: bottom, y1: top, switches: [], textUp: laneH / 2 - 3 }); // 一番下の段の中ほど(0 や最大の線に重ねない)
   svg.append(s('rect', { class: 'g-frame', x: x0, y: top, width: x1 - x0, height: bottom - top }));
+  cells.cells.forEach((list, k) => {
+    const y = topOf(logic[k].i) + laneH / 2;
+    for (const c of list) svg.append(bitChip(XT(c.t), y, c.text)); // 点線の上に出す
+  });
 
   // 左の札: 名前と、縦軸の最大・最小
   const tall = laneH >= LAB_LANE.read;

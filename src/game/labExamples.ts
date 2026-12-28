@@ -100,9 +100,10 @@ export function penExampleOpen(save: SaveData): boolean {
 const kitSampleOf = (key: string | undefined): LabSample | undefined =>
   key?.startsWith('tracer:') ? TRACER_SAMPLES.find((s) => tracerKey(s.title) === key) : key?.startsWith('pen:') ? PEN_SAMPLES.find((s) => penKey(s.title) === key) : undefined;
 
-/** 回路例を開いたときのグラフの種類(トレーサー・お絵かきのキットの回路だけ。T295・T300)。ほかは undefined(今のまま)。 */
+/** 回路例を開いたときのグラフの種類。トレーサー・お絵かきのキットの回路(T295・T300)と、論理の判定の面(タイミング。T388)。ほかは undefined(今のまま)。 */
 export function labExampleGraphMode(key: string | undefined): GraphMode | undefined {
-  return kitSampleOf(key)?.graphMode;
+  const logic = key !== undefined && stageOfKey(key)?.judge.type === 'logic';
+  return kitSampleOf(key)?.graphMode ?? (logic ? 'timing' : undefined);
 }
 
 /** 回路例を開いたとき XY の「縦横をそろえる」をオンにするか(お絵かきのキットの回路。T300)。 */

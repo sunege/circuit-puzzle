@@ -55,7 +55,7 @@ export function createLabGraphTools(o: LabGraphToolsOptions): LabGraphTools {
   csv = createLabHeadButtons(() => o.measure().last(), o.getName, o.toast, {
     scope, durationS: stage.durationS, host: o.host, anchor: o.anchor, keepOpen: o.keepOpen,
     graphBody: o.graphBody, graphSvg: o.graphSvg, mode: () => csv?.mode.get() ?? 'wave',
-    playTime: () => o.measure().playback()?.t ?? null, geometry: () => o.measure().geometry(), refine, sweep,
+    playTime: () => o.measure().playback()?.t ?? null, geometry: () => o.measure().geometry(), refine, sweep, board: o.getPresent,
   }, o.outSound, stage.labAudio === true, o.scopeLines); // T95・T99・T126
   return { scope, refine, sweep, csv };
 }

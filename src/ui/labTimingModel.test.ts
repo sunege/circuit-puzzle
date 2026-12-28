@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ProbeKind } from './graphAxes';
 import type { ProbeSet } from './graphProbes';
-import { fitAxisLabels, labLanes, labTimingMinHeight, laneAxisText, laneRange, laneReading } from './labTimingModel';
+import { bitCells, bitRuns, fitAxisLabels, labLanes, labTimingMinHeight, laneAxisText, laneRange, laneReading } from './labTimingModel';
 
 const set = (labels: readonly string[], hidden: readonly string[] = []): ProbeSet => ({
   desc: labels.map((label) => ({ label, kind: (label.startsWith('電流') ? 'current' : 'voltage') as ProbeKind })),
@@ -79,5 +79,56 @@ describe('軸の数字', () => {
     expect(labTimingMinHeight(7, 2)).toBe(38 + 18 + 24 * 7);
     expect(labTimingMinHeight(0, 1)).toBe(38 + 18 + 24);
     expect(labTimingMinHeight(7, 3)).toBe(54 + 18 + 24 * 7);
+  });
+});
+
+describe('論理値 0・1 の区間(T388)', () => {
+  const N = 4001;
+  const times = Float64Array.from({ length: N }, (_, i) => (i * 4) / (N - 1));
+  const square = (hz: number) => Float64Array.from(times, (x) => ((x * hz) % 1 < 0.5 ? 5 : 0));
+  const win = { t0: 0, t1: 4 };
+  const min = (16 / 300) * 4; // 幅 300 px で 16 px
+  const cells = (...waves: Float64Array[]) => bitCells(waves.map((v) => bitRuns(times, v, win)), win, min);
+  const texts = (lane: readonly { text: string }[]): string => lane.map((c) => c.text).join(' ');
+
+  it('状態が変わらない区間に分け、端は窓の端まで伸ばす', () => {
+    const runs = bitRuns(times, square(0.5), win).filter((r) => r.t1 > r.t0);
+    expect(runs.map((r) => r.text).join('')).toBe('1010');
+    runs.forEach((r, i) => {
+      expect(r.t0).toBeCloseTo(i, 2);
+      expect(r.t1).toBeCloseTo(i + 1, 2);
+    });
+    expect(bitRuns(times, square(0.5), { t0: 0.5, t1: 1.5 }).map((r) => [r.text, r.t0, r.t1])).toEqual([['1', 0.5, 1], ['0', 1, 1.5]]);
+  });
+
+  it('0.25 Hz と 0.5 Hz: 2 段とも同じ時刻にそろい、縦に読むと真理値表の行', () => {
+    const { spans, cells: [a, b] } = cells(square(0.25), square(0.5));
+    expect(spans).toHaveLength(4);
+    expect(texts(a)).toBe('1 1 0 0');
+    expect(texts(b)).toBe('1 0 1 0');
+    expect(a.map((c) => c.t)).toEqual(b.map((c) => c.t));
+    a.forEach((c, i) => expect(c.t).toBeCloseTo(i + 0.5, 2));
+  });
+
+  it('20 Hz と 0.5 Hz: 速い段には出さず、ゆっくりした段はその段だけの区間の中央', () => {
+    const { spans, cells: [fast, slow] } = cells(square(20), square(0.5));
+    expect(spans).toEqual([]);
+    expect(fast).toEqual([]);
+    expect(texts(slow)).toBe('1 0 1 0');
+    slow.forEach((c, i) => expect(c.t).toBeCloseTo(i + 0.5, 2));
+  });
+
+  it('ずっと 0 V なら真ん中に 0 が 1 つ。1.5〜3.5 V の間は ?', () => {
+    expect(cells(new Float64Array(N)).cells[0]).toEqual([{ t: 2, text: '0' }]);
+    expect(cells(new Float64Array(N).fill(2.5)).cells[0]).toEqual([{ t: 2, text: '?' }]);
+    // 0 → 2.5 V → 5 V: 間の長い区間だけ ?
+    const step = Float64Array.from(times, (x) => (x < 1 ? 0 : x < 3 ? 2.5 : 5));
+    expect(texts(cells(step).cells[0])).toBe('0 ? 1');
+  });
+
+  it('論理値を出す間は、電圧の段の範囲に 0〜5 V を含める(電流の段は変えない)', () => {
+    expect(laneRange([[0, 2]], 'voltage', true)).toEqual({ lo: 0, hi: 5 });
+    expect(laneRange([[-1, 9]], 'voltage', true)).toEqual({ lo: -1, hi: 9 });
+    expect(laneRange([[0, 1e-3]], 'current', true)).toEqual({ lo: 0, hi: 1e-3 });
   });
 });

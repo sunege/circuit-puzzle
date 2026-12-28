@@ -6,7 +6,7 @@ import { getTarget } from '../stages/target';
 import type { GraphInput } from './graph';
 import { labTimingHeight, renderLabTimingGraph } from './graphLabTiming';
 import type { ScopeLine } from './graphScope';
-import { DEFAULT_LAB_VIEW, toggleHidden, zoomTime } from './labView';
+import { DEFAULT_LAB_VIEW, showBits, toggleHidden, zoomTime } from './labView';
 
 // 子を覚える小さな偽の DOM(graphLanes.test と同じ)
 interface FakeEl {
@@ -128,5 +128,38 @@ describe('実験室のタイミングチャート(T387)', () => {
     expect(labTimingHeight({ ...input, scopeLines: [] }, 375)).toEqual({ body: h(2), band: h(2) });
     // 隠した段: 本体の高さは保ち、帯の中は出している段だけ
     expect(labTimingHeight({ ...input, labView: toggleHidden(DEFAULT_LAB_VIEW, 0), scopeLines: [{ ...pins[0], hidden: true }, pins[1]] }, 375)).toEqual({ body: h(4), band: h(2) });
+  });
+});
+
+describe('タイミングチャートの 0・1(T388)', () => {
+  const nums = (svg: FakeEl): string[] => withClass(svg, 'g-tm-num').map(text);
+  const on = { ...DEFAULT_LAB_VIEW, bits: true };
+  const gate = { ...board, parts: [...board.parts, { id: 'g1', type: 'gateNot' as const, x: 20, y: 0, rot: 0 as const }] };
+
+  it('初めは論理の部品があるときだけ出し、押したあとは盤に関係なく押したほう', () => {
+    expect(showBits(DEFAULT_LAB_VIEW, board)).toBe(false);
+    expect(showBits(DEFAULT_LAB_VIEW, gate)).toBe(true);
+    expect(showBits(on, board)).toBe(true);
+    expect(showBits({ ...DEFAULT_LAB_VIEW, bits: false }, gate)).toBe(false);
+    expect(nums(draw().svg)).toEqual([]);
+  });
+
+  it('電圧の段だけに数字を出し(電流の段には出さない)、範囲は 0〜5 V を含む', () => {
+    const { svg } = draw({ labView: on });
+    // OUT1 = 4.5 V、CH1 = 9 V、CH2 = 4.5 V
+    expect(nums(svg)).toEqual(['1', '1', '1']);
+    expect(withClass(svg, 'g-tick').map(text)).toContain('5 V');
+  });
+
+  it('演出の間は出さない', () => {
+    expect(nums(draw({ labView: on, trace: 'reserve' }).svg)).toEqual([]);
+  });
+
+  it('盤を変えたあとは「いまの回路」から読み、隠していれば直前の出力', () => {
+    const off = evaluateBoard(LAB_STAGE, { ...board, parts: board.parts.map((p) => (p.id === 'p1' ? { ...p, value: 1.5 } : p)) });
+    const view = { ...on, bits: true };
+    const after = draw({ labView: view, trace: 'ghost', live: off, scopeLines: [] });
+    expect(nums(after.svg)).toEqual(['0']); // 0.75 V
+    expect(nums(draw({ labView: view, trace: 'ghost', live: off, hideLive: true, scopeLines: [] }).svg)).toEqual(['1']);
   });
 });

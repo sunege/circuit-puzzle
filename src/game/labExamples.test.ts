@@ -14,6 +14,7 @@ import {
   isLabExampleKey,
   labExampleBarText,
   labExampleFile,
+  labExampleGraphMode,
   labExampleGroups,
   labExampleParts,
   labHasWork,
@@ -192,6 +193,17 @@ describe('セーブの example', () => {
     for (const bad of ['stage:9999', 'sample:ない', 'abc', 5, null, {}]) {
       const s = parseSave({ ...createInitialSave(), lab: { board: labInitialBoard(), example: bad } });
       expect(s?.lab).not.toHaveProperty('example');
+    }
+  });
+});
+
+describe('回路例を開いたときのグラフの種類(T388)', () => {
+  it('論理の判定の面はタイミング、ほかの面と見本は決めない', () => {
+    expect(labExampleGraphMode(stageKey(71))).toBe('timing'); // 全加算器
+    expect(labExampleGraphMode(stageKey(54))).toBeUndefined(); // 2 段増幅回路
+    expect(labExampleGraphMode(sampleKey(LAB_SAMPLES[0].title))).toBeUndefined();
+    for (const s of allStages().filter((x) => x.judge.type === 'logic' && isLabExampleKey(stageKey(x.id)))) {
+      expect(labExampleGraphMode(stageKey(s.id)), `id ${s.id}`).toBe('timing');
     }
   });
 });
