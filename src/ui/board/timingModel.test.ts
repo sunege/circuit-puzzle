@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addFlip, canStepFlip, removeFlip, segmentsOf, setStart, stepFlip, timingOfEvents } from './timingModel';
+import { addFlip, canStepFlip, moveFlip, nearestFlip, removeFlip, segmentsOf, setStart, stepFlip, timingOfEvents } from './timingModel';
 
 describe('segmentsOf', () => {
   it('start から flips ごとに反転して区切る', () => {
@@ -25,6 +25,31 @@ describe('stepFlip', () => {
     expect(stepFlip({ start: 0, flips: [0.1] }, 0, -1, 3).flips).toEqual([0.1]);
     expect(canStepFlip({ start: 0, flips: [2.9] }, 0, 1, 3)).toBe(false);
     expect(canStepFlip({ start: 0, flips: [2.9] }, 0, 1, 3.5)).toBe(true);
+  });
+});
+
+describe('moveFlip', () => {
+  const t = { start: 0 as const, flips: [0.7, 1.2] };
+  it('0.1 秒刻みに合わせる', () => {
+    expect(moveFlip(t, 0, 0.93, 2)).toEqual({ start: 0, flips: [0.9, 1.2] });
+  });
+  it('前後の時刻・0・観測時間の手前で止まる', () => {
+    expect(moveFlip(t, 0, 1.9, 2).flips).toEqual([1.1, 1.2]);
+    expect(moveFlip(t, 0, -1, 2).flips).toEqual([0.1, 1.2]);
+    expect(moveFlip(t, 1, 0, 2).flips).toEqual([0.7, 0.8]);
+    expect(moveFlip(t, 1, 9, 2).flips).toEqual([0.7, 1.9]);
+  });
+  it('動かなければ・番号がなければ元のまま', () => {
+    expect(moveFlip(t, 0, 0.72, 2)).toBe(t);
+    expect(moveFlip(t, 2, 1, 2)).toBe(t);
+  });
+});
+
+describe('nearestFlip', () => {
+  it('いちばん近い切り替えの番号', () => {
+    expect(nearestFlip({ start: 0, flips: [0.7, 0.8] }, 0.71)).toBe(0);
+    expect(nearestFlip({ start: 0, flips: [0.7, 0.8] }, 1.5)).toBe(1);
+    expect(nearestFlip({ start: 0, flips: [] }, 1)).toBe(-1);
   });
 });
 

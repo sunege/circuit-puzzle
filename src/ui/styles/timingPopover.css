@@ -1,0 +1,149 @@
+/* ---- スイッチのタイミング(T70) ---- */
+.timing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.timing-strip {
+  padding-bottom: 2px;
+}
+
+.timing-bar {
+  position: relative;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.timing-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-s);
+  font-weight: 700;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.timing-seg.state-0 {
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.timing-seg.state-1 {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.timing-seg + .timing-seg {
+  border-left: 1px solid var(--surface);
+}
+
+/* 境目のつまみ。見えるのは細い棒だけで、指でつかめるよう当たりは広くとる */
+.timing-track {
+  position: relative;
+}
+
+.timing-handle {
+  position: absolute;
+  top: -8px;
+  width: 36px;
+  height: 44px;
+  margin-left: -18px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.timing-handle::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  bottom: 5px;
+  width: 6px;
+  transform: translateX(-50%);
+  border: 1px solid var(--surface);
+  border-radius: 3px;
+  background: var(--text);
+}
+
+.timing-handle.on {
+  z-index: 1;
+}
+
+.timing-handle.on::before {
+  width: 8px;
+}
+
+.timing-flip.moving .timing-time {
+  color: var(--accent);
+}
+
+.timing-axis {
+  position: relative;
+  height: 16px;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.timing-tick {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 4px;
+  border-left: 1px solid var(--text-dim);
+}
+
+.timing-tick span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+}
+
+.timing-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.timing-label {
+  margin-right: var(--space-1);
+  color: var(--text-dim);
+}
+
+.timing-start.on {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.timing-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.timing-time {
+  min-width: 4.5em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timing-to {
+  flex: 1;
+  color: var(--text-dim);
+  font-size: var(--font-s);
+}
+
+.timing-note {
+  font-size: var(--font-s);
+  color: var(--text-dim);
+  text-align: center;
+}

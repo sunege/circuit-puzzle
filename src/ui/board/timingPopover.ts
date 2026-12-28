@@ -6,6 +6,7 @@ import type { StageDef } from '../../stages/types';
 import { h } from '../dom';
 import { openPopover } from '../popover';
 import type { AnchorRect, Popover, PopoverOptions } from '../popover';
+import { createTimingDrag } from './timingDrag';
 import { addFlip, canStepFlip, removeFlip, sameTimingValue, segmentsOf, setStart, stepFlip, timingOfEvents } from './timingModel';
 
 const HOLD_DELAY_MS = 400;
@@ -113,12 +114,12 @@ function holdButton(btn: HTMLButtonElement, step: () => boolean, preview: () => 
 export function createTimingView(o: TimingViewOptions): TimingView {
   const names = stateNames(o.type);
   const strip = h('div', { class: 'timing-strip', role: 'img' });
-  const root = h('div', { class: 'timing' }, strip);
+  const root = h('div', { class: 'timing' });
   let timing: SwitchTiming = { start: 0, flips: [] };
   const cleanups: (() => void)[] = [];
 
   if (o.readOnly) {
-    root.append(h('div', { class: 'timing-note' }, 'このステージでは時刻が決まっています'));
+    root.append(strip, h('div', { class: 'timing-note' }, 'このステージでは時刻が決まっています'));
     return {
       el: root,
       show(next) {
@@ -141,13 +142,26 @@ export function createTimingView(o: TimingViewOptions): TimingView {
     const next = addFlip(timing, o.durationS);
     if (next) o.commit(next);
   });
-  root.append(startRow, list, addBtn);
+  const drag = createTimingDrag({
+    durationS: o.durationS,
+    strip,
+    get: () => timing,
+    move: (next) => {
+      timing = next;
+      sync();
+      o.preview(timing);
+    },
+    active: (index) => rows.forEach((r, i) => r.el.classList.toggle('moving', i === index)),
+    commit: () => o.commit(timing),
+  });
+  root.append(drag.el, startRow, list, addBtn);
 
   /** 行の部品(切り替えの数が変わったときだけ作り直す)。 */
-  let rows: { time: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement; label: HTMLElement }[] = [];
+  let rows: { el: HTMLElement; time: HTMLElement; minus: HTMLButtonElement; plus: HTMLButtonElement; label: HTMLElement }[] = [];
 
   const sync = (): void => {
     renderStrip(strip, timing, o.type, o.durationS);
+    drag.sync();
     startBtns.forEach((b, s) => {
       b.setAttribute('aria-pressed', String(timing.start === s));
       b.classList.toggle('on', timing.start === s);
@@ -191,8 +205,9 @@ export function createTimingView(o: TimingViewOptions): TimingView {
           ),
         );
       }
-      list.append(h('div', { class: 'timing-row timing-flip', 'data-index': String(i) }, time, label, minus, plus, del));
-      return { time, minus, plus, label };
+      const el = h('div', { class: 'timing-row timing-flip', 'data-index': String(i) }, time, label, minus, plus, del);
+      list.append(el);
+      return { el, time, minus, plus, label };
     });
   };
 

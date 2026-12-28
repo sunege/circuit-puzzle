@@ -35,13 +35,19 @@ export function segmentsOf(timing: SwitchTiming, durationS: number): Segment[] {
   return out;
 }
 
+/** i 番目の切り替えを置ける範囲 [最小, 最大]。前後の時刻と重ならず、0 より後・観測時間より前。 */
+function flipRange(timing: SwitchTiming, i: number, durationS: number): [number, number] {
+  const lo = i === 0 ? TIMING_STEP_S : roundStep(timing.flips[i - 1] + TIMING_STEP_S);
+  const hi = i === timing.flips.length - 1 ? lastSlot(durationS) : roundStep(timing.flips[i + 1] - TIMING_STEP_S);
+  return [lo, hi];
+}
+
 /** i 番目の切り替えを dir(±1)× 0.1 秒動かせる範囲か。前後の時刻と重ならず、0 より後・観測時間より前。 */
 export function canStepFlip(timing: SwitchTiming, i: number, dir: -1 | 1, durationS: number): boolean {
   const cur = timing.flips[i];
   if (cur === undefined) return false;
   const next = roundStep(cur + dir * TIMING_STEP_S);
-  const lo = i === 0 ? TIMING_STEP_S : roundStep(timing.flips[i - 1] + TIMING_STEP_S);
-  const hi = i === timing.flips.length - 1 ? lastSlot(durationS) : roundStep(timing.flips[i + 1] - TIMING_STEP_S);
+  const [lo, hi] = flipRange(timing, i, durationS);
   return next >= lo - 1e-9 && next <= hi + 1e-9;
 }
 
@@ -53,6 +59,19 @@ export function stepFlip(timing: SwitchTiming, i: number, dir: -1 | 1, durationS
   return { start: timing.start, flips };
 }
 
+/** i 番目の切り替えを時刻 t の近くの 0.1 秒刻みへ動かす(帯のドラッグ)。前後の時刻・0・観測時間の手前で止まる。動かなければ元のまま。 */
+export function moveFlip(timing: SwitchTiming, i: number, t: number, durationS: number): SwitchTiming {
+  const cur = timing.flips[i];
+  if (cur === undefined) return timing;
+  const [lo, hi] = flipRange(timing, i, durationS);
+  if (lo > hi) return timing;
+  const next = Math.min(hi, Math.max(lo, roundStep(t)));
+  if (next === cur) return timing;
+  const flips = [...timing.flips];
+  flips[i] = next;
+  return { start: timing.start, flips };
+}
+
 /** 切り替えを 1 つ足した timing。最後の時刻 + 0.5 秒(観測時間を越えるなら越えない最大の位置)。置けなければ null。 */
 export function addFlip(timing: SwitchTiming, durationS: number): SwitchTiming | null {
   if (timing.flips.length >= MAX_FLIPS) return null;
@@ -60,6 +79,15 @@ export function addFlip(timing: SwitchTiming, durationS: number): SwitchTiming |
   const t = Math.min(roundStep(last + 0.5), lastSlot(durationS));
   if (!(t > last + 1e-9)) return null;
   return { start: timing.start, flips: [...timing.flips, t] };
+}
+
+/** 帯の時刻 t にいちばん近い切り替えの番号。なければ -1。 */
+export function nearestFlip(timing: SwitchTiming, t: number): number {
+  let best = -1;
+  timing.flips.forEach((f, i) => {
+    if (best < 0 || Math.abs(f - t) < Math.abs(timing.flips[best] - t)) best = i;
+  });
+  return best;
 }
 
 export function removeFlip(timing: SwitchTiming, i: number): SwitchTiming {
