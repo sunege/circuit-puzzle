@@ -105,17 +105,19 @@ export type SpdtEvent = { t: number; to: 'a' | 'b' };
 export type Wave = 'sine' | 'square' | 'triangle' | 'saw' | 'noise' | 'pluck' | 'bits';
 export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck' | 'bits'>;   // waveShape の引数
 export interface AmMod { depth: number; hz: number } // 振れ幅 × (1 + depth·sin(2π·hz·t))
-export interface SourceParams {
+export interface WaveParams { // 波 1 つ分
   amplitude: number;                  // V
   hz: number;
   wave?: Wave;                        // 省略は sine
   seed?: number;                      // 0〜2147483647 の整数、省略は 1。noise のときだけ意味を持つ
   offset?: number;                    // V。省略は 0
-  phase?: number;                     // 主の波の位相のずれ(周期単位)。省略は 0
+  phase?: number;                     // 位相のずれ(周期単位)。省略は 0
   duty?: number;                      // 方形波が上にいる割合(0 より大きく 1 より小さい)。省略は 0.5。方形波のほかでは使わない(T389)。`readSourceParams` が検証、`sameParams`(board/model.ts)も比べる
   bits?: string;                      // ビット列(wave: 'bits')の 0・1 の並び(2〜16 文字。1 は上、0 は下の電圧)。wave: 'bits' には必要。`readSourceParams` が検証、`sameParams` も比べる(T391)
-  mod?: AmMod;                        // 主の波の振れ幅の変調(AM)。{ depth: 0〜1, hz: 声 }。noise・pluck・bits には付けない
-  extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す。mod は足す波の AM
+  mod?: AmMod;                        // 振れ幅の変調(AM)。{ depth: 0〜1, hz: 声 }。noise・pluck・bits には付けない
+}
+export interface SourceParams extends WaveParams {
+  extra?: WaveParams;                 // 合成波。主の波と同じ項目・同じ検証(波の形を省けば正弦波)。起電力 = 主の波 + 合成波
 }
 export type ElementSpec = /* kind ごとの union。kind と端子名は 3.3 の表のとおり(型の全文は types.ts)。各要素に id: string */;
 

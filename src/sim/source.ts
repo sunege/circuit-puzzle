@@ -1,5 +1,5 @@
 import { bandNoise } from './noise';
-import type { AmMod, PeriodicWave, SourceParams, Wave } from './types';
+import type { AmMod, PeriodicWave, SourceParams, Wave, WaveParams } from './types';
 
 export const WAVES: readonly Wave[] = ['sine', 'square', 'triangle', 'saw', 'noise', 'pluck', 'bits'];
 
@@ -51,7 +51,10 @@ function bitAt(bits: string, x: number): number {
 }
 
 /** 信号源の時刻 t [s] の起電力 [V]。 */
-export function sourceEmf(p: SourceParams, t: number): number {
+export const sourceEmf = (p: SourceParams, t: number): number => (p.extra ? waveEmf(p, t) + waveEmf(p.extra, t) : waveEmf(p, t));
+
+/** 波 1 つ分の、時刻 t [s] の電圧 [V]。 */
+function waveEmf(p: WaveParams, t: number): number {
   const wave = p.wave ?? 'sine';
   const main =
     wave === 'noise'
@@ -61,9 +64,7 @@ export function sourceEmf(p: SourceParams, t: number): number {
         : wave === 'bits'
           ? p.amplitude * bitAt(p.bits ?? '01', p.hz * t)
           : p.amplitude * waveShape(wave, p.hz * t + (p.phase ?? 0), p.duty) * envelope(p.mod, t);
-  let v = (p.offset ?? 0) + main;
-  if (p.extra) v += p.extra.amplitude * envelope(p.extra.mod, t) * Math.sin(2 * Math.PI * p.extra.hz * t);
-  return v;
+  return (p.offset ?? 0) + main;
 }
 
 /** AM の包絡線 1 + depth·sin(2π·hz·t)。mod がなければ 1。 */
@@ -74,10 +75,18 @@ function envelope(mod: AmMod | undefined, t: number): number {
 type Fail = (path: string, msg: string) => never;
 
 /**
- * 信号源の params を読む(数が有限、hz > 0、wave は WAVES のどれか、extra も同じ)。
+ * 信号源の params を読む(数が有限、hz > 0、wave は WAVES のどれか。合成波 extra も同じ規則)。
  * 不正なら fail(場所, 理由) を呼ぶ。省略された wave・offset・extra は結果にも入れない。
  */
 export function readSourceParams(v: unknown, path: string, fail: Fail): SourceParams {
+  const p: SourceParams = readWaveParams(v, path, fail);
+  const extra = (v as Record<string, unknown>).extra; // readWaveParams がオブジェクトだと確かめた
+  if (extra !== undefined) p.extra = readWaveParams(extra, `${path}.extra`, fail);
+  return p;
+}
+
+/** 波 1 つ分の設定を読む。 */
+function readWaveParams(v: unknown, path: string, fail: Fail): WaveParams {
   const obj = (u: unknown, at: string): Record<string, unknown> => {
     if (typeof u !== 'object' || u === null || Array.isArray(u)) fail(at, 'はオブジェクトでなければなりません');
     return u as Record<string, unknown>;
@@ -98,7 +107,7 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
     return { depth, hz: positive(m.hz, `${at}.hz`) };
   };
   const o = obj(v, path);
-  const p: SourceParams = { amplitude: finite(o.amplitude, `${path}.amplitude`), hz: positive(o.hz, `${path}.hz`) };
+  const p: WaveParams = { amplitude: finite(o.amplitude, `${path}.amplitude`), hz: positive(o.hz, `${path}.hz`) };
   if (o.wave !== undefined) {
     if (!WAVES.includes(o.wave as Wave)) fail(`${path}.wave`, `は ${WAVES.join(' / ')} のどれかでなければなりません`);
     p.wave = o.wave as Wave;
@@ -120,11 +129,6 @@ export function readSourceParams(v: unknown, path: string, fail: Fail): SourcePa
     p.bits = o.bits as string;
   }
   if (p.wave === 'bits' && p.bits === undefined) fail(`${path}.bits`, 'はビット列に必要です');
-  if (o.extra !== undefined) {
-    const e = obj(o.extra, `${path}.extra`);
-    p.extra = { amplitude: finite(e.amplitude, `${path}.extra.amplitude`), hz: positive(e.hz, `${path}.extra.hz`) };
-    if (e.mod !== undefined) p.extra.mod = readMod(e.mod, `${path}.extra.mod`);
-  }
   if (o.mod !== undefined) {
     if (p.wave === 'noise') fail(`${path}.mod`, 'は雑音には付けられません');
     if (p.wave === 'bits') fail(`${path}.mod`, 'はビット列には付けられません');

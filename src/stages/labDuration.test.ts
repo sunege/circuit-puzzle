@@ -6,7 +6,7 @@ import { trayItems } from '../ui/placement';
 import { formatDuration, formatHertz, formatTime } from '../ui/format';
 import { decadeTabs } from '../ui/shopModel';
 import { evaluateBoard } from './evaluate';
-import { LAB_HZS, LAB_STAGE, labStageFor } from './lab';
+import { LAB_STAGE, labStageFor } from './lab';
 import { readProbe } from '../sim/probe';
 
 describe('formatTime(T92)', () => {
@@ -25,7 +25,7 @@ describe('formatTime(T92)', () => {
     expect(formatDuration(0.01)).toBe('10 ms');
     expect(formatDuration(0.5)).toBe('500 ms');
     expect(formatDuration(2)).toBe('2 s');
-    expect(LAB_HZS.map(formatHertz).slice(-5)).toEqual(['200 Hz', '500 Hz', '1 kHz', '2 kHz', '5 kHz']);
+    expect([200, 500, 1000, 2000, 5000].map(formatHertz)).toEqual(['200 Hz', '500 Hz', '1 kHz', '2 kHz', '5 kHz']);
   });
 });
 

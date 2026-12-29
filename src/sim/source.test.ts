@@ -66,6 +66,21 @@ describe('sourceEmf', () => {
     expect(sourceEmf(p, 0.375)).toBeCloseTo(-1, 12);
   });
 
+  it('合成波は、主の波と同じ項目(形・中心・位相・デューティ比・ビット列)を持てる', () => {
+    const main: SourceParams = { amplitude: 1, hz: 3 };
+    const extras: SourceParams[] = [
+      { wave: 'square', amplitude: 2.5, offset: 2.5, hz: 10, phase: 0.25, duty: 0.2, mod: { depth: 0.5, hz: 4 } },
+      { wave: 'bits', bits: '0110', amplitude: 2.5, offset: 2.5, hz: 10 },
+      { wave: 'noise', seed: 7, amplitude: 1, hz: 50 },
+      { wave: 'pluck', amplitude: 1, hz: 440 },
+    ];
+    for (const extra of extras) {
+      expect(readSourceParams({ ...main, extra }, 'p', (at, msg) => { throw new Error(at + msg); })).toEqual({ ...main, extra });
+      for (const t of [0, 0.013, 0.111, 0.27]) expect(sourceEmf({ ...main, extra }, t)).toBeCloseTo(sourceEmf(main, t) + sourceEmf(extra, t), 12);
+    }
+    expect(() => readSourceParams({ ...main, extra: { wave: 'bits', amplitude: 1, hz: 1 } }, 'p', (at, msg) => { throw new Error(at + msg); })).toThrow('p.extra.bits');
+  });
+
   it('extra は 2 つ目の正弦波を足す', () => {
     const p: SourceParams = { amplitude: 5, hz: 10, offset: 1, extra: { amplitude: 1, hz: 200 } };
     for (const t of [0, 0.00125, 0.025, 0.0311]) {

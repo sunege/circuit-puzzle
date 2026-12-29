@@ -1,5 +1,6 @@
 // 信号源のシートの計算(DOM に触れない。T390)。下・上・中心と offset・amplitude の行き来、数の読み取りと表示、次の値。
-import type { SourceParams } from '../sim/types';
+import type { SourceParams, WaveParams } from '../sim/types';
+import { formatDuration } from './format';
 
 /** 周波数の範囲 [Hz]。100 kHz は AM ラジオの面の 40 kHz が入る大きさ */
 export const HZ_MIN = 0.01;
@@ -16,24 +17,24 @@ export const DUTY_MAX = 99;
 const tidy = (x: number): number => Number(x.toPrecision(9));
 
 /** 波の下の電圧。振れ幅が負(逆向きの波)でも、下は小さいほう。 */
-export const lowOf = (p: SourceParams): number => tidy((p.offset ?? 0) - Math.abs(p.amplitude));
+export const lowOf = (p: WaveParams): number => tidy((p.offset ?? 0) - Math.abs(p.amplitude));
 /** 波の上の電圧。 */
-export const highOf = (p: SourceParams): number => tidy((p.offset ?? 0) + Math.abs(p.amplitude));
+export const highOf = (p: WaveParams): number => tidy((p.offset ?? 0) + Math.abs(p.amplitude));
 
 /** 中心を center にする。0 なら offset を持たない形に。 */
-export function withCenter(p: SourceParams, center: number): SourceParams {
+export function withCenter(p: WaveParams, center: number): WaveParams {
   const { offset: _offset, ...rest } = p;
   return center === 0 ? rest : { ...rest, offset: center };
 }
 
 /** 下と上の電圧にする。振れ幅の符号(逆向きの波)は保つ。 */
-export function withRange(p: SourceParams, low: number, high: number): SourceParams {
+export function withRange(p: WaveParams, low: number, high: number): WaveParams {
   const sign = p.amplitude < 0 ? -1 : 1;
   return withCenter({ ...p, amplitude: tidy((sign * (high - low)) / 2) }, tidy((high + low) / 2));
 }
 
 /** 大きさ(±)にする。振れ幅の符号(逆向きの波)は保つ。 */
-export function withSize(p: SourceParams, size: number): SourceParams {
+export function withSize(p: WaveParams, size: number): WaveParams {
   return { ...p, amplitude: p.amplitude < 0 ? -size : size };
 }
 
@@ -72,18 +73,61 @@ export function showTime(t: number): string {
 /** 欄の値が、ほぼ同じか。 */
 export const nearly = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
 
-/** 波の見本に描く時間 [s]。ふつうは遅いほうの成分の 2 周期。 */
-export function previewSpan(p: SourceParams): number {
+/** 波 1 つの、見本に描く時間 [s]。ふつうは(AM があれば遅いほうの)2 周期。 */
+function waveSpan(p: WaveParams): number {
   const wave = p.wave ?? 'sine';
   if (wave === 'pluck') return 0.4;
   if (wave === 'noise') return 20 / p.hz;
   if (wave === 'bits') return (p.bits ?? '01').length / p.hz; // 全部のマス
-  const slow = Math.min(p.hz, p.mod?.hz ?? Infinity, p.extra?.hz ?? Infinity, p.extra?.mod?.hz ?? Infinity);
-  return 2 / slow;
+  return 2 / Math.min(p.hz, p.mod?.hz ?? Infinity);
+}
+
+/** 波の見本に描く時間 [s]。合成波があれば、長いほうに合わせる。 */
+export const previewSpan = (p: SourceParams): number => Math.max(waveSpan(p), p.extra ? waveSpan(p.extra) : 0);
+
+/** 位相の範囲(±)[°] */
+export const PHASE_MAX = 360;
+
+/** 初期位相 [°]。1 周期を超える分は落とす(符号は保つ)。 */
+export const phaseDeg = (p: WaveParams): number => tidy(((p.phase ?? 0) % 1) * 360);
+
+/** 初期位相を deg [°] にする。0 なら phase を持たない形に。 */
+export function withPhase(p: WaveParams, deg: number): WaveParams {
+  const { phase: _phase, ...rest } = p;
+  return deg === 0 ? rest : { ...rest, phase: deg / 360 };
+}
+
+/** 2 つの位相 [°] が同じ向きか(−90° と 270° は同じ)。 */
+export function samePhase(a: number, b: number): boolean {
+  const turn = (((a - b) % 360) + 360) % 360;
+  return turn < 1e-4 || turn > 360 - 1e-4;
 }
 
 /** 開いたときの電圧の見せ方。中心が 0 でなく、下が 0 V か方形波なら「下と上」、それ以外は「中心と大きさ」。 */
-export function startsByRange(p: SourceParams): boolean {
+export function startsByRange(p: WaveParams): boolean {
   const offset = p.offset ?? 0;
   return offset !== 0 && (nearly(lowOf(p), 0) || (p.wave ?? 'sine') === 'square' || (p.wave ?? 'sine') === 'bits');
+}
+
+/**
+ * 観測時間が今の波に合わないときの短い注意(シートの下の帯に出す)。合っていれば null。
+ * coarse は、今の観測時間では細かく計算しきれないか(`labCoarseNote`)。
+ */
+export function windowNote(p: SourceParams, durationS: number, coarse: boolean): string | null {
+  const head = `観測時間 ${formatDuration(durationS)} では`;
+  if (coarse) return `${head}細かく計算しきれません。実験室の「設定」で短くできます`;
+  const cut = cutNote(p, durationS, '') ?? (p.extra ? cutNote(p.extra, durationS, '合成波の') : null);
+  return cut === null ? null : `${head} ${cut}まで出ます。実験室の「設定」で長くできます`;
+}
+
+/** 波 1 つが観測時間に出きらないとき、どこまで出るか。出きれば(くり返さない波も)null。 */
+function cutNote(p: WaveParams, durationS: number, whose: string): string | null {
+  const wave = p.wave ?? 'sine';
+  if (wave === 'noise' || wave === 'pluck') return null;
+  const shown = durationS * p.hz; // 出る周期(ビット列はマス)の数
+  if (wave === 'bits') {
+    const n = (p.bits ?? '01').length;
+    return shown >= n - 1e-6 ? null : `${whose} ${n} マスのうち ${Math.floor(shown * 10 + 1e-6) / 10} マス`.trim();
+  }
+  return shown >= 1 - 1e-6 ? null : `${whose} 1 周期(${showTime(1 / p.hz)})の途中`.trim();
 }

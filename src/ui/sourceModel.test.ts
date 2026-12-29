@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SourceParams } from '../sim/types';
-import { highOf, lowOf, parseNumber, previewSpan, showNumber, showTime, startsByRange, step125, stepLinear, withCenter, withRange, withSize } from './sourceModel';
+import { highOf, lowOf, parseNumber, phaseDeg, previewSpan, samePhase, showNumber, showTime, startsByRange, step125, stepLinear, windowNote, withCenter, withPhase, withRange, withSize } from './sourceModel';
 
 const sq: SourceParams = { wave: 'square', amplitude: 5, hz: 1 };
 
@@ -35,6 +35,20 @@ describe('下・上・中心', () => {
     expect(p.amplitude).toBe(0.1);
     expect(p.offset).toBe(1.55);
     expect(withCenter(p, 0).offset).toBeUndefined();
+  });
+});
+
+describe('初期位相', () => {
+  it('度と周期の割合の行き来。0° は phase を持たない', () => {
+    expect(withPhase(sq, 90).phase).toBeCloseTo(0.25, 12);
+    expect(phaseDeg(withPhase(sq, -45))).toBeCloseTo(-45, 9);
+    expect('phase' in withPhase(withPhase(sq, 90), 0)).toBe(false);
+    expect(phaseDeg({ ...sq, phase: 1.25 })).toBeCloseTo(90, 9);
+  });
+  it('−90° と 270° は同じ向き', () => {
+    expect(samePhase(-90, 270)).toBe(true);
+    expect(samePhase(360, 0)).toBe(true);
+    expect(samePhase(90, 270)).toBe(false);
   });
 });
 
@@ -104,8 +118,32 @@ describe('見本に描く時間', () => {
     expect(previewSpan({ wave: 'sine', amplitude: 1, hz: 4 })).toBeCloseTo(0.5, 12);
     expect(previewSpan({ wave: 'sine', amplitude: 1, hz: 1000, extra: { amplitude: 1, hz: 20 } })).toBeCloseTo(0.1, 12);
   });
+  it('合成波がビット列なら、その全部のマスが入る', () => {
+    expect(previewSpan({ amplitude: 1, hz: 1000, extra: { wave: 'bits', bits: '0011', amplitude: 1, hz: 10 } })).toBeCloseTo(0.4, 12);
+  });
   it('はじいた音は一定、雑音は 20 周期', () => {
     expect(previewSpan({ wave: 'pluck', amplitude: 1, hz: 440 })).toBe(0.4);
     expect(previewSpan({ wave: 'noise', amplitude: 1, hz: 100 })).toBeCloseTo(0.2, 12);
+  });
+});
+
+describe('観測時間の注意', () => {
+  const bits: SourceParams = { wave: 'bits', bits: '0011', amplitude: 2.5, offset: 2.5, hz: 1 };
+  it('ビット列は、出しきれないときだけ', () => {
+    expect(windowNote(bits, 2, false)).toBe('観測時間 2 s では 4 マスのうち 2 マスまで出ます。実験室の「設定」で長くできます');
+    expect(windowNote({ ...bits, hz: 1.6 }, 2, false)).toContain('3.2 マスまで');
+    expect(windowNote({ ...bits, hz: 2 }, 2, false)).toBeNull();
+    expect(windowNote(bits, 5, false)).toBeNull();
+  });
+  it('ほかの波は、1 周期に届かないときだけ。くり返さない波には出さない', () => {
+    expect(windowNote({ amplitude: 5, hz: 0.1 }, 2, false)).toBe('観測時間 2 s では 1 周期(10 s)の途中まで出ます。実験室の「設定」で長くできます');
+    expect(windowNote({ amplitude: 5, hz: 0.5 }, 2, false)).toBeNull();
+    expect(windowNote({ wave: 'noise', amplitude: 5, hz: 0.1 }, 2, false)).toBeNull();
+  });
+  it('主の波が出きって、合成波が出きらないとき', () => {
+    expect(windowNote({ amplitude: 5, hz: 10, extra: { amplitude: 1, hz: 0.1 } }, 2, false)).toBe('観測時間 2 s では 合成波の 1 周期(10 s)の途中まで出ます。実験室の「設定」で長くできます');
+  });
+  it('粗い計算の注意が先', () => {
+    expect(windowNote({ amplitude: 5, hz: 10000 }, 2, true)).toBe('観測時間 2 s では細かく計算しきれません。実験室の「設定」で短くできます');
   });
 });

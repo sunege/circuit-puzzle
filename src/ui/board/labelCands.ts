@@ -1,5 +1,6 @@
 // 部品の値の文字の置き場所の候補(labels.ts から切り出し。T183)。純粋。
 import { isLatchType } from '../../board/latches';
+import { shortSourceTexts } from '../format';
 import { isFourCorner, rotatePx } from './geometry';
 import type { LabelPlacement, Rect } from './labels';
 import type { PlacedPart } from '../../board/model';
@@ -59,10 +60,11 @@ export function labelCands(part: PlacedPart, text: string, at: { ox: number; oy:
   const texts = part.type === 'speaker' ? [`スピーカー ${text}`, text] : [text]; // スピーカーは広ければ名前つき、狭ければ「8 Ω」だけ(T194)
   const split = splitText(part, text);
   if (split) texts.push(split);
+  if (part.type === 'acSource' && part.params && part.label === undefined && !part.fixed) texts.push(...shortSourceTexts(part.params)); // 実験室の信号源だけ。ビット列・合成波は、狭ければ短い版(面の固定の信号源は、値を省かない)
   // 信号源の名札(T276): 名前を 1 行目の頭に付ける(「X: 交流 ±5 V・10 Hz」)
   if (tag) texts.forEach((t, i) => (texts[i] = `${tag}: ${t}`));
   const cands: LabelCand[] = [];
-  // 1・2. 記号の両側(1 行の版、続いて分けた版)
+  // 1・2. 記号の両側(1 行の版、続いて分けた版・短い版)
   for (const t of texts) {
     const size = labelSize(t);
     const dist = (latch ? 68 : xf ? 54 : tall ? 58 : part.type === 'delay' ? 46 : round ? 28 : part.type === 'varcap' ? 27 : 22) + (size.h - LABEL_H) / 2; // 可変コンデンサは斜めの矢印を避ける

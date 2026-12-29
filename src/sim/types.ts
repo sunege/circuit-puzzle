@@ -17,18 +17,22 @@ export interface AmMod {
 /** 鍵盤の事象(T282)。hz = 押した鍵の高さ、null = 離した */
 export type KeyEvent = { t: number; hz: number | null };
 
-/** 信号源(acSource)の設定。起電力 = offset + amplitude·w(hz·t + phase)·(1 + mod) + extra.amplitude·(1 + extra.mod)·sin(2π·extra.hz·t) */
-export interface SourceParams {
+/** 波 1 つ分の設定。電圧 = offset + amplitude·w(hz·t + phase)·(1 + mod) */
+export interface WaveParams {
   amplitude: number; // V
   hz: number;
   wave?: Wave; // 省略は sine
   seed?: number; // 雑音(wave: 'noise')の種。0〜2147483647 の整数、省略は 1(T138)
   offset?: number; // V。省略は 0
-  phase?: number; // 主の波の位相のずれ(周期を単位に。−0.25 なら三角波は t = 0 で谷から始まる)。省略は 0
+  phase?: number; // 位相のずれ(周期を単位に。−0.25 なら三角波は t = 0 で谷から始まる)。省略は 0
   duty?: number; // 方形波が上にいる割合(0 より大きく 1 より小さい)。省略は 0.5。方形波のほかでは使わない
   bits?: string; // ビット列(wave: 'bits')の 0・1 の並び(2〜16 文字)。1 は上、0 は下の電圧。hz は 1 秒に進むマスの数。phase・duty・mod は使わない(T391)
-  mod?: AmMod; // 主の波の振れ幅を変調する(AM。T218)
-  extra?: { amplitude: number; hz: number; mod?: AmMod }; // 2 つ目の正弦波を足す(混ざった波)。mod は足す波の変調
+  mod?: AmMod; // 振れ幅を変調する(AM。T218)
+}
+
+/** 信号源(acSource)の設定。起電力 = 主の波 + 合成波(extra) */
+export interface SourceParams extends WaveParams {
+  extra?: WaveParams; // 合成波。主の波と同じ項目を持てる(波の形を省けば正弦波)
 }
 
 /** 論理ゲートの種類(T116。足すときは src/sim/gate.ts の gateLogic にも足す) */

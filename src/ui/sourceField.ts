@@ -5,6 +5,8 @@ import { nearly, parseNumber, showNumber } from './sourceModel';
 
 export interface FieldSpec {
   label: string;
+  /** 読み上げと理由の文で名前の前に付ける言葉(「合成波の」) */
+  whose?: string;
   unit: string;
   /** 1000 以上を k で見せる(打つ間は元の単位) */
   kilo?: boolean;
@@ -15,16 +17,19 @@ export interface FieldSpec {
   step(v: number, dir: 1 | -1): number;
   min(): number;
   max(): number;
+  /** 使えるか(省けばいつも使える) */
+  enabled?(): boolean;
 }
 
-/** 欄の部品。`report` は理由の文(空文字で消す)の出し先、`el` は欄、`sync` は値が変わったときの再表示。 */
-export function numberField(f: FieldSpec, report: (message: string) => void): { el: HTMLElement; sync(): void } {
-  const input = h('input', { class: 'src-num', type: 'text', inputmode: f.signed ? 'text' : 'decimal', autocomplete: 'off', 'aria-label': f.label, enterkeyhint: 'done' });
-  const minus = h('button', { class: 'src-step', type: 'button', 'aria-label': `${f.label}を下げる` }, '−');
-  const plus = h('button', { class: 'src-step', type: 'button', 'aria-label': `${f.label}を上げる` }, '＋');
+/** 欄の部品。`report` は理由の文(空文字で消す)の出し先(`stale` は、理由を出す前に値が変わったか)、`el` は欄、`sync` は値が変わったときの再表示。 */
+export function numberField(f: FieldSpec, report: (message: string, stale: () => boolean) => void): { el: HTMLElement; sync(): void } {
+  const name = `${f.whose ?? ''}${f.label}`;
+  const input = h('input', { class: 'src-num', type: 'text', inputmode: f.signed ? 'text' : 'decimal', autocomplete: 'off', 'aria-label': name, enterkeyhint: 'done' });
+  const minus = h('button', { class: 'src-step', type: 'button', 'aria-label': `${name}を下げる` }, '−');
+  const plus = h('button', { class: 'src-step', type: 'button', 'aria-label': `${name}を上げる` }, '＋');
   const unit = h('span', { class: 'src-unit' }, f.unit);
   const go = (dir: 1 | -1): void => {
-    report('');
+    report('', () => false);
     f.set(Math.min(f.max(), Math.max(f.min(), f.step(f.get(), dir))));
   };
   holdRepeat(minus, () => go(-1));
@@ -37,10 +42,12 @@ export function numberField(f: FieldSpec, report: (message: string) => void): { 
   const commit = (): void => {
     const v = parseNumber(input.value);
     if (v !== null && v >= f.min() - 1e-9 && v <= f.max() + 1e-9) {
-      report('');
+      report('', () => false);
       if (!nearly(v, f.get())) return f.set(v);
     } else {
-      report(v === null ? `「${input.value}」は数として読めません` : `${f.label}は ${showNumber(f.min())}〜${showNumber(f.max())} ${f.unit} で入れてください`);
+      const was = f.get();
+      const why = v !== null ? `${name}は ${showNumber(f.min())}〜${showNumber(f.max())} ${f.unit} で入れてください` : input.value.trim() === '' ? `${name}に数を入れてください` : `${name}の「${input.value}」は数として読めません`;
+      report(why, () => !nearly(f.get(), was));
     }
     show(); // 元の値に戻す(同じ値を打ったときも、k の表示に戻す)
   };
@@ -58,8 +65,11 @@ export function numberField(f: FieldSpec, report: (message: string) => void): { 
     el,
     sync() {
       show();
-      minus.disabled = f.get() <= f.min() + 1e-9;
-      plus.disabled = f.get() >= f.max() - 1e-9;
+      const off = f.enabled?.() === false;
+      input.disabled = off;
+      el.classList.toggle('src-off', off);
+      minus.disabled = off || f.get() <= f.min() + 1e-9;
+      plus.disabled = off || f.get() >= f.max() - 1e-9;
     },
   };
 }

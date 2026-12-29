@@ -7,7 +7,8 @@ import { parseBoard } from '../game/save';
 import { readSourceParams, sourceEmf } from '../sim/source';
 import { simulate } from '../sim/transient';
 import type { SourceParams } from '../sim/types';
-import { formatSource } from '../ui/format';
+import { boardRect, labelSize, layoutAnnotations } from '../ui/board/labels';
+import { formatSource, shortSourceTexts } from '../ui/format';
 import { DEFAULT_LAB_SETTINGS, labDtFor } from './lab';
 
 const EMPTY: BoardState = { parts: [], wires: [] };
@@ -79,6 +80,51 @@ describe('formatSource のビット列', () => {
   });
   it('9 マス以上は「16 マス」', () => {
     expect(formatSource(bits('0101010101010101', 1000))).toBe('ビット列 0〜5 V・16 マス・1 マス 1 ms');
+  });
+});
+
+describe('ビット列の名札の短い版', () => {
+  it('並びと 1 マスの長さ → 4 マスごとに折った版 → 並びだけ。ほかの波にはない', () => {
+    expect(shortSourceTexts(bits('0011', 1))).toEqual(['0011\n1 s', '0011']);
+    expect(shortSourceTexts(bits('01001100', 2))).toEqual(['01001100\n500 ms', '0100\n1100\n500 ms', '0100\n1100']);
+    expect(shortSourceTexts(bits('0101010101010101', 1000))).toEqual(['16 マス\n1 ms', '16\nマス']);
+    expect(shortSourceTexts({ wave: 'square', amplitude: 5, hz: 1 })).toEqual([]);
+    expect(shortSourceTexts({ amplitude: 5, hz: 1000, extra: bits('0011', 1) })).toEqual(['±5 V・1 kHz\n＋ 0〜5 V・0011', '合成波']);
+  });
+
+  // レールの上に d マスおきに n 個並べ、上の端子から配線を引いた盤
+  const row = (n: number, d: number, p: SourceParams): BoardState => ({
+    parts: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, type: 'acSource' as const, x: 2 + i * d, y: 10, rot: 90 as const, params: p })),
+    wires: Array.from({ length: n }, (_, i) => ({ id: `w${i}`, from: { x: 2 + i * d, y: 10 }, to: { x: 2 + i * d, y: 2 + i } })),
+  });
+  const rail = Array.from({ length: 15 }, (_, x) => ({ label: 'GND', x, y: 12, rail: true as const }));
+  const boxes = (b: BoardState): { x0: number; x1: number; y0: number; y1: number }[] =>
+    [...layoutAnnotations(b, rail, boardRect(15, 13)).values()].map((a) => {
+      if (!a.label) throw new Error('名札がない');
+      const { w, h } = labelSize(a.label.text);
+      const x0 = a.label.anchor === 'start' ? a.label.x : a.label.anchor === 'end' ? a.label.x - w : a.label.x - w / 2;
+      return { x0, x1: x0 + w, y0: a.label.y - h / 2, y1: a.label.y + h / 2 };
+    });
+  it.each([
+    [2, 2, '0011', 1],
+    [2, 2, '01001100', 2],
+    [2, 2, '0100110001001100', 2],
+    [3, 2, '0011', 1],
+    [3, 2, '01001100', 2],
+    [2, 3, '01001100', 2],
+    [2, 5, '01001100', 2],
+  ])('%i 個を %i マスおき(%s)に並べても、名札は互いにも、ほかの信号源の丸・配線にも重ならない', (n, d, s, hz) => {
+    const r = boxes(row(n, d, bits(s, hz)));
+    r.forEach((a, i) => {
+      r.forEach((b, j) => {
+        if (i < j) expect(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).toBe(false);
+      });
+      for (let j = 0; j < n; j++) {
+        if (j === i) continue;
+        const cx = (2 + j * d) * 40;
+        expect(a.x0 < cx + 18 && a.x1 > cx - 18 && a.y1 > 0 && a.y0 < 480).toBe(false);
+      }
+    });
   });
 });
 

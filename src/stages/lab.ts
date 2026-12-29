@@ -3,7 +3,7 @@ import { BATTERY_VALUES, INDUCTOR_VALUES, LAB_CAPACITOR_VALUES } from '../board/
 import { bodyPositions, terminalPositions } from '../board/model';
 import type { BoardState, GridPoint, PlacedPart } from '../board/model';
 import { DEFAULT_KEYBOARD_PARAMS } from '../board/keyboard';
-import type { SourceParams } from '../sim/types';
+import type { SourceParams, WaveParams } from '../sim/types';
 import { formatDuration, formatHertz } from '../ui/format';
 import type { StageDef } from './types';
 import { validateStage } from './validate';
@@ -16,48 +16,35 @@ export const LAB_MAX_PROBES = 3;
 /** 信号源の初期値。 */
 export const LAB_DEFAULT_SOURCE: SourceParams = { wave: 'sine', amplitude: 5, hz: 1 };
 
-/** 信号源の波の形・大きさ(V)・速さ(Hz)の選べる値。 */
-export const LAB_AMPLITUDES: readonly number[] = [0.1, 0.2, 0.5, 1, 2, 5, 9];
-export const LAB_HZS: readonly number[] = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
-
 /** 選べる値の一覧に、今の値がなければ足したもの(大きい順に並べ直す。回路例の 440 Hz・±9 V などを選ばれた項目として出すため。T242)。 */
 export function withCurrentValue(values: readonly number[], current: number | undefined): number[] {
   if (current === undefined || values.some((v) => Math.abs(v - current) <= 1e-12 * Math.abs(current))) return [...values];
   return [...values, current].sort((a, b) => a - b);
 }
 
-/** 足す波の速さの初めの値(T133): hz の 10 倍以上で最小の LAB_HZS。なければ最後。 */
+/** 合成波の周波数の初めの値の候補 [Hz] */
+const EXTRA_HZS: readonly number[] = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+
+/** 合成波の周波数の初めの値(T133): hz の 10 倍以上で最小の候補。なければ最後。 */
 export function defaultExtraHz(hz: number): number {
-  return LAB_HZS.find((f) => f >= hz * 10) ?? LAB_HZS[LAB_HZS.length - 1];
+  return EXTRA_HZS.find((f) => f >= hz * 10) ?? EXTRA_HZS[EXTRA_HZS.length - 1];
 }
 
-/** 足す波の大きさを amplitude にした信号源(null なら extra を持たない形に。速さは今のものを保つ)。 */
-export function withExtraAmplitude(params: SourceParams, amplitude: number | null): SourceParams {
-  const { extra, ...rest } = params;
-  if (amplitude === null) return rest;
-  return { ...rest, extra: { amplitude, hz: extra?.hz ?? defaultExtraHz(params.hz), ...(extra?.mod ? { mod: extra.mod } : {}) } };
+/** 合成波を extra にした信号源(null なら extra を持たない形に)。 */
+export function withExtra(params: SourceParams, extra: WaveParams | null): SourceParams {
+  const { extra: _extra, ...rest } = params;
+  return extra === null ? rest : { ...rest, extra };
 }
 
-/** AM(T218)の声の速さの選べる値と、深さ(固定) */
-export const LAB_MOD_HZS: readonly number[] = [100, 150, 200];
+/** AM の変調の周波数 [Hz] のよく使う値(音にして聞こえる高さ)・上限と、深さの初めの値 */
+export const LAB_MOD_HZS: readonly number[] = [220, 440, 880];
+export const LAB_MOD_HZ_MAX = 1000;
 export const LAB_MOD_DEPTH = 0.5;
 
-/** 主の波に AM をかけた信号源(null なら mod を持たない形に)。 */
-export function withMod(params: SourceParams, hz: number | null): SourceParams {
+/** 波に AM をかける(null なら mod を持たない形に)。depth を省くと、今の深さ(なければ初めの値)。 */
+export function withMod(params: WaveParams, hz: number | null, depth = params.mod?.depth ?? LAB_MOD_DEPTH): WaveParams {
   const { mod: _mod, ...rest } = params;
-  return hz === null ? rest : { ...rest, mod: { depth: LAB_MOD_DEPTH, hz } };
-}
-
-/** 足す波に AM をかけた信号源(extra がなければ変えない。null なら extra.mod を持たない形に)。 */
-export function withExtraMod(params: SourceParams, hz: number | null): SourceParams {
-  if (!params.extra) return params;
-  const { mod: _mod, ...rest } = params.extra;
-  return { ...params, extra: hz === null ? rest : { ...rest, mod: { depth: LAB_MOD_DEPTH, hz } } };
-}
-
-/** 足す波の速さを hz にした信号源(extra がなければ変えない)。 */
-export function withExtraHz(params: SourceParams, hz: number): SourceParams {
-  return params.extra ? { ...params, extra: { ...params.extra, hz } } : params;
+  return hz === null ? rest : { ...rest, mod: { depth, hz } };
 }
 
 /** 実験室の設定(T91): 観測時間 [s] と盤の大きさ。 */
@@ -105,14 +92,16 @@ export function labDtOf(durationS: number): number {
 /** 実験室の計算のステップ数の上限(T124)。 */
 export const LAB_MAX_STEPS = 100000;
 
-/** 盤の信号源(acSource)の周波数の最大 [Hz](extra.hz も含む)。信号源がなければ 0。 */
+/** 信号源の波(主の波と、あれば合成波)。 */
+export const wavesOf = (p: SourceParams): WaveParams[] => (p.extra ? [p, p.extra] : [p]);
+
+/** 盤の信号源(acSource)の周波数の最大 [Hz](合成波と AM の周波数も含む)。信号源がなければ 0。 */
 export function labSourceHzMax(board: BoardState): number {
   let max = 0;
   for (const p of board.parts) {
     if (p.type === 'keyboard') max = Math.max(max, p.params?.hz ?? DEFAULT_KEYBOARD_PARAMS.hz); // 鍵盤(T283)
     if (p.type !== 'acSource') continue;
-    const params = p.params ?? LAB_DEFAULT_SOURCE;
-    max = Math.max(max, params.hz, params.extra?.hz ?? 0);
+    for (const w of wavesOf(p.params ?? LAB_DEFAULT_SOURCE)) max = Math.max(max, w.hz, w.mod?.hz ?? 0);
   }
   return max;
 }
@@ -120,9 +109,10 @@ export function labSourceHzMax(board: BoardState): number {
 /** デューティ比が 50% でない方形波の信号源の、周波数と幅の狭いほうの時間 [s](T389)。 */
 function pulses(board: BoardState): { hz: number; narrowS: number }[] {
   return board.parts.flatMap(({ type, params }) => {
-    const duty = params?.duty ?? 0.5;
-    if (type !== 'acSource' || params?.wave !== 'square' || duty === 0.5) return [];
-    return [{ hz: params.hz, narrowS: Math.min(duty, 1 - duty) / params.hz }];
+    if (type !== 'acSource' || !params) return [];
+    return wavesOf(params)
+      .filter((w) => w.wave === 'square' && (w.duty ?? 0.5) !== 0.5)
+      .map(({ hz, duty = 0.5 }) => ({ hz, narrowS: Math.min(duty, 1 - duty) / hz }));
   });
 }
 
@@ -213,7 +203,7 @@ export function labStageFor(settings: LabSettings): StageDef {
       { kind: 'voltage', marker: 'OUT2', label: 'OUT2' },
       { kind: 'voltage', marker: 'OUT3', label: 'OUT3' },
     ],
-    hints: ['部品を置いて線でつなぎ、測定点につないで「出力」を押します。電池と信号源もトレイから置けます。信号源を選んで「設定」で、波の形・電圧・速さを変えられます。'],
+    hints: ['部品を置いて線でつなぎ、測定点につないで「出力」を押します。電池と信号源もトレイから置けます。信号源を選んで「設定」で、波の形・電圧・周波数を変えられます。'],
     circuitName: '実験室',
     reference: { parts: [], wires: [] },
   });

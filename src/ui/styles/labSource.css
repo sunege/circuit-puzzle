@@ -36,6 +36,12 @@
   stroke-linejoin: round;
 }
 
+/* 線では形が出ない速い波は、上下の幅を塗る */
+.src-band {
+  fill: var(--accent);
+  stroke-width: 1;
+}
+
 .src-zero {
   stroke: var(--text-dim);
   stroke-dasharray: 3 3;
@@ -53,6 +59,42 @@
   font-weight: 700;
 }
 
+/* 設定のまとまり: 塗りで区切る(線は使わない)。中のボタン・欄は明るいほうの面の色にして浮かせる */
+.src-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.src-group .lab-chip,
+.src-group .src-seg,
+.src-group .src-field-box,
+.src-group .src-bit:not([aria-pressed='true']) {
+  background: var(--surface);
+}
+
+.src-title {
+  font-size: var(--font-s);
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* 合成: 合成波のまとまりを、左の太い線でひとくくりにする(主の波のまとまりと見分ける) */
+.src-extra {
+  padding-left: var(--space-2);
+  border-left: 4px solid var(--accent);
+}
+
+.src-extra-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
 /* 波の形: 絵 + 名前。4 列 */
 .src-waves {
   display: grid;
@@ -67,7 +109,7 @@
   justify-content: center;
   gap: 1px;
   min-height: var(--tap);
-  padding: 2px;
+  padding: 2px 0;
   font-size: 0.75rem;
 }
 
@@ -85,7 +127,7 @@
 
 .src-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   min-height: 24px;
@@ -171,6 +213,11 @@
   opacity: 0.35;
 }
 
+/* 使えない欄(AM がないときの深さ) */
+.src-off {
+  opacity: 0.5;
+}
+
 .src-value {
   flex: 1;
   min-width: 0;
@@ -204,10 +251,26 @@
   color: var(--text-dim);
 }
 
+/* 欄の値を使えなかった理由。スクロールで出すときは、下の「閉じる」の帯(44 px + 余白)に隠れない所まで */
+.src-body .src-note {
+  scroll-margin-bottom: 72px;
+}
+
+/* 観測時間の注意: 「閉じる」の左の空きに出す */
+.src-hint {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: center;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
 /* よく使う値のボタン(列の数は行ごとに --lab-cols) */
 .src-body .lab-chip {
   min-height: 36px;
+  padding: 0 2px;
   font-size: 0.8125rem;
+  white-space: nowrap; /* 太字の「100 Hz」が、合成の狭い枠でも折れない */
 }
 
 .src-body .src-wave {
@@ -269,15 +332,35 @@
   min-height: 36px;
 }
 
-/* 320 px 前後: 「−141.4」が切れないよう −・＋ を 32 px にし、ボタンの文字は折らずに小さくする */
+/* 合成の枠は 1 段内側で狭いので、ボタンの文字を小さくする(太字の「100 Hz」が入る) */
+.src-body .src-extra .lab-chips .lab-chip {
+  font-size: 0.75rem;
+}
+
+/* 320 px 前後: 「−141.4」が切れないよう −・＋ と余白を詰め、ボタンの文字は折らずに小さくする */
 @media (max-width: 359px) {
+  .src-group {
+    padding-inline: var(--space-1);
+  }
+
+  .src-extra {
+    padding-left: var(--space-1);
+  }
+
   .src-pair .src-step {
     width: 32px;
   }
 
+  .src-extra .src-pair .src-step {
+    width: 28px;
+  }
+
+  .src-waves,
+  .src-body .lab-chips {
+    gap: var(--space-1);
+  }
+
   .src-body .lab-chips .lab-chip {
-    padding: 0 2px;
     font-size: 0.75rem;
-    white-space: nowrap;
   }
 }

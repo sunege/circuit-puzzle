@@ -58,6 +58,10 @@ describe('formatSource', () => {
     );
   });
 
+  it('合成波の形・中心・デューティ比', () => {
+    expect(formatSource({ amplitude: 5, hz: 10, extra: { wave: 'square', amplitude: 2.5, offset: 2.5, hz: 100, duty: 0.25 } })).toBe('混ざった波 ±5 V・10 Hz\n＋ 方形波 0〜5 V・100 Hz・25%');
+    expect(formatSource({ amplitude: 5, hz: 10, extra: { wave: 'saw', amplitude: 1, hz: 100, mod: { depth: 0.5, hz: 440 } } })).toBe('混ざった波 ±5 V・10 Hz\n＋ のこぎり波 AM ±1 V・100 Hz・声 440 Hz');
+  });
   it('2 つ目の正弦波があれば 2 行', () => {
     expect(formatSource({ amplitude: 5, hz: 10, extra: { amplitude: 1, hz: 200 } })).toBe('混ざった波 ±5 V・10 Hz\n＋ ±1 V・200 Hz');
     expect(formatSource({ amplitude: 2, hz: 5, wave: 'square', extra: { amplitude: 0.5, hz: 100 } })).toBe(
