@@ -137,7 +137,7 @@ describe('面 57「差だけを大きく」', () => {
   });
 });
 
-describe('面 58「小さな声でスピーカーを鳴らす」', () => {
+describe('面 58「小さな音でスピーカーを鳴らす」', () => {
   const stage = getStage(58);
   const free = withoutKit(stage); // 部品セットにない値を置いて確かめる素材
   const sol = solution(stage);

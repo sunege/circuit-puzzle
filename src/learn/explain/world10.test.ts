@@ -47,7 +47,7 @@ function measure(stageId: number, edit: (b: BoardState) => BoardState = (b) => b
   };
 }
 
-/** 500 Hz の声の、正の山・0 V・負の山の時刻 [s] */
+/** 500 Hz の音の、正の山・0 V・負の山の時刻 [s] */
 const UP = 0.0005;
 const ZERO = 0.001;
 const DOWN = 0.0015;
@@ -128,7 +128,7 @@ describe('id 83・84(ステージ 92・93)', () => {
 });
 
 describe('id 85(ステージ 94)', () => {
-  it('ハムだけの瞬間は + も − も約 0.476 V で OUT は 0 V、声の山では差の 0.05 V が 1 V になる', () => {
+  it('ハムだけの瞬間は + も − も約 0.476 V で OUT は 0 V、音の山では差の 0.05 V が 1 V になる', () => {
     const points = [{ label: '+', x: 4, y: 8 }, { label: '−', x: 4, y: 6 }];
     expect(at(85, 'マイクの線', 0.005)).toBeCloseTo(0.5, 3);
     expect(at(85, '+', 0.005, { points })).toBeCloseTo(0.476, 3);
@@ -139,7 +139,7 @@ describe('id 85(ステージ 94)', () => {
     expect(at(85, 'OUT', UP)).toBeCloseTo(1, 2);
     expect(measure(85).mA('sp1', UP)).toBeCloseTo(125, 0);
   });
-  it('片方だけ 10 kΩ だとハムが約 0.45 V 残り、両方なら声が 10 倍で出る', () => {
+  it('片方だけ 10 kΩ だとハムが約 0.45 V 残り、両方なら音が 10 倍で出る', () => {
     expect(at(85, 'OUT', 0.005, { set: { p3: 10000 } })).toBeCloseTo(-0.454, 2);
     expect(at(85, 'OUT', 0.005, { set: { p3: 10000, p5: 10000 } })).toBeCloseTo(0, 2);
     expect(line(85, 'OUT', { set: { p3: 10000, p5: 10000 } }).max).toBeCloseTo(0.5, 2);

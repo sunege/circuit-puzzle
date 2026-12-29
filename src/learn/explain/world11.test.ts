@@ -93,7 +93,7 @@ describe('id 88・89(ステージ 97・98): 検波', () => {
     expect(r.mA('p1', 0.00255)).toBeCloseTo(0, 2);
     expect(r.mA('p3', 0.00255)).toBeCloseTo(0.55, 1);
   });
-  it('id 89: OUT は約 0.25〜1.5 V。つまみ 0.5 では 0 V、0.255 では B 局の声が出る', () => {
+  it('id 89: OUT は約 0.25〜1.5 V。つまみ 0.5 では 0 V、0.255 では B 局の音が出る', () => {
     expect(line(89, 'OUT').min).toBeCloseTo(0.25, 1);
     expect(line(89, 'OUT').max).toBeCloseTo(1.47, 1);
     expect(measure(getStage(89), setting(0.5)).max(0)).toBeCloseTo(0, 2);

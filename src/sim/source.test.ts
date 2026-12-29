@@ -114,7 +114,7 @@ describe('AM(mod)', () => {
   const A: SourceParams = { amplitude: 6, hz: 5000, mod: { depth: 0.5, hz: 100 } };
   const formula = (t: number): number => 6 * Math.sin(2 * Math.PI * 5000 * t) * (1 + 0.5 * Math.sin(2 * Math.PI * 100 * t));
 
-  it('式どおり(声の山の近くは振れ幅 9 V、谷の近くは 3 V)', () => {
+  it('式どおり(音の山の近くは振れ幅 9 V、谷の近くは 3 V)', () => {
     expect(sourceEmf(A, 0.00255)).toBeCloseTo(formula(0.00255), 9);
     expect(Math.abs(sourceEmf(A, 0.00255))).toBeCloseTo(9, 1);
     expect(sourceEmf(A, 0.00755)).toBeCloseTo(formula(0.00755), 9);

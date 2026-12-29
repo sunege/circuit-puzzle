@@ -14,7 +14,7 @@
   <text x="232" y="51" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">同調回路</text>
   <path d="M268 46 H286" class="il-f-none il-s-ink" stroke-width="2.5"/>
   <polygon points="294,46 284,40 284,52" class="il-f-ink"/>
-  <text x="323" y="16" font-size="12" text-anchor="middle" class="il-f-dim">声を取り出す</text>
+  <text x="323" y="16" font-size="12" text-anchor="middle" class="il-f-dim">音を取り出す</text>
   <rect x="294" y="24" width="58" height="44" rx="4" class="il-f-soft il-s-line" stroke-width="2"/>
   <text x="323" y="51" font-size="13" font-weight="700" text-anchor="middle" class="il-f-ink">検波</text>
   <path d="M138 112 V78" class="il-f-none il-s-ink" stroke-width="2.5"/>

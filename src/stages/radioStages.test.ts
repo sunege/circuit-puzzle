@@ -78,7 +78,7 @@ describe('面 87 つまみで局を選ぶ', () => {
   });
 });
 
-describe('面 88 声を取り出す', () => {
+describe('面 88 音を取り出す', () => {
   const st = getStage(88);
   // 想定解: ダイオード (8,8)→(10,8)、(10,8)〜(12,8)、OUT (12,6)、コンデンサ (12,8)、抵抗 (13,8)
   const detector = (c: number, r: number, diode = true): BoardState => {

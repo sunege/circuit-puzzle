@@ -1,5 +1,5 @@
 // テスト用の仮の面(T219)。キャリアのある面の判定・グラフ・音を確かめるためだけに使い、一覧には入れない(本物の面は T220〜)。
-/** アンテナ(A 局 ±6 V・5 kHz・声 100 Hz)→ 4.7 kΩ → 2.2 mH の固定。想定解は 0.47 µF。 */
+/** アンテナ(A 局 ±6 V・5 kHz・音 100 Hz)→ 4.7 kΩ → 2.2 mH の固定。想定解は 0.47 µF。 */
 export function carrierTestRaw(): Record<string, unknown> {
   return {
     id: 999,

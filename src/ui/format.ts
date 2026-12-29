@@ -45,12 +45,12 @@ function waveName(p: WaveParams, sine: string): string {
 /**
  * 信号源の文字。1 行目は種類・電圧の範囲・周波数(「方形波 0〜5 V・1 Hz」「交流 ±5 V・10 Hz」)。
  * 合成波があれば 1 行目の種類を「混ざった波」(元が正弦波のとき)にし、2 行目に「＋ ±1 V・200 Hz」(正弦波)「＋ 方形波 0〜5 V・200 Hz」。
- * mod(AM)があれば 1 行目の種類を「AM」にし、次の行に「声 100 Hz」。合成波に mod があれば「＋ AM ±6 V・8 kHz・声 150 Hz」。行は \n で区切る。
+ * mod(AM)があれば 1 行目の種類を「AM」にし、次の行に「音 100 Hz」。合成波に mod があれば「＋ AM ±6 V・8 kHz・音 150 Hz」。行は \n で区切る。
  */
 export function formatSource(p: SourceParams): string {
   const lines = [formatWave(p, waveName(p, p.extra ? '混ざった波' : WAVE_NAMES.sine))];
-  if (p.mod) lines.push(`声 ${formatHertz(p.mod.hz)}`);
-  if (p.extra) lines.push(`＋ ${formatWave(p.extra, waveName(p.extra, ''))}${p.extra.mod ? `・声 ${formatHertz(p.extra.mod.hz)}` : ''}`);
+  if (p.mod) lines.push(`音 ${formatHertz(p.mod.hz)}`);
+  if (p.extra) lines.push(`＋ ${formatWave(p.extra, waveName(p.extra, ''))}${p.extra.mod ? `・音 ${formatHertz(p.extra.mod.hz)}` : ''}`);
   return lines.join('\n');
 }
 

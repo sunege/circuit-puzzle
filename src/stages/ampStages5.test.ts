@@ -94,7 +94,7 @@ describe('面 85: ボス 雑音の乗ったマイク', () => {
     expect(ev.judge?.error).toBeCloseTo(0.354, 2);
   });
 
-  it('目標の音はハムなしの声で、最初と最後がなめらかにつながる', () => {
+  it('目標の音はハムなしの音で、最初と最後がなめらかにつながる', () => {
     const ref = getReferenceWave(stage);
     const v = Array.from(ref?.values ?? []);
     expect(v.length).toBeGreaterThan(0);

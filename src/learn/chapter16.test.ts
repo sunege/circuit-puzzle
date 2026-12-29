@@ -121,7 +121,7 @@ describe('第 16 章の図の数値', () => {
     const m = maxima(tweakOf('c15-superhet', 11));
     near(m[0]!, 0.675, 0.03);
     near(m[1]!, 0.6396, 0.03);
-    // 9 枚目の「山」の印(2.7 ms・4.7 ms): IF の振幅は A 局の声の周期 2 ms でくり返す
+    // 9 枚目の「山」の印(2.7 ms・4.7 ms): IF の振幅は A 局の音の周期 2 ms でくり返す
     const d = figOf('c15-superhet', 9);
     expect(maxOf(d, 'アンテナ')).toBeGreaterThan(2);
     const ifFig = getLesson('c15-superhet').cards[8]!;

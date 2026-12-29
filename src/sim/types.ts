@@ -8,7 +8,7 @@ export type Wave = 'sine' | 'square' | 'triangle' | 'saw' | 'noise' | 'pluck' | 
 /** 周期のある波(waveShape の引数)。 */
 export type PeriodicWave = Exclude<Wave, 'noise' | 'pluck' | 'bits'>;
 
-/** 振れ幅の変調(AM)。振れ幅 × (1 + depth·sin(2π·hz·t))。depth は 0〜1、hz は声の周波数。 */
+/** 振れ幅の変調(AM)。振れ幅 × (1 + depth·sin(2π·hz·t))。depth は 0〜1、hz は音の周波数。 */
 export interface AmMod {
   depth: number;
   hz: number;
